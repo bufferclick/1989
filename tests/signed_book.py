@@ -1,7 +1,8 @@
 """Signed APK: bedroom book → hidden room → wait for key → unlock cellar.
 
 Only inputs are taps, held move-pad contacts and look drags on a fresh API 34
-16:9 emulator. The fixture is the centerline of a host input walk, not player
+16:9 emulator. The fixture follows an input walk, aiming inside each visible
+face instead of grazing its edge at subpixel precision. It is not player
 poses to install. Read presented-frame diagnostics to steer to each turn and
 refuse to press Interact unless the real pick ray reaches the intended prop.
 """
