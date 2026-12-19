@@ -46,6 +46,9 @@ def collect(env, root, out):
                 150,
                 1260,
                 945,
+                1132,  # dashboard glove compartment
+                1298,  # car root, distinct from the interior camera
+                527,  # hood
                 578,
                 893,
                 1312,

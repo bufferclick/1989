@@ -110,6 +110,8 @@ def run(root, mapping, out, work):
         "MomCrawlHandle": r".*",
         "TriggerMomCrawl": r".*",
         "MomActivation": r".*",
+        "CarHide": r".*",
+        "CarManager": r".*",
         "StealDoorHit": r".*",
         "ScrewDart": r".*",
         "ScrewdriverCan": r".*",
@@ -149,6 +151,8 @@ def run(root, mapping, out, work):
                     "WindowJumping.",
                     "CrouchHolder.",
                     "VentTriggerPush.",
+                    "CarHide.",
+                    "CarManager.",
                 )
             )
             and n.endswith("$$MoveNext")
@@ -178,6 +182,8 @@ def run(root, mapping, out, work):
                             "EnemyController",
                             "CrowManage",
                             "MelonContainItem",
+                            "CarHide",
+                            "CarManager",
                             "CompartmentItemSetup",
                             "ExplodingCoffinItemManagement",
                             "GuillotineAnim",
