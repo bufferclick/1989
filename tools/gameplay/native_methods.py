@@ -106,6 +106,10 @@ def run(root, mapping, out, work):
         "MobileFPS": r"(GetTouchInput|Awake|Start|Update)$",
         "WindowJumping": r".*",
         "KickHatch": r".*",
+        "EnemyController": r"(Start|StartCrawlingMom|MomFreed|MomFroze|MomShoot|CrawlFaster|Update)$",
+        "MomCrawlHandle": r".*",
+        "TriggerMomCrawl": r".*",
+        "MomActivation": r".*",
         "StealDoorHit": r".*",
         "ScrewdriverCan": r".*",
         "ExplodingCoffinItemManagement": r".*",
@@ -134,7 +138,9 @@ def run(root, mapping, out, work):
     # Times at the yields belong to iterator MoveNext, not the public factory.
     for a, n in names.items():
         if (
-            n.startswith(("CrowManage.", "GuillotineAnim.", "WindowJumping."))
+            n.startswith(
+                ("CrowManage.", "GuillotineAnim.", "WindowJumping.", "CrouchHolder.")
+            )
             and n.endswith("$$MoveNext")
             and 0 < span(a) <= 0x20000
             and (a, n) not in pick
