@@ -1226,6 +1226,9 @@
       "calls": [
         "UnityEngine.GameObject$$GetComponent<object>"
       ],
+      "literals": {
+        "0x1f22098": "Door"
+      },
       "float_operands": []
     },
     {
@@ -1742,6 +1745,12 @@
         "System.SpanHelpers$$SequenceEqual",
         "PickRay$$ReadTarget"
       ],
+      "literals": {
+        "0x1f22110": "Shotgun2",
+        "0x1f24540": "arrow",
+        "0x1f2c440": "ammo",
+        "0x1f21ea0": "ProcessState"
+      },
       "float_operands": []
     },
     {
@@ -3115,6 +3124,32 @@
         "UnityEngine.Object$$set_name",
         "UnityEngine.ParticleSystem$$Play"
       ],
+      "literals": {
+        "0x1f274f0": "TriggerPushDoor",
+        "0x1f274e0": "TunnelLock",
+        "0x1f274d0": "InnerdoorLocked_3",
+        "0x1f274c0": "InteractedSprint",
+        "0x1f274b0": "sprintAnim",
+        "0x1f274a0": "CoffinLock1Open",
+        "0x1f27ea0": "BurDoorOpen",
+        "0x1f27498": "GallerHole",
+        "0x1f27490": "CoffinOpened",
+        "0x1f27480": "CoffinLock2Open",
+        "0x1f27478": "SmallDoorLocked",
+        "0x1f27470": "HissKnappPress",
+        "0x1f27468": "secretDoorButton",
+        "0x1f263c0": "Klocka",
+        "0x1f27460": "spiderCellarLuckaOpen",
+        "0x1f27448": "Interacted",
+        "0x1f27438": "MicroDoorOpen",
+        "0x1f27430": "handskfackOpen",
+        "0x1f27e90": "OpenedObject",
+        "0x1f2f5e0": "InnerdoorLocked_2",
+        "0x1f27338": "ElevatorDoorsClose",
+        "0x1f27300": "ElevatorDoorsOpen",
+        "0x1f2f5b0": "prisondoorLocked",
+        "0x1f2f5b8": "GiftUnwrapping"
+      },
       "float_operands": [
         [
           "0x32ac4a",
@@ -3122,6 +3157,18 @@
           1.0
         ]
       ]
+    },
+    {
+      "rva": "0x328550",
+      "analysis_window_bytes": 640,
+      "method": "DoorRay$$ReadTarget",
+      "calls": [
+        "AnimatedStuff$$get_InteractionName",
+        "UnityEngine.Object$$get_name",
+        "System.SpanHelpers$$SequenceEqual",
+        "DoorRay$$ClassifyTarget"
+      ],
+      "float_operands": []
     },
     {
       "rva": "0x31e980",
