@@ -22,10 +22,90 @@ pub fn with_activity<T>(
         f(e, &a)
     })
 }
+/// Opt-in local input diagnostics for a physical-device test. Never log text or URLs.
+pub fn trace_touches() -> bool {
+    extern "C" {
+        fn __system_property_get(
+            name: *const std::ffi::c_char,
+            value: *mut std::ffi::c_char,
+        ) -> i32;
+    }
+    let mut value = [0; 92];
+    unsafe {
+        __system_property_get(c"debug.rustlegacy.input".as_ptr(), value.as_mut_ptr()) == 1
+            && value[0] == 49
+    }
+}
+fn api(e: &mut Env) -> JResult<i32> {
+    e.get_static_field(
+        jni_str!("android/os/Build$VERSION"),
+        jni_str!("SDK_INT"),
+        jni_sig!("I"),
+    )?
+    .i()
+}
 pub fn immersive(e: &mut Env, a: &JObject) -> JResult<()> {
     let win = call!(e, a, "getWindow", "()Landroid/view/Window;")?.l()?;
     call!(e, &win, "addFlags", "(I)V", JValue::Int(0x400))?;
-    let decor = call!(e, &win, "getDecorView", "()Landroid/view/View;")?.l()?; // Fullscreen, hide navigation, stable edge-to-edge layout and immersive sticky (API 24+).
+    let sdk = api(e)?;
+    if sdk >= 28 {
+        let lp = call!(
+            e,
+            &win,
+            "getAttributes",
+            "()Landroid/view/WindowManager$LayoutParams;"
+        )?
+        .l()?;
+        let mode = if sdk >= 30 { 3 } else { 1 }; // ALWAYS / SHORT_EDGES
+        if e.get_field(&lp, jni_str!("layoutInDisplayCutoutMode"), jni_sig!("I"))?
+            .i()?
+            != mode
+        {
+            e.set_field(
+                &lp,
+                jni_str!("layoutInDisplayCutoutMode"),
+                jni_sig!("I"),
+                JValue::Int(mode),
+            )?;
+            call!(
+                e,
+                &win,
+                "setAttributes",
+                "(Landroid/view/WindowManager$LayoutParams;)V",
+                JValue::Object(&lp)
+            )?;
+        }
+    }
+    if sdk >= 30 {
+        call!(
+            e,
+            &win,
+            "setDecorFitsSystemWindows",
+            "(Z)V",
+            JValue::Bool(jni::sys::JNI_FALSE)
+        )?;
+        let bars = call!(
+            e,
+            &win,
+            "getInsetsController",
+            "()Landroid/view/WindowInsetsController;"
+        )?
+        .l()?;
+        if !bars.is_null() {
+            let types = e
+                .call_static_method(
+                    jni_str!("android/view/WindowInsets$Type"),
+                    jni_str!("systemBars"),
+                    jni_sig!("()I"),
+                    &[],
+                )?
+                .i()?;
+            call!(e, &bars, "setSystemBarsBehavior", "(I)V", JValue::Int(2))?;
+            call!(e, &bars, "hide", "(I)V", JValue::Int(types))?;
+            return Ok(());
+        }
+    }
+    let decor = call!(e, &win, "getDecorView", "()Landroid/view/View;")?.l()?;
     call!(
         e,
         &decor,
@@ -35,6 +115,93 @@ pub fn immersive(e: &mut Env, a: &JObject) -> JResult<()> {
     )?;
     Ok(())
 }
+fn cutout_edges(e: &mut Env, c: &JObject) -> JResult<[f32; 4]> {
+    if c.is_null() {
+        return Ok([0.; 4]);
+    }
+    Ok([
+        call!(e, c, "getSafeInsetLeft", "()I")?.i()?,
+        call!(e, c, "getSafeInsetTop", "()I")?.i()?,
+        call!(e, c, "getSafeInsetRight", "()I")?.i()?,
+        call!(e, c, "getSafeInsetBottom", "()I")?.i()?,
+    ]
+    .map(|x| x as f32))
+}
+fn safe_edges(e: &mut Env, a: &JObject) -> JResult<[f32; 4]> {
+    let sdk = api(e)?;
+    if sdk < 28 {
+        return Ok([0.; 4]);
+    }
+    let wm = call!(e, a, "getWindowManager", "()Landroid/view/WindowManager;")?.l()?;
+    if sdk >= 30 {
+        // WindowMetrics is relative to *this* window (also correct in multi-window),
+        // and doesn't depend on the decor already having received its first dispatch.
+        let metrics = call!(
+            e,
+            &wm,
+            "getCurrentWindowMetrics",
+            "()Landroid/view/WindowMetrics;"
+        )?
+        .l()?;
+        let wi = call!(
+            e,
+            &metrics,
+            "getWindowInsets",
+            "()Landroid/view/WindowInsets;"
+        )?
+        .l()?;
+        let ty = e
+            .call_static_method(
+                jni_str!("android/view/WindowInsets$Type"),
+                jni_str!("displayCutout"),
+                jni_sig!("()I"),
+                &[],
+            )?
+            .i()?;
+        let i = call!(
+            e,
+            &wi,
+            "getInsetsIgnoringVisibility",
+            "(I)Landroid/graphics/Insets;",
+            JValue::Int(ty)
+        )?
+        .l()?;
+        let edges = [
+            e.get_field(&i, jni_str!("left"), jni_sig!("I"))?.i()?,
+            e.get_field(&i, jni_str!("top"), jni_sig!("I"))?.i()?,
+            e.get_field(&i, jni_str!("right"), jni_sig!("I"))?.i()?,
+            e.get_field(&i, jni_str!("bottom"), jni_sig!("I"))?.i()?,
+        ]
+        .map(|n| n as f32);
+        if edges.iter().any(|x| *x > 0.) {
+            return Ok(edges);
+        }
+    }
+    let win = call!(e, a, "getWindow", "()Landroid/view/Window;")?.l()?;
+    let decor = call!(e, &win, "getDecorView", "()Landroid/view/View;")?.l()?;
+    let wi = call!(
+        e,
+        &decor,
+        "getRootWindowInsets",
+        "()Landroid/view/WindowInsets;"
+    )?
+    .l()?;
+    if !wi.is_null() {
+        let c = call!(e, &wi, "getDisplayCutout", "()Landroid/view/DisplayCutout;")?.l()?;
+        let edges = cutout_edges(e, &c)?;
+        if edges.iter().any(|x| *x > 0.) {
+            return Ok(edges);
+        }
+    }
+    // Some fullscreen NativeActivity windows consume the decor's cutout. Only
+    // consult display-wide bounds for a fullscreen (not split-screen) activity.
+    if sdk >= 29 && !call!(e, a, "isInMultiWindowMode", "()Z")?.z()? {
+        let display = call!(e, &wm, "getDefaultDisplay", "()Landroid/view/Display;")?.l()?;
+        let c = call!(e, &display, "getCutout", "()Landroid/view/DisplayCutout;")?.l()?;
+        return cutout_edges(e, &c);
+    }
+    Ok([0.; 4])
+}
 pub fn insets(app: &AndroidApp, tx: Sender<[f32; 4]>, flags: bool) {
     let a = app.clone();
     app.run_on_java_main_thread(Box::new(move || {
@@ -42,48 +209,11 @@ pub fn insets(app: &AndroidApp, tx: Sender<[f32; 4]>, flags: bool) {
             if flags {
                 immersive(e, ac)?
             }
-            let sdk = e
-                .get_static_field(
-                    jni_str!("android/os/Build$VERSION"),
-                    jni_str!("SDK_INT"),
-                    jni_sig!("I"),
-                )?
-                .i()?;
-            let mut edges = [0.; 4];
-            if sdk >= 28 {
-                let win = call!(e, ac, "getWindow", "()Landroid/view/Window;")?.l()?;
-                let decor = call!(e, &win, "getDecorView", "()Landroid/view/View;")?.l()?;
-                let root = call!(
-                    e,
-                    &decor,
-                    "getRootWindowInsets",
-                    "()Landroid/view/WindowInsets;"
-                )?
-                .l()?;
-                if !root.is_null() {
-                    let cut = call!(
-                        e,
-                        &root,
-                        "getDisplayCutout",
-                        "()Landroid/view/DisplayCutout;"
-                    )?
-                    .l()?;
-                    if !cut.is_null() {
-                        edges = [
-                            call!(e, &cut, "getSafeInsetLeft", "()I")?.i()?,
-                            call!(e, &cut, "getSafeInsetTop", "()I")?.i()?,
-                            call!(e, &cut, "getSafeInsetRight", "()I")?.i()?,
-                            call!(e, &cut, "getSafeInsetBottom", "()I")?.i()?,
-                        ]
-                        .map(|v| v as f32)
-                    }
-                }
-            }
-            Ok(edges)
+            safe_edges(e, ac)
         });
         match r {
-            Ok(v) => {
-                let _ = tx.send(v);
+            Ok(edges) => {
+                let _ = tx.send(edges);
                 a.create_waker().wake()
             }
             Err(e) => eprintln!("Insets: {e}"),

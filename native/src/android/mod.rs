@@ -55,7 +55,10 @@ struct Runtime {
     frame: Display,
     drawn: u64,
     edges: [f32; 4],
+    inset_tx: Sender<[f32; 4]>,
+    last_size: (i32, i32),
     grip: Option<(i32, Hit)>,
+    trace_input: bool,
     active: bool,
     focus: bool,
     ready: bool,
@@ -142,7 +145,23 @@ impl Runtime {
                     let ptr = m.pointer_at_index(idx);
                     let (x, y, id) = (ptr.x(), ptr.y(), ptr.pointer_id());
                     if action == MotionAction::Down {
+                        // A second finger gesture can arrive in the same input batch
+                        // as a navigation change, before the next swap.
+                        if self.drawn != self.menu.revision && self.last_size.0 > 0 {
+                            let v = Viewport::new(
+                                self.last_size.0 as f32,
+                                self.last_size.1 as f32,
+                                self.edges,
+                            );
+                            self.frame = ui::build(&self.menu, &self.art, v);
+                        }
                         self.grip = self.frame.hit(x, y).cloned().map(|h| (id, h));
+                        if self.trace_input {
+                            eprintln!(
+                                "LegacyPointer down {x:.0},{y:.0} hit={}",
+                                self.grip.is_some()
+                            )
+                        }
                     }
                     if let Some((_, h)) = self.grip.clone().filter(|g| g.0 == id) {
                         let up = matches!(action, MotionAction::Up | MotionAction::PointerUp);
@@ -161,6 +180,9 @@ impl Runtime {
                             self.activate(a, &h.action)
                         }
                         if up {
+                            if self.trace_input {
+                                eprintln!("LegacyPointer up {x:.0},{y:.0}")
+                            }
                             self.grip = None
                         }
                     }
@@ -200,6 +222,12 @@ impl Runtime {
             return Ok(());
         };
         let (w, h) = g.size();
+        if self.last_size != (w, h) {
+            self.last_size = (w, h);
+            self.grip = None;
+            self.menu.revision += 1;
+            platform::insets(a, self.inset_tx.clone(), false)
+        }
         let v = Viewport::new(w as f32, h as f32, self.edges);
         let changed = self.drawn != self.menu.revision;
         if changed {
@@ -301,6 +329,7 @@ fn android_main(a: AndroidApp) {
             wake.wake()
         }
     });
+    let (itx, irx) = mpsc::channel();
     let mut rt = Runtime {
         menu: Menu::new(Profile::read(&dir)),
         art: Art::load(),
@@ -309,7 +338,10 @@ fn android_main(a: AndroidApp) {
         frame: Display::default(),
         drawn: 0,
         edges: [0.; 4],
+        inset_tx: itx.clone(),
+        last_size: (0, 0),
         grip: None,
+        trace_input: platform::trace_touches(),
         active: false,
         focus: false,
         ready: false,
@@ -322,12 +354,16 @@ fn android_main(a: AndroidApp) {
         perf: Some((start, 0)),
         next_try: None,
     };
-    let (itx, irx) = mpsc::channel();
     let choreo = unsafe { AChoreographer_getInstance() };
     let (mut pending, mut quit) = (false, false);
     let mut timeout = None;
     while !quit {
+        let mut has_input = false;
+        let mut timed_out = false;
         a.poll_events(timeout, |event| {
+            if matches!(event, PollEvent::Timeout) {
+                timed_out = true
+            }
             if let PollEvent::Main(ev) = event {
                 match ev {
                     MainEvent::InitWindow { .. } => {
@@ -366,7 +402,7 @@ fn android_main(a: AndroidApp) {
                         rt.mix();
                         let _ = rt.menu.p.save(&rt.dir);
                     }
-                    MainEvent::InputAvailable => rt.input(&a),
+                    MainEvent::InputAvailable => has_input = true,
                     MainEvent::WindowResized { .. }
                     | MainEvent::ContentRectChanged { .. }
                     | MainEvent::ConfigChanged { .. }
@@ -404,9 +440,15 @@ fn android_main(a: AndroidApp) {
             let fx = rt.menu.reply(t, r);
             rt.effects(&a, fx)
         }
+        // InputQueue and Choreographer share one Looper. Drain outside the
+        // lifecycle callback, including on a frame wake: a queued finger-up
+        // must not wait for another edge notification before it can navigate.
+        if has_input || (rt.active && rt.focus && rt.gpu.is_some()) {
+            rt.input(&a)
+        }
         let fx = rt.menu.tick(now);
         rt.effects(&a, fx);
-        let tick = VSYNC.with(|v| v.replace(false));
+        let tick = VSYNC.with(|v| v.replace(false)) || (pending && timed_out);
         if tick {
             pending = false
         }
@@ -438,6 +480,15 @@ fn android_main(a: AndroidApp) {
         .flatten()
         .min()
         .map(|t| t.saturating_duration_since(Instant::now()) + Duration::from_millis(1));
+        if animated && rt.gpu.is_some() && !choreo.is_null() {
+            // Recover after a lost display callback (screen off/on or queue
+            // replacement); ordinarily the next vsync wakes us well before this.
+            timeout = Some(
+                timeout
+                    .unwrap_or(Duration::from_millis(150))
+                    .min(Duration::from_millis(150)),
+            );
+        }
         if animated && choreo.is_null() {
             timeout = Some(Duration::from_millis(16));
         }

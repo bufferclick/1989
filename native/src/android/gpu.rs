@@ -166,7 +166,9 @@ impl Gpu {
             {
                 return Err("eglMakeCurrent".into());
             }
-            eglSwapInterval(d, 1);
+            // Choreographer already paces the producer. Do not add another
+            // refresh-period wait on drivers that support nonblocking swaps.
+            eglSwapInterval(d, i32::from(super::AChoreographer_getInstance().is_null()));
             let ext = eglQueryString(d, 0x3055);
             this.buffer_age = !ext.is_null()
                 && CStr::from_ptr(ext)

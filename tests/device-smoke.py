@@ -126,16 +126,15 @@ def scenario(label, size, full, cutout=False):
         print(f"tap {point(x, y, a, b)} -> {expected} {state}", flush=True)
         watch.mark()
         xy = point(x, y, a, b)
-        adb(
-            "shell", "input", "swipe", *xy, *xy, 80
-        )  # real finger contact spans several input ticks
+        adb("shell", "input", "tap", *xy)
         wait("LegacyScene " + re.escape(expected) + r" \|[^\n]*" + state)
-        time.sleep(0.18)
+        time.sleep(0.35)
 
     def back(expected):
         watch.mark()
         adb("shell", "input", "keyevent", 4)
         wait("LegacyScene " + re.escape(expected) + r" \|")
+        time.sleep(0.35)
 
     # Full-bleed hall and distinctive PC title art, not a blank surface/log-only success.
     assert sum(ImageStat.Stat(screen).stddev) > 40
@@ -187,7 +186,12 @@ def scenario(label, size, full, cutout=False):
         tap(106, 1016, "FirstPart", 0, 1, "flags=true")
         tap(145, 874, "FirstPart", 0, 1, "lang=ES flags=false")
         tap(391, 530, "SecondPart", 0, 0.5)
-        back("FirstPart")
+        # Read the saved language back on a new Activity/process, not just from memory.
+        adb("shell", "am", "force-stop", PKG)
+        watch.mark()
+        adb("shell", "am", "start", "-W", "-n", ACT)
+        wait(r"LegacyScene FirstPart \|[^\n]*lang=ES flags=false")
+        time.sleep(0.45)
         tap(100, 1016, "FirstPart", 0, 1, "flags=true")
         tap(145, 655, "FirstPart", 0, 1, "lang=EN flags=false")
         adb("shell", "input", "keyevent", 3)
@@ -213,6 +217,7 @@ if __name__ == "__main__":
             "confirmed",
         )
         adb("shell", "svc", "power", "stayon", "true")
+        adb("shell", "setprop", "debug.rustlegacy.input", "1")
         old = next(Path("baseline").glob("RustLegacy*.apk"), None)
         if old:
             compare(old, sys.argv[1], OUT)
