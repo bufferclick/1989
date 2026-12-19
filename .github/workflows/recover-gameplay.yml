@@ -1,0 +1,66 @@
+name: Recover PC gameplay reference
+on:
+  workflow_dispatch:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['tools/gameplay/**', '.github/workflows/recover-gameplay.yml']
+permissions: {contents: read}
+concurrency: {group: 'pc-gameplay-reference-${{ github.ref }}', cancel-in-progress: false}
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: Obtain exact PC input and pinned decompiler tools
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -eu
+          cd "$RUNNER_TEMP"; mkdir -p pc mapping dumper ref work ghidra_db
+          gh release download v1.0.3 -R "$GITHUB_REPOSITORY" -p 'granny-legacy-rust-v1.0.3.zip' -O pc.zip
+          gh release download v6.7.46 -R Perfare/Il2CppDumper -p 'Il2CppDumper-net6-v6.7.46.zip' -O dumper.zip
+          gh release download Ghidra_11.4.2_build -R NationalSecurityAgency/ghidra -p 'ghidra_11.4.2_PUBLIC_20250826.zip' -O ghidra.zip
+          echo '795a02076af16257bd6f3f4736c4fc152ce9ff1f95df35cd47e2adc086e037a6  ghidra.zip' | sha256sum -c -
+          unzip -q dumper.zip -d dumper; unzip -q ghidra.zip
+      - uses: actions/setup-java@v5
+        with: {distribution: temurin, java-version: '21'}
+      - name: Resolve authored scene, metadata and native function ranges
+        run: |
+          set -euo pipefail
+          tool="$PWD/tools/gameplay"; cd "$RUNNER_TEMP"
+          python -m venv py; py/bin/pip -q install 'UnityPy==1.25.4' 'TypeTreeGeneratorAPI==0.0.10' 'pefile==2024.8.26' 'capstone==5.0.6'
+          py/bin/python "$tool/unpack.py" pc.zip pc
+          py/bin/python "$tool/scene.py" pc ref 2>&1 | tee work/scene.log || { echo "::error::$(tail -8 work/scene.log | tr '\n' ' ')"; exit 1; }
+          jq '.RequireAnyKey=false | .GenerateDummyDll=false | .DumpAttribute=false' dumper/config.json > work/config; cp work/config dumper/config.json
+          DOTNET_ROLL_FORWARD=Major dotnet dumper/Il2CppDumper.dll pc/GameAssembly.dll 'pc/Granny Legacy_Data/il2cpp_data/Metadata/global-metadata.dat' mapping > work/map.log 2>&1
+          test -s mapping/script.json || { echo "::error::$(tail -10 work/map.log | tr '\n' ' ')"; exit 1; }
+          py/bin/python "$tool/native_methods.py" pc mapping ref work 2>&1 | tee work/ranges.log || { echo "::error::$(tail -8 work/ranges.log | tr '\n' ' ')"; exit 1; }
+      - name: Decompile the selected native gameplay bodies (not declaration stubs)
+        run: |
+          set -euo pipefail
+          tool="$PWD/tools/gameplay"; cd "$RUNNER_TEMP"
+          ghidra_11.4.2_PUBLIC/support/analyzeHeadless ghidra_db legacy -import pc/GameAssembly.dll -noanalysis -scriptPath "$tool" -postScript RecoverGameplay.java "$PWD/work" "$PWD/ref/native-bodies.c.gz" -deleteProject > work/ghidra.log 2>&1 || { echo "::error::$(tail -12 work/ghidra.log | tr '\n' ' ')"; exit 1; }
+          result=$(grep -oE 'LEGACY_GAMEPLAY_BODIES=[1-9][0-9]*/[1-9][0-9]*' work/ghidra.log | tail -1) || { echo "::error::$(tail -15 work/ghidra.log | tr '\n' ' ')"; exit 1; }
+          echo "$result" > ref/decompiler.txt; echo "::notice title=Native decompilation::$result (PC C pseudocode, not buildable Unity source)."
+      - uses: actions/upload-artifact@v4
+        with: {name: pc-gameplay-reference, path: '${{ runner.temp }}/ref/', if-no-files-found: error, retention-days: 7}
+  reference:
+    needs: recover
+    if: github.ref_name == 'arena/8537d727-captest'
+    permissions: {contents: write}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: '${{ github.ref_name }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: pc-gameplay-reference, path: '${{ runner.temp }}/ref'}
+      - name: Keep compact, auditable port reference, never original DLLs or a Unity dump
+        run: |
+          set -eu
+          dst=docs/pc-reference/gameplay; mkdir -p "$dst"
+          for p in level-index.json level1.json.gz native-index.json gameplay-declarations.cs.gz native-bodies.c.gz decompiler.txt; do
+            file="$RUNNER_TEMP/ref/$p"; test -s "$file" && test "$(stat -c %s "$file")" -lt 4194304; cp "$file" "$dst/$p"
+          done
+          git config user.name 'github-actions[bot]'; git config user.email '41898282+github-actions[bot]@users.noreply.github.com'; git add -- "$dst"
+          if ! git diff --cached --quiet; then git commit -m 'Record gameplay scene structure and decompiled method evidence from PC v1.0.3'; git push origin "HEAD:${GITHUB_REF_NAME}"; fi
