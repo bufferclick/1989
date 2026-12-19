@@ -13,8 +13,11 @@ from functools import cache
 from pathlib import Path
 
 import numpy as np
+from book_room import crow_rigs
+from book_room import prepare as book_room
 from level_motion import navigation, poses, trs
 from PIL import Image
+from prop_motion import track
 
 BASE = Path(__file__).resolve().parents[1]
 PC = BASE / "art/pc/level1"
@@ -163,28 +166,36 @@ def stage(dest):
     for g in sorted(nodes):
         k = path(g)
         item = {"Objects/GrannyVase": "Vase", "Objects/RegularVase": "Vase2"}.get(k)
+        if g == 516:
+            item = "SpiderKey"
+            forced.add(g)
         if g == 1380:
             item = "Screwdriver"
         spawn = []
-        if (
-            g in item_slots
-            and g in item_data
-            and item_data[g]["itemName"]
-            in (
-                "Pliers",
-                "Hammer",
-                "PDKey",
-                "MasterKey",
-                "Battery",
-                "Code",
-                "SafeKey",
-                "CarKey",
-                "Remote",
-                "Winch",
-                "PlayKey",
-            )
+        # The melon has an unread ItemSeedData record, but its PC preset component,
+        # Inventory definition and MelonContainItem reference identify it unambiguously.
+        name = "Melon" if g == 4583 else item_data.get(g, {}).get("itemName")
+        if g in item_slots and name in (
+            "Pliers",
+            "Hammer",
+            "PDKey",
+            "MasterKey",
+            "Battery",
+            "Code",
+            "SafeKey",
+            "CarKey",
+            "Remote",
+            "Winch",
+            "WheelCrank",
+            "WPKey",
+            "PlayKey",
+            "BirdSeed",
+            "RedCog",
+            "OrangeCog",
+            "Melon",
+            "Book",
         ):
-            item = item_data[g]["itemName"]
+            item = name
             spawn = [
                 refpos(item_slots[g], f"Position{label}_P{i}")
                 for i in range(1, 6)
@@ -198,6 +209,17 @@ def stage(dest):
                 "item",
                 definition["textHighlighted"],
                 item_id=definition["itemInt"],
+                starts_hidden=(g == 516),
+                # Unity world units in the PC camera axes, not scaled local units.
+                drop_offset=(
+                    facing(cam_go).T
+                    @ (
+                        model(tid[ref(definition, "dropPoint")])[:3, 3]
+                        - model(cam_go)[:3, 3]
+                    )
+                )
+                .round(7)
+                .tolist(),
                 spawn=spawn,
                 spawn_turn=[
                     axis_angle(
@@ -229,6 +251,7 @@ def stage(dest):
                 "OuthouseDoor",
                 "MeatDoor",
                 "OldHouseWoodenDoor",
+                "CabinetOldHouseClosed",
                 "Baklucka",
                 "PlayHouseDoor",
             )
@@ -281,7 +304,82 @@ def stage(dest):
     add(ref(puzzles, "AtticCable"), "fan_wire", "Fan cable", needs=2)
     add(ref(puzzles, "FanCollider"), "fan", "Attic fan")
     add(4062, "exit", "Front door")
-    add(150, "window", "Climb through window")
+
+    def pose_track(g, clip, path=""):
+        par = nodes[g]["parent"]
+        return track(clips[f"2/{clip}"], path, model(par), facing(par), nodes[g])
+
+    gate_clip = clips["2/1634"]
+    for go, kind in [(1518, "cellar_gate"), (1559, "cellar_wheel")]:
+        par = nodes[go]["parent"]
+        add(
+            go,
+            kind,
+            "Cellar grille" if go == 1518 else "Fitted wheel crank",
+            starts_hidden=(go == 1559),
+            **track(
+                {
+                    "name": gate_clip["name"],
+                    "tracks": gate_clip.get("tracks", gate_clip),
+                },
+                nodes[go]["name"],
+                model(par),
+                facing(par),
+                nodes[go],
+            ),
+        )
+    forced.add(1559)
+    add(1226, "wheel_socket", "Fit wheel crank", needs=defs["WheelCrank"]["itemInt"])
+    add(150, "window", "Climb through window", **pose_track(150, 1656))
+    # The original inventory and mechanism stand-ins are different objects.
+    for g, kind, label, need in [
+        (114, "feed", "Bird seed plate", 5),
+        (4, "melon_slot", "Place melon", 20),
+        (813, "gear_slot", "Fit cogwheel", 0),
+        (1100, "secret_switch", "Button", 0),
+    ]:
+        add(g, kind, label, needs=need)
+    add(1219, "nest", "Crow's cage", **pose_track(1219, 1475))
+    crow = component("CrowManage")[2]
+    add(ref(crow, "ColliderPickUp"), "nest_guard", "Crow’s nest")
+    forced.add(ref(crow, "ColliderPickUp"))
+    for g, kind, clip in (
+        (182, "crow_nest", 0),
+        (ref(crow, "FlyToFood"), "crow_out", 1501),
+        (ref(crow, "BirdEat"), "crow_eating", 0),
+        (ref(crow, "FlyToNest"), "crow_back", 1491),
+    ):
+        add(
+            g,
+            kind,
+            "Crow",
+            starts_hidden=kind != "crow_nest",
+            **(pose_track(257, clip) if clip else {}),
+        )
+    add(945, "toy_lid", "Cogwheel compartment", **pose_track(945, 1694, "Lucka"))
+    for g, kind, label in [
+        (113, "bird_food", "Bird seed"),
+        (595, "melon_placed", "Melon"),
+        (985, "melon_cut", "Cut melon"),
+        (948, "gear_red", "Red cogwheel"),
+        (947, "gear_orange", "Orange cogwheel"),
+    ]:
+        forced.add(g)
+        kw = pose_track(g, 1694, nodes[g]["name"]) if kind.startswith("gear_") else {}
+        add(g, kind, label, starts_hidden=True, **kw)
+    for g, kind in [(584, "blade"), (582, "cutter"), (585, "cutter_base")]:
+        add(g, kind, "Melon cutter", **pose_track(g, 1677, nodes[g]["name"]))
+    dx, angle, axis = hinge(893, clips["2/1621"])
+    add(
+        893,
+        "secret_panel",
+        "Secret door",
+        open_shift=dx.tolist(),
+        open_axis=axis.tolist(),
+        open_angle=angle,
+        seconds=0.7,
+    )
+
     for key, kind, label, tool, bit in [
         ("PlankDoor", "plank", "Door plank", 14, 0),
         ("HanglockDoor", "lock", "Padlock", 15, 1),
@@ -302,18 +400,97 @@ def stage(dest):
     ] + [(g, "screw", "Panel screw", 28, 32) for g in (259, 576, 872, 1163)]:
         add(g, kind, label, needs=tool, bit=bit)
         forced.add(g)
+
+    def trigger_box(g):
+        hit = next(
+            c
+            for c in comps.values()
+            if c[1] == g and c[0] == "BoxCollider" and c[2] and c[3]
+        )
+        xform = model(g).copy()
+        xform[:3, 3] += xform[:3, :3] @ np.asarray(hit[4])
+        return {
+            "inv": np.linalg.inv(xform)[:3].tolist(),
+            "half": (np.asarray(hit[5:8]) * 0.5).tolist(),
+        }
+
+    wheel = clips["2/1644"]
+    wheel_track = {"name": wheel["name"], "tracks": {"q": wheel["rotation"], "p": {}}}
+    par = nodes[1510]["parent"]
+    add(
+        1510,
+        "cellar_vent",
+        "Cellar vent",
+        trigger=trigger_box(324),
+        **track(wheel_track, "", model(par), facing(par), nodes[1510]),
+    )
+    triggers = [trigger_box(g) for g in field_rows("TriggerMomCrawl")]
+    add(175, "book_switch", "Bookshelf switch")
+    add(659, "book_stand", "Book stand", needs=6)
+    for g, label, role in [
+        (ref(puzzles, "BookPlaced"), "Book", "book_placed"),
+        (177, "Mother", "mom_crawl"),
+        (1636, "Mother", "mom_hang"),
+    ]:
+        add(g, role, label, starts_hidden=g != 1636)
+        if role == "book_placed":
+            forced.add(g)
+    add(168, "book_lever", "Bookshelf switch", **pose_track(168, 1637))
+    add(578, "bookshelf", "Bookshelf", **pose_track(578, 1474))
+    add(1588, "cellar_hatch", "Spider cellar hatch", needs=36, **pose_track(1588, 1690))
+    # Assign compartments at bake time using the PC trigger volumes, not a
+    # radius around the visible item or a hard-coded reward per difficulty.
+    boxes = {
+        name: trigger_box(go)
+        for name, go in (("melon", 6824), ("toy", 6384), ("nest", 8112))
+    }
+
+    def contains(box, point):
+        return (np.abs(np.asarray(box["inv"]) @ [*point, 1]) <= box["half"]).all()
+
+    melon = component("MelonContainItem")[2]
+    for p in props:
+        if not p.get("spawn"):
+            continue
+        p["slots"] = [
+            next((name for name, box in boxes.items() if contains(box, pos)), "free")
+            for pos in p["spawn"]
+        ]
+        if "melon" in p["slots"]:
+            key = {15: "PDKey", 16: "MasKey", 23: "PlayHouse"}[p["item_id"]]
+            g = tid[ref(melon, key)]
+            p["melon_drop"] = [
+                model(g)[:3, 3].round(6).tolist(),
+                axis_angle(facing(g) @ facing(p["go"]).T),
+            ]
+    for g, data in field_rows("KickHatch").items():
+        add(
+            g,
+            "kick",
+            "Passage hatch",
+            trigger=trigger_box(g),
+            open_shift=[data["MoveLimit"], 0.0, 0.0],
+            seconds=data["MoveLimit"] / data["MoveSpeed"],
+        )
+    push_names = {
+        "CardBoard": "Cardboard box",
+        "WoodenBox": "Wooden box",
+        "WoodenBox (1)": "Wooden box",
+        "WoodenBox (2)": "Wooden box",
+        "ChairBedroom": "Chair",
+    }
     rigidbodies = json.loads((PC / "rigidbodies.json").read_text())
     for g, n in nodes.items():
         rb = rigidbodies.get(str(g))
         if (
-            n["name"] == "CardBoard"
+            n["name"] in push_names
             and in_stage(g)
             and enabled(g)
             and rb
             and rb[3]
             and not rb[4]
         ):
-            add(g, "push", "Cardboard box")
+            add(g, "push", push_names[n["name"]])
     # The fuse-box cover is a separate TriggerFall prop, not the wire itself.
     add(940, "cover", "Fuse box cover")
     add(1116, "winch", "Well crank socket", needs=7)
@@ -327,7 +504,7 @@ def stage(dest):
     rise = model(nodes[bucket]["parent"])[:3, 1] * puzzles["HinkGetSpeed"] * seconds
     add(bucket, "bucket", "Well bucket", open_shift=rise.tolist(), seconds=seconds)
     add(granny, "enemy", "Granny")
-    assert len(props) <= 128
+    assert len(props) <= 192
 
     @cache
     def parent_owner(g):
@@ -359,7 +536,17 @@ def stage(dest):
     def tile(i):
         if i not in tiles:
             if i < 0:
-                im = Image.open(PC / "actor.webp").convert("RGBA")
+                im = Image.open(
+                    PC
+                    / (
+                        {
+                            -1: "actor.webp",
+                            -2: "crawl0.webp",
+                            -3: "crawl1.webp",
+                            -4: "crow0.webp",
+                        }[i]
+                    )
+                ).convert("RGBA")
             else:
                 p, cell = divmod(i, d["cells"] ** 2)
                 if p not in old_pages:
@@ -447,6 +634,21 @@ def stage(dest):
         v["tint"][:, :3] = np.round(255 * lightness[:, None]).astype("u1")
         v["tint"][:, 3] = 255
         chunks[t // 64, owner[granny], phase, 0, 0, 0].append((v, indices))
+    book, drawn = book_room(
+        PC, nodes, model, path, tid, np.array(refpos(controller, "PositionSpawnMom"))
+    )
+    book["triggers"] = triggers
+    for go, phase, slot, p, n, uv, idx in drawn + crow_rigs(PC, model, tid):
+        tile_id = tile(-2 - slot)
+        v = np.zeros(len(p), OUT)
+        v["p"] = p
+        v["uv"] = uv
+        v["tile"][:, :3] = [tile_id % 8, tile_id % 64 // 8, owner[go]]
+        v["tint"][:, :3] = (
+            255 * (0.62 + 0.32 * np.clip(n @ light, -0.25, 1.0))[:, None]
+        ).astype("u1")
+        v["tint"][:, 3] = 255
+        chunks[tile_id // 64, owner[go], phase, 0, 0, 0].append((v, idx))
     npc = {
         "prop": owner[granny],
         "spawns": [refpos(controller, f"Pos{i}Granny") for i in range(1, 5)],
@@ -598,6 +800,13 @@ def stage(dest):
     collision = np.concatenate(triangles)
     (root / "collision.bin").write_bytes(collision.tobytes())
     forward = model(player)[:3, 2]
+    crouch = clips["2/1599"]
+    height, center = (
+        crouch["float"][axis][-1][1] for axis in (":m_Height", ":m_Center.y")
+    )
+    root_change = (height / 2 - center) - (ctrl[6] / 2 - ctrl[4][1])
+    camera = crouch["p"]["CameraShakeAnim"]
+    dy = root_change + camera[-1][2] - camera[0][2]
     source = {
         "go": player,
         "feet": foot.tolist(),
@@ -605,6 +814,9 @@ def stage(dest):
         "eye": float(model(cam_go)[1, 3] - foot[1]),
         "radius": ctrl[5] * scale,
         "height": ctrl[6] * scale,
+        "crouch_height": height * scale,
+        "crouch_eye": float(model(cam_go)[1, 3] - foot[1] + dy * scale),
+        "stance_seconds": camera[-1][0],
         "step": ctrl[7] * scale,
         "skin": ctrl[9] * scale,
         "slope_deg": ctrl[8],
@@ -612,6 +824,7 @@ def stage(dest):
         "fall_speed": pc["FallSpeed"],
         "pitch_limits": [pc["minXRotation"], pc["maxXRotation"]],
         "reach": pick["RaycastDis"],
+        "drop_speed": pick["DropForceItem"],
         "pick_mask": pick["LayersIncluded"]["m_Bits"],
         "body_mask": json.loads((PC / "physics.json").read_text())["matrix"][
             nodes[player]["layer"]
@@ -626,19 +839,10 @@ def stage(dest):
     zones = []
     for cls in ("BedHide", "CarHide"):
         for g, data in field_rows(cls).items():
-            hit = next(
-                c
-                for c in comps.values()
-                if c[1] == g and c[0] == "BoxCollider" and c[3]
-            )
-            xform = model(g).copy()
-            xform[:3, 3] += xform[:3, :3] @ np.array(hit[4])
-            inv = np.linalg.inv(xform)
             zones.append(
                 {
                     "name": "Hide under bed" if cls == "BedHide" else "Hide in car",
-                    "inv": inv[:3].tolist(),
-                    "half": (np.asarray(hit[5:8]) * 0.5).tolist(),
+                    **trigger_box(g),
                     "camera": anchor(model(ref(data, "CamInside"))),
                     "outside": anchor(model(tid[ref(data, "PlayerNewPos")])),
                     "cooldown": data["MaxAgain"],
@@ -646,6 +850,7 @@ def stage(dest):
             )
     info = {
         "zones": zones,
+        "book": book,
         "root_above_feet": float(model(player)[1, 3] - foot[1]),
         "window": {
             "inside": anchor(model(tid[ref(jump, "PosInside")])),
@@ -653,7 +858,7 @@ def stage(dest):
             "out_seconds": jump["Timer1"],
             "in_seconds": jump["Timer2"],
         },
-        "format": 3,
+        "format": 4,
         "nav": navigation(PC),
         "granny": npc,
         "page_count": len(images),

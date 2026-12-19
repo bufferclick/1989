@@ -12,11 +12,30 @@ pub(super) struct Window {
 #[derive(Deserialize)]
 pub(super) struct Zone {
     pub(super) name: String,
-    inv: [[f32; 4]; 3],
-    half: V,
+    #[serde(flatten)]
+    bounds: Trigger,
     pub(super) camera: [f32; 4],
     outside: [f32; 4],
     cooldown: f32,
+}
+#[derive(Deserialize)]
+pub(super) struct Trigger {
+    inv: [[f32; 4]; 3],
+    half: V,
+}
+impl Trigger {
+    pub(super) fn touches(&self, p: V, half: f32, r: f32) -> bool {
+        self.inv
+            .iter()
+            .zip(self.half)
+            .map(|(row, h)| {
+                let axis = [row[0], row[1], row[2]];
+                let gap = ((dot(axis, p) + row[3]).abs() - h - row[1].abs() * (half - r)).max(0.);
+                gap * gap / dot(axis, axis)
+            })
+            .sum::<f32>()
+            <= r * r
+    }
 }
 pub(super) struct Crossing {
     from: V,
@@ -56,6 +75,7 @@ impl Game {
         self.run.revision += 1;
         self.target = None;
         self.crouched = false;
+        self.stance_t = 0.;
         self.run.zone = None;
     }
     pub(super) fn traverse_tick(&mut self, dt: f32) -> bool {
@@ -77,16 +97,41 @@ impl Game {
         true
     }
     pub(super) fn find_zone(&mut self) {
-        let p = add(
-            self.feet,
-            [0., self.level.stage.player.height * self.stance() * 0.5, 0.],
-        );
-        let id = self.level.stage.zones.iter().position(|z| {
-            z.inv
-                .iter()
-                .zip(z.half)
-                .all(|(row, h)| (dot([row[0], row[1], row[2]], p) + row[3]).abs() <= h)
-        });
+        // All four authored triggers are upright. Measure the gap from the
+        // controller's vertical capsule segment to the oriented trigger box;
+        // the player's center is above the low bed trigger while standing.
+        let r = self.level.stage.player.radius;
+        let half = self.body_height() * 0.5;
+        let p = add(self.feet, [0., half, 0.]);
+        let id = self
+            .level
+            .stage
+            .zones
+            .iter()
+            .position(|z| z.bounds.touches(p, half, r));
+        self.check_crawl_trigger(p, half, r);
+        let mut noise = None;
+        for (i, prop) in self.level.stage.props.iter().enumerate() {
+            if prop
+                .trigger
+                .as_ref()
+                .is_some_and(|t| !self.bodies[i].goal && t.touches(p, half, r))
+            {
+                self.bodies[i].goal = true;
+                noise = Some((
+                    prop.pivot,
+                    if prop.kind == "cellar_vent" {
+                        "HouseVent"
+                    } else {
+                        "HouseHatch"
+                    },
+                ));
+            }
+        }
+        if let Some((at, sound)) = noise {
+            self.hear(at);
+            self.run.sound = Some(sound)
+        }
         if self.run.zone != id {
             self.run.zone = id;
             self.run.revision += 1

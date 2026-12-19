@@ -6,12 +6,14 @@ use serde::Deserialize;
 use std::collections::HashMap;
 use std::time::Instant;
 
+mod broadphase;
 mod loose;
+mod mechanisms;
 pub mod navigation;
 mod run;
 mod traversal;
 pub use run::{Outcome, RunConfig};
-pub const MAX_PROPS: usize = 128;
+pub const MAX_PROPS: usize = 192;
 type V = [f32; 3];
 fn add(a: V, b: V) -> V {
     std::array::from_fn(|i| a[i] + b[i])
@@ -53,6 +55,11 @@ pub struct Prop {
     pub pivot: V,
     pub item_id: Option<i32>,
     #[serde(default)]
+    slots: Vec<mechanisms::Slot>,
+    melon_drop: Option<(V, [f32; 4])>,
+    drop_offset: Option<V>,
+    trigger: Option<traversal::Trigger>,
+    #[serde(default)]
     pub spawn: Vec<V>,
     #[serde(default)]
     pub spawn_turn: Vec<[f32; 4]>,
@@ -62,6 +69,10 @@ pub struct Prop {
     group: u32,
     #[serde(default)]
     pub needs: i32,
+    #[serde(default)]
+    starts_hidden: bool,
+    #[serde(default)]
+    frames: Vec<mechanisms::Frame>,
     #[serde(default)]
     pub open_angle: f32,
     #[serde(default = "up")]
@@ -77,6 +88,9 @@ pub struct Player {
     pub yaw: f32,
     pub eye: f32,
     pub height: f32,
+    crouch_height: f32,
+    crouch_eye: f32,
+    stance_seconds: f32,
     pub radius: f32,
     pub step: f32,
     pub skin: f32,
@@ -85,6 +99,7 @@ pub struct Player {
     pub fall_speed: f32,
     pub pitch_limits: [f32; 2],
     pub reach: f32,
+    drop_speed: f32,
     pick_mask: u32,
     body_mask: u32,
 }
@@ -92,6 +107,7 @@ pub struct Player {
 pub struct Stage {
     pub format: u32,
     zones: Vec<traversal::Zone>,
+    book: mechanisms::BookRoom,
     window: traversal::Window,
     root_above_feet: f32,
     pub nav: navigation::Nav,
@@ -283,7 +299,8 @@ impl Level {
         collision: &[u8],
     ) -> Result<Self, String> {
         let mut s: Stage = serde_json::from_slice(header).map_err(|e| e.to_string())?;
-        if s.format != 3
+        if s.format != 4
+            || !s.book.valid()
             || s.props.is_empty()
             || s.props.len() > MAX_PROPS
             || s.page_count == 0
@@ -294,7 +311,9 @@ impl Level {
             return Err("Invalid PC level header".into());
         }
         if s.props.iter().any(|p| {
-            (!p.spawn.is_empty() && p.spawn.len() != 10) || p.spawn_turn.len() != p.spawn.len()
+            (!p.spawn.is_empty() && p.spawn.len() != 10)
+                || p.spawn_turn.len() != p.spawn.len()
+                || p.slots.len() != p.spawn.len()
         }) {
             return Err("Incomplete item preset table".into());
         }
@@ -335,6 +354,7 @@ struct Body {
     hidden: bool,
     velocity: V,
     awake: bool,
+    impact_pending: bool,
     open: f32,
     goal: bool,
 }
@@ -367,6 +387,7 @@ pub struct Game {
     pub yaw: f32,
     pub pitch: f32,
     pub crouched: bool,
+    stance_t: f32,
     pub seconds: f32,
     pub timer: bool,
     pub info: bool,
@@ -375,6 +396,7 @@ pub struct Game {
     pub held: Option<usize>,
     pub last: Option<Instant>,
     bodies: Vec<Body>,
+    broad: broadphase::Grid,
 }
 impl Game {
     pub fn new(level: Level) -> Self {
@@ -388,6 +410,7 @@ impl Game {
             yaw,
             pitch: 0.,
             crouched: false,
+            stance_t: 0.,
             seconds: 0.,
             timer: false,
             info: false,
@@ -396,9 +419,23 @@ impl Game {
             held: None,
             last: None,
             bodies: vec![Body::default(); count],
+            broad: broadphase::Grid::new(count),
         };
         g.begin(RunConfig::default());
         g
+    }
+    fn sync_collider(&mut self, i: usize) {
+        self.broad.update(
+            i,
+            self.bodies[i],
+            self.level.stage.props[i].pivot,
+            self.level.physics.dynamic_spheres[i],
+        );
+    }
+    fn sync_colliders(&mut self) {
+        for i in 1..self.bodies.len() {
+            self.sync_collider(i);
+        }
     }
     fn reset_player(&mut self) {
         let p = &self.level.stage.player;
@@ -406,6 +443,7 @@ impl Game {
         self.yaw = p.yaw;
         self.pitch = 0.;
         self.crouched = false;
+        self.stance_t = 0.;
         self.timer = false;
         self.info = false;
         self.last = None;
@@ -420,15 +458,38 @@ impl Game {
         }
         add(
             self.feet,
-            [0., self.level.stage.player.eye * self.stance(), 0.],
+            [
+                0.,
+                self.posture(
+                    self.level.stage.player.eye,
+                    self.level.stage.player.crouch_eye,
+                ),
+                0.,
+            ],
         )
     }
-    fn stance(&self) -> f32 {
+    fn posture(&self, tall: f32, low: f32) -> f32 {
+        let f = self.stance_t;
+        let k = f * f * (3. - 2. * f);
+        tall + (low - tall) * k
+    }
+    fn body_height(&self) -> f32 {
+        let p = &self.level.stage.player;
         if self.crouched {
-            0.55
+            self.posture(p.height, p.crouch_height)
         } else {
-            1.
+            p.height
         }
+    }
+    fn can_stand_at(&self, feet: V) -> bool {
+        let p = &self.level.stage.player;
+        self.ray(
+            add(feet, [0., p.crouch_eye, 0.]),
+            up(),
+            p.height - p.crouch_eye + p.skin,
+            |t, _| t.layers & p.body_mask != 0,
+        )
+        .is_none()
     }
     pub fn shows(&self, b: Button) -> bool {
         match self.run.phase {
@@ -487,7 +548,8 @@ impl Game {
                 }
             }
         });
-        for (i, b) in self.bodies.iter().copied().enumerate().skip(1) {
+        for i in self.broad.candidates(o, end) {
+            let b = self.bodies[i];
             let (local, r) = geo.dynamic_spheres[i];
             if b.hidden || r == 0. {
                 continue;
@@ -573,7 +635,7 @@ impl Game {
         }
         let dir = scale(delta, 1. / len);
         let r = pl.radius;
-        let h = pl.height * self.stance();
+        let h = self.body_height();
         // Cast the front of the capsule at ankle, waist and head. Offset side probes
         // keep the shoulder clear when sliding diagonally along an authored wall.
         for height in [pl.step + pl.skin + r, h * 0.5, h - r] {
@@ -597,6 +659,9 @@ impl Game {
             return;
         }
         self.seconds += dt;
+        self.stance_t = (self.stance_t
+            + if self.crouched { dt } else { -dt } / self.level.stage.player.stance_seconds)
+            .clamp(0., 1.);
         if self.traverse_tick(dt) || self.run.hiding.is_some() {
             return;
         }
@@ -634,17 +699,7 @@ impl Game {
     pub fn press(&mut self, b: Button) {
         match b {
             Button::Crouch => {
-                let p = &self.level.stage.player;
-                if !self.crouched
-                    || self
-                        .ray(
-                            self.eye(),
-                            [0., 1., 0.],
-                            p.height * (1. - self.stance()) + p.radius,
-                            |t, _| t.layers & p.body_mask != 0,
-                        )
-                        .is_none()
-                {
+                if !self.crouched || self.can_stand_at(self.feet) {
                     self.crouched = !self.crouched
                 }
             }
@@ -664,6 +719,10 @@ impl Game {
                             if pc::pickup(true, self.level.stage.props[i].item_id.is_some())
                                 == pc::Pickup::Equip =>
                         {
+                            if self.nest_blocks(i) {
+                                self.warn_crow();
+                                return;
+                            }
                             if self.held.is_some() {
                                 self.drop_held()
                             }
@@ -681,6 +740,8 @@ impl Game {
                                 },
                             );
                             self.bodies[i].hidden = true;
+                            self.bodies[i].awake = false;
+                            self.bodies[i].impact_pending = false;
                         }
                         _ => self.interact(i),
                     }
@@ -689,6 +750,7 @@ impl Game {
             Button::Drop => self.drop_held(),
             _ => {}
         }
+        self.sync_colliders();
         self.retarget()
     }
     fn drop_held(&mut self) {
@@ -697,17 +759,31 @@ impl Game {
         }
         let Some(i) = self.held else { return };
         let eye = self.eye();
-        let fwd = [self.yaw.sin(), 0., self.yaw.cos()];
-        let dist = self
-            .ray(eye, fwd, 1.8, |_, _| true)
-            .map(|(d, _)| (d - 0.35).max(0.))
-            .unwrap_or(1.8);
-        let mut where_ = add(eye, scale(fwd, dist));
-        where_[1] = self.floor(where_, 0., 20.).unwrap_or(self.feet[1]) + 0.025;
-        self.bodies[i].shift = sub(where_, self.level.stage.props[i].pivot);
-        self.bodies[i].hidden = false;
+        let fwd = self.forward();
+        let right = [self.yaw.cos(), 0., -self.yaw.sin()];
+        let up = cross(fwd, right);
+        let p = &self.level.stage.props[i];
+        let [x, y, z] = p.drop_offset.unwrap_or([0., 0., 0.]);
+        let offset = add(add(scale(right, x), scale(up, y)), scale(fwd, z));
+        let len = dot(offset, offset).sqrt();
+        let where_ = if len > 0. {
+            let dir = scale(offset, 1. / len);
+            let d = self
+                .ray(eye, dir, len, |t, id| {
+                    id != i && t.layers & self.level.stage.player.body_mask != 0
+                })
+                .map_or(len, |(hit, _)| (hit - 0.04).max(0.));
+            add(eye, scale(dir, d))
+        } else {
+            eye
+        };
+        let body = &mut self.bodies[i];
+        body.hidden = false;
+        body.shift = sub(where_, p.pivot);
+        body.velocity = scale(fwd, self.level.stage.player.drop_speed);
+        body.awake = true;
+        body.impact_pending = true;
         self.held = None;
-        self.hear(where_);
     }
     pub fn focus_text(&self) -> &str {
         self.target
@@ -777,7 +853,15 @@ impl Game {
                 && self.run.crossing.is_none()
                 && b.4 == self.held.unwrap_or(usize::MAX);
         }
-        if self.bodies[b.4].hidden || b.9 >= 0 && b.9 != self.run.pose {
+        if self.bodies[b.4].hidden
+            || b.9 >= 0
+                && b.9
+                    != if self.level.stage.props[b.4].kind == "mom_crawl" {
+                        self.run.mechanisms.mom_pose
+                    } else {
+                        self.run.pose
+                    }
+        {
             return false;
         }
         let v = sub(
@@ -791,7 +875,7 @@ impl Game {
 #[cfg(test)]
 mod level_tests {
     use super::*;
-    fn load() -> Game {
+    pub(super) fn load() -> Game {
         let root = std::path::PathBuf::from(
             std::env::var_os("PC_STAGE")
                 .expect("Run tools/stage_level.py first and set PC_STAGE to its native/house dir"),
@@ -839,6 +923,9 @@ mod level_tests {
         assert_ne!(g.bodies[i].shift, [0.; 3]);
         let old = g.eye();
         g.press(Button::Crouch);
+        for _ in 0..16 {
+            g.step(1. / 60., [0.; 2])
+        }
         assert!(g.eye()[1] < old[1] - 0.5);
         assert!(g.level.stage.granny.spawns.iter().all(|&p| !g
             .level
@@ -846,6 +933,33 @@ mod level_tests {
             .nav
             .route(p, g.feet)
             .is_empty()));
+    }
+    #[test]
+    #[ignore = "requires the staged original PC assets"]
+    fn staged_bed_hiding_by_input() {
+        let mut g = load();
+        g.begin(RunConfig {
+            granny: false,
+            ..Default::default()
+        });
+        g.press(Button::Skip);
+        for _ in 0..42 {
+            g.step(1. / 60., [0., -1.]);
+            if g.shows(Button::Secondary) {
+                break;
+            }
+        }
+        assert_eq!(g.context_name(), "Hide under bed");
+        g.press(Button::Secondary);
+        let cam = g.eye();
+        assert_eq!(g.context_name(), "Leave hiding place");
+        for _ in 0..70 {
+            g.step(1. / 60., [1., 1.]);
+        }
+        assert_eq!(g.eye(), cam);
+        g.press(Button::Secondary);
+        assert!(g.run.hiding.is_none());
+        assert!(g.eye()[1] > cam[1] + 1.);
     }
     #[test]
     #[ignore = "requires the staged original PC assets"]

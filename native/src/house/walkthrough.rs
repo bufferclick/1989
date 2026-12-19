@@ -4,7 +4,7 @@
 use super::*;
 use std::{
     cmp::Reverse,
-    collections::{BinaryHeap, HashMap},
+    collections::{BinaryHeap, HashMap, HashSet},
 };
 fn aim(g: &mut Game, at: V) {
     let [x, y, z] = sub(at, g.eye());
@@ -36,18 +36,18 @@ fn can_hit(g: &Game, eye: V, at: V, i: usize) -> bool {
     g.ray(
         eye,
         scale(d, 1. / len),
-        g.level.stage.player.reach,
+        g.level.stage.player.reach - 0.08,
         |t, _| t.layers & g.level.stage.player.pick_mask != 0,
     )
     .is_some_and(|v| v.1 == i)
 }
-const CELL: f32 = 0.68;
+
 type Key = (i16, i16, i16);
-fn key(p: V) -> Key {
+fn key(p: V, cell: f32) -> Key {
     (
-        (p[0] / CELL).round() as i16,
+        (p[0] / cell).round() as i16,
         (p[1] * 2.).round() as i16,
-        (p[2] / CELL).round() as i16,
+        (p[2] / cell).round() as i16,
     )
 }
 fn horizontal(d: V) -> f32 {
@@ -69,7 +69,14 @@ fn samples(g: &Game, i: usize) -> Vec<V> {
     }
     pts
 }
-fn plan(g: &Game, i: usize, through_boxes: bool) -> Result<Route, String> {
+fn plan(
+    g: &Game,
+    i: usize,
+    through_boxes: bool,
+    allow_fall: bool,
+    cell: f32,
+    excluded: &HashSet<(Key, Key)>,
+) -> Result<Route, String> {
     let points = samples(g, i);
     let at = points[0];
     let heuristic = |p: V| {
@@ -77,7 +84,7 @@ fn plan(g: &Game, i: usize, through_boxes: bool) -> Result<Route, String> {
         horizontal(d) + 0.45 * d[1].abs()
     };
     let height = g.level.stage.player.eye;
-    let start = key(g.feet);
+    let start = key(g.feet, cell);
     let mut open = BinaryHeap::from([Reverse((0u32, start))]);
     let mut known = HashMap::from([(start, (0f32, g.feet, None::<Key>))]);
     let mut visited = std::collections::HashSet::new();
@@ -86,7 +93,7 @@ fn plan(g: &Game, i: usize, through_boxes: bool) -> Result<Route, String> {
     let mut closest = (f32::INFINITY, g.feet);
     let can_open = |id: usize| {
         let p = &g.level.stage.props[id];
-        p.kind == "push" && through_boxes
+        matches!(p.kind.as_str(), "push" | "kick") && through_boxes
             || p.kind == "door"
                 && !g.bodies[id].goal
                 && (p.needs == 0
@@ -105,10 +112,24 @@ fn plan(g: &Game, i: usize, through_boxes: bool) -> Result<Route, String> {
         }
         if dd < 8. {
             for crouch in [true, false] {
+                if !crouch && !g.can_stand_at(pos) {
+                    continue;
+                }
                 if let Some(&point) = points.iter().find(|&&point| {
                     can_hit(
                         g,
-                        add(pos, [0., height * if crouch { 0.55 } else { 1. }, 0.]),
+                        add(
+                            pos,
+                            [
+                                0.,
+                                if crouch {
+                                    g.level.stage.player.crouch_eye
+                                } else {
+                                    height
+                                },
+                                0.,
+                            ],
+                        ),
                         point,
                         i,
                     )
@@ -141,7 +162,7 @@ fn plan(g: &Game, i: usize, through_boxes: bool) -> Result<Route, String> {
             (1, 0),
             (1, 1),
         ] {
-            let q = [(k.0 + dx) as f32 * CELL, pos[1], (k.2 + dz) as f32 * CELL];
+            let q = [(k.0 + dx) as f32 * cell, pos[1], (k.2 + dz) as f32 * cell];
             if q[0].abs() > 48. || q[2].abs() > 58. {
                 continue;
             }
@@ -164,13 +185,47 @@ fn plan(g: &Game, i: usize, through_boxes: bool) -> Result<Route, String> {
                     break;
                 }
             }
-            if !supported {
+            if !supported && !allow_fall {
                 continue;
+            }
+            if !supported {
+                // Ledges are traversable by falling, not by stepping directly to a
+                // floor several metres lower. Replay the same 60 Hz horizontal and
+                // vertical sweeps as the driver, then settle at the far edge.
+                let mut cur = pos;
+                let mut ok = true;
+                let ticks = (h / (2.8 / 60.)).ceil() as u32;
+                let fall = g.level.stage.player.fall_speed / 60.;
+                for _ in 0..ticks {
+                    let rem = [q[0] - cur[0], 0., q[2] - cur[2]];
+                    let len = horizontal(rem);
+                    if len < 1e-6 {
+                        break;
+                    }
+                    let inc = scale(rem, (2.8 / 60. / len).min(1.));
+                    if !g.can_stride(cur, inc, |id| !can_open(id)) {
+                        ok = false;
+                        break;
+                    }
+                    cur = add(cur, inc);
+                    cur[1] = g.floor(cur, step, fall + 0.02).unwrap_or(cur[1] - fall);
+                }
+                if !ok {
+                    continue;
+                }
+                let Some(landing) = g.floor(cur, step, 6.) else {
+                    continue;
+                };
+                if pos[1] - landing > 7.5 {
+                    continue;
+                }
+                y = landing;
+                ym = (y + pos[1]) * 0.5;
             }
             let mid = add(pos, scale(d, 0.5));
             let end = [q[0], y, q[2]];
-            let nk = key(end);
-            if visited.contains(&nk) {
+            let nk = key(end, cell);
+            if visited.contains(&nk) || excluded.contains(&(k, nk)) {
                 continue;
             }
             let nc = cost + h + (y - pos[1]).abs() * 0.25;
@@ -178,8 +233,9 @@ fn plan(g: &Game, i: usize, through_boxes: bool) -> Result<Route, String> {
                 continue;
             }
             let half = scale(d, 0.5);
-            if !g.can_stride(pos, half, |id| !can_open(id))
-                || !g.can_stride([mid[0], ym, mid[2]], half, |id| !can_open(id))
+            if supported
+                && (!g.can_stride(pos, half, |id| !can_open(id))
+                    || !g.can_stride([mid[0], ym, mid[2]], half, |id| !can_open(id)))
             {
                 let mut p = pos;
                 let n = (h / 0.046).ceil() as usize;
@@ -205,7 +261,7 @@ fn plan(g: &Game, i: usize, through_boxes: bool) -> Result<Route, String> {
             if g.ray(
                 add(end, [0., 0.18, 0.]),
                 [0., 1., 0.],
-                g.level.stage.player.height * 0.55 - 0.18,
+                g.level.stage.player.crouch_height - 0.18,
                 |t, id| t.layers & g.level.stage.player.body_mask != 0 && !can_open(id),
             )
             .is_some()
@@ -225,18 +281,40 @@ fn plan(g: &Game, i: usize, through_boxes: bool) -> Result<Route, String> {
     ))
 }
 fn approach(g: &mut Game, i: usize) -> Result<(), String> {
-    for cycle in 0..14 {
-        if !g.crouched {
-            g.press(Button::Crouch)
+    let mut excluded = HashSet::new();
+    let mut cell = 0.68;
+    for cycle in 0..36 {
+        if g.bodies[i].hidden {
+            return Err(format!("{} is still hidden", g.level.stage.props[i].name));
         }
-        let route = if cycle == 0 {
-            plan(g, i, true)?
+        if !g.crouched {
+            g.press(Button::Crouch);
+            for _ in 0..16 {
+                g.step(1. / 60., [0.; 2])
+            }
+        }
+        let routes = |can_push| {
+            plan(g, i, can_push, false, cell, &excluded)
+                .or_else(|_| plan(g, i, can_push, true, cell, &excluded))
+        };
+        let result = if cycle == 0 {
+            routes(true)
         } else {
-            plan(g, i, false).or_else(|_| plan(g, i, true))?
+            routes(false).or_else(|_| routes(true))
+        };
+        let route = match result {
+            Ok(r) => r,
+            Err(_) if cell > 0.4 => {
+                cell = 0.34;
+                excluded.clear();
+                continue;
+            }
+            Err(e) => return Err(e),
         };
         let at = route.aim;
         let mut obstructed = false;
         for next in route.steps {
+            let start_cell = key(g.feet, cell);
             for _ in 0..42 {
                 let v = sub(next, g.feet);
                 if horizontal(v) < 0.027 {
@@ -246,6 +324,29 @@ fn approach(g: &mut Game, i: usize) -> Result<(), String> {
                 g.look([(want - g.yaw) / 2.5, g.pitch / 2.5], 1.);
                 let from = g.feet;
                 let speed = pc::gait(false, g.crouched, false).0;
+                // Sliding diagonally along a closed leaf can make progress on one
+                // axis forever without crossing it. Aim the actual pick ray at the
+                // obstructing door before trying to walk through its planned opening.
+                if let Some(door) = g
+                    .blocking(from, scale([want.sin(), 0., want.cos()], 2.6), |_| true)
+                    .filter(|&j| g.level.stage.props[j].kind == "door" && !g.bodies[j].goal)
+                {
+                    if let Some(point) = samples(g, door)
+                        .into_iter()
+                        .find(|&at| can_hit(g, g.eye(), at, door))
+                    {
+                        aim(g, point);
+                        g.press(Button::Interact);
+                        if g.bodies[door].goal {
+                            for _ in 0..80 {
+                                g.step(1. / 60., [0.; 2])
+                            }
+                            obstructed = true;
+                            break;
+                        }
+                        g.look([(want - g.yaw) / 2.5, g.pitch / 2.5], 1.);
+                    }
+                }
                 g.step(1. / 60., [0., (horizontal(v) * 60. / speed).min(1.)]);
                 if horizontal(sub(from, g.feet)) < 0.0003 {
                     if g.blocking(g.feet, [want.sin() * 0.05, 0., want.cos() * 0.05], |_| true)
@@ -274,17 +375,58 @@ fn approach(g: &mut Game, i: usize) -> Result<(), String> {
                             }
                         }
                     }
-                    if !opened && cycle == 13 {
+                    if !opened && cycle == 35 {
                         return Err(format!(
-                            "stuck toward {} at {:?} -> {:?} in cycle {cycle}",
-                            g.level.stage.props[i].name, g.feet, next
+                            "stuck toward {} at {:?} -> {:?} in cycle {cycle}; blocking {:?}",
+                            g.level.stage.props[i].name,
+                            g.feet,
+                            next,
+                            g.blocking(g.feet, scale([want.sin(), 0., want.cos()], 0.047), |_| {
+                                true
+                            })
+                            .map(|i| (g.level.stage.props[i].go, g.bodies[i].goal))
                         ));
+                    }
+                    if !opened {
+                        excluded.insert((key(g.feet, cell), key(next, cell)));
+                        excluded.insert((start_cell, key(next, cell)));
+                    }
+                    if cycle > 0 {
+                        eprintln!(
+                            "cycle {cycle}: at {:?} to {:?}: blocking {:?} opened {}",
+                            g.feet,
+                            next,
+                            g.blocking(g.feet, scale([want.sin(), 0., want.cos()], 0.047), |_| {
+                                true
+                            })
+                            .map(|j| g.level.stage.props[j].go),
+                            opened
+                        )
                     }
                     obstructed = true;
                     break;
                 }
             }
-            if obstructed || horizontal(sub(next, g.feet)) > 0.15 {
+            if !obstructed && g.feet[1] > next[1] + 0.25 {
+                for _ in 0..65 {
+                    let was = g.feet[1];
+                    g.step(1. / 60., [0.; 2]);
+                    if (was - g.feet[1]).abs() < 1e-4 || g.feet[1] <= next[1] + 0.03 {
+                        break;
+                    }
+                }
+            }
+            if obstructed
+                || horizontal(sub(next, g.feet)) > 0.15
+                || (g.feet[1] - next[1]).abs() > 0.28
+            {
+                if !obstructed {
+                    excluded.insert((key(g.feet, cell), key(next, cell)));
+                    excluded.insert((start_cell, key(next, cell)));
+                }
+                if cycle > 0 && !obstructed {
+                    eprintln!("cycle {cycle}: diverged at {:?} to {:?}", g.feet, next);
+                }
                 obstructed = true;
                 break;
             }
@@ -293,11 +435,23 @@ fn approach(g: &mut Game, i: usize) -> Result<(), String> {
             continue;
         }
         if route.crouch != g.crouched {
-            g.press(Button::Crouch)
+            g.press(Button::Crouch);
+            for _ in 0..16 {
+                g.step(1. / 60., [0.; 2])
+            }
         }
         aim(g, at);
         if g.target == Some(i) {
             return Ok(());
+        }
+        if let Some(p) = samples(g, i)
+            .into_iter()
+            .find(|&p| can_hit(g, g.eye(), p, i))
+        {
+            aim(g, p);
+            if g.target == Some(i) {
+                return Ok(());
+            }
         }
         return Err(format!(
             "missed {} from {:?} wanted {at:?} actual {:?}",
@@ -309,25 +463,7 @@ fn approach(g: &mut Game, i: usize) -> Result<(), String> {
 #[test]
 #[ignore = "requires the staged original PC assets"]
 fn staged_walk_entire_run() {
-    let path = std::path::PathBuf::from(std::env::var_os("PC_STAGE").unwrap());
-    let read = |n| std::fs::read(path.join::<&str>(n)).unwrap();
-    let mut g = Game::new(
-        Level::load(
-            &read("level.json"),
-            read("vertices.bin"),
-            read("indices.bin"),
-            &read("collision.bin"),
-        )
-        .unwrap(),
-    );
-    g.begin(RunConfig {
-        granny: false,
-        difficulty: 0,
-        preset: 0,
-        extras: true,
-        ..Default::default()
-    });
-    g.press(Button::Skip);
+    let mut g = game(1, true);
     let inputs: &[(i32, &str, u32)] = &[
         (0, "drawer", 551),
         (2, "item", 0),
@@ -385,4 +521,121 @@ fn staged_walk_entire_run() {
         }
     }
     assert_eq!(g.run.phase, Outcome::Escaped);
+}
+// One tick here represents the same 60 Hz gameplay input loop as the handset.
+fn advance(g: &mut Game, ticks: usize) {
+    for _ in 0..ticks {
+        g.step(1. / 60., [0.; 2]);
+    }
+}
+fn object(g: &Game, go: u32) -> usize {
+    g.level.stage.props.iter().position(|p| p.go == go).unwrap()
+}
+fn visit(g: &mut Game, go: u32) -> usize {
+    let i = object(g, go);
+    approach(g, i).unwrap_or_else(|why| panic!("{} ({go}): {why}", g.level.stage.props[i].name));
+    g.press(Button::Interact);
+    if g.level.stage.props[i].kind == "item" {
+        assert_eq!(g.held, Some(i));
+    }
+    i
+}
+fn game(preset: usize, extras: bool) -> Game {
+    let mut g = super::level_tests::load();
+    g.begin(RunConfig {
+        preset: preset - 1,
+        extras,
+        difficulty: 0,
+        granny: false,
+        ..Default::default()
+    });
+    g.press(Button::Skip);
+    g
+}
+#[test]
+#[ignore = "requires the staged original PC assets"]
+fn staged_base_feeder_and_trunk() {
+    let mut g = game(3, false);
+    let nest = object(&g, 182);
+    let food = object(&g, 113);
+    let out = object(&g, 756);
+    let eating = object(&g, 25);
+    let back = object(&g, 393);
+    assert!(!g.bodies[nest].hidden && g.bodies[food].hidden);
+    visit(&mut g, 7151);
+    visit(&mut g, 114);
+    assert!(g.held.is_none() && g.bodies[nest].hidden && !g.bodies[out].hidden);
+    advance(&mut g, 71);
+    assert!(g.bodies[out].hidden && !g.bodies[eating].hidden && !g.bodies[food].hidden);
+    visit(&mut g, 4420);
+    assert!(g.bodies[nest].hidden);
+    advance(&mut g, 650);
+    assert!(!g.bodies[nest].hidden && g.bodies[back].hidden && g.bodies[food].hidden);
+    for go in [507, 940, 942, 499, 5828, 994, 2070, 394, 394] {
+        visit(&mut g, go);
+        advance(&mut g, 150);
+    }
+    assert_eq!(g.run.locks & 6, 6);
+    assert_eq!(g.run.plank, 2);
+}
+#[test]
+#[ignore = "requires the staged original PC assets"]
+fn staged_base_melon_release() {
+    let mut g = game(2, false);
+    let key = object(&g, 4311);
+    assert!(g.bodies[key].hidden);
+    visit(&mut g, 4583);
+    visit(&mut g, 150);
+    advance(&mut g, 150);
+    visit(&mut g, 4);
+    assert!(g.held.is_none());
+    visit(&mut g, 582);
+    advance(&mut g, 49);
+    assert!(g.bodies[key].hidden);
+    advance(&mut g, 2);
+    assert!(!g.bodies[key].hidden);
+    advance(&mut g, 120);
+    visit(&mut g, 4311);
+    visit(&mut g, 582);
+    advance(&mut g, 180);
+    assert_eq!(g.held, Some(key));
+    assert!(g.bodies[key].hidden);
+}
+#[test]
+#[ignore = "requires the staged original PC assets"]
+fn staged_base_cellar_to_padlock() {
+    let mut g = game(3, false);
+    let key = object(&g, 516);
+    assert!(g.bodies[key].hidden);
+    for go in [5744, 175, 659, 4062] {
+        visit(&mut g, go);
+        advance(&mut g, 150);
+    }
+    assert!(g.held.is_none() && g.bodies[key].hidden);
+    advance(&mut g, 4200);
+    assert!(!g.bodies[key].hidden);
+    for go in [516, 1588, 8172, 1226] {
+        visit(&mut g, go);
+        advance(&mut g, 150);
+    }
+    let gate = object(&g, 1518);
+    assert!(g.bodies[gate].shift[1] > 4. && g.held.is_none());
+    visit(&mut g, 5004);
+    assert!(g.feet[1] < 4. && g.feet[2] < -33.);
+    advance(&mut g, 150);
+    for (go, ticks) in [
+        (150, 150),
+        (1116, 150),
+        (1286, 600),
+        (4583, 150),
+        (4, 150),
+        (582, 150),
+        (4374, 150),
+        (150, 150),
+        (971, 150),
+    ] {
+        visit(&mut g, go);
+        advance(&mut g, ticks);
+    }
+    assert_eq!(g.run.locks & 1, 1);
 }

@@ -99,6 +99,7 @@ pub struct Run {
     pub agent: V,
     pub agent_yaw: f32,
     screws: usize,
+    pub(super) mechanisms: mechanisms::Mechanisms,
     pub(super) opened: Vec<bool>,
     pub(super) drawer_items: Vec<Option<usize>>,
 }
@@ -142,7 +143,11 @@ impl Game {
                 b.axis = [x, y, z];
                 b.angle = a;
             }
-            b.hidden = matches!(p.kind.as_str(), "unlocked" | "crank")
+            if !p.frames.is_empty() {
+                b.sample(&p.frames, 0.);
+            }
+            b.hidden = p.starts_hidden
+                || matches!(p.kind.as_str(), "unlocked" | "crank")
                 || (p.bit != 0 && p.bit & self.run.required == 0)
                 || (p.kind == "item"
                     && matches!(p.item_id, Some(3 | 11))
@@ -173,6 +178,8 @@ impl Game {
                 })
                 .map(|(id, _)| id)
         }
+        self.init_mechanisms();
+        self.sync_colliders();
         self.start_day();
     }
     fn start_day(&mut self) {
@@ -262,13 +269,16 @@ impl Game {
             b.open = target
                 + (b.open - target).signum()
                     * ((b.open - target).abs() - dt / p.seconds.max(0.05)).max(0.);
-            let k = if p.kind == "bucket" {
+            let k = if matches!(p.kind.as_str(), "bucket" | "kick") {
                 b.open
             } else {
                 b.open * b.open * (3. - 2. * b.open)
             };
             b.angle = p.open_angle * k;
             b.shift = scale(p.open_shift, k);
+            if !p.frames.is_empty() {
+                b.sample(&p.frames, b.open * p.seconds)
+            }
             let d = sub(b.shift, was);
             if matches!(p.kind.as_str(), "drawer" | "bucket") {
                 for (id, drawer) in self.run.drawer_items.iter().enumerate() {
@@ -278,6 +288,8 @@ impl Game {
                 }
             }
         }
+        self.tick_mechanisms(dt);
+        self.sync_colliders();
         self.tick_loose(dt);
         if self.run.config.granny {
             self.tick_granny(dt)
@@ -409,6 +421,8 @@ impl Game {
         }
         self.bodies[g.prop].angle = self.run.agent_yaw;
         self.bodies[g.prop].shift = sub(self.run.agent, self.level.stage.props[g.prop].pivot);
+        self.sync_collider(g.prop);
+        let g = &self.level.stage.granny;
         let d = sub(self.feet, self.run.agent);
         if self.run.chasing
             && self.run.seen
@@ -429,7 +443,6 @@ impl Game {
             .held
             .and_then(|id| self.level.stage.props[id].item_id)
             .unwrap_or(0);
-        let kind = p.kind.as_str();
         if p.needs != 0 && p.needs != held && !self.run.opened[i] {
             let name = self
                 .level
@@ -443,6 +456,11 @@ impl Game {
                 .word(&format!("I need the {}.", name.to_lowercase()));
             return;
         }
+        if self.use_mechanism(i, held) {
+            return;
+        }
+        let p = &self.level.stage.props[i];
+        let kind = p.kind.as_str();
         match kind {
             "door" | "safe" | "drawer" => {
                 if (self.bodies[i].open > 0.001) && (self.bodies[i].open < 0.999) {
@@ -488,7 +506,11 @@ impl Game {
                 }
                 self.run.word("The fan has stopped.");
             }
-            "window" => self.cross_window(),
+            "window" => {
+                self.bodies[i].open = 0.;
+                self.bodies[i].goal = true;
+                self.cross_window()
+            }
             "cover" => {
                 self.bodies[i].hidden = true;
                 self.hear(p.pivot);

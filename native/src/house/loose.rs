@@ -5,8 +5,17 @@ use super::*;
 impl Game {
     fn bounds(&self, i: usize) -> Bounds {
         let b = self.level.physics.local_bounds[i];
-        let off = self.bodies[i].shift;
-        Bounds(add(b.0, off), add(b.1, off))
+        let body = self.bodies[i];
+        let pivot = self.level.stage.props[i].pivot;
+        if body.angle == 0. {
+            return Bounds(add(b.0, body.shift), add(b.1, body.shift));
+        }
+        Bounds::of((0..8).map(|bits| {
+            body.transform(
+                std::array::from_fn(|j| if bits & (1 << j) == 0 { b.0[j] } else { b.1[j] }),
+                pivot,
+            )
+        }))
     }
     pub(super) fn shove(&mut self, i: usize, dir: V) {
         let len = dot(dir, dir).sqrt();
@@ -67,25 +76,37 @@ impl Game {
             }
             vel[1] -= 9.81 * dt;
             let dy = vel[1] * dt;
-            let origin = add(add(c, off), [0., -half[1] + 0.09, 0.]);
-            let floor = self.ray(origin, [0., -1., 0.], 0.09 - dy + 0.01, |t, id| {
-                id != i
-                    && t.layers & self.level.stage.player.body_mask != 0
-                    && t.normal[1].abs() > 0.58
-            });
-            off[1] = if let Some((hit, _)) = floor {
+            let sign = dy.signum();
+            let down = dy <= 0.;
+            let origin = add(c, off);
+            let mask = self.level.stage.player.body_mask;
+            let support = self.ray(
+                origin,
+                [0., sign, 0.],
+                half[1] + dy.abs() + 0.003,
+                |t, id| id != i && t.layers & mask != 0 && t.normal[1].abs() > 0.5,
+            );
+            off[1] = if let Some((hit, _)) = support {
                 vel[1] = 0.;
-                0.09 - hit
+                (hit - half[1]).clamp(0., dy.abs()) * sign
             } else {
                 dy
             };
+            if support.is_some() && self.bodies[i].impact_pending {
+                self.bodies[i].impact_pending = false;
+                self.hear(add(c, off));
+                if self.level.stage.props[i].item_id == Some(46) {
+                    self.run.sound = Some("HouseVaseImpact");
+                }
+            }
             let b = &mut self.bodies[i];
             b.shift = add(b.shift, off);
             b.velocity = vel;
-            if dot(vel, vel) < 0.003 && floor.is_some() {
+            if dot(vel, vel) < 0.003 && down && support.is_some() {
                 b.awake = false;
                 b.velocity = [0.; 3];
             }
+            self.sync_collider(i);
         }
     }
 }
