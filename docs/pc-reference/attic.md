@@ -18,3 +18,9 @@ The input is the repository’s PC v1.0.3 release. Component IDs, GameObject IDs
 | Other attic doors | `InnerdoorVind` (`8930`, `AtticDoorManage`) and `AtticSpiderDoor` (`1312`) are separate objects from the prison door, the nailed entrance and the spider-cellar hatch. Registering a door’s clips does not make that door traversable in the port. |
 
 Keep the original collision and pickup distances when verifying these systems. A route that merely reaches the same X/Z coordinate on the storey below does not demonstrate access.
+
+## The remaining preset-5 padlock
+
+The padlock key is **inside the melon**; the melon is the item assigned to the cellar coffin puzzle. The raw preset position near box `1944` is not proof that box 1 is always correct. In `ExplodingCoffinItemManagement.OnTriggerEnter`, the PC game makes a one-time choice (`Random.Range(1, 3)`), records side 1 or 2, shows the corresponding number clue (`1610` / `1503`), and moves the item to that side’s authored position **and rotation**. For the melon those are `Melon_P1` (transform `15445`) and `Melon_P2` (`14298`). The two lid meshes are `1635` / `1561`, with distinct open clips `2/1486` and `2/1488`. They are not the bed-like `CoffinHide` triggers.
+
+A future preset-5 escape needs to exercise the selected lid, take the real melon and use the cutter before the padlock can be removed. The current host walk has the master key, both wires, the code and both nails in one session; the front door still refuses it. Neither an exposed item at its preset coordinate nor walking to a coffin at the wrong height is evidence of a solved puzzle.
