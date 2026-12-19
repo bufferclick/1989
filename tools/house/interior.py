@@ -28,6 +28,18 @@ def collect(env, root, out):
                 ptr = data.get(key, {})
                 if ptr.get("m_FileID") in banks:
                     ids.add((ptr["m_FileID"], ptr["m_PathID"]))
+    # Standalone Animation targets are not AnimatedStuff. Keep the authored
+    # tracks for the back door, safe, window and utility mechanisms, too.
+    level = env.load_file(str(root / "Granny Legacy_Data/level1"))
+    for o in level.objects.values():
+        if o.type.name == "Animation":
+            a = o.read()
+            if a.m_GameObject.m_PathID in (145, 150, 1260, 945, 578, 893, 1312, 1087):
+                ids.update(
+                    (p.m_FileID, p.m_PathID)
+                    for p in a.m_Animations
+                    if p.m_FileID in banks
+                )
     ends = {}
     for bank, id in sorted(ids):
         clip = banks[bank].objects[id].read()
