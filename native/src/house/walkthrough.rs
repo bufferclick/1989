@@ -1,12 +1,14 @@
 //! This host-only driver can read the map, but can change the player, objects and
 //! puzzle state only through the public look, stick and button inputs. No debug
 //! door-unlock or teleport entry point is compiled into the Android game.
+mod record;
 use super::*;
+use record::Player;
 use std::{
     cmp::Reverse,
     collections::{BinaryHeap, HashMap, HashSet},
 };
-fn aim(g: &mut Game, at: V) {
+fn aim(g: &mut Player, at: V) {
     let [x, y, z] = sub(at, g.eye());
     g.look(
         [
@@ -70,10 +72,10 @@ enum Action {
 }
 fn plan(
     action: Action,
-    g: &Game,
+    g: &Player,
     i: usize,
     through_boxes: bool,
-    allow_fall: bool,
+    max_fall: f32,
     cell: f32,
     excluded: &HashSet<(Key, Key)>,
     missed: &HashSet<(Key, bool)>,
@@ -89,6 +91,7 @@ fn plan(
     let mut open = BinaryHeap::from([Reverse((0u32, start))]);
     let mut known = HashMap::from([(start, (0f32, g.feet, None::<Key>))]);
     let mut visited = std::collections::HashSet::new();
+    let mut margins = HashMap::new();
     let step = g.level.stage.player.step + g.level.stage.player.skin;
     let mut closest = (f32::INFINITY, g.feet);
     let can_open = |id: usize| {
@@ -183,7 +186,7 @@ fn plan(
                     break;
                 }
             }
-            if !supported && !allow_fall {
+            if !supported && max_fall == 0. {
                 continue;
             }
             if !supported {
@@ -214,7 +217,7 @@ fn plan(
                 let Some(landing) = g.floor(cur, step, 6.) else {
                     continue;
                 };
-                if pos[1] - landing > 7.5 {
+                if pos[1] - landing > max_fall {
                     continue;
                 }
                 y = landing;
@@ -226,7 +229,31 @@ fn plan(
             if visited.contains(&nk) || excluded.contains(&(k, nk)) {
                 continue;
             }
-            let nc = cost + h + (y - pos[1]).abs() * 0.25;
+            // A fingertip cannot hold a line a fraction of a millimetre from
+            // a wall. Prefer the centre of a passage for the device fixture.
+            let margin = if g.recording() {
+                *margins.entry(nk).or_insert_with(|| {
+                    let eye = add(end, [0., 0.9, 0.]);
+                    if [[-1., 0., 0.], [1., 0., 0.], [0., 0., -1.], [0., 0., 1.]]
+                        .into_iter()
+                        .any(|d| {
+                            g.ray(eye, d, 0.52, |t, id| {
+                                t.layers & g.level.stage.player.body_mask != 0
+                                    && t.normal[1].abs() < 0.6
+                                    && !can_open(id)
+                            })
+                            .is_some()
+                        })
+                    {
+                        1.8
+                    } else {
+                        0.
+                    }
+                })
+            } else {
+                0.
+            };
+            let nc = cost + h + margin + (y - pos[1]).abs() * 0.25;
             if known.get(&nk).is_some_and(|a| a.0 <= nc) {
                 continue;
             }
@@ -278,10 +305,10 @@ fn plan(
         closest
     ))
 }
-fn approach(g: &mut Game, i: usize) -> Result<(), String> {
+fn approach(g: &mut Player, i: usize) -> Result<(), String> {
     approach_for(g, i, Action::Touch)
 }
-fn approach_for(g: &mut Game, i: usize, action: Action) -> Result<(), String> {
+fn approach_for(g: &mut Player, i: usize, action: Action) -> Result<(), String> {
     let mut excluded = HashSet::new();
     let mut missed = HashSet::new();
     let mut cell = 0.68;
@@ -296,10 +323,20 @@ fn approach_for(g: &mut Game, i: usize, action: Action) -> Result<(), String> {
             }
         }
         let routes = |can_push| {
-            plan(action, g, i, can_push, false, cell, &excluded, &missed)
-                .or_else(|_| plan(action, g, i, can_push, true, cell, &excluded, &missed))
+            let search = |drop| plan(action, g, i, can_push, drop, cell, &excluded, &missed);
+            search(0.)
+                .or_else(|err| {
+                    if g.recording() {
+                        search(1.25)
+                    } else {
+                        Err(err)
+                    }
+                })
+                .or_else(|_| search(7.5))
         };
-        let result = if cycle == 0 {
+        // A phone replay should favor clear passages over squeezing a loose stack
+        // into one exact arrangement on a reference 60 Hz time step.
+        let result = if cycle == 0 && !g.recording() {
             routes(true)
         } else {
             routes(false).or_else(|_| routes(true))
@@ -537,7 +574,7 @@ fn staged_walk_entire_run() {
     assert_eq!(g.run.phase, Outcome::Escaped);
 }
 // One tick here represents the same 60 Hz gameplay input loop as the handset.
-fn advance(g: &mut Game, ticks: usize) {
+fn advance(g: &mut Player, ticks: usize) {
     for _ in 0..ticks {
         g.step(1. / 60., [0.; 2]);
     }
@@ -545,7 +582,7 @@ fn advance(g: &mut Game, ticks: usize) {
 fn object(g: &Game, go: u32) -> usize {
     g.level.stage.props.iter().position(|p| p.go == go).unwrap()
 }
-fn visit(g: &mut Game, go: u32) -> usize {
+fn visit(g: &mut Player, go: u32) -> usize {
     let i = object(g, go);
     approach(g, i).unwrap_or_else(|why| panic!("{} ({go}): {why}", g.level.stage.props[i].name));
     g.press(Button::Interact);
@@ -554,7 +591,7 @@ fn visit(g: &mut Game, go: u32) -> usize {
     }
     i
 }
-fn use_object(g: &mut Game, go: u32) {
+fn use_object(g: &mut Player, go: u32) {
     visit(g, go);
     advance(
         g,
@@ -565,12 +602,12 @@ fn use_object(g: &mut Game, go: u32) {
         },
     );
 }
-fn game(preset: usize, extras: bool) -> Game {
+fn game(preset: usize, extras: bool) -> Player {
     play(preset, extras, 0, false)
 }
-fn play(preset: usize, extras: bool, difficulty: usize, extra_locks: bool) -> Game {
-    let mut g = super::level_tests::load();
-    g.begin(RunConfig {
+fn play(preset: usize, extras: bool, difficulty: usize, extra_locks: bool) -> Player {
+    let mut game = super::level_tests::load();
+    game.begin(RunConfig {
         preset: preset - 1,
         extras,
         extra_locks,
@@ -578,6 +615,7 @@ fn play(preset: usize, extras: bool, difficulty: usize, extra_locks: bool) -> Ga
         granny: false,
         ..Default::default()
     });
+    let mut g = Player::new(game);
     g.press(Button::Skip);
     g
 }
@@ -758,6 +796,31 @@ fn staged_base_steel_latch() {
     assert!(g.bodies[steel].open > 0.99);
 }
 
+fn glove_key(g: &mut Player) {
+    let door = object(g, 640);
+    let glove = object(g, 1132);
+    let key = object(g, 3907);
+    approach(g, door).unwrap();
+    assert_eq!(g.target, Some(door));
+    assert!(!g.pushable(door));
+    assert!(!can_hit(g, g.eye(), middle(g, key), key));
+    let start = g.bodies[door].shift;
+    g.press(Button::Interact);
+    assert!(g.pushable(door) && g.bodies[door].awake);
+    assert_ne!(g.target, Some(door));
+    advance(g, 150);
+    assert_ne!(g.bodies[door].shift, start);
+    assert!(!g.bodies[door].hidden);
+    use_object(g, 1132);
+    assert!(g.bodies[glove].open > 0.99 && g.bodies[glove].angle.abs() > 1.);
+    use_object(g, 3907);
+    assert_eq!(g.held, Some(key));
+}
+#[test]
+#[ignore = "requires the staged original PC assets"]
+fn staged_garage_key_from_bedroom() {
+    glove_key(&mut play(4, false, 1, false));
+}
 #[test]
 #[ignore = "requires the staged original PC assets"]
 fn staged_base_garage_and_cellar_escape() {
@@ -766,30 +829,15 @@ fn staged_base_garage_and_cellar_escape() {
     for go in [4420, 507, 940, 942] {
         use_object(&mut g, go);
     }
-    let door = object(&g, 640);
-    let glove = object(&g, 1132);
-    let key = object(&g, 3907);
-    approach(&mut g, door).unwrap();
-    assert_eq!(g.target, Some(door));
-    assert!(!g.pushable(door));
-    assert!(!can_hit(&g, g.eye(), middle(&g, key), key));
-    let start = g.bodies[door].shift;
-    g.press(Button::Interact);
-    assert!(g.pushable(door) && g.bodies[door].awake);
-    assert_ne!(g.target, Some(door));
-    advance(&mut g, 150);
-    assert_ne!(g.bodies[door].shift, start);
-    assert!(!g.bodies[door].hidden);
-    use_object(&mut g, 1132);
-    assert!(g.bodies[glove].open > 0.99 && g.bodies[glove].angle.abs() > 1.);
-    for go in [3907, 91, 1112, 416] {
+    glove_key(&mut g);
+    for go in [91, 1112, 416] {
         use_object(&mut g, go);
     }
-    fn use_loaded_item(g: &mut Game, go: u32) {
+    fn use_loaded_item(g: &mut Player, go: u32) {
         let target = object(g, go);
         assert!(g.charged());
         approach_for(g, target, Action::FromWindow).unwrap();
-        g.press(Button::Use);
+        g.use_at(target);
         advance(g, 150);
         assert!(!g.charged());
     }

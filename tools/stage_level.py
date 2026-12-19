@@ -483,14 +483,19 @@ def stage(dest):
                 model(g)[:3, 3].round(6).tolist(),
                 axis_angle(facing(g) @ facing(p["go"]).T),
             ]
+    rigidbodies = json.loads((PC / "rigidbodies.json").read_text())
     for g, data in field_rows("KickHatch").items():
+        mass, drag, _, gravity, kinematic, constraints = rigidbodies[str(g)]
+        if not (mass > 0 and gravity and kinematic and drag == 0 and constraints == 0):
+            raise ValueError(f"Unexpected loose hatch body on {g}")
         add(
             g,
             "kick",
             "Passage hatch",
             trigger=trigger_box(g),
-            open_shift=[data["MoveLimit"], 0.0, 0.0],
-            seconds=data["MoveLimit"] / data["MoveSpeed"],
+            # FixedUpdate applies +world-X force to the released body, then
+            # stops driving it at the displacement limit. It is not a clip.
+            kick=[data["MoveLimit"], data["MoveSpeed"] / mass],
         )
     push_names = {
         "CardBoard": "Cardboard box",
@@ -499,7 +504,6 @@ def stage(dest):
         "WoodenBox (2)": "Wooden box",
         "ChairBedroom": "Chair",
     }
-    rigidbodies = json.loads((PC / "rigidbodies.json").read_text())
     for g, n in nodes.items():
         rb = rigidbodies.get(str(g))
         if (
@@ -885,7 +889,7 @@ def stage(dest):
             "out_seconds": jump["Timer1"],
             "in_seconds": jump["Timer2"],
         },
-        "format": 5,
+        "format": 6,
         "cabinet": cabinet,
         "nav": navigation(PC),
         "granny": npc,

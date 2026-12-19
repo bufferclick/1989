@@ -62,6 +62,7 @@ pub struct Prop {
     melon_drop: Option<(V, [f32; 4])>,
     drop_offset: Option<V>,
     trigger: Option<traversal::Trigger>,
+    kick: Option<[f32; 2]>,
     #[serde(default)]
     pub spawn: Vec<V>,
     #[serde(default)]
@@ -303,7 +304,7 @@ impl Level {
         collision: &[u8],
     ) -> Result<Self, String> {
         let mut s: Stage = serde_json::from_slice(header).map_err(|e| e.to_string())?;
-        if s.format != 5
+        if s.format != 6
             || !s.cabinet.valid(&s.props)
             || !s.book.valid()
             || s.props.is_empty()
@@ -321,6 +322,14 @@ impl Level {
                 || p.slots.len() != p.spawn.len()
         }) {
             return Err("Incomplete item preset table".into());
+        }
+        if s.props.iter().any(|p| {
+            (p.kind == "kick") != p.kick.is_some()
+                || p.kick.is_some_and(|values| {
+                    values.into_iter().any(|v| !v.is_finite() || v <= 0.) || p.trigger.is_none()
+                })
+        }) {
+            return Err("Invalid loose hatch body".into());
         }
         for b in &s.batches {
             let start = b.1 as usize * 2;
@@ -362,6 +371,7 @@ struct Body {
     velocity: V,
     awake: bool,
     impact_pending: bool,
+    kick_drive: bool,
     open: f32,
     goal: bool,
 }

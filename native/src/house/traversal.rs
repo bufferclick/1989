@@ -117,7 +117,13 @@ impl Game {
                 .as_ref()
                 .is_some_and(|t| !self.bodies[i].goal && t.touches(p, half, r))
             {
-                self.bodies[i].goal = true;
+                let b = &mut self.bodies[i];
+                b.goal = true;
+                if prop.kick.is_some() {
+                    b.awake = true;
+                    b.kick_drive = true;
+                    b.impact_pending = true;
+                }
                 noise = Some((
                     prop.pivot,
                     if prop.kind == "cellar_vent" {

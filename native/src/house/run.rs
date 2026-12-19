@@ -263,6 +263,9 @@ impl Game {
         }
         for (i, p) in self.level.stage.props.iter().enumerate() {
             let b = &mut self.bodies[i];
+            if p.kick.is_some() {
+                continue;
+            } // released Rigidbody; integrated by the loose-body solver
             let target = if b.goal { 1. } else { 0. };
             if (b.open - target).abs() < 0.0001 {
                 continue;
@@ -271,7 +274,7 @@ impl Game {
             b.open = target
                 + (b.open - target).signum()
                     * ((b.open - target).abs() - dt / p.seconds.max(0.05)).max(0.);
-            let k = if matches!(p.kind.as_str(), "bucket" | "kick") {
+            let k = if p.kind == "bucket" {
                 b.open
             } else {
                 b.open * b.open * (3. - 2. * b.open)
