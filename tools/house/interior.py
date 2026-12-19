@@ -34,7 +34,31 @@ def collect(env, root, out):
     for o in level.objects.values():
         if o.type.name == "Animation":
             a = o.read()
-            if a.m_GameObject.m_PathID in (145, 150, 1260, 945, 578, 893, 1312, 1087):
+            if a.m_GameObject.m_PathID in (
+                145,
+                150,
+                1260,
+                945,
+                578,
+                893,
+                1312,
+                1087,
+                1587,
+                1588,
+                3555,
+                5197,
+                1510,
+                1561,
+                1635,
+                583,
+                1219,
+                126,
+                1100,
+                734,
+                1310,
+                558,
+                1211,
+            ):
                 ids.update(
                     (p.m_FileID, p.m_PathID)
                     for p in a.m_Animations
