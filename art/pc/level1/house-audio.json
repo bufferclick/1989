@@ -19,6 +19,26 @@
     2048,
     "CrowSound"
   ],
+  "HouseCabinetPickup": [
+    2063,
+    "CrossbowPickUp"
+  ],
+  "HouseCabinetLoad": [
+    1915,
+    "CrossbowLoad2"
+  ],
+  "HouseCabinetUse": [
+    1896,
+    "CrossbowShoot"
+  ],
+  "HouseCan": [
+    1912,
+    "TinCan_Drop"
+  ],
+  "HouseTarget": [
+    1781,
+    "SteelDoorUnlocked"
+  ],
   "HousePickup": [
     1955,
     "PickUpObjects"
