@@ -1,53 +1,48 @@
-"""Inspect serialized scene resources in the PC release (never run its binaries)."""
-from collections import Counter
-from pathlib import PurePosixPath
+"""Collect only the title/secondary-menu scene layout and asset names for the port."""
+import base64
+from collections import defaultdict
+import gzip
 import json
-import re
+from pathlib import Path
+import struct
 import sys
 import zipfile
 import UnityPy
 
-
-def note(title, lines):
-    text = '\n'.join(map(str, lines))
-    print('::notice title=' + title + '::' + text.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A'))
-
-
-def pages(title, rows):
-    batch = []
-    for row in rows:
-        batch.append(row)
-        if sum(map(len,batch)) > 18000:
-            note(title,batch)
-            batch = []
-    if batch: note(title,batch)
-
-
-with zipfile.ZipFile(sys.argv[1]) as archive:
-    note('Sizes', [f'{f.filename} {f.file_size}' for f in archive.infolist()])
-    for f in archive.infolist():
-        name = PurePosixPath(f.filename).name
-        if name not in ('level0','level1','level2','sharedassets0.assets','sharedassets1.assets','sharedassets2.assets','resources.assets','globalgamemanagers.assets'): continue
-        env = UnityPy.load(archive.read(f))
-        note(name+' types', Counter(o.type.name for o in env.objects).most_common(100))
-        if name.startswith('level'):
-            objs = {}; trans = {}; scripts = {}
-            for o in env.objects:
-                if o.type.name == 'GameObject':
-                    d = o.read(); objs[o.path_id] = d.m_Name
-                elif o.type.name in ['Transform','RectTransform']:
-                    d = o.read(); trans[o.path_id] = (d.m_GameObject.m_PathID,d.m_Father.m_PathID)
-            def path(i):
-                go, parent = trans[i]
-                return (path(parent)+'/' if parent in trans else '')+objs[go]
-            roots = [path(i) for i,(_,p) in trans.items() if p not in trans]
-            pages(name+' roots',roots[:150]); pages(name+' UI', [path(i) for i in trans if any(x in path(i).lower() for x in ['canvas','mainmenu','/shop','achievement','settings'])][:3500] if name!='level1' else [])
-            pages(name+' samples',[path(i) for i in list(trans)[:50]])
+out = Path(sys.argv[2]); out.mkdir(exist_ok=True, parents=True)
+archive = zipfile.ZipFile(sys.argv[1]); prefix = 'granny-legacy-rust-v1.0.3/Granny Legacy_Data/'
+def load(name):
+    return next(iter(UnityPy.load(archive.read(prefix+name)).files.values()))
+def save(name, obj):
+    (out/name).write_bytes(gzip.compress(json.dumps(obj,ensure_ascii=False,separators=(',',':')).encode(),mtime=0))
+resources = {}; named={}
+for name in ['globalgamemanagers.assets','sharedassets0.assets','sharedassets2.assets','resources.assets','Resources/unity_builtin_extra','Resources/unity default resources']:
+    file=load(name)
+    ids={}
+    for obj in file.objects.values():
+        if obj.type.name in ('AudioClip','MonoScript','Texture2D','Sprite','Font','TextAsset','Mesh','Material','VideoClip','MonoBehaviour'):
+            try: ids[obj.path_id]=[obj.type.name,obj.peek_name()]
+            except (ValueError,AttributeError): pass
+    resources[name.split('/')[-1]]=ids
+save('resources.json.gz',resources)
+for name in ['level0','level2']:
+    file=load(name); ext=['']+[x.path.split('/')[-1] for x in file.externals]; items={}; transforms={}; children=defaultdict(list)
+    for obj in file.objects.values():
+        t=obj.type.name
+        if t not in ('GameObject','Transform','RectTransform'):continue
+        d=obj.read()
+        if t=='GameObject':items[obj.path_id]={'n':d.m_Name,'on':bool(d.m_IsActive)}
         else:
-            rows=[]
-            for o in env.objects:
-                if o.type.name not in ['Sprite','Texture2D','TextAsset','AudioClip','Font','VideoClip','MonoScript']: continue
-                if name=='sharedassets1.assets' and o.type.name not in ['TextAsset','Font']: continue
-                try: rows.append(f'{o.type.name} {o.path_id} {o.peek_name()}')
-                except Exception: continue
-            pages(name+' resources',rows)
+            transforms[obj.path_id]=d;children[d.m_Father.m_PathID].append(obj.path_id)
+    def vec(a):return [round(a.x,5),round(a.y,5)]
+    for i,d in transforms.items():
+        row=items[d.m_GameObject.m_PathID]; row['p']=transforms[d.m_Father.m_PathID].m_GameObject.m_PathID if d.m_Father.m_PathID else 0
+        row['c']=[transforms[x.m_PathID].m_GameObject.m_PathID for x in d.m_Children]; row['s']=vec(d.m_LocalScale)
+        if hasattr(d,'m_AnchorMin'):
+            row['r']=[*vec(d.m_AnchorMin),*vec(d.m_AnchorMax),*vec(d.m_AnchoredPosition),*vec(d.m_SizeDelta),*vec(d.m_Pivot)];row['z']=round(d.m_LocalRotation.z,5)
+    for obj in file.objects.values():
+        if obj.type.name=='MonoBehaviour':
+            raw=obj.get_raw_data(); go=struct.unpack_from('<q',raw,4)[0];sc,idx=struct.unpack_from('<iq',raw,16); cls=resources.get(ext[sc],{}).get(idx,[None,str(idx)])[1];
+            if go not in items:continue
+            items[go].setdefault('m',[]).append([cls,base64.b64encode(raw[32:]).decode()]);
+    save(name+'.json.gz',{'externals':ext,'nodes':items})
