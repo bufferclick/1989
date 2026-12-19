@@ -2,15 +2,16 @@
 pixels and OS lifecycle events. There is no automation API inside the APK.
 """
 
-from io import BytesIO
-from pathlib import Path
 import re
 import subprocess
 import sys
 import threading
 import time
+from io import BytesIO
+from pathlib import Path
+
+from launch_timing import awake, compare, focus
 from PIL import Image, ImageChops, ImageStat
-from launch_timing import compare
 
 PKG = "com.buffer.grannylegacyrm"
 ACT = PKG + "/android.app.NativeActivity"
@@ -93,9 +94,7 @@ def scenario(label, size, full, cutout=False):
         time.sleep(1.2)
     watch.mark()
     start = adb("shell", "am", "start", "-W", "-n", ACT)
-    m = wait(r"LegacyScene FirstPart \| surface=(\d+)x(\d+) cutout=\[(.*?)\]")
-    time.sleep(0.6)
-    m = wait(r"LegacyScene FirstPart \| surface=(\d+)x(\d+) cutout=\[(.*?)\]")
+    wait(r"LegacyScene FirstPart \|")
     # Do not steal emulator CPU with repeated screen captures while measuring pacing.
     dt = int(wait(r"LegacyIdle intervals=120 elapsed_ms=(\d+)", 25)[1])
     m = wait(r"LegacyScene FirstPart \| surface=(\d+)x(\d+) cutout=\[(.*?)\]")
@@ -186,54 +185,82 @@ def scenario(label, size, full, cutout=False):
         tap(106, 1016, "FirstPart", 0, 1, "flags=true")
         tap(145, 874, "FirstPart", 0, 1, "lang=ES flags=false")
         tap(391, 530, "SecondPart", 0, 0.5)
-        # Read the saved language back on a new Activity/process, not just from memory.
+        back("FirstPart")
+        tap(100, 1016, "FirstPart", 0, 1, "lang=ES flags=true")
+        tap(145, 655, "FirstPart", 0, 1, "lang=EN flags=false")
+        # Read the non-default language back on a new Activity/process as well.
+        tap(106, 1016, "FirstPart", 0, 1, "lang=EN flags=true")
+        tap(145, 874, "FirstPart", 0, 1, "lang=ES flags=false")
         adb("shell", "am", "force-stop", PKG)
         watch.mark()
         adb("shell", "am", "start", "-W", "-n", ACT)
         wait(r"LegacyScene FirstPart \|[^\n]*lang=ES flags=false")
-        time.sleep(0.45)
-        tap(100, 1016, "FirstPart", 0, 1, "flags=true")
+        tap(100, 1016, "FirstPart", 0, 1, "lang=ES flags=true")
         tap(145, 655, "FirstPart", 0, 1, "lang=EN flags=false")
-        adb("shell", "input", "keyevent", 3)
-        time.sleep(0.4)
+        tap(391, 530, "SecondPart", 0, 0.5)
+        pid = adb("shell", "pidof", PKG).strip()
+        adb("shell", "input", "keyevent", "KEYCODE_HOME")
+        time.sleep(0.7)
         watch.mark()
         adb("shell", "am", "start", "-W", "-n", ACT)
-        wait(r"LegacyScene FirstPart \|")
-        tap(391, 530, "SecondPart", 0, 0.5)
+        wait(r"LegacyScene SecondPart \|")
+        assert adb("shell", "pidof", PKG).strip() == pid, (
+            "Home/resume unexpectedly restarted the process"
+        )
+        tap(1683, 987, "LoadItUpPart", 1, 1)
+        print(
+            "::notice title=Handset checks::Spanish to English after Back, saved Spanish after process restart, Home/resume from Options and a subsequent tap all passed.",
+            flush=True,
+        )
     if cutout:
         adb("shell", "cmd", "overlay", "disable", match[0])
 
 
 if __name__ == "__main__":
     try:
-        # The Android first-run immersive tutorial is OS UI. A human can dismiss
-        # it; automated coordinates must not be intercepted by that overlay.
-        adb(
-            "shell",
-            "settings",
-            "put",
-            "secure",
-            "immersive_mode_confirmations",
-            "confirmed",
-        )
-        adb("shell", "svc", "power", "stayon", "true")
-        adb("shell", "setprop", "debug.rustlegacy.input", "1")
-        old = next(Path("baseline").glob("RustLegacy*.apk"), None)
-        if old:
-            compare(old, sys.argv[1], OUT)
-        adb("install", "-r", sys.argv[1])
-        watch = LiveLog()
-        scenario("16x9", "540x960", True)
-        scenario("wide-cutout", "480x1068", False, True)
+        awake()
+        if "--compare-only" in sys.argv:
+            compare(next(Path("baseline").glob("RustLegacy*.apk")), sys.argv[1], OUT)
+        else:
+            adb("shell", "setprop", "debug.rustlegacy.input", "1")
+            adb("install", "-r", sys.argv[1])
+            watch = LiveLog()
+            scenario("16x9", "540x960", True)
+            scenario("wide-cutout", "480x1068", False, True)
     except Exception as e:
         print(
             "::error title=APK smoke test::" + str(e).replace("\n", " ")[:2200],
             flush=True,
         )
+        print("::notice title=Window focus::" + focus(), flush=True)
+        if watch:
+            (OUT / "app-trace.txt").write_text("".join(watch.lines))
+            print(
+                "::notice title=Last application inputs::"
+                + " | ".join(
+                    l.strip()
+                    for l in [
+                        l
+                        for l in watch.lines
+                        if "LegacyPointer" in l or "LegacyScene" in l
+                    ][-9:]
+                ),
+                flush=True,
+            )
         (OUT / "logcat.txt").write_text(adb("logcat", "-d", "-t", "1800"))
         shot("failure")
         dump = adb("shell", "dumpsys", "input")
         (OUT / "input.txt").write_text(dump)
+        subjects = ["FocusedWindow", "Unresponsive", "ANR", "com.buffer.grannylegacyrm"]
+        print(
+            "::notice title=Input windows::"
+            + " | ".join(
+                l.strip()[:350]
+                for l in dump.splitlines()
+                if any(k in l for k in subjects)
+            )[:2000],
+            flush=True,
+        )
         print(
             "::notice title=Last screen taps::"
             + " | ".join(

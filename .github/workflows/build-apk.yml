@@ -101,6 +101,11 @@ jobs:
           if-no-files-found: error
 
   device:
+    name: Android (${{ matrix.check }})
+    strategy:
+      fail-fast: false
+      matrix:
+        check: ${{ fromJSON(inputs.baseline && '["menus", "startup"]' || '["menus"]') }}
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -110,7 +115,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with: {name: 'RustLegacy${{ needs.build.outputs.version }}', path: release}
       - name: Retrieve optional comparison APK
-        if: inputs.baseline != ''
+        if: matrix.check == 'startup'
         env: {GH_TOKEN: '${{ github.token }}', BASELINE: '${{ inputs.baseline }}'}
         run: |
           [[ "$BASELINE" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
@@ -134,10 +139,13 @@ jobs:
           # AVD's physical panel is the notched phone. Use wm override only for
           # the 16:9 case; the emulator can discard its cutout on a forced size.
           emulator-options: -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -skin 480x1068
-          script: tests/test-signed-apk.sh release/RustLegacy*.apk
+          script: tests/test-signed-apk.sh release/RustLegacy*.apk ${{ matrix.check == 'startup' && '--compare-only' || '' }}
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: device-ui, path: device-ui/, if-no-files-found: ignore}
+        with:
+          name: ${{ matrix.check == 'startup' && 'startup-comparison' || 'device-ui' }}
+          path: device-ui/
+          if-no-files-found: ignore
 
   release:
     needs: [build, device]
