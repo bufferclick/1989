@@ -13,6 +13,7 @@
     "BlindSensor_Grandpa": 1,
     "BlindSensor_Granny": 1,
     "CarHide": 6,
+    "CarManager": 10,
     "CoffinHide": 8,
     "ColorVarietyItems": 1,
     "CompartmentItemSetup": 5,
@@ -3503,6 +3504,180 @@
       "float_operands": []
     },
     {
+      "rva": "0x306b40",
+      "analysis_window_bytes": 2576,
+      "method": "CarManager$$Update",
+      "calls": [
+        "UnityEngine.GameObject$$SetActive",
+        "UnityEngine.Input$$GetKeyDownInt",
+        "CarManager$$GetDriveClip",
+        "UnityEngine.Animation$$GetClip",
+        "CarManager$$TimerForward",
+        "UnityEngine.MonoBehaviour$$StartCoroutine",
+        "UnityEngine.AudioSource$$Play",
+        "UnityEngine.GameObject$$GetComponent<object>",
+        "UnityEngine.Renderer$$GetMaterial",
+        "UnityEngine.Material$$set_mainTexture"
+      ],
+      "literals": {
+        "0x1f26750": "CarReverse2",
+        "0x1f26748": "CarEscape",
+        "0x1f26740": "CarForward",
+        "0x1f26738": "CarReverse",
+        "0x1f21c60": "Textures",
+        "0x1f26730": "I cannot start the car yet"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x306a40",
+      "analysis_window_bytes": 256,
+      "method": "CarManager$$TimerForward",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x306940",
+      "analysis_window_bytes": 256,
+      "method": "CarManager$$TimerBackward",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3061a0",
+      "analysis_window_bytes": 1952,
+      "method": "CarManager$$HitWall",
+      "calls": [
+        "UnityEngine.Animation$$Play",
+        "Escapes$$EscapeCar",
+        "UnityEngine.GameObject$$GetComponent<object>",
+        "AnimatedStuff$$RenameTarget"
+      ],
+      "literals": {
+        "0x1f26780": "MotorhuvIsDanger",
+        "0x1f26778": "HeadForward"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x3060f0",
+      "analysis_window_bytes": 176,
+      "method": "CarManager$$HitBack",
+      "calls": [
+        "UnityEngine.Animation$$CrossFade"
+      ],
+      "literals": {
+        "0x1f26788": "HeadBackward"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x306050",
+      "analysis_window_bytes": 160,
+      "method": "CarManager$$GetWall",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x305fc0",
+      "analysis_window_bytes": 144,
+      "method": "CarManager$$CanStartEngine",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x305f20",
+      "analysis_window_bytes": 160,
+      "method": "CarManager$$GetDriveClip",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x305e80",
+      "analysis_window_bytes": 160,
+      "method": "CarManager$$GetGear",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3056d0",
+      "analysis_window_bytes": 1888,
+      "method": "CarHide$$Update",
+      "calls": [
+        "UnityEngine.UI.Image$$set_sprite",
+        "UnityEngine.GameObject$$GetComponent<object>",
+        "UnityEngine.Component$$get_gameObject",
+        "UnityEngine.GameObject$$SetActive",
+        "UnityEngine.Input$$GetKeyUpInt",
+        "CarHide$$GetOutM",
+        "AI_Granny$$get_ChaseActive",
+        "AI_Grandpa$$get_ChaseActive",
+        "MobileFPS$$ResetRotation",
+        "UnityEngine.GameObject$$get_transform",
+        "UnityEngine.Behaviour$$set_enabled",
+        "UnityEngine.AudioSource$$PlayOneShot"
+      ],
+      "float_operands": [
+        [
+          "0x3058f8",
+          "comiss",
+          0.9
+        ],
+        [
+          "0x305945",
+          "comiss",
+          0.9
+        ],
+        [
+          "0x305986",
+          "movss",
+          0.7
+        ]
+      ]
+    },
+    {
+      "rva": "0x3055b0",
+      "analysis_window_bytes": 288,
+      "method": "CarHide$$OnTriggerStay",
+      "calls": [
+        "System.SpanHelpers$$SequenceEqual"
+      ],
+      "literals": {
+        "0x1f231b0": "Player"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x305490",
+      "analysis_window_bytes": 288,
+      "method": "CarHide$$OnTriggerExit",
+      "calls": [
+        "System.SpanHelpers$$SequenceEqual"
+      ],
+      "literals": {
+        "0x1f231b0": "Player"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x305020",
+      "analysis_window_bytes": 1136,
+      "method": "CarHide$$GetOutM",
+      "calls": [
+        "UnityEngine.GameObject$$GetComponent<object>",
+        "CrouchHolder$$StopCrouch",
+        "UnityEngine.AudioSource$$PlayOneShot"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x304e40",
+      "analysis_window_bytes": 480,
+      "method": "CarHide$$get_CanPullOut",
+      "calls": [],
+      "float_operands": []
+    },
+    {
       "rva": "0x3004b0",
       "analysis_window_bytes": 2064,
       "method": "BedHide$$Update",
@@ -3856,6 +4031,27 @@
       "literals": {
         "0x1f27ef8": "PlayerHukarSig"
       },
+      "float_operands": []
+    },
+    {
+      "rva": "0x307780",
+      "analysis_window_bytes": 416,
+      "method": "CarManager.<TimerForward>d__51$$MoveNext",
+      "calls": [
+        "UnityEngine.Object$$get_name",
+        "UnityEngine.Animation$$Play",
+        "CarManager$$GetWall"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3075c0",
+      "analysis_window_bytes": 384,
+      "method": "CarManager.<TimerBackward>d__50$$MoveNext",
+      "calls": [
+        "UnityEngine.Object$$get_name",
+        "UnityEngine.Animation$$Play"
+      ],
       "float_operands": []
     }
   ]
