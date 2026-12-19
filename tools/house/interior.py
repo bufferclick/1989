@@ -47,6 +47,7 @@ def collect(env, root, out):
                 1588,
                 3555,
                 5197,
+                946,
                 1510,
                 1561,
                 1635,
@@ -80,6 +81,21 @@ def collect(env, root, out):
                 ]
                 for v in curves
                 if v.curve.m_Curve
+            }
+        if bank == 2 and id in (1656, 1677, 1694, 1475):
+            row["tracks"] = {
+                kind: {
+                    v.path: [
+                        [sample.time, *[getattr(sample.value, a) for a in axes]]
+                        for sample in v.curve.m_Curve
+                    ]
+                    for v in curves
+                    if v.curve.m_Curve
+                }
+                for kind, axes, curves in [
+                    ("p", "xyz", clip.m_PositionCurves),
+                    ("q", "xyzw", clip.m_RotationCurves),
+                ]
             }
         ends[f"{bank}/{id}"] = row
     (out / "interior.json").write_text(json.dumps(ends, separators=(",", ":")))

@@ -131,6 +131,15 @@ def run(root, mapping, out, work):
             and entry not in pick
         ):
             pick.append(entry)
+    # Times at the yields belong to iterator MoveNext, not the public factory.
+    for a, n in names.items():
+        if (
+            n.startswith(("CrowManage.", "GuillotineAnim.", "WindowJumping."))
+            and n.endswith("$$MoveNext")
+            and 0 < span(a) <= 0x20000
+            and (a, n) not in pick
+        ):
+            pick.append((a, n))
     if not pick:
         raise ValueError("No matching native gameplay methods for the level components")
     cs = Cs(CS_ARCH_X86, CS_MODE_64)
