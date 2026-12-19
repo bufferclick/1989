@@ -13,6 +13,7 @@ import re
 import sys
 import time
 import zipfile
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -27,6 +28,7 @@ from launch_timing import (
     park_on_launcher,
     resolve,
 )
+from walk_pad import follow
 
 OUT = Path("device-ui")
 OUT.mkdir(exist_ok=True)
@@ -174,10 +176,13 @@ class Handset:
         self.cur = state(self.log.wait(STATE, 5)[0])
         assert self.cur.phase == "Playing" and self.cur.day == 1, self.cur
 
-    def steer(self, path):
-        if not path:
-            return
-        cx, cy = self.hud(0.055, 0.93, 292)
+    @contextmanager
+    def pad(self):
+        # Board::button uses a fractional centre even on an integer digitizer.
+        # Round the final event coordinates only, not the pad origin.
+        side = 292 * self.s
+        cx = self.lx + 0.055 * (self.lw - side) + side / 2
+        cy = self.ly + 0.93 * (self.lh - side) + side / 2
         radius = 292 * self.s * 0.36
         x, y = cx, cy
 
@@ -187,45 +192,41 @@ class Handset:
 
         self.log.mark()
         touch(1)
+
+        def push(dx, dz):
+            nonlocal x, y
+            c, s = math.cos(self.cur.yaw), math.sin(self.cur.yaw)
+            x, y = cx + radius * (dx * c - dz * s), cy - radius * (dx * s + dz * c)
+            self.log.mark()
+            touch(1)
+            self.cur = state(self.log.wait(STATE, 7)[0])
+            assert self.cur.phase == "Playing" and self.cur.day == 1, self.cur
+
         try:
-            for i, (wx, wy, wz) in enumerate(path):
-                best = float("inf")
-                deadline = time.monotonic() + 7
-                while True:
-                    cur = self.cur
-                    dx, dz = wx - cur.x, wz - cur.z
-                    length = math.hypot(dx, dz)
-                    if length < (0.045 if i + 1 == len(path) else 0.085):
-                        break
-                    if length + 0.025 < best:
-                        best = length
-                        deadline = time.monotonic() + 6
-                    assert time.monotonic() < deadline, (
-                        "pad blocked",
-                        cur,
-                        (wx, wy, wz),
-                    )
-                    amount = radius / max(length, 0.65)
-                    c, s = math.cos(cur.yaw), math.sin(cur.yaw)
-                    x, y = (
-                        cx + amount * (dx * c - dz * s),
-                        cy - amount * (dx * s + dz * c),
-                    )
-                    self.log.mark()
-                    touch(1)
-                    self.cur = state(self.log.wait(STATE, 7)[0])
-                    assert self.cur.phase == "Playing", self.cur
+            yield push
         finally:
             self.log.mark()
             touch(0)
         self.cur = state(self.log.wait(r"LegacyLevel [^\n]*moving=false", 8)[0])
-        assert abs(self.cur.y - path[-1][1]) < 0.75, ("wrong floor", self.cur, path[-1])
 
-    def focus(self, go, point):
-        for _ in range(8):
+    def steer(self, path):
+        if path:
+            with self.pad() as push:
+                follow(path, lambda: self.cur, push)
+            assert abs(self.cur.y - path[-1][1]) < 0.75, (
+                "wrong floor",
+                self.cur,
+                path[-1],
+            )
+
+    def point_at(self, point, offset=(0.0, 0.0), go=None):
+        """Turn by real drags until the visible ray hits, or the angular
+        error is below one display pixel. Ranged use has no hand-reach target.
+        """
+        for _ in range(15):
             q = self.cur
-            if q.target == self.by_go[go]:
-                return
+            if go is not None and q.target == self.by_go[go]:
+                return True
             dx, dy, dz = (
                 point[0] - q.x,
                 point[1]
@@ -233,19 +234,42 @@ class Handset:
                 - self.stage["player"]["crouch_eye" if q.crouch else "eye"],
                 point[2] - q.z,
             )
-            yaw = math.remainder(math.atan2(dx, dz) - q.yaw, math.tau)
-            pitch = math.atan2(dy, math.hypot(dx, dz)) - q.pitch
-            x, y = self.w * 0.52, self.h * 0.43
+            yaw = math.remainder(math.atan2(dx, dz) + offset[0] - q.yaw, math.tau)
+            pitch = math.atan2(dy, math.hypot(dx, dz)) + offset[1] - q.pitch
+            x, y = round(self.w * 0.52), round(self.h * 0.43)
             end = (
-                round(x + max(-self.w * 0.38, min(self.w * 0.38, yaw * self.lh / 2.5))),
-                round(
-                    y - max(-self.h * 0.32, min(self.h * 0.32, pitch * self.lh / 2.5))
-                ),
+                x + round(max(-self.w * 0.38, min(self.w * 0.38, yaw * self.lh / 2.5))),
+                y
+                - round(max(-self.h * 0.32, min(self.h * 0.32, pitch * self.lh / 2.5))),
             )
+            if end == (x, y):
+                return go is None
             self.log.mark()
-            drag((round(x), round(y)), end, self.w, self.h, self.turn)
+            drag((x, y), end, self.w, self.h, self.turn)
             time.sleep(0.15)
             self.cur = state(self.log.wait(STATE, 8)[0])
+        return go is not None and self.cur.target == self.by_go[go]
+
+    def focus(self, go, point):
+        # A single-pixel change at a narrow handle matters. Search only the
+        # immediate patch by looking, never tap until the actual pick matches.
+        for dx, dy in (
+            (0, 0),
+            (0, -1),
+            (0, 1),
+            (-1, 0),
+            (1, 0),
+            (-1, -1),
+            (1, -1),
+            (-1, 1),
+            (1, 1),
+            (0, -2),
+            (0, 2),
+            (-2, 0),
+            (2, 0),
+        ):
+            if self.point_at(point, (0.014 * dx, 0.014 * dy), go):
+                return
         raise AssertionError(("pick ray missed", go, point, self.cur))
 
     def run(self, route, *, garage=False):
