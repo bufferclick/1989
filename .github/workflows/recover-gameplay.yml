@@ -42,8 +42,8 @@ jobs:
           tool="$PWD/tools/gameplay"; cd "$RUNNER_TEMP"
           ghidra_11.4.2_PUBLIC/support/analyzeHeadless ghidra_db legacy -import pc/GameAssembly.dll -noanalysis -scriptPath "$tool" -postScript RecoverGameplay.java "$PWD/work" "$PWD/ref/native-bodies.c.gz" -deleteProject > work/ghidra.log 2>&1 || { echo "::error::$(tail -12 work/ghidra.log | tr '\n' ' ')"; exit 1; }
           result=$(grep -oE 'LEGACY_GAMEPLAY_BODIES=[1-9][0-9]*/[1-9][0-9]*' work/ghidra.log | tail -1) || { echo "::error::$(tail -15 work/ghidra.log | tr '\n' ' ')"; exit 1; }
-          py/bin/python "$tool/plugin.py" pc mapping work/plugin ref
-          ghidra_11.4.2_PUBLIC/support/analyzeHeadless ghidra_db plugin -import 'pc/Granny Legacy_Data/Plugins/x86_64/granny_seed_graph.dll' -noanalysis -scriptPath "$tool" -postScript RecoverGameplay.java "$PWD/work/plugin" "$PWD/ref/plugin-bodies.c.gz" -deleteProject > work/plugin.log 2>&1
+          py/bin/python "$tool/plugin.py" pc mapping work/plugin ref 2>&1 | tee work/exports.log || { echo "::error::$(tail -12 work/exports.log | tr '\n' ' ')"; exit 1; }
+          ghidra_11.4.2_PUBLIC/support/analyzeHeadless ghidra_db plugin -import 'pc/Granny Legacy_Data/Plugins/x86_64/granny_seed_graph.dll' -noanalysis -scriptPath "$tool" -postScript RecoverGameplay.java "$PWD/work/plugin" "$PWD/ref/plugin-bodies.c.gz" -deleteProject > work/plugin.log 2>&1 || { echo "::error::$(tail -12 work/plugin.log | tr '\n' ' ')"; exit 1; }
           plugin=$(grep -oE 'LEGACY_GAMEPLAY_BODIES=[1-9][0-9]*/[1-9][0-9]*' work/plugin.log | tail -1) || { echo "::error::$(tail -12 work/plugin.log | tr '\n' ' ')"; exit 1; }
           echo "GameAssembly: $result; seed graph: $plugin" > ref/decompiler.txt; echo "::notice title=Native decompilation::$result (PC C pseudocode, not buildable Unity source)."
       - uses: actions/upload-artifact@v4

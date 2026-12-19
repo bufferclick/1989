@@ -2,6 +2,7 @@
 Provide resolved RIP-relative numeric constants alongside headless C pseudocode.
 """
 
+import bisect
 import json
 import re
 import sys
@@ -44,12 +45,13 @@ def collect(pc, mapping, work, out):
     cs.detail = True
     rows = []
     values = {}
-    for i, (a, n) in enumerate(exports):
+    addresses = sorted(set(a for a, n in exports))
+    for a, n in exports:
         if not n.startswith(GAME_PREFIXES):
             continue
-        size = (
-            layouts.get(a, exports[i + 1][0] if i + 1 < len(exports) else a + 1024) - a
-        )
+        # Identical leaf functions can share an RVA after link-time folding.
+        i = bisect.bisect_right(addresses, a)
+        size = layouts.get(a, addresses[i] if i < len(addresses) else a + 1024) - a
         if not 0 < size <= 0x10000:
             raise ValueError((n, size))
         rows.append(f"{a:x}\t{size:x}\t{n}\n")
