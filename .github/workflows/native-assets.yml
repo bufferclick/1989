@@ -1,46 +1,25 @@
-name: Prepare native title assets
+name: Bake native title assets
 on:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['.github/workflows/native-assets.yml','tools/capture_idle.py']
-permissions: {contents: read}
+    paths: ['.github/workflows/native-assets.yml']
+permissions: {contents: write, actions: read}
 jobs:
-  sample:
-    runs-on: windows-latest
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@v4
-        with: {persist-credentials: false}
-      - name: Read the PC reference release
-        env: {GH_TOKEN: '${{ github.token }}'}
-        run: gh release download v1.0.3 --pattern 'granny-legacy-rust-v1.0.3.zip' --output "$env:RUNNER_TEMP/pc.zip"
-      - name: Isolate and sample the title idle
-        run: |
-          python -m pip install UnityPy==1.25.4 pillow numpy
-          python tools/capture_idle.py "$env:RUNNER_TEMP/pc.zip" poses
-      - uses: actions/upload-artifact@v4
-        with: {name: poses, path: poses}
   bake:
-    needs: sample
-    permissions: {contents: write}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with: {ref: '${{ github.ref_name }}'}
       - uses: actions/download-artifact@v4
-        with: {name: poses, path: /tmp/poses}
+        with: {name: poses, path: /tmp/poses, github-token: '${{ github.token }}', run-id: 50503356377}
       - name: Bake GPU-ready title pages and lock Rust dependencies
         run: |
-          set -eu
-          tool=$(find "$ANDROID_HOME/build-tools" -name etc1tool | sort -V | tail -1)
-          test -x "$tool"
-          out=app/src/main/assets/native/idle
-          mkdir -p "$out"
-          cp /tmp/poses/{idle.json,hall.jpg} "$out/"
-          for file in /tmp/poses/pose-*.png; do "$tool" "$file" --encode -o "$out/$(basename "$file" .png).pkm"; done
+          set -euo pipefail
+          python -m pip install pillow etcpak==0.9.15
+          python tools/bake_idle.py /tmp/poses app/src/main/assets/native/idle
           cargo generate-lockfile --manifest-path native/Cargo.toml
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add "$out" native/Cargo.lock
-          git commit -m 'Bake the original idle into a seamless GPU-native title cycle and pin dependencies'
+          git add app/src/main/assets/native/idle native/Cargo.lock
+          git commit -m 'Bake the original idle into GPU-native title pages and pin runtime dependencies'
           git push origin "HEAD:$GITHUB_REF_NAME"
