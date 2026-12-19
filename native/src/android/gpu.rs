@@ -2,7 +2,7 @@
 //! belong to one live EGL context. Dropping the context releases its GPU cache.
 use crate::{
     idle::Idle,
-    layout::{Rect, Viewport},
+    layout::Viewport,
     paint::{Display, Quad, WHITE},
 };
 use android_activity::{ndk::native_window::NativeWindow, AndroidApp};
@@ -103,6 +103,7 @@ pub struct Gpu {
     buf: [u32; 2],
     scale: i32,
     contrast: i32,
+    blur: i32,
     textures: HashMap<String, Texture>,
     batches: Vec<(u32, i32, i32)>,
 }
@@ -134,6 +135,7 @@ impl Gpu {
                 buf: [0; 2],
                 scale: -1,
                 contrast: -1,
+                blur: -1,
                 textures: HashMap::new(),
                 batches: vec![],
             };
@@ -159,7 +161,26 @@ impl Gpu {
             }
             eglSwapInterval(d, 1);
             let program = glCreateProgram();
-            for(ty,src)in[(0x8b31,c"attribute vec2 p;attribute vec2 uv;attribute vec4 col; uniform vec2 size;varying vec2 v;varying vec4 tint;void main(){gl_Position=vec4(p*vec2(2.,-2.)/size+vec2(-1.,1.),0.,1.);v=uv;tint=col;}"),(0x8b30,c"precision mediump float;uniform sampler2D tex;uniform float contrast;varying vec2 v;varying vec4 tint;void main(){vec4 c=texture2D(tex,v)*tint;gl_FragColor=vec4((c.rgb-.5)*contrast+.5,c.a);}")]{let sh=glCreateShader(ty);glShaderSource(sh,1,&src.as_ptr(),null());glCompileShader(sh);let mut ok=0;glGetShaderiv(sh,0x8b81,&mut ok);if ok==0{return Err("GLES shader compile".into())}glAttachShader(program,sh);glDeleteShader(sh)}
+            let vs=c"attribute vec2 p; attribute vec2 uv; attribute vec4 col;
+                uniform vec2 size; varying mediump vec2 v; varying lowp vec4 tint;
+                void main(){gl_Position=vec4(p*vec2(2.,-2.)/size+vec2(-1.,1.),0.,1.);v=uv;tint=col;}";
+            let fs=c"precision mediump float; uniform sampler2D tex; uniform float contrast; uniform vec2 blur;
+                varying mediump vec2 v; varying lowp vec4 tint;
+                void main(){vec4 c=texture2D(tex,v);
+                if(blur.x>0.){c=.25*c+.1875*(texture2D(tex,v+blur)+texture2D(tex,v-blur)+texture2D(tex,v+vec2(blur.x,-blur.y))+texture2D(tex,v+vec2(-blur.x,blur.y)));}
+                c*=tint;gl_FragColor=vec4((c.rgb-.5)*contrast+.5,c.a);}";
+            for (ty, src) in [(0x8b31, vs), (0x8b30, fs)] {
+                let sh = glCreateShader(ty);
+                glShaderSource(sh, 1, &src.as_ptr(), null());
+                glCompileShader(sh);
+                let mut ok = 0;
+                glGetShaderiv(sh, 0x8b81, &mut ok);
+                if ok == 0 {
+                    return Err("GLES shader compile".into());
+                }
+                glAttachShader(program, sh);
+                glDeleteShader(sh);
+            }
             for (i, s) in [c"p", c"uv", c"col"].iter().enumerate() {
                 glBindAttribLocation(program, i as u32, s.as_ptr())
             }
@@ -172,6 +193,7 @@ impl Gpu {
             glUseProgram(program);
             this.scale = glGetUniformLocation(program, c"size".as_ptr());
             this.contrast = glGetUniformLocation(program, c"contrast".as_ptr());
+            this.blur = glGetUniformLocation(program, c"blur".as_ptr());
             glGenBuffers(2, this.buf.as_mut_ptr());
             glEnable(0x0be2);
             glBlendFunc(0x0302, 0x0303);
@@ -355,8 +377,9 @@ impl Gpu {
         camera: &str,
         idle: &Idle,
         seconds: f64,
-        capsule: Option<f32>,
+        capsule: Option<Quad>,
         contrast: f32,
+        blur: bool,
     ) -> Result<(), String> {
         unsafe {
             glViewport(0, 0, v.w as i32, v.h as i32);
@@ -365,6 +388,8 @@ impl Gpu {
         }
         let key = format!("cam-{camera}");
         let tex = self.texture(app, &key)?;
+        let spread = if blur { 4. } else { 0. };
+        unsafe { glUniform2f(self.blur, spread / tex.w as f32, spread / tex.h as f32) }
         self.one(
             app,
             &Quad::new(
@@ -375,7 +400,8 @@ impl Gpu {
                 0.,
             ),
         )?;
-        if camera == "hall" {
+        unsafe { glUniform2f(self.blur, 0., 0.) };
+        if camera == "hall" && !blur {
             let f = idle.phase(seconds);
             self.one(app, &idle.sample(v, f as usize, 1.))?;
             let a = f.fract();
@@ -394,18 +420,8 @@ impl Gpu {
                 glDrawArrays(4, *start, *n)
             }
         }
-        if let Some(t) = capsule {
-            let r = v.map(Rect(957., 260. + 385. * t * t, 30., 34.), [0.5; 2]);
-            self.one(
-                app,
-                &Quad::new(
-                    "",
-                    r,
-                    [0., 0., 1., 1.],
-                    [0.82, 0.65, 0.32, 1.],
-                    45. + t * 290.,
-                ),
-            )?
+        if let Some(q) = capsule {
+            self.one(app, &q)?
         }
         if unsafe { eglSwapBuffers(self.d, self.s) } == 0 {
             Err("eglSwapBuffers".into())

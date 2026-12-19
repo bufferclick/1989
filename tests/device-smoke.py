@@ -8,6 +8,7 @@ import subprocess
 import sys
 import time
 from PIL import Image, ImageChops, ImageStat
+from launch_timing import compare
 
 PKG='com.buffer.grannylegacyrm'; ACT=PKG+'/android.app.NativeActivity'
 OUT=Path('device-ui');OUT.mkdir(exist_ok=True)
@@ -62,6 +63,8 @@ def scenario(label,size,full,cutout=False):
 
 if __name__=='__main__':
     try:
+        old=next(Path('baseline').glob('RustLegacy*.apk'),None)
+        if old:compare(old,sys.argv[1],OUT)
         adb('install','-r',sys.argv[1]);scenario('16x9','540x960',True);scenario('wide-cutout','480x1068',False,True)
     except Exception as e:
         print('::error title=APK smoke test::'+str(e).replace('\n',' ')[:2200],flush=True)

@@ -33,6 +33,26 @@ impl Art {
             (f, f.glyphs.get(&c).unwrap_or(&f.glyphs[&'?']))
         }
     }
+    /// Toss the actual PC coin rather than painting a generic effect over the machine.
+    pub fn coin(&self, v: Viewport, t: f32) -> Option<Quad> {
+        let (page, x, y, w, h) = self.atlas.sprites.get("GrannyCoin")?;
+        let r = v.map(
+            Rect(
+                940.,
+                285. + 410. * t * t,
+                48. * (7. * t).cos().abs().max(0.18),
+                48.,
+            ),
+            [0.5; 2],
+        );
+        Some(Quad::new(
+            page,
+            r,
+            self.uv(page, *x, *y, *w, *h),
+            WHITE,
+            t * 110.,
+        ))
+    }
     fn uv(&self, page: &str, x: f32, y: f32, w: f32, h: f32) -> [f32; 4] {
         let [sw, sh] = self.atlas.pages[page];
         [

@@ -131,7 +131,7 @@ impl Runtime {
                     let idx = if action == MotionAction::Move {
                         let id = self.grip.as_ref().map(|g| g.0);
                         (0..m.pointer_count())
-                            .find(|&i| Some(m.pointer_id_for(i)) == id)
+                            .find(|&i| Some(m.pointer_at_index(i).pointer_id()) == id)
                             .unwrap_or(0)
                     } else {
                         m.pointer_index()
@@ -217,9 +217,15 @@ impl Runtime {
         } else {
             self.last = None
         }
-        let progress = self.menu.capsule_end.map(|end| {
-            (1. - end.saturating_duration_since(now).as_secs_f32() / 0.85).clamp(0., 1.)
-        });
+        let progress = self
+            .menu
+            .capsule_end
+            .filter(|_| {
+                self.menu.shop == "ShopItemSkins" && matches!(self.menu.dialog, Dialog::None)
+            })
+            .map(|end| {
+                (1. - end.saturating_duration_since(now).as_secs_f32() / 0.85).clamp(0., 1.)
+            });
         let contrast = if self.menu.p.on("postProcessing") && self.menu.p.on("sharpening") {
             1.09
         } else {
@@ -231,8 +237,11 @@ impl Runtime {
             self.menu.camera(),
             &self.idle,
             self.seconds,
-            progress,
+            progress.and_then(|t| self.art.coin(v, t)),
             contrast,
+            self.menu.p.on("postProcessing")
+                && self.menu.p.on("pauseBlur")
+                && !matches!(self.menu.dialog, Dialog::None),
         )?;
         if !self.ready {
             self.ready = true;
