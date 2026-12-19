@@ -31,6 +31,54 @@ fn report(g: &Game, pipe: &mut ChildStdin) {
     pipe.flush().unwrap();
 }
 
+// Where the signed walk fell, z=-25.16 was on the upper floor but
+// z=-25.464 was over the lower flight. Check the fixture against the real
+// collider, not just its waypoint heights. Never compensate in Game::floor.
+#[test]
+#[ignore = "requires the staged PC level and the handset fixture"]
+fn staged_handset_old_cellar_landing() {
+    #[derive(Deserialize)]
+    struct Step {
+        #[serde(default)]
+        via: Vec<V>,
+    }
+    let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("../tests/preset_4_walk.ndjson");
+    let g = super::super::level_tests::load();
+    let mut crossed = [false; 2];
+    let (x, y) = (0.983, 17.425);
+    for (i, line) in std::fs::read_to_string(fixture)
+        .unwrap()
+        .lines()
+        .enumerate()
+    {
+        let step: Step = serde_json::from_str(line).unwrap();
+        for leg in step.via.windows(2) {
+            let (a, b) = (leg[0], leg[1]);
+            if (a[1] - y).abs() > 0.02 || (b[1] - y).abs() > 0.02 || (a[0] < x) == (b[0] < x) {
+                continue;
+            }
+            let z = a[2] + (b[2] - a[2]) * ((x - a[0]) / (b[0] - a[0]));
+            if !(-26.0..-22.0).contains(&z) {
+                continue;
+            }
+            crossed[usize::from(a[0] < x)] = true;
+            for dz in [-0.31, 0.0, 0.31] {
+                assert!(
+                    g.floor([x, y + 0.2, z + dz], 0., 0.4)
+                        .is_some_and(|h| (h - y).abs() < 0.03),
+                    "step {} crosses too close to the old cellar stairwell: z={z}",
+                    i + 1
+                );
+            }
+        }
+    }
+    assert_eq!(
+        crossed,
+        [true, true],
+        "expected both directions across the landing"
+    );
+}
+
 #[test]
 #[ignore = "requires the staged PC level, Python 3 and the handset fixture"]
 fn staged_pixel_pad_escape() {
