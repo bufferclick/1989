@@ -14,7 +14,7 @@ from UnityPy.helpers.TypeTreeGenerator import TypeTreeGenerator
 from unpack import DATA, RELEASE_SHA
 
 GAMEPLAY = re.compile(
-    r"player|mobilefps|firstperson|fpswalker|mouselook|pickray|granny|grandpa|door|escap|endgame|gam(e|ing)manager|^days$|wakeup|floorcreak|^objects?manager$|^handlepuzzles$|^enemycontroller$|animatedstuff|^eyes_|^hpa$|daymanager|item|seed|padlock|drawer|beartrap|crouch|hid(e|ing)|inventory|spawn|endcutscene|wintrigger|carengine|stairs|windowjumping|^triggerfall$|guillotineanim|meloncut|crowmanage|kickhatch|explodingcoffinitemmanagement|stealdoorhit|screwdrivercan|screwdart|^elevator$|^pushsecretdoortrigger$|^atticspiderbutton$|^momcrawlhandle$|^triggermomcrawl$|^momactivation$|^soundtrigger$",
+    r"player|mobilefps|firstperson|fpswalker|mouselook|pickray|granny|grandpa|door|escap|endgame|gam(e|ing)manager|^days$|wakeup|floorcreak|^objects?manager$|^handlepuzzles$|^enemycontroller$|animatedstuff|^eyes_|^hpa$|daymanager|item|seed|padlock|drawer|beartrap|crouch|hid(e|ing)|inventory|spawn|endcutscene|wintrigger|carengine|stairs|windowjumping|^triggerfall$|guillotineanim|meloncut|crowmanage|kickhatch|explodingcoffinitemmanagement|stealdoorhit|screwdrivercan|screwdart|^elevator$|^pushsecretdoortrigger$|^atticspiderbutton$|^momcrawlhandle$|^triggermomcrawl$|^venttriggerpush$|^momactivation$|^soundtrigger$",
     re.IGNORECASE,
 )
 NON_GAMEPLAY = re.compile(

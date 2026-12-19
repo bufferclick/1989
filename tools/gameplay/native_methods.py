@@ -121,6 +121,7 @@ def run(root, mapping, out, work):
         "PlayHouseDoor": r".*",
         "Elevator": r".*",
         "TriggerFall": r".*",
+        "VentTriggerPush": r".*",
         "BedHide": r"(Button|Update|OnTriggerEnter|OnTriggerExit|Interact).*",
         "BackdoorManage": r".*",
         "DoorRay": r"(Update|Awake|Handle.*|Try.*)$",
@@ -141,7 +142,13 @@ def run(root, mapping, out, work):
     for a, n in names.items():
         if (
             n.startswith(
-                ("CrowManage.", "GuillotineAnim.", "WindowJumping.", "CrouchHolder.")
+                (
+                    "CrowManage.",
+                    "GuillotineAnim.",
+                    "WindowJumping.",
+                    "CrouchHolder.",
+                    "VentTriggerPush.",
+                )
             )
             and n.endswith("$$MoveNext")
             and 0 < span(a) <= 0x20000

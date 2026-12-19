@@ -106,6 +106,20 @@ def collect(env, root, out):
                     ("q", "xyzw", clip.m_RotationCurves),
                 ]
             }
+        if bank == 2 and id in (1599, 1604, 1644):
+            row["float"] = {
+                f"{v.path}:{v.attribute}": [[k.time, k.value] for k in v.curve.m_Curve]
+                for v in clip.m_FloatCurves
+                if v.curve.m_Curve
+            }
+            row["rotation"] = {
+                v.path: [
+                    [k.time, k.value.x, k.value.y, k.value.z, k.value.w]
+                    for k in v.curve.m_Curve
+                ]
+                for v in clip.m_RotationCurves
+                if v.curve.m_Curve
+            }
         ends[f"{bank}/{id}"] = row
     (out / "interior.json").write_text(json.dumps(ends, separators=(",", ":")))
     print(
