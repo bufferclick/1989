@@ -46,6 +46,7 @@ def collect(env, root, out):
                 150,
                 1260,
                 945,
+                1331,  # DoorRay: MicroDoor, not an AnimatedStuff cupboard
                 1132,  # dashboard glove compartment
                 1298,  # car root, distinct from the interior camera
                 527,  # hood
@@ -108,6 +109,8 @@ def collect(env, root, out):
             1474,
             1690,
             1637,
+            1583,
+            1584,
         ):
             row["tracks"] = {
                 kind: {
