@@ -59,6 +59,8 @@ def collect(env, root, out):
                 1310,
                 558,
                 1211,
+                257,
+                168,
             ):
                 ids.update(
                     (p.m_FileID, p.m_PathID)

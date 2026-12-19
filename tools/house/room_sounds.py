@@ -69,6 +69,9 @@ def extract(archive, root, out):
     )
     tracks = {
         "HouseDay": 1954,
+        "HouseVaseImpact": 1796,
+        "HouseHatch": 1933,
+        "HouseCutter": 2065,
         "HousePickup": 1955,
         "HouseKey": 1837,
         "HouseDoor": 1757,

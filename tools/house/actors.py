@@ -16,6 +16,9 @@ def vector(v, axes):
 
 
 def recover(sf, out, env, root):
+    from crawl import recover as recover_crawl
+
+    recover_crawl(sf, out)
     # Object IDs from AI_Granny fields and SkinnedMeshRenderer in pinned level1.
     sk = sf.objects[24762].read()
     mesh = sk.m_Mesh.read()
