@@ -1,0 +1,259 @@
+"""Signed APK: bedroom book → hidden room → wait for key → unlock cellar.
+
+Only inputs are taps, held move-pad contacts and look drags on a fresh API 34
+16:9 emulator. The fixture is the centerline of a host input walk, not player
+poses to install. Read presented-frame diagnostics to steer to each turn and
+refuse to press Interact unless the real pick ray reaches the intended prop.
+"""
+
+import json
+import math
+import re
+import sys
+import time
+import zipfile
+from dataclasses import dataclass
+from pathlib import Path
+
+from handset_input import PKG, await_game_window, drag, finger, natural
+from handset_log import LiveLog
+from launch_timing import adb, awake
+
+OUT = Path("device-ui")
+OUT.mkdir(exist_ok=True)
+STATE = r"LegacyLevel feet=([\d.-]+),([\d.-]+),([\d.-]+) yaw=([\d.-]+) pitch=([\d.-]+) crouch=(true|false) held=\d+ target=(\d+) [^\n]*?phase=(\w+) day=(\d+) [^\n]*?hand_id=(\d+) [^\n]*?moving=(true|false)"
+
+
+@dataclass
+class State:
+    x: float
+    y: float
+    z: float
+    yaw: float
+    pitch: float
+    crouch: bool
+    target: int
+    phase: str
+    day: int
+    hand: int
+    moving: bool
+
+
+def state(line):
+    r = re.search(STATE, line)
+    assert r, line
+    return State(
+        *map(float, r.groups()[:5]),
+        r[6] == "true",
+        int(r[7]),
+        r[8],
+        int(r[9]),
+        int(r[10]),
+        r[11] == "true",
+    )
+
+
+class Handset:
+    def __init__(self, stage):
+        self.stage = stage
+        self.by_go = {p["go"]: i for i, p in enumerate(stage["props"])}
+        self.log = LiveLog()
+        self.cur = None
+
+    def snapshot(self, name):
+        import subprocess
+
+        (OUT / (name + ".png")).write_bytes(
+            subprocess.check_output(["adb", "exec-out", "screencap", "-p"], timeout=15)
+        )
+
+    def tap(self, x, y, rx):
+        px, py = round(x), round(y)
+        turn = await_game_window((px, py, self.w, self.h))
+        self.log.mark()
+        finger(px, py, self.w, self.h, turn)
+        return self.log.wait(rx, 25)
+
+    def start(self):
+        self.log.mark()
+        adb("shell", "am", "start", "-W", "-n", PKG + "/android.app.NativeActivity")
+        r = self.log.wait(
+            r"LegacyScene FirstPart \| surface=(\d+)x(\d+) cutout=\[(.*?)\] footer_lift=([\d.]+)",
+            35,
+        )
+        self.w, self.h = int(r[1]), int(r[2])
+        assert (self.w, self.h) == (960, 540) and not any(
+            map(float, r[3].split(","))
+        ), r[0]
+        self.s = min(self.w / 1920, self.h / 1080)
+        self.lx = self.ly = 24 * self.s
+        self.lw = self.w - 48 * self.s
+        self.lh = self.h - 24 * self.s - max(24 * self.s, float(r[4]) + 14 * self.s)
+
+        def menu(x, y, panel, state="", bottom=False):
+            self.tap(
+                x * self.s,
+                y * self.s - (float(r[4]) if bottom else 0.0),
+                r"LegacyScene " + panel + r" \|[^\n]*" + state,
+            )
+            time.sleep(0.25)
+
+        menu(391, 530, "SecondPart")
+        menu(1402, 155, "SecondPart", "diff=0")
+        menu(377, 239, "SecondPart")
+        menu(1614, 651, "SecondPart", "preset=3")
+        menu(1683, 987, "LoadItUpPart", bottom=True)
+        menu(963, 987, "House", bottom=True)
+        self.cur = state(
+            self.log.wait(r"LegacyLevel [^\n]*phase=Dawn[^\n]*moving=false", 35)[0]
+        )
+        self.turn = await_game_window((self.w // 2, self.h // 2, self.w, self.h))
+
+    def hud(self, rx, ry, size):
+        side = size * self.s
+        return (
+            round(self.lx + rx * (self.lw - side) + side / 2),
+            round(self.ly + ry * (self.lh - side) + side / 2),
+        )
+
+    def action(self, name, hand):
+        buttons = {
+            "interact": (0.965, 0.63, 152),
+            "crouch": (0.965, 0.98, 152),
+            "skip": (0.836, 0, 108),
+        }
+        rx = r"LegacyLevel [^\n]*phase=Playing day=1 [^\n]*hand_id=" + str(hand) + " "
+        if name == "crouch":
+            rx = rx.replace("phase=", r"crouch=true [^\n]*phase=")
+        self.tap(*self.hud(*buttons[name]), rx)
+        time.sleep(0.3)
+        self.cur = state(self.log.wait(STATE, 5)[0])
+        assert self.cur.phase == "Playing" and self.cur.day == 1, self.cur
+
+    def steer(self, path):
+        if not path:
+            return
+        cx, cy = self.hud(0.055, 0.93, 292)
+        radius = 292 * self.s * 0.36
+        x, y = cx, cy
+
+        def touch(down):
+            px, py = natural(round(x), round(y), self.w, self.h, self.turn)
+            assert "OK" in adb("emu", "event", "mouse", px, py, 0, down)
+
+        self.log.mark()
+        touch(1)
+        try:
+            for i, (wx, wy, wz) in enumerate(path):
+                best = float("inf")
+                deadline = time.monotonic() + 7
+                while True:
+                    cur = self.cur
+                    dx, dz = wx - cur.x, wz - cur.z
+                    length = math.hypot(dx, dz)
+                    if length < (0.045 if i + 1 == len(path) else 0.085):
+                        break
+                    if length + 0.025 < best:
+                        best = length
+                        deadline = time.monotonic() + 6
+                    assert time.monotonic() < deadline, (
+                        "pad blocked",
+                        cur,
+                        (wx, wy, wz),
+                    )
+                    amount = radius / max(length, 0.65)
+                    c, s = math.cos(cur.yaw), math.sin(cur.yaw)
+                    x, y = (
+                        cx + amount * (dx * c - dz * s),
+                        cy - amount * (dx * s + dz * c),
+                    )
+                    self.log.mark()
+                    touch(1)
+                    self.cur = state(self.log.wait(STATE, 7)[0])
+                    assert self.cur.phase == "Playing", self.cur
+        finally:
+            self.log.mark()
+            touch(0)
+        self.cur = state(self.log.wait(r"LegacyLevel [^\n]*moving=false", 8)[0])
+        assert abs(self.cur.y - path[-1][1]) < 0.75, ("wrong floor", self.cur, path[-1])
+
+    def focus(self, go, point):
+        for _ in range(8):
+            q = self.cur
+            if q.target == self.by_go[go]:
+                return
+            dx, dy, dz = (
+                point[0] - q.x,
+                point[1]
+                - q.y
+                - self.stage["player"]["crouch_eye" if q.crouch else "eye"],
+                point[2] - q.z,
+            )
+            yaw = math.remainder(math.atan2(dx, dz) - q.yaw, math.tau)
+            pitch = math.atan2(dy, math.hypot(dx, dz)) - q.pitch
+            x, y = self.w * 0.52, self.h * 0.43
+            end = (
+                round(x + max(-self.w * 0.38, min(self.w * 0.38, yaw * self.lh / 2.5))),
+                round(
+                    y - max(-self.h * 0.32, min(self.h * 0.32, pitch * self.lh / 2.5))
+                ),
+            )
+            self.log.mark()
+            drag((round(x), round(y)), end, self.w, self.h, self.turn)
+            time.sleep(0.15)
+            self.cur = state(self.log.wait(STATE, 8)[0])
+        raise AssertionError(("pick ray missed", go, point, self.cur))
+
+    def run(self, route):
+        self.start()
+        for row in route:
+            self.steer(row.get("via", []))
+            go = row.get("go")
+            if go:
+                self.focus(go, row["aim"])
+                print(f"Focused {go} at {self.cur}", flush=True)
+            self.action(row["tap"], row.get("hand", 0))
+            if go:
+                assert self.cur.hand == row["hand"], (go, self.cur)
+                time.sleep(2.4)
+                print(
+                    f"::notice title=Signed room interaction::GO {go}: held item {self.cur.hand}, feet {self.cur.x},{self.cur.y},{self.cur.z}",
+                    flush=True,
+                )
+                self.snapshot("room-" + str(go))
+            if go == 4062:
+                # Follow simulated seconds via the normal on-screen timer's
+                # one-second HUD repaint. Substep capping on a software GPU
+                # can make a real 49.3 s animation longer than 49.3 s of wall
+                # time. Nothing in the test sets the clock or the key state.
+                self.tap(*self.hud(1, 0, 108), STATE)
+                for _ in range(72):
+                    self.log.mark()
+                    self.log.wait(STATE, 12)
+
+
+if __name__ == "__main__":
+    apk = sys.argv[1]
+    with zipfile.ZipFile(apk) as f:
+        stage = json.loads(f.read("assets/native/house/level.json"))
+    awake()
+    adb("shell", "setprop", "debug.rustlegacy.input", "1")
+    adb("install", "-r", apk)
+    adb("shell", "pm", "clear", PKG)
+    d = Handset(stage)
+    try:
+        d.run(json.loads(Path(__file__).with_name("book_walk.json").read_text()))
+    except Exception as exc:
+        print(
+            "::error title=Signed book-room check::"
+            + str(exc).replace("\n", " ")[:2500],
+            flush=True,
+        )
+        d.snapshot("book-failed")
+        raise
+    finally:
+        (OUT / "book-walk.log").write_text("".join(d.log.lines))
+    print(
+        "::notice title=Signed book room::Took the book, opened the shelf, placed the book, collected the released key and unlocked the hatch by touch.",
+        flush=True,
+    )

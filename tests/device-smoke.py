@@ -5,12 +5,12 @@ pixels and OS lifecycle events. There is no automation API inside the APK.
 import re
 import subprocess
 import sys
-import threading
 import time
 from io import BytesIO
 from pathlib import Path
 
 from handset_input import PKG, await_game_window, finger
+from handset_log import LiveLog
 from house_input import check as check_house
 from launch_timing import adb, awake, compare, focus
 from PIL import Image, ImageChops, ImageStat
@@ -19,47 +19,6 @@ from touch_layout import check as check_touch_layout
 ACT = PKG + "/android.app.NativeActivity"
 OUT = Path("device-ui")
 OUT.mkdir(exist_ok=True)
-
-
-class LiveLog:
-    def __init__(self):
-        self.lines = []
-        self.cv = threading.Condition()
-        self.start = 0
-        self.proc = subprocess.Popen(
-            ["adb", "logcat", "-T", "1", "-s", "RustStdoutStderr:I"],
-            stdout=subprocess.PIPE,
-            text=True,
-            errors="replace",
-            bufsize=1,
-        )
-        threading.Thread(target=self._read, daemon=True).start()
-
-    def _read(self):
-        for line in self.proc.stdout:
-            with self.cv:
-                self.lines.append(line)
-                self.cv.notify_all()
-
-    def mark(self):
-        with self.cv:
-            self.start = len(self.lines)
-
-    def wait(self, rx, timeout):
-        end = time.monotonic() + timeout
-        with self.cv:
-            while True:
-                for line in reversed(self.lines[self.start :]):
-                    m = re.search(rx, line)
-                    if m:
-                        return m
-                remaining = end - time.monotonic()
-                if remaining <= 0:
-                    raise AssertionError(
-                        f"No {rx!r}. Last scene events: "
-                        + "".join(self.lines[-5:])[-1000:]
-                    )
-                self.cv.wait(remaining)
 
 
 watch = None
@@ -203,6 +162,12 @@ def scenario(label, size, full, cutout=False, api="OpenGL ES", switch_to=None):
         1482, 651, "SecondPart", 1, 0.5, "preset=6"
     )  # second position = random (PC ID 6)
     tap(1524, 651, "SecondPart", 1, 0.5, "preset=1")
+    # Leave the mandatory-option check above intact. Take the geometry/hand
+    # screenshots without an enemy interrupting between two captures. Only
+    # the second driver-switch visit reuses the already-unchecked preference.
+    tap(1402, 155, "SecondPart", 1, 0.5, "diff=0")
+    if label != "vulkan":
+        tap(377, 239, "SecondPart", 0, 0.5)
     tap(1066, 391, "PartVisuals", 0, 0.5)
     tap(1710, 93, "Advanced", 1, 0)
     shot(label + "-advanced")
@@ -218,6 +183,16 @@ def scenario(label, size, full, cutout=False, api="OpenGL ES", switch_to=None):
     check_house(
         label, switch_to or api, w, h, insets, lift, watch, wait, shot, back, tap
     )
+    if label == "16x9":
+        # Separate, timed enemy run. Extreme forces Granny on. Do not burn
+        # the player's escape time encoding inspection screenshots in this run.
+        tap(391, 530, "SecondPart", 0, 0.5)
+        tap(1724, 155, "SecondPart", 1, 0.5, "diff=3")
+        tap(1683, 987, "LoadItUpPart", 1, 1)
+        tap(963, 987, "House", 0.5, 1)
+        check_house(
+            label, api, w, h, insets, lift, watch, wait, shot, back, tap, capture=True
+        )
     if full or switch_to == "Vulkan":
         check_touch_layout(
             label, switch_to or api, w, h, insets, lift, watch, wait, shot

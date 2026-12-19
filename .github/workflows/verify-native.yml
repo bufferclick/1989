@@ -1,0 +1,59 @@
+name: Verify existing signed native APK
+run-name: Signed APK • ${{ inputs.check }} • build ${{ inputs.run_id }}
+on:
+  workflow_dispatch:
+    inputs:
+      run_id: {description: 'Build & Release workflow run containing the signed artifact', type: string, required: true}
+      version: {description: 'Mobile version in the artifact name', type: string, required: true}
+      check: {description: 'API 34 device check', type: choice, options: [16x9, wide-cutout, vulkan, book, startup], required: true}
+      baseline: {description: 'Existing release version for startup only', type: string, required: false}
+  workflow_call:
+    inputs:
+      run_id: {type: string, required: true}
+      version: {type: string, required: true}
+      check: {type: string, required: true}
+      baseline: {type: string, required: false}
+permissions: {actions: read, contents: read}
+jobs:
+  phone:
+    name: Android (${{ inputs.check }})
+    env:
+      PHONE_CASE: ${{ inputs.check }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {name: 'RustLegacy${{ inputs.version }}', path: release, run-id: '${{ inputs.run_id }}', github-token: '${{ github.token }}'}
+      - name: Retrieve optional comparison APK
+        if: inputs.check == 'startup'
+        env: {GH_TOKEN: '${{ github.token }}', BASELINE: '${{ inputs.baseline }}'}
+        run: |
+          [[ "$BASELINE" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          gh release download "mobile-$BASELINE" --pattern "RustLegacy$BASELINE.apk" --dir baseline
+      - name: Enable hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Prepare screenshot checks
+        run: |
+          python3 -m venv "$RUNNER_TEMP/apk-test"
+          "$RUNNER_TEMP/apk-test/bin/pip" install pillow
+      - name: Install and smoke-test the signed APK
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          # Test each emulator's own physical panel and rotated digitizer.
+          emulator-options: -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none ${{ inputs.check == 'vulkan' && '-feature Vulkan' || '' }} -skin ${{ inputs.check == 'wide-cutout' && '480x1068' || '540x960' }}
+          script: tests/test-signed-apk.sh release/RustLegacy*.apk "$PHONE_CASE"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: device-${{ inputs.check }}
+          path: device-ui/
+          if-no-files-found: ignore
