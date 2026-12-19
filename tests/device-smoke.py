@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import threading
 import time
 from PIL import Image, ImageChops, ImageStat
 from launch_timing import compare
@@ -23,8 +24,48 @@ def adb(*args):
     )
 
 
-def logs():
-    return adb("logcat", "-d", "-s", "RustStdoutStderr:I")
+class LiveLog:
+    def __init__(self):
+        self.lines = []
+        self.cv = threading.Condition()
+        self.start = 0
+        self.proc = subprocess.Popen(
+            ["adb", "logcat", "-T", "1", "-s", "RustStdoutStderr:I"],
+            stdout=subprocess.PIPE,
+            text=True,
+            errors="replace",
+            bufsize=1,
+        )
+        threading.Thread(target=self._read, daemon=True).start()
+
+    def _read(self):
+        for line in self.proc.stdout:
+            with self.cv:
+                self.lines.append(line)
+                self.cv.notify_all()
+
+    def mark(self):
+        with self.cv:
+            self.start = len(self.lines)
+
+    def wait(self, rx, timeout):
+        end = time.monotonic() + timeout
+        with self.cv:
+            while True:
+                for line in reversed(self.lines[self.start :]):
+                    m = re.search(rx, line)
+                    if m:
+                        return m
+                remaining = end - time.monotonic()
+                if remaining <= 0:
+                    raise AssertionError(
+                        f"No {rx!r}. Last scene events: "
+                        + "".join(self.lines[-5:])[-1000:]
+                    )
+                self.cv.wait(remaining)
+
+
+watch = None
 
 
 def shot(name=None):
@@ -35,15 +76,7 @@ def shot(name=None):
 
 
 def wait(rx, seconds=13):
-    end = time.monotonic() + seconds
-    while time.monotonic() < end:
-        matches = list(re.finditer(rx, logs()))
-        if matches:
-            return matches[-1]
-        time.sleep(0.22)
-    raise AssertionError(
-        f"No {rx!r} on the Android renderer. Last events: " + logs()[-950:]
-    )
+    return watch.wait(rx, seconds)
 
 
 def scenario(label, size, full, cutout=False):
@@ -52,14 +85,13 @@ def scenario(label, size, full, cutout=False):
     if cutout:
         avail = adb("shell", "cmd", "overlay", "list")
         match = re.search(
-            r"com\.android\.internal\.display\.cutout\.emulation\.(?:corner|tall)\b",
-            avail,
+            r"com\.android\.internal\.display\.cutout\.emulation\.tall\b", avail
         )
         if not match:
             raise AssertionError("Cutout emulator overlay unavailable")
-        adb("shell", "cmd", "overlay", "enable", match[0])
-        time.sleep(0.8)
-    adb("logcat", "-c")
+        adb("shell", "cmd", "overlay", "enable-exclusive", "--category", match[0])
+        time.sleep(1.2)
+    watch.mark()
     start = adb("shell", "am", "start", "-W", "-n", ACT)
     m = wait(r"LegacyScene FirstPart \| surface=(\d+)x(\d+) cutout=\[(.*?)\]")
     time.sleep(0.6)
@@ -73,6 +105,10 @@ def scenario(label, size, full, cutout=False):
     want = sorted(map(int, size.split("x")))
     assert [h, w] == want, (w, h, size)
     if cutout:
+        print(
+            "::notice title=Wide display::" + str((screen.size, w, h, insets)),
+            flush=True,
+        )
         assert max(insets) > 0, ("simulated camera cutout not delivered", insets)
     left, top, right, bottom = insets
     sw = w - left - right
@@ -87,15 +123,16 @@ def scenario(label, size, full, cutout=False):
 
     def tap(x, y, expected, a=0.5, b=0.5, state=""):
         print(f"tap {point(x, y, a, b)} -> {expected} {state}", flush=True)
-        adb("logcat", "-c")
+        watch.mark()
         xy = point(x, y, a, b)
         adb(
             "shell", "input", "swipe", *xy, *xy, 80
         )  # real finger contact spans several input ticks
         wait("LegacyScene " + re.escape(expected) + r" \|[^\n]*" + state)
+        time.sleep(0.18)
 
     def back(expected):
-        adb("logcat", "-c")
+        watch.mark()
         adb("shell", "input", "keyevent", 4)
         wait("LegacyScene " + re.escape(expected) + r" \|")
 
@@ -154,7 +191,7 @@ def scenario(label, size, full, cutout=False):
         tap(145, 655, "FirstPart", 0, 1, "lang=EN flags=false")
         adb("shell", "input", "keyevent", 3)
         time.sleep(0.4)
-        adb("logcat", "-c")
+        watch.mark()
         adb("shell", "am", "start", "-W", "-n", ACT)
         wait(r"LegacyScene FirstPart \|")
         tap(391, 530, "SecondPart", 0, 0.5)
@@ -164,10 +201,22 @@ def scenario(label, size, full, cutout=False):
 
 if __name__ == "__main__":
     try:
+        # The Android first-run immersive tutorial is OS UI. A human can dismiss
+        # it; automated coordinates must not be intercepted by that overlay.
+        adb(
+            "shell",
+            "settings",
+            "put",
+            "secure",
+            "immersive_mode_confirmations",
+            "confirmed",
+        )
+        adb("shell", "svc", "power", "stayon", "true")
         old = next(Path("baseline").glob("RustLegacy*.apk"), None)
         if old:
             compare(old, sys.argv[1], OUT)
         adb("install", "-r", sys.argv[1])
+        watch = LiveLog()
         scenario("16x9", "540x960", True)
         scenario("wide-cutout", "480x1068", False, True)
     except Exception as e:
@@ -177,6 +226,17 @@ if __name__ == "__main__":
         )
         (OUT / "logcat.txt").write_text(adb("logcat", "-d", "-t", "1800"))
         shot("failure")
+        dump = adb("shell", "dumpsys", "input")
+        (OUT / "input.txt").write_text(dump)
+        print(
+            "::notice title=Last screen taps::"
+            + " | ".join(
+                [l.strip() for l in dump.splitlines() if "MotionEvent(" in l][-5:]
+            )[:1800],
+            flush=True,
+        )
         raise
     finally:
+        if watch:
+            watch.proc.terminate()
         adb("shell", "wm", "size", "reset")
