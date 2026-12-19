@@ -115,6 +115,8 @@ def run(root, mapping, out, work):
         "ExplodingCoffinItemManagement": r".*",
         "CrowManage": r".*",
         "MelonCut": r".*",
+        "MelonContainItem": r".*",
+        "CompartmentItemSetup": r".*",
         "GuillotineAnim": r".*",
         "PlayHouseDoor": r".*",
         "Elevator": r".*",
@@ -151,13 +153,30 @@ def run(root, mapping, out, work):
     cs = Cs(CS_ARCH_X86, CS_MODE_64)
     cs.detail = True
     labels = {}
+    strings = {r["Address"]: r["Value"] for r in j["ScriptString"]}
     selected = []
     for a, n in pick:
         calls = []
         constants = []
+        literals = {}
         data = pe.get_data(a, span(a))
         for ins in cs.disasm(data, base + a):
             for op in ins.operands:
+                if op.type == X86_OP_MEM and op.mem.base == X86_REG_RIP:
+                    addr = ins.address + ins.size + op.mem.disp - base
+                    if addr in strings and n.startswith(
+                        (
+                            "MomCrawlHandle",
+                            "EnemyController",
+                            "CrowManage",
+                            "MelonContainItem",
+                            "CompartmentItemSetup",
+                            "ExplodingCoffinItemManagement",
+                            "GuillotineAnim",
+                            "CrouchHolder",
+                        )
+                    ):
+                        literals[hex(addr)] = strings[addr]
                 if (
                     ins.mnemonic in ("jmp", "call")
                     and op.type == X86_OP_IMM
@@ -186,6 +205,7 @@ def run(root, mapping, out, work):
                 "analysis_window_bytes": span(a),
                 "method": n,
                 "calls": list(dict.fromkeys(calls)),
+                **({"literals": literals} if literals else {}),
                 "float_operands": constants,
             }
         )

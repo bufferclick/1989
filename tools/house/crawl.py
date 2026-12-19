@@ -85,7 +85,7 @@ def recover(sf, out):
     (out / "crawl-clips.json.gz").write_bytes(
         gzip.compress(
             json.dumps(
-                dict(default=anim.m_Animation.m_PathID, clips=clips),
+                {"default": anim.m_Animation.m_PathID, "clips": clips},
                 separators=(",", ":"),
             ).encode(),
             mtime=0,
