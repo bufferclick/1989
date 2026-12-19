@@ -7,6 +7,7 @@
     "AI_Granny": 44,
     "AnimatedStuff": 41,
     "AtticDoorManage": 8,
+    "AtticSpiderButton": 3,
     "BackdoorManage": 10,
     "BedHide": 7,
     "BlindSensor_Grandpa": 1,
@@ -16,8 +17,10 @@
     "ColorVarietyItems": 1,
     "CompartmentItemSetup": 5,
     "CrouchHolder": 11,
+    "CrowManage": 9,
     "Days": 34,
     "DoorRay": 20,
+    "Elevator": 6,
     "EnemyController": 26,
     "Escapes": 16,
     "ExplodingCoffinItemManagement": 1,
@@ -28,6 +31,7 @@
     "GrannyCarEnding": 3,
     "GrannyPlankKill": 1,
     "GrannyRobot": 1,
+    "GuillotineAnim": 2,
     "HE_Spawn": 12,
     "HPA": 1,
     "Halloween_Grandpa": 1,
@@ -47,8 +51,10 @@
     "ItemSeedData": 2,
     "ItemSetAsChild": 5,
     "ItemSetDrawer": 7,
+    "KickHatch": 10,
     "LocationSpawnChange": 2,
     "MelonContainItem": 6,
+    "MelonCut": 1,
     "MobileFPS": 19,
     "NavMeshSurface": 30,
     "NoisePlayerPresent": 2,
@@ -64,6 +70,8 @@
     "PrisondoorGranny": 2,
     "PushSecretDoorTrigger": 7,
     "ResetFloorPlayer": 2,
+    "ScrewDart": 4,
+    "ScrewdriverCan": 2,
     "SeedManager": 63,
     "ShootingProcessGranny": 8,
     "SpectralGranny": 7,
@@ -1361,6 +1369,39 @@
       "float_operands": []
     },
     {
+      "rva": "0x2de700",
+      "analysis_window_bytes": 272,
+      "method": "StealDoorHit$$OnTriggerEnter",
+      "calls": [
+        "StealDoorHit$$TryOpen"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3fc030",
+      "analysis_window_bytes": 784,
+      "method": "ScrewdriverCan$$OnCollisionEnter",
+      "calls": [
+        "UnityEngine.Collision$$get_gameObject",
+        "UnityEngine.AudioSource$$PlayOneShot"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3fbfb0",
+      "analysis_window_bytes": 128,
+      "method": "ScrewdriverCan$$ShouldRelease",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3e5360",
+      "analysis_window_bytes": 160,
+      "method": "PlayHouseDoor$$LockedAnim",
+      "calls": [],
+      "float_operands": []
+    },
+    {
       "rva": "0x3d6540",
       "analysis_window_bytes": 4064,
       "method": "PickRay$$ResolveInteraction",
@@ -1530,6 +1571,103 @@
           0.0174533
         ]
       ]
+    },
+    {
+      "rva": "0x3b40e0",
+      "analysis_window_bytes": 1264,
+      "method": "MelonCut$$OnTriggerEnter",
+      "calls": [
+        "UnityEngine.Object$$get_name",
+        "System.SpanHelpers$$SequenceEqual",
+        "UnityEngine.GameObject$$SetActive"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3974a0",
+      "analysis_window_bytes": 320,
+      "method": "KickHatch$$Start",
+      "calls": [
+        "UnityEngine.Component$$GetComponent<object>"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x397170",
+      "analysis_window_bytes": 816,
+      "method": "KickHatch$$PushHatch",
+      "calls": [],
+      "float_operands": [
+        [
+          "0x397315",
+          "comiss",
+          1e-05
+        ]
+      ]
+    },
+    {
+      "rva": "0x397010",
+      "analysis_window_bytes": 352,
+      "method": "KickHatch$$TryGetHatch",
+      "calls": [
+        "UnityEngine.Component$$TryGetComponent<object>",
+        "UnityEngine.Object$$get_name",
+        "System.SpanHelpers$$SequenceEqual"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x396740",
+      "analysis_window_bytes": 2256,
+      "method": "KickHatch$$PushNearbyHatch",
+      "calls": [
+        "UnityEngine.Physics$$OverlapSphereNonAlloc",
+        "KickHatch$$TryGetHatch",
+        "System.Array$$Clear",
+        "UnityEngine.Physics$$OverlapSphere",
+        "UnityEngine.Rigidbody$$set_isKinematic",
+        "UnityEngine.Component$$get_transform",
+        "UnityEngine.Vector3$$Normalize"
+      ],
+      "float_operands": [
+        [
+          "0x396c22",
+          "comiss",
+          1e-05
+        ]
+      ]
+    },
+    {
+      "rva": "0x396380",
+      "analysis_window_bytes": 960,
+      "method": "KickHatch$$OnTriggerEnter",
+      "calls": [
+        "KickHatch$$PushNearbyHatch",
+        "UnityEngine.Component$$GetComponent<object>",
+        "UnityEngine.AudioSource$$PlayOneShot"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x396110",
+      "analysis_window_bytes": 624,
+      "method": "KickHatch$$FixedUpdate",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x396070",
+      "analysis_window_bytes": 160,
+      "method": "KickHatch$$EvaluateMovement",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x395fe0",
+      "analysis_window_bytes": 144,
+      "method": "KickHatch$$EvaluateContact",
+      "calls": [],
+      "float_operands": []
     },
     {
       "rva": "0x38ef30",
@@ -2158,11 +2296,53 @@
       "float_operands": []
     },
     {
+      "rva": "0x376140",
+      "analysis_window_bytes": 160,
+      "method": "GuillotineAnim$$WaitForAnimationEnd1",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x375d50",
+      "analysis_window_bytes": 1008,
+      "method": "GuillotineAnim$$Start1",
+      "calls": [
+        "UnityEngine.AudioSource$$PlayClipAtPoint",
+        "UnityEngine.MonoBehaviour$$StartCoroutine"
+      ],
+      "float_operands": [
+        [
+          "0x375f8b",
+          "movss",
+          1.0
+        ]
+      ]
+    },
+    {
       "rva": "0x359560",
       "analysis_window_bytes": 560,
       "method": "Eyes_Granny$$get_PlayerInSinkCover",
       "calls": [
         "HouseEnemySight$$InCover"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3531c0",
+      "analysis_window_bytes": 14288,
+      "method": "ExplodingCoffinItemManagement$$OnTriggerEnter",
+      "calls": [
+        "UnityEngine.GameObject$$GetComponent<object>",
+        "System.SpanHelpers$$SequenceEqual",
+        "UnityEngine.Random$$Range",
+        "UnityEngine.GameObject$$SetActive",
+        "UnityEngine.Component$$get_gameObject",
+        "UnityEngine.GameObject$$get_transform",
+        "UnityEngine.Transform$$get_position",
+        "UnityEngine.Transform$$set_position",
+        "UnityEngine.Transform$$get_rotation",
+        "UnityEngine.Object$$op_Implicit",
+        "UnityEngine.Transform$$set_rotation"
       ],
       "float_operands": []
     },
@@ -2214,6 +2394,58 @@
           1.0
         ]
       ]
+    },
+    {
+      "rva": "0x32ea90",
+      "analysis_window_bytes": 192,
+      "method": "Elevator$$OpenElevator",
+      "calls": [
+        "UnityEngine.AudioSource$$PlayOneShot"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x32e9f0",
+      "analysis_window_bytes": 160,
+      "method": "Elevator$$ElevatorUp",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x32e950",
+      "analysis_window_bytes": 160,
+      "method": "Elevator$$ElevatorDown",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x32e920",
+      "analysis_window_bytes": 48,
+      "method": "Elevator$$DownNow",
+      "calls": [
+        "Elevator$$ElevatorDown",
+        "UnityEngine.MonoBehaviour$$StartCoroutine"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x32e860",
+      "analysis_window_bytes": 192,
+      "method": "Elevator$$CloseElevator",
+      "calls": [
+        "UnityEngine.AudioSource$$PlayOneShot"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x32e720",
+      "analysis_window_bytes": 320,
+      "method": "Elevator$$AttemptUseElevator",
+      "calls": [
+        "UnityEngine.MonoBehaviour$$StartCoroutine",
+        "Elevator$$ElevatorDown"
+      ],
+      "float_operands": []
     },
     {
       "rva": "0x3299c0",
@@ -2359,6 +2591,96 @@
       "method": "Days$$FinishBedWakeUp",
       "calls": [
         "UnityEngine.AnimationState$$set_speed"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3180e0",
+      "analysis_window_bytes": 160,
+      "method": "CrowManage$$WaitAfterAttack2",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x318040",
+      "analysis_window_bytes": 160,
+      "method": "CrowManage$$WaitAfterAttack",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x317fa0",
+      "analysis_window_bytes": 160,
+      "method": "CrowManage$$TimerEating",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x317f50",
+      "analysis_window_bytes": 80,
+      "method": "CrowManage$$Start",
+      "calls": [
+        "UnityEngine.Animator$$Play"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3177a0",
+      "analysis_window_bytes": 1968,
+      "method": "CrowManage$$KillAssBird",
+      "calls": [
+        "UnityEngine.GameObject$$SetActive"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3175e0",
+      "analysis_window_bytes": 448,
+      "method": "CrowManage$$HurtDart",
+      "calls": [
+        "UnityEngine.Animator$$Play",
+        "CrowManage$$WaitAfterAttack",
+        "UnityEngine.MonoBehaviour$$StartCoroutine",
+        "UnityEngine.AudioSource$$PlayOneShot"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x317350",
+      "analysis_window_bytes": 656,
+      "method": "CrowManage$$HurtBird",
+      "calls": [
+        "UnityEngine.Animator$$Play",
+        "UnityEngine.MonoBehaviour$$StartCoroutine",
+        "UnityEngine.AudioSource$$PlayOneShot"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x317090",
+      "analysis_window_bytes": 704,
+      "method": "CrowManage$$FillPlate",
+      "calls": [
+        "UnityEngine.Object$$get_name",
+        "System.SpanHelpers$$SequenceEqual",
+        "UnityEngine.GameObject$$GetComponent<object>",
+        "UnityEngine.Animation$$Play",
+        "UnityEngine.AudioSource$$Play",
+        "AnimatedStuff$$RenameTarget",
+        "UnityEngine.MonoBehaviour$$StartCoroutine"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x316ec0",
+      "analysis_window_bytes": 464,
+      "method": "CrowManage$$AttemptSteal",
+      "calls": [
+        "ScreenEffects$$FanHurt",
+        "UnityEngine.Animator$$Play",
+        "CrowManage$$WaitAfterAttack",
+        "UnityEngine.MonoBehaviour$$StartCoroutine",
+        "UnityEngine.AudioSource$$PlayOneShot"
       ],
       "float_operands": []
     },
