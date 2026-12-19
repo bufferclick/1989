@@ -1,4 +1,9 @@
 {
+  "granny_trigger_mom_crawl_v1": {},
+  "granny_compartment_item_delay_v1": {
+    "0x18002c974": "0000a040"
+  },
+  "granny_compartment_item_v1": {},
   "granny_crouch_request_v1": {},
   "granny_crouch_stand_uses_capsule_v1": {},
   "granny_days_advance_v1": {
@@ -151,6 +156,11 @@
   "granny_kick_hatch_move_v1": {
     "0x18002ca70": "ffffff7fffffff7fffffff7fffffff7f"
   },
+  "granny_melon_contain_contact_v1": {},
+  "granny_melon_contain_delay_v1": {
+    "0x18002c954": "0000c040"
+  },
+  "granny_melon_contain_spot_v1": {},
   "granny_mobile_bob_v1": {
     "0x18002f204": "0203030002000100"
   },
@@ -169,6 +179,7 @@
   "granny_mobile_strafe_v1": {
     "0x18002c940": "0000803f"
   },
+  "granny_mom_crawl_handle_v1": {},
   "granny_pick_ray_can_act_v1": {},
   "granny_pick_ray_exit_v1": {},
   "granny_player_run_timer_v1": {

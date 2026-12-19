@@ -1533,6 +1533,9 @@
         "MomCrawlHandle$$EvaluateCrawl",
         "UnityEngine.Transform$$set_parent"
       ],
+      "literals": {
+        "0x1f24dc8": "CURVERSION"
+      },
       "float_operands": []
     },
     {
@@ -1641,6 +1644,69 @@
         "System.SpanHelpers$$SequenceEqual",
         "UnityEngine.GameObject$$SetActive"
       ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3b3ec0",
+      "analysis_window_bytes": 160,
+      "method": "MelonContainItem$$StopPlacedItemLogic",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3b3e10",
+      "analysis_window_bytes": 176,
+      "method": "MelonContainItem$$Start",
+      "calls": [
+        "UnityEngine.MonoBehaviour$$StartCoroutine"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3b32a0",
+      "analysis_window_bytes": 2928,
+      "method": "MelonContainItem$$OnTriggerEnter",
+      "calls": [
+        "UnityEngine.Transform$$set_parent",
+        "UnityEngine.GameObject$$GetComponent<object>",
+        "System.SpanHelpers$$SequenceEqual",
+        "System.ThrowHelper$$ThrowIndexOutOfRangeException"
+      ],
+      "literals": {
+        "0x1f29bb0": "Remote",
+        "0x1f29ba8": "OrangeCog",
+        "0x1f29ba0": "PDKey",
+        "0x1f2ba78": "CabinetKey",
+        "0x1f266a8": "WPKey",
+        "0x1f2ba50": "PlayKey",
+        "0x1f29b90": "MasterKey",
+        "0x1f2b9f8": "SparkPlug",
+        "0x1f22080": "Item",
+        "0x1f29b88": "RustyKey",
+        "0x1f29b78": "RedCog",
+        "0x1f266a0": "CarKey"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x3b3230",
+      "analysis_window_bytes": 112,
+      "method": "MelonContainItem$$PlacementDelay",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3b31b0",
+      "analysis_window_bytes": 128,
+      "method": "MelonContainItem$$SelectSpot",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3b3130",
+      "analysis_window_bytes": 128,
+      "method": "MelonContainItem$$ShouldPlace",
+      "calls": [],
       "float_operands": []
     },
     {
@@ -2370,6 +2436,9 @@
         "UnityEngine.AudioSource$$PlayClipAtPoint",
         "UnityEngine.MonoBehaviour$$StartCoroutine"
       ],
+      "literals": {
+        "0x1f2a5f0": "giljotinOn"
+      },
       "float_operands": [
         [
           "0x375f8b",
@@ -2404,6 +2473,26 @@
         "UnityEngine.Object$$op_Implicit",
         "UnityEngine.Transform$$set_rotation"
       ],
+      "literals": {
+        "0x1f260a8": "Meat",
+        "0x1f26090": "Winch",
+        "0x1f29bb8": "RoboData",
+        "0x1f26088": "Hammer",
+        "0x1f29bb0": "Remote",
+        "0x1f29ba8": "OrangeCog",
+        "0x1f29ba0": "PDKey",
+        "0x1f29b98": "SafeKey",
+        "0x1f24e78": "Melon",
+        "0x1f26068": "WheelCrank",
+        "0x1f26048": "Wrench",
+        "0x1f29b90": "MasterKey",
+        "0x1f26448": "BirdSeed",
+        "0x1f29b88": "RustyKey",
+        "0x1f29b80": "SPKey",
+        "0x1f29b78": "RedCog",
+        "0x1f25ff0": "Pliers",
+        "0x1f266a0": "CarKey"
+      },
       "float_operands": []
     },
     {
@@ -2486,6 +2575,11 @@
         "UnityEngine.PlayerPrefs$$GetInt",
         "UnityEngine.GameObject$$SetActive"
       ],
+      "literals": {
+        "0x1f268f0": "Granny",
+        "0x1f21c98": "Diff",
+        "0x1f21c70": "Grandpa"
+      },
       "float_operands": []
     },
     {
@@ -2495,6 +2589,9 @@
       "calls": [
         "UnityEngine.GameObject$$GetComponent<object>"
       ],
+      "literals": {
+        "0x1f28480": "MomDie"
+      },
       "float_operands": []
     },
     {
@@ -2525,6 +2622,9 @@
         "UnityEngine.Animation$$Play",
         "UnityEngine.MonoBehaviour$$StartCoroutine"
       ],
+      "literals": {
+        "0x1f286d8": "MomCrawl"
+      },
       "float_operands": [
         [
           "0x33404d",
@@ -2760,6 +2860,9 @@
       "calls": [
         "UnityEngine.Animator$$Play"
       ],
+      "literals": {
+        "0x1f27e60": "CrowIdle"
+      },
       "float_operands": []
     },
     {
@@ -2769,6 +2872,10 @@
       "calls": [
         "UnityEngine.GameObject$$SetActive"
       ],
+      "literals": {
+        "0x1f268f0": "Granny",
+        "0x1f21c70": "Grandpa"
+      },
       "float_operands": []
     },
     {
@@ -2781,6 +2888,9 @@
         "UnityEngine.MonoBehaviour$$StartCoroutine",
         "UnityEngine.AudioSource$$PlayOneShot"
       ],
+      "literals": {
+        "0x1f27ea8": "Attack"
+      },
       "float_operands": []
     },
     {
@@ -2792,6 +2902,9 @@
         "UnityEngine.MonoBehaviour$$StartCoroutine",
         "UnityEngine.AudioSource$$PlayOneShot"
       ],
+      "literals": {
+        "0x1f27e88": "BlindedBird"
+      },
       "float_operands": []
     },
     {
@@ -2807,6 +2920,10 @@
         "AnimatedStuff$$RenameTarget",
         "UnityEngine.MonoBehaviour$$StartCoroutine"
       ],
+      "literals": {
+        "0x1f27ea0": "BurDoorOpen",
+        "0x1f27e90": "OpenedObject"
+      },
       "float_operands": []
     },
     {
@@ -2820,6 +2937,9 @@
         "UnityEngine.MonoBehaviour$$StartCoroutine",
         "UnityEngine.AudioSource$$PlayOneShot"
       ],
+      "literals": {
+        "0x1f27ea8": "Attack"
+      },
       "float_operands": []
     },
     {
@@ -2847,6 +2967,15 @@
         "UnityEngine.RaycastHit$$get_collider",
         "UnityEngine.Component$$CompareTag"
       ],
+      "literals": {
+        "0x1f24d70": "golv",
+        "0x1f24d68": "water",
+        "0x1f24d60": "Noice",
+        "0x1f27f00": "GlitchesAndShit",
+        "0x1f26418": "grus",
+        "0x1f27f20": "PlayerReserSig",
+        "0x1f27ef8": "PlayerHukarSig"
+      },
       "float_operands": [
         [
           "0x316242",
@@ -2865,6 +2994,9 @@
         "CrouchHolder$$Stand",
         "UnityEngine.MonoBehaviour$$StartCoroutine"
       ],
+      "literals": {
+        "0x1f27f20": "PlayerReserSig"
+      },
       "float_operands": [
         [
           "0x316089",
@@ -2882,6 +3014,9 @@
         "UnityEngine.Animation$$Play",
         "UnityEngine.MonoBehaviour$$StartCoroutine"
       ],
+      "literals": {
+        "0x1f27ef8": "PlayerHukarSig"
+      },
       "float_operands": []
     },
     {
@@ -2889,6 +3024,10 @@
       "analysis_window_bytes": 592,
       "method": "CrouchHolder$$Start",
       "calls": [],
+      "literals": {
+        "0x1f27f20": "PlayerReserSig",
+        "0x1f27f00": "GlitchesAndShit"
+      },
       "float_operands": []
     },
     {
@@ -2907,6 +3046,9 @@
         "CrouchHolder$$Stand",
         "UnityEngine.MonoBehaviour$$StartCoroutine"
       ],
+      "literals": {
+        "0x1f27f20": "PlayerReserSig"
+      },
       "float_operands": [
         [
           "0x315aac",
@@ -2950,6 +3092,53 @@
       "calls": [
         "UnityEngine.Physics$$get_defaultPhysicsScene"
       ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x311b60",
+      "analysis_window_bytes": 176,
+      "method": "CompartmentItemSetup$$Start",
+      "calls": [
+        "UnityEngine.MonoBehaviour$$StartCoroutine"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x311ac0",
+      "analysis_window_bytes": 160,
+      "method": "CompartmentItemSetup$$SetItOff",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3115a0",
+      "analysis_window_bytes": 1312,
+      "method": "CompartmentItemSetup$$OnTriggerEnter",
+      "calls": [
+        "UnityEngine.GameObject$$GetComponent<object>",
+        "System.SpanHelpers$$SequenceEqual",
+        "UnityEngine.Component$$get_transform",
+        "UnityEngine.Component$$GetComponent<object>",
+        "UnityEngine.Rigidbody$$set_isKinematic",
+        "UnityEngine.Transform$$set_parentInternal"
+      ],
+      "literals": {
+        "0x1f22080": "Item"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x311530",
+      "analysis_window_bytes": 112,
+      "method": "CompartmentItemSetup$$PlacementDelay",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3114a0",
+      "analysis_window_bytes": 144,
+      "method": "CompartmentItemSetup$$Evaluate",
+      "calls": [],
       "float_operands": []
     },
     {
@@ -3235,6 +3424,9 @@
         "UnityEngine.Animation$$GetClip",
         "UnityEngine.GameObject$$SetActive"
       ],
+      "literals": {
+        "0x1f2a5f0": "giljotinOn"
+      },
       "float_operands": []
     },
     {
@@ -3244,6 +3436,9 @@
       "calls": [
         "UnityEngine.Animator$$Play"
       ],
+      "literals": {
+        "0x1f27e60": "CrowIdle"
+      },
       "float_operands": []
     },
     {
@@ -3254,6 +3449,9 @@
         "UnityEngine.Animator$$Play",
         "UnityEngine.GameObject$$SetActive"
       ],
+      "literals": {
+        "0x1f27e60": "CrowIdle"
+      },
       "float_operands": []
     },
     {
@@ -3268,6 +3466,11 @@
         "UnityEngine.Animation$$get_Item",
         "UnityEngine.AnimationState$$get_length"
       ],
+      "literals": {
+        "0x1f27e30": "FlyEat",
+        "0x1f27e60": "CrowIdle",
+        "0x1f27e28": "CrowFlyBack"
+      },
       "float_operands": []
     },
     {
@@ -3277,6 +3480,9 @@
       "calls": [
         "UnityEngine.Animation$$GetClip"
       ],
+      "literals": {
+        "0x1f27f20": "PlayerReserSig"
+      },
       "float_operands": []
     },
     {
@@ -3286,6 +3492,9 @@
       "calls": [
         "UnityEngine.Animation$$GetClip"
       ],
+      "literals": {
+        "0x1f27ef8": "PlayerHukarSig"
+      },
       "float_operands": []
     }
   ]
