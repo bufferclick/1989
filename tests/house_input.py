@@ -83,13 +83,31 @@ def check(label, api, w, h, edges, lift, watch, wait, shot, back, tap):
     assert (
         abs(float(turned[4]) - float(first[4])) > 0.25 and abs(float(turned[5])) > 0.04
     ), turned[0]
-    b = shot(label + "-room-turned").crop(region)
+    unheld = shot(label + "-room-turned")
+    b = unheld.crop(region)
     diff = sum(ImageStat.Stat(ImageChops.difference(a, b)).mean)
     assert diff > 5, ("look changed state but not geometry", diff)
     wait(r"LegacyLevel [^\n]*focus_id=46 ")
     tap_at(button(0.965, 0.63, 152))
     wait(r"hand_id=46 ")
-    shot(label + "-vase-picked")
+    picked = shot(label + "-vase-picked")
+    # Inspect the hand in the 3D scene, left of the right action column
+    # and above Drop. A changed HUD label alone cannot satisfy this check.
+    foreground = (round(w * 0.61), round(h * 0.43), round(w * 0.86), round(h * 0.77))
+    hist = (
+        ImageChops.difference(
+            picked.crop(foreground).convert("RGB"),
+            unheld.crop(foreground).convert("RGB"),
+        )
+        .convert("L")
+        .histogram()
+    )
+    hand_change = sum(hist[10:]) / sum(hist)
+    assert hand_change > 0.025, (
+        "picked vase is not visible in the foreground",
+        hand_change,
+    )
+
     tap_at(button(0.805, 0.92, 152))
     wait(r"hand_id=0 ")
     tap_at(button(0.965, 0.98, 152))
@@ -119,6 +137,6 @@ def check(label, api, w, h, edges, lift, watch, wait, shot, back, tap):
     wait(r"LegacyScene HousePause \|")
     tap(960, 648, "FirstPart")
     print(
-        f"::notice title=Playable bedroom::{label} {api}: original spawn → stick x {first[1]} to {moved[1]}, yaw {first[4]} to {turned[4]}, textured center change {diff:.1f}; picked and dropped original vase, crouch and pause/resume retained state.",
+        f"::notice title=Playable bedroom::{label} {api}: original spawn → stick x {first[1]} to {moved[1]}, yaw {first[4]} to {turned[4]}, textured center change {diff:.1f}; visible vase changed {hand_change:.1%} of the foreground crop, pickup/drop, crouch and pause/resume retained state.",
         flush=True,
     )

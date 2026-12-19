@@ -33,6 +33,9 @@ fn can_hit(g: &Game, eye: V, at: V, i: usize) -> bool {
     if len > g.level.stage.player.reach + 0.5 || len < 0.01 {
         return false;
     }
+    if g.rack_aim(eye, scale(d, 1. / len), g.level.stage.player.reach - 0.08) == Some(i) {
+        return true;
+    }
     g.ray(
         eye,
         scale(d, 1. / len),
@@ -76,6 +79,7 @@ fn plan(
     allow_fall: bool,
     cell: f32,
     excluded: &HashSet<(Key, Key)>,
+    missed: &HashSet<(Key, bool)>,
 ) -> Result<Route, String> {
     let points = samples(g, i);
     let at = points[0];
@@ -88,7 +92,6 @@ fn plan(
     let mut open = BinaryHeap::from([Reverse((0u32, start))]);
     let mut known = HashMap::from([(start, (0f32, g.feet, None::<Key>))]);
     let mut visited = std::collections::HashSet::new();
-    let slope = g.level.stage.player.slope_deg.to_radians().tan();
     let step = g.level.stage.player.step + g.level.stage.player.skin;
     let mut closest = (f32::INFINITY, g.feet);
     let can_open = |id: usize| {
@@ -112,7 +115,7 @@ fn plan(
         }
         if dd < 8. {
             for crouch in [true, false] {
-                if !crouch && !g.can_stand_at(pos) {
+                if missed.contains(&(k, crouch)) || !crouch && !g.can_stand_at(pos) {
                     continue;
                 }
                 if let Some(&point) = points.iter().find(|&&point| {
@@ -282,6 +285,7 @@ fn plan(
 }
 fn approach(g: &mut Game, i: usize) -> Result<(), String> {
     let mut excluded = HashSet::new();
+    let mut missed = HashSet::new();
     let mut cell = 0.68;
     for cycle in 0..36 {
         if g.bodies[i].hidden {
@@ -294,8 +298,8 @@ fn approach(g: &mut Game, i: usize) -> Result<(), String> {
             }
         }
         let routes = |can_push| {
-            plan(g, i, can_push, false, cell, &excluded)
-                .or_else(|_| plan(g, i, can_push, true, cell, &excluded))
+            plan(g, i, can_push, false, cell, &excluded, &missed)
+                .or_else(|_| plan(g, i, can_push, true, cell, &excluded, &missed))
         };
         let result = if cycle == 0 {
             routes(true)
@@ -307,11 +311,13 @@ fn approach(g: &mut Game, i: usize) -> Result<(), String> {
             Err(_) if cell > 0.4 => {
                 cell = 0.34;
                 excluded.clear();
+                missed.clear();
                 continue;
             }
             Err(e) => return Err(e),
         };
         let at = route.aim;
+        let candidate = key(route.steps.last().copied().unwrap_or(g.feet), cell);
         let mut obstructed = false;
         for next in route.steps {
             let start_cell = key(g.feet, cell);
@@ -453,12 +459,15 @@ fn approach(g: &mut Game, i: usize) -> Result<(), String> {
                 return Ok(());
             }
         }
-        return Err(format!(
-            "missed {} from {:?} wanted {at:?} actual {:?}",
-            g.level.stage.props[i].name, g.feet, g.target
-        ));
+        // A stair lip can settle to the next tread while the camera stands up.
+        // Keep the real hit test authoritative. Try another visible viewpoint.
+        missed.insert((candidate, route.crouch));
+        missed.insert((key(g.feet, cell), route.crouch));
     }
-    Err("too many door crossings".into())
+    Err(format!(
+        "could not reach {} after replanning",
+        g.level.stage.props[i].name
+    ))
 }
 #[test]
 #[ignore = "requires the staged original PC assets"]
@@ -603,39 +612,66 @@ fn staged_base_melon_release() {
 }
 #[test]
 #[ignore = "requires the staged original PC assets"]
-fn staged_base_cellar_to_padlock() {
+fn staged_base_front_door_escape() {
     let mut g = game(3, false);
+    assert_eq!(g.run.required, 7);
+    // Only the planner reads scene state. Equipment, gates, player travel and
+    // the ending are all driven by the same controls as the touch HUD.
+    fn use_object(g: &mut Game, go: u32) {
+        visit(g, go);
+        advance(
+            g,
+            match go {
+                114 => 1,
+                1286 => 600,
+                _ => 150,
+            },
+        );
+    }
+    for go in [
+        7151, 114, 4420, 507, 940, 942, 499, 5828, 994, 2070, 394, 394,
+    ] {
+        use_object(&mut g, go)
+    }
+    assert_eq!((g.run.locks, g.run.plank), (6, 2));
     let key = object(&g, 516);
     assert!(g.bodies[key].hidden);
     for go in [5744, 175, 659, 4062] {
-        visit(&mut g, go);
-        advance(&mut g, 150);
+        use_object(&mut g, go)
     }
     assert!(g.held.is_none() && g.bodies[key].hidden);
     advance(&mut g, 4200);
     assert!(!g.bodies[key].hidden);
     for go in [516, 1588, 8172, 1226] {
-        visit(&mut g, go);
-        advance(&mut g, 150);
+        use_object(&mut g, go)
     }
-    let gate = object(&g, 1518);
-    assert!(g.bodies[gate].shift[1] > 4. && g.held.is_none());
-    visit(&mut g, 5004);
+    assert!(g.bodies[object(&g, 1518)].shift[1] > 4. && g.held.is_none());
+    use_object(&mut g, 5004);
     assert!(g.feet[1] < 4. && g.feet[2] < -33.);
-    advance(&mut g, 150);
-    for (go, ticks) in [
-        (150, 150),
-        (1116, 150),
-        (1286, 600),
-        (4583, 150),
-        (4, 150),
-        (582, 150),
-        (4374, 150),
-        (150, 150),
-        (971, 150),
-    ] {
-        visit(&mut g, go);
-        advance(&mut g, ticks);
+    for go in [4062, 150, 1116, 1286, 4583, 4, 582, 4374, 150, 971] {
+        use_object(&mut g, go)
     }
-    assert_eq!(g.run.locks & 1, 1);
+    assert_eq!(g.run.locks, 7);
+    assert_eq!(g.run.phase, Outcome::Playing);
+    for go in [3907, 91, 1112, 174] {
+        use_object(&mut g, go)
+    }
+    let (tin, driver) = (g.level.stage.cabinet.tin, g.level.stage.cabinet.driver);
+    assert_eq!(g.held, Some(g.level.stage.cabinet.bow));
+    assert!(g.charged() && g.bodies[driver].layer == 0);
+    approach(&mut g, tin).unwrap();
+    g.press(Button::Use);
+    assert!(!g.charged() && !g.run.opened[tin]);
+    advance(&mut g, 150);
+    assert!(g.run.opened[tin]);
+    for go in [1380, 236, 348, 5345, 533, 4992, 813, 1101, 8144] {
+        use_object(&mut g, go)
+    }
+    let master = object(&g, 4311);
+    assert!(g.bodies[master].hidden);
+    for go in [813, 4311, 150, 4062] {
+        use_object(&mut g, go)
+    }
+    assert_eq!(g.held, Some(master));
+    assert_eq!(g.run.phase, Outcome::Escaped);
 }

@@ -15,6 +15,7 @@ from pathlib import Path
 import numpy as np
 from book_room import crow_rigs
 from book_room import prepare as book_room
+from cabinet import prepare as cabinet_puzzle
 from level_motion import navigation, poses, trs
 from PIL import Image
 from prop_motion import track
@@ -309,24 +310,39 @@ def stage(dest):
         par = nodes[g]["parent"]
         return track(clips[f"2/{clip}"], path, model(par), facing(par), nodes[g])
 
-    gate_clip = clips["2/1634"]
-    for go, kind in [(1518, "cellar_gate"), (1559, "cellar_wheel")]:
+    def keyed(go, clip):
+        src = clips[f"2/{clip}"]
         par = nodes[go]["parent"]
+        return track(
+            {"name": src["name"], "tracks": src.get("tracks", src)},
+            "",
+            model(par),
+            facing(par),
+            nodes[go],
+        )
+
+    physics = json.loads((PC / "physics.json").read_text())
+    cabinet = cabinet_puzzle(
+        add,
+        owner,
+        forced,
+        keyed,
+        model,
+        facing,
+        tid,
+        cam_go,
+        puzzles,
+        pick,
+        comps,
+        physics,
+    )
+    for go, kind in [(1518, "cellar_gate"), (1559, "cellar_wheel")]:
         add(
             go,
             kind,
             "Cellar grille" if go == 1518 else "Fitted wheel crank",
-            starts_hidden=(go == 1559),
-            **track(
-                {
-                    "name": gate_clip["name"],
-                    "tracks": gate_clip.get("tracks", gate_clip),
-                },
-                nodes[go]["name"],
-                model(par),
-                facing(par),
-                nodes[go],
-            ),
+            starts_hidden=go == 1559,
+            **pose_track(go, 1634, nodes[go]["name"]),
         )
     forced.add(1559)
     add(1226, "wheel_socket", "Fit wheel crank", needs=defs["WheelCrank"]["itemInt"])
@@ -577,6 +593,9 @@ def stage(dest):
         if d["itemInt"] in ids
     }
     hand_root = nodes[next(iter(hands))]["parent"]
+    # Loaded/unloaded hand and world meshes are distinct PC renderers.
+    hands.update(dict.fromkeys((1282, 1025, 870), cabinet["bow"]))
+    special_pose = {297: -3, 1025: -4, 870: -4, 644: -5, 1117: -6}
     local = np.linalg.inv(model(hand_root))
 
     @cache
@@ -620,7 +639,10 @@ def stage(dest):
             v["tint"][:, 3] = round(255 * np.clip(tint[3], 0, 1))
             center = (pos.min(axis=0) + pos.max(axis=0)) * 0.5
             chunks[
-                t // 64, prop, -2 if held else -1, *np.floor(center / 18).astype(int)
+                t // 64,
+                prop,
+                special_pose.get(g, -2 if held else -1),
+                *np.floor(center / 18).astype(int),
             ].append((v, ii))
     frames, uv, indices, period = poses(PC, nodes, model, path, tid)
     t = tile(-1)
@@ -744,12 +766,13 @@ def stage(dest):
             (3, 4, 0),
         ]
     )
+    cabinet_colliders = {props[i]["go"] for i in [cabinet["bow"], *cabinet["darts"]]}
     for id, c in comps.items():
         ty, g = c[:2]
         if (
             ty
             not in ("BoxCollider", "MeshCollider", "SphereCollider", "CapsuleCollider")
-            or not c[2]
+            or (not c[2] and g not in cabinet_colliders)
             or c[3]
             or not include(g)
             or parent_owner(g) == owner[granny]
@@ -858,7 +881,8 @@ def stage(dest):
             "out_seconds": jump["Timer1"],
             "in_seconds": jump["Timer2"],
         },
-        "format": 4,
+        "format": 5,
+        "cabinet": cabinet,
         "nav": navigation(PC),
         "granny": npc,
         "page_count": len(images),

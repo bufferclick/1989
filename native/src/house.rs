@@ -7,6 +7,7 @@ use std::collections::HashMap;
 use std::time::Instant;
 
 mod broadphase;
+mod cabinet;
 mod loose;
 mod mechanisms;
 pub mod navigation;
@@ -108,6 +109,7 @@ pub struct Stage {
     pub format: u32,
     zones: Vec<traversal::Zone>,
     book: mechanisms::BookRoom,
+    cabinet: cabinet::Cabinet,
     window: traversal::Window,
     root_above_feet: f32,
     pub nav: navigation::Nav,
@@ -299,7 +301,8 @@ impl Level {
         collision: &[u8],
     ) -> Result<Self, String> {
         let mut s: Stage = serde_json::from_slice(header).map_err(|e| e.to_string())?;
-        if s.format != 4
+        if s.format != 5
+            || !s.cabinet.valid(&s.props)
             || !s.book.valid()
             || s.props.is_empty()
             || s.props.len() > MAX_PROPS
@@ -348,6 +351,8 @@ impl Level {
 }
 #[derive(Default, Clone, Copy)]
 struct Body {
+    layer: u32,
+    inactive_root: bool,
     angle: f32,
     axis: V,
     shift: V,
@@ -569,8 +574,13 @@ impl Game {
             };
             let dir = b.rotate(d, true);
             for &t in &geo.dynamic[i] {
+                if b.inactive_root && t.go == self.level.stage.props[i].go {
+                    continue;
+                }
+
                 if filter(
                     Triangle {
+                        layers: if b.layer == 0 { t.layers } else { b.layer },
                         normal: b.rotate(t.normal, false),
                         ..t
                     },
@@ -591,13 +601,16 @@ impl Game {
             return;
         }
         self.target = self
-            .ray(
-                self.eye(),
-                self.forward(),
-                self.level.stage.player.reach,
-                |t, _| t.layers & self.level.stage.player.pick_mask != 0,
-            )
-            .and_then(|(_, i)| (i != 0).then_some(i))
+            .rack_aim(self.eye(), self.forward(), self.level.stage.player.reach)
+            .or_else(|| {
+                self.ray(
+                    self.eye(),
+                    self.forward(),
+                    self.level.stage.player.reach,
+                    |t, _| t.layers & self.level.stage.player.pick_mask != 0,
+                )
+                .and_then(|(_, i)| (i != 0).then_some(i))
+            })
     }
     fn floor(&self, at: V, step: f32, dist: f32) -> Option<f32> {
         let top = at[1] + step;
@@ -711,6 +724,11 @@ impl Game {
                 if !pc::can_act(false, false, false, !self.run.playing()) {
                     return;
                 }
+                if b == Button::Use && self.held == Some(self.level.stage.cabinet.bow) {
+                    self.release_dart();
+                    self.retarget();
+                    return;
+                }
                 self.retarget();
                 if let Some(i) = self.target {
                     match self.level.stage.props[i].kind.as_str() {
@@ -719,6 +737,9 @@ impl Game {
                             if pc::pickup(true, self.level.stage.props[i].item_id.is_some())
                                 == pc::Pickup::Equip =>
                         {
+                            if i == self.level.stage.cabinet.driver && self.bodies[i].layer == 0 {
+                                return;
+                            }
                             if self.nest_blocks(i) {
                                 self.warn_crow();
                                 return;
@@ -848,7 +869,13 @@ impl Game {
         out
     }
     pub fn visible(&self, b: &Draw) -> bool {
-        if b.9 <= -2 {
+        if matches!(b.9, -5 | -6) && (b.9 == -6) != self.charged() {
+            return false;
+        }
+        if matches!(b.9, -4..=-2) {
+            if b.9 != -2 && (b.9 == -4) != self.charged() {
+                return false;
+            }
             return self.run.hiding.is_none()
                 && self.run.crossing.is_none()
                 && b.4 == self.held.unwrap_or(usize::MAX);

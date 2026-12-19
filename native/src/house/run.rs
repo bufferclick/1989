@@ -100,6 +100,7 @@ pub struct Run {
     pub agent_yaw: f32,
     screws: usize,
     pub(super) mechanisms: mechanisms::Mechanisms,
+    pub(super) rack: cabinet::Rack,
     pub(super) opened: Vec<bool>,
     pub(super) drawer_items: Vec<Option<usize>>,
 }
@@ -179,6 +180,7 @@ impl Game {
                 .map(|(id, _)| id)
         }
         self.init_mechanisms();
+        self.init_cabinet();
         self.sync_colliders();
         self.start_day();
     }
@@ -289,6 +291,7 @@ impl Game {
             }
         }
         self.tick_mechanisms(dt);
+        self.tick_cabinet(dt);
         self.sync_colliders();
         self.tick_loose(dt);
         if self.run.config.granny {
@@ -456,7 +459,7 @@ impl Game {
                 .word(&format!("I need the {}.", name.to_lowercase()));
             return;
         }
-        if self.use_mechanism(i, held) {
+        if self.cabinet_interaction(i) || self.use_mechanism(i, held) {
             return;
         }
         let p = &self.level.stage.props[i];

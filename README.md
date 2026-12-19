@@ -43,12 +43,12 @@ The Options frame was submitted **before** the test released Play. Those times e
 
 **What the walkthrough verifies.** On the host, `staged_walk_entire_run` starts in the bedroom on Easy, preset 1, Extras on, Granny off. It opens the pliers drawer, cuts both circuits, pushes through the upstairs passage, crosses the dining window, fits the winch and raises the hammer in the well. It pulls both nails, unlocks the padlock, uses the remote and leaves with the master key. The driver can inspect the level to plan a route but can only move or operate objects through normal player inputs. This is **not** a claim that every preset is solvable, or an Android end-to-end escape recording.
 
-With **Extras off**, the input replays cover several dependencies that use different item placements:
+With **Extras off**, the host also completes one other full front-door run:
 
-* **Easy, preset 3:** feed the crow, take the pliers during its trip to the plate, cut both wires, unlock the car trunk and pull both nails. A second replay places the book, triggers the crawl from the hall, picks up the spider key after its animation event, and opens the cellar hatch. The player retrieves the wheel crank, raises the cellar grille, walks to the winch in the cellar and brings it back to the well. The bucket contains the melon in this preset. Cutting it releases the padlock key, which the player carries to the front door.
+* **Easy, preset 3:** feed the crow, take the pliers during its trip to the plate, cut both wires, unlock the car trunk and pull both nails. The same run places the book, triggers the crawl from the hall, picks up the spider key after its animation event, and opens the cellar hatch. The player retrieves the wheel crank, raises the cellar grille, walks to the winch in the cellar and brings it back to the well. The bucket contains the melon in this preset. Cutting it releases the padlock key, which the player uses at the front door. Finally the player opens the locked cabinet, knocks down the screwdriver with a dart, unscrews the rusty cover and retrieves the playhouse key. Both cogwheels are needed to open the toy lid. The walkthrough takes the master key from it and asserts `Outcome::Escaped` at the front door.
 * **Easy, preset 2:** take the kitchen melon through the window, place it on the cutter and retrieve the **master key**, not the preset-3 padlock key. The test checks that it is unavailable before the blade arrives and is not duplicated by a second cut.
 
-These are host replays with Granny off, not a complete Extras-off escape. The standing/crouched camera and controller use the PC clip dimensions; furniture, loose inventory, the grille and other animated parts update their collision and render transforms together.
+These are host replays with Granny off, not Android end-to-end playthroughs. Neither they nor the signed bedroom checks establish every preset or ending. The standing/crouched camera and controller use the PC clip dimensions; furniture, loose inventory, the grille and other animated parts update their collision and render transforms together.
 
 Reproduce the staged tests (including those routes):
 
