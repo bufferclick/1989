@@ -26,7 +26,11 @@ def follow(path, read, push):
                 stalled += 1
             if stalled > 16:
                 return False
-            push(dx / max(length, 0.65), dz / max(length, 0.65))
+            # Each near-target analogue update is rounded by the digitizer.
+            # If that lands on the same pixel repeatedly, use a firmer nudge
+            # rather than asking a stationary thumb to move by half a pixel.
+            span = 0.38 if stalled >= 5 and length < 0.12 else 0.65
+            push(dx / max(length, span), dz / max(length, span))
         return False
 
     def bypass(index):
@@ -132,6 +136,14 @@ def follow(path, read, push):
             next_i = landing(i)
             if next_i != i:
                 i = next_i
+                continue
+            # At a flat resting place two pad pixels (~0.025 world units)
+            # can straddle the desired point. This is only an arrival test:
+            # the next tap still needs a visible target inside normal reach.
+            # Do not skip a lip, a fall, a different floor or a real obstacle.
+            q = read()
+            if not edge and abs(q.y - y) < 0.08 and math.hypot(q.x - x, q.z - z) < 0.03:
+                i += 1
                 continue
             new = bypass(i)
             if new is None and (next_i := landing(i)) != i:

@@ -59,8 +59,12 @@ fn staged_pixel_pad_escape() {
             .unwrap();
         let mut pipe = child.stdin.take().unwrap();
         report(&g, &mut pipe);
-        for line in BufReader::new(child.stdout.take().unwrap()).lines() {
+        for (frame, line) in BufReader::new(child.stdout.take().unwrap())
+            .lines()
+            .enumerate()
+        {
             let Frame { contacts, ticks } = serde_json::from_str(&line.unwrap()).unwrap();
+            let old_stick = hud.movement;
             for (phase, x, y) in contacts {
                 assert!(x < 960 && y < 540);
                 let phase = match phase.as_str() {
@@ -80,8 +84,20 @@ fn staged_pixel_pad_escape() {
                     _ => {}
                 }
             }
-            for _ in 0..ticks {
-                g.step(1. / 60., hud.movement);
+            if cadence == "varied" && ticks > 0 {
+                // Display callbacks are not integral multiples of 1/60. The
+                // Android renderer subdivides each elapsed interval. Include
+                // a substep of old-stick travel before the new sample arrives.
+                let dt = f32::from(ticks) / 60.;
+                let h = [1. / 66., 1. / 80., 1. / 72., 1. / 62.][frame % 4];
+                let n = (dt / h).ceil() as usize;
+                for k in 0..n {
+                    g.step(dt / n as f32, if k == 0 { old_stick } else { hud.movement });
+                }
+            } else {
+                for _ in 0..ticks {
+                    g.step(1. / 60., hud.movement);
+                }
             }
             report(&g, &mut pipe);
         }

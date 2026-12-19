@@ -61,7 +61,8 @@ class Escape(Handset):
         for j, row in enumerate(rows, 1):
             go, sight = row.get("go"), row.get("sight")
             label = sight or go or row["tap"]
-            print(f"Step {j}/{len(rows)}: {row['tap']} {label}", flush=True)
+            self.checkpoint = f"Step {j}/{len(rows)}: {row['tap']} {label}"
+            print(self.checkpoint, flush=True)
             self.steer(row.get("via", []))
             if sight:
                 # The projectile starts at SpawnDart and travels over time.
@@ -109,7 +110,10 @@ if __name__ == "__main__":
         d.play(rows)
     except Exception as exc:
         print(
-            "::error title=Signed escape::" + str(exc).replace("\n", " ")[:2000],
+            "::error title=Signed escape::"
+            + getattr(d, "checkpoint", "launch")
+            + ": "
+            + str(exc).replace("\n", " ")[:1800],
             flush=True,
         )
         d.snapshot("escape-failed")
