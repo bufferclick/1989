@@ -81,7 +81,7 @@ def wait(rx, seconds=13):
 
 def scenario(label, size, full, cutout=False):
     adb("shell", "am", "force-stop", PKG)
-    adb("shell", "wm", "size", size)
+    adb("shell", "wm", "size", "reset" if cutout else size)
     if cutout:
         avail = adb("shell", "cmd", "overlay", "list")
         match = re.search(
@@ -96,10 +96,11 @@ def scenario(label, size, full, cutout=False):
     m = wait(r"LegacyScene FirstPart \| surface=(\d+)x(\d+) cutout=\[(.*?)\]")
     time.sleep(0.6)
     m = wait(r"LegacyScene FirstPart \| surface=(\d+)x(\d+) cutout=\[(.*?)\]")
-    w, h = int(m[1]), int(m[2])
-    insets = list(map(float, m[3].split(",")))
     # Do not steal emulator CPU with repeated screen captures while measuring pacing.
     dt = int(wait(r"LegacyIdle intervals=120 elapsed_ms=(\d+)", 25)[1])
+    m = wait(r"LegacyScene FirstPart \| surface=(\d+)x(\d+) cutout=\[(.*?)\]")
+    w, h = int(m[1]), int(m[2])
+    insets = list(map(float, m[3].split(",")))
     screen = shot(label + "-hall")
     assert screen.size == (w, h), (screen.size, w, h, "system bars or letterbox")
     want = sorted(map(int, size.split("x")))
