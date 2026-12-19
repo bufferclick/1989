@@ -127,6 +127,9 @@ def run(root, mapping, out, work):
         "VentTriggerPush": r".*",
         "BedHide": r"(Button|Update|OnTriggerEnter|OnTriggerExit|Interact).*",
         "BackdoorManage": r".*",
+        "AtticDoorManage": r".*",
+        "PlankFall": r".*",
+        "PlankPlacementTrigger": r".*",
         "DoorRay": r"(Update|Awake|ReadTarget|Handle.*|Try.*)$",
         "ObjectsManager": r"(Start|Choose.*|Set.*|Activate.*)$",
     }
@@ -153,6 +156,9 @@ def run(root, mapping, out, work):
                     "VentTriggerPush.",
                     "CarHide.",
                     "CarManager.",
+                    "AtticDoorManage.",
+                    "PlankFall.",
+                    "PlankPlacementTrigger.",
                 )
             )
             and n.endswith("$$MoveNext")
@@ -186,6 +192,9 @@ def run(root, mapping, out, work):
                             "PickRay$$ClassifyInteraction",
                             "CarHide",
                             "CarManager",
+                            "AtticDoorManage",
+                            "PlankFall",
+                            "PlankPlacementTrigger",
                             "CompartmentItemSetup",
                             "ExplodingCoffinItemManagement",
                             "GuillotineAnim",

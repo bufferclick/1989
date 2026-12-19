@@ -46,6 +46,7 @@ def collect(env, root, out):
                 150,
                 1260,
                 945,
+                8930,  # AtticDoorManage.Door, distinct from the spider-cellar hatch
                 1331,  # DoorRay: MicroDoor, not an AnimatedStuff cupboard
                 1132,  # dashboard glove compartment
                 1298,  # car root, distinct from the interior camera
