@@ -1,6 +1,6 @@
 //! EGL/GLES2, owned exclusively by android_main. All pointers/objects below
 //! belong to one live EGL context. Dropping the context releases its GPU cache.
-use super::texture::{self, Format};
+use super::texture::{self, Format, Image};
 use crate::{
     draw::{pack, vertices, Batch, Layer, SceneDraw, Vertex},
     paint::Display,
@@ -228,21 +228,28 @@ impl Gpu {
         if let Some(t) = self.textures.get(key) {
             return Ok(*t);
         }
-        let t = texture::load(app, key, |img| {
-            Ok(Self::upload_pixels(
-                img.w as i32,
-                img.h as i32,
-                match img.format {
-                    Format::Rgb => RGB,
-                    Format::Rgba => RGBA,
-                    Format::La => LA,
-                    Format::Etc1 => 0x8d64,
-                },
-                img.bytes,
-            ))
-        })?;
+        let t = texture::load(app, key, |img| Ok(Self::from_image(img)))?;
         self.textures.insert(key.into(), t);
         Ok(t)
+    }
+    pub fn has(&self, key: &str) -> bool {
+        self.textures.contains_key(key)
+    }
+    pub fn preload(&mut self, key: &str, img: Image<'_>) {
+        self.textures.insert(key.into(), Self::from_image(img));
+    }
+    fn from_image(img: Image<'_>) -> Texture {
+        Self::upload_pixels(
+            img.w as i32,
+            img.h as i32,
+            match img.format {
+                Format::Rgb => RGB,
+                Format::Rgba => RGBA,
+                Format::La => LA,
+                Format::Etc1 => 0x8d64,
+            },
+            img.bytes,
+        )
     }
     fn upload_pixels(w: i32, h: i32, fmt: u32, pixels: &[u8]) -> Texture {
         let mut id = 0;

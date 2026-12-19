@@ -130,6 +130,7 @@ jobs:
           "$tools/zipalign" -c -P 16 4 "$apk"
           "$tools/apksigner" verify --verbose "$apk"
           "$tools/aapt" dump badging "$apk" | sed -n '1p'
+          echo "::notice title=Verified APK::$apk, $(stat -c %s "$apk") bytes, SHA-256 $(sha256sum "$apk" | cut -d' ' -f1). $signing"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "signing=$signing" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4

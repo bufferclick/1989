@@ -266,10 +266,21 @@ impl Vulkan {
             return Ok(*i);
         }
         let p = texture::load(a, key, |im| self.texture(key, im))?;
+        Ok(self.keep(key, p))
+    }
+    fn keep(&mut self, key: &str, p: Page) -> usize {
         let index = self.pages.len();
         self.pages.push(p);
         self.ids.insert(key.into(), index);
-        Ok(index)
+        index
+    }
+    pub fn has(&self, key: &str) -> bool {
+        self.ids.contains_key(key)
+    }
+    pub fn preload(&mut self, key: &str, img: Image<'_>) -> Result<(), String> {
+        let p = self.texture(key, img)?;
+        self.keep(key, p);
+        Ok(())
     }
     fn texture(&self, key: &str, im: Image<'_>) -> Result<Page, String> {
         let (w, h) = (im.w, im.h);

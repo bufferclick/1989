@@ -1,4 +1,4 @@
-use super::{gpu::Gpu, vulkan::Vulkan};
+use super::{gpu::Gpu, texture::Image, vulkan::Vulkan};
 use crate::{
     draw::{Layer, SceneDraw},
     paint::Display,
@@ -27,6 +27,21 @@ impl Renderer {
         match self {
             Self::Gl(g) => g.size(),
             Self::Vulkan(g) => g.size(),
+        }
+    }
+    pub fn has(&self, key: &str) -> bool {
+        match self {
+            Self::Gl(g) => g.has(key),
+            Self::Vulkan(g) => g.has(key),
+        }
+    }
+    pub fn preload(&mut self, key: &str, img: Image<'_>) -> Result<(), String> {
+        match self {
+            Self::Gl(g) => {
+                g.preload(key, img);
+                Ok(())
+            }
+            Self::Vulkan(g) => g.preload(key, img),
         }
     }
     pub fn upload(&mut self, a: &AndroidApp, layer: Layer, d: &Display) -> Result<(), String> {

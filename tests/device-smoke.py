@@ -10,7 +10,7 @@ import time
 from io import BytesIO
 from pathlib import Path
 
-from handset_input import PKG, await_game_window, finger, rotation
+from handset_input import PKG, await_game_window, finger
 from launch_timing import adb, awake, compare, focus
 from PIL import Image, ImageChops, ImageStat
 
@@ -98,7 +98,6 @@ def scenario(label, size, full, cutout=False, api="OpenGL ES", switch_to=None):
     w, h = int(m[1]), int(m[2])
     insets = list(map(float, m[3].split(",")))
     lift = float(wait(r"LegacyScene FirstPart \|[^\n]*footer_lift=([0-9.]+)")[1])
-    turn = rotation()
     screen = shot(label + "-hall")
     assert screen.size == (w, h), (screen.size, w, h, "system bars or letterbox")
     want = sorted(map(int, size.split("x")))
@@ -120,13 +119,14 @@ def scenario(label, size, full, cutout=False, api="OpenGL ES", switch_to=None):
             round(top + y * s + (sh - 1080 * s) * b - (lift if b == 1 else 0)),
         )
 
-    def tap(x, y, expected, a=0.5, b=0.5, state="", held=False):
+    def tap(x, y, expected, a=0.5, b=0.5, state="", held=False, resumed=False):
         print(f"tap {point(x, y, a, b)} -> {expected} {state}", flush=True)
-        await_game_window()
+        xy = point(x, y, a, b)
+        turn = await_game_window((*xy, w, h), settle=0.65 if resumed else 0.12)
         watch.mark()
         rx = "LegacyScene " + re.escape(expected) + r" \|[^\n]*" + state
         finger(
-            *point(x, y, a, b),
+            *xy,
             w,
             h,
             turn,
@@ -252,7 +252,7 @@ def scenario(label, size, full, cutout=False, api="OpenGL ES", switch_to=None):
         assert adb("shell", "pidof", PKG).strip() == pid, (
             "Home/resume unexpectedly restarted the process"
         )
-        tap(1683, 987, "LoadItUpPart", 1, 1)
+        tap(1683, 987, "LoadItUpPart", 1, 1, resumed=True)
         print(
             "::notice title=Handset checks::Spanish to English after Back, saved Spanish after process restart, Home/resume from Options and a subsequent tap all passed.",
             flush=True,

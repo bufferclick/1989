@@ -1,5 +1,6 @@
 mod gpu;
 mod platform;
+mod preload;
 mod renderer;
 mod texture;
 mod vulkan;
@@ -59,6 +60,8 @@ struct Runtime {
     idle: Idle,
     gpu: Option<renderer::Renderer>,
     size_dirty: bool,
+    redraw: bool,
+    preload: Option<preload::Preload>,
     present_retry: Option<Instant>,
     meter: FrameMeter,
     hud: Option<Reading>,
@@ -212,6 +215,7 @@ impl Runtime {
         }
     }
     fn init(&mut self, a: &AndroidApp) {
+        self.preload = None;
         self.gpu = None;
         self.drawn = 0;
         self.last = None;
@@ -262,6 +266,7 @@ impl Runtime {
         let Some(g) = &mut self.gpu else {
             return Ok(());
         };
+        self.redraw = false;
         let (w, h) = if self.size_dirty {
             self.size_dirty = false;
             g.size()
@@ -328,9 +333,15 @@ impl Runtime {
             self.present_retry = Some(Instant::now() + Duration::from_millis(16));
             return Ok(());
         }
+        let presented = Instant::now();
+        if self.active && self.focus && (changed || self.preload.is_none()) {
+            let pre = self
+                .preload
+                .get_or_insert_with(|| preload::Preload::new(a, g.kind()));
+            pre.plan(g, self.menu.panel);
+        }
         let api = g.kind().name();
         self.present_retry = None;
-        let presented = Instant::now();
         if animated {
             self.meter.presented(presented)
         } else {
@@ -338,7 +349,10 @@ impl Runtime {
         }
         if !self.ready {
             self.ready = true;
-            eprintln!("LegacyFirstFrame ms={}", self.start.elapsed().as_millis());
+            eprintln!(
+                "LegacyFirstFrame ms={}",
+                presented.duration_since(self.start).as_millis()
+            );
             self.mix()
         }
         if self.report_scene {
@@ -366,7 +380,7 @@ impl Runtime {
                 if *n == 121 {
                     eprintln!(
                         "LegacyIdle intervals=120 elapsed_ms={}",
-                        t.elapsed().as_millis()
+                        presented.duration_since(*t).as_millis()
                     );
                     self.perf = None
                 } else if *n == 1 {
@@ -411,6 +425,8 @@ fn android_main(a: AndroidApp) {
         idle: Idle::load(),
         gpu: None,
         size_dirty: true,
+        redraw: false,
+        preload: None,
         present_retry: None,
         meter: Default::default(),
         hud: None,
@@ -455,6 +471,7 @@ fn android_main(a: AndroidApp) {
                         platform::insets(&a, itx.clone(), true)
                     }
                     MainEvent::TerminateWindow { .. } => {
+                        rt.preload = None;
                         rt.gpu = None;
                         rt.present_retry = None;
                         rt.touch.cancel();
@@ -499,14 +516,18 @@ fn android_main(a: AndroidApp) {
                     | MainEvent::ContentRectChanged { .. }
                     | MainEvent::ConfigChanged { .. }
                     | MainEvent::InsetsChanged { .. } => {
+                        rt.redraw = true;
                         rt.size_dirty = true;
-                        rt.hud = None;
-                        rt.dpi = a.config().density().unwrap_or(160);
-                        rt.menu.revision += 1;
+                        let dpi = a.config().density().unwrap_or(160);
+                        if dpi != rt.dpi {
+                            rt.dpi = dpi;
+                            rt.hud = None;
+                            rt.menu.revision += 1;
+                        }
                         platform::insets(&a, itx.clone(), false)
                     }
                     MainEvent::RedrawNeeded { .. } => {
-                        rt.menu.revision += 1;
+                        rt.redraw = true;
                     }
                     MainEvent::LowMemory => {
                         if rt.gpu.is_some() && !rt.active {
@@ -566,7 +587,8 @@ fn android_main(a: AndroidApp) {
             pending = true
         }
         if rt.gpu.is_some()
-            && (rt.drawn != rt.menu.revision
+            && (rt.redraw
+                || rt.drawn != rt.menu.revision
                 || rt.present_retry.is_some_and(|t| t <= now)
                 || (animated && (tick || choreo.is_null()) && rt.cap.due(now, hz)))
         {
@@ -579,8 +601,15 @@ fn android_main(a: AndroidApp) {
                 {
                     rt.use_gl()
                 }
+                rt.preload = None;
+                rt.present_retry = None;
                 rt.gpu = None;
                 rt.next_try = Some(now + Duration::from_millis(500))
+            }
+        }
+        if rt.active && rt.focus {
+            if let (Some(pre), Some(g)) = (&rt.preload, &mut rt.gpu) {
+                pre.accept_one(g)
             }
         }
         timeout = [

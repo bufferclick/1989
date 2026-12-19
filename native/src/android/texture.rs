@@ -1,6 +1,6 @@
 //! Read only the checked-in atlas/pose a draw uses. Raw asset buffers stay
 //! borrowed until upload; compressed pages are decoded at most once per device.
-use android_activity::AndroidApp;
+use android_activity::{ndk::asset::AssetManager, AndroidApp};
 use std::ffi::CString;
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Format {
@@ -18,6 +18,13 @@ pub struct Image<'a> {
 
 pub fn load<T>(
     app: &AndroidApp,
+    key: &str,
+    upload: impl FnOnce(Image<'_>) -> Result<T, String>,
+) -> Result<T, String> {
+    read(&app.asset_manager(), key, upload)
+}
+pub fn read<T>(
+    am: &AssetManager,
     key: &str,
     upload: impl FnOnce(Image<'_>) -> Result<T, String>,
 ) -> Result<T, String> {
@@ -56,7 +63,6 @@ pub fn load<T>(
             }
         )
     };
-    let am = app.asset_manager();
     let mut file = am
         .open(&CString::new(path.as_str()).unwrap())
         .ok_or_else(|| format!("Missing texture {path}"))?;

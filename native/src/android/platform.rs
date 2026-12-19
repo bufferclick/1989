@@ -245,6 +245,9 @@ pub fn request_rate(app: &AndroidApp, cap: u32) {
                     ));
                 }
             }
+            if options.len() == 1 && options[0].0 <= 60.5 {
+                return Ok(());
+            } // No high-refresh request or window relayout needed on a fixed 60 Hz panel.
             options.sort_by(|a, b| a.0.total_cmp(&b.0));
             let best = options
                 .iter()

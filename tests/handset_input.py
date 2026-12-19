@@ -7,14 +7,16 @@ for OS ownership *before* pressing, just as we wait for a presented scene.
 import re
 import time
 
+from input_route import contact_route, natural
 from launch_timing import adb
 
 PKG = "com.buffer.grannylegacyrm"
 
 
-def await_game_window():
+def await_game_window(target=None, settle=0.12):
     deadline = time.monotonic() + 12
-    stable = 0
+    since = None
+    previous = None
     while time.monotonic() < deadline:
         state = adb("shell", "dumpsys", "input")
         owner = re.search(r"FocusedWindows:\s*displayId=0, name='([^']+)'", state)
@@ -30,30 +32,30 @@ def await_game_window():
             )
             for line in consumers
         )
-        if owner and PKG in owner[1] and not recents:
-            stable += 1
-            if stable == 2:
-                return
-        else:
-            stable = 0
+        route = (
+            (contact_route(state, owner[1], *target) if target else 0)
+            if owner and PKG in owner[1] and not recents
+            else None
+        )
+        if route is None or route != previous:
+            since = None
+        previous = route
+        if route is not None:
+            if since is None:
+                since = time.monotonic()
+            elif time.monotonic() - since >= settle:
+                return route
         time.sleep(0.12)
     raise AssertionError(
-        f"Android did not return touch ownership to the game (focus={owner[1] if owner else None}; Recents={recents})"
+        f"Android did not return touch ownership to the game (focus={owner[1] if owner else None}; Recents={recents}; target={target}; route={previous})"
     )
-
-
-def rotation():
-    text = adb("shell", "dumpsys", "window", "displays")
-    m = re.search(r"\bmRotation=(?:ROTATION_)?(\d+)\b", text)
-    assert m and m[1] in ("1", "3", "90", "270"), "Expected sensor-landscape AVD"
-    return 1 if m[1] in ("1", "90") else 3
 
 
 def finger(x, y, w, h, turn, while_down=None):
     # The emulator console accepts physical panel pixels. Android rotates the
     # digitizer with the display; leave injection, hit testing and Back to the OS.
     assert 0 <= x < w and 0 <= y < h, (x, y, w, h)
-    px, py = (h - 1 - y, x) if turn == 1 else (y, w - 1 - x)
+    px, py = natural(x, y, w, h, turn)
 
     def contact(pressed):
         result = adb("emu", "event", "mouse", px, py, 0, pressed)
