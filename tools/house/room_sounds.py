@@ -87,6 +87,16 @@ def extract(archive, root, out):
     seen = sf.objects[24039].read().m_audioClip
     if seen and seen.m_FileID == 2:
         tracks["HouseSpotted"] = seen.m_PathID
+    # VentTriggerPush.SoundVent and EnemyController.MomPutDownSound point
+    # to scene objects; resolve the linked AudioSource, not a similar filename.
+    for obj in sf.objects.values():
+        if obj.type.name == "AudioSource":
+            source = obj.read()
+            name = {1179: "HouseVent", 304: "HouseBook"}.get(
+                source.m_GameObject.m_PathID
+            )
+            if name and source.m_audioClip and source.m_audioClip.m_FileID == 2:
+                tracks[name] = source.m_audioClip.m_PathID
     directory = out / "sound"
     directory.mkdir(exist_ok=True)
     bank = {}

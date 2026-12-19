@@ -92,7 +92,18 @@ def collect(env, root, out):
                 for v in curves
                 if v.curve.m_Curve
             }
-        if bank == 2 and id in (1656, 1677, 1694, 1475, 1501, 1491, 1474, 1690, 1637):
+        if bank == 2 and id in (
+            1634,
+            1656,
+            1677,
+            1694,
+            1475,
+            1501,
+            1491,
+            1474,
+            1690,
+            1637,
+        ):
             row["tracks"] = {
                 kind: {
                     v.path: [
