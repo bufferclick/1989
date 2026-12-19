@@ -94,6 +94,7 @@ def extract(archive, root, out):
         "HouseCabinetLoad": 1915,
         "HouseCabinetUse": 1896,
         "HouseCan": 1912,
+        "HouseCarImpact": 1853,  # SoundTrigger on the released passenger door
         "HouseTarget": 1781,
         "HousePickup": 1955,
         "HouseKey": 1837,
@@ -114,9 +115,12 @@ def extract(archive, root, out):
     for obj in sf.objects.values():
         if obj.type.name == "AudioSource":
             source = obj.read()
-            name = {1179: "HouseVent", 304: "HouseBook"}.get(
-                source.m_GameObject.m_PathID
-            )
+            name = {
+                1179: "HouseVent",
+                304: "HouseBook",
+                640: "HouseCarDoor",
+                1132: "HouseGlove",
+            }.get(source.m_GameObject.m_PathID)
             if name and source.m_audioClip and source.m_audioClip.m_FileID == 2:
                 tracks[name] = source.m_audioClip.m_PathID
     directory = out / "sound"
