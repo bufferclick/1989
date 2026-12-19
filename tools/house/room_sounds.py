@@ -88,6 +88,7 @@ def extract(archive, root, out):
         "HouseDay": 1954,
         "HouseVaseImpact": 1796,
         "HouseHatch": 1933,
+        "HousePlank": 1978,  # PlankFall.BreakSound / HandlePuzzles.SmashPlank
         "HouseCutter": 2065,
         "HouseCrow": 2048,
         "HouseCabinetPickup": 2063,

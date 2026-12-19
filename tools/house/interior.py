@@ -46,6 +46,9 @@ def collect(env, root, out):
                 150,
                 1260,
                 945,
+                251,  # prisonDoor and its two removable hinge pins
+                249,
+                512,
                 8930,  # AtticDoorManage.Door, distinct from the spider-cellar hatch
                 1331,  # DoorRay: MicroDoor, not an AnimatedStuff cupboard
                 1132,  # dashboard glove compartment
