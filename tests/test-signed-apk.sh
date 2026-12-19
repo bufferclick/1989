@@ -4,6 +4,7 @@ mkdir -p device-ui
 script=tests/device-smoke.py
 budget=14m
 case "$2" in
+  bed) script=tests/signed_bed.py; budget=9m ;;
   book|garage) script=tests/signed_book.py; budget=9m ;;
   attic) script=tests/signed_escape.py; budget=27m ;;
   escape) script=tests/signed_escape.py; budget=52m ;;

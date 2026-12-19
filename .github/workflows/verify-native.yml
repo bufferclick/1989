@@ -5,7 +5,7 @@ on:
     inputs:
       run_id: {description: 'Build & Release workflow run containing the signed artifact', type: string, required: true}
       version: {description: 'Mobile version in the artifact name', type: string, required: true}
-      check: {description: 'API 34 device check', type: choice, options: [16x9, wide-cutout, vulkan, book, garage, attic, escape, startup], required: true}
+      check: {description: 'API 34 device check', type: choice, options: [16x9, wide-cutout, vulkan, book, garage, attic, bed, escape, startup], required: true}
       baseline: {description: 'Existing release version for startup only', type: string, required: false}
   workflow_call:
     inputs:

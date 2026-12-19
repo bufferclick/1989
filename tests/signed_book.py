@@ -99,7 +99,7 @@ class Handset:
         )
         return self.log.wait(rx, 25)
 
-    def start(self, preset=3, difficulty=0):
+    def start(self, preset=3, difficulty=0, *, granny=False):
         self.log.mark()
         start = adb(
             "shell",
@@ -149,7 +149,8 @@ class Handset:
 
         menu(391, 530, "SecondPart", held=True)
         menu(1402 if difficulty == 0 else 1508, 155, "SecondPart", f"diff={difficulty}")
-        menu(377, 239, "SecondPart")
+        if not granny:  # fresh profile starts with her on
+            menu(377, 239, "SecondPart")
         menu(1421.4 + (preset + 1) * 291.21 / 6, 651, "SecondPart", f"preset={preset}")
         menu(1683, 987, "LoadItUpPart", bottom=True)
         menu(963, 987, "House", bottom=True)
