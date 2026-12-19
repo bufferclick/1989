@@ -1,45 +1,21 @@
-name: Verify existing signed native APK
+name: Inspect native handset test
 on:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['.github/workflows/verify-native.yml','tests/device-smoke.py','tests/launch_timing.py','tests/test-signed-apk.sh']
+    paths: ['.github/workflows/verify-native.yml']
 permissions: {actions: read, contents: read}
 jobs:
-  device:
+  evidence:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-        with: {persist-credentials: false}
       - uses: actions/download-artifact@v4
-        with: {name: RustLegacy1.2.0, path: release, run-id: 50504908411, github-token: '${{ github.token }}'}
-      - name: Retrieve optional comparison APK
-        env: {GH_TOKEN: '${{ github.token }}', BASELINE: '1.1.0'}
+        with: {name: device-ui, path: screens, run-id: 50505830277, github-token: '${{ github.token }}'}
+      - name: Summarize failing handset state
         run: |
-          [[ "$BASELINE" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          gh release download "mobile-$BASELINE" --pattern "RustLegacy$BASELINE.apk" --dir baseline
-      - name: Diagnose previous test startup
-        env: {GH_TOKEN: '${{ github.token }}'}
-        run: |
-          gh api "repos/$GITHUB_REPOSITORY/actions/jobs/155838353172/logs" > "$RUNNER_TEMP/prior.log" || exit 0
-          echo "::notice title=Previous test::$(grep -E 'ModuleNotFoundError|ImportError|SyntaxError|No such file|Error:|No space left|failed to install|Traceback' "$RUNNER_TEMP/prior.log" | tail -8 | cut -c1-250 | tr '\n' ' ')"
-      - name: Enable hardware acceleration
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-      - name: Prepare screenshot checks
-        run: |
-          python3 -m venv "$RUNNER_TEMP/apk-test"
-          "$RUNNER_TEMP/apk-test/bin/pip" install pillow
-      - name: Install and smoke-test the signed APK
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          arch: x86_64
-          target: google_apis
-          disable-animations: true
-          script: tests/test-signed-apk.sh release/RustLegacy*.apk
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: {name: device-ui, path: device-ui/, if-no-files-found: ignore}
+          echo "::notice title=Failed transition::$(grep -A4 'in scenario' screens/checks.log | head -c 600 | tr '\n' ' ')"
+          python - <<'PY'
+          import base64, io
+          from PIL import Image
+          im=Image.open('screens/failure.png').convert('RGB');im.thumbnail((600,400));b=io.BytesIO();im.save(b,'JPEG',quality=70);s=base64.b64encode(b.getvalue()).decode()
+          for i in range(0,len(s),3500):print(f'::notice title=Screen{i:05d}::{s[i:i+3500]}')
+          PY
