@@ -10,5 +10,25 @@
         <item name="android:windowBackground">@color/black_splash</item>
     </style>
 
+    <style name="MenuBtn">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">12dp</item>
+        <item name="android:background">@drawable/menu_button_selector</item>
+        <item name="android:textColor">@color/bone_white</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:letterSpacing">0.1</item>
+        <item name="android:minHeight">56dp</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+
+    <style name="PanelText">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:padding">14dp</item>
+        <item name="android:textColor">@color/bone_white</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+
     <color name="black_splash">#000000</color>
 </resources>
