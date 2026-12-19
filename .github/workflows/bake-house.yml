@@ -40,7 +40,7 @@ jobs:
           set -eu
           src="$RUNNER_TEMP/house"; dst=art/pc/level1; mkdir -p "$dst"
           test "$(du -sb "$src" | cut -f1)" -lt 48000000 || { echo '::error::Generated level exceeds the in-tree asset budget'; exit 1; }
-          cp "$src"/{bake.json,geometry.bin.gz,draws.json.gz,level1-*.webp,actor.npz,actor.webp,walk.json.gz,navtiles.bin.gz,navtiles.json,interior.json,physics.json,house-audio.json} "$dst/"
+          cp "$src"/{bake.json,geometry.bin.gz,draws.json.gz,level1-*.webp,actor.npz,actor.webp,walk.json.gz,navtiles.bin.gz,navtiles.json,interior.json,physics.json,house-audio.json,rigidbodies.json,animations.json} "$dst/"
           mkdir -p app/src/main/assets/sound; cp "$src"/sound/House*.mp3 app/src/main/assets/sound/
           git add -- app/src/main/assets/sound/House*.mp3
           git config user.name 'github-actions[bot]'; git config user.email '41898282+github-actions[bot]@users.noreply.github.com'

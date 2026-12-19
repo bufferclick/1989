@@ -43,6 +43,30 @@ def extract(archive, root, out):
     env = UnityPy.load(str(data / "level1"))
     sf = env.file
     assets = env.load_file(str(data / "sharedassets1.assets"))
+    bodies = {}
+    animations = {}
+    for obj in sf.objects.values():
+        if obj.type.name == "Rigidbody":
+            b = obj.read()
+            bodies[b.m_GameObject.m_PathID] = [
+                b.m_Mass,
+                b.m_Drag,
+                b.m_AngularDrag,
+                bool(b.m_UseGravity),
+                bool(b.m_IsKinematic),
+                b.m_Constraints,
+            ]
+        if obj.type.name == "Animation":
+            a = obj.read()
+            animations[a.m_GameObject.m_PathID] = [
+                [p.m_FileID, p.m_PathID] for p in a.m_Animations
+            ]
+    (out / "rigidbodies.json").write_text(json.dumps(bodies, separators=(",", ":")))
+    (out / "animations.json").write_text(json.dumps(animations, separators=(",", ":")))
+    print(
+        "::notice title=Original bodies::"
+        + str({g: bodies.get(g) for g in (89, 1321, 575, 940, 1485, 149, 426)})
+    )
     tracks = {
         "HouseDay": 1954,
         "HousePickup": 1955,
