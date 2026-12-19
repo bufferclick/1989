@@ -13,6 +13,10 @@ from pathlib import Path
 
 from PIL import Image, ImageStat
 
+MAIN = ("-a", "android.intent.action.MAIN", "-c")
+HOME_INTENT = (*MAIN, "android.intent.category.HOME")
+APP_INTENT = (*MAIN, "android.intent.category.LAUNCHER")
+
 
 def adb(*args):
     return subprocess.check_output(["adb", *map(str, args)], timeout=35).decode(
@@ -38,6 +42,36 @@ def awake():
 def focus():
     text = adb("shell", "dumpsys", "window", "displays")
     return "; ".join(re.findall(r"m(?:CurrentFocus|FocusedApp)=[^\n]*", text)[:2])
+
+
+def resolve(*intent):
+    result = (
+        adb("shell", "cmd", "package", "resolve-activity", "--brief", *intent)
+        .strip()
+        .splitlines()[-1]
+    )
+    assert "/" in result, result
+    return result
+
+
+def park_on_launcher(package, home):
+    # force-stop already leaves the app. A second HOME *key* can start Quickstep
+    # while the next timed launch is happening, so that trial measures the
+    # launcher instead of either APK. Establish a settled baseline before t=0.
+    adb("shell", "am", "force-stop", package)
+    adb("shell", "am", "start", "-W", *HOME_INTENT)
+    end = time.monotonic() + 15
+    since = None
+    while time.monotonic() < end:
+        if re.search(r"mCurrentFocus=[^;]*\b" + re.escape(home) + "/", focus()):
+            if since is None:
+                since = time.monotonic()
+            elif time.monotonic() - since >= 0.75:
+                return
+        else:
+            since = None
+        time.sleep(0.2)
+    raise AssertionError("Launcher did not settle before timed launch: " + focus())
 
 
 def capture():
@@ -71,20 +105,15 @@ def measure(apk, out):
     package = "com.buffer.grannylegacyrm"
     adb("install", apk)
     try:
-        activity = (
-            adb("shell", "cmd", "package", "resolve-activity", "--brief", package)
-            .strip()
-            .splitlines()[-1]
-        )
+        activity = resolve(*APP_INTENT, package)
         assert activity.startswith(package + "/"), activity
+        home = resolve(*HOME_INTENT).split("/", 1)[0]
         masks = list(targets())
         times = []
         for attempt in range(3):
-            adb("shell", "am", "force-stop", package)
-            adb("shell", "input", "keyevent", "KEYCODE_HOME")
-            time.sleep(0.55)
+            park_on_launcher(package, home)
             t = time.monotonic()
-            adb("shell", "am", "start", "-n", activity)
+            adb("shell", "am", "start", *APP_INTENT, "-n", activity)
             scores = []
             # A freshly installed baseline has to initialize Android System
             # WebView. Do not censor its slow launches or discard the first run.
