@@ -82,10 +82,15 @@ class CheckedWalk(Handset):
                 assert self.cur.hand == 22 and self.cur.y > 26, self.cur
             if go in checkpoints or sight or row.get("exit"):
                 self.snapshot(f"{case}-{j:02d}-{label}")
-                print(
-                    f"::notice title=Signed {case} checkpoint::{self.checkpoint}, {self.cur}",
-                    flush=True,
+                # Actions limits annotations per step. Keep every screenshot
+                # and log entry, but leave room to publish the final outcome.
+                promote = (
+                    case == "attic"
+                    or go in {3907, 1214, 516, 8172, 4311}
+                    or row.get("exit")
                 )
+                prefix = f"::notice title=Signed {case} checkpoint::" if promote else ""
+                print(f"{prefix}{self.checkpoint}, {self.cur}", flush=True)
             if row["tap"] == "skip":
                 self.tap(*self.hud(1, 0, 108), FRAME)  # visible Timer button
             if row.get("wait") and not row.get("exit"):

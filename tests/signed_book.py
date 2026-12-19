@@ -24,7 +24,7 @@ from launch_timing import (
     adb,
     awake,
     focus,
-    park_on_launcher,
+    park_before_first_install_launch,
     resolve,
 )
 from walk_geometry import PATCH, look_drag, pad_pixel
@@ -311,7 +311,7 @@ def fresh_install(apk):
     assert resolve(*APP_INTENT, PKG).startswith(PKG + "/")
     # A fresh AVD may still be changing launcher windows after package install.
     # Establish OS ownership first, then launch once. Never retry an app crash.
-    park_on_launcher(PKG, resolve(*HOME_INTENT).split("/", 1)[0])
+    park_before_first_install_launch(PKG, resolve(*HOME_INTENT).split("/", 1)[0])
 
 
 if __name__ == "__main__":

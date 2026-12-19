@@ -11,8 +11,6 @@ import time
 from io import BytesIO
 from pathlib import Path
 
-from PIL import Image, ImageStat
-
 MAIN = ("-a", "android.intent.action.MAIN", "-c")
 HOME_INTENT = (*MAIN, "android.intent.category.HOME")
 APP_INTENT = (*MAIN, "android.intent.category.LAUNCHER")
@@ -74,7 +72,34 @@ def park_on_launcher(package, home):
     raise AssertionError("Launcher did not settle before timed launch: " + focus())
 
 
+def park_before_first_install_launch(package, home):
+    """Room tests only, on a disposable AVD. Never retry the game launch."""
+    try:
+        park_on_launcher(package, home)
+    except AssertionError:
+        status = focus()
+        # The package was just cleared and has never been launched in this
+        # test. A Launcher ANR sometimes owns the fresh AVD's first window.
+        # Recover ONLY that named system Home process, once. Any game ANR,
+        # other window, or a second failure is still a test failure.
+        if home == package or not re.search(
+            r"mCurrentFocus=[^;]*Application Not Responding: "
+            + re.escape(home)
+            + r"(?=[}\s;]|$)",
+            status,
+        ):
+            raise
+        print(
+            f"::warning title=Android preflight::Restarting unresponsive Home before the single app launch: {home}",
+            flush=True,
+        )
+        adb("shell", "am", "force-stop", home)
+        park_on_launcher(package, home)
+
+
 def capture():
+    from PIL import Image
+
     raw = subprocess.check_output(["adb", "exec-out", "screencap"], timeout=15)
     w, h, fmt = struct.unpack_from("<III", raw)
     header = len(raw) - 4 * w * h
@@ -85,6 +110,8 @@ def capture():
 
 
 def targets():
+    from PIL import Image
+
     for name, rect in [
         ("GrannyText", (560, 40, 910, 190)),
         ("PlayButton1", (126, 242, 265, 288)),
@@ -102,6 +129,8 @@ def targets():
 
 
 def measure(apk, out):
+    from PIL import ImageStat
+
     package = "com.buffer.grannylegacyrm"
     adb("install", apk)
     try:
