@@ -252,6 +252,7 @@ if __name__ == "__main__":
         d.snapshot("book-failed")
         raise
     finally:
+        d.log.close()
         (OUT / "book-walk.log").write_text("".join(d.log.lines))
     print(
         "::notice title=Signed book room::Took the book, opened the shelf, placed the book, collected the released key and unlocked the hatch by touch.",

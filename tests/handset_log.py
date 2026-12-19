@@ -18,7 +18,20 @@ class LiveLog:
             errors="replace",
             bufsize=1,
         )
-        threading.Thread(target=self._read, daemon=True).start()
+        self.reader = threading.Thread(target=self._read, daemon=True)
+        self.reader.start()
+
+    def close(self):
+        # adb inherits the workflow's stderr. Even when the test is done an
+        # orphaned logcat can keep the tee pipe open until the job times out.
+        self.proc.terminate()
+        try:
+            self.proc.wait(timeout=3)
+        except subprocess.TimeoutExpired:
+            self.proc.kill()
+            self.proc.wait()
+        self.reader.join()
+        self.proc.stdout.close()
 
     def _read(self):
         for line in self.proc.stdout:

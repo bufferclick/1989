@@ -306,5 +306,5 @@ if __name__ == "__main__":
         raise
     finally:
         if watch:
-            watch.proc.terminate()
+            watch.close()
         adb("shell", "wm", "size", "reset")
