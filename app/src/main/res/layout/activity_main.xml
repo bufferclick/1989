@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_dark"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:paddingLeft="32dp"
+        android:paddingTop="40dp"
+        android:paddingRight="32dp"
+        android:paddingBottom="24dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="serif"
+            android:text="@string/game_title"
+            android:textColor="@color/bone_white"
+            android:textSize="36sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/port_subtitle"
+            android:textColor="@color/rust_orange"
+            android:textSize="17sp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="@string/version_label"
+            android:textColor="@color/dim_gray"
+            android:textSize="12sp" />
+
+        <Button
+            android:id="@+id/btn_play"
+            style="@style/MenuBtn"
+            android:text="@string/btn_play" />
+
+        <Button
+            android:id="@+id/btn_continue"
+            style="@style/MenuBtn"
+            android:text="@string/btn_continue" />
+
+        <Button
+            android:id="@+id/btn_shop"
+            style="@style/MenuBtn"
+            android:text="@string/btn_shop" />
+
+        <Button
+            android:id="@+id/btn_achievements"
+            style="@style/MenuBtn"
+            android:text="@string/btn_achievements" />
+
+        <Button
+            android:id="@+id/btn_leaderboards"
+            style="@style/MenuBtn"
+            android:text="@string/btn_leaderboards" />
+
+        <Button
+            android:id="@+id/btn_settings"
+            style="@style/MenuBtn"
+            android:text="@string/btn_settings" />
+
+        <Button
+            android:id="@+id/btn_options"
+            style="@style/MenuBtn"
+            android:text="@string/btn_options" />
+
+        <Button
+            android:id="@+id/btn_credits"
+            style="@style/MenuBtn"
+            android:text="@string/btn_credits" />
+
+        <Button
+            android:id="@+id/btn_news"
+            style="@style/MenuBtn"
+            android:text="@string/btn_news" />
+
+        <Button
+            android:id="@+id/btn_quit"
+            style="@style/MenuBtn"
+            android:text="@string/btn_quit" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="@string/developed_by"
+            android:textColor="@color/dim_gray"
+            android:textSize="13sp"
+            android:textStyle="italic" />
+
+    </LinearLayout>
+</ScrollView>
