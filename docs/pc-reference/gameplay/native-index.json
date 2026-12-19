@@ -56,6 +56,8 @@
     "MelonContainItem": 6,
     "MelonCut": 1,
     "MobileFPS": 19,
+    "MomActivation": 2,
+    "MomCrawlHandle": 3,
     "NavMeshSurface": 30,
     "NoisePlayerPresent": 2,
     "ObjectsManager": 2,
@@ -74,11 +76,13 @@
     "ScrewdriverCan": 2,
     "SeedManager": 63,
     "ShootingProcessGranny": 8,
+    "SoundTrigger": 3,
     "SpectralGranny": 7,
     "SpiderCellarEscape": 3,
     "StealDoorHit": 4,
     "SunnyGrannyEnemy": 6,
     "TriggerFall": 4,
+    "TriggerMomCrawl": 2,
     "VersionControlItemChange": 2,
     "WindowJumping": 4
   },
@@ -1325,6 +1329,20 @@
       "float_operands": []
     },
     {
+      "rva": "0x2e6bf0",
+      "analysis_window_bytes": 624,
+      "method": "TriggerMomCrawl$$OnTriggerEnter",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2e6b70",
+      "analysis_window_bytes": 128,
+      "method": "TriggerMomCrawl$$ShouldStartCrawl",
+      "calls": [],
+      "float_operands": []
+    },
+    {
       "rva": "0x2e68e0",
       "analysis_window_bytes": 144,
       "method": "TriggerFall$$Start",
@@ -1497,6 +1515,48 @@
           3.0
         ]
       ]
+    },
+    {
+      "rva": "0x3ba2a0",
+      "analysis_window_bytes": 160,
+      "method": "MomCrawlHandle$$MomOFF",
+      "calls": [
+        "MomCrawlHandle$$EvaluateCrawl"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3ba140",
+      "analysis_window_bytes": 352,
+      "method": "MomCrawlHandle$$DetachKey",
+      "calls": [
+        "MomCrawlHandle$$EvaluateCrawl",
+        "UnityEngine.Transform$$set_parent"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3ba0c0",
+      "analysis_window_bytes": 128,
+      "method": "MomCrawlHandle$$EvaluateCrawl",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3b93b0",
+      "analysis_window_bytes": 736,
+      "method": "MomActivation$$OnTriggerEnter",
+      "calls": [
+        "UnityEngine.Object$$Destroy"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3b9330",
+      "analysis_window_bytes": 128,
+      "method": "MomActivation$$ShouldActivateMom",
+      "calls": [],
+      "float_operands": []
     },
     {
       "rva": "0x3b8560",
@@ -2396,6 +2456,84 @@
       ]
     },
     {
+      "rva": "0x33d070",
+      "analysis_window_bytes": 1776,
+      "method": "EnemyController$$Update",
+      "calls": [
+        "EnemyController$$SpawnGranny",
+        "EnemyController$$SpawnGrandpa",
+        "UnityEngine.GameObject$$SetActive",
+        "UnityEngine.GameObject$$GetComponent<object>",
+        "UnityEngine.Behaviour$$set_enabled",
+        "EnemyController$$MurderNoise2",
+        "AI_Grandpa$$ResetAIDecision",
+        "AI_Grandpa$$ChooseWaypoint"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x33cec0",
+      "analysis_window_bytes": 272,
+      "method": "EnemyController$$StartCrawlingMom",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x33c850",
+      "analysis_window_bytes": 1648,
+      "method": "EnemyController$$Start",
+      "calls": [
+        "UnityEngine.PlayerPrefs$$GetInt",
+        "UnityEngine.GameObject$$SetActive"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x339bd0",
+      "analysis_window_bytes": 208,
+      "method": "EnemyController$$MomShoot",
+      "calls": [
+        "UnityEngine.GameObject$$GetComponent<object>"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x339a80",
+      "analysis_window_bytes": 336,
+      "method": "EnemyController$$MomFroze",
+      "calls": [
+        "UnityEngine.GameObject$$GetComponent<object>",
+        "UnityEngine.MonoBehaviour$$StartCoroutine"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3398c0",
+      "analysis_window_bytes": 448,
+      "method": "EnemyController$$MomFreed",
+      "calls": [
+        "UnityEngine.GameObject$$GetComponentsInChildren<object>"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x333e80",
+      "analysis_window_bytes": 752,
+      "method": "EnemyController$$CrawlFaster",
+      "calls": [
+        "UnityEngine.GameObject$$GetComponent<object>",
+        "UnityEngine.Animation$$Play",
+        "UnityEngine.MonoBehaviour$$StartCoroutine"
+      ],
+      "float_operands": [
+        [
+          "0x33404d",
+          "movss",
+          20.0
+        ]
+      ]
+    },
+    {
       "rva": "0x32ea90",
       "analysis_window_bytes": 192,
       "method": "Elevator$$OpenElevator",
@@ -3129,6 +3267,24 @@
         "UnityEngine.Animation$$Play",
         "UnityEngine.Animation$$get_Item",
         "UnityEngine.AnimationState$$get_length"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x316d10",
+      "analysis_window_bytes": 368,
+      "method": "CrouchHolder.<Stand>d__31$$MoveNext",
+      "calls": [
+        "UnityEngine.Animation$$GetClip"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x316b60",
+      "analysis_window_bytes": 368,
+      "method": "CrouchHolder.<Crouch>d__29$$MoveNext",
+      "calls": [
+        "UnityEngine.Animation$$GetClip"
       ],
       "float_operands": []
     }

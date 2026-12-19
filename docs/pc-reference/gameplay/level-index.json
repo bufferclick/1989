@@ -113,6 +113,8 @@
     "MelonContainItem",
     "MelonCut",
     "MobileFPS",
+    "MomActivation",
+    "MomCrawlHandle",
     "NavMeshSurface",
     "NoisePlayerPresent",
     "ObjectsManager",
@@ -131,11 +133,13 @@
     "ScrewdriverCan",
     "SeedManager",
     "ShootingProcessGranny",
+    "SoundTrigger",
     "SpectralGranny",
     "SpiderCellarEscape",
     "StealDoorHit",
     "SunnyGrannyEnemy",
     "TriggerFall",
+    "TriggerMomCrawl",
     "VersionControlItemChange",
     "WindowJumping"
   ],
@@ -374,7 +378,7 @@
     "UnityEngine.UI.dll/Toggle": 1,
     "ootii.dll/BoneController": 3
   },
-  "decoded_field_instances": 638,
+  "decoded_field_instances": 739,
   "field_read_errors": {
     "SeedManager: EOFError": 10,
     "ItemSeedData: ValueError": 1,
