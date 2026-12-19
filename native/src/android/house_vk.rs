@@ -1,9 +1,10 @@
 //! 3D pass for the recovered level. Buffers and material pages are resident;
 //! update one camera/prop uniform block per frame, not the 100k triangles.
-use crate::house::{Game, MAX_PROPS};
+use crate::house::{Game, UNIFORM_FLOATS};
 use wgpu::{self as w, util::DeviceExt};
 pub(super) struct Scene {
     pipeline: w::RenderPipeline,
+    scratch: Vec<f32>,
     params: w::Buffer,
     group: w::BindGroup,
     verts: w::Buffer,
@@ -37,7 +38,7 @@ impl Scene {
         });
         let params = d.create_buffer(&w::BufferDescriptor {
             label: Some("level view and props"),
-            size: ((20 + 12 * MAX_PROPS) * 4) as u64,
+            size: (UNIFORM_FLOATS * 4) as u64,
             usage: w::BufferUsages::COPY_DST | w::BufferUsages::UNIFORM,
             mapped_at_creation: false,
         });
@@ -68,6 +69,7 @@ impl Scene {
         };
         Self {
             pipeline,
+            scratch: vec![0.; UNIFORM_FLOATS],
             params,
             group,
             verts: buffer(
@@ -119,11 +121,9 @@ impl Scene {
             self.extent = (w, h);
             self.depth = Self::depth(d, w, h)
         }
-        q.write_buffer(
-            &self.params,
-            0,
-            bytemuck::cast_slice(&game.uniforms(w as f32 / h as f32, fov)),
-        );
+        let camera = game.camera(w as f32 / h as f32, fov);
+        game.write_uniforms(&camera, &mut self.scratch);
+        q.write_buffer(&self.params, 0, bytemuck::cast_slice(&self.scratch));
         let mut pass = enc.begin_render_pass(&w::RenderPassDescriptor {
             label: Some("PC level1"),
             color_attachments: &[Some(w::RenderPassColorAttachment {
@@ -156,7 +156,7 @@ impl Scene {
         pass.set_index_buffer(self.indices.slice(..), w::IndexFormat::Uint16);
         let mut page = None;
         for b in &game.level.stage.batches {
-            if !game.visible(b) {
+            if !game.visible(b, &camera) {
                 continue;
             }
             if page != Some(b.3) {

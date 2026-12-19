@@ -130,6 +130,7 @@ unsafe fn shader(vs: &CStr, fs: &CStr, attrs: &[&CStr]) -> Result<u32, String> {
     Ok(program)
 }
 struct HouseGpu {
+    scratch: Vec<f32>,
     program: u32,
     buf: [u32; 2],
     vp: i32,
@@ -365,6 +366,7 @@ impl Gpu {
                     glBufferData(t, data.len() as isize, data.as_ptr().cast(), 0x88e4)
                 }
                 self.house = Some(HouseGpu {
+                    scratch: vec![0.; crate::house::UNIFORM_FLOATS],
                     program,
                     buf,
                     pages,
@@ -374,9 +376,11 @@ impl Gpu {
                 });
             }
         }
-        let g = self.house.as_ref().unwrap();
+        let g = self.house.as_mut().unwrap();
         let v = frame.view;
-        let globals = game.uniforms(v.w / v.h, fov);
+        let camera = game.camera(v.w / v.h, fov);
+        let globals = &mut g.scratch;
+        game.write_uniforms(&camera, globals);
         unsafe {
             glViewport(0, 0, v.w as i32, v.h as i32);
             glDisable(0x0be2);
@@ -394,7 +398,7 @@ impl Gpu {
             }
             let mut page = None;
             for b in &game.level.stage.batches {
-                if !game.visible(b) {
+                if !game.visible(b, &camera) {
                     continue;
                 }
                 let off = (b.4 / 32) * 32;

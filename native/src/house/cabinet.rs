@@ -115,15 +115,9 @@ impl Game {
         }
         true
     }
-    pub(super) fn release_dart(&mut self) {
+    fn start_flight(&self, id: usize, eye: V, fwd: V, yaw: f32) -> Flight {
         let c = &self.level.stage.cabinet;
-        let Some(i) = self.run.rack.loaded.take() else {
-            self.run.word("I need a dart.");
-            return;
-        };
-        let eye = self.eye();
-        let fwd = self.forward();
-        let right = [self.yaw.cos(), 0., -self.yaw.sin()];
+        let right = [yaw.cos(), 0., -yaw.sin()];
         let up = cross(fwd, right);
         let [x, y, z] = c.offset;
         let offset = add(add(scale(right, x), scale(up, y)), scale(fwd, z));
@@ -137,6 +131,21 @@ impl Game {
                     .map_or(len, |(hit, _)| (hit - 0.012).max(0.)),
             ),
         );
+        Flight {
+            id,
+            at,
+            velocity: scale(fwd, c.speed),
+            age: 0.,
+        }
+    }
+    pub(super) fn release_dart(&mut self) {
+        let c = &self.level.stage.cabinet;
+        let Some(i) = self.run.rack.loaded.take() else {
+            self.run.word("I need a dart.");
+            return;
+        };
+        let fwd = self.forward();
+        let flight = self.start_flight(i, self.eye(), fwd, self.yaw);
         let axis = c.axes[c.darts.iter().position(|&j| j == i).unwrap()];
         let turn = cross(axis, fwd);
         let sin = dot(turn, turn).sqrt();
@@ -144,18 +153,13 @@ impl Game {
         body.axis = if sin > 1e-5 {
             scale(turn, 1. / sin)
         } else {
-            right
+            [self.yaw.cos(), 0., -self.yaw.sin()]
         };
         body.angle = sin.atan2(dot(axis, fwd));
-        body.shift = sub(at, self.level.stage.props[i].pivot);
+        body.shift = sub(flight.at, self.level.stage.props[i].pivot);
         body.hidden = false;
         body.layer = 1 << 16;
-        self.run.rack.flight.push(Flight {
-            id: i,
-            at,
-            velocity: scale(fwd, c.speed),
-            age: 0.,
-        });
+        self.run.rack.flight.push(flight);
         self.run.sound = Some("HouseCabinetUse");
         self.sync_collider(i);
     }
@@ -184,27 +188,66 @@ impl Game {
             self.run.word("The steel door is unlocked.");
         }
     }
+    fn move_flight(&self, f: &mut Flight, dt: f32) -> Option<usize> {
+        let c = &self.level.stage.cabinet;
+        f.age += dt;
+        f.velocity[1] += c.gravity * dt;
+        f.velocity = scale(f.velocity, 1. / (1. + dt * c.drag));
+        let d = scale(f.velocity, dt);
+        let len = dot(d, d).sqrt();
+        if len < 1e-7 {
+            return None;
+        }
+        let dir = scale(d, 1. / len);
+        let hit = self.ray(f.at, dir, len, |t, i| i != f.id && t.layers & c.mask != 0);
+        f.at = add(
+            f.at,
+            scale(dir, hit.map_or(len, |(h, _)| (h - 0.006).max(0.))),
+        );
+        hit.map(|(_, id)| id)
+    }
+    // Inspection only for the host input driver. Find a view of a distant
+    // puzzle plate with the same room collision and tick used by the scene.
+    #[cfg(test)]
+    pub(super) fn flight_view(&self, eye: V, point: V, target: usize) -> Option<V> {
+        let id = self.run.rack.loaded?;
+        let c = &self.level.stage.cabinet;
+        let d = sub(point, eye);
+        let dist = dot(d, d).sqrt();
+        if dist < 0.1
+            || dist > 22.
+            || self
+                .ray(eye, scale(d, 1. / dist), dist + 0.28, |t, _| {
+                    t.layers & c.mask != 0
+                })
+                .map(|h| h.1)
+                != Some(target)
+        {
+            return None;
+        }
+        for y in 0..28 {
+            let at = add(point, [0., y as f32 * 0.09, 0.]);
+            let d = sub(at, eye);
+            let mut f =
+                self.start_flight(id, eye, scale(d, 1. / dot(d, d).sqrt()), d[0].atan2(d[2]));
+            for _ in 0..72 {
+                if let Some(hit) = self.move_flight(&mut f, 1. / 60.) {
+                    if hit == target {
+                        return Some(at);
+                    }
+                    break;
+                }
+            }
+        }
+        None
+    }
     pub(super) fn tick_cabinet(&mut self, dt: f32) {
         let mut flight = std::mem::take(&mut self.run.rack.flight);
         flight.retain_mut(|f| {
-            let c = &self.level.stage.cabinet;
-            f.age += dt;
-            f.velocity[1] += c.gravity * dt;
-            f.velocity = scale(f.velocity, 1. / (1. + dt * c.drag));
-            let d = scale(f.velocity, dt);
-            let len = dot(d, d).sqrt();
-            if len < 1e-7 {
-                return true;
-            }
-            let dir = scale(d, 1. / len);
-            let hit = self.ray(f.at, dir, len, |t, i| i != f.id && t.layers & c.mask != 0);
-            f.at = add(
-                f.at,
-                scale(dir, hit.map_or(len, |(h, _)| (h - 0.006).max(0.))),
-            );
+            let hit = self.move_flight(f, dt);
             self.bodies[f.id].shift = sub(f.at, self.level.stage.props[f.id].pivot);
             self.sync_collider(f.id);
-            if let Some((_, i)) = hit {
+            if let Some(i) = hit {
                 self.dart_contact(i, f.velocity);
                 self.hear(f.at);
                 false

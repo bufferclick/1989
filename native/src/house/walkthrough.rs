@@ -72,7 +72,13 @@ fn samples(g: &Game, i: usize) -> Vec<V> {
     }
     pts
 }
+#[derive(Clone, Copy, PartialEq)]
+enum Action {
+    Touch,
+    FromWindow,
+}
 fn plan(
+    action: Action,
     g: &Game,
     i: usize,
     through_boxes: bool,
@@ -113,30 +119,28 @@ fn plan(
         if dd < closest.0 {
             closest = (dd, pos)
         }
-        if dd < 8. {
+        if dd < if action == Action::Touch { 8. } else { 21. } {
             for crouch in [true, false] {
                 if missed.contains(&(k, crouch)) || !crouch && !g.can_stand_at(pos) {
                     continue;
                 }
-                if let Some(&point) = points.iter().find(|&&point| {
-                    can_hit(
-                        g,
-                        add(
-                            pos,
-                            [
-                                0.,
-                                if crouch {
-                                    g.level.stage.player.crouch_eye
-                                } else {
-                                    height
-                                },
-                                0.,
-                            ],
-                        ),
-                        point,
-                        i,
-                    )
-                }) {
+                let eye = add(
+                    pos,
+                    [
+                        0.,
+                        if crouch {
+                            g.level.stage.player.crouch_eye
+                        } else {
+                            height
+                        },
+                        0.,
+                    ],
+                );
+                let view = match action {
+                    Action::Touch => points.iter().copied().find(|&p| can_hit(g, eye, p, i)),
+                    Action::FromWindow => g.flight_view(eye, at, i),
+                };
+                if let Some(point) = view {
                     let mut steps = Vec::new();
                     let mut rev = k;
                     while let Some(prev) = known[&rev].2 {
@@ -284,6 +288,9 @@ fn plan(
     ))
 }
 fn approach(g: &mut Game, i: usize) -> Result<(), String> {
+    approach_for(g, i, Action::Touch)
+}
+fn approach_for(g: &mut Game, i: usize, action: Action) -> Result<(), String> {
     let mut excluded = HashSet::new();
     let mut missed = HashSet::new();
     let mut cell = 0.68;
@@ -298,8 +305,8 @@ fn approach(g: &mut Game, i: usize) -> Result<(), String> {
             }
         }
         let routes = |can_push| {
-            plan(g, i, can_push, false, cell, &excluded, &missed)
-                .or_else(|_| plan(g, i, can_push, true, cell, &excluded, &missed))
+            plan(action, g, i, can_push, false, cell, &excluded, &missed)
+                .or_else(|_| plan(action, g, i, can_push, true, cell, &excluded, &missed))
         };
         let result = if cycle == 0 {
             routes(true)
@@ -446,17 +453,24 @@ fn approach(g: &mut Game, i: usize) -> Result<(), String> {
                 g.step(1. / 60., [0.; 2])
             }
         }
-        aim(g, at);
-        if g.target == Some(i) {
-            return Ok(());
-        }
-        if let Some(p) = samples(g, i)
-            .into_iter()
-            .find(|&p| can_hit(g, g.eye(), p, i))
-        {
-            aim(g, p);
+        if action == Action::FromWindow {
+            if let Some(p) = g.flight_view(g.eye(), middle(g, i), i) {
+                aim(g, p);
+                return Ok(());
+            }
+        } else {
+            aim(g, at);
             if g.target == Some(i) {
                 return Ok(());
+            }
+            if let Some(p) = samples(g, i)
+                .into_iter()
+                .find(|&p| can_hit(g, g.eye(), p, i))
+            {
+                aim(g, p);
+                if g.target == Some(i) {
+                    return Ok(());
+                }
             }
         }
         // A stair lip can settle to the next tread while the camera stands up.
@@ -550,11 +564,15 @@ fn visit(g: &mut Game, go: u32) -> usize {
     i
 }
 fn game(preset: usize, extras: bool) -> Game {
+    with_locks(preset, extras, false)
+}
+fn with_locks(preset: usize, extras: bool, extra_locks: bool) -> Game {
     let mut g = super::level_tests::load();
     g.begin(RunConfig {
         preset: preset - 1,
         extras,
-        difficulty: 0,
+        extra_locks,
+        difficulty: usize::from(extra_locks),
         granny: false,
         ..Default::default()
     });
@@ -613,8 +631,16 @@ fn staged_base_melon_release() {
 #[test]
 #[ignore = "requires the staged original PC assets"]
 fn staged_base_front_door_escape() {
-    let mut g = game(3, false);
-    assert_eq!(g.run.required, 7);
+    walk_preset_three(false);
+}
+#[test]
+#[ignore = "requires the staged original PC assets"]
+fn staged_base_front_door_with_extra_locks() {
+    walk_preset_three(true);
+}
+fn walk_preset_three(extra_locks: bool) {
+    let mut g = with_locks(3, false, extra_locks);
+    assert_eq!(g.run.required, if extra_locks { 63 } else { 7 });
     // Only the planner reads scene state. Equipment, gates, player travel and
     // the ending are all driven by the same controls as the touch HUD.
     fn use_object(g: &mut Game, go: u32) {
@@ -653,6 +679,18 @@ fn staged_base_front_door_escape() {
     }
     assert_eq!(g.run.locks, 7);
     assert_eq!(g.run.phase, Outcome::Playing);
+    // The optional code is underneath the stairs, *behind* the remote door.
+    if extra_locks {
+        for go in [3569, 614, 3099, 1214] {
+            use_object(&mut g, go)
+        }
+        assert_eq!(g.run.locks, 15);
+        for go in [4969, 796] {
+            use_object(&mut g, go)
+        }
+        assert_eq!(g.run.locks, 31);
+        assert!(g.held.is_none());
+    }
     for go in [3907, 91, 1112, 174] {
         use_object(&mut g, go)
     }
@@ -664,7 +702,17 @@ fn staged_base_front_door_escape() {
     assert!(!g.charged() && !g.run.opened[tin]);
     advance(&mut g, 150);
     assert!(g.run.opened[tin]);
-    for go in [1380, 236, 348, 5345, 533, 4992, 813, 1101, 8144] {
+    use_object(&mut g, 1380);
+    if extra_locks {
+        for go in [259, 576, 872, 1163, 317] {
+            use_object(&mut g, go)
+        }
+        assert!(g.bodies[object(&g, 317)].hidden);
+        assert_eq!(g.run.locks, 31);
+        use_object(&mut g, 316);
+        assert_eq!(g.run.locks, 63);
+    }
+    for go in [236, 348, 5345, 533, 4992, 813, 1101, 8144] {
         use_object(&mut g, go)
     }
     let master = object(&g, 4311);
@@ -674,4 +722,46 @@ fn staged_base_front_door_escape() {
     }
     assert_eq!(g.held, Some(master));
     assert_eq!(g.run.phase, Outcome::Escaped);
+}
+
+#[test]
+#[ignore = "requires the staged original PC assets"]
+fn staged_base_steel_latch() {
+    let mut g = game(5, false);
+    for go in [3907, 91, 1112, 174] {
+        visit(&mut g, go);
+        advance(&mut g, 100)
+    }
+    let tin = object(&g, 1191);
+    let steel = object(&g, 624);
+    let target = object(&g, 1211);
+    let dart = object(&g, 174);
+    assert!(g.charged() && g.bodies[dart].hidden);
+    let floor = add(g.eye(), [0., -2., 0.]);
+    aim(&mut g, floor);
+    g.press(Button::Use);
+    assert!(!g.charged() && !g.bodies[dart].hidden);
+    let first = g.bodies[dart].shift;
+    advance(&mut g, 100);
+    let stuck = g.bodies[dart].shift;
+    assert_ne!(first, stuck);
+    g.press(Button::Use);
+    advance(&mut g, 40);
+    assert_eq!(g.bodies[dart].shift, stuck);
+    assert!(!g.run.opened[tin] && !g.run.opened[steel]);
+    visit(&mut g, 416);
+    advance(&mut g, 80);
+    assert!(g.charged());
+    // This plate is on the other side of the door. Interact at the crosshair
+    // is not a substitute for using the loaded scene prop from a clear view.
+    approach_for(&mut g, target, Action::FromWindow).unwrap();
+    assert!(horizontal(sub(g.eye(), middle(&g, target))) > g.level.stage.player.reach);
+    g.press(Button::Use);
+    assert!(!g.run.opened[steel] && !g.charged());
+    advance(&mut g, 100);
+    assert!(g.run.opened[steel] && g.bodies[target].goal);
+    assert!(!g.bodies[steel].goal);
+    visit(&mut g, 624);
+    advance(&mut g, 120);
+    assert!(g.bodies[steel].open > 0.99);
 }

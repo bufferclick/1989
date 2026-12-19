@@ -43,12 +43,16 @@ The Options frame was submitted **before** the test released Play. Those times e
 
 **What the walkthrough verifies.** On the host, `staged_walk_entire_run` starts in the bedroom on Easy, preset 1, Extras on, Granny off. It opens the pliers drawer, cuts both circuits, pushes through the upstairs passage, crosses the dining window, fits the winch and raises the hammer in the well. It pulls both nails, unlocks the padlock, uses the remote and leaves with the master key. The driver can inspect the level to plan a route but can only move or operate objects through normal player inputs. This is **not** a claim that every preset is solvable, or an Android end-to-end escape recording.
 
-With **Extras off**, the host also completes one other full front-door run:
+With **Extras off**, the host walks the following original item placements:
 
 * **Easy, preset 3:** feed the crow, take the pliers during its trip to the plate, cut both wires, unlock the car trunk and pull both nails. The same run places the book, triggers the crawl from the hall, picks up the spider key after its animation event, and opens the cellar hatch. The player retrieves the wheel crank, raises the cellar grille, walks to the winch in the cellar and brings it back to the well. The bucket contains the melon in this preset. Cutting it releases the padlock key, which the player uses at the front door. Finally the player opens the locked cabinet, knocks down the screwdriver with a dart, unscrews the rusty cover and retrieves the playhouse key. Both cogwheels are needed to open the toy lid. The walkthrough takes the master key from it and asserts `Outcome::Escaped` at the front door.
+* **Normal, preset 3, Extra Locks on:** the same item layout, but the exit requires all six lock bits instead of three. The player finds the remote, opens the room under the stairs, takes the code to the front door, installs the battery, removes four panel screws and operates the switch. The test checks the lock mask in order (7 → 15 → 31 → 63), two nails and the final escape with the master key. **Extra Locks** does not enable the **Extras** item layout.
+* **Easy, preset 5:** unlock the cabinet and load a dart. A miss against solid room geometry spends the dart and does **not** open the steel door. The player loads a second dart, walks to a clear view through the old-house opening and uses it at the plate. The door stays shut until the player returns to it and opens it. This is a puzzle replay, not a full preset-5 escape.
 * **Easy, preset 2:** take the kitchen melon through the window, place it on the cutter and retrieve the **master key**, not the preset-3 padlock key. The test checks that it is unavailable before the blade arrives and is not duplicated by a second cut.
 
 These are host replays with Granny off, not Android end-to-end playthroughs. Neither they nor the signed bedroom checks establish every preset or ending. The standing/crouched camera and controller use the PC clip dimensions; furniture, loose inventory, the grille and other animated parts update their collision and render transforms together.
+
+Both house renderers now reject world batches wholly outside the camera frustum and reuse their camera/prop upload buffer. The host regression projects the culled vertices with the shader matrix to check that no batch crosses back into view. At the initial 16:9, 65° bedroom view it submits 84,778 triangles and skips at least 26,010 more than the former behind-camera test. That is a draw-work count, not an FPS measurement.
 
 Reproduce the staged tests (including those routes):
 
@@ -56,6 +60,10 @@ Reproduce the staged tests (including those routes):
 python3 tools/stage_level.py /tmp/house-assets
 PC_STAGE=/tmp/house-assets/native/house cargo test --locked --release --manifest-path native/Cargo.toml staged_ -- --ignored
 ```
+
+### Signed gameplay evidence (not a public gameplay release)
+
+[Candidate `5f84e14` and emulator checks](https://github.com/bufferclick/captest/actions/runs/50538863415): the signed `1.4.0-dev` APK (34,008,021 bytes, SHA-256 `07a587554e3af14ec56dc9e9ae54e1a0338ae55fcc943922605da2d5e1616737`) passed packaging for all three ABIs and the GLES 16:9, GLES wide-cutout and selected Vulkan bedroom checks on API 34 x86-64 emulators. Picking up the vase changed 27–32% of the inspected foreground pixels. The 16:9 run also reached capture and Day 2 after dropping it. This artifact used a one-run preview signer. It predates the newer lock, book-room device and view-culling checks. It does not demonstrate a full phone escape or a physical handset frame rate.
 
 ### Published 1.2.0
 

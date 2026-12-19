@@ -13,7 +13,9 @@ mod mechanisms;
 pub mod navigation;
 mod run;
 mod traversal;
+mod view;
 pub use run::{Outcome, RunConfig};
+pub(crate) use view::UNIFORM_FLOATS;
 pub const MAX_PROPS: usize = 192;
 type V = [f32; 3];
 fn add(a: V, b: V) -> V {
@@ -824,78 +826,6 @@ impl Game {
         self.held
             .map(|i| self.level.stage.props[i].name.as_str())
             .unwrap_or("")
-    }
-    pub fn uniforms(&self, aspect: f32, fov: f32) -> Vec<f32> {
-        let f = self.forward();
-        let right = [self.yaw.cos(), 0., -self.yaw.sin()];
-        let up = cross(f, right);
-        let eye = self.eye();
-        let cot = 1. / (0.5 * fov.clamp(40., 110.).to_radians()).tan();
-        let (zn, zf) = (0.065, 280.);
-        let z = zf / (zf - zn);
-        let row = |v: V, k: f32, b: f32| [v[0] * k, v[1] * k, v[2] * k, b - k * dot(eye, v)];
-        let rows = [
-            row(right, cot / aspect, 0.),
-            row(up, cot, 0.),
-            row(f, z, -zn * z),
-            row(f, 1., 0.),
-        ];
-        // Three affine rows per object. Both renderers consume the identical
-        // transform as ray/physics; camera-local hand meshes use the projection only.
-        let mut out = vec![0.; 20 + 12 * MAX_PROPS];
-        for j in 0..4 {
-            for i in 0..4 {
-                out[j * 4 + i] = rows[i][j]
-            }
-        }
-        out[16..20].copy_from_slice(&[
-            cot / aspect,
-            cot,
-            if self.run.config.dark { 1. } else { 0. },
-            0.,
-        ]);
-        for (i, &b) in self.bodies.iter().enumerate() {
-            let offset = b.transform([0.; 3], self.level.stage.props[i].pivot);
-            let e = [
-                b.rotate([1., 0., 0.], false),
-                b.rotate([0., 1., 0.], false),
-                b.rotate([0., 0., 1.], false),
-            ];
-            for axis in 0..3 {
-                let j = 20 + i * 12 + axis * 4;
-                out[j..j + 4].copy_from_slice(&[e[0][axis], e[1][axis], e[2][axis], offset[axis]])
-            }
-        }
-        out
-    }
-    pub fn visible(&self, b: &Draw) -> bool {
-        if matches!(b.9, -5 | -6) && (b.9 == -6) != self.charged() {
-            return false;
-        }
-        if matches!(b.9, -4..=-2) {
-            if b.9 != -2 && (b.9 == -4) != self.charged() {
-                return false;
-            }
-            return self.run.hiding.is_none()
-                && self.run.crossing.is_none()
-                && b.4 == self.held.unwrap_or(usize::MAX);
-        }
-        if self.bodies[b.4].hidden
-            || b.9 >= 0
-                && b.9
-                    != if self.level.stage.props[b.4].kind == "mom_crawl" {
-                        self.run.mechanisms.mom_pose
-                    } else {
-                        self.run.pose
-                    }
-        {
-            return false;
-        }
-        let v = sub(
-            self.bodies[b.4].transform([b.5, b.6, b.7], self.level.stage.props[b.4].pivot),
-            self.eye(),
-        );
-        dot(v, self.forward()) + b.8 > 0. && dot(v, v) < (280. + b.8).powi(2)
     }
 }
 
