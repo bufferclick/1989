@@ -10,6 +10,7 @@ import sys
 import zipfile
 from pathlib import Path
 
+import imageio_ffmpeg
 import UnityPy
 
 
@@ -61,7 +62,6 @@ def extract(archive, root, out):
     directory = out / "sound"
     directory.mkdir(exist_ok=True)
     bank = {}
-    import imageio_ffmpeg
 
     for name, id in tracks.items():
         obj = assets.objects[id]

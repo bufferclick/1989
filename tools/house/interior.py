@@ -16,18 +16,21 @@ def collect(env, root, out):
             ).read_bytes()
         )
     )
-    src = env.load_file(str(root / "Granny Legacy_Data/sharedassets1.assets"))
+    banks = {
+        i: env.load_file(str(root / "Granny Legacy_Data" / name))
+        for i, name in [(2, "sharedassets1.assets"), (3, "sharedassets0.assets")]
+    }
     ids = set()
     for k, v in scene["components"].items():
         if v[0] == "MonoBehaviour" and v[2] == "AnimatedStuff":
             data = scene["fields"].get(k, {})
             for key in ("OpenAnimation", "CloseAnimation"):
                 ptr = data.get(key, {})
-                if ptr.get("m_FileID") == 2:
-                    ids.add(ptr["m_PathID"])
+                if ptr.get("m_FileID") in banks:
+                    ids.add((ptr["m_FileID"], ptr["m_PathID"]))
     ends = {}
-    for id in sorted(ids):
-        clip = src.objects[id].read()
+    for bank, id in sorted(ids):
+        clip = banks[bank].objects[id].read()
         row = {"name": clip.m_Name}
         for k, axes, curves in [
             ("p", "xyz", clip.m_PositionCurves),
@@ -42,7 +45,7 @@ def collect(env, root, out):
                 for v in curves
                 if v.curve.m_Curve
             }
-        ends[id] = row
+        ends[f"{bank}/{id}"] = row
     (out / "interior.json").write_text(json.dumps(ends, separators=(",", ":")))
     print(
         f"::notice title=Openable objects::{len(ends)} original interior AnimationClips with local endpoints."
