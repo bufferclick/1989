@@ -11,12 +11,25 @@ All application code is Rust (`native/src`), loaded directly by Android's built-
 * Play → Options → both Visuals pages → Game Tips → final Continue: **Coming soon**. Difficulty, item and seed choices, unlock conditions, store pages, capsule odds, skin inventory, achievement lists and translations follow the PC menu. Advanced changes are a draft until **Apply & Save**. On this branch the Graphics API selects **OpenGL ES** (default) or **Vulkan**. Both draw to the NativeActivity window; a phone that cannot initialize Vulkan returns to GL and shows a notice. DX11/DX12 are Windows APIs and are not offered on Android. PC window mode and resolution are stored preferences; the menu stays fullscreen.
 * The public Speedrun.com leaderboard supports categories, subcategory filters, ten runs per page, dates, times and external video links. Game Jolt opens in the browser, not a credential form. Purchases, settings and skins persist in an app-private JSON file; no invented coins, achievements or remote account sync. This release does not import the older WebView's browser-storage profile.
 
-### Menu update on this branch (1.3.0)
+### Signed 1.3.0 menu candidate
+
+[Download the ZIP containing `RustLegacy1.3.0.apk`](https://github.com/bufferclick/captest/actions/runs/50522645054/artifacts/17322814995) · [Build and device verification](https://github.com/bufferclick/captest/actions/runs/50522645054). Tested commit `02a7606`, APK 22,975,173 bytes, SHA-256 `0301cd9115bee3798b1ad72f875802e50357d114fd589822b25fa7e7319aa136`. This is an Actions candidate, **not a gameplay release**. Its one-run preview signer differs from 1.2.0; uninstalling a differently signed build removes its private profile.
 
 - Buttons act on **finger-down**, without a hold timer, debounce or second activation on release. Sliders track the initiating finger; profile writes and audio do not block the input handler.
 - The item preset slider reads **in order → Random → 1 → 2 → 3 → 4 → 5**. Its position changes, not the meaning of a saved preset. Extra Locks is checked and gray at Hard and above; Dark and Granny are checked and gray on Extreme, Impossible and Hollow. Lowering the difficulty restores the player's optional choices.
 - The small green bar at the lower left reports recent **successful frame submissions**, not the selected cap or pose timeline. Static panels show `FPS IDLE` and do not refresh just to update the meter. Continuous animation follows display callbacks; the cap includes 360, custom values up to 1000, and Unlimited. The app requests a matching same-resolution display mode. Android, the panel, GPU workload and thermal policy determine the result. No 360 FPS handset result is claimed.
 - To check the **displayed** rate on hardware, leave the title animating. Run `python3 tests/display_rate.py --list`, then `python3 tests/display_rate.py --layer 'EXACT BUFFER LAYER FROM LIST'`. Use the app's active SurfaceView/buffer, not a task or container. This reads actual presentation timestamps from SurfaceFlinger. If the OS does not expose them, use a Perfetto FrameTimeline trace. Record the handset, mode, backend and cap with the result; 360 Hz allows **2.78 ms per presented frame**.
+
+The signed APK passed three API 34 emulator checks, including the GLES → Vulkan → process restart into Vulkan → GLES round trip. The two layout checks also passed language persistence, Android Back, and the first digitizer contact after Home/resume. Numbers below are observations on software-rendered emulators, not claims about phones or gameplay:
+
+| Check | Active driver | 120 title intervals (submissions/s) | Held Play: native DOWN → Options submission |
+|---|---|---:|---:|
+| 960×540 | OpenGL ES | 29.8 | 44.9 ms |
+| 1068×480, cutout | OpenGL ES | 25.9 | 26.5 ms |
+| 960×540, before driver switch | OpenGL ES | 26.0 | 44.3 ms |
+| Same emulator, restarted | Vulkan | 19.5 | 24.7 ms |
+
+The Options frame was submitted **before** the test released Play. Those times exclude OS input delivery and screen scanout. They are not zero-latency claims.
 
 **Gameplay source needed:** the PC download contains a Windows IL2CPP player (`GameAssembly.dll`, scene data and an x86-64 `granny_seed_graph.dll`), not a buildable game project. The native menu cannot load those Windows binaries on Android. To port the actual game rather than substitute a mock level, supply the gameplay source repo or the Unity project's `Assets/`, `Packages/`, `ProjectSettings/`, plus the source or Android builds of required native plug-ins. No `Library/` cache or PC player build is needed.
 
