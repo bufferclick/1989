@@ -119,6 +119,7 @@
   "granny_enemy_vision_sight_v1": {
     "0x18002c940": "0000803f"
   },
+  "granny_screwdriver_can_v1": {},
   "granny_house_enemy_gate_v1": {
     "0x18002f3d4": "439dfdff779dfdff"
   },
@@ -145,6 +146,10 @@
     "0x18002c940": "0000803f",
     "0x18002ca80": "00005c42",
     "0x18002ca84": "ffffff4e"
+  },
+  "granny_kick_hatch_contact_v1": {},
+  "granny_kick_hatch_move_v1": {
+    "0x18002ca70": "ffffff7fffffff7fffffff7fffffff7f"
   },
   "granny_mobile_bob_v1": {
     "0x18002f204": "0203030002000100"
@@ -211,6 +216,7 @@
     "0x18002cc48": "10cc028001000000",
     "0x18002cc60": "10cc028001000000"
   },
+  "granny_steal_door_hit_v1": {},
   "granny_zone_preset_spawn_v1": {
     "0x18002c940": "0000803f",
     "0x18002c944": "00000040",

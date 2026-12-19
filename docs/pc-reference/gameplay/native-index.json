@@ -3050,6 +3050,87 @@
         "HouseEnemyGaze.BoneOffset$$Restore"
       ],
       "float_operands": []
+    },
+    {
+      "rva": "0x2f6830",
+      "analysis_window_bytes": 1328,
+      "method": "WindowJumping.<GoingOutside>d__14$$MoveNext",
+      "calls": [
+        "UnityEngine.Transform$$set_parent",
+        "UnityEngine.GameObject$$GetComponent<object>",
+        "UnityEngine.Animation$$Play",
+        "UnityEngine.GameObject$$SetActive"
+      ],
+      "float_operands": [
+        [
+          "0x2f6bc5",
+          "movss",
+          1.0
+        ]
+      ]
+    },
+    {
+      "rva": "0x2f6210",
+      "analysis_window_bytes": 1504,
+      "method": "WindowJumping.<GoingInside>d__13$$MoveNext",
+      "calls": [
+        "UnityEngine.Component$$GetComponent<object>",
+        "UnityEngine.Animation$$GetClip",
+        "UnityEngine.Transform$$set_parent",
+        "UnityEngine.GameObject$$SetActive",
+        "UnityEngine.GameObject$$GetComponent<object>",
+        "UnityEngine.Animation$$Play"
+      ],
+      "float_operands": [
+        [
+          "0x2f6635",
+          "movss",
+          1.0
+        ]
+      ]
+    },
+    {
+      "rva": "0x3761e0",
+      "analysis_window_bytes": 384,
+      "method": "GuillotineAnim.<WaitForAnimationEnd1>d__6$$MoveNext",
+      "calls": [
+        "UnityEngine.Animation$$GetClip",
+        "UnityEngine.GameObject$$SetActive"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3187b0",
+      "analysis_window_bytes": 240,
+      "method": "CrowManage.<WaitAfterAttack>d__26$$MoveNext",
+      "calls": [
+        "UnityEngine.Animator$$Play"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x318640",
+      "analysis_window_bytes": 304,
+      "method": "CrowManage.<WaitAfterAttack2>d__27$$MoveNext",
+      "calls": [
+        "UnityEngine.Animator$$Play",
+        "UnityEngine.GameObject$$SetActive"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x318180",
+      "analysis_window_bytes": 1152,
+      "method": "CrowManage.<TimerEating>d__25$$MoveNext",
+      "calls": [
+        "UnityEngine.Component$$get_gameObject",
+        "UnityEngine.GameObject$$SetActive",
+        "UnityEngine.Animator$$Play",
+        "UnityEngine.Animation$$Play",
+        "UnityEngine.Animation$$get_Item",
+        "UnityEngine.AnimationState$$get_length"
+      ],
+      "float_operands": []
     }
   ]
 }
