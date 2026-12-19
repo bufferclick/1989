@@ -127,7 +127,9 @@
     "SpiderCellarEscape",
     "StealDoorHit",
     "SunnyGrannyEnemy",
-    "VersionControlItemChange"
+    "TriggerFall",
+    "VersionControlItemChange",
+    "WindowJumping"
   ],
   "script_instances": {
     "Assembly-CSharp-firstpass/Water": 6,
@@ -364,7 +366,7 @@
     "UnityEngine.UI.dll/Toggle": 1,
     "ootii.dll/BoneController": 3
   },
-  "decoded_field_instances": 609,
+  "decoded_field_instances": 629,
   "field_read_errors": {
     "SeedManager: EOFError": 10,
     "ItemSeedData: ValueError": 1,
