@@ -104,6 +104,10 @@ def run(root, mapping, out, work):
         "AnimatedStuff": r"(Update|Start|Close.*|Open.*)$",
         "CrouchHolder": r".*",
         "MobileFPS": r"(GetTouchInput|Awake|Start|Update)$",
+        "WindowJumping": r".*",
+        "TriggerFall": r".*",
+        "BedHide": r"(Button|Update|OnTriggerEnter|OnTriggerExit|Interact).*",
+        "BackdoorManage": r".*",
         "DoorRay": r"(Update|Awake|Handle.*|Try.*)$",
         "ObjectsManager": r"(Start|Choose.*|Set.*|Activate.*)$",
     }

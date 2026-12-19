@@ -14,7 +14,7 @@ from UnityPy.helpers.TypeTreeGenerator import TypeTreeGenerator
 from unpack import DATA, RELEASE_SHA
 
 GAMEPLAY = re.compile(
-    r"player|mobilefps|firstperson|fpswalker|mouselook|pickray|granny|grandpa|door|escap|endgame|gam(e|ing)manager|^days$|wakeup|floorcreak|^objects?manager$|^handlepuzzles$|^enemycontroller$|animatedstuff|^eyes_|^hpa$|daymanager|item|seed|padlock|drawer|beartrap|crouch|hid(e|ing)|inventory|spawn|endcutscene|wintrigger|carengine|stairs|floorcreak",
+    r"player|mobilefps|firstperson|fpswalker|mouselook|pickray|granny|grandpa|door|escap|endgame|gam(e|ing)manager|^days$|wakeup|floorcreak|^objects?manager$|^handlepuzzles$|^enemycontroller$|animatedstuff|^eyes_|^hpa$|daymanager|item|seed|padlock|drawer|beartrap|crouch|hid(e|ing)|inventory|spawn|endcutscene|wintrigger|carengine|stairs|windowjumping|^triggerfall$",
     re.IGNORECASE,
 )
 NON_GAMEPLAY = re.compile(
