@@ -1,0 +1,50 @@
+{
+  "HouseDay": [
+    1954,
+    "TextNoice2"
+  ],
+  "HousePickup": [
+    1955,
+    "PickUpObjects"
+  ],
+  "HouseKey": [
+    1837,
+    "KeyPickUp"
+  ],
+  "HouseDoor": [
+    1757,
+    "InnerdoorOpen2"
+  ],
+  "HouseClose": [
+    2075,
+    "InnerdoorClose2"
+  ],
+  "HouseDrawer": [
+    2008,
+    "LodaUt2"
+  ],
+  "HouseLock": [
+    1812,
+    "SafeLocked"
+  ],
+  "HouseUnlock": [
+    2014,
+    "PlayerRunAway2"
+  ],
+  "HouseCode": [
+    1844,
+    "WarningBeep"
+  ],
+  "HouseScrew": [
+    2132,
+    "Screwing"
+  ],
+  "HouseVoice": [
+    1958,
+    "GrannyLine1"
+  ],
+  "HouseSpotted": [
+    1742,
+    "EnemySee1"
+  ]
+}
