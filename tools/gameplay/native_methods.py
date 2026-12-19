@@ -127,7 +127,7 @@ def run(root, mapping, out, work):
         "VentTriggerPush": r".*",
         "BedHide": r"(Button|Update|OnTriggerEnter|OnTriggerExit|Interact).*",
         "BackdoorManage": r".*",
-        "DoorRay": r"(Update|Awake|Handle.*|Try.*)$",
+        "DoorRay": r"(Update|Awake|ReadTarget|Handle.*|Try.*)$",
         "ObjectsManager": r"(Start|Choose.*|Set.*|Activate.*)$",
     }
     for entry in candidates:
@@ -182,6 +182,8 @@ def run(root, mapping, out, work):
                             "EnemyController",
                             "CrowManage",
                             "MelonContainItem",
+                            "DoorRay",
+                            "PickRay$$ClassifyInteraction",
                             "CarHide",
                             "CarManager",
                             "CompartmentItemSetup",
