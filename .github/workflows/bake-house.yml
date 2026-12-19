@@ -1,0 +1,44 @@
+name: Bake original house geometry
+on:
+  workflow_dispatch:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['tools/house/**', '.github/workflows/bake-house.yml']
+permissions: {contents: read}
+concurrency: {group: 'house-bake-${{ github.ref }}', cancel-in-progress: false}
+jobs:
+  bake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: Read the PC release
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: gh release download v1.0.3 -R "$GITHUB_REPOSITORY" -p 'granny-legacy-rust-v1.0.3.zip' -O "$RUNNER_TEMP/pc.zip"
+      - name: Bake only portable geometry, layout and diffuse texture pages
+        run: |
+          set -euo pipefail
+          base="$PWD"; cd "$RUNNER_TEMP"; python -m venv py; py/bin/pip -q install 'UnityPy==1.25.4' 'numpy==2.3.5'
+          py/bin/python "$base/tools/gameplay/unpack.py" pc.zip pc --meshes
+          py/bin/python "$base/tools/house/bake.py" pc house 2>&1 | tee bake.log || { echo "::error::$(tail -10 bake.log | tr '\n' ' ' | cut -c1-3000)"; exit 1; }
+      - uses: actions/upload-artifact@v4
+        with: {name: house-assets, path: '${{ runner.temp }}/house/', if-no-files-found: error, retention-days: 7}
+  assets:
+    if: github.ref_name == 'arena/8537d727-captest'
+    needs: bake
+    runs-on: ubuntu-latest
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: '${{ github.ref_name }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: house-assets, path: '${{ runner.temp }}/house'}
+      - name: Store compact mobile port inputs on the working branch
+        run: |
+          set -eu
+          src="$RUNNER_TEMP/house"; dst=art/pc/level1; mkdir -p "$dst"
+          test "$(du -sb "$src" | cut -f1)" -lt 48000000 || { echo '::error::Generated level exceeds the in-tree asset budget'; exit 1; }
+          cp "$src"/{bake.json,geometry.bin.gz,draws.json.gz,level1-*.webp} "$dst/"
+          git config user.name 'github-actions[bot]'; git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- "$dst"; if ! git diff --cached --quiet; then git commit -m 'Bake shared house meshes, collider references and mobile texture pages from PC level1'; git push origin "HEAD:${GITHUB_REF_NAME}"; fi
