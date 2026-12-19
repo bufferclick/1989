@@ -67,6 +67,8 @@
     "PickGrandpa": 1,
     "PickGranny": 1,
     "PickRay": 51,
+    "PlankFall": 1,
+    "PlankPlacementTrigger": 4,
     "PlayHouseDoor": 3,
     "PlayerStatus": 26,
     "PlayerVsEnemyCollisionTrigger": 5,
@@ -1137,6 +1139,10 @@
         "AtticDoorManage$$PlaySound",
         "UnityEngine.MonoBehaviour$$StartCoroutine"
       ],
+      "literals": {
+        "0x1f26908": "InnerdoorOpen_1",
+        "0x1f221b8": "YastkIsChased"
+      },
       "float_operands": []
     },
     {
@@ -1507,6 +1513,66 @@
       "method": "PlayHouseDoor$$LockedAnim",
       "calls": [],
       "float_operands": []
+    },
+    {
+      "rva": "0x3de020",
+      "analysis_window_bytes": 624,
+      "method": "PlankPlacementTrigger$$Apply",
+      "calls": [
+        "UnityEngine.GameObject$$SetActive"
+      ],
+      "literals": {
+        "0x1f231b0": "Player"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x3de010",
+      "analysis_window_bytes": 16,
+      "method": "PlankPlacementTrigger$$OnTriggerStay",
+      "calls": [
+        "PlankPlacementTrigger$$Apply"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3de000",
+      "analysis_window_bytes": 16,
+      "method": "PlankPlacementTrigger$$OnTriggerExit",
+      "calls": [
+        "PlankPlacementTrigger$$Apply"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3ddf70",
+      "analysis_window_bytes": 144,
+      "method": "PlankPlacementTrigger$$EvaluateHighlight",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3ddb20",
+      "analysis_window_bytes": 1104,
+      "method": "PlankFall$$BreakPlank",
+      "calls": [
+        "UnityEngine.Component$$GetComponent<object>",
+        "UnityEngine.AudioSource$$PlayClipAtPoint",
+        "UnityEngine.GameObject$$AddComponent<object>",
+        "UnityEngine.Object$$set_name"
+      ],
+      "literals": {
+        "0x1f26080": "Plank",
+        "0x1f22080": "Item",
+        "0x1f2f690": "BrokePlank"
+      },
+      "float_operands": [
+        [
+          "0x3ddc8f",
+          "movss",
+          1.0
+        ]
+      ]
     },
     {
       "rva": "0x3d7520",
@@ -3844,6 +3910,75 @@
       "float_operands": []
     },
     {
+      "rva": "0x2f9c80",
+      "analysis_window_bytes": 384,
+      "method": "AtticDoorManage$$PlaySound",
+      "calls": [
+        "UnityEngine.GameObject$$TryGetComponent<object>",
+        "UnityEngine.AudioSource$$PlayOneShot"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2f9910",
+      "analysis_window_bytes": 288,
+      "method": "AtticDoorManage$$LockedAttempt",
+      "calls": [
+        "AtticDoorManage$$get_CanStartOpening",
+        "UnityEngine.Animation$$Play",
+        "AtticDoorManage$$PlaySound"
+      ],
+      "literals": {
+        "0x1f26910": "InnerdoorLocked_1"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x2f96f0",
+      "analysis_window_bytes": 384,
+      "method": "AtticDoorManage$$get_IsPassageOpen",
+      "calls": [
+        "UnityEngine.Animation$$IsPlaying",
+        "UnityEngine.AnimationState$$get_normalizedTime"
+      ],
+      "float_operands": [
+        [
+          "0x2f9823",
+          "comiss",
+          0.85
+        ]
+      ]
+    },
+    {
+      "rva": "0x2f9670",
+      "analysis_window_bytes": 128,
+      "method": "AtticDoorManage$$get_CanStartOpening",
+      "calls": [
+        "UnityEngine.Object$$get_name",
+        "System.SpanHelpers$$SequenceEqual"
+      ],
+      "literals": {
+        "0x1f221c0": "InnerdoorVind"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x2f9660",
+      "analysis_window_bytes": 16,
+      "method": "AtticDoorManage$$OnDisable",
+      "calls": [
+        "AtticDoorManage$$RestoreObstacle"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2f94f0",
+      "analysis_window_bytes": 368,
+      "method": "AtticDoorManage$$RestoreObstacle",
+      "calls": [],
+      "float_operands": []
+    },
+    {
       "rva": "0x2bb7c0",
       "analysis_window_bytes": 160,
       "method": "AnimatedStuff$$OpeningAction",
@@ -4100,6 +4235,41 @@
         "UnityEngine.Animation$$Play"
       ],
       "float_operands": []
+    },
+    {
+      "rva": "0x2f9e00",
+      "analysis_window_bytes": 1168,
+      "method": "AtticDoorManage.<DoorOpenLockProcess>d__13$$MoveNext",
+      "calls": [
+        "AtticDoorManage$$RestoreObstacle",
+        "UnityEngine.Animation$$Play",
+        "AtticDoorManage$$PlaySound",
+        "UnityEngine.Animation$$get_Item",
+        "UnityEngine.Object$$set_name",
+        "UnityEngine.AnimationState$$get_length",
+        "UnityEngine.Time$$get_time",
+        "UnityEngine.AnimationState$$get_speed",
+        "AtticDoorManage$$get_IsPassageOpen",
+        "UnityEngine.GameObject$$TryGetComponent<object>",
+        "UnityEngine.Behaviour$$get_enabled",
+        "UnityEngine.Behaviour$$set_enabled"
+      ],
+      "literals": {
+        "0x1f26900": "InnerdoorClose_1",
+        "0x1f221c0": "InnerdoorVind"
+      },
+      "float_operands": [
+        [
+          "0x2fa0de",
+          "movss",
+          0.1
+        ],
+        [
+          "0x2fa0f6",
+          "addss",
+          0.25
+        ]
+      ]
     }
   ]
 }

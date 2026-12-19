@@ -124,6 +124,8 @@
     "PickGrandpa",
     "PickGranny",
     "PickRay",
+    "PlankFall",
+    "PlankPlacementTrigger",
     "PlayHouseDoor",
     "PlayerStatus",
     "PlayerVsEnemyCollisionTrigger",
@@ -380,7 +382,7 @@
     "UnityEngine.UI.dll/Toggle": 1,
     "ootii.dll/BoneController": 3
   },
-  "decoded_field_instances": 741,
+  "decoded_field_instances": 748,
   "field_read_errors": {
     "SeedManager: EOFError": 10,
     "ItemSeedData: ValueError": 1,
