@@ -18,4 +18,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release download v1.0.3 --repo "$GITHUB_REPOSITORY" --pattern 'granny-legacy-rust-v1.0.3.zip' --output "$RUNNER_TEMP/pc.zip"
+          python3 -m pip install --quiet UnityPy==1.25.4
           python3 tools/inspect_pc.py "$RUNNER_TEMP/pc.zip"
