@@ -54,7 +54,7 @@ def collect(pc, mapping, work, out):
     cs.detail = True
     rows = []
     values = {}
-    addresses = sorted(set(a for a, n in exports))
+    addresses = sorted({a for a, _ in exports})
     for a, n in exports:
         if not n.startswith(GAME_PREFIXES):
             continue

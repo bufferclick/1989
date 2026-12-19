@@ -61,6 +61,8 @@ jobs:
         run: gh release download v1.0.3 -R "$env:GITHUB_REPOSITORY" -p 'granny-legacy-rust-v1.0.3.zip' -O "$env:RUNNER_TEMP/pc.zip"
       - name: Record original integer gameplay decisions
         run: python tools/gameplay/windows_cases.py "$env:RUNNER_TEMP/pc.zip" "$env:RUNNER_TEMP/cases"
+      - name: Record front door and day setup on the original DLL
+        run: python tools/gameplay/level_cases.py "$env:RUNNER_TEMP/granny_seed_graph.dll" "$env:RUNNER_TEMP/cases"
       - uses: actions/upload-artifact@v4
         with: {name: pc-gameplay-cases, path: '${{ runner.temp }}/cases/', if-no-files-found: error}
   reference:
@@ -79,7 +81,7 @@ jobs:
         run: |
           set -eu
           dst=docs/pc-reference/gameplay; mkdir -p "$dst"
-          for p in level-index.json level1.json.gz native-index.json gameplay-declarations.cs.gz native-bodies.c.gz plugin-bodies.c.gz plugin-bindings.cs.gz plugin-constants.json pc-cases.json decompiler.txt; do
+          for p in level-index.json level1.json.gz native-index.json gameplay-declarations.cs.gz native-bodies.c.gz plugin-bodies.c.gz plugin-bindings.cs.gz plugin-constants.json pc-cases.json pc-level-cases.json decompiler.txt; do
             file="$RUNNER_TEMP/ref/$p"; test -s "$file"; test "$(stat -c %s "$file")" -lt 4194304; cp "$file" "$dst/$p"
           done
           git config user.name 'github-actions[bot]'; git config user.email '41898282+github-actions[bot]@users.noreply.github.com'; git add -- "$dst"
