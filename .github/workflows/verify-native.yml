@@ -6,6 +6,9 @@ on:
 permissions: {actions: read, contents: read}
 jobs:
   phone:
+    strategy:
+      fail-fast: false
+      matrix: {panel: ['540x960', '480x1068']}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -29,8 +32,11 @@ jobs:
           arch: x86_64
           target: google_apis
           disable-animations: true
-          emulator-options: -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -skin 540x960
-          script: '"$RUNNER_TEMP/apk-test/bin/python" -u tests/check-input-route.py release/RustLegacy*.apk'
+          emulator-options: -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -skin ${{ matrix.panel }}
+          script: '"$RUNNER_TEMP/apk-test/bin/python" -u tests/check-input-route.py release/RustLegacy*.apk ${{ matrix.panel }}'
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: device-ui, path: device-ui/, if-no-files-found: ignore}
+        with:
+          name: phone-${{ matrix.panel }}
+          path: device-ui/
+          if-no-files-found: ignore

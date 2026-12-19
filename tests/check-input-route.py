@@ -14,10 +14,25 @@ adb = g["adb"]
 last = None
 
 
+panel = tuple(map(int, sys.argv[2].split("x")))
+
+
 def traced(*args):
     global last
     if args[:3] == ("shell", "input", "tap"):
         last = args[3:]
+        x, y = last
+        # Device's sensorLandscape orientation is ROTATION_90: this is an
+        # actual finger on the emulator's native portrait digitizer, not an
+        # injected Android MotionEvent with identical down and up timestamps.
+        px, py = panel[0] - 1 - y, x
+        for pressed in (1, 0):
+            reply = adb("emu", "event", "mouse", px, py, 0, pressed)
+            if "OK" not in reply:
+                raise AssertionError(reply)
+            if pressed:
+                time.sleep(0.08)
+        return ""
     return adb(*args)
 
 
@@ -48,9 +63,34 @@ adb("install", sys.argv[1])
 g["watch"] = g["LiveLog"]()
 g["adb"] = traced
 try:
-    s("phone", "540x960", True)
+    s("phone", sys.argv[2], sys.argv[2] == "540x960", sys.argv[2] != "540x960")
 except Exception:
     note("Failing logical tap", last)
+    note(
+        "Application events",
+        [
+            l.split("RustStdoutStderr:")[-1].strip()
+            for l in g["watch"].lines
+            if "LegacyPointer" in l or "LegacyScene" in l
+        ][-10:],
+    )
+    ctl = adb("shell", "dumpsys", "power")
+    note(
+        "Display state",
+        [
+            l.strip()
+            for l in ctl.splitlines()
+            if any(
+                k in l
+                for k in [
+                    "mWakefulness=",
+                    "mStayOn=",
+                    "mIsPowered=",
+                    "Display Power: state",
+                ]
+            )
+        ][:10],
+    )
     w = adb("shell", "dumpsys", "window", "displays")
     note(
         "Focused display",
