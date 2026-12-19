@@ -1191,6 +1191,11 @@
         "UnityEngine.Component$$GetComponentInParent<object>",
         "UnityEngine.Material$$set_color"
       ],
+      "literals": {
+        "0x1f24520": "skjutPlatta",
+        "0x1f24510": "skjutPlattaDel1",
+        "0x1f21eb0": "StealDoor"
+      },
       "float_operands": []
     },
     {
@@ -1336,6 +1341,9 @@
       "calls": [
         "VentTriggerPush$$HitI"
       ],
+      "literals": {
+        "0x1f231b0": "Player"
+      },
       "float_operands": []
     },
     {
@@ -1345,6 +1353,9 @@
       "calls": [
         "UnityEngine.Object$$Destroy"
       ],
+      "literals": {
+        "0x1f261a0": "VentSnurra"
+      },
       "float_operands": []
     },
     {
@@ -1419,6 +1430,9 @@
       "calls": [
         "StealDoorHit$$TryOpen"
       ],
+      "literals": {
+        "0x1f24540": "arrow"
+      },
       "float_operands": []
     },
     {
@@ -1429,6 +1443,11 @@
         "UnityEngine.Collision$$get_gameObject",
         "UnityEngine.AudioSource$$PlayOneShot"
       ],
+      "literals": {
+        "0x1f24540": "arrow",
+        "0x1f235d8": "Default",
+        "0x1f22080": "Item"
+      },
       "float_operands": []
     },
     {
@@ -1439,11 +1458,208 @@
       "float_operands": []
     },
     {
+      "rva": "0x3fbc70",
+      "analysis_window_bytes": 832,
+      "method": "ScrewDart$$ApplyKnock",
+      "calls": [],
+      "literals": {
+        "0x1f235d8": "Default",
+        "0x1f22080": "Item"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x3fbc60",
+      "analysis_window_bytes": 16,
+      "method": "ScrewDart$$processKnocked",
+      "calls": [
+        "ScrewDart$$ApplyKnock"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3fbb90",
+      "analysis_window_bytes": 208,
+      "method": "ScrewDart$$OnCollisionEnter",
+      "calls": [
+        "UnityEngine.Collision$$get_gameObject",
+        "ScrewDart$$ApplyKnock"
+      ],
+      "literals": {
+        "0x1f24540": "arrow"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x3fbb00",
+      "analysis_window_bytes": 144,
+      "method": "ScrewDart$$EvaluateKnock",
+      "calls": [],
+      "float_operands": []
+    },
+    {
       "rva": "0x3e5360",
       "analysis_window_bytes": 160,
       "method": "PlayHouseDoor$$LockedAnim",
       "calls": [],
       "float_operands": []
+    },
+    {
+      "rva": "0x3d7520",
+      "analysis_window_bytes": 23872,
+      "method": "PickRay$$Update",
+      "calls": [
+        "System.Single$$Equals",
+        "PickRay$$GetAmmoIndicators",
+        "PickRay$$SetActiveIfChanged",
+        "UnityEngine.GameObject$$get_activeSelf",
+        "PickRay$$ReadEquipment",
+        "UnityEngine.Input$$GetKeyDownInt",
+        "PickRay$$CanActThisFrame",
+        "UnityEngine.AudioSource$$PlayOneShot",
+        "UnityEngine.Transform$$get_position",
+        "UnityEngine.Transform$$get_rotation",
+        "UnityEngine.GameObject$$get_transform",
+        "UnityEngine.Transform$$get_forward",
+        "UnityEngine.Vector3$$op_Multiply",
+        "UnityEngine.Rigidbody$$AddForce",
+        "UnityEngine.ParticleSystem$$get_isPlaying",
+        "PickRay$$ShowNeedText",
+        "UnityEngine.ParticleSystem$$Play",
+        "UnityEngine.Object$$op_Inequality",
+        "UnityEngine.AudioSource$$Play",
+        "HandlePuzzles$$OpenRemote",
+        "UnityEngine.Animation$$get_isPlaying",
+        "UnityEngine.Animation$$Stop",
+        "UnityEngine.Animation$$CrossFade",
+        "PickRay$$ShootGun1",
+        "PickRay$$FireDoubleBarrel",
+        "UnityEngine.Animation$$Play",
+        "PickRay$$ShootGun2",
+        "PickRay$$HandleButtonClick1",
+        "PickRay$$ClearInteractionInput",
+        "PickRay$$SetEnabledIfChanged",
+        "UnityEngine.Component$$get_gameObject",
+        "UnityEngine.Component$$get_transform",
+        "UnityEngine.Transform$$TransformDirection",
+        "UnityEngine.UIElements.EasingFunction$$op_Implicit",
+        "UnityEngine.Physics$$Raycast",
+        "UnityEngine.RaycastHit$$get_collider",
+        "UnityEngine.Object$$get_name",
+        "PickRay$$ReadTarget",
+        "UnityEngine.Object$$op_Equality",
+        "UnityEngine.Transform$$set_position",
+        "PickRay$$CheckItemDropping",
+        "PickRay$$TryInteractionHit",
+        "AnimatedStuff$$get_IsInteractionBusy",
+        "PickRay.InteractionPress$$Read",
+        "AnimatedStuff$$get_InteractionName",
+        "PickRay$$TurnOffItemTexts",
+        "PickRay$$ShowRing",
+        "PickRay$$StopSetOfTexts",
+        "PickRay$$HideRing",
+        "PlankFall$$BreakPlank",
+        "CameraSmack$$SmackCam",
+        "PickRay$$IsAvailable",
+        "UnityEngine.GameObject$$SetActive",
+        "HandlePuzzles$$OpenHatchSpiderCellar",
+        "HandlePuzzles$$WheelCrankRotate",
+        "HandlePuzzles$$WoodenStickPlaced",
+        "HandlePuzzles$$UseRustyPadlock",
+        "UnityEngine.Object$$Destroy",
+        "HandlePuzzles$$CuttingWire1",
+        "HandlePuzzles$$CuttingWire2",
+        "HandlePuzzles$$CutAtticWires",
+        "HandlePuzzles$$UseWPKey",
+        "HandlePuzzles$$PutBook",
+        "AnimatedStuff$$RenameTarget",
+        "AtticSpider$$MeatIsThere",
+        "HandlePuzzles$$UseBattery",
+        "HandlePuzzles$$NoBattery",
+        "HandlePuzzles$$UsePadlockKey",
+        "HandlePuzzles$$UsePadlockKey2",
+        "PickRay$$GetHoveredAudio",
+        "UnityEngine.AudioSource$$get_isPlaying",
+        "HandlePuzzles$$OpenPort",
+        "HandlePuzzles$$UseElecKey",
+        "ChargeBulb$$ZapIT",
+        "UnityEngine.Bounds$$get_center",
+        "EnemyController$$GrandpaDeathSBed",
+        "HandlePuzzles$$OpenTrunkCarKey",
+        "HandlePuzzles$$PlaceMelon",
+        "HandlePuzzles$$PlacePlank",
+        "HandlePuzzles$$UseSpecialKey",
+        "HandlePuzzles$$CarBatteryPlace",
+        "HandlePuzzles$$EnginePlace",
+        "UnityEngine.Collider$$set_enabled",
+        "HandlePuzzles$$UseSparkplug",
+        "HandlePuzzles$$PlaceFusePanel",
+        "HandlePuzzles$$PlaceUSB",
+        "PickRay$$HeldPiece",
+        "PickRay$$ChoosePiece",
+        "HandlePuzzles$$PlaceP4",
+        "EndCam1_1$$CamSwitch",
+        "HandlePuzzles$$PlaceP2",
+        "EndCam1_1$$BloodOnTheGroundAppears",
+        "HandlePuzzles$$StartRecharging",
+        "HandlePuzzles$$UsePlayhouse",
+        "HandlePuzzles$$UseCode",
+        "HandlePuzzles$$ExtremeUnlock",
+        "HandlePuzzles$$PullBookshelf",
+        "HandlePuzzles$$HitPlankDoor",
+        "PickRay$$PlanExit",
+        "HandlePuzzles$$MasterKeyUsed",
+        "Escapes$$EscapeDoor",
+        "Escapes$$EscapeRobo",
+        "HandlePuzzles$$CutChains",
+        "HandlePuzzles$$OpenSafe",
+        "HandlePuzzles$$OpenIronDoors",
+        "UnityEngine.Collider$$get_isTrigger",
+        "UnityEngine.RaycastHit$$get_rigidbody",
+        "UnityEngine.GameObject$$CompareTag",
+        "UnityEngine.Input$$GetKeyInt",
+        "CrowManage$$FillPlate",
+        "PickRay$$ClearInteractionUI",
+        "PickRay$$ShowHighlight",
+        "PickRay$$SelectDartAction",
+        "PickRay$$PlanReload",
+        "PickRay$$PickShooty",
+        "WeightController$$RevSH2",
+        "PickRay$$ReadPickupItem",
+        "Inventory$$GetItemDefByName",
+        "Inventory$$EquipItem",
+        "PickRay$$PickShotgun",
+        "UnityEngine.PlayerPrefs$$GetFloat",
+        "PickRay$$ShowFirstPickupHint",
+        "UnityEngine.PlayerPrefs$$SetFloat"
+      ],
+      "float_operands": [
+        [
+          "0x3d80e5",
+          "movss",
+          1.0
+        ],
+        [
+          "0x3d89a8",
+          "movss",
+          0.6
+        ],
+        [
+          "0x3da053",
+          "comiss",
+          2.0
+        ],
+        [
+          "0x3da143",
+          "comiss",
+          2.0
+        ],
+        [
+          "0x3dae4e",
+          "ucomiss",
+          4.0
+        ]
+      ]
     },
     {
       "rva": "0x3d6540",
@@ -1484,6 +1700,32 @@
       ]
     },
     {
+      "rva": "0x3d5f20",
+      "analysis_window_bytes": 1568,
+      "method": "PickRay$$TryPickupBox",
+      "calls": [
+        "UnityEngine.Physics$$SphereCastNonAlloc",
+        "UnityEngine.RaycastHit$$get_collider",
+        "PickRay$$IsPickup",
+        "PickRay$$InPickupBox",
+        "UnityEngine.Physics$$get_defaultPhysicsScene",
+        "UnityEngine.PhysicsScene$$Raycast",
+        "PickRay$$ClassifyInteraction"
+      ],
+      "float_operands": [
+        [
+          "0x3d606c",
+          "movss",
+          0.6
+        ],
+        [
+          "0x3d60b4",
+          "movss",
+          0.02
+        ]
+      ]
+    },
+    {
       "rva": "0x3d3e50",
       "analysis_window_bytes": 1552,
       "method": "PickRay$$ClassifyInteraction",
@@ -1500,6 +1742,37 @@
         "PickRay$$ReadTarget"
       ],
       "float_operands": []
+    },
+    {
+      "rva": "0x3d3c80",
+      "analysis_window_bytes": 464,
+      "method": "PickRay$$TryInteractionHit",
+      "calls": [
+        "PickRay$$ResolveInteraction",
+        "UnityEngine.RaycastHit$$get_collider"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3d0b10",
+      "analysis_window_bytes": 976,
+      "method": "PickRay$$PickShooty",
+      "calls": [
+        "UnityEngine.GameObject$$GetComponent<object>",
+        "UnityEngine.Animation$$CrossFade"
+      ],
+      "float_operands": [
+        [
+          "0x3d0e00",
+          "ucomiss",
+          1.0
+        ],
+        [
+          "0x3d0e0b",
+          "ucomiss",
+          2.0
+        ]
+      ]
     },
     {
       "rva": "0x3d0880",
@@ -1909,6 +2182,9 @@
       "analysis_window_bytes": 160,
       "method": "HandlePuzzles$$WoodenStickPlaced",
       "calls": [],
+      "literals": {
+        "0x1f2a4e8": "RotateSpinLock"
+      },
       "float_operands": []
     },
     {
@@ -1916,6 +2192,9 @@
       "analysis_window_bytes": 416,
       "method": "HandlePuzzles$$WheelCrankRotate",
       "calls": [],
+      "literals": {
+        "0x1f2a4f0": "SpiderGrindOpen"
+      },
       "float_operands": []
     },
     {
@@ -1926,6 +2205,9 @@
         "UnityEngine.Component$$GetComponent<object>",
         "UnityEngine.GameObject$$GetComponent<object>"
       ],
+      "literals": {
+        "0x1f2a4f8": "VapenDoorOpen"
+      },
       "float_operands": []
     },
     {
@@ -1935,6 +2217,10 @@
       "calls": [
         "UnityEngine.GameObject$$GetComponent<object>"
       ],
+      "literals": {
+        "0x1f2a508": "vind2DoorOpen",
+        "0x1f2a500": "vind2LockOpen"
+      },
       "float_operands": []
     },
     {
@@ -1959,6 +2245,9 @@
         "UnityEngine.GameObject$$GetComponent<object>",
         "AnimatedStuff$$Rename"
       ],
+      "literals": {
+        "0x1f2a510": "PlayHouseDoor"
+      },
       "float_operands": []
     },
     {
@@ -1986,6 +2275,9 @@
       "calls": [
         "UnityEngine.GameObject$$GetComponent<object>"
       ],
+      "literals": {
+        "0x1f2a518": "OpenCoilDoor"
+      },
       "float_operands": []
     },
     {
@@ -1995,6 +2287,9 @@
       "calls": [
         "UnityEngine.GameObject$$GetComponent<object>"
       ],
+      "literals": {
+        "0x1f2a520": "DlockAnim"
+      },
       "float_operands": []
     },
     {
@@ -2002,6 +2297,10 @@
       "analysis_window_bytes": 928,
       "method": "HandlePuzzles$$UseBattery",
       "calls": [],
+      "literals": {
+        "0x1f2a530": "BatteryLockOpen",
+        "0x1f2a528": "BattSpakOK"
+      },
       "float_operands": []
     },
     {
@@ -2025,6 +2324,10 @@
         "HandlePuzzles$$ScrewsComplete",
         "UnityEngine.MonoBehaviour$$StartCoroutine"
       ],
+      "literals": {
+        "0x1f2a540": "tanklockClose",
+        "0x1f2a538": "openToyLock"
+      },
       "float_operands": [
         [
           "0x380e9c",
@@ -2098,6 +2401,12 @@
         "UnityEngine.Transform$$set_localEulerAngles",
         "UnityEngine.UI.Image$$set_fillAmount"
       ],
+      "literals": {
+        "0x1f21c98": "Diff",
+        "0x1f27b88": "EL",
+        "0x1f21c60": "Textures",
+        "0x1f24dc8": "CURVERSION"
+      },
       "float_operands": [
         [
           "0x37f387",
@@ -2163,6 +2472,10 @@
       "calls": [
         "UnityEngine.Component$$GetComponent<object>"
       ],
+      "literals": {
+        "0x1f2a568": "Tavelspak",
+        "0x1f2a560": "BookShelfMove"
+      },
       "float_operands": []
     },
     {
@@ -2220,6 +2533,10 @@
       "calls": [
         "UnityEngine.GameObject$$GetComponent<object>"
       ],
+      "literals": {
+        "0x1f2a570": "safeDoorOpen",
+        "0x1f22080": "Item"
+      },
       "float_operands": []
     },
     {
@@ -2232,6 +2549,9 @@
         "AnimatedStuff$$Rename",
         "UnityEngine.Material$$set_color"
       ],
+      "literals": {
+        "0x1f21ee0": "SmallDoor"
+      },
       "float_operands": []
     },
     {
@@ -2239,6 +2559,9 @@
       "analysis_window_bytes": 240,
       "method": "HandlePuzzles$$OpenPort",
       "calls": [],
+      "literals": {
+        "0x1f2a578": "garageportOpen"
+      },
       "float_operands": []
     },
     {
@@ -2248,6 +2571,9 @@
       "calls": [
         "UnityEngine.Animation$$Play"
       ],
+      "literals": {
+        "0x1f2a580": "openIrondoors"
+      },
       "float_operands": []
     },
     {
@@ -2255,6 +2581,9 @@
       "analysis_window_bytes": 160,
       "method": "HandlePuzzles$$OpenHatchSpiderCellar",
       "calls": [],
+      "literals": {
+        "0x1f2a588": "luckaVRopen"
+      },
       "float_operands": []
     },
     {
@@ -2262,6 +2591,9 @@
       "analysis_window_bytes": 160,
       "method": "HandlePuzzles$$NoBattery",
       "calls": [],
+      "literals": {
+        "0x1f2a590": "BattSpakNotOK"
+      },
       "float_operands": []
     },
     {
@@ -2332,6 +2664,9 @@
       "analysis_window_bytes": 160,
       "method": "HandlePuzzles$$CutChains",
       "calls": [],
+      "literals": {
+        "0x1f2a5a8": "cutChain"
+      },
       "float_operands": []
     },
     {
