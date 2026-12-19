@@ -31,10 +31,10 @@ jobs:
           tool="$PWD/tools/gameplay"; cd "$RUNNER_TEMP"
           python -m venv py; py/bin/pip -q install 'UnityPy==1.25.4' 'TypeTreeGeneratorAPI==0.0.10' 'pefile==2024.8.26' 'capstone==5.0.6'
           py/bin/python "$tool/unpack.py" pc.zip pc
-          py/bin/python "$tool/scene.py" pc ref 2>&1 | tee work/scene.log || { echo "::error::$(tail -8 work/scene.log | tr '\n' ' ')"; exit 1; }
-          jq '.RequireAnyKey=false | .GenerateDummyDll=false | .DumpAttribute=false' dumper/config.json > work/config; cp work/config dumper/config.json
+          jq '.RequireAnyKey=false | .GenerateDummyDll=true | .DumpAttribute=false' dumper/config.json > work/config; cp work/config dumper/config.json
           DOTNET_ROLL_FORWARD=Major dotnet dumper/Il2CppDumper.dll pc/GameAssembly.dll 'pc/Granny Legacy_Data/il2cpp_data/Metadata/global-metadata.dat' mapping > work/map.log 2>&1
           test -s mapping/script.json || { echo "::error::$(tail -10 work/map.log | tr '\n' ' ')"; exit 1; }
+          py/bin/python "$tool/scene.py" pc ref mapping/DummyDll 2>&1 | tee work/scene.log || { echo "::error::$(tail -8 work/scene.log | tr '\n' ' ')"; exit 1; }
           py/bin/python "$tool/native_methods.py" pc mapping ref work 2>&1 | tee work/ranges.log || { echo "::error::$(tail -8 work/ranges.log | tr '\n' ' ')"; exit 1; }
       - name: Decompile the selected native gameplay bodies (not declaration stubs)
         run: |

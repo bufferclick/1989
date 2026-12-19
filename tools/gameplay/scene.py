@@ -41,7 +41,7 @@ def ref(ptr):
     return [ptr.m_FileID, ptr.m_PathID]
 
 
-def run(root, out):
+def run(root, out, dlls=None):
     env = UnityPy.load(str(root / DATA / "level1"))
     sf = env.file
     tr = {}
@@ -76,7 +76,13 @@ def run(root, out):
             s=vector(d.m_LocalScale),
         )
     gen = TypeTreeGenerator(sf.unity_version)
-    gen.load_local_game(str(root))
+    if dlls is None:
+        gen.load_local_game(str(root))
+    else:
+        # Metadata-only assemblies describe serialized fields; never treat their
+        # empty methods as recovered gameplay. Native bodies are handled separately.
+        gen.load_local_dll_folder(str(dlls))
+    bad_schemas = set()
     env.typetree_generator = gen
     for o in sf.objects.values():
         ty = o.type.name
@@ -95,13 +101,30 @@ def run(root, out):
                 continue
             methods.add(name)
             try:
-                row = o.read_typetree()
+                if key in bad_schemas:
+                    missing[name + ": missing field schema"] += 1
+                    continue
+                fullname = ".".join(s for s in (cl.m_Namespace, name) if s)
+                try:
+                    schema = gen.get_nodes_up(cl.m_AssemblyName, fullname)
+                except (AssertionError, ValueError):
+                    bad_schemas.add(key)
+                    missing[name + ": missing field schema"] += 1
+                    continue
+                row = o.read_typetree(nodes=schema)
                 fields[o.path_id] = {
                     k: v
                     for k, v in row.items()
                     if k not in ("m_GameObject", "m_Script", "m_Enabled", "m_Name")
                 }
-            except (RuntimeError, ValueError, TypeError, KeyError, EOFError) as exc:
+            except (
+                AssertionError,
+                RuntimeError,
+                ValueError,
+                TypeError,
+                KeyError,
+                EOFError,
+            ) as exc:
                 missing[name + ": " + type(exc).__name__] += 1
         elif ty in (
             "BoxCollider",
@@ -166,4 +189,4 @@ def run(root, out):
 
 
 if __name__ == "__main__":
-    run(Path(sys.argv[1]), Path(sys.argv[2]))
+    run(*map(Path, sys.argv[1:]))
