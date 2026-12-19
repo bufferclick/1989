@@ -80,11 +80,20 @@ class Handset:
             subprocess.check_output(["adb", "exec-out", "screencap", "-p"], timeout=15)
         )
 
-    def tap(self, x, y, rx):
+    def tap(self, x, y, rx, held=False):
         px, py = round(x), round(y)
-        turn = await_game_window((px, py, self.w, self.h))
+        turn = await_game_window(
+            (px, py, self.w, self.h), settle=0.65 if held else 0.12
+        )
         self.log.mark()
-        finger(px, py, self.w, self.h, turn)
+        finger(
+            px,
+            py,
+            self.w,
+            self.h,
+            turn,
+            while_down=(lambda: self.log.wait(rx, 25)) if held else None,
+        )
         return self.log.wait(rx, 25)
 
     def start(self, preset=3, difficulty=0):
@@ -119,15 +128,21 @@ class Handset:
         self.lw = self.w - 48 * self.s
         self.lh = self.h - 24 * self.s - max(24 * self.s, float(r[4]) + 14 * self.s)
 
-        def menu(x, y, panel, state="", bottom=False):
+        # This room route is not a launch benchmark. Use the same presented
+        # title/held Play sequence as the independent 16:9 test; a missing
+        # DOWN still fails (no retry or second contact).
+        self.log.wait(r"LegacyIdle intervals=120", 35)
+
+        def menu(x, y, panel, state="", bottom=False, held=False):
             self.tap(
                 x * self.s,
                 y * self.s - (float(r[4]) if bottom else 0.0),
                 r"LegacyScene " + panel + r" \|[^\n]*" + state,
+                held=held,
             )
             time.sleep(0.25)
 
-        menu(391, 530, "SecondPart")
+        menu(391, 530, "SecondPart", held=True)
         menu(1402 if difficulty == 0 else 1508, 155, "SecondPart", f"diff={difficulty}")
         menu(377, 239, "SecondPart")
         menu(1421.4 + (preset + 1) * 291.21 / 6, 651, "SecondPart", f"preset={preset}")
@@ -320,6 +335,17 @@ if __name__ == "__main__":
         print(
             f"::error title=Signed {case}-room check::"
             + str(exc).replace("\n", " ")[:2500],
+            flush=True,
+        )
+        print(
+            "::notice title=Room input trace::"
+            + " | ".join(
+                line.strip()
+                for line in d.log.lines
+                if "LegacyPointer" in line
+                or "LegacyScene" in line
+                or "LegacyLevel" in line
+            )[-1800:],
             flush=True,
         )
         d.snapshot(case + "-failed")
