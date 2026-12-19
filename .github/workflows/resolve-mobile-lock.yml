@@ -1,0 +1,18 @@
+name: Resolve Android renderer dependencies
+on:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['.github/workflows/resolve-mobile-lock.yml']
+permissions: {contents: write}
+jobs:
+  lock:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -euo pipefail
+          rustup toolchain install 1.95.0 --profile minimal
+          cargo +1.95.0 update --manifest-path native/Cargo.toml -p rust-legacy 2> "$RUNNER_TEMP/resolve.log" || { echo "::error::$(tail -15 "$RUNNER_TEMP/resolve.log" | tr '\n' ' ')"; exit 1; }
+          git add native/Cargo.lock
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Lock the Android Vulkan backend dependencies'
+          git push origin HEAD:"$GITHUB_REF_NAME"
