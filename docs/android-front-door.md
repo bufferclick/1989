@@ -1,6 +1,6 @@
 # Play the verified front-door route
 
-Use the [signed format-6 gameplay candidate](https://github.com/bufferclick/captest/actions/runs/50544945700/artifacts/17333082395), not the public `mobile-1.2.0` menu release. The Actions download is a ZIP; the installable file inside is `RustLegacy1.4.0-dev.apk`. Preview builds can have different signers. If Android requires an uninstall, that deletes the old build’s private profile.
+Use the [signed format-7 gameplay candidate](https://github.com/bufferclick/captest/actions/runs/50550351923/artifacts/17334419079), not the public `mobile-1.2.0` menu release. The Actions download is a ZIP; the installable file inside is `RustLegacy1.4.0-dev.apk`. This build is 34,053,375 bytes; its SHA-256 is `69fa883ea69924cfba5ef7ae5dcb6a9bef30bb7de2a944d19852c01876f09cdd`. Preview builds can have different signers. If Android requires an uninstall, that deletes the old build’s private profile.
 
 From **Play**, choose **Normal**, item preset **4**, **Extras off**, **Extra Locks off**, and **Granny off**. Continue through Game Tips into the house. **Save & test** in the control editor is not the house. Hold the movement pad to walk, swipe an empty area to look, and aim the center dot at an object before tapping **Interact**. Picking up another tool drops the one you were holding.
 
@@ -15,4 +15,4 @@ From **Play**, choose **Normal**, item preset **4**, **Extras off**, **Extra Loc
 
 </details>
 
-[Signed Android replay](https://github.com/bufferclick/captest/actions/runs/50549152248) · [checkpoint screenshots and frame log](https://github.com/bufferclick/captest/actions/runs/50549152248/artifacts/17334549978). The check started with cleared app data and required the actual `Escaped` state on Day 1 with the master key and all four required lock bits. This is one preset and one ending on an API 34 emulator; other presets move the items.
+[Signed Android replay](https://github.com/bufferclick/captest/actions/runs/50553814092) · [checkpoint screenshots and frame log](https://github.com/bufferclick/captest/actions/runs/50553814092/artifacts/17336987367). The check started with cleared app data and required the actual `Escaped` state on Day 1 with the master key and all four required lock bits. This is one preset and one ending on an API 34 emulator; other presets move the items.
