@@ -35,6 +35,10 @@
     1912,
     "TinCan_Drop"
   ],
+  "HouseCarImpact": [
+    1853,
+    "brokenCarDoorFall2"
+  ],
   "HouseTarget": [
     1781,
     "SteelDoorUnlocked"
@@ -90,5 +94,13 @@
   "HouseVent": [
     2081,
     "VentInitiateSpiderCellar"
+  ],
+  "HouseCarDoor": [
+    1878,
+    "carDoorBroken"
+  ],
+  "HouseGlove": [
+    1827,
+    "klickSecretButton2"
   ]
 }
