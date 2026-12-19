@@ -83,6 +83,7 @@
     "SunnyGrannyEnemy": 6,
     "TriggerFall": 4,
     "TriggerMomCrawl": 2,
+    "VentTriggerPush": 3,
     "VersionControlItemChange": 2,
     "WindowJumping": 4
   },
@@ -1325,6 +1326,31 @@
       "rva": "0x2f5190",
       "analysis_window_bytes": 160,
       "method": "WindowJumping$$GoingInside",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2ec2e0",
+      "analysis_window_bytes": 384,
+      "method": "VentTriggerPush$$OnTriggerEnter",
+      "calls": [
+        "VentTriggerPush$$HitI"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2ec170",
+      "analysis_window_bytes": 368,
+      "method": "VentTriggerPush$$HitI",
+      "calls": [
+        "UnityEngine.Object$$Destroy"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2ec0f0",
+      "analysis_window_bytes": 128,
+      "method": "VentTriggerPush$$ShouldPushVent",
       "calls": [],
       "float_operands": []
     },

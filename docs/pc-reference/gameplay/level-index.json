@@ -140,6 +140,7 @@
     "SunnyGrannyEnemy",
     "TriggerFall",
     "TriggerMomCrawl",
+    "VentTriggerPush",
     "VersionControlItemChange",
     "WindowJumping"
   ],
@@ -378,7 +379,7 @@
     "UnityEngine.UI.dll/Toggle": 1,
     "ootii.dll/BoneController": 3
   },
-  "decoded_field_instances": 739,
+  "decoded_field_instances": 740,
   "field_read_errors": {
     "SeedManager: EOFError": 10,
     "ItemSeedData: ValueError": 1,
