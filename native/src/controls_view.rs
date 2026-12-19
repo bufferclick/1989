@@ -311,6 +311,134 @@ pub fn build(m: &Menu, art: &Art, v: Viewport) -> Display {
     let tr = |s: &str| m.lang.tr(s);
     let accent = color("9de3b8ff");
     let muted = color("b2c0b8ff");
+    if matches!(m.panel, "HouseLoading" | "HousePause") {
+        let cx = v.safe.cx();
+        let cy = v.safe.cy();
+        d.solid(R(0., 0., v.w, v.h), color("101312c8"));
+        if m.panel == "HousePause" {
+            text(
+                &mut d,
+                R(cx - 380. * u, cy - 218. * u, 760. * u, 110. * u),
+                &tr("Pause"),
+                74. * u,
+                "center",
+                WHITE,
+            );
+            button(
+                &mut d,
+                R(cx - 212. * u, cy - 60. * u, 424. * u, 92. * u),
+                &tr("Resume"),
+                "resumeHouse",
+                u,
+                true,
+            );
+            button(
+                &mut d,
+                R(cx - 212. * u, cy + 62. * u, 424. * u, 92. * u),
+                &tr("Main menu"),
+                "leaveHouse",
+                u,
+                false,
+            );
+        } else {
+            text(
+                &mut d,
+                R(cx - 400. * u, cy - 50. * u, 800. * u, 100. * u),
+                &tr("Loading the house..."),
+                54. * u,
+                "center",
+                WHITE,
+            );
+            button(
+                &mut d,
+                R(cx - 210. * u, cy + 62. * u, 420. * u, 92. * u),
+                &tr("Back"),
+                "back",
+                u,
+                false,
+            )
+        }
+        return d.frame;
+    }
+    if m.panel == "House" {
+        let board = Board::live(v);
+        let r = board.rect;
+        if let Some(game) = &m.game {
+            let (cx, cy) = (v.w * 0.5, v.h * 0.5);
+            let dot = if game.target.is_some() {
+                9. * u
+            } else {
+                5. * u
+            };
+            d.solid(R(cx - dot, cy - dot, 2. * dot, 2. * dot), color("141513b8"));
+            d.solid(
+                R(cx - dot * 0.6, cy - dot * 0.6, 1.2 * dot, 1.2 * dot),
+                WHITE,
+            );
+            if game.target.is_some() {
+                text(
+                    &mut d,
+                    R(cx - 380. * u, cy + 18. * u, 760. * u, 68. * u),
+                    &tr(game.focus_text()),
+                    38. * u,
+                    "center",
+                    WHITE,
+                );
+            }
+            if game.held.is_some() {
+                text(
+                    &mut d,
+                    R(cx - 380. * u, r.1 + r.3 - 90. * u, 760. * u, 68. * u),
+                    &tr(game.held_name()),
+                    34. * u,
+                    "center",
+                    WHITE,
+                );
+            }
+            if game.timer {
+                text(
+                    &mut d,
+                    R(cx - 200. * u, r.1, 400. * u, 60. * u),
+                    &format!(
+                        "{:02}:{:02}",
+                        game.seconds as u32 / 60,
+                        game.seconds as u32 % 60
+                    ),
+                    35. * u,
+                    "center",
+                    WHITE,
+                )
+            }
+            if game.info {
+                d.solid(
+                    R(cx - 370. * u, r.1 + 70. * u, 740. * u, 130. * u),
+                    color("101312e0"),
+                );
+                text(
+                    &mut d,
+                    R(cx - 350. * u, r.1 + 75. * u, 700. * u, 120. * u),
+                    &tr("Swipe to look"),
+                    42. * u,
+                    "center",
+                    WHITE,
+                );
+            }
+        }
+        for b in Button::ALL {
+            if b.house_visible() {
+                draw_button(
+                    &mut d,
+                    m,
+                    &m.p.touch_layout,
+                    board,
+                    b,
+                    false,
+                    Some(&m.hud_input),
+                )
+            }
+        }
+        return d.frame;
+    }
     if m.panel == "ControlTest" {
         let board = Board::live(v);
         let r = board.rect;

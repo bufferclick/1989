@@ -113,7 +113,10 @@ fn shade(c: &str) -> [f32; 4] {
     })
 }
 pub fn build(m: &Menu, a: &Art, view: Viewport) -> Display {
-    if matches!(m.panel, "ControlsEditor" | "ControlTest") {
+    if matches!(
+        m.panel,
+        "ControlsEditor" | "ControlTest" | "House" | "HousePause" | "HouseLoading"
+    ) {
         return crate::controls_view::build(m, a, view);
     }
     let mut d = Paint::new(a, view);

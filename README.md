@@ -1,14 +1,14 @@
 # Granny: Legacy — Buffer's Mobile Rust Port
 
-Android 7.0+ landscape **menu** port of the [PC v1.0.3 release](https://github.com/bufferclick/captest/releases/tag/v1.0.3). Install `RustLegacy<version>.apk` from [Releases](https://github.com/bufferclick/captest/releases). The mobile release tag is separate from the PC game.
+Android 7.0+ landscape native port of the [PC v1.0.3 release](https://github.com/bufferclick/captest/releases/tag/v1.0.3). Install `RustLegacy<version>.apk` from [Releases](https://github.com/bufferclick/captest/releases). The mobile release tag is separate from the PC game.
 
 ### What runs on the phone
 
-All application code is Rust (`native/src`), loaded directly by Android's built-in `android.app.NativeActivity`. No application Java/Kotlin, DEX, JavaScript, HTML, WebView, Unity player, gameplay levels or video player. Rust uses the installed Android display, audio, HTTPS and browser APIs. Gradle, shell and Python are packaging, tests and **offline** asset tools, not app runtime code.
+All application code is Rust (`native/src`), loaded directly by Android's built-in `android.app.NativeActivity`. No application Java/Kotlin, DEX, JavaScript, HTML, WebView, Unity player or video player. Rust uses the installed Android display, audio, HTTPS and browser APIs. Gradle, shell and Python are packaging, tests and **offline** asset tools, not app runtime code.
 
 * The first scene drawn is the interactive title. No in-game loading screen, network bootstrap or artificial delay. Android controls its own system launch transition. Theme cutout support and sticky immersive mode fill the entire physical surface; controls and touch regions share one safe-area transform. Bottom controls sit above the launcher’s gesture area without shrinking the hall or title. Extra space moves the title's left/right groups apart instead of stretching the lettering.
 * The hallway uses the PC plate and cropped original poses, not a new character design or a real-time Unity simulation. Offline motion compensation removes duplicate samples in the software reference capture. Rust traverses the pose atlas with eased endpoints and sub-frame blending on Android's **display callbacks**, not a 12 fps recording. The title artwork is ready for direct texture upload. Batched glyphs/sprites stay on the GPU until a control or layout changes; compatible swapchains only repaint the moving region. Static panels wait rather than repaint. After the first visible frame, a worker prepares textures for likely destinations (starting with Play → Options); input takes priority over warm uploads. Store inventories and unopened pose pages are not all preloaded. Audio decoders never block the first frame.
-* Play → Options → both Visuals pages → Game Tips → final Continue: **Coming soon**. Difficulty, item and seed choices, unlock conditions, store pages, capsule odds, skin inventory, achievement lists and translations follow the PC menu. Advanced changes are a draft until **Apply & Save**. On this branch the Graphics API selects **OpenGL ES** (default) or **Vulkan**. Both draw to the NativeActivity window; a phone that cannot initialize Vulkan returns to GL and shows a notice. DX11/DX12 are Windows APIs and are not offered on Android. PC window mode and resolution are stored preferences; the menu stays fullscreen.
+* Play → Options → both Visuals pages → Game Tips → final Continue: enter the 3D house on this working branch. Published 1.2.0 remains menu-only. Difficulty, item and seed choices, unlock conditions, store pages, capsule odds, skin inventory, achievement lists and translations follow the PC menu. Advanced changes are a draft until **Apply & Save**. On this branch the Graphics API selects **OpenGL ES** (default) or **Vulkan**. Both draw to the NativeActivity window; a phone that cannot initialize Vulkan returns to GL and shows a notice. DX11/DX12 are Windows APIs and are not offered on Android. PC window mode and resolution are stored preferences; the menu stays fullscreen.
 * The public Speedrun.com leaderboard supports categories, subcategory filters, ten runs per page, dates, times and external video links. Game Jolt opens in the browser, not a credential form. Purchases, settings and skins persist in an app-private JSON file; no invented coins, achievements or remote account sync. This release does not import the older WebView's browser-storage profile.
 
 ### Touch controls on the working branch (1.4.0-dev)
@@ -17,7 +17,7 @@ From the title, choose **Reorder buttons**. Drag a tile in the layout preview, o
 
 **Save** keeps the layout; **Save & test** opens it at full size. Hold the pad, swipe an empty area to look, and press actions with other fingers. Pause returns to the title on touch-down. Cancel or Android Back discards unsaved edits, including a reset. Positions are stored relative to the available safe area, not in pixels.
 
-This is a **control test, not a level**. The gameplay source and the seed plug-in are still needed (see below). The development APK uses version `1.4.0-dev` / `10399`; it cannot publish the `mobile-1.4.0` gameplay tag. The release workflow attaches the signed `.apk` itself, not a ZIP, when a release version is ready.
+**Save & test** is the control test, not the game. The final Continue button uses that same saved layout in level1. The development APK uses version `1.4.0-dev` / `10399`; it cannot publish the `mobile-1.4.0` gameplay tag. The release workflow attaches the signed `.apk` itself, not a ZIP, when a release version is ready.
 
 ### Signed 1.3.0 menu candidate
 
@@ -39,7 +39,7 @@ The signed APK passed three API 34 emulator checks, including the GLES → Vulka
 
 The Options frame was submitted **before** the test released Play. Those times exclude OS input delivery and screen scanout. They are not zero-latency claims.
 
-**Gameplay source needed:** the PC download contains a Windows IL2CPP player (`GameAssembly.dll`, scene data and an x86-64 `granny_seed_graph.dll`), not a buildable game project. The native menu cannot load those Windows binaries on Android. To port the actual game rather than substitute a mock level, supply the gameplay source repo or the Unity project's `Assets/`, `Packages/`, `ProjectSettings/`, plus the source or Android builds of required native plug-ins. No `Library/` cache or PC player build is needed.
+**Gameplay recovery in progress:** no separate Unity project is required to run the recovery tools. The pinned Windows v1.0.3 release supplied `level1`, the C# field layouts, native gameplay pseudocode, plug-in decision tables and original house meshes. See `docs/pc-reference/gameplay/` and `art/pc/level1/`. The Android game never loads a Windows DLL. The first level integration includes real textured geometry, ray queries, collision, movement, crouch, the bedroom vases and four inner doors. It is not yet the complete PC game; an exploration build is not the final gameplay release. Build prerequisite for the offline level stage: `python3 -m pip install 'numpy==2.2.6' 'pillow==11.3.0'` (in a virtual environment).
 
 ### Published 1.2.0
 

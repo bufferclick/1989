@@ -49,6 +49,12 @@ extern "C" {
     fn glGetUniformLocation(p: u32, s: *const c_char) -> i32;
     fn glUniform2f(loc: i32, x: f32, y: f32);
     fn glUniform1f(loc: i32, x: f32);
+    fn glUniformMatrix4fv(loc: i32, count: i32, transpose: u8, v: *const f32);
+    fn glUniform4fv(loc: i32, count: i32, v: *const f32);
+    fn glClearColor(r: f32, g: f32, b: f32, a: f32);
+    fn glClear(mask: u32);
+    fn glDisableVertexAttribArray(i: u32);
+    fn glDrawElements(mode: u32, n: i32, ty: u32, indices: *const c_void);
     fn glGenTextures(n: i32, out: *mut u32);
     fn glBindTexture(t: u32, id: u32);
     fn glTexParameteri(t: u32, k: u32, v: i32);
@@ -98,7 +104,42 @@ struct Texture {
     w: i32,
     h: i32,
 }
+unsafe fn shader(vs: &CStr, fs: &CStr, attrs: &[&CStr]) -> Result<u32, String> {
+    let program = glCreateProgram();
+    for (ty, src) in [(0x8b31, vs), (0x8b30, fs)] {
+        let sh = glCreateShader(ty);
+        glShaderSource(sh, 1, &src.as_ptr(), null());
+        glCompileShader(sh);
+        let mut ok = 0;
+        glGetShaderiv(sh, 0x8b81, &mut ok);
+        if ok == 0 {
+            return Err("GLES shader compile".into());
+        }
+        glAttachShader(program, sh);
+        glDeleteShader(sh);
+    }
+    for (i, s) in attrs.iter().enumerate() {
+        glBindAttribLocation(program, i as u32, s.as_ptr())
+    }
+    glLinkProgram(program);
+    let mut ok = 0;
+    glGetProgramiv(program, 0x8b82, &mut ok);
+    if ok == 0 {
+        return Err("GLES shader link".into());
+    }
+    Ok(program)
+}
+struct HouseGpu {
+    program: u32,
+    buf: [u32; 2],
+    vp: i32,
+    turn: i32,
+    shift: i32,
+    pages: Vec<u32>,
+}
 pub struct Gpu {
+    program: u32,
+    house: Option<HouseGpu>,
     d: Ptr,
     s: Ptr,
     c: Ptr,
@@ -133,6 +174,8 @@ impl Gpu {
         unsafe {
             let d = eglGetDisplay(null_mut());
             let mut this = Self {
+                program: 0,
+                house: None,
                 d,
                 s: null_mut(),
                 c: null_mut(),
@@ -150,7 +193,9 @@ impl Gpu {
                 return Err("eglInitialize".into());
             }
             let (mut config, mut n) = (null_mut(), 0);
-            let attrs = [0x3033, 4, 0x3040, 4, 0x3024, 8, 0x3023, 8, 0x3022, 8, END];
+            let attrs = [
+                0x3033, 4, 0x3040, 4, 0x3024, 8, 0x3023, 8, 0x3022, 8, 0x3025, 16, END,
+            ];
             if eglChooseConfig(d, attrs.as_ptr(), &mut config, 1, &mut n) == 0 || n == 0 {
                 return Err("No GLES2 window config".into());
             }
@@ -175,7 +220,6 @@ impl Gpu {
                     .to_bytes()
                     .split(|b| *b == b' ')
                     .any(|s| s == b"EGL_EXT_buffer_age" || s == b"EGL_KHR_partial_update");
-            let program = glCreateProgram();
             let vs=c"attribute vec2 p; attribute vec2 uv; attribute vec4 col;
                 uniform vec2 size; varying mediump vec2 v; varying lowp vec4 tint;
                 void main(){gl_Position=vec4(p*vec2(2.,-2.)/size+vec2(-1.,1.),0.,1.);v=uv;tint=col;}";
@@ -184,27 +228,8 @@ impl Gpu {
                 void main(){vec4 c=texture2D(tex,v);
                 if(blur.x>0.){c=.25*c+.1875*(texture2D(tex,v+blur)+texture2D(tex,v-blur)+texture2D(tex,v+vec2(blur.x,-blur.y))+texture2D(tex,v+vec2(-blur.x,blur.y)));}
                 c*=tint;gl_FragColor=vec4((c.rgb-.5)*contrast+.5,c.a);}";
-            for (ty, src) in [(0x8b31, vs), (0x8b30, fs)] {
-                let sh = glCreateShader(ty);
-                glShaderSource(sh, 1, &src.as_ptr(), null());
-                glCompileShader(sh);
-                let mut ok = 0;
-                glGetShaderiv(sh, 0x8b81, &mut ok);
-                if ok == 0 {
-                    return Err("GLES shader compile".into());
-                }
-                glAttachShader(program, sh);
-                glDeleteShader(sh);
-            }
-            for (i, s) in [c"p", c"uv", c"col"].iter().enumerate() {
-                glBindAttribLocation(program, i as u32, s.as_ptr())
-            }
-            glLinkProgram(program);
-            let mut ok = 0;
-            glGetProgramiv(program, 0x8b82, &mut ok);
-            if ok == 0 {
-                return Err("GLES shader link".into());
-            }
+            let program = shader(vs, fs, &[c"p", c"uv", c"col"])?;
+            this.program = program;
             glUseProgram(program);
             this.scale = glGetUniformLocation(program, c"size".as_ptr());
             this.contrast = glGetUniformLocation(program, c"contrast".as_ptr());
@@ -315,7 +340,114 @@ impl Gpu {
         self.stable_frames = 0;
         Ok(())
     }
-    pub fn draw(&mut self, app: &AndroidApp, frame: &SceneDraw<'_>) -> Result<bool, String> {
+    fn draw_house(
+        &mut self,
+        app: &AndroidApp,
+        frame: &SceneDraw<'_>,
+        game: &crate::house::Game,
+        fov: f32,
+    ) -> Result<bool, String> {
+        use crate::house::MAX_PROPS;
+        if self.house.is_none() {
+            let mut pages = vec![];
+            for i in 0..game.level.stage.page_count {
+                pages.push(self.texture(app, &format!("house-{i}"))?.id)
+            }
+            unsafe {
+                let program=shader(c"attribute vec3 pos;attribute vec2 uv;attribute vec4 tile;attribute vec4 color;uniform mat4 vp;uniform vec4 turn[32],shift[32];varying mediump vec2 v,cell;varying lowp vec4 tint;
+            void main(){int id=int(tile.z);vec4 t=turn[id];vec2 p=pos.xz-t.xy;vec2 xz=vec2(p.x*t.z+p.y*t.w,-p.x*t.w+p.y*t.z)+t.xy;gl_Position=vp*vec4(vec3(xz.x,pos.y,xz.y)+shift[id].xyz,1.);gl_Position.z=2.*gl_Position.z-gl_Position.w;v=uv;cell=tile.xy;tint=color;}", c"precision mediump float;uniform sampler2D tex;varying mediump vec2 v,cell;varying lowp vec4 tint;void main(){vec2 uv=fract(vec2(v.x,-v.y));vec4 c=texture2D(tex,(cell+(2.+188.*uv)/192.)/8.)*tint;if(c.a<.34)discard;gl_FragColor=vec4(c.rgb,1.);}",&[c"pos",c"uv",c"tile",c"color"])?;
+                let mut buf = [0; 2];
+                glGenBuffers(2, buf.as_mut_ptr());
+                for (t, id, data) in [
+                    (ARRAY, buf[0], &game.level.verts),
+                    (0x8893, buf[1], &game.level.indices),
+                ] {
+                    glBindBuffer(t, id);
+                    glBufferData(t, data.len() as isize, data.as_ptr().cast(), 0x88e4)
+                }
+                self.house = Some(HouseGpu {
+                    program,
+                    buf,
+                    pages,
+                    vp: glGetUniformLocation(program, c"vp".as_ptr()),
+                    turn: glGetUniformLocation(program, c"turn[0]".as_ptr()),
+                    shift: glGetUniformLocation(program, c"shift[0]".as_ptr()),
+                });
+            }
+        }
+        let g = self.house.as_ref().unwrap();
+        let v = frame.view;
+        let globals = game.uniforms(v.w / v.h, fov);
+        unsafe {
+            glViewport(0, 0, v.w as i32, v.h as i32);
+            glDisable(0x0be2);
+            glEnable(0x0b71);
+            glClearColor(0.035, 0.039, 0.046, 1.);
+            glClear(0x4100);
+            glUseProgram(g.program);
+            glUniformMatrix4fv(g.vp, 1, 0, globals.as_ptr());
+            glUniform4fv(g.turn, MAX_PROPS as i32, globals[16..].as_ptr());
+            glUniform4fv(
+                g.shift,
+                MAX_PROPS as i32,
+                globals[16 + 4 * MAX_PROPS..].as_ptr(),
+            );
+            glBindBuffer(ARRAY, g.buf[0]);
+            glBindBuffer(0x8893, g.buf[1]);
+            for i in 0..4 {
+                glEnableVertexAttribArray(i)
+            }
+            let mut page = None;
+            for b in &game.level.stage.batches {
+                if !game.visible(b) {
+                    continue;
+                }
+                if page != Some(b.3) {
+                    glBindTexture(GL2D, g.pages[b.3]);
+                    page = Some(b.3)
+                }
+                let offset = b.0 as usize * 28;
+                for (i, k, ty, n, off) in [
+                    (0, 3, 0x1406, 0, 0),
+                    (1, 2, 0x1406, 0, 12),
+                    (2, 4, 0x1401, 0, 20),
+                    (3, 4, 0x1401, 1, 24),
+                ] {
+                    glVertexAttribPointer(i, k, ty, n, 28, (offset + off) as *const c_void)
+                }
+                glDrawElements(4, b.2 as i32, 0x1403, (b.1 as usize * 2) as *const c_void)
+            }
+            glDisableVertexAttribArray(3);
+            glBindBuffer(0x8893, 0);
+            glDisable(0x0b71);
+            glEnable(0x0be2);
+            glUseProgram(self.program);
+            glUniform2f(self.scale, v.w, v.h);
+            glUniform1f(self.contrast, 1.);
+            glUniform2f(self.blur, 0., 0.);
+            for layer in [Layer::Menu, Layer::Meter] {
+                self.bind(self.buf[layer as usize]);
+                for batch in &self.batches[layer as usize] {
+                    glBindTexture(GL2D, batch.page);
+                    glDrawArrays(4, batch.start as i32, batch.count as i32)
+                }
+            }
+            if eglSwapBuffers(self.d, self.s) == 0 {
+                return Err("eglSwapBuffers(level)".into());
+            }
+        }
+        self.stable_frames = 0;
+        Ok(true)
+    }
+    pub fn draw(
+        &mut self,
+        app: &AndroidApp,
+        frame: &SceneDraw<'_>,
+        house: Option<(&crate::house::Game, f32)>,
+    ) -> Result<bool, String> {
+        if let Some((game, fov)) = house {
+            return self.draw_house(app, frame, game, fov);
+        }
         let v = frame.view;
         let [first, second] = frame.poses();
         let mut age = 0;

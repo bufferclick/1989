@@ -5,6 +5,7 @@ pub mod board;
 pub mod controls;
 pub mod controls_view;
 pub mod draw;
+pub mod house;
 pub mod idle;
 pub mod layout;
 pub mod locale;

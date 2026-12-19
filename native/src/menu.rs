@@ -38,6 +38,7 @@ pub enum Dialog {
 }
 #[derive(Clone, Debug)]
 pub enum Effect {
+    LoadHouse,
     Save,
     Click(&'static str),
     Mix,
@@ -53,6 +54,7 @@ pub struct Menu {
     pub hud_input: HudInput,
     pub test_feedback: Option<&'static str>,
     pub aim: [f32; 2],
+    pub game: Option<crate::house::Game>,
     pub panel: &'static str,
     pub shop: &'static str,
     pub page: i32,
@@ -81,6 +83,7 @@ impl Menu {
             hud_input: Default::default(),
             test_feedback: None,
             aim: [0.5; 2],
+            game: None,
             p,
             lang,
             panel: "FirstPart",
@@ -158,6 +161,9 @@ impl Menu {
             return;
         }
         match (self.panel, self.shop) {
+            ("House", _) => self.go("HousePause"),
+            ("HousePause", _) => self.go("House"),
+            ("HouseLoading", _) => self.go("LoadItUpPart"),
             ("FirstPart", _) => self.dialog = Dialog::Quit,
             ("Advanced", _) => self.go("PartVisuals"),
             ("PartVisuals" | "LoadItUpPart", _) => self.go("SecondPart"),
@@ -215,6 +221,9 @@ impl Menu {
     pub fn cancel_contacts(&mut self) {
         self.editor.cancel_contact();
         self.hud_input.clear();
+        if let Some(g) = &mut self.game {
+            g.last = None;
+        }
     }
     pub fn hud_contact(&mut self, v: Viewport, phase: Phase, id: i32, x: f32, y: f32) -> bool {
         if self.panel == "ControlsEditor" {
@@ -227,14 +236,28 @@ impl Menu {
             }
             return false;
         }
-        if self.panel != "ControlTest" {
+        if !matches!(self.panel, "ControlTest" | "House") {
             return false;
         }
+        self.hud_input.in_house = self.panel == "House";
         let board = HudBoard::live(v);
         if let Some(cmd) = self
             .hud_input
             .contact(&self.p.touch_layout, board, phase, id, x, y)
         {
+            if self.panel == "House" {
+                let sensitivity = self.p.val("sensitivity");
+                if let Some(g) = &mut self.game {
+                    match cmd {
+                        Command::Pause => self.go("HousePause"),
+                        Command::Look(d) => g.look(d, sensitivity),
+                        Command::Button(b, true) => g.press(b),
+                        _ => {}
+                    }
+                }
+                self.revision += 1;
+                return true;
+            }
             match cmd {
                 Command::Pause => self.go("FirstPart"),
                 Command::Button(b, true) => self.test_feedback = Some(b.label()),
@@ -271,6 +294,8 @@ impl Menu {
         self.revision += 1;
         let (act, arg) = action.split_once(':').unwrap_or((action, ""));
         match act {
+            "resumeHouse" if self.panel == "HousePause" => self.go("House"),
+            "leaveHouse" if self.panel == "HousePause" => self.go("FirstPart"),
             "controls" => {
                 self.go("ControlsEditor");
                 self.editor = Editor::open(&self.p.touch_layout);
@@ -382,11 +407,8 @@ impl Menu {
                     if self.panel == "SecondPart" {
                         self.go("LoadItUpPart")
                     } else {
-                        self.message(
-                            "Coming soon",
-                            "This build has no gameplay level. Choose Reorder buttons on the title to test your touch controls.",
-                            "",
-                        )
+                        self.go("HouseLoading");
+                        fx.push(Effect::LoadHouse);
                     }
                 }
                 "Visuals" => self.go("PartVisuals"),

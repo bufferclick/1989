@@ -50,10 +50,15 @@ impl Renderer {
             Self::Vulkan(g) => g.upload(a, layer, d),
         }
     }
-    pub fn draw(&mut self, a: &AndroidApp, f: &SceneDraw<'_>) -> Result<bool, String> {
+    pub fn draw(
+        &mut self,
+        a: &AndroidApp,
+        f: &SceneDraw<'_>,
+        house: Option<(&crate::house::Game, f32)>,
+    ) -> Result<bool, String> {
         match self {
-            Self::Gl(g) => g.draw(a, f),
-            Self::Vulkan(g) => g.draw(a, f),
+            Self::Gl(g) => g.draw(a, f, house),
+            Self::Vulkan(g) => g.draw(a, f, house),
         }
     }
 }

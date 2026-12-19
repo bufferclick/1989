@@ -11,8 +11,8 @@ use raw_window_handle::{AndroidDisplayHandle, AndroidNdkWindowHandle};
 use std::{borrow::Cow, collections::HashMap};
 use wgpu as w;
 
-struct Page {
-    group: w::BindGroup,
+pub(super) struct Page {
+    pub(super) group: w::BindGroup,
     w: u32,
     h: u32,
 }
@@ -73,6 +73,7 @@ pub struct Vulkan {
     device: w::Device,
     queue: w::Queue,
     pipeline: w::RenderPipeline,
+    house: Option<super::house_vk::Scene>,
     layout: w::BindGroupLayout,
     sampler: w::Sampler,
     etc: bool,
@@ -246,6 +247,7 @@ impl Vulkan {
             device,
             queue,
             pipeline,
+            house: None,
             layout,
             sampler,
             etc: !features.is_empty(),
@@ -374,7 +376,12 @@ impl Vulkan {
         mesh.batches = batches;
         Ok(())
     }
-    pub fn draw(&mut self, a: &AndroidApp, frame: &SceneDraw<'_>) -> Result<bool, String> {
+    pub fn draw(
+        &mut self,
+        a: &AndroidApp,
+        frame: &SceneDraw<'_>,
+        house: Option<(&crate::house::Game, f32)>,
+    ) -> Result<bool, String> {
         let v = frame.view;
         let (w, h) = (v.w as u32, v.h as u32);
         if (w, h) != (self.config.width, self.config.height) {
@@ -382,14 +389,38 @@ impl Vulkan {
             self.config.height = h;
             self.surface.configure(&self.device, &self.config)
         }
-        let plate = self.page(a, frame.plate())?;
-        let bg = frame.background(self.pages[plate].w, self.pages[plate].h);
+        let bg = if let Some((game, _)) = house {
+            if self.house.is_none() {
+                let mut ids = vec![];
+                for i in 0..game.level.stage.page_count {
+                    ids.push(self.page(a, &format!("house-{i}"))?)
+                }
+                self.device.push_error_scope(w::ErrorFilter::Validation);
+                let level = super::house_vk::Scene::new(
+                    &self.device,
+                    self.config.format,
+                    &self.layout,
+                    ids,
+                    game,
+                    w,
+                    h,
+                );
+                if let Some(err) = pollster::block_on(self.device.pop_error_scope()) {
+                    return Err(err.to_string());
+                }
+                self.house = Some(level);
+            }
+            None
+        } else {
+            let plate = self.page(a, frame.plate())?;
+            Some(frame.background(self.pages[plate].w, self.pages[plate].h))
+        };
         let [first, second] = frame.poses();
         let mut verts: [Vertex; 24] = [[0.; 8]; 24];
         let mut used = 0;
         let mut draws = [None; 4];
         for (i, q) in [
-            Some(&bg),
+            bg.as_ref(),
             first.as_ref(),
             second.as_ref(),
             frame.capsule.as_ref(),
@@ -415,8 +446,10 @@ impl Vulkan {
             }
             Err(e) => return Err(e.to_string()),
         };
-        self.queue
-            .write_buffer(&self.stream.buffer, 0, bytemuck::cast_slice(&verts[..used]));
+        if used > 0 {
+            self.queue
+                .write_buffer(&self.stream.buffer, 0, bytemuck::cast_slice(&verts[..used]));
+        }
         self.world.set(
             &self.queue,
             [v.w, v.h, frame.contrast, if frame.blur { 4. } else { 0. }],
@@ -424,6 +457,19 @@ impl Vulkan {
         self.ui.set(&self.queue, [v.w, v.h, 1., 0.]);
         let view = target.texture.create_view(&Default::default());
         let mut enc = self.device.create_command_encoder(&Default::default());
+        if let Some((game, fov)) = house {
+            self.house.as_mut().unwrap().draw(
+                &self.device,
+                &self.queue,
+                &mut enc,
+                &view,
+                &self.pages,
+                game,
+                fov,
+                w,
+                h,
+            );
+        }
         {
             let mut pass = enc.begin_render_pass(&w::RenderPassDescriptor {
                 label: Some("title and menu"),
@@ -431,7 +477,11 @@ impl Vulkan {
                     view: &view,
                     resolve_target: None,
                     ops: w::Operations {
-                        load: w::LoadOp::Clear(w::Color::BLACK),
+                        load: if house.is_some() {
+                            w::LoadOp::Load
+                        } else {
+                            w::LoadOp::Clear(w::Color::BLACK)
+                        },
                         store: w::StoreOp::Store,
                     },
                 })],

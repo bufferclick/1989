@@ -47,7 +47,7 @@ fn actual_touch_path_on_four_phone_shapes() {
             ("back", "PartVisuals"),
             ("pc:Back", "SecondPart"),
             ("pc:ContinueB", "LoadItUpPart"),
-            ("pc:ContinueB", "Coming soon"),
+            ("pc:ContinueB", "HouseLoading"),
             ("back", "LoadItUpPart"),
         ] {
             let d = ui::build(&m, &art, v);

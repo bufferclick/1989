@@ -1,4 +1,5 @@
 mod gpu;
+mod house_vk;
 mod platform;
 mod preload;
 mod renderer;
@@ -57,6 +58,7 @@ fn android_on_create(s: &OnCreateState) {
 }
 struct Runtime {
     menu: Menu,
+    level_rx: Option<std::sync::mpsc::Receiver<Result<crate::house::Level, String>>>,
     art: Art,
     idle: Idle,
     gpu: Option<renderer::Renderer>,
@@ -100,7 +102,8 @@ impl Runtime {
         };
         let _ = self.sound.send(Audio::Mix(Mix {
             active: self.active && self.focus && self.ready,
-            music: m.p.on("Option_Music"),
+            music: m.p.on("Option_Music")
+                && !matches!(m.panel, "House" | "HousePause" | "HouseLoading"),
             level: m.p.val("VolumeSlider"),
             tune: match holiday {
                 1 => "Menu_Christmas",
@@ -117,6 +120,40 @@ impl Runtime {
     fn effects(&mut self, a: &AndroidApp, fx: Vec<Effect>) {
         for e in fx {
             match e {
+                Effect::LoadHouse => {
+                    if let Some(game) = &mut self.menu.game {
+                        game.restart();
+                        self.menu.go("House")
+                    } else if self.level_rx.is_none() {
+                        let (tx, rx) = mpsc::channel();
+                        self.level_rx = Some(rx);
+                        let app = a.clone();
+                        let wake = a.create_waker();
+                        std::thread::spawn(move || {
+                            let am = app.asset_manager();
+                            let read = |name: &str| -> Result<Vec<u8>, String> {
+                                am.open(
+                                    &std::ffi::CString::new(format!("native/house/{name}"))
+                                        .unwrap(),
+                                )
+                                .ok_or_else(|| format!("Missing PC scene asset {name}"))?
+                                .buffer()
+                                .map(|v| v.to_vec())
+                                .map_err(|e| e.to_string())
+                            };
+                            let r = (|| {
+                                crate::house::Level::load(
+                                    &read("level.json")?,
+                                    read("vertices.bin")?,
+                                    read("indices.bin")?,
+                                    &read("collision.bin")?,
+                                )
+                            })();
+                            let _ = tx.send(r);
+                            wake.wake()
+                        });
+                    }
+                }
                 Effect::Save => self.writer.save(&self.menu.p),
                 Effect::Click(k) => {
                     let _ = self.sound.send(Audio::Play(k));
@@ -140,7 +177,7 @@ impl Runtime {
     // size/opacity sliders go through the same on-DOWN/drag route as the menu.
     fn hud_event(&mut self, m: &MotionEvent<'_>) -> bool {
         let testing = match self.menu.panel {
-            "ControlTest" => true,
+            "ControlTest" | "House" => true,
             "ControlsEditor" => false,
             _ => return false,
         };
@@ -183,7 +220,7 @@ impl Runtime {
                     if action == MotionAction::Cancel {
                         self.touch.cancel();
                         self.menu.cancel_contacts();
-                        if self.menu.panel == "ControlTest" {
+                        if matches!(self.menu.panel, "ControlTest" | "House") {
                             self.menu.revision += 1
                         }
                         return InputStatus::Handled;
@@ -309,6 +346,7 @@ impl Runtime {
         self.focus
             && self.active
             && ((self.menu.panel == "FirstPart" && matches!(self.menu.dialog, Dialog::None))
+                || self.menu.panel == "House"
                 || self.menu.capsule_end.is_some())
     }
     fn render(&mut self, a: &AndroidApp) -> Result<(), String> {
@@ -332,6 +370,24 @@ impl Runtime {
             platform::insets(a, self.inset_tx.clone(), false)
         }
         let v = Viewport::phone(w as f32, h as f32, self.edges, self.dpi);
+        let now = Instant::now();
+        if self.menu.panel == "House" && self.focus && self.active {
+            if let Some(game) = &mut self.menu.game {
+                let dt = game
+                    .last
+                    .replace(now)
+                    .map(|t| now.duration_since(t).as_secs_f32().min(0.15))
+                    .unwrap_or(0.);
+                let before = (game.target, game.seconds as u32);
+                let n = (dt * 60.).ceil().max(1.) as u32;
+                for _ in 0..n {
+                    game.step(dt / n as f32, self.menu.hud_input.movement)
+                }
+                if game.target != before.0 || game.timer && game.seconds as u32 != before.1 {
+                    self.menu.revision += 1
+                }
+            }
+        }
         let changed = self.drawn != self.menu.revision;
         if changed {
             self.frame = ui::build(&self.menu, &self.art, v);
@@ -379,7 +435,15 @@ impl Runtime {
                 && self.menu.p.on("pauseBlur")
                 && !matches!(self.menu.dialog, Dialog::None),
         };
-        if !g.draw(a, &drawing)? {
+        let game = if matches!(self.menu.panel, "House" | "HousePause") {
+            self.menu
+                .game
+                .as_ref()
+                .map(|game| (game, 60. + 5. * self.menu.p.val("FOVSlider")))
+        } else {
+            None
+        };
+        if !g.draw(a, &drawing, game)? {
             self.size_dirty = true;
             self.present_retry = Some(Instant::now() + Duration::from_millis(16));
             return Ok(());
@@ -418,6 +482,14 @@ impl Runtime {
                 self.menu.p.lang,
                 self.menu.flags,api,self.menu.p.val("DiffSlider") as i32,self.menu.p.val("PresetSlider") as i32
             )
+        }
+        if self.trace_input
+            && self.menu.panel == "House"
+            && (changed || self.menu.hud_input.movement != [0.; 2])
+        {
+            if let Some(g) = &self.menu.game {
+                eprintln!("LegacyLevel feet={:.3},{:.3},{:.3} yaw={:.4} pitch={:.4} crouch={} held={} target={} draws={} api={api}",g.feet[0],g.feet[1],g.feet[2],g.yaw,g.pitch,g.crouched,g.held.unwrap_or(0),g.target.unwrap_or(0),g.level.stage.batches.len())
+            }
         }
         if self.trace_input && self.menu.panel == "ControlsEditor" && changed {
             let b = self.menu.editor.selected;
@@ -498,6 +570,7 @@ fn android_main(a: AndroidApp) {
     let (itx, irx) = mpsc::channel();
     let mut rt = Runtime {
         menu: Menu::new(Profile::read(&dir)),
+        level_rx: None,
         art: Art::load(),
         idle: Idle::load(),
         gpu: None,
@@ -642,6 +715,28 @@ fn android_main(a: AndroidApp) {
             rt.effects(&a, fx)
         }
         // An empty Android input queue is not a reason to poll it every frame.
+        if let Some(result) = rt.level_rx.as_ref().and_then(|rx| rx.try_recv().ok()) {
+            rt.level_rx = None;
+            match result {
+                Ok(level) => {
+                    rt.menu.game = Some(crate::house::Game::new(level));
+                    if rt.menu.panel == "HouseLoading" {
+                        rt.menu.go("House");
+                        rt.menu.revision += 1;
+                        rt.mix()
+                    }
+                }
+                Err(error) => {
+                    eprintln!("Level load: {error}");
+                    if rt.menu.panel == "HouseLoading" {
+                        rt.menu.go("LoadItUpPart");
+                        rt.menu.dialog =
+                            Dialog::Message("Level unavailable".into(), error, String::new());
+                        rt.menu.revision += 1
+                    }
+                }
+            }
+        }
         if has_input {
             rt.input(&a)
         }

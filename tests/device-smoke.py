@@ -11,6 +11,7 @@ from io import BytesIO
 from pathlib import Path
 
 from handset_input import PKG, await_game_window, finger
+from house_input import check as check_house
 from launch_timing import adb, awake, compare, focus
 from PIL import Image, ImageChops, ImageStat
 from touch_layout import check as check_touch_layout
@@ -213,11 +214,10 @@ def scenario(label, size, full, cutout=False, api="OpenGL ES", switch_to=None):
     tap(1510, 874, "PartVisuals")
     back("SecondPart")
     tap(1683, 987, "LoadItUpPart", 1, 1)
-    tap(963, 987, "Coming soon", 0.5, 1)
-    shot(label + "-guard")
-    back("LoadItUpPart")
-    back("SecondPart")
-    back("FirstPart")
+    tap(963, 987, "House", 0.5, 1, state="api=" + re.escape(switch_to or api))
+    check_house(
+        label, switch_to or api, w, h, insets, lift, watch, wait, shot, back, tap
+    )
     if full or switch_to == "Vulkan":
         check_touch_layout(
             label, switch_to or api, w, h, insets, lift, watch, wait, shot
