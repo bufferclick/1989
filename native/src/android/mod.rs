@@ -55,6 +55,7 @@ struct Runtime {
     frame: Display,
     drawn: u64,
     edges: [f32; 4],
+    dpi: u32,
     inset_tx: Sender<[f32; 4]>,
     last_size: (i32, i32),
     grip: Option<(i32, Hit)>,
@@ -148,10 +149,11 @@ impl Runtime {
                         // A second finger gesture can arrive in the same input batch
                         // as a navigation change, before the next swap.
                         if self.drawn != self.menu.revision && self.last_size.0 > 0 {
-                            let v = Viewport::new(
+                            let v = Viewport::phone(
                                 self.last_size.0 as f32,
                                 self.last_size.1 as f32,
                                 self.edges,
+                                self.dpi,
                             );
                             self.frame = ui::build(&self.menu, &self.art, v);
                         }
@@ -228,7 +230,7 @@ impl Runtime {
             self.menu.revision += 1;
             platform::insets(a, self.inset_tx.clone(), false)
         }
-        let v = Viewport::new(w as f32, h as f32, self.edges);
+        let v = Viewport::phone(w as f32, h as f32, self.edges, self.dpi);
         let changed = self.drawn != self.menu.revision;
         if changed {
             self.frame = ui::build(&self.menu, &self.art, v);
@@ -278,9 +280,10 @@ impl Runtime {
         }
         if changed {
             eprintln!(
-                "LegacyScene {} | surface={w}x{h} cutout={:?} lang={} flags={}",
+                "LegacyScene {} | surface={w}x{h} cutout={:?} footer_lift={} lang={} flags={}",
                 self.menu.name(),
                 self.edges,
+                v.footer_lift,
                 self.menu.p.lang,
                 self.menu.flags
             )
@@ -338,6 +341,7 @@ fn android_main(a: AndroidApp) {
         frame: Display::default(),
         drawn: 0,
         edges: [0.; 4],
+        dpi: a.config().density().unwrap_or(160),
         inset_tx: itx.clone(),
         last_size: (0, 0),
         grip: None,
@@ -407,6 +411,7 @@ fn android_main(a: AndroidApp) {
                     | MainEvent::ContentRectChanged { .. }
                     | MainEvent::ConfigChanged { .. }
                     | MainEvent::InsetsChanged { .. } => {
+                        rt.dpi = a.config().density().unwrap_or(160);
                         rt.menu.revision += 1;
                         platform::insets(&a, itx.clone(), false)
                     }
@@ -440,10 +445,8 @@ fn android_main(a: AndroidApp) {
             let fx = rt.menu.reply(t, r);
             rt.effects(&a, fx)
         }
-        // InputQueue and Choreographer share one Looper. Drain outside the
-        // lifecycle callback, including on a frame wake: a queued finger-up
-        // must not wait for another edge notification before it can navigate.
-        if has_input || (rt.active && rt.focus && rt.gpu.is_some()) {
+        // An empty Android input queue is not a reason to poll it every frame.
+        if has_input {
             rt.input(&a)
         }
         let fx = rt.menu.tick(now);

@@ -10,19 +10,13 @@ import time
 from io import BytesIO
 from pathlib import Path
 
-from launch_timing import awake, compare, focus
+from handset_input import PKG, await_game_window, finger, rotation
+from launch_timing import adb, awake, compare, focus
 from PIL import Image, ImageChops, ImageStat
 
-PKG = "com.buffer.grannylegacyrm"
 ACT = PKG + "/android.app.NativeActivity"
 OUT = Path("device-ui")
 OUT.mkdir(exist_ok=True)
-
-
-def adb(*args):
-    return subprocess.check_output(["adb", *map(str, args)], timeout=35).decode(
-        errors="replace"
-    )
 
 
 class LiveLog:
@@ -82,7 +76,10 @@ def wait(rx, seconds=13):
 
 def scenario(label, size, full, cutout=False):
     adb("shell", "am", "force-stop", PKG)
-    adb("shell", "wm", "size", "reset" if cutout else size)
+    adb("shell", "wm", "size", "reset")
+    assert f"Physical size: {size}" in adb("shell", "wm", "size"), (
+        f"Expected native {size} panel"
+    )
     if cutout:
         avail = adb("shell", "cmd", "overlay", "list")
         match = re.search(
@@ -100,6 +97,8 @@ def scenario(label, size, full, cutout=False):
     m = wait(r"LegacyScene FirstPart \| surface=(\d+)x(\d+) cutout=\[(.*?)\]")
     w, h = int(m[1]), int(m[2])
     insets = list(map(float, m[3].split(",")))
+    lift = float(wait(r"LegacyScene FirstPart \|[^\n]*footer_lift=([0-9.]+)")[1])
+    turn = rotation()
     screen = shot(label + "-hall")
     assert screen.size == (w, h), (screen.size, w, h, "system bars or letterbox")
     want = sorted(map(int, size.split("x")))
@@ -118,18 +117,19 @@ def scenario(label, size, full, cutout=False):
     def point(x, y, a=0.5, b=0.5):
         return (
             round(left + x * s + (sw - 1920 * s) * a),
-            round(top + y * s + (sh - 1080 * s) * b),
+            round(top + y * s + (sh - 1080 * s) * b - (lift if b == 1 else 0)),
         )
 
     def tap(x, y, expected, a=0.5, b=0.5, state=""):
         print(f"tap {point(x, y, a, b)} -> {expected} {state}", flush=True)
+        await_game_window()
         watch.mark()
-        xy = point(x, y, a, b)
-        adb("shell", "input", "tap", *xy)
+        finger(*point(x, y, a, b), w, h, turn)
         wait("LegacyScene " + re.escape(expected) + r" \|[^\n]*" + state)
         time.sleep(0.35)
 
     def back(expected):
+        await_game_window()
         watch.mark()
         adb("shell", "input", "keyevent", 4)
         wait("LegacyScene " + re.escape(expected) + r" \|")
@@ -219,14 +219,19 @@ def scenario(label, size, full, cutout=False):
 if __name__ == "__main__":
     try:
         awake()
-        if "--compare-only" in sys.argv:
+        case = sys.argv[2]
+        if case == "startup":
             compare(next(Path("baseline").glob("RustLegacy*.apk")), sys.argv[1], OUT)
         else:
             adb("shell", "setprop", "debug.rustlegacy.input", "1")
             adb("install", "-r", sys.argv[1])
             watch = LiveLog()
-            scenario("16x9", "540x960", True)
-            scenario("wide-cutout", "480x1068", False, True)
+            if case == "16x9":
+                scenario(case, "540x960", True)
+            elif case == "wide-cutout":
+                scenario(case, "480x1068", True, True)
+            else:
+                raise ValueError(case)
     except Exception as e:
         print(
             "::error title=APK smoke test::" + str(e).replace("\n", " ")[:2200],

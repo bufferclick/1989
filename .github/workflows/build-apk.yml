@@ -105,7 +105,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        check: ${{ fromJSON(inputs.baseline && '["menus", "startup"]' || '["menus"]') }}
+        check: ${{ fromJSON(inputs.baseline && '["16x9", "wide-cutout", "startup"]' || '["16x9", "wide-cutout"]') }}
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -136,14 +136,13 @@ jobs:
           arch: x86_64
           target: google_apis
           disable-animations: true
-          # AVD's physical panel is the notched phone. Use wm override only for
-          # the 16:9 case; the emulator can discard its cutout on a forced size.
-          emulator-options: -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -skin 480x1068
-          script: tests/test-signed-apk.sh release/RustLegacy*.apk ${{ matrix.check == 'startup' && '--compare-only' || '' }}
+          # Test each emulator's own physical panel and rotated digitizer.
+          emulator-options: -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -skin ${{ matrix.check == 'wide-cutout' && '480x1068' || '540x960' }}
+          script: tests/test-signed-apk.sh release/RustLegacy*.apk ${{ matrix.check }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ${{ matrix.check == 'startup' && 'startup-comparison' || 'device-ui' }}
+          name: device-${{ matrix.check }}
           path: device-ui/
           if-no-files-found: ignore
 

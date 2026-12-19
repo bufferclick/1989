@@ -36,7 +36,7 @@ def awake():
 
 
 def focus():
-    text = adb("shell", "dumpsys", "window", "windows")
+    text = adb("shell", "dumpsys", "window", "displays")
     return "; ".join(re.findall(r"m(?:CurrentFocus|FocusedApp)=[^\n]*", text)[:2])
 
 

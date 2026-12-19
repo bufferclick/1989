@@ -222,14 +222,15 @@ fn title_phase_and_prebaked_pages() {
 fn touching_language_rows_changes_the_visible_title() {
     let mut m = menu();
     let art = Art::load();
-    let v = Viewport::new(960., 540., [0.; 4]);
+    let v = Viewport::phone(960., 540., [0.; 4], 160);
+    assert_eq!(v.footer_lift, 32.);
     for (x, y, act) in [
-        (53., 508., "flag"),
-        (72., 437., "lang:ES"),
+        (53., 476., "flag"),
+        (72., 405., "lang:ES"),
         (195., 265., "pc:PlayB"),
-        (62., 507., "back"),
-        (50., 508., "flag"),
-        (72., 328., "lang:EN"),
+        (62., 475., "back"),
+        (50., 476., "flag"),
+        (72., 296., "lang:EN"),
     ] {
         let ui = ui::build(&m, &art, v);
         let h = ui.hit(x, y).unwrap();
@@ -238,4 +239,27 @@ fn touching_language_rows_changes_the_visible_title() {
     }
     assert!(!m.flags);
     assert_eq!(m.lang.code, "EN");
+}
+
+#[test]
+fn phone_footer_does_not_move_the_camera_or_centered_art() {
+    for (w, h, edges, dpi) in [
+        (960., 540., [0.; 4], 160),
+        (1068., 480., [48., 0., 0., 0.], 160),
+        (2400., 1080., [0., 0., 65., 0.], 420),
+        (1280., 720., [0., 0., 0., 82.], 220),
+    ] {
+        let authored = Viewport::new(w, h, edges);
+        let v = Viewport::phone(w, h, edges, dpi);
+        assert_eq!(authored.cover(960., 540.), v.cover(960., 540.));
+        for anchor in [[0., 0.5], [1., 0.]] {
+            assert_eq!(
+                v.map(Rect(1100., 70., 680., 230.), anchor),
+                authored.map(Rect(1100., 70., 680., 230.), anchor)
+            );
+        }
+        let flag = v.map(Rect(34., 982., 204., 66.), [0., 1.]);
+        assert!(h - flag.1 - flag.3 + 0.001 >= (48. * dpi as f32 / 160.).min(v.safe.3 / 8.));
+        assert!(flag.0 >= edges[0] && flag.0 + flag.2 <= w - edges[2]);
+    }
 }
