@@ -858,7 +858,16 @@ fn staged_base_garage_and_cellar_escape() {
     assert_eq!(g.run.phase, Outcome::Playing);
     advance(&mut g, 4200);
     let cover = object(&g, 1587);
-    for go in [516, 1588, 8172, 1226, 1380, 106, 706, 790] {
+    for go in [516, 1588] {
+        use_object(&mut g, go);
+    }
+    // Open the appliance before reaching for the crank, rather than trying
+    // to pick it through a sliver between door and cabinet from the side.
+    let micro = object(&g, 1331);
+    assert!(!g.run.opened[micro] && g.bodies[micro].angle == 0.);
+    use_object(&mut g, 1331);
+    assert!(g.bodies[micro].open == 1. && g.bodies[micro].angle.abs() > 1.8);
+    for go in [8172, 1226, 1380, 106, 706, 790] {
         use_object(&mut g, go);
     }
     assert!(!g.bodies[cover].hidden);

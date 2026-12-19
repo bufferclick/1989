@@ -158,7 +158,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        check: ${{ fromJSON(inputs.baseline && '["16x9", "wide-cutout", "vulkan", "book", "startup"]' || '["16x9", "wide-cutout", "vulkan", "book"]') }}
+        check: ${{ fromJSON(inputs.baseline && '["16x9", "wide-cutout", "vulkan", "book", "garage", "startup"]' || '["16x9", "wide-cutout", "vulkan", "book", "garage"]') }}
     uses: ./.github/workflows/verify-native.yml
     with:
       version: ${{ needs.build.outputs.version }}

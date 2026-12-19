@@ -144,7 +144,9 @@ impl Game {
                 b.axis = [x, y, z];
                 b.angle = a;
             }
-            if !p.frames.is_empty() {
+            // MicroDoor is placed slightly ajar in level1. Its clip begins
+            // playing at the touch, not on scene load.
+            if !p.frames.is_empty() && p.kind != "microwave" {
                 b.sample(&p.frames, 0.);
             }
             b.hidden = p.starts_hidden
@@ -476,10 +478,14 @@ impl Game {
                 b.root_layer = 1 << 9; // DoorRay.Awake resolves the Door layer
                 self.run.sound = Some("HouseCarDoor");
             }
-            "glove_lid" if !self.run.opened[i] => {
+            "glove_lid" | "microwave" if !self.run.opened[i] => {
                 self.run.opened[i] = true;
                 self.bodies[i].goal = true;
-                self.run.sound = Some("HouseGlove");
+                if let Some(at) = p.open_noise {
+                    self.hear(at);
+                } else if kind == "glove_lid" {
+                    self.run.sound = Some("HouseGlove");
+                }
             }
             "door" | "safe" | "drawer" => {
                 if (self.bodies[i].open > 0.001) && (self.bodies[i].open < 0.999) {

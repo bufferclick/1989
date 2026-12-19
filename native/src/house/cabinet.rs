@@ -56,7 +56,7 @@ impl Game {
             self.bodies[i].inactive_root = true;
         }
     }
-    pub(super) fn charged(&self) -> bool {
+    pub(crate) fn charged(&self) -> bool {
         self.run.rack.loaded.is_some()
     }
     pub(super) fn tin_or_plate(&self, i: usize) -> bool {

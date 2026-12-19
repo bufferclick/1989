@@ -12,7 +12,15 @@ from pathlib import Path
 from handset_input import PKG, await_game_window, finger
 from handset_log import LiveLog
 from house_input import check as check_house
-from launch_timing import adb, awake, compare, focus
+from launch_timing import (
+    HOME_INTENT,
+    adb,
+    awake,
+    compare,
+    focus,
+    park_on_launcher,
+    resolve,
+)
 from PIL import Image, ImageChops, ImageStat
 from touch_layout import check as check_touch_layout
 
@@ -36,7 +44,6 @@ def wait(rx, seconds=13):
 
 
 def scenario(label, size, full, cutout=False, api="OpenGL ES", switch_to=None):
-    adb("shell", "am", "force-stop", PKG)
     adb("shell", "wm", "size", "reset")
     assert f"Physical size: {size}" in adb("shell", "wm", "size"), (
         f"Expected native {size} panel"
@@ -50,6 +57,9 @@ def scenario(label, size, full, cutout=False, api="OpenGL ES", switch_to=None):
             raise AssertionError("Cutout emulator overlay unavailable")
         adb("shell", "cmd", "overlay", "enable-exclusive", "--category", match[0])
         time.sleep(1.2)
+    # Resizing and applying a cutout recreate the launcher window. Do not
+    # launch into its rotation/Recents transition and measure a system dialog.
+    park_on_launcher(PKG, resolve(*HOME_INTENT).split("/", 1)[0])
     watch.mark()
     start = adb("shell", "am", "start", "-W", "-n", ACT)
     wait(r"LegacyScene FirstPart \|[^\n]*api=" + re.escape(api))

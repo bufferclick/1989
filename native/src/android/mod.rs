@@ -497,7 +497,7 @@ impl Runtime {
             && (changed || self.menu.hud_input.movement != [0.; 2])
         {
             if let Some(g) = &self.menu.game {
-                eprintln!("LegacyLevel feet={:.3},{:.3},{:.3} yaw={:.4} pitch={:.4} crouch={} held={} target={} draws={} api={api} phase={:?} day={} granny={:.2},{:.2},{:.2} hand_id={} focus_id={} locks={} moving={}",g.feet[0],g.feet[1],g.feet[2],g.yaw,g.pitch,g.crouched,g.held.unwrap_or(0),g.target.unwrap_or(0),g.level.stage.batches.len(),g.run.phase,g.run.day,g.run.agent[0],g.run.agent[1],g.run.agent[2],g.held.and_then(|i|g.level.stage.props[i].item_id).unwrap_or(0),g.target.and_then(|i|g.level.stage.props[i].item_id).unwrap_or(0),g.run.locks,self.menu.hud_input.movement!=[0.;2])
+                eprintln!("LegacyLevel feet={:.3},{:.3},{:.3} yaw={:.4} pitch={:.4} crouch={} held={} target={} draws={} api={api} phase={:?} day={} granny={:.2},{:.2},{:.2} hand_id={} focus_id={} locks={} moving={} clock={:.3} loaded={}",g.feet[0],g.feet[1],g.feet[2],g.yaw,g.pitch,g.crouched,g.held.unwrap_or(0),g.target.unwrap_or(0),g.level.stage.batches.len(),g.run.phase,g.run.day,g.run.agent[0],g.run.agent[1],g.run.agent[2],g.held.and_then(|i|g.level.stage.props[i].item_id).unwrap_or(0),g.target.and_then(|i|g.level.stage.props[i].item_id).unwrap_or(0),g.run.locks,self.menu.hud_input.movement!=[0.;2],g.seconds,g.charged())
             }
         }
         if self.trace_input && self.menu.panel == "ControlsEditor" && changed {

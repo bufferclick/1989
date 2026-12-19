@@ -325,6 +325,20 @@ def stage(dest):
     # boot: a rigid passenger door and the dashboard lid behind it.
     add(640, "passenger_door", "Passenger door")
     add(1132, "glove_lid", "Glove compartment", **keyed(1132, 1678))
+    # DoorRay.Update case 0xf: play MicroDoorOpen once and spawn the
+    # investigation noise at NoiseSPWMicro, not at the player or pickup.
+    _, _, door_ray = component("DoorRay")
+    assert (
+        clips["2/1584"]["name"] == "MicroDoorOpen"
+        and nodes[1331]["name"] == "MicroDoor"
+    )
+    add(
+        1331,
+        "microwave",
+        "Microwave door",
+        open_noise=refpos(door_ray, "NoiseSPWMicro"),
+        **keyed(1331, 1584),
+    )
     physics = json.loads((PC / "physics.json").read_text())
     cabinet = cabinet_puzzle(
         add,

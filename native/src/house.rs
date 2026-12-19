@@ -63,6 +63,7 @@ pub struct Prop {
     drop_offset: Option<V>,
     trigger: Option<traversal::Trigger>,
     kick: Option<[f32; 2]>,
+    open_noise: Option<V>,
     #[serde(default)]
     pub spawn: Vec<V>,
     #[serde(default)]
@@ -640,7 +641,7 @@ impl Game {
             // opened lid still occludes the ray but no longer lights the ring.
             (i != 0
                 && !(p.kind == "passenger_door" && (go != p.go || self.run.opened[i])
-                    || p.kind == "glove_lid" && self.run.opened[i]))
+                    || matches!(p.kind.as_str(), "glove_lid" | "microwave") && self.run.opened[i]))
                 .then_some(i)
         })
     }
