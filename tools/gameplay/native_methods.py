@@ -130,6 +130,9 @@ def run(root, mapping, out, work):
         "AtticDoorManage": r".*",
         "PlankFall": r".*",
         "PlankPlacementTrigger": r".*",
+        "TriggerBrokeFloor": r".*",
+        "SprintRemovesItself": r".*",
+        "PrisonCaptureTrigger": r".*",
         "DoorRay": r"(Update|Awake|ReadTarget|Handle.*|Try.*)$",
         "ObjectsManager": r"(Start|Choose.*|Set.*|Activate.*)$",
     }
@@ -190,6 +193,7 @@ def run(root, mapping, out, work):
                             "MelonContainItem",
                             "DoorRay",
                             "PickRay$$ClassifyInteraction",
+                            "PickRay$$Update",
                             "CarHide",
                             "CarManager",
                             "AtticDoorManage",

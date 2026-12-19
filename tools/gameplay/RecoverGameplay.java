@@ -33,7 +33,11 @@ public class RecoverGameplay extends GhidraScript {
                 total++;out.printf("\n/* %s | PC RVA 0x%s | %d bytes */\n",v[2],v[0],size);
                 if(fn==null){out.println("/* not recovered: no function */");continue;}
                 fn.setName(label(v[2],v[0]),SourceType.USER_DEFINED);
-                DecompileResults r=engine.decompileFunction(fn,15,monitor);
+                // PickRay.Update contains the level's large interaction switch.
+                // Use a larger budget only for this one gameplay method; a
+                // timeout is not evidence about its item prerequisites.
+                int seconds=v[2].equals("PickRay$$Update") ? 100 : 15;
+                DecompileResults r=engine.decompileFunction(fn,seconds,monitor);
                 if(r.decompileCompleted() && r.getDecompiledFunction()!=null) {out.println(r.getDecompiledFunction().getC());ok++;}
                 else out.println("/* not recovered: "+r.getErrorMessage()+" */");
             }

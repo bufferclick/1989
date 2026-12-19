@@ -27,6 +27,8 @@ GAME_PREFIXES = (
     "granny_inventory_",
     "granny_crouch_",
     "granny_kick_hatch_",
+    "granny_broken_floor_break_",
+    "granny_plank_placement_trigger_",
     "granny_vent_trigger_push_",
     "granny_mom_crawl_handle_",
     "granny_trigger_mom_crawl_",
