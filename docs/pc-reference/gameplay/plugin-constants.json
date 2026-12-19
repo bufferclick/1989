@@ -1,6 +1,41 @@
 {
   "granny_crouch_request_v1": {},
   "granny_crouch_stand_uses_capsule_v1": {},
+  "granny_days_advance_v1": {
+    "0x18002c978": "0000c0400000a040",
+    "0x18002c940": "0000803f"
+  },
+  "granny_days_atmosphere_v1": {
+    "0x18002f160": "05050607feffffff"
+  },
+  "granny_days_enemy_plan_v1": {},
+  "granny_days_fade_v1": {
+    "0x18002c940": "0000803f"
+  },
+  "granny_days_plan_v1": {
+    "0x18002c940": "0000803f",
+    "0x18002c93c": "00004040",
+    "0x18002c944": "00000040",
+    "0x18002c980": "00008040",
+    "0x18002c974": "0000a040",
+    "0x18002c954": "0000c040",
+    "0x18002c990": "0000004000002841"
+  },
+  "granny_days_setup_action_v1": {
+    "0x18002d4d0": "40d3028001000000",
+    "0x18002d060": "0300000000000000",
+    "0x18002cd98": "0500000001000000",
+    "0x18002cfb8": "d4cd028001000000",
+    "0x18002d2e0": "18d0028001000000"
+  },
+  "granny_days_skip_speed_v1": {
+    "0x18002c970": "00007041"
+  },
+  "granny_days_start_wait_v1": {
+    "0x18002c940": "0000803f",
+    "0x18002c9a0": "0000003f00000040"
+  },
+  "granny_days_title_v1": {},
   "granny_door_ray_detail_v1": {
     "0x18002f2e8": "8a66fdffce66fdff",
     "0x18002c940": "0000803f",
@@ -59,6 +94,19 @@
     "0x18002d840": "c8d7028001000000",
     "0x18002d858": "d2d7028001000000"
   },
+  "granny_enemy_door_step_v1": {
+    "0x18002f380": "068afdff0e8afdff",
+    "0x18002c9d0": "cdcccc3e",
+    "0x18002c9c0": "cdcc4c3f",
+    "0x18002c9d4": "9a99993f",
+    "0x18002c944": "00000040",
+    "0x18002c9c4": "cdcccc3f",
+    "0x18002c9c8": "9a991940",
+    "0x18002c9cc": "9a998940",
+    "0x18002c940": "0000803f",
+    "0x18002c9d8": "cdcccc3d",
+    "0x18002c93c": "00004040"
+  },
   "granny_enemy_route_apply_v1": {
     "0x18002c9dc": "0000803e",
     "0x18002c9e0": "3333b33e8fc2f53d"
@@ -75,8 +123,29 @@
     "0x18002f3d4": "439dfdff779dfdff"
   },
   "granny_house_enemy_motion_v1": {},
+  "granny_house_enemy_profile_v1": {
+    "0x18002f3e8": "be9efdff069ffdff",
+    "0x18002ca3c": "0000a03f",
+    "0x18002ca40": "00002040",
+    "0x18002c974": "0000a040",
+    "0x18002ca54": "00004041",
+    "0x18002ca58": "00008840",
+    "0x18002ca5c": "00000841",
+    "0x18002ca60": "3333f33f",
+    "0x18002ca64": "33337340",
+    "0x18002ca48": "0000b0403333b340",
+    "0x18002ca50": "00006041",
+    "0x18002e140": "00000040cdcc4c3f",
+    "0x18002ca68": "0000804000006040",
+    "0x18002e128": "6666e63f3333b33f"
+  },
   "granny_inventory_drop_v1": {},
   "granny_inventory_pickup_v1": {},
+  "granny_item_spawn_slot_v1": {
+    "0x18002c940": "0000803f",
+    "0x18002ca80": "00005c42",
+    "0x18002ca84": "ffffff4e"
+  },
   "granny_mobile_bob_v1": {
     "0x18002f204": "0203030002000100"
   },
@@ -101,5 +170,59 @@
     "0x18002cb08": "00007042",
     "0x18002cb2c": "00007a44"
   },
-  "granny_player_timer_action_v1": {}
+  "granny_player_timer_action_v1": {},
+  "granny_puzzle_door_mode_v1": {},
+  "granny_puzzle_door_ready_v1": {
+    "0x18002f24c": "f8fffffff0ffffff",
+    "0x18002c944": "00000040"
+  },
+  "granny_puzzle_fan_v1": {},
+  "granny_puzzle_fuel_v1": {
+    "0x18002c940": "0000803f"
+  },
+  "granny_puzzle_parts_complete_v1": {
+    "0x18002f25c": "0f0307000000d040"
+  },
+  "granny_puzzle_plank_strike_v1": {
+    "0x18002c940": "0000803f"
+  },
+  "granny_puzzle_relay_mode_v1": {},
+  "granny_puzzle_screws_complete_v1": {
+    "0x18002c980": "00008040",
+    "0x18002c944": "00000040"
+  },
+  "granny_puzzle_sequence_v1": {
+    "0x18002f260": "0000d0403333333f"
+  },
+  "granny_puzzle_winch_v1": {
+    "0x18002cb24": "0000c03f",
+    "0x18002cb30": "ec51383e"
+  },
+  "granny_seed_eligible_areas_v1": {},
+  "granny_seed_escape_puzzle_v1": {},
+  "granny_seed_items_reachable_v1": {
+    "0x18002b000": "78ff030000000000",
+    "0x18002b008": "8aff030000000000",
+    "0x18002cbb0": "ff000000ff000000ff000000ff000000",
+    "0x18002cbc0": "01010101000000000000000000000000",
+    "0x18002cca8": "10cc028001000000",
+    "0x18002cc78": "10cc028001000000",
+    "0x18002cc90": "10cc028001000000",
+    "0x18002cc48": "10cc028001000000",
+    "0x18002cc60": "10cc028001000000"
+  },
+  "granny_zone_preset_spawn_v1": {
+    "0x18002c940": "0000803f",
+    "0x18002c944": "00000040",
+    "0x18002c93c": "00004040",
+    "0x18002c980": "00008040",
+    "0x18002b000": "78ff030000000000",
+    "0x18002b008": "8aff030000000000",
+    "0x18002f5c8": "5020038001000000",
+    "0x18002f638": "e8f5028001000000",
+    "0x18002f590": "00000000e0e20000",
+    "0x18002f679": "3f60666d743a3a45",
+    "0x18002f660": "7b72656375727369",
+    "0x18002f650": "7b696e76616c6964"
+  }
 }
