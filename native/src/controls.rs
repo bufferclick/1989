@@ -44,9 +44,6 @@ impl Button {
             Self::Pause => "pause",
         }
     }
-    pub fn house_visible(self) -> bool {
-        !matches!(self, Self::Use | Self::Secondary | Self::Skip)
-    }
     pub fn label(self) -> &'static str {
         match self {
             Self::Move => "Move",
@@ -320,6 +317,7 @@ enum Owner {
 #[derive(Default)]
 pub struct HudInput {
     pub in_house: bool,
+    pub visible_buttons: u32,
     owners: BTreeMap<i32, Owner>,
     pub movement: [f32; 2],
 }
@@ -351,7 +349,8 @@ impl HudInput {
                 return None;
             }
             if let Some(b) = Button::ALL.into_iter().rev().find(|&b| {
-                (!self.in_house || b.house_visible()) && board.button(layout, b).contains(x, y)
+                (!self.in_house || self.visible_buttons & (1 << b as u32) != 0)
+                    && board.button(layout, b).contains(x, y)
             }) {
                 if b == Button::Pause {
                     self.clear();

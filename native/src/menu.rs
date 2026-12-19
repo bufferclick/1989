@@ -68,6 +68,7 @@ pub struct Menu {
     pub board: Board,
     pub revision: u64,
     rng: u64,
+    run_index: u32,
 }
 impl Menu {
     pub fn new(p: Profile) -> Self {
@@ -99,6 +100,17 @@ impl Menu {
             board: Board::default(),
             revision: 1,
             rng,
+            run_index: 0,
+        }
+    }
+    pub fn start_house(&mut self) {
+        let cfg = crate::house::RunConfig::profile(&self.p, self.rng as u32, self.run_index);
+        self.rng = self.rng.wrapping_mul(6364136223846793005).wrapping_add(1);
+        self.run_index = self.run_index.wrapping_add(1);
+        if let Some(game) = &mut self.game {
+            game.begin(cfg);
+            self.go("House");
+            self.revision += 1
         }
     }
     pub fn go(&mut self, where_: &'static str) {
@@ -161,6 +173,9 @@ impl Menu {
             return;
         }
         match (self.panel, self.shop) {
+            ("House", _) if self.game.as_ref().is_some_and(|g| g.run.terminal()) => {
+                self.go("FirstPart")
+            }
             ("House", _) => self.go("HousePause"),
             ("HousePause", _) => self.go("House"),
             ("HouseLoading", _) => self.go("LoadItUpPart"),
@@ -240,6 +255,14 @@ impl Menu {
             return false;
         }
         self.hud_input.in_house = self.panel == "House";
+        if self.hud_input.in_house {
+            if let Some(game) = &self.game {
+                self.hud_input.visible_buttons = crate::controls::Button::ALL
+                    .into_iter()
+                    .filter(|&b| game.shows(b))
+                    .fold(0, |m, b| m | (1 << b as u32));
+            }
+        }
         let board = HudBoard::live(v);
         if let Some(cmd) = self
             .hud_input
@@ -250,7 +273,7 @@ impl Menu {
                 if let Some(g) = &mut self.game {
                     match cmd {
                         Command::Pause => self.go("HousePause"),
-                        Command::Look(d) => g.look(d, sensitivity),
+                        Command::Look(d) if g.run.playing() => g.look(d, sensitivity),
                         Command::Button(b, true) => g.press(b),
                         _ => {}
                     }
@@ -295,7 +318,13 @@ impl Menu {
         let (act, arg) = action.split_once(':').unwrap_or((action, ""));
         match act {
             "resumeHouse" if self.panel == "HousePause" => self.go("House"),
-            "leaveHouse" if self.panel == "HousePause" => self.go("FirstPart"),
+            "leaveHouse"
+                if self.panel == "HousePause"
+                    || self.panel == "House"
+                        && self.game.as_ref().is_some_and(|g| g.run.terminal()) =>
+            {
+                self.go("FirstPart")
+            }
             "controls" => {
                 self.go("ControlsEditor");
                 self.editor = Editor::open(&self.p.touch_layout);

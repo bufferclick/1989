@@ -2,6 +2,7 @@
 teleport/debug controls. Get position from diagnostics, verify frame pixels too.
 """
 
+import math
 import time
 
 from handset_input import await_game_window, drag, finger
@@ -31,6 +32,10 @@ def check(label, api, w, h, edges, lift, watch, wait, shot, back, tap):
     def sample():
         return wait(RE, 22)
 
+    wait(r"LegacyLevel [^\n]*phase=Dawn day=1")
+    shot(label + "-day-one")
+    tap_at(button(0.836, 0, 108))
+    wait(r"LegacyLevel [^\n]*phase=Playing day=1")
     first = sample()
     assert abs(float(first[1]) - 13.75) < 0.07 and abs(float(first[3]) + 7.16) < 0.07, (
         first[0]
@@ -43,13 +48,31 @@ def check(label, api, w, h, edges, lift, watch, wait, shot, back, tap):
     py -= round(292 * s * 0.29)
     turn = await_game_window((px, py, w, h))
     watch.mark()
-    finger(px, py, w, h, turn, while_down=lambda: time.sleep(0.7))
+    # End this single held contact as the player actually walks into reach, not
+    # after N ms on a particular emulator (whose render speed is variable).
+    finger(
+        px,
+        py,
+        w,
+        h,
+        turn,
+        while_down=lambda: wait(r"LegacyLevel feet=(?:9|10)\.\d+,", 16),
+    )
     time.sleep(0.2)
     moved = sample()
     assert float(moved[1]) < float(first[1]) - 0.25, (first[0], moved[0])
     assert abs(float(moved[2]) - float(first[2])) < 0.7, "Walk fell through bedroom"
-    start = (round(lx + lw * 0.42), round(ly + lh * 0.48))
-    end = (round(lx + lw * 0.64), round(ly + lh * 0.57))
+    # Aim at the recovered world-space vase on the table. Input is exclusively
+    # via a digitizer drag; these are coordinates in the real level, not a tap hook.
+    vx, vy, vz = (
+        7.895 - float(moved[1]),
+        22.73 - (float(moved[2]) + 3.71743),
+        -9.927 - float(moved[3]),
+    )
+    dx = math.atan2(vx, vz) - float(moved[4])
+    dy = math.atan2(vy, math.hypot(vx, vz)) - float(moved[5])
+    start = (round(lx + lw * 0.58), round(ly + lh * 0.42))
+    end = (round(start[0] + dx * lh / 2.5), round(start[1] - dy * lh / 2.5))
     turn = await_game_window((*start, w, h))
     watch.mark()
     drag(start, end, w, h, turn)
@@ -61,6 +84,12 @@ def check(label, api, w, h, edges, lift, watch, wait, shot, back, tap):
     b = shot(label + "-room-turned").crop(region)
     diff = sum(ImageStat.Stat(ImageChops.difference(a, b)).mean)
     assert diff > 5, ("look changed state but not geometry", diff)
+    wait(r"LegacyLevel [^\n]*focus_id=46 ")
+    tap_at(button(0.965, 0.63, 152))
+    wait(r"hand_id=46 ")
+    shot(label + "-vase-picked")
+    tap_at(button(0.805, 0.92, 152))
+    wait(r"hand_id=0 ")
     tap_at(button(0.965, 0.98, 152))
     wait(RE.replace("(true|false)", "true"))
     back("HousePause")
@@ -74,6 +103,6 @@ def check(label, api, w, h, edges, lift, watch, wait, shot, back, tap):
     wait(r"LegacyScene HousePause \|")
     tap(960, 648, "FirstPart")
     print(
-        f"::notice title=Playable bedroom::{label} {api}: original spawn → stick x {first[1]} to {moved[1]}, yaw {first[4]} to {turned[4]}, textured center change {diff:.1f}; crouch, pause and resume retained state.",
+        f"::notice title=Playable bedroom::{label} {api}: original spawn → stick x {first[1]} to {moved[1]}, yaw {first[4]} to {turned[4]}, textured center change {diff:.1f}; picked and dropped original vase, crouch and pause/resume retained state.",
         flush=True,
     )

@@ -1,12 +1,15 @@
 //! First playable systems reconstructed from the PC release. Native Windows code
 //! is never loaded. Level measurements, pivots, colliders and starting values are
 //! compiled by tools/stage_level.py from serialized level1, not a hand-made map.
-use crate::controls::Button;
+use crate::{controls::Button, pc_rules as pc};
 use serde::Deserialize;
 use std::collections::HashMap;
 use std::time::Instant;
 
-pub const MAX_PROPS: usize = 32;
+pub mod navigation;
+mod run;
+pub use run::{Outcome, RunConfig};
+pub const MAX_PROPS: usize = 128;
 type V = [f32; 3];
 fn add(a: V, b: V) -> V {
     std::array::from_fn(|i| a[i] + b[i])
@@ -38,6 +41,7 @@ pub struct Draw(
     pub f32,
     pub f32,
     pub f32,
+    pub i32,
 );
 #[derive(Deserialize)]
 pub struct Prop {
@@ -45,6 +49,18 @@ pub struct Prop {
     pub kind: String,
     pub pivot: V,
     pub item_id: Option<i32>,
+    #[serde(default)]
+    pub spawn: Vec<V>,
+    #[serde(default)]
+    pub bit: u32,
+    #[serde(default)]
+    pub needs: i32,
+    #[serde(default)]
+    pub open_yaw: f32,
+    #[serde(default)]
+    pub open_shift: V,
+    #[serde(default)]
+    pub seconds: f32,
 }
 #[derive(Deserialize)]
 pub struct Player {
@@ -63,6 +79,8 @@ pub struct Player {
 #[derive(Deserialize)]
 pub struct Stage {
     pub format: u32,
+    pub nav: navigation::Nav,
+    pub granny: run::Granny,
     pub page_count: usize,
     pub batches: Vec<Draw>,
     pub props: Vec<Prop>,
@@ -193,8 +211,8 @@ impl Level {
         indices: Vec<u8>,
         collision: &[u8],
     ) -> Result<Self, String> {
-        let s: Stage = serde_json::from_slice(header).map_err(|e| e.to_string())?;
-        if s.format != 1
+        let mut s: Stage = serde_json::from_slice(header).map_err(|e| e.to_string())?;
+        if s.format != 2
             || s.props.is_empty()
             || s.props.len() > MAX_PROPS
             || s.page_count == 0
@@ -217,6 +235,13 @@ impl Level {
                 return Err("Invalid PC mesh indices".into());
             }
         }
+        s.nav.prepare()?;
+        if s.granny.prop >= s.props.len()
+            || s.granny.spawns.is_empty()
+            || s.granny.waypoints.is_empty()
+        {
+            return Err("Missing level1 agent/spawns".into());
+        }
         let physics = Physics::decode(collision, s.collision_triangles, s.props.len())?;
         Ok(Self {
             stage: s,
@@ -231,6 +256,8 @@ struct Body {
     angle: f32,
     shift: V,
     hidden: bool,
+    open: f32,
+    goal: bool,
 }
 impl Body {
     fn transform(self, v: V, p: V) -> V {
@@ -248,6 +275,7 @@ pub struct Game {
     pub seconds: f32,
     pub timer: bool,
     pub info: bool,
+    pub run: run::Run,
     pub target: Option<usize>,
     pub held: Option<usize>,
     pub last: Option<Instant>,
@@ -259,7 +287,7 @@ impl Game {
         let feet = p.feet;
         let yaw = p.yaw;
         let count = level.stage.props.len();
-        Self {
+        let mut g = Self {
             level,
             feet,
             yaw,
@@ -268,25 +296,27 @@ impl Game {
             seconds: 0.,
             timer: false,
             info: false,
+            run: Default::default(),
             target: None,
             held: None,
             last: None,
             bodies: vec![Body::default(); count],
-        }
+        };
+        g.begin(RunConfig::default());
+        g
     }
-    pub fn restart(&mut self) {
+    fn reset_player(&mut self) {
         let p = &self.level.stage.player;
         self.feet = p.feet;
         self.yaw = p.yaw;
         self.pitch = 0.;
         self.crouched = false;
-        self.seconds = 0.;
         self.timer = false;
         self.info = false;
         self.last = None;
         self.target = None;
         self.held = None;
-        self.bodies.fill(Body::default())
+        self.retarget()
     }
     pub fn eye(&self) -> V {
         add(
@@ -301,16 +331,36 @@ impl Game {
             1.
         }
     }
+    pub fn shows(&self, b: Button) -> bool {
+        match self.run.phase {
+            Outcome::Dawn => matches!(b, Button::Pause | Button::Skip),
+            Outcome::Playing => match b {
+                Button::Skip | Button::Secondary => false,
+                Button::Use | Button::Drop => self.held.is_some(),
+                _ => true,
+            },
+            Outcome::Caught => b == Button::Pause,
+            _ => false,
+        }
+    }
     pub fn forward(&self) -> V {
         let (s, c) = self.yaw.sin_cos();
         let (up, flat) = self.pitch.sin_cos();
         [s * flat, up, c * flat]
     }
     pub fn look(&mut self, delta: [f32; 2], sensitivity: f32) {
-        self.yaw = (self.yaw + delta[0] * 2.5 * sensitivity) % std::f32::consts::TAU;
         let [lo, hi] = self.level.stage.player.pitch_limits;
-        self.pitch =
-            (self.pitch - delta[1] * 2.5 * sensitivity).clamp(lo.to_radians(), hi.to_radians());
+        // Normalize touch travel into PC look axes, retaining linear sensitivity and pitch clamp.
+        let (turn, pitch) = pc::look(
+            self.pitch,
+            delta[0],
+            delta[1],
+            2.5 * sensitivity,
+            lo.to_radians(),
+            hi.to_radians(),
+        );
+        self.yaw = (self.yaw + turn) % std::f32::consts::TAU;
+        self.pitch = pitch;
         self.retarget();
     }
     fn nearby(&self, p: V, q: V, r: f32, mut f: impl FnMut(Triangle, usize)) {
@@ -408,16 +458,17 @@ impl Game {
     }
     pub fn step(&mut self, dt: f32, stick: [f32; 2]) {
         let dt = dt.clamp(0., 0.05);
+        if !self.tick_run(dt) {
+            return;
+        }
         self.seconds += dt;
         let (s, c) = self.yaw.sin_cos();
-        let len = stick[0].hypot(stick[1]).max(1.);
-        let speed =
-            self.level.stage.player.speed * dt / len * if self.crouched { 0.55 } else { 1. };
-        let delta = [
-            (c * stick[0] + s * stick[1]) * speed,
-            0.,
-            (-s * stick[0] + c * stick[1]) * speed,
-        ];
+        let [x, z] = pc::strafe(
+            stick[0],
+            stick[1],
+            pc::gait(false, self.crouched, false).0 * dt,
+        );
+        let delta = [c * x + s * z, 0., -s * x + c * z];
         if self.clear_side(self.feet, delta) {
             self.feet = add(self.feet, delta)
         } else {
@@ -456,25 +507,27 @@ impl Game {
             }
             Button::Info => self.info = !self.info,
             Button::Timer => self.timer = !self.timer,
-            Button::Interact => {
+            Button::Skip => self.skip_title(),
+            Button::Interact | Button::Use => {
+                if !pc::can_act(false, false, false, !self.run.playing()) {
+                    return;
+                }
                 self.retarget();
                 if let Some(i) = self.target {
                     match self.level.stage.props[i].kind.as_str() {
-                        "door" => {
-                            self.bodies[i].angle = if self.bodies[i].angle == 0. {
-                                std::f32::consts::FRAC_PI_2
-                            } else {
-                                0.
-                            }
-                        }
-                        "item" => {
+                        "item" if b == Button::Use => {}
+                        "item"
+                            if pc::pickup(true, self.level.stage.props[i].item_id.is_some())
+                                == pc::Pickup::Equip =>
+                        {
                             if self.held.is_some() {
                                 self.drop_held()
                             }
+                            self.run.drawer_items[i] = None;
                             self.held = Some(i);
                             self.bodies[i].hidden = true;
                         }
-                        _ => {}
+                        _ => self.interact(i),
                     }
                 }
             }
@@ -484,6 +537,9 @@ impl Game {
         self.retarget()
     }
     fn drop_held(&mut self) {
+        if pc::drop_item(self.held.is_some(), true, true) != pc::DropItem::Spawn {
+            return;
+        }
         let Some(i) = self.held else { return };
         let eye = self.eye();
         let fwd = [self.yaw.sin(), 0., self.yaw.cos()];
@@ -496,6 +552,7 @@ impl Game {
         self.bodies[i].shift = sub(where_, self.level.stage.props[i].pivot);
         self.bodies[i].hidden = false;
         self.held = None;
+        self.hear(where_);
     }
     pub fn focus_text(&self) -> &str {
         self.target
@@ -543,10 +600,188 @@ impl Game {
         out
     }
     pub fn visible(&self, b: &Draw) -> bool {
-        if b.4 > 0 {
-            return !self.bodies[b.4].hidden;
+        if self.bodies[b.4].hidden || b.9 >= 0 && b.9 != self.run.pose {
+            return false;
         }
-        let v = sub([b.5, b.6, b.7], self.eye());
+        let v = sub(
+            self.bodies[b.4].transform([b.5, b.6, b.7], self.level.stage.props[b.4].pivot),
+            self.eye(),
+        );
         dot(v, self.forward()) + b.8 > 0. && dot(v, v) < (280. + b.8).powi(2)
+    }
+}
+
+#[cfg(test)]
+mod level_tests {
+    use super::*;
+    fn load() -> Game {
+        let root = std::path::PathBuf::from(
+            std::env::var_os("PC_STAGE")
+                .expect("Run tools/stage_level.py first and set PC_STAGE to its native/house dir"),
+        );
+        let read = |name: &str| std::fs::read(root.join(name)).unwrap();
+        Game::new(
+            Level::load(
+                &read("level.json"),
+                read("vertices.bin"),
+                read("indices.bin"),
+                &read("collision.bin"),
+            )
+            .unwrap(),
+        )
+    }
+    fn aim(g: &mut Game, at: V) {
+        let delta = sub(at, g.eye());
+        let want_yaw = delta[0].atan2(delta[2]);
+        let want_pitch = delta[1].atan2(delta[0].hypot(delta[2]));
+        g.look([(want_yaw - g.yaw) / 2.5, (g.pitch - want_pitch) / 2.5], 1.)
+    }
+    #[test]
+    #[ignore = "requires the staged original PC assets"]
+    fn staged_walk_interact_drop_and_occlusion() {
+        let mut g = load();
+        g.begin(RunConfig {
+            granny: false,
+            ..Default::default()
+        });
+        g.press(Button::Skip);
+        let start = g.feet;
+        for _ in 0..37 {
+            g.step(1. / 60., [0., 1.])
+        }
+        assert!((g.feet[0] - start[0] + 3.7).abs() < 0.02);
+        assert!((g.feet[1] - start[1]).abs() < 0.2);
+        aim(&mut g, [7.895, 22.73, -9.927]);
+        assert_eq!(g.focus_text(), "Granny's vase");
+        g.press(Button::Interact);
+        let i = g.held.unwrap();
+        assert_eq!(g.held_name(), "Granny's vase");
+        assert!(g.bodies[i].hidden);
+        g.press(Button::Drop);
+        assert!(g.held.is_none() && !g.bodies[i].hidden);
+        assert_ne!(g.bodies[i].shift, [0.; 3]);
+        let old = g.eye();
+        g.press(Button::Crouch);
+        assert!(g.eye()[1] < old[1] - 0.5);
+        assert!(g.level.stage.granny.spawns.iter().all(|&p| !g
+            .level
+            .stage
+            .nav
+            .route(p, g.feet)
+            .is_empty()));
+    }
+    #[test]
+    #[ignore = "requires the staged original PC assets"]
+    fn staged_patrol_capture_days_and_door_states() {
+        let mut g = load();
+        g.begin(RunConfig {
+            granny: true,
+            difficulty: 0,
+            preset: 0,
+            ..Default::default()
+        });
+        g.press(Button::Skip);
+        let from = g.run.agent;
+        for _ in 0..120 {
+            g.step(1. / 60., [0.; 2])
+        }
+        assert!(dot(sub(from, g.run.agent), sub(from, g.run.agent)) > 0.2);
+        let agent = g.level.stage.granny.prop;
+        assert!(g
+            .level
+            .stage
+            .batches
+            .iter()
+            .any(|b| b.4 == agent && b.9 == g.run.pose));
+        // Isolate contact against the real scene geometry, deliberately separate
+        // from the signed-device play test (which has NO state-setting API).
+        for day in 1..=5 {
+            let floor = g.level.stage.nav.nearest(g.feet).1;
+            g.run.agent = add(floor, [0., 0., -0.9]);
+            g.run.agent_yaw = 0.;
+            for _ in 0..35 {
+                g.step(1. / 60., [0.; 2]);
+                if g.run.phase == Outcome::Caught {
+                    break;
+                }
+            }
+            assert_eq!(g.run.phase, Outcome::Caught, "capture day {day}");
+            for _ in 0..100 {
+                g.step(1. / 60., [0.; 2])
+            }
+            if day < 5 {
+                assert_eq!(g.run.phase, Outcome::Dawn);
+                assert_eq!(g.run.day, day + 1);
+                g.press(Button::Skip)
+            }
+        }
+        assert_eq!(g.run.phase, Outcome::GameOver);
+        for (difficulty, extra) in [(0, false), (1, false), (2, false), (3, true)] {
+            g.begin(RunConfig {
+                granny: false,
+                difficulty,
+                extra_locks: extra,
+                ..Default::default()
+            });
+            g.press(Button::Skip);
+            let id = |kind: &str, bit: u32, g: &Game| {
+                g.level
+                    .stage
+                    .props
+                    .iter()
+                    .position(|p| p.kind == kind && p.bit == bit)
+                    .unwrap()
+            };
+            let hold = |num, g: &mut Game| {
+                g.held = g
+                    .level
+                    .stage
+                    .props
+                    .iter()
+                    .position(|p| p.item_id == Some(num))
+            };
+            let exit = id("exit", 0, &g);
+            g.interact(exit);
+            assert!(g.run.playing());
+            hold(16, &mut g);
+            g.interact(exit);
+            assert!(g.run.playing());
+            let plank = id("plank", 0, &g);
+            hold(14, &mut g);
+            g.interact(plank);
+            g.interact(plank);
+            assert!(g.bodies[plank].hidden);
+            for (bit, num) in [(1, 15), (2, 2), (4, 2), (8, 11), (16, 3)] {
+                if g.run.required & bit == 0 {
+                    continue;
+                }
+                let i = id("lock", bit, &g);
+                hold(16, &mut g);
+                g.interact(i);
+                assert_eq!(g.run.locks & bit, 0);
+                hold(num, &mut g);
+                g.interact(i);
+                assert_eq!(g.run.locks & bit, bit)
+            }
+            if g.run.required & 32 != 0 {
+                hold(28, &mut g);
+                let screws: Vec<_> = g
+                    .level
+                    .stage
+                    .props
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(i, p)| (p.kind == "screw").then_some(i))
+                    .collect();
+                for i in screws {
+                    g.interact(i)
+                }
+                g.interact(id("panel", 32, &g));
+                g.interact(id("lever", 32, &g));
+            }
+            hold(16, &mut g);
+            g.interact(exit);
+            assert_eq!(g.run.phase, Outcome::Escaped);
+        }
     }
 }

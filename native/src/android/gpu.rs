@@ -355,7 +355,7 @@ impl Gpu {
             }
             unsafe {
                 let program=shader(c"attribute vec3 pos;attribute vec2 uv;attribute vec4 tile;attribute vec4 color;uniform mat4 vp;uniform vec4 turn[32],shift[32];varying mediump vec2 v,cell;varying lowp vec4 tint;
-            void main(){int id=int(tile.z);vec4 t=turn[id];vec2 p=pos.xz-t.xy;vec2 xz=vec2(p.x*t.z+p.y*t.w,-p.x*t.w+p.y*t.z)+t.xy;gl_Position=vp*vec4(vec3(xz.x,pos.y,xz.y)+shift[id].xyz,1.);gl_Position.z=2.*gl_Position.z-gl_Position.w;v=uv;cell=tile.xy;tint=color;}", c"precision mediump float;uniform sampler2D tex;varying mediump vec2 v,cell;varying lowp vec4 tint;void main(){vec2 uv=fract(vec2(v.x,-v.y));vec4 c=texture2D(tex,(cell+(2.+188.*uv)/192.)/8.)*tint;if(c.a<.34)discard;gl_FragColor=vec4(c.rgb,1.);}",&[c"pos",c"uv",c"tile",c"color"])?;
+            void main(){int id=int(mod(tile.z,32.));vec4 t=turn[id];vec2 p=pos.xz-t.xy;vec2 xz=vec2(p.x*t.z+p.y*t.w,-p.x*t.w+p.y*t.z)+t.xy;gl_Position=vp*vec4(vec3(xz.x,pos.y,xz.y)+shift[id].xyz,1.);gl_Position.z=2.*gl_Position.z-gl_Position.w;v=uv;cell=tile.xy;tint=color;}", c"precision mediump float;uniform sampler2D tex;varying mediump vec2 v,cell;varying lowp vec4 tint;void main(){vec2 uv=fract(vec2(v.x,-v.y));vec4 c=texture2D(tex,(cell+(2.+188.*uv)/192.)/8.)*tint;if(c.a<.34)discard;gl_FragColor=vec4(c.rgb,1.);}",&[c"pos",c"uv",c"tile",c"color"])?;
                 let mut buf = [0; 2];
                 glGenBuffers(2, buf.as_mut_ptr());
                 for (t, id, data) in [
@@ -386,12 +386,7 @@ impl Gpu {
             glClear(0x4100);
             glUseProgram(g.program);
             glUniformMatrix4fv(g.vp, 1, 0, globals.as_ptr());
-            glUniform4fv(g.turn, MAX_PROPS as i32, globals[16..].as_ptr());
-            glUniform4fv(
-                g.shift,
-                MAX_PROPS as i32,
-                globals[16 + 4 * MAX_PROPS..].as_ptr(),
-            );
+            let mut bank = None;
             glBindBuffer(ARRAY, g.buf[0]);
             glBindBuffer(0x8893, g.buf[1]);
             for i in 0..4 {
@@ -401,6 +396,12 @@ impl Gpu {
             for b in &game.level.stage.batches {
                 if !game.visible(b) {
                     continue;
+                }
+                let off = (b.4 / 32) * 32;
+                if bank != Some(off) {
+                    glUniform4fv(g.turn, 32, globals[16 + 4 * off..].as_ptr());
+                    glUniform4fv(g.shift, 32, globals[16 + 4 * (MAX_PROPS + off)..].as_ptr());
+                    bank = Some(off);
                 }
                 if page != Some(b.3) {
                     glBindTexture(GL2D, g.pages[b.3]);

@@ -12,6 +12,7 @@ pub mod locale;
 pub mod menu;
 pub mod pacing;
 pub mod paint;
+pub mod pc_rules;
 pub mod profile;
 pub mod scene;
 pub mod touch;

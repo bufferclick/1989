@@ -121,9 +121,8 @@ impl Runtime {
         for e in fx {
             match e {
                 Effect::LoadHouse => {
-                    if let Some(game) = &mut self.menu.game {
-                        game.restart();
-                        self.menu.go("House")
+                    if self.menu.game.is_some() {
+                        self.menu.start_house()
                     } else if self.level_rx.is_none() {
                         let (tx, rx) = mpsc::channel();
                         self.level_rx = Some(rx);
@@ -176,6 +175,9 @@ impl Runtime {
     // Return false in the editor for an uncaptured primary pointer: tools and
     // size/opacity sliders go through the same on-DOWN/drag route as the menu.
     fn hud_event(&mut self, m: &MotionEvent<'_>) -> bool {
+        if self.menu.panel == "House" && self.menu.game.as_ref().is_some_and(|g| g.run.terminal()) {
+            return false;
+        }
         let testing = match self.menu.panel {
             "ControlTest" | "House" => true,
             "ControlsEditor" => false,
@@ -347,6 +349,7 @@ impl Runtime {
             && self.active
             && ((self.menu.panel == "FirstPart" && matches!(self.menu.dialog, Dialog::None))
                 || self.menu.panel == "House"
+                    && self.menu.game.as_ref().is_some_and(|g| !g.run.terminal())
                 || self.menu.capsule_end.is_some())
     }
     fn render(&mut self, a: &AndroidApp) -> Result<(), String> {
@@ -378,12 +381,15 @@ impl Runtime {
                     .replace(now)
                     .map(|t| now.duration_since(t).as_secs_f32().min(0.15))
                     .unwrap_or(0.);
-                let before = (game.target, game.seconds as u32);
+                let before = (game.target, game.seconds as u32, game.run.revision);
                 let n = (dt * 60.).ceil().max(1.) as u32;
                 for _ in 0..n {
                     game.step(dt / n as f32, self.menu.hud_input.movement)
                 }
-                if game.target != before.0 || game.timer && game.seconds as u32 != before.1 {
+                if game.run.revision != before.2
+                    || game.target != before.0
+                    || game.timer && game.seconds as u32 != before.1
+                {
                     self.menu.revision += 1
                 }
             }
@@ -488,7 +494,7 @@ impl Runtime {
             && (changed || self.menu.hud_input.movement != [0.; 2])
         {
             if let Some(g) = &self.menu.game {
-                eprintln!("LegacyLevel feet={:.3},{:.3},{:.3} yaw={:.4} pitch={:.4} crouch={} held={} target={} draws={} api={api}",g.feet[0],g.feet[1],g.feet[2],g.yaw,g.pitch,g.crouched,g.held.unwrap_or(0),g.target.unwrap_or(0),g.level.stage.batches.len())
+                eprintln!("LegacyLevel feet={:.3},{:.3},{:.3} yaw={:.4} pitch={:.4} crouch={} held={} target={} draws={} api={api} phase={:?} day={} granny={:.2},{:.2},{:.2} hand_id={} focus_id={} locks={}",g.feet[0],g.feet[1],g.feet[2],g.yaw,g.pitch,g.crouched,g.held.unwrap_or(0),g.target.unwrap_or(0),g.level.stage.batches.len(),g.run.phase,g.run.day,g.run.agent[0],g.run.agent[1],g.run.agent[2],g.held.and_then(|i|g.level.stage.props[i].item_id).unwrap_or(0),g.target.and_then(|i|g.level.stage.props[i].item_id).unwrap_or(0),g.run.locks)
             }
         }
         if self.trace_input && self.menu.panel == "ControlsEditor" && changed {
@@ -721,8 +727,7 @@ fn android_main(a: AndroidApp) {
                 Ok(level) => {
                     rt.menu.game = Some(crate::house::Game::new(level));
                     if rt.menu.panel == "HouseLoading" {
-                        rt.menu.go("House");
-                        rt.menu.revision += 1;
+                        rt.menu.start_house();
                         rt.mix()
                     }
                 }

@@ -365,6 +365,88 @@ pub fn build(m: &Menu, art: &Art, v: Viewport) -> Display {
         let r = board.rect;
         if let Some(game) = &m.game {
             let (cx, cy) = (v.w * 0.5, v.h * 0.5);
+            use crate::house::Outcome;
+            if game.run.phase != Outcome::Playing {
+                d.solid(
+                    R(0., 0., v.w, v.h),
+                    color(if game.run.phase == Outcome::Caught {
+                        "160d0bf2"
+                    } else {
+                        "0c0b0ce8"
+                    }),
+                );
+                let title = match game.run.phase {
+                    Outcome::Dawn => format!("{} {}", tr("Day"), game.run.day),
+                    Outcome::Escaped => tr("You escaped"),
+                    Outcome::Caught => tr("Granny caught you"),
+                    _ => tr("Game over"),
+                };
+                text(
+                    &mut d,
+                    R(cx - 440. * u, cy - 140. * u, 880. * u, 160. * u),
+                    &title,
+                    84. * u,
+                    "center",
+                    WHITE,
+                );
+                if game.run.terminal() {
+                    text(
+                        &mut d,
+                        R(cx - 440. * u, cy + 10. * u, 880. * u, 70. * u),
+                        &format!(
+                            "{} {}  ·  {:02}:{:02}",
+                            tr("Day"),
+                            game.run.day,
+                            game.seconds as u32 / 60,
+                            game.seconds as u32 % 60
+                        ),
+                        40. * u,
+                        "center",
+                        accent,
+                    );
+                    button(
+                        &mut d,
+                        R(cx - 225. * u, cy + 110. * u, 450. * u, 92. * u),
+                        &tr("Main menu"),
+                        "leaveHouse",
+                        u,
+                        true,
+                    )
+                } else {
+                    for b in Button::ALL.into_iter().filter(|&b| game.shows(b)) {
+                        draw_button(
+                            &mut d,
+                            m,
+                            &m.p.touch_layout,
+                            board,
+                            b,
+                            false,
+                            Some(&m.hud_input),
+                        )
+                    }
+                    if game.run.phase == Outcome::Dawn {
+                        text(
+                            &mut d,
+                            R(cx - 450. * u, cy + 30. * u, 900. * u, 72. * u),
+                            &tr("Find a way out of the house."),
+                            38. * u,
+                            "center",
+                            muted,
+                        )
+                    }
+                }
+                return d.frame;
+            }
+            if !game.run.notice.is_empty() {
+                text(
+                    &mut d,
+                    R(cx - 460. * u, cy - 142. * u, 920. * u, 78. * u),
+                    &tr(&game.run.notice),
+                    36. * u,
+                    "center",
+                    accent,
+                );
+            }
             let dot = if game.target.is_some() {
                 9. * u
             } else {
@@ -417,15 +499,24 @@ pub fn build(m: &Menu, art: &Art, v: Viewport) -> Display {
                 text(
                     &mut d,
                     R(cx - 350. * u, r.1 + 75. * u, 700. * u, 120. * u),
-                    &tr("Swipe to look"),
-                    42. * u,
+                    &format!(
+                        "{} {}  ·  {} {}\n{}: {} / {}",
+                        tr("Day"),
+                        game.run.day,
+                        tr("Preset"),
+                        game.run.config.preset + 1,
+                        tr("Door locks"),
+                        game.run.locks.count_ones() + u32::from(game.run.plank == 2),
+                        game.run.required.count_ones() + 1
+                    ),
+                    39. * u,
                     "center",
                     WHITE,
                 );
             }
         }
         for b in Button::ALL {
-            if b.house_visible() {
+            if m.game.as_ref().is_some_and(|g| g.shows(b)) {
                 draw_button(
                     &mut d,
                     m,

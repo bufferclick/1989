@@ -17,7 +17,7 @@ From the title, choose **Reorder buttons**. Drag a tile in the layout preview, o
 
 **Save** keeps the layout; **Save & test** opens it at full size. Hold the pad, swipe an empty area to look, and press actions with other fingers. Pause returns to the title on touch-down. Cancel or Android Back discards unsaved edits, including a reset. Positions are stored relative to the available safe area, not in pixels.
 
-**Save & test** is the control test, not the game. The final Continue button uses that same saved layout in level1. The development APK uses version `1.4.0-dev` / `10399`; it cannot publish the `mobile-1.4.0` gameplay tag. The release workflow attaches the signed `.apk` itself, not a ZIP, when a release version is ready.
+**Save & test** is the control test, not the game. The final Continue button uses that same saved layout in level1. The development APK uses version `1.4.0-dev` / `10400`; it cannot publish the `mobile-1.4.0` gameplay tag. The release workflow attaches the signed `.apk` itself, not a ZIP, when a release version is ready.
 
 ### Signed 1.3.0 menu candidate
 
@@ -39,7 +39,7 @@ The signed APK passed three API 34 emulator checks, including the GLES → Vulka
 
 The Options frame was submitted **before** the test released Play. Those times exclude OS input delivery and screen scanout. They are not zero-latency claims.
 
-**Gameplay recovery in progress:** no separate Unity project is required to run the recovery tools. The pinned Windows v1.0.3 release supplied `level1`, the C# field layouts, native gameplay pseudocode, plug-in decision tables and original house meshes. See `docs/pc-reference/gameplay/` and `art/pc/level1/`. The Android game never loads a Windows DLL. The first level integration includes real textured geometry, ray queries, collision, movement, crouch, the bedroom vases and four inner doors. It is not yet the complete PC game; an exploration build is not the final gameplay release. Build prerequisite for the offline level stage: `python3 -m pip install 'numpy==2.2.6' 'pillow==11.3.0'` (in a virtual environment).
+**Gameplay recovery in progress:** no separate Unity project is required to run the recovery tools. The pinned Windows v1.0.3 release supplied `level1`, the C# field layouts, native gameplay pseudocode, plug-in decision tables and original house meshes. See `docs/pc-reference/gameplay/` and `art/pc/level1/`. The Android game never loads a Windows DLL. The front-door run uses the authored room, 3D collision and ray queries, drawers and doors, real preset item positions, the skinned Granny walk over 842 PC navigation polygons, line of sight, chase, investigation of a dropped item, capture and subsequent days. The front door checks the master key, both nails and the PC lock mask for the chosen version/difficulty. These rules are tested against the original Windows DLL. Other escape routes, arbitrary seeded item graphs, supporting puzzles, original cutscenes and full parity are still in progress. Build prerequisite for the offline level stage: `python3 -m pip install 'numpy==2.2.6' 'pillow==11.3.0'` (in a virtual environment).
 
 ### Published 1.2.0
 

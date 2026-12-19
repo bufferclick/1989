@@ -34,6 +34,7 @@ val stageHouse by tasks.registering(Exec::class) {
     inputs.dir(rootProject.file("art/pc/level1"))
     inputs.file(rootProject.file("docs/pc-reference/gameplay/level1.json.gz"))
     inputs.file(rootProject.file("tools/stage_level.py"))
+    inputs.file(rootProject.file("tools/level_motion.py"))
     outputs.dir(dst)
     commandLine("python3", rootProject.file("tools/stage_level.py"), dst.get().asFile)
 }

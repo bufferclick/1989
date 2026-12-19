@@ -1,4 +1,4 @@
-"""Compile the recovered house and the two authored starting vases for Android.
+"""Compile the recovered house, interactive props, patrol surface and skinned actor for Android.
 Input is the compact, verified PC bake, not a hand-designed map. Emit only used
 texture tiles, world-space indexed chunks, collision triangles and player data.
 Usage: python tools/stage_level.py output-assets-directory
@@ -13,6 +13,7 @@ from functools import cache
 from pathlib import Path
 
 import numpy as np
+from level_motion import navigation, poses, trs
 from PIL import Image
 
 BASE = Path(__file__).resolve().parents[1]
@@ -46,16 +47,7 @@ def stage(dest):
     @cache
     def model(g):
         n = nodes[g]
-        x, y, z, w = n["q"]
-        m = np.eye(4)
-        m[:3, :3] = np.array(
-            [
-                [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
-                [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
-                [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)],
-            ]
-        ) * np.asarray(n["s"])
-        m[:3, 3] = n["p"]
+        m = trs(n["p"], n["q"], n["s"])
         return model(n["parent"]) @ m if n["parent"] else m
 
     @cache
@@ -84,7 +76,10 @@ def stage(dest):
     _, _, pick = component("PickRay")
     _, _, inventory = component("Inventory")
     defs = {r["itemName"]: r for r in inventory["ItemDefs"]}
-    _, _, ch = component("CrouchHolder")
+    _, _, puzzles = component("HandlePuzzles")
+    _, granny, ai = component("AI_Granny")
+    _, _, eyes = component("Eyes_Granny")
+    _, _, controller = component("EnemyController")
     tid = {n["tid"]: g for g, n in nodes.items()}
     ctrl = comps[str(pc["characterController"]["m_PathID"])]
     scale = float(np.linalg.norm(model(player)[:3, 1]))
@@ -93,30 +88,174 @@ def stage(dest):
     foot[1] += (ctrl[4][1] - ctrl[6] / 2) * scale
     props = [{"name": "Static", "kind": "static", "pivot": [0, 0, 0], "go": 0}]
     owner = {}
+
+    def add(g, kind, name, **fields):
+        assert g not in owner, (g, kind)
+        owner[g] = len(props)
+        props.append(
+            dict(name=name, go=g, kind=kind, pivot=model(g)[:3, 3].tolist(), **fields)
+        )
+
+    def field_rows(name):
+        return {
+            v[1]: fields[k]
+            for k, v in comps.items()
+            if v[0] == "MonoBehaviour" and v[2] == name and k in fields
+        }
+
+    item_data = field_rows("ItemSeedData")
+    item_slots = field_rows("ItemPresetSetup")
+    anim = field_rows("AnimatedStuff")
+    clips = json.loads((PC / "interior.json").read_text())
+    forced = set()
+
+    def ref(obj, k):
+        return obj[k]["m_PathID"]
+
+    def refpos(obj, k):
+        return model(tid[ref(obj, k)])[:3, 3].round(6).tolist()
+
     for g in sorted(nodes):
         k = path(g)
-        name = nodes[g]["name"]
         item = {"Objects/GrannyVase": "Vase", "Objects/RegularVase": "Vase2"}.get(k)
-        if enabled(g) and (
-            item or k.endswith("DoorsAndClosets/House_Innedoor/Innerdoor")
-        ):
-            owner[g] = len(props)
-            props.append(
-                {
-                    "name": defs[item]["textHighlighted"] if item else "Door",
-                    "go": g,
-                    "kind": "item" if item else "door",
-                    "pivot": model(g)[:3, 3].tolist(),
-                    "item_id": defs[item]["itemInt"] if item else 0,
-                }
+        if g == 1380:
+            item = "Screwdriver"
+        spawn = []
+        if (
+            g in item_slots
+            and g in item_data
+            and item_data[g]["itemName"]
+            in (
+                "Pliers",
+                "Hammer",
+                "PDKey",
+                "MasterKey",
+                "Battery",
+                "Code",
+                "SafeKey",
+                "CarKey",
+                "Remote",
+                "Winch",
+                "PlayKey",
             )
-    assert len(props) < 32
+        ):
+            item = item_data[g]["itemName"]
+            spawn = [
+                refpos(item_slots[g], f"Position{label}_P{i}")
+                for i in range(1, 6)
+                for label in ("Main", "Extra")
+            ]
+            forced.add(g)
+        if item:
+            definition = defs[item]
+            add(
+                g,
+                "item",
+                definition["textHighlighted"],
+                item_id=definition["itemInt"],
+                spawn=spawn,
+            )
+        elif (
+            g in anim
+            and in_stage(g)
+            and enabled(g)
+            and anim[g]["ClosedName"]
+            in (
+                "Drawer",
+                "Innerdoor",
+                "SmallDrawer",
+                "KitchenDoor",
+                "ClosetDoorR",
+                "ClosetDoorL",
+                "GarderobDoor",
+                "MetalLockerDoor",
+                "SmallDoor",
+                "FridgeDoor",
+                "OuthouseDoor",
+                "MeatDoor",
+                "OldHouseWoodenDoor",
+                "Baklucka",
+                "PlayHouseDoor",
+            )
+        ):
+            a = anim[g]
+            if a["OpenAnimation"]["m_FileID"]!=2:continue
+            clip = clips[str(ref(a, "OpenAnimation"))]
+            pm = model(nodes[g]["parent"])
+            qp = clip.get("q", {}).get("")
+            e = clip.get("e", {}).get("")
+            pp = clip.get("p", {}).get("")
+            dx = np.zeros(3)
+            angle = 0.0
+            if pp:
+                dx = pm[:3, :3] @ (np.array(pp[-1][1:]) - np.array(pp[0][1:]))
+            if qp:
+                qr = lambda row: trs([0, 0, 0], row[1:], np.ones(3))[:3, :3]
+                rot = pm[:3, :3] @ qr(qp[1]) @ qr(qp[0]).T @ np.linalg.inv(pm[:3, :3])
+                angle = math.atan2(rot[0, 2], rot[2, 2])
+            elif e:
+                angle = math.radians(e[-1][2] - e[0][2])
+            if np.linalg.norm(dx) < 0.001 and abs(angle) < 0.001:
+                continue
+            kind = "drawer" if "Drawer" in a["ClosedName"] else "door"
+            needs = {"SmallDoorRemote": 24, "Baklucka": 9, "PlayHouseDoor": 23}.get(
+                nodes[g]["name"], 0
+            )
+            add(
+                g,
+                kind,
+                "Drawer" if kind == "drawer" else "Door",
+                open_shift=dx.round(6).tolist(),
+                open_yaw=angle,
+                seconds=a["OpeningTimer"],
+                needs=needs,
+            )
+    add(
+        ref(puzzles, "SafeDoorAnim"),
+        "safe",
+        "Safe",
+        needs=27,
+        open_yaw=math.pi * 0.5,
+        seconds=0.6,
+    )
+    add(4062, "exit", "Front door")
+    for key, kind, label, tool, bit in [
+        ("PlankDoor", "plank", "Door plank", 14, 0),
+        ("HanglockDoor", "lock", "Padlock", 15, 1),
+        ("Cable1", "lock", "Door wire", 2, 2),
+        ("Cable2", "lock", "Basement wire", 2, 4),
+        ("Cable1B", "unlocked", "Cut wire", 0, 2),
+        ("Cable2B", "unlocked", "Cut wire", 0, 4),
+    ]:
+        g = ref(puzzles, key)
+        add(g, kind, label, needs=tool, bit=bit)
+        forced.add(g)
+    for g, kind, label, tool, bit in [
+        (1214, "lock", "Code lock", 11, 8),
+        (796, "lock", "Battery lock", 3, 16),
+        (118, "mechanism", "Switch lock", 0, 32),
+        (317, "panel", "Switch panel", 28, 32),
+        (316, "lever", "Switch", 0, 32),
+    ] + [(g, "screw", "Panel screw", 28, 32) for g in (259, 576, 872, 1163)]:
+        add(g, kind, label, needs=tool, bit=bit)
+        forced.add(g)
+    add(granny, "enemy", "Granny")
+    assert len(props) <= 128
 
     @cache
     def parent_owner(g):
         return owner.get(g) or (
             parent_owner(nodes[g]["parent"]) if nodes[g]["parent"] else 0
         )
+
+    @cache
+    def include(g):
+        if g in forced:
+            return True
+        # Keep disabled children disabled even when baking a selectable item root.
+        if parent_owner(g) and props[parent_owner(g)]["go"] in forced:
+            return nodes[g]["on"] and include(nodes[g]["parent"])
+        return enabled(g) and (in_stage(g) or g in owner and g != granny)
 
     def mesh(block):
         off, n, c, *_ = d["parts"][block]
@@ -132,15 +271,17 @@ def stage(dest):
 
     def tile(i):
         if i not in tiles:
-            p, cell = divmod(i, d["cells"] ** 2)
-            if p not in old_pages:
-                old_pages[p] = Image.open(PC / d["pages"][p]).convert("RGBA")
-            x, y = cell % d["cells"] * d["side"], cell // d["cells"] * d["side"]
-            im = (
-                old_pages[p]
-                .crop((x + 2, y + 2, x + d["side"] - 2, y + d["side"] - 2))
-                .resize((size - 2 * pad, size - 2 * pad), Image.Resampling.LANCZOS)
-            )
+            if i < 0:
+                im = Image.open(PC / "actor.webp").convert("RGBA")
+            else:
+                p, cell = divmod(i, d["cells"] ** 2)
+                if p not in old_pages:
+                    old_pages[p] = Image.open(PC / d["pages"][p]).convert("RGBA")
+                x, y = cell % d["cells"] * d["side"], cell // d["cells"] * d["side"]
+                im = old_pages[p].crop(
+                    (x + 2, y + 2, x + d["side"] - 2, y + d["side"] - 2)
+                )
+            im = im.resize((size - 2 * pad, size - 2 * pad), Image.Resampling.LANCZOS)
             t = len(tiles)
             tiles[i] = t
             if t % 64 == 0:
@@ -151,9 +292,13 @@ def stage(dest):
 
     chunks = defaultdict(list)
     light = np.array([-0.27, 0.84, -0.47])
+    render_state = defaultdict(list)
+    for c in comps.values():
+        if c[0] == "MeshRenderer":
+            render_state[c[1]].append(c)
     instance_count = 0
     for g, on, rows, draws in d["instances"]:
-        if not on or not in_stage(g):
+        if not include(g) or not any(v[2] for v in render_state.get(g, [])):
             continue
         instance_count += 1
         m = np.asarray(rows).reshape(3, 4)
@@ -179,7 +324,39 @@ def stage(dest):
             )
             v["tint"][:, 3] = round(255 * np.clip(tint[3], 0, 1))
             center = (pos.min(axis=0) + pos.max(axis=0)) * 0.5
-            chunks[t // 64, prop, *np.floor(center / 18).astype(int)].append((v, ii))
+            chunks[t // 64, prop, -1, *np.floor(center / 18).astype(int)].append(
+                (v, ii)
+            )
+    frames, uv, indices, period = poses(PC, nodes, model, path, tid)
+    t = tile(-1)
+    gp = np.asarray(props[owner[granny]]["pivot"])
+    for phase, (pos, norm) in enumerate(frames):
+        v = np.zeros(len(pos), OUT)
+        v["p"] = pos + gp
+        v["uv"] = uv
+        v["tile"][:, :3] = [t % 8, t % 64 // 8, owner[granny]]
+        lightness = np.clip(0.72 + 0.2 * (norm @ light), 0, 1)
+        v["tint"][:, :3] = np.round(255 * lightness[:, None]).astype("u1")
+        v["tint"][:, 3] = 255
+        chunks[t // 64, owner[granny], phase, 0, 0, 0].append((v, indices))
+    npc = {
+        "prop": owner[granny],
+        "spawns": [refpos(controller, f"Pos{i}Granny") for i in range(1, 5)],
+        "waypoints": [
+            model(tid[w["m_PathID"]])[:3, 3].round(5).tolist() for w in ai["Waypoints"]
+        ],
+        "eye": float(model(comps[str(ref(eyes, "CameraView"))][1])[1, 3] - gp[1]),
+        "range_sq": eyes["ViewRange"],
+        "fov": comps[str(ref(eyes, "CameraView"))][3],
+        "lost": eyes["MaxVisionConvinced"],
+        "search": ai["MaxSearch"],
+        "capture": ai["DistanceJumpscare"],
+        "arrive": ai["DistanceFromNav"],
+        "walk": ai["Walk_Speed"],
+        "run": ai["Run_Speed"],
+        "period": period,
+        "frames": len(frames) - 1,
+    }
     vbuf = bytearray()
     ibuf = bytearray()
     batches = []
@@ -195,7 +372,16 @@ def stage(dest):
         cen = (lo + hi) * 0.5
         r = float(np.linalg.norm(hi - lo) * 0.5)
         batches.append(
-            [len(vbuf) // 28, len(ibuf) // 2, len(ii), key[0], key[1], *cen.tolist(), r]
+            [
+                len(vbuf) // 28,
+                len(ibuf) // 2,
+                len(ii),
+                key[0],
+                key[1],
+                *cen.tolist(),
+                r,
+                key[2],
+            ]
         )
         vbuf.extend(v.tobytes())
         ibuf.extend(ii.astype("<u2").tobytes())
@@ -255,8 +441,8 @@ def stage(dest):
             not in ("BoxCollider", "MeshCollider", "SphereCollider", "CapsuleCollider")
             or not c[2]
             or c[3]
-            or not in_stage(g)
-            or not enabled(g)
+            or not include(g)
+            or parent_owner(g) == owner[granny]
         ):
             continue
         m = model(g)
@@ -318,7 +504,9 @@ def stage(dest):
         "reach": pick["RaycastDis"],
     }
     info = {
-        "format": 1,
+        "format": 2,
+        "nav": navigation(PC),
+        "granny": npc,
         "page_count": len(images),
         "tile_side": size,
         "batches": batches,
