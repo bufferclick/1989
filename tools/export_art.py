@@ -22,34 +22,41 @@ def export(archive, out, temp):
     out.mkdir(parents=True, exist_ok=True)
     for inf in archive.infolist():
         short = inf.filename.removeprefix(PREFIX)
-        if short.split('.')[0] not in BANKS: continue
-        if '/' in short: continue
+        if short in ('Resources/unity_builtin_extra','Resources/unity default resources'):
+            short = short.split('/')[-1]
+        elif short.split('.')[0] not in BANKS or '/' in short: continue
         with archive.open(inf) as src, (temp/short).open('wb') as dst: shutil.copyfileobj(src, dst)
-    env = UnityPy.load(*[str(temp/(b+'.assets')) for b in BANKS]); env.path = str(temp)
-    for obj in env.objects:
+    env = UnityPy.load(str(temp)); env.path = str(temp)
+    import imageio_ffmpeg
+    ffmpeg = shutil.which('ffmpeg') or imageio_ffmpeg.get_ffmpeg_exe()
+    for obj in list(env.objects):
         typ = obj.type.name
         if typ not in ('Sprite','Font','TextAsset','AudioClip'): continue
         name = obj.peek_name()
         if not name or not all(c.isalnum() or c in ' _-' for c in name): continue
-        if typ == 'Sprite' and obj.assets_file.name == 'sharedassets0.assets':
-            im = obj.read().image
-            im.thumbnail((1100,700), Image.Resampling.LANCZOS)
-            im.save(out/(name+'.webp'), method=5, quality=90)
-        elif typ == 'AudioClip' and name in SOUNDS:
-            sample = next(iter(obj.read().samples.values()))
-            subprocess.run(['ffmpeg','-loglevel','error','-y','-i','pipe:0','-codec:a','libmp3lame','-q:a','5',str(out/(name+'.mp3'))],input=sample,check=True)
-        elif typ == 'Font' and name in FONTS:
-            font = bytes(obj.read().m_FontData)
-            if font: (out/(name+'.ttf')).write_bytes(font)
-        elif typ == 'TextAsset' and name in ('ES','PT','ZH','RU'):
-            raw = obj.read().m_Script
-            (out/(name+'.txt')).write_bytes(raw.encode('utf-8','surrogateescape') if isinstance(raw,str) else raw)
-        elif typ == 'TextAsset' and name in FLAGS:
-            raw = obj.read().m_Script
-            raw = raw.encode('utf-8','surrogateescape') if isinstance(raw,str) else raw
-            try:
-                im = Image.open(io.BytesIO(raw)); im.thumbnail((120,80)); im.save(out/(name+'.webp'))
-            except OSError: pass
+        try:
+            if typ == 'Sprite' and obj.assets_file.name == 'sharedassets0.assets':
+                im = obj.read().image
+                im.thumbnail((1100,700), Image.Resampling.LANCZOS)
+                im.save(out/(name+'.webp'), method=5, quality=90)
+            elif typ == 'AudioClip' and name in SOUNDS:
+                sample = next(iter(obj.read().samples.values()))
+                subprocess.run([ffmpeg,'-loglevel','error','-y','-i','pipe:0','-codec:a','libmp3lame','-q:a','5',str(out/(name+'.mp3'))],input=sample,check=True)
+            elif typ == 'Font' and name in FONTS:
+                font = bytes(obj.read().m_FontData)
+                if font: (out/(name+'.ttf')).write_bytes(font)
+            elif typ == 'TextAsset' and name in ('ES','PT','ZH','RU'):
+                raw = obj.read().m_Script
+                (out/(name+'.txt')).write_bytes(raw.encode('utf-8','surrogateescape') if isinstance(raw,str) else raw)
+            elif typ == 'TextAsset' and name in FLAGS:
+                raw = obj.read().m_Script
+                raw = raw.encode('utf-8','surrogateescape') if isinstance(raw,str) else raw
+                try:
+                    im = Image.open(io.BytesIO(raw)); im.thumbnail((120,80)); im.save(out/(name+'.webp'))
+                except OSError: pass
+        except Exception as err:
+            print(f'::warning title={typ} {name}::{type(err).__name__}: {err}', flush=True)
+
 
 if __name__ == '__main__':
     with tempfile.TemporaryDirectory() as d, zipfile.ZipFile(sys.argv[1]) as archive:

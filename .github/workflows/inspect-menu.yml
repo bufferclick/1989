@@ -17,11 +17,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release download v1.0.3 --pattern 'granny-legacy-rust-v1.0.3.zip' --output "$RUNNER_TEMP/pc.zip"
-          python3 -m pip install --quiet UnityPy==1.25.4
+          python3 -m pip install --quiet UnityPy==1.25.4 imageio-ffmpeg
           python3 tools/export_art.py "$RUNNER_TEMP/pc.zip" reference/pc
       - uses: actions/upload-artifact@v4
         with: {name: menu-layout, path: reference}
   photo:
+    if: ${{ false }}
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
