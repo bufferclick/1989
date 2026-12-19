@@ -19,9 +19,10 @@ jobs:
       - name: Bake only portable geometry, layout and diffuse texture pages
         run: |
           set -euo pipefail
-          base="$PWD"; cd "$RUNNER_TEMP"; python -m venv py; py/bin/pip -q install 'UnityPy==1.25.4' 'numpy==2.3.5'
+          base="$PWD"; cd "$RUNNER_TEMP"; python -m venv py; py/bin/pip -q install 'UnityPy==1.25.4' 'numpy==2.3.5' 'imageio-ffmpeg==0.6.0'
           py/bin/python "$base/tools/gameplay/unpack.py" pc.zip pc --meshes
           py/bin/python "$base/tools/house/bake.py" pc house 2>&1 | tee bake.log || { echo "::error::$(tail -10 bake.log | tr '\n' ' ' | cut -c1-3000)"; exit 1; }
+          py/bin/python "$base/tools/house/room_sounds.py" pc.zip pc house 2>&1 | tee room.log || { echo "::error::$(tail -12 room.log | tr '\n' ' ' | cut -c1-3000)"; exit 1; }
       - uses: actions/upload-artifact@v4
         with: {name: house-assets, path: '${{ runner.temp }}/house/', if-no-files-found: error, retention-days: 7}
   assets:
@@ -39,6 +40,8 @@ jobs:
           set -eu
           src="$RUNNER_TEMP/house"; dst=art/pc/level1; mkdir -p "$dst"
           test "$(du -sb "$src" | cut -f1)" -lt 48000000 || { echo '::error::Generated level exceeds the in-tree asset budget'; exit 1; }
-          cp "$src"/{bake.json,geometry.bin.gz,draws.json.gz,level1-*.webp,actor.npz,actor.webp,walk.json.gz,navtiles.bin.gz,navtiles.json,interior.json} "$dst/"
+          cp "$src"/{bake.json,geometry.bin.gz,draws.json.gz,level1-*.webp,actor.npz,actor.webp,walk.json.gz,navtiles.bin.gz,navtiles.json,interior.json,physics.json,house-audio.json} "$dst/"
+          mkdir -p app/src/main/assets/sound; cp "$src"/sound/House*.mp3 app/src/main/assets/sound/
+          git add -- app/src/main/assets/sound/House*.mp3
           git config user.name 'github-actions[bot]'; git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -- "$dst"; if ! git diff --cached --quiet; then git commit -m 'Bake shared house meshes, collider references and mobile texture pages from PC level1'; git push origin "HEAD:${GITHUB_REF_NAME}"; fi

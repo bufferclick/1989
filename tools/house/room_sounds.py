@@ -1,0 +1,98 @@
+"""Project collision filters and short sounds for actual authored interactions.
+Only consumes known members of the ZIP already verified by unpack.py in this job.
+"""
+
+import json
+import shutil
+import struct
+import subprocess
+import sys
+import zipfile
+from pathlib import Path
+
+import UnityPy
+
+
+def extract(archive, root, out):
+    data = root / "Granny Legacy_Data"
+    out.mkdir(exist_ok=True, parents=True)
+    with zipfile.ZipFile(archive) as z:
+        for name in ("globalgamemanagers", "sharedassets1.resource"):
+            with (
+                z.open("granny-legacy-rust-v1.0.3/Granny Legacy_Data/" + name) as src,
+                (data / name).open("wb") as dst,
+            ):
+                shutil.copyfileobj(src, dst)
+    env = UnityPy.load(str(data / "globalgamemanagers"))
+    objects = env.file.objects.values()
+    phys = next(o for o in objects if o.type.name == "PhysicsManager").read()
+    tag = next(o for o in objects if o.type.name == "TagManager").read()
+    matrix = phys.m_LayerCollisionMatrix
+    if len(matrix) == 128:
+        matrix = list(struct.unpack("<32I", bytes(matrix)))
+    assert len(matrix) == 32
+    filters = {
+        "layers": list(tag.layers or []),
+        "matrix": [v & 0xFFFFFFFF for v in matrix],
+        "gravity": phys.m_Gravity.y,
+        "queries_hit_backfaces": phys.m_QueriesHitBackfaces,
+    }
+    (out / "physics.json").write_text(json.dumps(filters, indent=2))
+    print("::notice title=Player collider filter::" + str(filters)[:2300])
+    env = UnityPy.load(str(data / "level1"))
+    sf = env.file
+    assets = env.load_file(str(data / "sharedassets1.assets"))
+    tracks = {
+        "HouseDay": 1954,
+        "HousePickup": 1955,
+        "HouseKey": 1837,
+        "HouseDoor": 1757,
+        "HouseClose": 2075,
+        "HouseDrawer": 2008,
+        "HouseLock": 1812,
+        "HouseUnlock": 2014,
+        "HouseCode": 1844,
+        "HouseScrew": 2132,
+        "HouseVoice": 1958,
+    }
+    seen = sf.objects[24039].read().m_audioClip
+    if seen and seen.m_FileID == 2:
+        tracks["HouseSpotted"] = seen.m_PathID
+    directory = out / "sound"
+    directory.mkdir(exist_ok=True)
+    bank = {}
+    import imageio_ffmpeg
+
+    for name, id in tracks.items():
+        obj = assets.objects[id]
+        assert obj.type.name == "AudioClip"
+        clip = obj.read()
+        wav = next(iter(clip.samples.values()))
+        subprocess.run(
+            [
+                imageio_ffmpeg.get_ffmpeg_exe(),
+                "-loglevel",
+                "error",
+                "-y",
+                "-i",
+                "pipe:0",
+                "-ac",
+                "1",
+                "-ar",
+                "24000",
+                "-codec:a",
+                "libmp3lame",
+                "-q:a",
+                "4",
+                str(directory / (name + ".mp3")),
+            ],
+            input=wav,
+            check=True,
+        )
+        bank[name] = [id, clip.m_Name]
+    (out / "house-audio.json").write_text(json.dumps(bank, indent=2))
+    print("::notice title=PC house audio::" + str(bank))
+
+
+if __name__ == "__main__":
+    extract(*map(Path, sys.argv[1:4]))
