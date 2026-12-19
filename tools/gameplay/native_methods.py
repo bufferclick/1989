@@ -98,7 +98,7 @@ def run(root, mapping, out, work):
         "AI_Granny": r"(ChooseWaypoint|Update|HasClearCaptureLine|SensorPlayer|StopChase|Awake|ChaseAction)$",
         "Eyes_Granny": r".*",
         "Escapes": r"(EscapeDoor|WaitDoor|Start|Update)$",
-        "PickRay": r"(ResolveInteraction|HandleButtonClick1|ClassifyInteraction)$",
+        "PickRay": r"(ResolveInteraction|HandleButtonClick1|ClassifyInteraction|TryInteractionHit|PickShooty|Update|TryPickupBox)$",
         "ItemPresetSetup": r".*",
         "Inventory": r".*",
         "AnimatedStuff": r"(Update|Start|Close.*|Open.*)$",
@@ -111,6 +111,7 @@ def run(root, mapping, out, work):
         "TriggerMomCrawl": r".*",
         "MomActivation": r".*",
         "StealDoorHit": r".*",
+        "ScrewDart": r".*",
         "ScrewdriverCan": r".*",
         "ExplodingCoffinItemManagement": r".*",
         "CrowManage": r".*",
@@ -181,6 +182,11 @@ def run(root, mapping, out, work):
                             "ExplodingCoffinItemManagement",
                             "GuillotineAnim",
                             "CrouchHolder",
+                            "ScrewdriverCan",
+                            "ScrewDart",
+                            "StealDoorHit",
+                            "VentTriggerPush",
+                            "HandlePuzzles",
                         )
                     ):
                         literals[hex(addr)] = strings[addr]
