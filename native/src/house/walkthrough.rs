@@ -879,14 +879,6 @@ fn staged_base_garage_and_cellar_escape() {
     for go in [91, 1112, 416] {
         use_object(&mut g, go);
     }
-    fn use_loaded_item(g: &mut Player, go: u32) {
-        let target = object(g, go);
-        assert!(g.charged());
-        approach_for(g, target, Action::FromWindow).unwrap();
-        g.use_at(target);
-        advance(g, 150);
-        assert!(!g.charged());
-    }
     use_loaded_item(&mut g, 1211);
     for go in [624, 2070, 394, 394, 1112, 174] {
         use_object(&mut g, go);
@@ -924,4 +916,49 @@ fn staged_base_garage_and_cellar_escape() {
     }
     assert_eq!(g.held, Some(object(&g, 4311)));
     assert_eq!(g.run.phase, Outcome::Escaped);
+}
+
+fn use_loaded_item(g: &mut Player, go: u32) {
+    let target = object(g, go);
+    assert!(g.charged());
+    approach_for(g, target, Action::FromWindow).unwrap();
+    g.use_at(target);
+    advance(g, 150);
+    assert!(!g.charged());
+}
+
+#[test]
+#[ignore = "requires the staged original PC assets"]
+fn staged_base_fifth_preset_master_key_is_not_enough() {
+    let mut g = play(5, false, 1, false);
+    assert_eq!(g.run.required, 15);
+    // The hammer is in the well, not on the nearby spider-cellar floor.
+    let bucket = object(&g, 426);
+    let hammer = object(&g, 2070);
+    assert_eq!(g.run.drawer_items[hammer], Some(bucket));
+    for go in [1252, 5004, 150, 1116, 1286] {
+        use_object(&mut g, go)
+    }
+    assert!(g.bodies[bucket].shift[1] > 7.4);
+    for go in [2070, 150, 394, 394, 326, 3099, 1214] {
+        use_object(&mut g, go)
+    }
+    assert_eq!((g.run.locks, g.run.plank), (8, 2));
+    // The car key is behind the screwed cover this time. The seed for the
+    // crow is in the locked trunk; it is not supplied at the feeding plate.
+    for go in [407, 3907, 91, 1112, 416] {
+        use_object(&mut g, go)
+    }
+    use_loaded_item(&mut g, 1191);
+    for go in [1380, 236, 348, 5828, 994, 7151, 150, 114, 4311] {
+        use_object(&mut g, go)
+    }
+    assert_eq!(g.held, Some(object(&g, 4311)));
+    for go in [150, 4062] {
+        use_object(&mut g, go)
+    }
+    assert_eq!(
+        (g.run.phase, g.run.locks, g.run.plank),
+        (Outcome::Playing, 8, 2)
+    );
 }
