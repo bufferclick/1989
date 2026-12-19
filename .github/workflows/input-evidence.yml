@@ -9,18 +9,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
-        with: {name: device-ui, path: device-ui, run-id: 50510862083, github-token: '${{ github.token }}'}
-      - run: |
-          python3 -m venv "$RUNNER_TEMP/screen"
-          "$RUNNER_TEMP/screen/bin/pip" install pillow
-          echo "$RUNNER_TEMP/screen/bin" >> "$GITHUB_PATH"
-      - name: Read the language picker at the failed event
+        with: {name: device-ui, path: device-ui, run-id: 50512207608, github-token: '${{ github.token }}'}
+      - name: Inspect reserved gesture bands in the handset window
         shell: python
         run: |
-          from PIL import Image
           from pathlib import Path
-          import io,base64
-          im=Image.open('device-ui/failure.png').convert('RGB');print('captured',im.size)
-          out=io.BytesIO();im.crop((8,290,185,537)).save(out,'JPEG',quality=83)
-          b=base64.b64encode(out.getvalue()).decode();print('bytes',len(b));
-          for i in range(0,len(b),3300):print(f'::notice title=Picker {i//3300}::'+b[i:i+3300])
+          p=Path('device-ui/activity-top.txt'); lines=p.read_text().splitlines();app=[i for i,l in enumerate(lines) if 'ACTIVITY com.buffer.grannylegacyrm' in l][-1];subset=lines[app:]
+          for kind in ['InsetsState','mandatorySystemGestures','systemGestures','navigationBars','tappableElement','mSystemUiVisibility']:
+              print('::notice title='+kind+'::'+' | '.join(l.strip()[:700] for l in subset if kind in l)[:2600])
