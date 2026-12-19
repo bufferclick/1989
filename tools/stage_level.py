@@ -321,6 +321,10 @@ def stage(dest):
             nodes[go],
         )
 
+    # DoorRay targets 9 and 11 are distinct from CarHide and the locked
+    # boot: a rigid passenger door and the dashboard lid behind it.
+    add(640, "passenger_door", "Passenger door")
+    add(1132, "glove_lid", "Glove compartment", **keyed(1132, 1678))
     physics = json.loads((PC / "physics.json").read_text())
     cabinet = cabinet_puzzle(
         add,

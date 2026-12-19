@@ -61,7 +61,7 @@ impl Game {
     }
     pub(super) fn tin_or_plate(&self, i: usize) -> bool {
         let c = &self.level.stage.cabinet;
-        i == c.target || i == c.tin || i == c.driver && self.bodies[i].layer == 0
+        i == c.target || i == c.tin || i == c.driver && self.bodies[i].root_layer == 0
     }
     pub(super) fn rack_aim(&self, o: V, d: V, reach: f32) -> Option<usize> {
         let c = &self.level.stage.cabinet;
@@ -158,7 +158,7 @@ impl Game {
         body.angle = sin.atan2(dot(axis, fwd));
         body.shift = sub(flight.at, self.level.stage.props[i].pivot);
         body.hidden = false;
-        body.layer = 1 << 16;
+        body.root_layer = 1 << 16;
         self.run.rack.flight.push(flight);
         self.run.sound = Some("HouseCabinetUse");
         self.sync_collider(i);
@@ -169,8 +169,8 @@ impl Game {
             // ScrewdriverCan.OnCollisionEnter / ScrewDart.ApplyKnock: change
             // the screwdriver to Item and the tin to Default on the first hit.
             self.run.opened[c.tin] = true;
-            self.bodies[c.tin].layer = 1;
-            self.bodies[c.driver].layer = 1 << 3;
+            self.bodies[c.tin].root_layer = 1;
+            self.bodies[c.driver].root_layer = 1 << 3;
             // A damped contact impulse in the lightweight room solver; this
             // does not reproduce PhysX angular dynamics. Both bodies settle
             // against the room instead of spawning the tool beside the player.

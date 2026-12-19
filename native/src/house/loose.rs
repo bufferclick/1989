@@ -17,6 +17,10 @@ impl Game {
             )
         }))
     }
+    pub(super) fn pushable(&self, i: usize) -> bool {
+        let kind = self.level.stage.props[i].kind.as_str();
+        kind == "push" || kind == "passenger_door" && self.run.opened[i]
+    }
     pub(super) fn shove(&mut self, i: usize, dir: V) {
         let len = dot(dir, dir).sqrt();
         if len < 1e-6 {
@@ -30,8 +34,8 @@ impl Game {
         self.bodies[i].velocity[0] = vel[0];
         self.bodies[i].velocity[2] = vel[2];
         let neighbors = Bounds(sub(b.0, [0.09; 3]), add(b.1, [0.09; 3]));
-        for (id, p) in self.level.stage.props.iter().enumerate() {
-            if p.kind == "push" && self.bounds(id).overlaps(neighbors) {
+        for id in 0..self.bodies.len() {
+            if self.pushable(id) && self.bounds(id).overlaps(neighbors) {
                 self.bodies[id].awake = true;
             }
         }
@@ -97,6 +101,8 @@ impl Game {
                 self.hear(add(c, off));
                 if self.level.stage.props[i].item_id == Some(46) {
                     self.run.sound = Some("HouseVaseImpact");
+                } else if self.level.stage.props[i].kind == "passenger_door" {
+                    self.run.sound = Some("HouseCarImpact");
                 }
             }
             let b = &mut self.bodies[i];

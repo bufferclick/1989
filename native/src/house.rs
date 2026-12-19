@@ -353,7 +353,7 @@ impl Level {
 }
 #[derive(Default, Clone, Copy)]
 struct Body {
-    layer: u32,
+    root_layer: u32,
     inactive_root: bool,
     angle: f32,
     axis: V,
@@ -543,6 +543,16 @@ impl Game {
         dist: f32,
         filter: impl Fn(Triangle, usize) -> bool,
     ) -> Option<(f32, usize)> {
+        self.cast(o, d, dist, filter)
+            .map(|(distance, owner, _)| (distance, owner))
+    }
+    fn cast(
+        &self,
+        o: V,
+        d: V,
+        dist: f32,
+        filter: impl Fn(Triangle, usize) -> bool,
+    ) -> Option<(f32, usize, u32)> {
         let mut best = dist;
         let mut who = None;
         let geo = &self.level.physics;
@@ -551,7 +561,7 @@ impl Game {
             if filter(t, 0) {
                 if let Some(hit) = t.hit(o, d, best) {
                     best = hit;
-                    who = Some(0)
+                    who = Some((0, t.go))
                 }
             }
         });
@@ -582,7 +592,13 @@ impl Game {
 
                 if filter(
                     Triangle {
-                        layers: if b.layer == 0 { t.layers } else { b.layer },
+                        // GameObject.layer affects only that object, not the
+                        // attached WeightDoor child on the passenger door.
+                        layers: if b.root_layer != 0 && t.go == self.level.stage.props[i].go {
+                            b.root_layer
+                        } else {
+                            t.layers
+                        },
                         normal: b.rotate(t.normal, false),
                         ..t
                     },
@@ -590,29 +606,33 @@ impl Game {
                 ) {
                     if let Some(hit) = t.hit(origin, dir, best) {
                         best = hit;
-                        who = Some(i)
+                        who = Some((i, t.go))
                     }
                 }
             }
         }
-        who.map(|i| (best, i))
+        who.map(|(i, go)| (best, i, go))
     }
     pub fn retarget(&mut self) {
         if !self.run.playing() || self.run.hiding.is_some() || self.run.crossing.is_some() {
             self.target = None;
             return;
         }
-        self.target = self
-            .rack_aim(self.eye(), self.forward(), self.level.stage.player.reach)
-            .or_else(|| {
-                self.ray(
-                    self.eye(),
-                    self.forward(),
-                    self.level.stage.player.reach,
-                    |t, _| t.layers & self.level.stage.player.pick_mask != 0,
-                )
-                .and_then(|(_, i)| (i != 0).then_some(i))
-            })
+        self.target = self.pick(self.eye(), self.forward(), self.level.stage.player.reach);
+    }
+    fn pick(&self, eye: V, dir: V, reach: f32) -> Option<usize> {
+        self.rack_aim(eye, dir, reach).or_else(|| {
+            let (_, i, go) = self.cast(eye, dir, reach, |t, _| {
+                t.layers & self.level.stage.player.pick_mask != 0
+            })?;
+            let p = &self.level.stage.props[i];
+            // DoorRay classifies the collider's live name. A released door or
+            // opened lid still occludes the ray but no longer lights the ring.
+            (i != 0
+                && !(p.kind == "passenger_door" && (go != p.go || self.run.opened[i])
+                    || p.kind == "glove_lid" && self.run.opened[i]))
+                .then_some(i)
+        })
     }
     fn floor(&self, at: V, step: f32, dist: f32) -> Option<f32> {
         let top = at[1] + step;
@@ -688,7 +708,7 @@ impl Game {
         );
         let delta = [c * x + s * z, 0., -s * x + c * z];
         let hit = self.blocking(self.feet, delta, |_| true);
-        if let Some(i) = hit.filter(|&i| self.level.stage.props[i].kind == "push") {
+        if let Some(i) = hit.filter(|&i| self.pushable(i)) {
             self.shove(i, delta)
         }
         if hit.is_none() {
@@ -739,7 +759,9 @@ impl Game {
                             if pc::pickup(true, self.level.stage.props[i].item_id.is_some())
                                 == pc::Pickup::Equip =>
                         {
-                            if i == self.level.stage.cabinet.driver && self.bodies[i].layer == 0 {
+                            if i == self.level.stage.cabinet.driver
+                                && self.bodies[i].root_layer == 0
+                            {
                                 return;
                             }
                             if self.nest_blocks(i) {

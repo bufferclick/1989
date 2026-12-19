@@ -33,16 +33,7 @@ fn can_hit(g: &Game, eye: V, at: V, i: usize) -> bool {
     if len > g.level.stage.player.reach + 0.5 || len < 0.01 {
         return false;
     }
-    if g.rack_aim(eye, scale(d, 1. / len), g.level.stage.player.reach - 0.08) == Some(i) {
-        return true;
-    }
-    g.ray(
-        eye,
-        scale(d, 1. / len),
-        g.level.stage.player.reach - 0.08,
-        |t, _| t.layers & g.level.stage.player.pick_mask != 0,
-    )
-    .is_some_and(|v| v.1 == i)
+    g.pick(eye, scale(d, 1. / len), g.level.stage.player.reach - 0.08) == Some(i)
 }
 
 type Key = (i16, i16, i16);
@@ -102,7 +93,7 @@ fn plan(
     let mut closest = (f32::INFINITY, g.feet);
     let can_open = |id: usize| {
         let p = &g.level.stage.props[id];
-        matches!(p.kind.as_str(), "push" | "kick") && through_boxes
+        (g.pushable(id) || p.kind == "kick") && through_boxes
             || p.kind == "door"
                 && !g.bodies[id].goal
                 && (p.needs == 0
@@ -363,7 +354,7 @@ fn approach_for(g: &mut Game, i: usize, action: Action) -> Result<(), String> {
                 g.step(1. / 60., [0., (horizontal(v) * 60. / speed).min(1.)]);
                 if horizontal(sub(from, g.feet)) < 0.0003 {
                     if g.blocking(g.feet, [want.sin() * 0.05, 0., want.cos() * 0.05], |_| true)
-                        .is_some_and(|id| g.level.stage.props[id].kind == "push")
+                        .is_some_and(|id| g.pushable(id))
                     {
                         continue;
                     }
@@ -563,16 +554,27 @@ fn visit(g: &mut Game, go: u32) -> usize {
     }
     i
 }
-fn game(preset: usize, extras: bool) -> Game {
-    with_locks(preset, extras, false)
+fn use_object(g: &mut Game, go: u32) {
+    visit(g, go);
+    advance(
+        g,
+        match go {
+            114 => 1,
+            1286 => 600,
+            _ => 150,
+        },
+    );
 }
-fn with_locks(preset: usize, extras: bool, extra_locks: bool) -> Game {
+fn game(preset: usize, extras: bool) -> Game {
+    play(preset, extras, 0, false)
+}
+fn play(preset: usize, extras: bool, difficulty: usize, extra_locks: bool) -> Game {
     let mut g = super::level_tests::load();
     g.begin(RunConfig {
         preset: preset - 1,
         extras,
         extra_locks,
-        difficulty: usize::from(extra_locks),
+        difficulty,
         granny: false,
         ..Default::default()
     });
@@ -639,21 +641,11 @@ fn staged_base_front_door_with_extra_locks() {
     walk_preset_three(true);
 }
 fn walk_preset_three(extra_locks: bool) {
-    let mut g = with_locks(3, false, extra_locks);
+    let mut g = play(3, false, usize::from(extra_locks), extra_locks);
     assert_eq!(g.run.required, if extra_locks { 63 } else { 7 });
     // Only the planner reads scene state. Equipment, gates, player travel and
     // the ending are all driven by the same controls as the touch HUD.
-    fn use_object(g: &mut Game, go: u32) {
-        visit(g, go);
-        advance(
-            g,
-            match go {
-                114 => 1,
-                1286 => 600,
-                _ => 150,
-            },
-        );
-    }
+
     for go in [
         7151, 114, 4420, 507, 940, 942, 499, 5828, 994, 2070, 394, 394,
     ] {
@@ -696,7 +688,7 @@ fn walk_preset_three(extra_locks: bool) {
     }
     let (tin, driver) = (g.level.stage.cabinet.tin, g.level.stage.cabinet.driver);
     assert_eq!(g.held, Some(g.level.stage.cabinet.bow));
-    assert!(g.charged() && g.bodies[driver].layer == 0);
+    assert!(g.charged() && g.bodies[driver].root_layer == 0);
     approach(&mut g, tin).unwrap();
     g.press(Button::Use);
     assert!(!g.charged() && !g.run.opened[tin]);
@@ -764,4 +756,69 @@ fn staged_base_steel_latch() {
     visit(&mut g, 624);
     advance(&mut g, 120);
     assert!(g.bodies[steel].open > 0.99);
+}
+
+#[test]
+#[ignore = "requires the staged original PC assets"]
+fn staged_base_garage_and_cellar_escape() {
+    let mut g = play(4, false, 1, false);
+    assert_eq!(g.run.required, 15);
+    for go in [4420, 507, 940, 942] {
+        use_object(&mut g, go);
+    }
+    let door = object(&g, 640);
+    let glove = object(&g, 1132);
+    let key = object(&g, 3907);
+    approach(&mut g, door).unwrap();
+    assert_eq!(g.target, Some(door));
+    assert!(!g.pushable(door));
+    assert!(!can_hit(&g, g.eye(), middle(&g, key), key));
+    let start = g.bodies[door].shift;
+    g.press(Button::Interact);
+    assert!(g.pushable(door) && g.bodies[door].awake);
+    assert_ne!(g.target, Some(door));
+    advance(&mut g, 150);
+    assert_ne!(g.bodies[door].shift, start);
+    assert!(!g.bodies[door].hidden);
+    use_object(&mut g, 1132);
+    assert!(g.bodies[glove].open > 0.99 && g.bodies[glove].angle.abs() > 1.);
+    for go in [3907, 91, 1112, 416] {
+        use_object(&mut g, go);
+    }
+    fn use_loaded_item(g: &mut Game, go: u32) {
+        let target = object(g, go);
+        assert!(g.charged());
+        approach_for(g, target, Action::FromWindow).unwrap();
+        g.press(Button::Use);
+        advance(g, 150);
+        assert!(!g.charged());
+    }
+    use_loaded_item(&mut g, 1211);
+    for go in [624, 2070, 394, 394, 1112, 174] {
+        use_object(&mut g, go);
+    }
+    assert_eq!((g.run.plank, g.run.locks), (2, 6));
+    use_loaded_item(&mut g, 1191);
+    for go in [1380, 236, 348, 4374, 971, 3099, 1214] {
+        use_object(&mut g, go);
+    }
+    assert_eq!(g.run.locks, 15);
+    // Preset four's book is behind the old cellar's secret panel, not in the bedroom.
+    for go in [1100, 5744, 175, 659, 4062] {
+        use_object(&mut g, go);
+    }
+    assert_eq!(g.run.phase, Outcome::Playing);
+    advance(&mut g, 4200);
+    let cover = object(&g, 1587);
+    for go in [516, 1588, 8172, 1226, 1380, 106, 706, 790] {
+        use_object(&mut g, go);
+    }
+    assert!(!g.bodies[cover].hidden);
+    use_object(&mut g, 799);
+    assert!(g.bodies[cover].hidden);
+    for go in [4311, 4062] {
+        use_object(&mut g, go);
+    }
+    assert_eq!(g.held, Some(object(&g, 4311)));
+    assert_eq!(g.run.phase, Outcome::Escaped);
 }

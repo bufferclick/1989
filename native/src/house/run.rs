@@ -465,6 +465,19 @@ impl Game {
         let p = &self.level.stage.props[i];
         let kind = p.kind.as_str();
         match kind {
+            "passenger_door" if !self.run.opened[i] => {
+                self.run.opened[i] = true;
+                let b = &mut self.bodies[i];
+                b.awake = true;
+                b.impact_pending = true;
+                b.root_layer = 1 << 9; // DoorRay.Awake resolves the Door layer
+                self.run.sound = Some("HouseCarDoor");
+            }
+            "glove_lid" if !self.run.opened[i] => {
+                self.run.opened[i] = true;
+                self.bodies[i].goal = true;
+                self.run.sound = Some("HouseGlove");
+            }
             "door" | "safe" | "drawer" => {
                 if (self.bodies[i].open > 0.001) && (self.bodies[i].open < 0.999) {
                     return;
