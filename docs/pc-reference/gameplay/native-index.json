@@ -15,6 +15,7 @@
     "ColorVarietyItems": 1,
     "CompartmentItemSetup": 5,
     "CrouchHolder": 11,
+    "Days": 34,
     "DoorRay": 20,
     "Escapes": 16,
     "ExplodingCoffinItemManagement": 1,
@@ -355,70 +356,78 @@
   "selected": [
     {
       "rva": "0x3b6430",
-      "bytes": 275,
+      "analysis_window_bytes": 576,
       "method": "MobileFPS$$ApplyFinalMovements",
       "calls": [],
       "float_operands": []
     },
     {
       "rva": "0x3b74c0",
-      "bytes": 183,
+      "analysis_window_bytes": 864,
       "method": "MobileFPS$$HandlePlayerMovement",
       "calls": [],
-      "float_operands": []
+      "float_operands": [
+        [
+          "0x3b762f",
+          "comiss",
+          1.0
+        ]
+      ]
     },
     {
       "rva": "0x3b7820",
-      "bytes": 89,
+      "analysis_window_bytes": 432,
       "method": "MobileFPS$$HandleVerticalMovement",
       "calls": [],
       "float_operands": []
     },
     {
       "rva": "0x3b6420",
-      "bytes": 16,
+      "analysis_window_bytes": 16,
       "method": "MobileFPS$$AdjustSpeed",
       "calls": [],
       "float_operands": []
     },
     {
       "rva": "0x3b67c0",
-      "bytes": 305,
+      "analysis_window_bytes": 1712,
       "method": "MobileFPS$$Awake",
-      "calls": [],
+      "calls": [
+        "UnityEngine.Component$$GetComponentInChildren<object>"
+      ],
       "float_operands": []
     },
     {
       "rva": "0x3de5b0",
-      "bytes": 171,
+      "analysis_window_bytes": 176,
       "method": "PlayerStatus$$StepCaptureLook",
       "calls": [],
       "float_operands": []
     },
     {
       "rva": "0x3de790",
-      "bytes": 131,
+      "analysis_window_bytes": 144,
       "method": "PlayerStatus$$AllowsDeathAction",
       "calls": [],
       "float_operands": []
     },
     {
       "rva": "0x3e5030",
-      "bytes": 177,
+      "analysis_window_bytes": 416,
       "method": "PlayerVsEnemyCollisionTrigger$$Apply",
       "calls": [],
       "float_operands": []
     },
     {
       "rva": "0x3ded60",
-      "bytes": 397,
+      "analysis_window_bytes": 400,
       "method": "PlayerStatus$$Awake",
       "calls": [],
       "float_operands": []
     },
     {
       "rva": "0x3deef0",
-      "bytes": 431,
+      "analysis_window_bytes": 432,
       "method": "PlayerStatus$$DamageFeet",
       "calls": [
         "UnityEngine.AudioSource$$PlayClipAtPoint"
@@ -433,21 +442,21 @@
     },
     {
       "rva": "0x3df0a0",
-      "bytes": 177,
+      "analysis_window_bytes": 192,
       "method": "PlayerStatus$$DamageSpider",
       "calls": [],
       "float_operands": []
     },
     {
       "rva": "0x3e4d80",
-      "bytes": 120,
+      "analysis_window_bytes": 128,
       "method": "PlayerVsEnemyCollisionTrigger$$EvaluateCollision",
       "calls": [],
       "float_operands": []
     },
     {
       "rva": "0x3e4e00",
-      "bytes": 257,
+      "analysis_window_bytes": 272,
       "method": "PlayerVsEnemyCollisionTrigger$$OnTriggerEnter",
       "calls": [
         "PlayerVsEnemyCollisionTrigger$$Apply"
@@ -456,7 +465,7 @@
     },
     {
       "rva": "0x3f09e0",
-      "bytes": 892,
+      "analysis_window_bytes": 896,
       "method": "ResetFloorPlayer$$OnTriggerEnter",
       "calls": [
         "UnityEngine.GameObject$$GetComponent<object>"
@@ -465,7 +474,7 @@
     },
     {
       "rva": "0x3bb560",
-      "bytes": 278,
+      "analysis_window_bytes": 288,
       "method": "NoisePlayerPresent$$OnTriggerExit",
       "calls": [
         "UnityEngine.Component$$CompareTag"
@@ -474,7 +483,7 @@
     },
     {
       "rva": "0x3e4f10",
-      "bytes": 260,
+      "analysis_window_bytes": 272,
       "method": "PlayerVsEnemyCollisionTrigger$$OnTriggerExit",
       "calls": [
         "PlayerVsEnemyCollisionTrigger$$Apply"
@@ -483,7 +492,7 @@
     },
     {
       "rva": "0x3bb680",
-      "bytes": 278,
+      "analysis_window_bytes": 288,
       "method": "NoisePlayerPresent$$OnTriggerStay",
       "calls": [
         "UnityEngine.Component$$CompareTag"
@@ -492,14 +501,14 @@
     },
     {
       "rva": "0x3f0960",
-      "bytes": 118,
+      "analysis_window_bytes": 128,
       "method": "ResetFloorPlayer$$ShouldResetPlayer",
       "calls": [],
       "float_operands": []
     },
     {
       "rva": "0x3e5020",
-      "bytes": 16,
+      "analysis_window_bytes": 16,
       "method": "PlayerVsEnemyCollisionTrigger$$TurnBackOn",
       "calls": [
         "PlayerVsEnemyCollisionTrigger$$Apply"
@@ -508,7 +517,7 @@
     },
     {
       "rva": "0x3cf5f0",
-      "bytes": 3785,
+      "analysis_window_bytes": 3792,
       "method": "PickRay$$CheckItemDropping",
       "calls": [
         "UnityEngine.GameObject$$SetActive",
@@ -527,7 +536,7 @@
     },
     {
       "rva": "0x3d47e0",
-      "bytes": 5940,
+      "analysis_window_bytes": 5952,
       "method": "PickRay$$InPickupBox",
       "calls": [
         "UnityEngine.Object$$get_name",
@@ -559,7 +568,7 @@
     },
     {
       "rva": "0x3d4460",
-      "bytes": 888,
+      "analysis_window_bytes": 896,
       "method": "PickRay$$IsPickup",
       "calls": [
         "UnityEngine.GameObject$$TryGetComponent<object>",
@@ -570,7 +579,7 @@
     },
     {
       "rva": "0x3cd480",
-      "bytes": 137,
+      "analysis_window_bytes": 144,
       "method": "PickRay$$ReadPickupItem",
       "calls": [
         "PickRay$$ReadTarget"
@@ -579,35 +588,41 @@
     },
     {
       "rva": "0x3cd630",
-      "bytes": 118,
+      "analysis_window_bytes": 128,
       "method": "PickRay$$SelectDrop",
       "calls": [],
       "float_operands": []
     },
     {
       "rva": "0x2a26a0",
-      "bytes": 32,
+      "analysis_window_bytes": 32,
       "method": "AI_Granny$$ChaseAction",
       "calls": [],
       "float_operands": []
     },
     {
       "rva": "0x3744b0",
-      "bytes": 58,
+      "analysis_window_bytes": 160,
       "method": "GrannyCarEnding$$EndGrannyWalk",
       "calls": [],
-      "float_operands": []
+      "float_operands": [
+        [
+          "0x374513",
+          "movss",
+          0.8
+        ]
+      ]
     },
     {
       "rva": "0x374550",
-      "bytes": 344,
+      "analysis_window_bytes": 352,
       "method": "GrannyCarEnding$$GrannyWalk",
       "calls": [],
       "float_operands": []
     },
     {
       "rva": "0x2a15d0",
-      "bytes": 441,
+      "analysis_window_bytes": 448,
       "method": "AI_Granny$$HasCloseContact",
       "calls": [
         "AI_Granny$$IsPlayerInFront",
@@ -617,7 +632,7 @@
     },
     {
       "rva": "0x2a89a0",
-      "bytes": 702,
+      "analysis_window_bytes": 704,
       "method": "AI_Granny$$StopChase",
       "calls": [
         "AI_Granny$$MurderNoiseObjs",
@@ -627,7 +642,7 @@
     },
     {
       "rva": "0x2bf9e0",
-      "bytes": 471,
+      "analysis_window_bytes": 480,
       "method": "ShootingProcessGranny$$Aim",
       "calls": [
         "UnityEngine.Transform$$LookAt"
@@ -642,14 +657,19 @@
     },
     {
       "rva": "0x2a1cf0",
-      "bytes": 516,
+      "analysis_window_bytes": 2192,
       "method": "AI_Granny$$Awake",
-      "calls": [],
+      "calls": [
+        "UnityEngine.LayerMask$$GetMask",
+        "EnemyRoute$$.ctor",
+        "UnityEngine.Component$$GetComponent<object>",
+        "UnityEngine.GameObject$$GetComponent<object>"
+      ],
       "float_operands": []
     },
     {
       "rva": "0x359530",
-      "bytes": 33,
+      "analysis_window_bytes": 48,
       "method": "Eyes_Granny$$Awake",
       "calls": [
         "HouseEnemySight$$Initialize"
@@ -658,35 +678,40 @@
     },
     {
       "rva": "0x37c2e0",
-      "bytes": 291,
+      "analysis_window_bytes": 304,
       "method": "Halloween_GrannyR$$Awake",
       "calls": [],
       "float_operands": []
     },
     {
       "rva": "0x2bf850",
-      "bytes": 85,
+      "analysis_window_bytes": 400,
       "method": "ShootingProcessGranny$$CanFire",
-      "calls": [],
+      "calls": [
+        "AI_Granny$$get_ChaseActive"
+      ],
       "float_operands": []
     },
     {
       "rva": "0x2a26c0",
-      "bytes": 107,
+      "analysis_window_bytes": 752,
       "method": "AI_Granny$$ChooseWaypoint",
-      "calls": [],
+      "calls": [
+        "UnityEngine.Time$$get_time",
+        "System.ThrowHelper$$ThrowArgumentOutOfRange_IndexException"
+      ],
       "float_operands": []
     },
     {
       "rva": "0x2ce6a0",
-      "bytes": 84,
+      "analysis_window_bytes": 624,
       "method": "SpectralGranny$$ChooseWaypoint",
       "calls": [],
       "float_operands": []
     },
     {
       "rva": "0x359fc0",
-      "bytes": 3210,
+      "analysis_window_bytes": 3216,
       "method": "Eyes_Granny$$FixedUpdate",
       "calls": [
         "UnityEngine.GameObject$$get_transform",
@@ -709,7 +734,7 @@
     },
     {
       "rva": "0x3e6ca0",
-      "bytes": 769,
+      "analysis_window_bytes": 784,
       "method": "PrisondoorGranny$$GrannyAttempts",
       "calls": [
         "UnityEngine.GameObject$$TryGetComponent<object>",
@@ -721,7 +746,7 @@
     },
     {
       "rva": "0x3e6fb0",
-      "bytes": 1242,
+      "analysis_window_bytes": 1248,
       "method": "PrisondoorGranny$$GrannySmackDoor",
       "calls": [
         "UnityEngine.GameObject$$TryGetComponent<object>",
@@ -732,7 +757,7 @@
     },
     {
       "rva": "0x359790",
-      "bytes": 653,
+      "analysis_window_bytes": 656,
       "method": "Eyes_Granny$$HasPlayerSight",
       "calls": [
         "HouseEnemySight$$CanSee"
@@ -741,7 +766,7 @@
     },
     {
       "rva": "0x3e95d0",
-      "bytes": 248,
+      "analysis_window_bytes": 256,
       "method": "P_hitGranny$$HitAttempt",
       "calls": [
         "AI_Granny$$PepperHit"
@@ -750,7 +775,7 @@
     },
     {
       "rva": "0x359a20",
-      "bytes": 1398,
+      "analysis_window_bytes": 1408,
       "method": "Eyes_Granny$$InSight",
       "calls": [
         "UnityEngine.GameObject$$get_transform",
@@ -776,7 +801,7 @@
     },
     {
       "rva": "0x2bfbc0",
-      "bytes": 566,
+      "analysis_window_bytes": 576,
       "method": "ShootingProcessGranny$$Launch",
       "calls": [
         "UnityEngine.GameObject$$TryGetComponent<object>",
@@ -786,14 +811,14 @@
     },
     {
       "rva": "0x359fa0",
-      "bytes": 32,
+      "analysis_window_bytes": 32,
       "method": "Eyes_Granny$$OnDisable",
       "calls": [],
       "float_operands": []
     },
     {
       "rva": "0x374700",
-      "bytes": 2973,
+      "analysis_window_bytes": 2976,
       "method": "GrannyPlankKill$$OnTriggerEnter",
       "calls": [
         "System.SpanHelpers$$SequenceEqual",
@@ -807,7 +832,7 @@
     },
     {
       "rva": "0x2deba0",
-      "bytes": 276,
+      "analysis_window_bytes": 288,
       "method": "SunnyGrannyEnemy$$OnTriggerExit",
       "calls": [
         "System.SpanHelpers$$SequenceEqual"
@@ -816,14 +841,20 @@
     },
     {
       "rva": "0x2ce910",
-      "bytes": 127,
+      "analysis_window_bytes": 1008,
       "method": "SpectralGranny$$OnTriggerStay",
-      "calls": [],
+      "calls": [
+        "System.SpanHelpers$$SequenceEqual",
+        "UnityEngine.Component$$GetComponent<object>",
+        "EnemyController$$GrannyDeathS",
+        "EnemyController$$GrandpaDeathS",
+        "PlayerStatus$$NormalDeath"
+      ],
       "float_operands": []
     },
     {
       "rva": "0x2decc0",
-      "bytes": 276,
+      "analysis_window_bytes": 288,
       "method": "SunnyGrannyEnemy$$OnTriggerStay",
       "calls": [
         "System.SpanHelpers$$SequenceEqual"
@@ -832,44 +863,66 @@
     },
     {
       "rva": "0x3027f0",
-      "bytes": 126,
+      "analysis_window_bytes": 368,
       "method": "BlindSensor_Granny$$OnTriggerStay",
-      "calls": [],
-      "float_operands": []
-    },
-    {
-      "rva": "0x3cc980",
-      "bytes": 160,
-      "method": "PickGranny$$OnTriggerStay",
-      "calls": [],
-      "float_operands": []
-    },
-    {
-      "rva": "0x2bf3c0",
-      "bytes": 81,
-      "method": "ShootingProcessGranny$$ShootDart",
       "calls": [
-        "ShootingProcessGranny$$CanFire"
+        "UnityEngine.Component$$CompareTag",
+        "AI_Granny$$SensorPlayer"
       ],
       "float_operands": []
     },
     {
+      "rva": "0x3cc980",
+      "analysis_window_bytes": 976,
+      "method": "PickGranny$$OnTriggerStay",
+      "calls": [
+        "UnityEngine.Component$$get_gameObject",
+        "UnityEngine.PlayerPrefs$$GetInt",
+        "UnityEngine.Object$$get_name",
+        "System.SpanHelpers$$SequenceEqual",
+        "UnityEngine.GameObject$$get_activeSelf",
+        "UnityEngine.GameObject$$get_activeInHierarchy",
+        "UnityEngine.GameObject$$SetActive",
+        "UnityEngine.Object$$Destroy"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2bf3c0",
+      "analysis_window_bytes": 544,
+      "method": "ShootingProcessGranny$$ShootDart",
+      "calls": [
+        "ShootingProcessGranny$$CanFire",
+        "UnityEngine.Animation$$IsPlaying",
+        "ShootingProcessGranny$$Aim",
+        "ShootingProcessGranny$$Launch",
+        "UnityEngine.AudioSource$$Play"
+      ],
+      "float_operands": [
+        [
+          "0x2bf4b5",
+          "movss",
+          0.5
+        ]
+      ]
+    },
+    {
       "rva": "0x3e9540",
-      "bytes": 139,
+      "analysis_window_bytes": 144,
       "method": "P_hitGranny$$ShouldApplyPepperHit",
       "calls": [],
       "float_operands": []
     },
     {
       "rva": "0x2ced00",
-      "bytes": 154,
+      "analysis_window_bytes": 160,
       "method": "SpectralGranny$$SpectralNoiseLunge",
       "calls": [],
       "float_operands": []
     },
     {
       "rva": "0x2bef60",
-      "bytes": 697,
+      "analysis_window_bytes": 704,
       "method": "ShootingProcessGranny$$Start",
       "calls": [
         "UnityEngine.AnimationState$$set_speed"
@@ -909,14 +962,14 @@
     },
     {
       "rva": "0x2ceda0",
-      "bytes": 154,
+      "analysis_window_bytes": 160,
       "method": "SpectralGranny$$Start",
       "calls": [],
       "float_operands": []
     },
     {
       "rva": "0x2dede0",
-      "bytes": 16,
+      "analysis_window_bytes": 16,
       "method": "SunnyGrannyEnemy$$Start",
       "calls": [
         "SunnyGrannyEnemy$$TeleportToSpot"
@@ -925,7 +978,7 @@
     },
     {
       "rva": "0x3752a0",
-      "bytes": 1121,
+      "analysis_window_bytes": 1136,
       "method": "GrannyRobot$$Start",
       "calls": [
         "UnityEngine.Transform$$set_parent",
@@ -946,7 +999,7 @@
     },
     {
       "rva": "0x2cee40",
-      "bytes": 236,
+      "analysis_window_bytes": 240,
       "method": "SpectralGranny$$StartLunge",
       "calls": [
         "UnityEngine.Animation$$CrossFade",
@@ -956,14 +1009,14 @@
     },
     {
       "rva": "0x2dedf0",
-      "bytes": 459,
+      "analysis_window_bytes": 464,
       "method": "SunnyGrannyEnemy$$TeleportToSpot",
       "calls": [],
       "float_operands": []
     },
     {
       "rva": "0x2defc0",
-      "bytes": 2817,
+      "analysis_window_bytes": 2832,
       "method": "SunnyGrannyEnemy$$Update",
       "calls": [
         "UnityEngine.Transform$$LookAt",
@@ -1026,7 +1079,7 @@
     },
     {
       "rva": "0x37c410",
-      "bytes": 704,
+      "analysis_window_bytes": 704,
       "method": "Halloween_GrannyR$$Update",
       "calls": [
         "UnityEngine.PlayerPrefs$$GetInt"
@@ -1035,39 +1088,54 @@
     },
     {
       "rva": "0x2f9870",
-      "bytes": 154,
+      "analysis_window_bytes": 160,
       "method": "AtticDoorManage$$DoorOpenLockProcess",
       "calls": [],
       "float_operands": []
     },
     {
       "rva": "0x2fd370",
-      "bytes": 154,
+      "analysis_window_bytes": 160,
       "method": "BackdoorManage$$DoorOpenLockProcess",
       "calls": [],
       "float_operands": []
     },
     {
       "rva": "0x2f9a30",
-      "bytes": 101,
+      "analysis_window_bytes": 592,
       "method": "AtticDoorManage$$OpenDoor",
       "calls": [
-        "AtticDoorManage$$get_CanStartOpening"
+        "AtticDoorManage$$get_CanStartOpening",
+        "UnityEngine.Animation$$get_Item",
+        "UnityEngine.AnimationState$$set_wrapMode",
+        "UnityEngine.AnimationState$$get_name",
+        "UnityEngine.Animation$$Play",
+        "UnityEngine.Object$$set_name",
+        "AtticDoorManage$$PlaySound",
+        "UnityEngine.MonoBehaviour$$StartCoroutine"
       ],
       "float_operands": []
     },
     {
       "rva": "0x2fd530",
-      "bytes": 101,
+      "analysis_window_bytes": 640,
       "method": "BackdoorManage$$OpenDoor",
       "calls": [
-        "BackdoorManage$$CanAttempt"
+        "BackdoorManage$$CanAttempt",
+        "UnityEngine.Animation$$get_Item",
+        "UnityEngine.AnimationState$$set_wrapMode",
+        "UnityEngine.AnimationState$$get_name",
+        "UnityEngine.Animation$$Play",
+        "BackdoorManage$$Evaluate",
+        "UnityEngine.Object$$set_name",
+        "BackdoorManage$$PlaySound",
+        "UnityEngine.MonoBehaviour$$StartCoroutine"
       ],
       "float_operands": []
     },
     {
       "rva": "0x2de810",
-      "bytes": 16,
+      "analysis_window_bytes": 16,
       "method": "StealDoorHit$$OpenIt",
       "calls": [
         "StealDoorHit$$TryOpen"
@@ -1076,21 +1144,21 @@
     },
     {
       "rva": "0x3e8d30",
-      "bytes": 154,
+      "analysis_window_bytes": 160,
       "method": "PushSecretDoorTrigger$$OpenLittle",
       "calls": [],
       "float_operands": []
     },
     {
       "rva": "0x2de670",
-      "bytes": 139,
+      "analysis_window_bytes": 144,
       "method": "StealDoorHit$$ShouldOpen",
       "calls": [],
       "float_operands": []
     },
     {
       "rva": "0x2de820",
-      "bytes": 882,
+      "analysis_window_bytes": 896,
       "method": "StealDoorHit$$TryOpen",
       "calls": [
         "UnityEngine.Component$$GetComponent<object>",
@@ -1105,7 +1173,7 @@
     },
     {
       "rva": "0x3297b0",
-      "bytes": 251,
+      "analysis_window_bytes": 256,
       "method": "DoorRay$$ActivateDoorRing",
       "calls": [
         "DoorRay$$SetActiveIfChanged"
@@ -1114,7 +1182,7 @@
     },
     {
       "rva": "0x3e51d0",
-      "bytes": 396,
+      "analysis_window_bytes": 400,
       "method": "PlayHouseDoor$$AttemptLock",
       "calls": [
         "UnityEngine.Component$$GetComponent<object>",
@@ -1125,7 +1193,7 @@
     },
     {
       "rva": "0x328e70",
-      "bytes": 2076,
+      "analysis_window_bytes": 2080,
       "method": "DoorRay$$Awake",
       "calls": [
         "UnityEngine.GameObject$$GetComponent<object>"
@@ -1134,21 +1202,21 @@
     },
     {
       "rva": "0x327f70",
-      "bytes": 158,
+      "analysis_window_bytes": 160,
       "method": "DoorRay$$CanAct",
       "calls": [],
       "float_operands": []
     },
     {
       "rva": "0x3287d0",
-      "bytes": 508,
+      "analysis_window_bytes": 784,
       "method": "DoorRay$$CanActThisFrame",
       "calls": [],
       "float_operands": []
     },
     {
       "rva": "0x2fd260",
-      "bytes": 267,
+      "analysis_window_bytes": 272,
       "method": "BackdoorManage$$CanAttempt",
       "calls": [
         "UnityEngine.Object$$get_name",
@@ -1158,14 +1226,14 @@
     },
     {
       "rva": "0x328010",
-      "bytes": 161,
+      "analysis_window_bytes": 176,
       "method": "DoorRay$$CanUse",
       "calls": [],
       "float_operands": []
     },
     {
       "rva": "0x3e8a60",
-      "bytes": 164,
+      "analysis_window_bytes": 176,
       "method": "PushSecretDoorTrigger$$ClickButton",
       "calls": [
         "UnityEngine.MonoBehaviour$$StartCoroutine"
@@ -1174,21 +1242,21 @@
     },
     {
       "rva": "0x2fd1d0",
-      "bytes": 139,
+      "analysis_window_bytes": 144,
       "method": "BackdoorManage$$Evaluate",
       "calls": [],
       "float_operands": []
     },
     {
       "rva": "0x3e8930",
-      "bytes": 139,
+      "analysis_window_bytes": 144,
       "method": "PushSecretDoorTrigger$$Evaluate",
       "calls": [],
       "float_operands": []
     },
     {
       "rva": "0x3e89c0",
-      "bytes": 159,
+      "analysis_window_bytes": 160,
       "method": "PushSecretDoorTrigger$$EvaluateEvent",
       "calls": [],
       "float_operands": []

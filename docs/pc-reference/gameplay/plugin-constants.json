@@ -1,0 +1,105 @@
+{
+  "granny_crouch_request_v1": {},
+  "granny_crouch_stand_uses_capsule_v1": {},
+  "granny_door_ray_detail_v1": {
+    "0x18002f2e8": "8a66fdffce66fdff",
+    "0x18002c940": "0000803f",
+    "0x18002c944": "00000040"
+  },
+  "granny_door_ray_fallback_v1": {},
+  "granny_door_ray_latch_noise_v1": {},
+  "granny_door_ray_mechanism_v1": {
+    "0x18002f320": "e766fdff1867fdff"
+  },
+  "granny_door_ray_ready_v1": {
+    "0x18002f164": "fefffffffeffffff"
+  },
+  "granny_door_ray_target_v1": {
+    "0x18002f330": "b067fdff786cfdff",
+    "0x18002d540": "30d5028001000000",
+    "0x18002dec0": "88de028001000000",
+    "0x18002dd68": "40dd028001000000",
+    "0x18002dc40": "d0db028001000000",
+    "0x18002d7e0": "a0d7028001000000",
+    "0x18002dd10": "e8dc028001000000",
+    "0x18002d580": "70d5028001000000",
+    "0x18002d8b8": "70d8028001000000",
+    "0x18002d6c8": "70d6028001000000",
+    "0x18002d5e0": "b0d5028001000000",
+    "0x18002d990": "48d9028001000000",
+    "0x18002da68": "20da028001000000",
+    "0x18002ddc8": "98dd028001000000",
+    "0x18002db40": "e0da028001000000",
+    "0x18002de40": "f8dd028001000000",
+    "0x18002dd80": "53dd028001000000",
+    "0x18002dd28": "fadc028001000000",
+    "0x18002d598": "77d5028001000000",
+    "0x18002d558": "36d5028001000000",
+    "0x18002dde0": "addd028001000000",
+    "0x18002ded8": "a1de028001000000",
+    "0x18002de58": "0ede028001000000",
+    "0x18002de70": "24de028001000000",
+    "0x18002da80": "2dda028001000000",
+    "0x18002da98": "3ada028001000000",
+    "0x18002d8d0": "7bd8028001000000",
+    "0x18002d8e8": "86d8028001000000",
+    "0x18002d900": "91d8028001000000",
+    "0x18002d7f8": "aad7028001000000",
+    "0x18002d810": "b4d7028001000000",
+    "0x18002d5f8": "b8d5028001000000",
+    "0x18002d610": "c0d5028001000000",
+    "0x18002d628": "c8d5028001000000",
+    "0x18002d640": "d0d5028001000000",
+    "0x18002d658": "d8d5028001000000",
+    "0x18002d918": "9cd8028001000000",
+    "0x18002d930": "a7d8028001000000",
+    "0x18002dab0": "47da028001000000",
+    "0x18002dac8": "54da028001000000",
+    "0x18002d828": "bed7028001000000",
+    "0x18002d840": "c8d7028001000000",
+    "0x18002d858": "d2d7028001000000"
+  },
+  "granny_enemy_route_apply_v1": {
+    "0x18002c9dc": "0000803e",
+    "0x18002c9e0": "3333b33e8fc2f53d"
+  },
+  "granny_enemy_route_decide_v1": {
+    "0x18002c940": "0000803f",
+    "0x18002c9e8": "0ad7233d"
+  },
+  "granny_enemy_vision_chase_v1": {},
+  "granny_enemy_vision_sight_v1": {
+    "0x18002c940": "0000803f"
+  },
+  "granny_house_enemy_gate_v1": {
+    "0x18002f3d4": "439dfdff779dfdff"
+  },
+  "granny_house_enemy_motion_v1": {},
+  "granny_inventory_drop_v1": {},
+  "granny_inventory_pickup_v1": {},
+  "granny_mobile_bob_v1": {
+    "0x18002f204": "0203030002000100"
+  },
+  "granny_mobile_gait_v1": {},
+  "granny_mobile_look_v1": {},
+  "granny_mobile_pitch_v1": {
+    "0x18002ca88": "0000b4c3",
+    "0x18002ca8c": "00003443",
+    "0x18002c940": "0000803f"
+  },
+  "granny_mobile_push_v1": {
+    "0x18002ca08": "cdcc4cbe",
+    "0x18002ca90": "66666640"
+  },
+  "granny_mobile_speeds_v1": {},
+  "granny_mobile_strafe_v1": {
+    "0x18002c940": "0000803f"
+  },
+  "granny_pick_ray_can_act_v1": {},
+  "granny_pick_ray_exit_v1": {},
+  "granny_player_run_timer_v1": {
+    "0x18002cb08": "00007042",
+    "0x18002cb2c": "00007a44"
+  },
+  "granny_player_timer_action_v1": {}
+}

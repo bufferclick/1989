@@ -72,6 +72,7 @@
     "ColorVarietyItems",
     "CompartmentItemSetup",
     "CrouchHolder",
+    "Days",
     "DoorRay",
     "Escapes",
     "ExplodingCoffinItemManagement",
@@ -356,7 +357,7 @@
     "UnityEngine.UI.dll/Toggle": 1,
     "ootii.dll/BoneController": 3
   },
-  "decoded_field_instances": 557,
+  "decoded_field_instances": 558,
   "field_read_errors": {
     "SeedManager: EOFError": 10,
     "ItemSeedData: ValueError": 1,
