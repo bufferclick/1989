@@ -12,7 +12,6 @@ import android.webkit.WebViewClient;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.Collections;
-import java.util.Locale;
 
 /** An offline, immersive host for the touch version of the PC title scene. */
 public final class MainActivity extends Activity {
@@ -44,9 +43,15 @@ public final class MainActivity extends Activity {
         @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
             Uri u = request.getUrl();
             String path = u.getPath();
+            if ("https".equals(u.getScheme()) && "www.speedrun.com".equals(u.getHost())
+                    && path != null && path.startsWith("/api/v1/") && "GET".equals(request.getMethod())) return null;
             if (local(u) && path != null && path.startsWith("/menu/") && !path.contains("..")) {
                 try {
-                    return new WebResourceResponse(mime(path), null, getAssets().open(path.substring(1)));
+                    String range = null;
+                    for (java.util.Map.Entry<String, String> header : request.getRequestHeaders().entrySet()) {
+                        if ("Range".equalsIgnoreCase(header.getKey())) range = header.getValue();
+                    }
+                    return MenuAssets.open(getAssets(), path.substring(1), range);
                 } catch (IOException missing) { /* Return a local 404, never go to the network. */ }
             }
             return new WebResourceResponse("text/plain", "UTF-8", 404, "Not found",
@@ -61,24 +66,6 @@ public final class MainActivity extends Activity {
                 catch (android.content.ActivityNotFoundException ignored) { /* No browser installed. */ }
             }
             return true;
-        }
-    }
-
-    private static String mime(String path) {
-        switch (path.substring(path.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT)) {
-            case "html": return "text/html";
-            case "js": return "application/javascript";
-            case "css": return "text/css";
-            case "json": return "application/json";
-            case "png": return "image/png";
-            case "jpg": return "image/jpeg";
-            case "webp": return "image/webp";
-            case "svg": return "image/svg+xml";
-            case "woff2": return "font/woff2";
-            case "ttf": return "font/ttf";
-            case "ogg": return "audio/ogg";
-            case "mp3": return "audio/mpeg";
-            default: return "application/octet-stream";
         }
     }
 

@@ -1,51 +1,148 @@
 name: Build & Release APK
-
+run-name: Mobile menu • ${{ github.ref_name }}
 on:
   workflow_dispatch:
-    inputs:
-      version:
-        description: 'Release version (e.g. 1.0.0)'
-        required: true
-        default: '1.0.0'
   push:
     branches: [main]
-    paths: ['app/**', 'build.gradle.kts', 'settings.gradle.kts', '.github/workflows/build-apk.yml']
+    paths: ['app/**', 'tests/**', 'package*.json', '*.gradle.kts', 'gradle.properties', '.github/workflows/build-apk.yml']
+
+permissions:
+  contents: read
+concurrency:
+  group: mobile-release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      version: ${{ steps.package.outputs.version }}
+      signing: ${{ steps.package.outputs.signing }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-java@v5
+        with: {distribution: temurin, java-version: '17'}
+      - uses: android-actions/setup-android@v3
+        with: {packages: 'platform-tools platforms;android-34 build-tools;34.0.0'}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {gradle-version: '8.9', cache-disabled: true}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Menu interaction tests
+        run: |
+          npm ci --ignore-scripts --no-audit
+          npm test
+      - name: Build release variant
+        run: |
+          gradle :app:assembleRelease --no-daemon --console=plain > "$RUNNER_TEMP/build.log" 2>&1 || {
+            tail -60 "$RUNNER_TEMP/build.log"
+            echo "::error title=Android build::$(tail -25 "$RUNNER_TEMP/build.log" | tr '\n' ' ')"
+            exit 1
+          }
+      - name: Sign and verify installable APK
+        id: package
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -eu
+          tools="$ANDROID_HOME/build-tools/34.0.0"
+          src=app/build/outputs/apk/release/app-release-unsigned.apk
+          version=$(jq -er '.elements[0].versionName' app/build/outputs/apk/release/output-metadata.json)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          mkdir -p release
+          apk="release/RustLegacy${version}.apk"
+          ks="$RUNNER_TEMP/mobile-signing.p12"
+          trap 'rm -f "$ks"' EXIT
+          if [[ -n "$KEYSTORE_BASE64" ]]; then
+            printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$ks"
+            : "${KS_PASSWORD:?Missing keystore password}" "${KEY_ALIAS:?Missing key alias}"
+            export KEY_PASSWORD="${KEY_PASSWORD:-$KS_PASSWORD}"
+            signing='Repository release key'
+          else
+            export KS_PASSWORD=$(openssl rand -hex 24) KEY_ALIAS=preview
+            export KEY_PASSWORD="$KS_PASSWORD"
+            keytool -genkeypair -noprompt -storetype PKCS12 -keystore "$ks" -storepass:env KS_PASSWORD -alias "$KEY_ALIAS" -keyalg RSA -keysize 3072 -validity 3650 -dname 'CN=Rust Legacy Mobile Preview'
+            signing='Preview key (a later build with a different signer requires reinstalling)'
+          fi
+          "$tools/zipalign" -p -f 4 "$src" "$RUNNER_TEMP/aligned.apk"
+          "$tools/apksigner" sign --ks "$ks" --ks-pass env:KS_PASSWORD --ks-key-alias "$KEY_ALIAS" --key-pass env:KEY_PASSWORD --out "$apk" "$RUNNER_TEMP/aligned.apk"
+          "$tools/apksigner" verify --verbose "$apk"
+          "$tools/aapt" dump badging "$apk" | sed -n '1p'
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "signing=$signing" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
         with:
-          distribution: temurin
-          java-version: '17'
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
-      - uses: gradle/actions/setup-gradle@v3
-        with:
-          gradle-version: '8.9'
-      - name: Build debug APK
-        run: gradle assembleDebug --no-daemon --stacktrace
-      - name: Upload artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: GrannyLRMP
-          path: app/build/outputs/apk/debug/GrannyLRMP.apk
-      - name: Create/Update Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: mobile-${{ github.event.inputs.version || '1.0.0' }}
-          name: Granny LRMP Mobile ${{ github.event.inputs.version || '1.0.0' }}
-          body: |
-            Granny: Legacy — Rust Mobile Port Edition ${{ github.event.inputs.version || '1.0.0' }}
-            Developed by Buffer.
+          name: RustLegacy${{ steps.package.outputs.version }}
+          path: release/RustLegacy*.apk
+          if-no-files-found: error
 
-            Update 1.0.0:
-            - Full main menu port (Play, Continue, Shop, Achievements, Leaderboards, Settings, Options, Credits, News, Quit)
-            - Splash screen: "developed by Buffer"
-            - Gameplay in a future update
-          files: app/build/outputs/apk/debug/GrannyLRMP.apk
-          token: ${{ secrets.GITHUB_TOKEN }}
+  device:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {name: 'RustLegacy${{ needs.build.outputs.version }}', path: release}
+      - name: Enable hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install and smoke-test the signed APK
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: python3 tests/device-smoke.py release/RustLegacy*.apk
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: {name: device-ui, path: device-ui.xml, if-no-files-found: ignore}
+
+  release:
+    needs: [build, device]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {contents: write}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: 'RustLegacy${{ needs.build.outputs.version }}'}
+      - name: Publish to GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+          SIGNING: ${{ needs.build.outputs.signing }}
+        run: |
+          set -eu
+          apk="RustLegacy${VERSION}.apk"
+          tag="mobile-${VERSION}"
+          if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            # Never overwrite a published APK (or its signing identity) on a rerun.
+            gh release view "$tag" -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -Fx "$apk"
+            published=$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)
+            app_tree() {
+              gh api "repos/$GITHUB_REPOSITORY/git/trees/$1" --jq '.tree[] | select(.path=="app" or .path=="gradle.properties" or (.path|endswith(".gradle.kts"))) | [.path,.sha] | @tsv'
+            }
+            if [[ "$(app_tree "$published")" != "$(app_tree "$GITHUB_SHA")" ]]; then
+              echo '::error::App changed under an existing version. Bump mobileVersion and mobileVersionCode.'
+              exit 1
+            fi
+            echo "This version and app source are already published." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          cat > notes.md <<EOF
+          Buffer's Mobile Rust Port — Android 7.0 or later, landscape.
+
+          Install **$apk** below. Play opens the PC setup menu; Continue shows **Coming soon**. No gameplay is included in this update.
+
+          Based on the PC [v1.0.3 release](https://github.com/$GITHUB_REPOSITORY/releases/tag/v1.0.3). Signing: $SIGNING.
+          EOF
+          gh release create "$tag" "$apk" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Rust Legacy Mobile $VERSION" --notes-file notes.md --latest
