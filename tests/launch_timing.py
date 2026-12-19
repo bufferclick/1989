@@ -72,6 +72,38 @@ def park_on_launcher(package, home):
     raise AssertionError("Launcher did not settle before timed launch: " + focus())
 
 
+def home_anr_owns_window(home, status):
+    return bool(
+        re.search(
+            r"mCurrentFocus=[^;]*Application Not Responding: "
+            + re.escape(home)
+            + r"(?=[}\s;]|$)",
+            status,
+        )
+    )
+
+
+def clear_home_overlay(package, home, status):
+    """Only when Android focused the launched app *behind* Home's ANR dialog."""
+    if (
+        package == home
+        or not home_anr_owns_window(home, status)
+        or not re.search(r"mFocusedApp=[^;]*\s" + re.escape(package) + r"/", status)
+    ):
+        return
+    print(
+        f"::warning title=Android system window::Stopping hung {home}; leaving the running game untouched.",
+        flush=True,
+    )
+    adb("shell", "am", "force-stop", home)
+    end = time.monotonic() + 12
+    while time.monotonic() < end:
+        if re.search(r"mCurrentFocus=[^;]*\s" + re.escape(package) + r"/", focus()):
+            return
+        time.sleep(0.2)
+    raise AssertionError(f"Game did not regain focus after Home ANR: {focus()}")
+
+
 def park_before_first_install_launch(package, home):
     """Room tests only, on a disposable AVD. Never retry the game launch."""
     try:
@@ -82,12 +114,7 @@ def park_before_first_install_launch(package, home):
         # test. A Launcher ANR sometimes owns the fresh AVD's first window.
         # Recover ONLY that named system Home process, once. Any game ANR,
         # other window, or a second failure is still a test failure.
-        if home == package or not re.search(
-            r"mCurrentFocus=[^;]*Application Not Responding: "
-            + re.escape(home)
-            + r"(?=[}\s;]|$)",
-            status,
-        ):
+        if home == package or not home_anr_owns_window(home, status):
             raise
         print(
             f"::warning title=Android preflight::Restarting unresponsive Home before the single app launch: {home}",

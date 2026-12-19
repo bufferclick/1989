@@ -23,6 +23,7 @@ from launch_timing import (
     HOME_INTENT,
     adb,
     awake,
+    clear_home_overlay,
     focus,
     park_before_first_install_launch,
     resolve,
@@ -109,14 +110,16 @@ class Handset:
             "-n",
             PKG + "/android.app.NativeActivity",
         )
+        windows = focus()
         print(
             "::notice title=Android launch::"
             + start.strip().replace("\n", " ")
             + "; "
-            + focus(),
+            + windows,
             flush=True,
         )
         assert "Status: ok" in start, start
+        clear_home_overlay(PKG, resolve(*HOME_INTENT).split("/", 1)[0], windows)
         r = self.log.wait(
             r"LegacyScene FirstPart \| surface=(\d+)x(\d+) cutout=\[(.*?)\] footer_lift=([\d.]+)",
             35,
