@@ -72,6 +72,7 @@ def extract(archive, root, out):
         "HouseVaseImpact": 1796,
         "HouseHatch": 1933,
         "HouseCutter": 2065,
+        "HouseCrow": 2048,
         "HousePickup": 1955,
         "HouseKey": 1837,
         "HouseDoor": 1757,

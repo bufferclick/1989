@@ -20,6 +20,13 @@ def collect(env, root, out):
         i: env.load_file(str(root / "Granny Legacy_Data" / name))
         for i, name in [(2, "sharedassets1.assets"), (3, "sharedassets0.assets")]
     }
+    # Exact CrouchHolder Animation component references (the component id is
+    # not its GameObject id); camera and controller are animated separately.
+    extra = set()
+    for k, c in scene["components"].items():
+        if c[0] == "MonoBehaviour" and c[2] == "CrouchHolder":
+            f = scene["fields"][k]
+            extra.update(f[n]["m_PathID"] for n in ("Cam", "Anim"))
     ids = set()
     for k, v in scene["components"].items():
         if v[0] == "MonoBehaviour" and v[2] == "AnimatedStuff":
@@ -34,7 +41,7 @@ def collect(env, root, out):
     for o in level.objects.values():
         if o.type.name == "Animation":
             a = o.read()
-            if a.m_GameObject.m_PathID in (
+            if o.path_id in extra or a.m_GameObject.m_PathID in (
                 145,
                 150,
                 1260,
@@ -84,7 +91,7 @@ def collect(env, root, out):
                 for v in curves
                 if v.curve.m_Curve
             }
-        if bank == 2 and id in (1656, 1677, 1694, 1475):
+        if bank == 2 and id in (1656, 1677, 1694, 1475, 1501, 1491, 1474, 1690, 1637):
             row["tracks"] = {
                 kind: {
                     v.path: [

@@ -7,9 +7,9 @@ import numpy as np
 from UnityPy.helpers.MeshHelper import MeshHandler
 
 
-def recover(sf, out):
+def rigs(sf, out, ids, prefix):
     raw = {}
-    for slot, sid in enumerate((24783, 24768)):
+    for slot, sid in enumerate(ids):
         sk = sf.objects[sid].read()
         mesh = sk.m_Mesh.read()
         h = MeshHandler(mesh)
@@ -20,7 +20,7 @@ def recover(sf, out):
         }
         img = (envs.get("_MainTex") or envs["_BaseMap"]).m_Texture.read().image
         img.convert("RGBA").resize((512, 512)).save(
-            out / f"crawl{slot}.webp", quality=90
+            out / f"{prefix}{slot}.webp", quality=90
         )
         for key, v, dtype in [
             ("pos", h.m_Vertices, "<f4"),
@@ -52,9 +52,15 @@ def recover(sf, out):
         ]:
             raw[f"{slot}_{key}"] = np.array(v, dtype)
         print(
-            f"::notice title=Book room rig::{slot} {mesh.m_Name}: {len(h.m_Vertices)} vertices, {len(sk.m_Bones)} bones, {len(sk.m_Materials)} materials"
+            f"::notice title=House {prefix} rig::{slot} {mesh.m_Name}: {len(h.m_Vertices)} vertices, {len(sk.m_Bones)} bones, {len(sk.m_Materials)} materials"
         )
-    np.savez_compressed(out / "crawl-bodies.npz", **raw)
+    np.savez_compressed(out / f"{prefix}-bodies.npz", **raw)
+
+
+def recover(sf, out):
+    rigs(sf, out, (24783, 24768), "crawl")
+    # Distinct positioned/skinned objects, all from the same CrowManage component.
+    rigs(sf, out, (24763, 24767, 24761, 24764), "crow")
     anim = next(
         o.read()
         for o in sf.objects.values()
