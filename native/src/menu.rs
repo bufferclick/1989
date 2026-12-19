@@ -12,7 +12,6 @@ pub const MODES: [&str; 4] = [
     "Exclusive Fullscreen",
 ];
 pub const CAPS: [i32; 9] = [0, 30, 60, 75, 90, 120, 144, 240, 360];
-pub const APIS: [&str; 2] = ["OpenGL ES", "Vulkan"];
 pub const OUTLINES: [&str; 11] = [
     "off", "white", "black", "red", "green", "blue", "yellow", "orange", "cyan", "lime", "magenta",
 ];

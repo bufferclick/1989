@@ -20,6 +20,21 @@ pub const DIFF: [&str; 6] = ["Easy", "Normal", "Hard", "Extreme", "Impossible", 
 // Save the PC preset ID, not its position on a particular version's slider.
 // 1.2 profiles already use 0 = sequential, 1..5 = fixed preset, 6 = random.
 const PRESET_ORDER: [u8; 7] = [0, 6, 1, 2, 3, 4, 5];
+// Separate from 1.2's `graphicsApi`: that was a PC-only preference (DX11,
+// DX12 or Vulkan), not a tested Android device choice. Default old saves to GL.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MobileRenderer {
+    Gl,
+    Vulkan,
+}
+impl MobileRenderer {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Gl => "OpenGL ES",
+            Self::Vulkan => "Vulkan",
+        }
+    }
+}
 pub const ADV: [&str; 9] = [
     "screenMode",
     "resolution",
@@ -148,7 +163,8 @@ impl Profile {
             "Option_HolidayStuff" | "resolution" | "FOVSlider" => 7.,
             "QualitySlider" | "ChasesSlider" | "screenMode" => 3.,
             "VersionSlider" | "sensitivity" => 8.,
-            "GrannyWP" | "graphicsApi" => 2.,
+            "GrannyWP" => 2.,
+            "mobileRenderer" => 1.,
             "PresetSlider" => 6.,
             "OutlinesS" => 10.,
             "fps" => 1000.,
@@ -161,6 +177,13 @@ impl Profile {
             .copied()
             .unwrap_or_else(|| default_value(k))
             .clamp(if k == "sensitivity" { 0.1 } else { 0. }, self.max(k))
+    }
+    pub fn renderer(&self) -> MobileRenderer {
+        if self.val("mobileRenderer").round() as i32 == 1 {
+            MobileRenderer::Vulkan
+        } else {
+            MobileRenderer::Gl
+        }
     }
     pub fn slider_fraction(&self, k: &str) -> f32 {
         if k == "PresetSlider" {

@@ -42,6 +42,7 @@ jobs:
           set -euo pipefail
           export RUSTUP_TOOLCHAIN=1.95.0
           rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --target aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+          python3 -m unittest discover -s tests -p 'test_*.py'
           cargo test --locked --manifest-path native/Cargo.toml
           ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358" tools/build-native.sh 2>&1 | tee "$RUNNER_TEMP/rust-build.log" || {
             echo "::error title=Rust build::$(grep -A9 '^error' "$RUNNER_TEMP/rust-build.log" | head -90 | tr '\n' ' ')"

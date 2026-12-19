@@ -21,7 +21,7 @@ wgpu = { version = "=25.0.2", default-features = false, features = ["vulkan", "w
 raw-window-handle = "0.6"
 pollster = "0.4"
 bytemuck = "1"
-texture2ddecoder = { version = "=0.1.2", default-features = false }
+texture2ddecoder = "=0.1.2" # the published decoder requires its default alloc feature
 
 [profile.release]
 lto = "thin"

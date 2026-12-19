@@ -148,15 +148,21 @@ fn seed_advanced_draft_and_localization() {
     let mut m = menu();
     m.activate("pc:Visuals");
     m.activate("advanced");
+    m.p.settings.insert("graphicsApi".into(), 2.); // A legacy, nonfunctional PC preference.
+    assert_eq!(m.p.renderer().name(), "OpenGL ES");
     m.activate("step:mobileRenderer:1");
+    assert_eq!(m.draft.renderer().name(), "Vulkan");
     m.activate("effect:sharpening");
     m.activate("back");
     assert!(!m.p.on("sharpening"));
+    assert_eq!(m.p.renderer().name(), "OpenGL ES");
     m.activate("advanced");
+    m.activate("step:mobileRenderer:-1");
     m.activate("set:fps:75");
     m.activate("effect:pauseBlur");
     m.activate("apply");
     assert!(m.p.on("pauseBlur"));
+    assert_eq!(m.p.renderer().name(), "Vulkan");
     assert_eq!(m.p.val("fps"), 75.);
     m.activate("advanced");
     m.activate("reset");

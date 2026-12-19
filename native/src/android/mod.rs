@@ -11,7 +11,7 @@ use crate::{
     menu::{Dialog, Effect, Menu},
     pacing::{FrameCap, FrameMeter, Reading},
     paint::{self, Art, Display},
-    profile::{Profile, ProfileWriter},
+    profile::{MobileRenderer, Profile, ProfileWriter},
     touch::{Response, Touch},
     ui,
 };
@@ -217,18 +217,18 @@ impl Runtime {
         self.perf = Some((Instant::now(), 0));
         self.next_try = None;
         if let Some(window) = a.native_window() {
-            let vk = self.menu.p.on("mobileRenderer");
-            let opened = renderer::Renderer::open(window.clone(), vk).or_else(|err| {
-                if !vk {
+            let driver = self.menu.p.renderer();
+            let opened = renderer::Renderer::open(window.clone(), driver).or_else(|err| {
+                if driver == MobileRenderer::Gl {
                     return Err(err);
                 }
                 eprintln!("Vulkan unavailable: {err}");
                 self.use_gl();
-                renderer::Renderer::open(window, false)
+                renderer::Renderer::open(window, MobileRenderer::Gl)
             });
             match opened {
                 Ok(g) => {
-                    eprintln!("LegacyRenderer active={}", g.name());
+                    eprintln!("LegacyRenderer active={}", g.kind().name());
                     self.gpu = Some(g)
                 }
                 Err(e) => {
@@ -322,7 +322,7 @@ impl Runtime {
             self.present_retry = Some(Instant::now() + Duration::from_millis(16));
             return Ok(());
         }
-        let api = g.name();
+        let api = g.kind().name();
         self.present_retry = None;
         let presented = Instant::now();
         if animated {
@@ -534,7 +534,7 @@ fn android_main(a: AndroidApp) {
         if rt
             .gpu
             .as_ref()
-            .is_some_and(|g| g.is_vulkan() != rt.menu.p.on("mobileRenderer"))
+            .is_some_and(|g| g.kind() != rt.menu.p.renderer())
         {
             rt.init(&a)
         }
@@ -552,7 +552,11 @@ fn android_main(a: AndroidApp) {
         {
             if let Err(e) = rt.render(&a) {
                 eprintln!("Renderer: {e}");
-                if rt.gpu.as_ref().is_some_and(|g| g.is_vulkan()) {
+                if rt
+                    .gpu
+                    .as_ref()
+                    .is_some_and(|g| g.kind() == MobileRenderer::Vulkan)
+                {
                     rt.use_gl()
                 }
                 rt.gpu = None;

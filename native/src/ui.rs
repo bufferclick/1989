@@ -1,6 +1,6 @@
 use crate::{
     layout::{Rect as R, Viewport},
-    menu::{Dialog, Menu, APIS, MODES},
+    menu::{Dialog, Menu, MODES},
     paint::{color, Art, Display, Paint, WHITE},
     profile::{item_name, COLORS, WEIGHTS},
     scene::{part, Row},
@@ -382,13 +382,7 @@ fn advanced(d: &mut Paint, m: &Menu) {
             "resolution",
             sizes[g.val("resolution") as usize].as_str(),
         ),
-        (
-            940.,
-            520.,
-            294.,
-            "mobileRenderer",
-            APIS[g.val("mobileRenderer") as usize],
-        ),
+        (940., 520., 294., "mobileRenderer", g.renderer().name()),
     ] {
         d.text_button(R(x, y, 70., 76.), "‹", &format!("step:{k}:-1"));
         d.text(R(x + 60., y, w - 120., 76.), val, 32., false, false);
