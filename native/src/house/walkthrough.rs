@@ -1,6 +1,8 @@
 //! This host-only driver can read the map, but can change the player, objects and
 //! puzzle state only through the public look, stick and button inputs. No debug
 //! door-unlock or teleport entry point is compiled into the Android game.
+#[cfg(not(target_os = "android"))]
+mod handset;
 mod record;
 use super::*;
 use record::Player;
@@ -820,6 +822,50 @@ fn glove_key(g: &mut Player) {
 #[ignore = "requires the staged original PC assets"]
 fn staged_garage_key_from_bedroom() {
     glove_key(&mut play(4, false, 1, false));
+}
+#[test]
+#[ignore = "requires the staged original PC assets"]
+fn staged_hide_in_car_with_glovebox_key() {
+    let mut g = play(4, false, 1, false);
+    glove_key(&mut g);
+    let key = g.held;
+    // The seat trigger is on the OTHER side of the car. Being able to
+    // interact with the glove compartment must not put the player in it.
+    assert_ne!(g.context_name(), "Hide in car");
+    for (x, z) in [(-2.8, -3.), (-2.8, 2.85), (3.34, 2.78)] {
+        for _ in 0..360 {
+            let delta = [x - g.feet[0], 0., z - g.feet[2]];
+            let dist = horizontal(delta);
+            if dist < 0.025 {
+                break;
+            }
+            g.look(
+                [(delta[0].atan2(delta[2]) - g.yaw) / 2.5, g.pitch / 2.5],
+                1.,
+            );
+            let speed = pc::gait(false, g.crouched, false).0;
+            g.step(1. / 60., [0., (dist * 60. / speed).min(1.)]);
+        }
+        assert!((x - g.feet[0]).hypot(z - g.feet[2]) < 0.03);
+    }
+    assert_eq!(g.context_name(), "Hide in car");
+    g.press(Button::Secondary);
+    let cam = g.eye();
+    let at = g.feet;
+    let camera_error = sub(cam, [3.01196, 4.935026, 0.582207]);
+    assert!(dot(camera_error, camera_error) < 1e-6);
+    assert_eq!(g.context_name(), "Leave hiding place");
+    assert!(g.target.is_none() && !g.shows(Button::Drop) && !g.shows(Button::Interact));
+    g.press(Button::Secondary); // too soon to get back out
+    for _ in 0..70 {
+        g.step(1. / 60., [1., 1.]);
+    }
+    assert_eq!((g.feet, g.eye(), g.held), (at, cam, key));
+    g.press(Button::Secondary);
+    assert!(g.run.hiding.is_none() && g.shows(Button::Drop));
+    assert!(horizontal(sub(g.feet, [3.339504, 0., 2.682247])) < 0.002);
+    assert!((g.yaw - std::f32::consts::FRAC_PI_2).abs() < 0.001);
+    assert_eq!(g.held, key);
 }
 #[test]
 #[ignore = "requires the staged original PC assets"]

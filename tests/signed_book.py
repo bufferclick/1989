@@ -8,7 +8,6 @@ refuse to press Interact unless the real pick ray reaches the intended prop.
 """
 
 import json
-import math
 import re
 import sys
 import time
@@ -28,6 +27,7 @@ from launch_timing import (
     park_on_launcher,
     resolve,
 )
+from walk_geometry import PATCH, look_drag, pad_pixel
 from walk_pad import follow
 
 OUT = Path("device-ui")
@@ -195,8 +195,7 @@ class Handset:
 
         def push(dx, dz):
             nonlocal x, y
-            c, s = math.cos(self.cur.yaw), math.sin(self.cur.yaw)
-            x, y = cx + radius * (dx * c - dz * s), cy - radius * (dx * s + dz * c)
+            x, y = pad_pixel(cx, cy, radius, self.cur.yaw, dx, dz)
             self.log.mark()
             touch(1)
             self.cur = state(self.log.wait(STATE, 7)[0])
@@ -227,25 +226,12 @@ class Handset:
             q = self.cur
             if go is not None and q.target == self.by_go[go]:
                 return True
-            dx, dy, dz = (
-                point[0] - q.x,
-                point[1]
-                - q.y
-                - self.stage["player"]["crouch_eye" if q.crouch else "eye"],
-                point[2] - q.z,
-            )
-            yaw = math.remainder(math.atan2(dx, dz) + offset[0] - q.yaw, math.tau)
-            pitch = math.atan2(dy, math.hypot(dx, dz)) + offset[1] - q.pitch
-            x, y = round(self.w * 0.52), round(self.h * 0.43)
-            end = (
-                x + round(max(-self.w * 0.38, min(self.w * 0.38, yaw * self.lh / 2.5))),
-                y
-                - round(max(-self.h * 0.32, min(self.h * 0.32, pitch * self.lh / 2.5))),
-            )
-            if end == (x, y):
+            eye = self.stage["player"]["crouch_eye" if q.crouch else "eye"]
+            start, end = look_drag(q, point, eye, offset, self.w, self.h, self.lh)
+            if end == start:
                 return go is None
             self.log.mark()
-            drag((x, y), end, self.w, self.h, self.turn)
+            drag(start, end, self.w, self.h, self.turn)
             time.sleep(0.15)
             self.cur = state(self.log.wait(STATE, 8)[0])
         return go is not None and self.cur.target == self.by_go[go]
@@ -253,22 +239,8 @@ class Handset:
     def focus(self, go, point):
         # A single-pixel change at a narrow handle matters. Search only the
         # immediate patch by looking, never tap until the actual pick matches.
-        for dx, dy in (
-            (0, 0),
-            (0, -1),
-            (0, 1),
-            (-1, 0),
-            (1, 0),
-            (-1, -1),
-            (1, -1),
-            (-1, 1),
-            (1, 1),
-            (0, -2),
-            (0, 2),
-            (-2, 0),
-            (2, 0),
-        ):
-            if self.point_at(point, (0.014 * dx, 0.014 * dy), go):
+        for offset in PATCH:
+            if self.point_at(point, offset, go):
                 return
         raise AssertionError(("pick ray missed", go, point, self.cur))
 

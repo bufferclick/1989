@@ -1,0 +1,99 @@
+//! Host-only regression for the handset fixture. The disposable child can
+//! request integer screen contacts and elapsed ticks, NOT poses or outcomes.
+//! Every action goes via the same HudInput hit tests as the NativeActivity.
+use super::super::*;
+use crate::{
+    controls::{Board, Command, HudInput, HudLayout, Phase},
+    layout::Rect,
+};
+use serde_json::json;
+use std::{
+    io::{BufRead, BufReader, Write},
+    path::Path,
+    process::{ChildStdin, Command as Process, Stdio},
+};
+
+#[derive(Deserialize)]
+struct Frame {
+    contacts: Vec<(String, u16, u16)>,
+    ticks: u16,
+}
+fn report(g: &Game, pipe: &mut ChildStdin) {
+    let go = |i: Option<usize>| i.map_or(0, |i| g.level.stage.props[i].go);
+    let q = |x: f32, n: f32| (x * n).round() / n;
+    let [x, y, z] = g.feet.map(|v| q(v, 1000.));
+    let state = json!({
+        "x":x, "y":y, "z":z, "yaw":q(g.yaw,10000.), "pitch":q(g.pitch,10000.),
+        "crouch":g.crouched, "grip":go(g.held), "target":go(g.target), "locks":g.run.locks,
+        "phase":format!("{:?}",g.run.phase), "loaded":g.charged(),
+    });
+    writeln!(pipe, "{state}").unwrap();
+    pipe.flush().unwrap();
+}
+
+#[test]
+#[ignore = "requires the staged PC level, Python 3 and the handset fixture"]
+fn staged_pixel_pad_escape() {
+    let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("../tests/handset_rehearsal.py");
+    for cadence in ["3", "7", "varied"] {
+        let mut g = super::super::level_tests::load();
+        g.begin(RunConfig {
+            preset: 3,
+            difficulty: 1,
+            granny: false,
+            ..Default::default()
+        });
+        let board = Board {
+            rect: Rect(12., 12., 936., 489.),
+            unit: 0.5,
+        };
+        let layout = HudLayout::default();
+        let mut hud = HudInput::default();
+        hud.in_house = true;
+        let mut child = Process::new("python3")
+            .arg(&script)
+            .arg(cadence)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let mut pipe = child.stdin.take().unwrap();
+        report(&g, &mut pipe);
+        for line in BufReader::new(child.stdout.take().unwrap()).lines() {
+            let Frame { contacts, ticks } = serde_json::from_str(&line.unwrap()).unwrap();
+            for (phase, x, y) in contacts {
+                assert!(x < 960 && y < 540);
+                let phase = match phase.as_str() {
+                    "down" => Phase::Down,
+                    "move" => Phase::Move,
+                    "up" => Phase::Up,
+                    _ => panic!("not a screen contact"),
+                };
+                hud.visible_buttons = Button::ALL
+                    .into_iter()
+                    .filter(|&b| g.shows(b))
+                    .fold(0, |m, b| m | (1 << b as u32));
+                match hud.contact(&layout, board, phase, 0, x.into(), y.into()) {
+                    Some(Command::Look(d)) if g.run.playing() => g.look(d, 1.),
+                    Some(Command::Button(b, true)) => g.press(b),
+                    Some(Command::Pause) => panic!("touched Pause during the walk"),
+                    _ => {}
+                }
+            }
+            for _ in 0..ticks {
+                g.step(1. / 60., hud.movement);
+            }
+            report(&g, &mut pipe);
+        }
+        drop(pipe);
+        assert!(
+            child.wait().unwrap().success(),
+            "handset rehearsal at {cadence} ticks"
+        );
+        assert_eq!(
+            (g.run.phase, g.run.day, g.run.locks, g.run.plank),
+            (Outcome::Escaped, 1, 15, 2)
+        );
+        assert_eq!(g.held.map(|i| g.level.stage.props[i].go), Some(4311));
+    }
+}

@@ -12,15 +12,10 @@ import zipfile
 from pathlib import Path
 
 from signed_book import OUT, STATE, Handset, fresh_install, state
+from walk_geometry import BUTTONS
 
 CLOCK = r" clock=(?P<clock>[\d.]+) loaded="
 FRAME = STATE + CLOCK + r"(?:true|false)"
-BUTTONS = {
-    "interact": (0.965, 0.63, 152),
-    "use": (0.965, 0.34, 152),
-    "crouch": (0.965, 0.98, 152),
-    "skip": (0.836, 0, 108),
-}
 
 
 class Escape(Handset):
