@@ -38,11 +38,28 @@ def extract(archive, root, out):
         "gravity": phys.m_Gravity.y,
         "queries_hit_backfaces": phys.m_QueriesHitBackfaces,
     }
-    (out / "physics.json").write_text(json.dumps(filters, indent=2))
+
     print("::notice title=Player collider filter::" + str(filters)[:2300])
     env = UnityPy.load(str(data / "level1"))
     sf = env.file
     assets = env.load_file(str(data / "sharedassets1.assets"))
+    # PickRay.DartShoot is a sharedassets1 prefab, not the level1 GameObject
+    # with the same path ID. Keep its simulated Rigidbody settings for the game.
+    for obj in assets.objects.values():
+        if obj.type.name != "Rigidbody":
+            continue
+        rigid = obj.read()
+        if rigid.m_GameObject.m_PathID == 2629:
+            filters["cabinet_dart"] = {
+                "mass": rigid.m_Mass,
+                "drag": rigid.m_Drag,
+                "gravity": bool(rigid.m_UseGravity),
+                "kinematic": bool(rigid.m_IsKinematic),
+            }
+            break
+    if "cabinet_dart" not in filters:
+        raise ValueError("Missing original cabinet dart Rigidbody")
+    (out / "physics.json").write_text(json.dumps(filters, indent=2))
     bodies = {}
     animations = {}
     for obj in sf.objects.values():
