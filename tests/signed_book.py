@@ -18,11 +18,19 @@ from pathlib import Path
 
 from handset_input import PKG, await_game_window, drag, finger, natural
 from handset_log import LiveLog
-from launch_timing import adb, awake
+from launch_timing import (
+    APP_INTENT,
+    HOME_INTENT,
+    adb,
+    awake,
+    focus,
+    park_on_launcher,
+    resolve,
+)
 
 OUT = Path("device-ui")
 OUT.mkdir(exist_ok=True)
-STATE = r"LegacyLevel feet=([\d.-]+),([\d.-]+),([\d.-]+) yaw=([\d.-]+) pitch=([\d.-]+) crouch=(true|false) held=\d+ target=(\d+) [^\n]*?phase=(\w+) day=(\d+) [^\n]*?hand_id=(\d+) [^\n]*?moving=(true|false)"
+STATE = r"LegacyLevel feet=([\d.-]+),([\d.-]+),([\d.-]+) yaw=([\d.-]+) pitch=([\d.-]+) crouch=(true|false) held=(\d+) target=(\d+) [^\n]*?phase=(\w+) day=(\d+) [^\n]*?hand_id=(\d+) [^\n]*?locks=(\d+) moving=(true|false)"
 
 
 @dataclass
@@ -38,6 +46,8 @@ class State:
     day: int
     hand: int
     moving: bool
+    held: int
+    locks: int
 
 
 def state(line):
@@ -46,11 +56,13 @@ def state(line):
     return State(
         *map(float, r.groups()[:5]),
         r[6] == "true",
-        int(r[7]),
-        r[8],
-        int(r[9]),
+        int(r[8]),
+        r[9],
         int(r[10]),
-        r[11] == "true",
+        int(r[11]),
+        r[13] == "true",
+        int(r[7]),
+        int(r[12]),
     )
 
 
@@ -77,7 +89,23 @@ class Handset:
 
     def start(self):
         self.log.mark()
-        adb("shell", "am", "start", "-W", "-n", PKG + "/android.app.NativeActivity")
+        start = adb(
+            "shell",
+            "am",
+            "start",
+            "-W",
+            *APP_INTENT,
+            "-n",
+            PKG + "/android.app.NativeActivity",
+        )
+        print(
+            "::notice title=Android launch::"
+            + start.strip().replace("\n", " ")
+            + "; "
+            + focus(),
+            flush=True,
+        )
+        assert "Status: ok" in start, start
         r = self.log.wait(
             r"LegacyScene FirstPart \| surface=(\d+)x(\d+) cutout=\[(.*?)\] footer_lift=([\d.]+)",
             35,
@@ -233,14 +261,22 @@ class Handset:
                     self.log.wait(STATE, 12)
 
 
+def fresh_install(apk):
+    awake()
+    adb("shell", "setprop", "debug.rustlegacy.input", "1")
+    assert "Success" in (status := adb("install", "-r", apk)), status
+    assert "Success" in (status := adb("shell", "pm", "clear", PKG)), status
+    assert resolve(*APP_INTENT, PKG).startswith(PKG + "/")
+    # A fresh AVD may still be changing launcher windows after package install.
+    # Establish OS ownership first, then launch once. Never retry an app crash.
+    park_on_launcher(PKG, resolve(*HOME_INTENT).split("/", 1)[0])
+
+
 if __name__ == "__main__":
     apk = sys.argv[1]
     with zipfile.ZipFile(apk) as f:
         stage = json.loads(f.read("assets/native/house/level.json"))
-    awake()
-    adb("shell", "setprop", "debug.rustlegacy.input", "1")
-    adb("install", "-r", apk)
-    adb("shell", "pm", "clear", PKG)
+    fresh_install(apk)
     d = Handset(stage)
     try:
         d.run(json.loads(Path(__file__).with_name("book_walk.json").read_text()))
