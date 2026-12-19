@@ -14,25 +14,13 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/screen"
           "$RUNNER_TEMP/screen/bin/pip" install pillow
           echo "$RUNNER_TEMP/screen/bin" >> "$GITHUB_PATH"
-      - name: Inspect input routing at the failed touch
+      - name: Read the language picker at the failed event
         shell: python
         run: |
-          from pathlib import Path
-          import re
-          def note(what,lines,n=2600):
-              txt=' | '.join(l.strip() for l in lines)
-              print('::notice title='+what+'::'+(txt[:n] or '(none)'))
-          d=Path('device-ui/input.txt').read_text().splitlines()
-          note('Top input windows', [l[:650] for l in d if re.search(r'\d+: name=.*inputConfig=',l)][:7],3800)
-          note('Input filters, constraints and dispatch',[l for l in d if any(k in l for k in ['DispatchEnabled','DispatchFrozen','TouchModePerDisplay','TouchStatesByDisplay','intercept','Monitor','RecentQueue:','PendingEvent','InputFilter','TouchOcclusion','pointers=','DragState'])][:30])
-          log=Path('device-ui/logcat.txt').read_text().splitlines(); t='16:35:44'
-          for what,matched in [('Input decisions',r'inputdispatcher|inputmanager|inputreader|inputchannel|viewroot|touch occlusion|Drop(ping|ped)|Untrusted touch|gesture|obscured|input stage'),('Window and activity',r'ActivityTaskManager|WindowManager|FocusResolver|Keyguard|ScreenOff|BackNavigation|ANR|am_anr|SurfaceFlinger|ImmersiveMode')]:
-              near=[l for l in log if re.search(matched,l,re.I) and '16:35:42'<=l[6:14]<'16:35:59'];note(what,near[-22:],3400)
-          note('Last checks',Path('device-ui/checks.log').read_text().split('::error')[0].splitlines()[-12:])
-          note('App logs captured',[l for l in log if ' 2677 ' in l or 'chatty' in l][-25:],3400)
-          print('::notice title=Log coverage::'+str([log[0],log[-1]]));print('::notice title=Checks detail::'+str(Path('device-ui/checks.log').read_text().split('Traceback')[0][-1500:]))
           from PIL import Image
+          from pathlib import Path
           import io,base64
-          out=io.BytesIO(); im=Image.open('device-ui/failure.png').convert('RGB'); im.thumbnail((650,390)); im.save(out,'JPEG',quality=72)
-          b=base64.b64encode(out.getvalue()).decode();print('chunks',len(b));
-          for start in range(0,len(b),3000):print(f'::notice title=Screen {start//3000}::'+b[start:start+3000])
+          im=Image.open('device-ui/failure.png').convert('RGB');print('captured',im.size)
+          out=io.BytesIO();im.crop((8,290,185,537)).save(out,'JPEG',quality=83)
+          b=base64.b64encode(out.getvalue()).decode();print('bytes',len(b));
+          for i in range(0,len(b),3300):print(f'::notice title=Picker {i//3300}::'+b[i:i+3300])
