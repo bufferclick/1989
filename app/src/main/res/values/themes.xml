@@ -1,7 +1,9 @@
 <resources>
-    <style name="Theme.GrannyLRMP" parent="android:style/Theme.Material.NoActionBar.Fullscreen">
-        <item name="android:windowBackground">#090909</item>
-        <item name="android:colorAccent">#e8ddc7</item>
+    <style name="LegacyWindow" parent="android:style/Theme.Material.NoActionBar.Fullscreen">
+        <item name="android:windowBackground">#090807</item>
+        <item name="android:windowFullscreen">true</item>
         <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:windowNoTitle">true</item>
     </style>
+    <style name="Theme.GrannyLRMP" parent="LegacyWindow" />
 </resources>

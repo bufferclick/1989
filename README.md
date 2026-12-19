@@ -1,25 +1,32 @@
 # Granny: Legacy — Buffer's Mobile Rust Port
 
-An installable landscape Android **menu port**, based on the [PC Rust Edition v1.0.3 release](https://github.com/bufferclick/captest/releases/tag/v1.0.3). Get **`RustLegacy1.1.0.apk`** from [mobile releases](https://github.com/bufferclick/captest/releases/tag/mobile-1.1.0). Requires Android 7+ and an up-to-date Android System WebView.
+Android 7.0+ landscape **menu** port of the [PC v1.0.3 release](https://github.com/bufferclick/captest/releases/tag/v1.0.3). Install `RustLegacy<version>.apk` from [Releases](https://github.com/bufferclick/captest/releases). The mobile release tag is separate from the PC game.
 
-- **Play → Options → Game Tips → Continue**: only the last step is intercepted with **Coming soon**. Both Visuals pages, difficulty descriptions, presets and purchased options are interactive. Display/renderer and gameplay preferences are saved for the future game; they do not change the Android system resolution or graphics driver.
-- **Shop**: all five pages, 13 products, prices, purchase prerequisites, the half-coin toy capsule, skip animation and five item-color inventories. A new player has zero coins. As on PC, coins come from escapes; browsing the menu does not award free coins or trophies.
-- **Achievements**: all 34 PC badges and descriptions across four pages. Tap a badge for a larger view. **Speedrun Leaderboard** reads categories, filters, verified times and video/run links from the public Speedrun.com API. Errors and empty categories are not populated with fake scores.
-- **Language**: English, Russian, Portuguese, Spanish and Simplified Chinese, using the PC translation tables. Android Back also works in panels and dialogs. Settings, purchases and equipped skins persist locally.
-- **Account**: Game Jolt sign-in, registration and the official game page open in the device browser. This APK does **not** collect game tokens, impersonate the PC client or sync local progress to Game Jolt.
+### What runs on the phone
 
-## Source and testing
+All application code is Rust (`native/src`), loaded directly by Android's built-in `android.app.NativeActivity`. No application Java/Kotlin, DEX, JavaScript, HTML, WebView, Unity player, gameplay levels or video player. Rust uses the installed Android display, audio, HTTPS and browser APIs. Gradle, shell and Python are packaging, tests and **offline** asset tools, not app runtime code.
 
-`app/src/main/assets/menu/scene.json` contains the actual PC title scene's UI geometry, labels, sprites and control types in its 1920×1080 reference space. The runtime lays interactive touch controls over those elements (the screens themselves are **not** clickable screenshots). The camera plates and title idle loop were captured separately with the UI hidden. [PC reference views](docs/pc-reference/) are included for layout comparisons. No game level, Unity player, Windows DLL or PC executable is in the APK.
+* The first scene drawn is the interactive title. No in-game loading screen, network bootstrap or artificial delay. Android controls its own system launch transition. Theme cutout support and sticky immersive mode fill the entire physical surface; controls and touch regions share one safe-area transform. Extra space moves the title's left/right groups apart instead of stretching the lettering.
+* The hallway uses the PC plate and cropped original poses, not a new character design or a real-time Unity simulation. Offline motion compensation removes duplicate samples in the software reference capture. Rust traverses the pose atlas with eased endpoints and sub-frame blending on Android's **display callbacks**, not a 12 fps recording. Batched glyphs/sprites stay on the GPU until a control or layout changes. Static panels wait for input. Audio decoders never block the first frame.
+* Play → Options → both Visuals pages → Game Tips → final Continue: **Coming soon**. All PC difficulty/item/seed/graphics choices, unlock conditions, store pages, capsule odds, skin inventory, achievement lists and translations come from the menu assets. Advanced graphics changes are a draft until Apply & Save. PC graphics API, resolution, FPS cap and window mode are saved gameplay preferences; they do not change Android's driver or take the phone out of fullscreen.
+* The public Speedrun.com leaderboard supports categories, subcategory filters, ten runs per page, dates, times and external video links. Game Jolt opens in the browser, not a credential form. Purchases, settings and skins persist in an app-private JSON file; no invented coins, achievements or remote account sync. This release does not import the older WebView's browser-storage profile.
 
-The Android host serves the bundled files at a private app-assets origin. The menu works offline; only the leaderboard and explicit external links need internet. `profile.js` owns local state and transactions; `scene.js` paints controls; `menu.js` handles navigation and interactions; `services.js` implements the public records client.
+### Reproduce a release build
 
-- Run `npm ci && npm test` with Chrome installed (`CHROME_BIN` overrides `/usr/bin/google-chrome`). The tests cover phone touch navigation, both setup pages, persistence, shop transactions and locks, skins, trophies, translation, records and the final gameplay guard.
-- Build locally with JDK 17, Gradle 8.9 and Android platform/build-tools 34: `gradle :app:assembleDebug`. Building the app never requires downloading the PC archive.
-- To refresh the source UI data, use Python 3.11+, `pip install -r tools/requirements.txt`, then `python tools/import_pc.py path/to/granny-legacy-rust-v1.0.3.zip output-directory`. The importer checks the release digest and exports only menu resources. Review before replacing the committed mobile assets.
+Use a Linux build host with JDK 17, Gradle 8.9, Android SDK 34, Build Tools 35.0.0, NDK 28.2.13676358, and Rust 1.95.0. The emulator test also runs on Linux.
 
-## Releasing an update
+```sh
+export RUSTUP_TOOLCHAIN=1.95.0
+rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
+cargo test --locked --manifest-path native/Cargo.toml
+tools/build-native.sh
+gradle :app:assembleRelease
+```
 
-Bump **both** `mobileVersion` and `mobileVersionCode` in `gradle.properties`. Push an app update to `main` or dispatch **Build & Release APK** on the desired working ref. Actions runs the tests, builds the release variant, signs and verifies it, installs the signed APK on an Android emulator and walks through Continue. Only then does it publish **`RustLegacy<mobileVersion>.apk`** to the `mobile-<mobileVersion>` GitHub Release at the built commit. The original PC release is left untouched.
+The APK must contain `lib/{arm64-v8a,armeabi-v7a,x86_64}/librustlegacy.so` and no DEX or web runtime. Build & Release APK in Actions runs the model/geometry tests, cross-compiles, aligns (16 KB pages), signs and verifies the release, then actually installs that **signed file** on an API 34 x86_64 emulator. The device job exercises title motion, fullscreen at two landscape ratios including a simulated cutout, real taps, Android Back, lifecycle and the gameplay guard. Screenshots and first-swap/title timing are in the `device-ui` artifact. Emulator timing isn't a guarantee about a particular handset.
 
-For upgradable builds, the repository owner should configure the Actions secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and optionally `ANDROID_KEY_PASSWORD` using a maintained Android release keystore. Without that keystore Actions uses a one-run preview signer and labels the release accordingly. A differently signed APK requires uninstalling the old build (which clears local progress). Never commit a signing key or include it in release assets.
+Bump `mobileVersion`, `mobileVersionCode` and the crate version/lock for an update. Dispatch `build-apk.yml` on the working branch. Only a passing build and device test can create `mobile-<version>` with `RustLegacy<version>.apk`; reruns cannot replace published binaries. Configure `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` in Actions for a stable signer. Without these the APK uses a **one-run preview key**: installing a build with a different signer requires uninstalling the previous app, deleting its local data.
+
+### Asset provenance
+
+`native/data/scene.json` is the exported PC `level0` Canvas layout; `art/pc` is source artwork/typefaces. `tools/import_pc.py` verifies and reads the repository's pinned PC archive. `tools/pack_atlases.py NotoSerifSC-Regular.otf` builds GPU sprite and glyph sheets; Chinese glyphs use Noto Serif SC (OFL notice in `docs/licenses`). To reproduce the title motion, run `tools/capture_idle.py ARCHIVE OUTPUT` on a disposable interactive Windows desktop, then `tools/bake_idle.py OUTPUT app/src/main/assets/native/idle` (Pillow, NumPy, OpenCV and etcpak). The normal build uses **only checked-in assets** and the Rust dependency lock; it doesn't launch the PC game or download fonts/art. `docs/pc-reference` contains original menu screenshots for comparison.

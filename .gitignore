@@ -7,3 +7,5 @@ build/
 *.keystore
 node_modules/
 __pycache__/
+
+/native/target/

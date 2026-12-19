@@ -1,0 +1,220 @@
+use super::{
+    board,
+    idle::Idle,
+    layout::{Rect, Viewport},
+    menu::{Dialog, Effect, Menu},
+    paint::Art,
+    profile::{Profile, WEIGHTS},
+    scene::Scene,
+    ui,
+};
+fn menu() -> Menu {
+    Menu::new(Profile::default())
+}
+#[test]
+fn fresh_profile_and_pc_scene() {
+    let m = menu();
+    assert_eq!(m.scene.badges.len(), 34);
+    assert_eq!(m.scene.products.len(), 13);
+    assert_eq!(m.p.units, 0);
+    assert!(m.p.on("Option_Music"));
+    assert_eq!(m.slide_label("DiffSlider"), "Difficulty - Normal");
+    assert_eq!(m.slide_label("FOVSlider"), "Field of view (65f - Default)");
+    assert_eq!(WEIGHTS.iter().sum::<u32>(), 258)
+}
+#[test]
+fn actual_touch_path_on_four_phone_shapes() {
+    let art = Art::load();
+    for (w, h, edges) in [
+        (960., 540., [0.; 4]),
+        (2400., 1080., [76., 0., 0., 0.]),
+        (800., 600., [0.; 4]),
+        (3200., 1440., [0., 4., 100., 7.]),
+    ] {
+        let v = Viewport::new(w, h, edges);
+        let plate = v.cover(960., 540.);
+        assert!(
+            plate.0 <= 0.01
+                && plate.1 <= 0.01
+                && plate.0 + plate.2 >= w - 0.01
+                && plate.1 + plate.3 >= h - 0.01
+        );
+        let mut m = menu();
+        for (action, name) in [
+            ("pc:PlayB", "SecondPart"),
+            ("pc:Visuals", "PartVisuals"),
+            ("advanced", "Advanced"),
+            ("back", "PartVisuals"),
+            ("pc:Back", "SecondPart"),
+            ("pc:ContinueB", "LoadItUpPart"),
+            ("pc:ContinueB", "Coming soon"),
+            ("back", "LoadItUpPart"),
+        ] {
+            let d = ui::build(&m, &art, v);
+            let r = d
+                .hits
+                .iter()
+                .find(|h| h.action == action)
+                .unwrap_or_else(|| panic!("missing {action} on {}", m.name()))
+                .rect;
+            assert!(v.safe.contains(r.cx(), r.cy()));
+            let picked = &d.hit(r.cx(), r.cy()).unwrap().action;
+            assert_eq!(picked, action);
+            m.activate(picked);
+            assert_eq!(m.name(), name)
+        }
+    }
+}
+#[test]
+fn store_and_profile_survive_restart() {
+    let scene = Scene::load();
+    let mut p = Profile::default();
+    let find = |k: &str| scene.products.iter().find(|p| p.id == k).unwrap();
+    assert!(p.roll(0).is_none());
+    assert_eq!(p.purchase(find("Grandpa")), "Not enough coins!");
+    p.units = 64;
+    assert_ne!(p.purchase(find("GrandpaShotgun")), "Purchased!");
+    assert_eq!(p.purchase(find("Grandpa")), "Purchased!");
+    let balance = p.units;
+    p.purchase(find("Grandpa"));
+    assert_eq!(p.units, balance);
+    p.purchase(find("GrandpaShotgun"));
+    assert_eq!(p.max("GrandpaSlider"), 2.);
+    assert_eq!(p.roll(0).unwrap(), ("WeaponKey".into(), "Rainbow".into()));
+    assert!(p.equip("WeaponKey", "Rainbow"));
+    assert!(!p.equip("WeaponKey", "Blue"));
+    p.set("VolumeSlider", 0.43);
+    p.seed = -7;
+    p.lang = "RU".into();
+    let path = std::env::temp_dir().join(format!("legacy-menu-profile-{}", std::process::id()));
+    p.save(&path).unwrap();
+    let q = Profile::read(&path);
+    assert_eq!(
+        (
+            q.seed,
+            q.units,
+            q.val("VolumeSlider"),
+            q.equipped("WeaponKey")
+        ),
+        (-7, 43, 0.43, "Rainbow")
+    );
+    std::fs::remove_dir_all(path).unwrap()
+}
+#[test]
+fn all_catalog_and_achievement_pages_have_real_controls() {
+    let mut m = menu();
+    let art = Art::load();
+    let v = Viewport::new(960., 540., [0.; 4]);
+    m.activate("pc:ShopB");
+    let mut buys = std::collections::BTreeSet::new();
+    for page in 1..=5 {
+        assert_eq!(m.page, page);
+        for h in ui::build(&m, &art, v).hits {
+            if h.action.starts_with("buy:") {
+                buys.insert(h.action);
+            }
+        }
+        m.activate("pc:ArrowNext");
+    }
+    assert_eq!(buys.len(), 13);
+    m.activate("pc:ButtonToyCapsule");
+    m.activate("pc:InventoryB");
+    assert_eq!(
+        ui::build(&m, &art, v)
+            .hits
+            .iter()
+            .filter(|h| h.action.starts_with("equip:"))
+            .count(),
+        55
+    );
+    m.activate("back");
+    assert_eq!(m.shop, "ShopItemSkins");
+    m.activate("back");
+    assert_eq!(m.shop, "ShopMain");
+    m.activate("pc:Pro");
+    let mut n = 0;
+    for _ in 1..=4 {
+        n += ui::build(&m, &art, v)
+            .hits
+            .iter()
+            .filter(|h| h.action.starts_with("badge:"))
+            .count();
+        m.activate("pc:ArrowNext");
+    }
+    assert_eq!(n, 34)
+}
+#[test]
+fn seed_advanced_draft_and_localization() {
+    let mut m = menu();
+    m.activate("pc:Visuals");
+    m.activate("advanced");
+    m.activate("step:graphicsApi:1");
+    m.activate("effect:sharpening");
+    m.activate("back");
+    assert!(!m.p.on("sharpening"));
+    m.activate("advanced");
+    m.activate("set:fps:75");
+    m.activate("effect:pauseBlur");
+    m.activate("apply");
+    assert!(m.p.on("pauseBlur"));
+    assert_eq!(m.p.val("fps"), 75.);
+    m.activate("advanced");
+    m.activate("reset");
+    m.activate("back");
+    assert_eq!(m.p.val("fps"), 75.);
+    m.activate("pc:TypeSeedButton");
+    m.activate("digit:7");
+    m.activate("digit:sign");
+    m.activate("digit:save");
+    assert_eq!(m.p.seed, -7);
+    assert!(!m.p.on("Option_RandomSeed"));
+    for (l, t) in [
+        ("ES", "Próximamente"),
+        ("PT", "Em breve"),
+        ("ZH", "即将推出"),
+        ("RU", "Скоро"),
+    ] {
+        m.activate(&format!("lang:{l}"));
+        assert_eq!(m.lang.tr("Coming soon"), t);
+        assert_ne!(m.lang.tr("Difficulty - Normal"), "Difficulty - Normal")
+    }
+}
+#[test]
+fn offline_leaderboard_fixture_and_stale_reply() {
+    use serde_json::json;
+    let mut m = menu();
+    m.activate("pc:Speedrun.com");
+    let t = m.board.ticket;
+    let cats=board::directory(json!({"data":[{"id":"game1","name":"Escape","type":"per-game"}]}),json!({"data":[{"id":"var1","name":"Difficulty","is-subcategory":true,"scope":{"type":"global"},"values":{"default":"easy","values":{"easy":{"label":"Easy"}}}}]})).unwrap();
+    let fx = m.reply(t, Ok(board::Reply::Directory(cats)));
+    assert!(
+        matches!(&fx[0],Effect::Fetch(_,board::Request::Runs(u)) if u.ends_with("&var-var1=easy"))
+    );
+    let rows=board::runs(json!({"data":{"runs":[{"place":1,"run":{"times":{"primary_t":61.234},"players":[{"id":"p"}],"videos":{"links":[{"uri":"https://example.com/run"}]}}}],"players":{"data":[{"id":"p","names":{"international":"A runner"}}]}}})).unwrap();
+    assert_eq!(rows[0].time, "1:01.234");
+    assert_eq!(rows[0].runner, "A runner");
+    m.reply(m.board.ticket, Ok(board::Reply::Runs(rows)));
+    m.activate("run:0");
+    assert!(matches!(m.dialog, Dialog::Run(0)));
+    m.activate("back");
+    let t = m.board.ticket;
+    m.activate("close");
+    m.reply(t, Err("old reply".into()));
+    assert!(m.board.status.is_empty())
+}
+#[test]
+fn title_phase_and_prebaked_pages() {
+    let idle = Idle::load();
+    let v = Viewport::new(2400., 1080., [44., 0., 0., 0.]);
+    let mut previous = 0.;
+    for i in 1..2400 {
+        let f = idle.phase(i as f64 / 120.);
+        assert!((f - previous).abs() < 0.72 && f < idle.frames as f32);
+        previous = f;
+        let q = idle.sample(v, f as usize, 1.);
+        assert!(q.uv.iter().all(|u| (0.0..=1.0).contains(u)));
+    }
+    let track = v.map(Rect(10., 0., 600., 2.), [0., 0.]);
+    assert!(track.0 >= 44.);
+    assert!(idle.frames >= 180 && idle.rate >= 60.)
+}

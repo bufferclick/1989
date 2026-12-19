@@ -1,0 +1,5 @@
+<resources><style name="Theme.GrannyLRMP" parent="LegacyWindow">
+    <item name="android:windowLayoutInDisplayCutoutMode">always</item>
+    <item name="android:windowSplashScreenBackground">#090807</item>
+    <item name="android:windowSplashScreenAnimatedIcon">@android:color/transparent</item>
+</style></resources>

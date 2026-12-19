@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['app/**', 'tests/**', 'package*.json', '*.gradle.kts', 'gradle.properties', '.github/workflows/build-apk.yml']
+    paths: ['app/**', 'tests/**', 'native/**', 'tools/build-native.sh', '*.gradle.kts', 'gradle.properties', '.github/workflows/build-apk.yml']
 
 permissions:
   contents: read
@@ -15,7 +15,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     outputs:
       version: ${{ steps.package.outputs.version }}
       signing: ${{ steps.package.outputs.signing }}
@@ -25,15 +25,19 @@ jobs:
       - uses: actions/setup-java@v5
         with: {distribution: temurin, java-version: '17'}
       - uses: android-actions/setup-android@v3
-        with: {packages: 'platform-tools platforms;android-34 build-tools;34.0.0'}
+        with: {packages: 'platform-tools platforms;android-34 build-tools;35.0.0 ndk;28.2.13676358'}
       - uses: gradle/actions/setup-gradle@v4
         with: {gradle-version: '8.9', cache-disabled: true}
-      - uses: actions/setup-node@v4
-        with: {node-version: '22'}
-      - name: Menu interaction tests
+      - name: Test the Rust menu and cross-compile all shipped ABIs
         run: |
-          npm ci --ignore-scripts --no-audit
-          npm test
+          set -euo pipefail
+          export RUSTUP_TOOLCHAIN=1.95.0
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --target aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+          cargo test --locked --manifest-path native/Cargo.toml
+          tools/build-native.sh 2>&1 | tee "$RUNNER_TEMP/rust-build.log" || {
+            echo "::error title=Rust build::$(grep -A9 '^error' "$RUNNER_TEMP/rust-build.log" | head -90 | tr '\n' ' ')"
+            exit 1
+          }
       - name: Build release variant
         run: |
           gradle :app:assembleRelease --no-daemon --console=plain > "$RUNNER_TEMP/build.log" 2>&1 || {
@@ -50,7 +54,7 @@ jobs:
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -eu
-          tools="$ANDROID_HOME/build-tools/34.0.0"
+          tools="$ANDROID_HOME/build-tools/35.0.0"
           src=app/build/outputs/apk/release/app-release-unsigned.apk
           version=$(jq -er '.elements[0].versionName' app/build/outputs/apk/release/output-metadata.json)
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
@@ -69,8 +73,13 @@ jobs:
             keytool -genkeypair -noprompt -storetype PKCS12 -keystore "$ks" -storepass:env KS_PASSWORD -alias "$KEY_ALIAS" -keyalg RSA -keysize 3072 -validity 3650 -dname 'CN=Rust Legacy Mobile Preview'
             signing='Preview key (a later build with a different signer requires reinstalling)'
           fi
-          "$tools/zipalign" -p -f 4 "$src" "$RUNNER_TEMP/aligned.apk"
+          "$tools/zipalign" -P 16 -f 4 "$src" "$RUNNER_TEMP/aligned.apk"
           "$tools/apksigner" sign --ks "$ks" --ks-pass env:KS_PASSWORD --ks-key-alias "$KEY_ALIAS" --key-pass env:KEY_PASSWORD --out "$apk" "$RUNNER_TEMP/aligned.apk"
+          # Only native application code; fail if a WebView shell or DEX sneaks in.
+          unzip -Z1 "$apk" > "$RUNNER_TEMP/apk-files"
+          ! grep -Ei '(^classes.*\.dex$|\.(js|html|mp4)$)' "$RUNNER_TEMP/apk-files" || exit 1
+          for abi in arm64-v8a armeabi-v7a x86_64; do grep -Fx "lib/$abi/librustlegacy.so" "$RUNNER_TEMP/apk-files"; done
+          "$tools/zipalign" -c -P 16 4 "$apk"
           "$tools/apksigner" verify --verbose "$apk"
           "$tools/aapt" dump badging "$apk" | sed -n '1p'
           echo "version=$version" >> "$GITHUB_OUTPUT"
@@ -95,6 +104,8 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      - name: Prepare screenshot checks
+        run: python3 -m pip install pillow
       - name: Install and smoke-test the signed APK
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -104,8 +115,8 @@ jobs:
           disable-animations: true
           script: python3 tests/device-smoke.py release/RustLegacy*.apk
       - uses: actions/upload-artifact@v4
-        if: failure()
-        with: {name: device-ui, path: device-ui.xml, if-no-files-found: ignore}
+        if: always()
+        with: {name: device-ui, path: device-ui/, if-no-files-found: ignore}
 
   release:
     needs: [build, device]
@@ -129,7 +140,7 @@ jobs:
             gh release view "$tag" -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -Fx "$apk"
             published=$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)
             app_tree() {
-              gh api "repos/$GITHUB_REPOSITORY/git/trees/$1" --jq '.tree[] | select(.path=="app" or .path=="gradle.properties" or (.path|endswith(".gradle.kts"))) | [.path,.sha] | @tsv'
+              gh api "repos/$GITHUB_REPOSITORY/git/trees/$1" --jq '.tree[] | select(.path=="app" or .path=="native" or .path=="tools" or .path=="gradle.properties" or (.path|endswith(".gradle.kts"))) | [.path,.sha] | @tsv'
             }
             if [[ "$(app_tree "$published")" != "$(app_tree "$GITHUB_SHA")" ]]; then
               echo '::error::App changed under an existing version. Bump mobileVersion and mobileVersionCode.'
@@ -140,6 +151,8 @@ jobs:
           fi
           cat > notes.md <<EOF
           Buffer's Mobile Rust Port — Android 7.0 or later, landscape.
+
+          Native Rust menu, with no WebView, video player or in-app loading screen. Original PC title poses are animated on the display clock. The camera fills the screen and controls adapt to landscape safe areas.
 
           Install **$apk** below. Play opens the PC setup menu; Continue shows **Coming soon**. No gameplay is included in this update.
 

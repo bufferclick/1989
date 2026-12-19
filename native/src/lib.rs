@@ -1,1 +1,15 @@
-//! Native title scene of the Android menu port.
+//! All application code shipped in the Android APK lives in this crate.
+#[cfg(target_os = "android")]
+mod android;
+pub mod board;
+pub mod idle;
+pub mod layout;
+pub mod locale;
+pub mod menu;
+pub mod paint;
+pub mod profile;
+pub mod scene;
+pub mod ui;
+
+#[cfg(test)]
+mod tests;
