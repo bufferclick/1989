@@ -72,6 +72,8 @@ struct Runtime {
     last_size: (i32, i32),
     touch: Touch,
     trace_input: bool,
+    down_received: Option<Instant>,
+    report_scene: bool,
     active: bool,
     focus: bool,
     ready: bool,
@@ -157,6 +159,7 @@ impl Runtime {
                     let (x, y, id) = (p.x(), p.y(), p.pointer_id());
                     let response = match action {
                         MotionAction::Down => {
+                            let received = self.trace_input.then(Instant::now);
                             if self.drawn != self.menu.revision && self.last_size.0 > 0 {
                                 let v = Viewport::phone(
                                     self.last_size.0 as f32,
@@ -169,6 +172,9 @@ impl Runtime {
                             let h = self.frame.hit(x, y);
                             if self.trace_input {
                                 eprintln!("LegacyPointer down {x:.0},{y:.0} hit={}", h.is_some())
+                            }
+                            if h.is_some_and(|h| h.track.is_none()) {
+                                self.down_received = received;
                             }
                             self.touch.down(id, x, h)
                         }
@@ -274,7 +280,8 @@ impl Runtime {
         if changed {
             self.frame = ui::build(&self.menu, &self.art, v);
             g.upload(a, Layer::Menu, &self.frame)?;
-            self.drawn = self.menu.revision
+            self.drawn = self.menu.revision;
+            self.report_scene = true;
         }
         let now = Instant::now();
         let hall = self.menu.panel == "FirstPart" && matches!(self.menu.dialog, Dialog::None);
@@ -302,7 +309,7 @@ impl Runtime {
         };
         let reading = self.meter.reading(animated);
         if self.hud != Some(reading) {
-            g.upload(a, Layer::Meter, &paint::fps_bar(&self.art, v, reading))?;
+            g.upload(a, Layer::Meter, &paint::fps_bar(v, reading))?;
             self.hud = Some(reading)
         }
         let drawing = SceneDraw {
@@ -318,7 +325,6 @@ impl Runtime {
         };
         if !g.draw(a, &drawing)? {
             self.size_dirty = true;
-            self.drawn = 0;
             self.present_retry = Some(Instant::now() + Duration::from_millis(16));
             return Ok(());
         }
@@ -335,7 +341,8 @@ impl Runtime {
             eprintln!("LegacyFirstFrame ms={}", self.start.elapsed().as_millis());
             self.mix()
         }
-        if changed {
+        if self.report_scene {
+            self.report_scene = false;
             eprintln!(
                 "LegacyScene {} | surface={w}x{h} cutout={:?} footer_lift={} lang={} flags={} api={} diff={} preset={}",
                 self.menu.name(),
@@ -344,6 +351,14 @@ impl Runtime {
                 self.menu.p.lang,
                 self.menu.flags,api,self.menu.p.val("DiffSlider") as i32,self.menu.p.val("PresetSlider") as i32
             )
+        }
+        if let Some(start) = self.down_received.take() {
+            eprintln!(
+                "LegacyInputFrame scene={} us={} api={}",
+                self.menu.name(),
+                presented.duration_since(start).as_micros(),
+                api
+            );
         }
         if hall && self.active && self.focus {
             if let Some((t, n)) = &mut self.perf {
@@ -409,6 +424,8 @@ fn android_main(a: AndroidApp) {
         last_size: (0, 0),
         touch: Default::default(),
         trace_input: platform::trace_touches(),
+        down_received: None,
+        report_scene: false,
         active: false,
         focus: false,
         ready: false,
@@ -442,6 +459,7 @@ fn android_main(a: AndroidApp) {
                         rt.present_retry = None;
                         rt.touch.cancel();
                         rt.meter.reset();
+                        rt.down_received = None;
                         rt.next_try = None;
                         rt.last = None
                     }
@@ -464,6 +482,7 @@ fn android_main(a: AndroidApp) {
                         rt.last = None;
                         rt.touch.cancel();
                         rt.meter.reset();
+                        rt.down_received = None;
                         rt.mix()
                     }
                     MainEvent::Pause | MainEvent::Stop => {
@@ -471,6 +490,7 @@ fn android_main(a: AndroidApp) {
                         rt.last = None;
                         rt.touch.cancel();
                         rt.meter.reset();
+                        rt.down_received = None;
                         rt.mix();
                         rt.writer.save(&rt.menu.p);
                     }

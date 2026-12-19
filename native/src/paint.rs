@@ -64,35 +64,82 @@ impl Art {
     }
 }
 /// A separate, non-interactive layer: updating digits does not touch menu geometry.
-pub fn fps_bar(art: &Art, view: Viewport, reading: crate::pacing::Reading) -> Display {
+pub fn fps_bar(view: Viewport, reading: crate::pacing::Reading) -> Display {
     use crate::pacing::Reading::*;
-    // Unlike the language button, this readout can live below the gesture gutter.
-    let mut d = Paint::new(
-        art,
-        Viewport {
-            footer_lift: 0.,
-            ..view
-        },
-    );
-    d.anchor = [0., 1.];
     let label = match reading {
-        Idle => "FPS idle".into(),
-        Sampling => "-- FPS".into(),
+        Idle => "FPS IDLE".to_owned(),
+        Sampling => "-- FPS".to_owned(),
         Fps(f) => format!("{f} FPS"),
     };
-    d.solid(Rect(12., 1033., 134., 35.), color("09130eeb"));
-    d.solid(Rect(12., 1033., 5., 35.), color("68ef90ff"));
-    d.styled(
-        Rect(24., 1033., 116., 34.),
-        &label,
-        23.,
-        "oswald",
-        "left",
-        "center",
-        false,
-        color("82f5a0ff"),
+    // A 3x5 pixel alphabet stays legible at phone size, uses no font texture,
+    // and batches the entire HUD (including the background) into one draw.
+    let cell = (4. * view.scale).round().max(1.);
+    let left = view.safe.0.ceil() + 3. * cell;
+    let top = (view.safe.1 + view.safe.3).floor() - 12. * cell;
+    let mut d = Display::default();
+    let mut fill = |x: f32, y: f32, w: f32, h: f32, c: Rgba| {
+        d.quads.push(Quad::new(
+            "",
+            Rect(left + x * cell, top + y * cell, w * cell, h * cell),
+            [0., 0., 1., 1.],
+            c,
+            0.,
+        ))
+    };
+    fill(
+        0.,
+        0.,
+        (label.len().max(8) * 4 + 4) as f32,
+        9.,
+        color("09130eeb"),
     );
-    d.frame
+    fill(0., 0., 1., 9., color("68ef90ff"));
+    let green = color("82f5a0ff");
+    for (col, ch) in label.bytes().enumerate() {
+        let glyph: [u8; 5] = match ch {
+            b'0' => [7, 5, 5, 5, 7],
+            b'1' => [2, 6, 2, 2, 7],
+            b'2' => [7, 1, 7, 4, 7],
+            b'3' => [7, 1, 7, 1, 7],
+            b'4' => [5, 5, 7, 1, 1],
+            b'5' | b'S' => [7, 4, 7, 1, 7],
+            b'6' => [7, 4, 7, 5, 7],
+            b'7' => [7, 1, 1, 1, 1],
+            b'8' => [7, 5, 7, 5, 7],
+            b'9' => [7, 5, 7, 1, 7],
+            b'F' => [7, 4, 6, 4, 4],
+            b'P' => [6, 5, 6, 4, 4],
+            b'I' => [7, 2, 2, 2, 7],
+            b'D' => [6, 5, 5, 5, 6],
+            b'L' => [4, 4, 4, 4, 7],
+            b'E' => [7, 4, 6, 4, 7],
+            b'-' => [0, 0, 7, 0, 0],
+            _ => [0; 5],
+        };
+        for (row, bits) in glyph.iter().enumerate() {
+            let lit = |bit: usize| bits & (4 >> bit) != 0;
+            let mut bit = 0;
+            while bit < 3 {
+                if !lit(bit) {
+                    bit += 1;
+                    continue;
+                }
+                let start = bit;
+                bit += 1;
+                while bit < 3 && lit(bit) {
+                    bit += 1
+                }
+                fill(
+                    (3 + 4 * col + start) as f32,
+                    (2 + row) as f32,
+                    (bit - start) as f32,
+                    1.,
+                    green,
+                );
+            }
+        }
+    }
+    d
 }
 pub type Rgba = [f32; 4];
 pub const WHITE: Rgba = [1.; 4];

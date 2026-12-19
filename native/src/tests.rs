@@ -398,9 +398,9 @@ fn meter_measures_submitted_intervals_not_a_target() {
     assert!(!c.due(start + Duration::from_millis(16), 30));
     assert!(c.due(start + Duration::from_millis(34), 30));
     assert!(c.due(start + Duration::from_millis(35), 0));
-    let art = Art::load();
     let v = Viewport::phone(1068., 480., [48., 0., 0., 0.], 160);
-    let d = crate::paint::fps_bar(&art, v, Reading::Fps(40));
+    let d = crate::paint::fps_bar(v, Reading::Fps(40));
+    assert!(d.quads.iter().all(|q| q.page.is_empty()));
     assert!(d.hits.is_empty());
     assert!(d
         .quads

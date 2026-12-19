@@ -182,6 +182,11 @@ def scenario(label, size, full, cutout=False, api="OpenGL ES", switch_to=None):
     tap(
         391, 530, "SecondPart", 0, 0.5, held=True
     )  # Must change before UP, not after it.
+    response = int(wait(r"LegacyInputFrame scene=SecondPart us=(\d+)")[1]) / 1000
+    print(
+        f"::notice title=Held Play contact::{label} ({api}): {response:.1f} ms from native DOWN handling to successful Options submission, before lift. Excludes OS delivery and scanout.",
+        flush=True,
+    )
     shot(label + "-options")
     tap(1724, 155, "SecondPart", 1, 0.5, "diff=3")
     required = shot(label + "-extreme")
