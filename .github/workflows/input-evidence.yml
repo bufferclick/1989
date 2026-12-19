@@ -1,0 +1,32 @@
+name: Inspect Android test evidence
+on:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['.github/workflows/input-evidence.yml']
+permissions: {actions: read, contents: read}
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: device-ui, path: device-ui, run-id: 50510862083, github-token: '${{ github.token }}'}
+      - name: Inspect input routing at the failed touch
+        shell: python
+        run: |
+          from pathlib import Path
+          import re
+          def note(what,lines,n=2600):
+              txt=' | '.join(l.strip() for l in lines)
+              print('::notice title='+what+'::'+(txt[:n] or '(none)'))
+          d=Path('device-ui/input.txt').read_text().splitlines()
+          note('Top input windows', [l[:650] for l in d if re.search(r'\d+: name=.*inputConfig=',l)][:7],3800)
+          note('Input filters, constraints and dispatch',[l for l in d if any(k in l for k in ['DispatchEnabled','DispatchFrozen','TouchModePerDisplay','TouchStatesByDisplay','intercept','Monitor','RecentQueue:','PendingEvent','InputFilter','TouchOcclusion','pointers=','DragState'])][:30])
+          log=Path('device-ui/logcat.txt').read_text().splitlines(); t='16:35:44'
+          for what,matched in [('Input decisions',r'inputdispatcher|inputmanager|inputreader|inputchannel|viewroot|touch occlusion|Drop(ping|ped)|Untrusted touch|gesture|obscured|input stage'),('Window and activity',r'ActivityTaskManager|WindowManager|FocusResolver|Keyguard|ScreenOff|BackNavigation|ANR|am_anr|SurfaceFlinger|ImmersiveMode')]:
+              near=[l for l in log if re.search(matched,l,re.I) and '16:35:42'<=l[6:14]<'16:35:59'];note(what,near[-22:],3400)
+          note('Last checks',Path('device-ui/checks.log').read_text().split('::error')[0].splitlines()[-12:])
+          from PIL import Image
+          import io,base64
+          out=io.BytesIO(); im=Image.open('device-ui/failure.png').convert('RGB'); im.thumbnail((650,390)); im.save(out,'JPEG',quality=72)
+          b=base64.b64encode(out.getvalue()).decode();print('chunks',len(b));
+          for start in range(0,len(b),3000):print(f'::notice title=Screen {start//3000}::'+b[start:start+3000])
