@@ -49,13 +49,21 @@ def rotation():
     return 1 if m[1] in ("1", "90") else 3
 
 
-def finger(x, y, w, h, turn):
+def finger(x, y, w, h, turn, while_down=None):
     # The emulator console accepts physical panel pixels. Android rotates the
     # digitizer with the display; leave injection, hit testing and Back to the OS.
     assert 0 <= x < w and 0 <= y < h, (x, y, w, h)
     px, py = (h - 1 - y, x) if turn == 1 else (y, w - 1 - x)
-    for pressed in (1, 0):
+
+    def contact(pressed):
         result = adb("emu", "event", "mouse", px, py, 0, pressed)
         assert "OK" in result, result
-        if pressed:
+
+    contact(1)
+    try:
+        if while_down:
+            while_down()
+        else:
             time.sleep(0.08)
+    finally:
+        contact(0)

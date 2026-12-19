@@ -3,6 +3,10 @@ run-name: Mobile menu • ${{ github.ref_name }}
 on:
   workflow_dispatch:
     inputs:
+      candidate_only:
+        description: 'Build and test without publishing a release'
+        type: boolean
+        default: false
       baseline:
         description: 'Optional mobile release version for a same-emulator startup comparison'
         type: string
@@ -20,7 +24,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 45
     outputs:
       version: ${{ steps.package.outputs.version }}
       signing: ${{ steps.package.outputs.signing }}
@@ -105,7 +109,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        check: ${{ fromJSON(inputs.baseline && '["16x9", "wide-cutout", "startup"]' || '["16x9", "wide-cutout"]') }}
+        check: ${{ fromJSON(inputs.baseline && '["16x9", "wide-cutout", "vulkan", "startup"]' || '["16x9", "wide-cutout", "vulkan"]') }}
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -137,7 +141,7 @@ jobs:
           target: google_apis
           disable-animations: true
           # Test each emulator's own physical panel and rotated digitizer.
-          emulator-options: -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -skin ${{ matrix.check == 'wide-cutout' && '480x1068' || '540x960' }}
+          emulator-options: -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none ${{ matrix.check == 'vulkan' && '-feature Vulkan' || '' }} -skin ${{ matrix.check == 'wide-cutout' && '480x1068' || '540x960' }}
           script: tests/test-signed-apk.sh release/RustLegacy*.apk ${{ matrix.check }}
       - uses: actions/upload-artifact@v4
         if: always()
@@ -147,6 +151,7 @@ jobs:
           if-no-files-found: ignore
 
   release:
+    if: ${{ !inputs.candidate_only }}
     needs: [build, device]
     runs-on: ubuntu-latest
     timeout-minutes: 5

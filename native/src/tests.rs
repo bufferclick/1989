@@ -148,7 +148,7 @@ fn seed_advanced_draft_and_localization() {
     let mut m = menu();
     m.activate("pc:Visuals");
     m.activate("advanced");
-    m.activate("step:graphicsApi:1");
+    m.activate("step:mobileRenderer:1");
     m.activate("effect:sharpening");
     m.activate("back");
     assert!(!m.p.on("sharpening"));
@@ -262,4 +262,142 @@ fn phone_footer_does_not_move_the_camera_or_centered_art() {
         assert!(h - flag.1 - flag.3 + 0.001 >= (48. * dpi as f32 / 160.).min(v.safe.3 / 8.));
         assert!(flag.0 >= edges[0] && flag.0 + flag.2 <= w - edges[2]);
     }
+}
+
+#[test]
+fn difficulty_locks_share_state_paint_and_hit_testing() {
+    let mut m = menu();
+    m.go("SecondPart");
+    m.p.owned.extend(["Impossible".into(), "Hollow".into()]);
+    let art = Art::load();
+    let v = Viewport::phone(960., 540., [0.; 4], 160);
+    for key in ["Option_Dark", "Option_ExtraLocks", "Option_Granny"] {
+        m.p.set(key, 0.)
+    }
+    for level in [0, 1, 2, 3, 4, 5, 1] {
+        m.p.set("DiffSlider", level as f32);
+        let display = ui::build(&m, &art, v);
+        for (key, minimum) in [
+            ("Option_Granny", 3),
+            ("Option_Dark", 3),
+            ("Option_ExtraLocks", 2),
+        ] {
+            let locked = level >= minimum;
+            assert_eq!(m.p.on(key), locked);
+            assert_eq!(
+                display
+                    .hits
+                    .iter()
+                    .any(|h| h.action == format!("toggle:{key}")),
+                !locked
+            );
+            let r = &m.scene.panels["SecondPart"]
+                .iter()
+                .find(|r| r.path == format!("SecondPart/{key}/Background"))
+                .unwrap()
+                .rect;
+            let rect = v.map(Rect::from(*r), [0., 0.5]);
+            let q = display
+                .quads
+                .iter()
+                .find(|q| q.xy == [rect.0, rect.1, rect.2, rect.3])
+                .unwrap();
+            assert_eq!(
+                q.color,
+                if locked {
+                    crate::paint::color("999999ff")
+                } else {
+                    crate::paint::WHITE
+                }
+            );
+            if locked {
+                m.activate(&format!("toggle:{key}"));
+                assert!(m.p.on(key));
+                assert_eq!(m.p.val(key), 0.)
+            }
+        }
+    }
+}
+#[test]
+fn preset_positions_roundtrip_existing_ids() {
+    let mut m = menu();
+    for (pos, (id, label)) in [
+        (0, "in order"),
+        (6, "Random"),
+        (1, "1"),
+        (2, "2"),
+        (3, "3"),
+        (4, "4"),
+        (5, "5"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        m.slide("PresetSlider", pos as f32 / 6.);
+        assert_eq!(m.p.val("PresetSlider"), id as f32);
+        assert_eq!(
+            m.slide_label("PresetSlider"),
+            format!("Item Preset Chooser ({label})")
+        );
+        let reloaded: Profile =
+            serde_json::from_value(serde_json::to_value(&m.p).unwrap()).unwrap();
+        assert_eq!(reloaded.slider_fraction("PresetSlider"), pos as f32 / 6.);
+    }
+}
+#[test]
+fn buttons_fire_on_down_and_slider_owns_its_finger() {
+    use crate::{
+        paint::Hit,
+        touch::{Response::*, Touch},
+    };
+    let mut t = Touch::default();
+    let mut h = Hit {
+        rect: Rect(10., 10., 40., 40.),
+        action: "back".into(),
+        track: None,
+    };
+    assert_eq!(t.down(2, 30., Some(&h)), Some(Activate("back".into())));
+    assert!(t.motion(2, 30., true).is_none());
+    h.action = "slide:DiffSlider".into();
+    h.track = Some(Rect(10., 10., 40., 2.));
+    assert_eq!(
+        t.down(3, 30., Some(&h)),
+        Some(Slide("DiffSlider".into(), 0.5, false))
+    );
+    assert!(t.motion(8, 10., true).is_none());
+    assert_eq!(
+        t.motion(3, 64., true),
+        Some(Slide("DiffSlider".into(), 1., true))
+    );
+    assert!(t.dragging().is_none());
+    t.down(5, 32., Some(&h));
+    t.cancel();
+    assert!(t.motion(5, 40., true).is_none());
+}
+#[test]
+fn meter_measures_submitted_intervals_not_a_target() {
+    use crate::pacing::{FrameCap, FrameMeter, Reading};
+    use std::time::{Duration, Instant};
+    let start = Instant::now();
+    let mut m = FrameMeter::default();
+    for i in 0..=20 {
+        m.presented(start + Duration::from_millis(i * 25))
+    }
+    assert_eq!(m.reading(true), Reading::Fps(40));
+    assert_eq!(m.reading(false), Reading::Idle);
+    m.reset();
+    assert_eq!(m.reading(true), Reading::Sampling);
+    let mut c = FrameCap::default();
+    assert!(c.due(start, 30));
+    assert!(!c.due(start + Duration::from_millis(16), 30));
+    assert!(c.due(start + Duration::from_millis(34), 30));
+    assert!(c.due(start + Duration::from_millis(35), 0));
+    let art = Art::load();
+    let v = Viewport::phone(1068., 480., [48., 0., 0., 0.], 160);
+    let d = crate::paint::fps_bar(&art, v, Reading::Fps(40));
+    assert!(d.hits.is_empty());
+    assert!(d
+        .quads
+        .iter()
+        .all(|q| q.xy[0] >= 48. && q.xy[1] > 0.8 * v.h && q.xy[1] + q.xy[3] <= v.h));
 }

@@ -1,12 +1,18 @@
 mod gpu;
 mod platform;
+mod renderer;
+mod texture;
+mod vulkan;
 use crate::{
     board::{Reply, Request},
+    draw::{Layer, SceneDraw},
     idle::Idle,
     layout::Viewport,
     menu::{Dialog, Effect, Menu},
-    paint::{Art, Display, Hit},
-    profile::Profile,
+    pacing::{FrameCap, FrameMeter, Reading},
+    paint::{self, Art, Display},
+    profile::{Profile, ProfileWriter},
+    touch::{Response, Touch},
     ui,
 };
 use android_activity::{
@@ -51,19 +57,25 @@ struct Runtime {
     menu: Menu,
     art: Art,
     idle: Idle,
-    gpu: Option<gpu::Gpu>,
+    gpu: Option<renderer::Renderer>,
+    size_dirty: bool,
+    present_retry: Option<Instant>,
+    meter: FrameMeter,
+    hud: Option<Reading>,
+    cap: FrameCap,
+    requested_rate: Option<u32>,
     frame: Display,
     drawn: u64,
     edges: [f32; 4],
     dpi: u32,
     inset_tx: Sender<[f32; 4]>,
     last_size: (i32, i32),
-    grip: Option<(i32, Hit)>,
+    touch: Touch,
     trace_input: bool,
     active: bool,
     focus: bool,
     ready: bool,
-    dir: std::path::PathBuf,
+    writer: ProfileWriter,
     sound: Sender<Audio>,
     net: Sender<(u64, Request)>,
     start: Instant,
@@ -99,11 +111,7 @@ impl Runtime {
     fn effects(&mut self, a: &AndroidApp, fx: Vec<Effect>) {
         for e in fx {
             match e {
-                Effect::Save => {
-                    if let Err(e) = self.menu.p.save(&self.dir) {
-                        eprintln!("Profile save: {e}")
-                    }
-                }
+                Effect::Save => self.writer.save(&self.menu.p),
                 Effect::Click(k) => {
                     let _ = self.sound.send(Audio::Play(k));
                 }
@@ -126,74 +134,69 @@ impl Runtime {
                 InputEvent::MotionEvent(m) => {
                     let action = m.action();
                     if action == MotionAction::Cancel {
-                        self.grip = None;
+                        self.touch.cancel();
                         return InputStatus::Handled;
                     }
-                    if m.pointer_count() == 0 {
-                        return InputStatus::Unhandled;
-                    }
-                    let idx = if action == MotionAction::Move {
-                        let id = self.grip.as_ref().map(|g| g.0);
-                        (0..m.pointer_count())
-                            .find(|&i| Some(m.pointer_at_index(i).pointer_id()) == id)
-                            .unwrap_or(0)
+                    let ix = if action == MotionAction::Move {
+                        let Some(id) = self.touch.dragging() else {
+                            return InputStatus::Handled;
+                        };
+                        let Some(ix) = (0..m.pointer_count())
+                            .find(|&i| m.pointer_at_index(i).pointer_id() == id)
+                        else {
+                            return InputStatus::Handled;
+                        };
+                        ix
                     } else {
                         m.pointer_index()
                     };
-                    if idx >= m.pointer_count() {
+                    if ix >= m.pointer_count() {
                         return InputStatus::Unhandled;
                     }
-                    let ptr = m.pointer_at_index(idx);
-                    let (x, y, id) = (ptr.x(), ptr.y(), ptr.pointer_id());
-                    if action == MotionAction::Down {
-                        // A second finger gesture can arrive in the same input batch
-                        // as a navigation change, before the next swap.
-                        if self.drawn != self.menu.revision && self.last_size.0 > 0 {
-                            let v = Viewport::phone(
-                                self.last_size.0 as f32,
-                                self.last_size.1 as f32,
-                                self.edges,
-                                self.dpi,
-                            );
-                            self.frame = ui::build(&self.menu, &self.art, v);
-                        }
-                        self.grip = self.frame.hit(x, y).cloned().map(|h| (id, h));
-                        if self.trace_input {
-                            eprintln!(
-                                "LegacyPointer down {x:.0},{y:.0} hit={}",
-                                self.grip.is_some()
-                            )
-                        }
-                    }
-                    if let Some((_, h)) = self.grip.clone().filter(|g| g.0 == id) {
-                        let up = matches!(action, MotionAction::Up | MotionAction::PointerUp);
-                        if let Some(track) = h.track {
-                            let f = ((x - track.0) / track.2).clamp(0., 1.);
-                            if let Some(k) = h.action.strip_prefix("slide:") {
-                                self.menu.slide(k, f);
-                                if k == "VolumeSlider" {
-                                    self.mix()
-                                }
+                    let p = m.pointer_at_index(ix);
+                    let (x, y, id) = (p.x(), p.y(), p.pointer_id());
+                    let response = match action {
+                        MotionAction::Down => {
+                            if self.drawn != self.menu.revision && self.last_size.0 > 0 {
+                                let v = Viewport::phone(
+                                    self.last_size.0 as f32,
+                                    self.last_size.1 as f32,
+                                    self.edges,
+                                    self.dpi,
+                                );
+                                self.frame = ui::build(&self.menu, &self.art, v);
                             }
-                            if up {
+                            let h = self.frame.hit(x, y);
+                            if self.trace_input {
+                                eprintln!("LegacyPointer down {x:.0},{y:.0} hit={}", h.is_some())
+                            }
+                            self.touch.down(id, x, h)
+                        }
+                        MotionAction::Move => self.touch.motion(id, x, false),
+                        MotionAction::PointerUp | MotionAction::Up => {
+                            self.touch.motion(id, x, true)
+                        }
+                        _ => None,
+                    };
+                    match response {
+                        Some(Response::Activate(act)) => self.activate(a, &act),
+                        Some(Response::Slide(k, f, commit)) => {
+                            self.menu.slide(&k, f);
+                            if k == "VolumeSlider" {
+                                self.mix()
+                            }
+                            if commit {
                                 self.effects(a, vec![Effect::Save, Effect::Click("ButtonClick")])
                             }
-                        } else if up && h.rect.grow(5., 5.).contains(x, y) {
-                            self.activate(a, &h.action)
                         }
-                        if up {
-                            if self.trace_input {
-                                eprintln!("LegacyPointer up {x:.0},{y:.0}")
-                            }
-                            self.grip = None
-                        }
+                        None => {}
                     }
                     InputStatus::Handled
                 }
                 InputEvent::KeyEvent(k)
                     if matches!(k.key_code(), Keycode::Back | Keycode::Escape) =>
                 {
-                    if k.action() == KeyAction::Up {
+                    if k.action() == KeyAction::Down && k.repeat_count() == 0 {
                         self.activate(a, "back")
                     }
                     InputStatus::Handled
@@ -206,27 +209,63 @@ impl Runtime {
         self.gpu = None;
         self.drawn = 0;
         self.last = None;
-        if let Some(w) = a.native_window() {
-            match gpu::Gpu::new(w) {
+        self.meter.reset();
+        self.hud = None;
+        self.touch.cancel();
+        self.size_dirty = true;
+        self.present_retry = None;
+        self.perf = Some((Instant::now(), 0));
+        self.next_try = None;
+        if let Some(window) = a.native_window() {
+            let vk = self.menu.p.on("mobileRenderer");
+            let opened = renderer::Renderer::open(window.clone(), vk).or_else(|err| {
+                if !vk {
+                    return Err(err);
+                }
+                eprintln!("Vulkan unavailable: {err}");
+                self.use_gl();
+                renderer::Renderer::open(window, false)
+            });
+            match opened {
                 Ok(g) => {
-                    self.gpu = Some(g);
-                    self.next_try = None
+                    eprintln!("LegacyRenderer active={}", g.name());
+                    self.gpu = Some(g)
                 }
                 Err(e) => {
                     eprintln!("Renderer init: {e}");
-                    self.next_try = Some(Instant::now() + Duration::from_millis(500));
+                    self.next_try = Some(Instant::now() + Duration::from_millis(500))
                 }
             }
         }
     }
+    fn use_gl(&mut self) {
+        self.menu.p.set("mobileRenderer", 0.);
+        self.menu.draft.set("mobileRenderer", 0.);
+        self.writer.save(&self.menu.p);
+        self.menu.say("Vulkan unavailable. Using OpenGL ES.");
+        self.menu.revision += 1;
+    }
+    fn animated(&self) -> bool {
+        self.focus
+            && self.active
+            && ((self.menu.panel == "FirstPart" && matches!(self.menu.dialog, Dialog::None))
+                || self.menu.capsule_end.is_some())
+    }
     fn render(&mut self, a: &AndroidApp) -> Result<(), String> {
+        let animated = self.animated();
         let Some(g) = &mut self.gpu else {
             return Ok(());
         };
-        let (w, h) = g.size();
+        let (w, h) = if self.size_dirty {
+            self.size_dirty = false;
+            g.size()
+        } else {
+            self.last_size
+        };
         if self.last_size != (w, h) {
             self.last_size = (w, h);
-            self.grip = None;
+            self.touch.cancel();
+            self.hud = None;
             self.menu.revision += 1;
             platform::insets(a, self.inset_tx.clone(), false)
         }
@@ -234,7 +273,7 @@ impl Runtime {
         let changed = self.drawn != self.menu.revision;
         if changed {
             self.frame = ui::build(&self.menu, &self.art, v);
-            g.upload(a, &self.frame)?;
+            g.upload(a, Layer::Menu, &self.frame)?;
             self.drawn = self.menu.revision
         }
         let now = Instant::now();
@@ -261,18 +300,36 @@ impl Runtime {
         } else {
             1.
         };
-        g.draw(
-            a,
-            v,
-            self.menu.camera(),
-            &self.idle,
-            self.seconds,
-            progress.and_then(|t| self.art.coin(v, t)),
+        let reading = self.meter.reading(animated);
+        if self.hud != Some(reading) {
+            g.upload(a, Layer::Meter, &paint::fps_bar(&self.art, v, reading))?;
+            self.hud = Some(reading)
+        }
+        let drawing = SceneDraw {
+            view: v,
+            camera: self.menu.camera(),
+            idle: &self.idle,
+            seconds: self.seconds,
+            capsule: progress.and_then(|t| self.art.coin(v, t)),
             contrast,
-            self.menu.p.on("postProcessing")
+            blur: self.menu.p.on("postProcessing")
                 && self.menu.p.on("pauseBlur")
                 && !matches!(self.menu.dialog, Dialog::None),
-        )?;
+        };
+        if !g.draw(a, &drawing)? {
+            self.size_dirty = true;
+            self.drawn = 0;
+            self.present_retry = Some(Instant::now() + Duration::from_millis(16));
+            return Ok(());
+        }
+        let api = g.name();
+        self.present_retry = None;
+        let presented = Instant::now();
+        if animated {
+            self.meter.presented(presented)
+        } else {
+            self.meter.reset()
+        }
         if !self.ready {
             self.ready = true;
             eprintln!("LegacyFirstFrame ms={}", self.start.elapsed().as_millis());
@@ -280,12 +337,12 @@ impl Runtime {
         }
         if changed {
             eprintln!(
-                "LegacyScene {} | surface={w}x{h} cutout={:?} footer_lift={} lang={} flags={}",
+                "LegacyScene {} | surface={w}x{h} cutout={:?} footer_lift={} lang={} flags={} api={} diff={} preset={}",
                 self.menu.name(),
                 self.edges,
                 v.footer_lift,
                 self.menu.p.lang,
-                self.menu.flags
+                self.menu.flags,api,self.menu.p.val("DiffSlider") as i32,self.menu.p.val("PresetSlider") as i32
             )
         }
         if hall && self.active && self.focus {
@@ -298,7 +355,7 @@ impl Runtime {
                     );
                     self.perf = None
                 } else if *n == 1 {
-                    *t = now
+                    *t = presented
                 }
             }
         }
@@ -338,18 +395,24 @@ fn android_main(a: AndroidApp) {
         art: Art::load(),
         idle: Idle::load(),
         gpu: None,
+        size_dirty: true,
+        present_retry: None,
+        meter: Default::default(),
+        hud: None,
+        cap: Default::default(),
+        requested_rate: None,
         frame: Display::default(),
         drawn: 0,
         edges: [0.; 4],
         dpi: a.config().density().unwrap_or(160),
         inset_tx: itx.clone(),
         last_size: (0, 0),
-        grip: None,
+        touch: Default::default(),
         trace_input: platform::trace_touches(),
         active: false,
         focus: false,
         ready: false,
-        dir,
+        writer: ProfileWriter::new(dir),
         sound,
         net,
         start,
@@ -376,12 +439,15 @@ fn android_main(a: AndroidApp) {
                     }
                     MainEvent::TerminateWindow { .. } => {
                         rt.gpu = None;
-                        rt.grip = None;
+                        rt.present_retry = None;
+                        rt.touch.cancel();
+                        rt.meter.reset();
                         rt.next_try = None;
                         rt.last = None
                     }
                     MainEvent::Resume { .. } => {
                         rt.active = true;
+                        rt.requested_rate = None;
                         rt.menu.revision += 1;
                         rt.mix();
                         platform::insets(&a, itx.clone(), true)
@@ -396,21 +462,25 @@ fn android_main(a: AndroidApp) {
                     MainEvent::LostFocus => {
                         rt.focus = false;
                         rt.last = None;
-                        rt.grip = None;
+                        rt.touch.cancel();
+                        rt.meter.reset();
                         rt.mix()
                     }
                     MainEvent::Pause | MainEvent::Stop => {
                         rt.active = false;
                         rt.last = None;
-                        rt.grip = None;
+                        rt.touch.cancel();
+                        rt.meter.reset();
                         rt.mix();
-                        let _ = rt.menu.p.save(&rt.dir);
+                        rt.writer.save(&rt.menu.p);
                     }
                     MainEvent::InputAvailable => has_input = true,
                     MainEvent::WindowResized { .. }
                     | MainEvent::ContentRectChanged { .. }
                     | MainEvent::ConfigChanged { .. }
                     | MainEvent::InsetsChanged { .. } => {
+                        rt.size_dirty = true;
+                        rt.hud = None;
                         rt.dpi = a.config().density().unwrap_or(160);
                         rt.menu.revision += 1;
                         platform::insets(&a, itx.clone(), false)
@@ -438,6 +508,7 @@ fn android_main(a: AndroidApp) {
         if let Some(v) = irx.try_iter().last() {
             if v != rt.edges {
                 rt.edges = v;
+                rt.hud = None;
                 rt.menu.revision += 1
             }
         }
@@ -455,10 +526,19 @@ fn android_main(a: AndroidApp) {
         if tick {
             pending = false
         }
-        let animated = rt.active
-            && rt.focus
-            && ((rt.menu.panel == "FirstPart" && matches!(rt.menu.dialog, Dialog::None))
-                || rt.menu.capsule_end.is_some());
+        let hz = rt.menu.p.val("fps") as u32;
+        if rt.active && rt.requested_rate != Some(hz) {
+            rt.requested_rate = Some(hz);
+            platform::request_rate(&a, hz)
+        }
+        if rt
+            .gpu
+            .as_ref()
+            .is_some_and(|g| g.is_vulkan() != rt.menu.p.on("mobileRenderer"))
+        {
+            rt.init(&a)
+        }
+        let animated = rt.animated();
         // Request the following vsync BEFORE swapping; scheduling after a blocking
         // swap can skip a whole refresh on a busy driver.
         if animated && rt.gpu.is_some() && !pending && !choreo.is_null() {
@@ -466,16 +546,22 @@ fn android_main(a: AndroidApp) {
             pending = true
         }
         if rt.gpu.is_some()
-            && (rt.drawn != rt.menu.revision || animated && (tick || choreo.is_null()))
+            && (rt.drawn != rt.menu.revision
+                || rt.present_retry.is_some_and(|t| t <= now)
+                || (animated && (tick || choreo.is_null()) && rt.cap.due(now, hz)))
         {
             if let Err(e) = rt.render(&a) {
                 eprintln!("Renderer: {e}");
+                if rt.gpu.as_ref().is_some_and(|g| g.is_vulkan()) {
+                    rt.use_gl()
+                }
                 rt.gpu = None;
                 rt.next_try = Some(now + Duration::from_millis(500))
             }
         }
         timeout = [
             rt.next_try,
+            rt.present_retry,
             rt.menu.notice.as_ref().map(|n| n.1),
             rt.menu.capsule_end,
         ]

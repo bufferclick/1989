@@ -17,12 +17,15 @@ pub const ITEMS: [&str; 5] = [
 ];
 pub const WEIGHTS: [u32; 10] = [1, 6, 14, 18, 18, 22, 28, 36, 48, 67];
 pub const DIFF: [&str; 6] = ["Easy", "Normal", "Hard", "Extreme", "Impossible", "Hollow"];
+// Save the PC preset ID, not its position on a particular version's slider.
+// 1.2 profiles already use 0 = sequential, 1..5 = fixed preset, 6 = random.
+const PRESET_ORDER: [u8; 7] = [0, 6, 1, 2, 3, 4, 5];
 pub const ADV: [&str; 9] = [
     "screenMode",
     "resolution",
     "fps",
     "sensitivity",
-    "graphicsApi",
+    "mobileRenderer",
     "postProcessing",
     "filmGrain",
     "pauseBlur",
@@ -159,10 +162,40 @@ impl Profile {
             .unwrap_or_else(|| default_value(k))
             .clamp(if k == "sensitivity" { 0.1 } else { 0. }, self.max(k))
     }
+    pub fn slider_fraction(&self, k: &str) -> f32 {
+        if k == "PresetSlider" {
+            PRESET_ORDER
+                .iter()
+                .position(|&id| id == self.val(k) as u8)
+                .unwrap_or(0) as f32
+                / 6.
+        } else {
+            self.val(k) / self.max(k)
+        }
+    }
+    pub fn move_slider(&mut self, k: &str, f: f32) {
+        if !f.is_finite() {
+            return;
+        }
+        let f = f.clamp(0., 1.);
+        self.set(
+            k,
+            if k == "PresetSlider" {
+                PRESET_ORDER[(f * 6.).round() as usize] as f32
+            } else {
+                f * self.max(k)
+            },
+        )
+    }
+    pub fn required(&self, k: &str) -> bool {
+        match k {
+            "Option_ExtraLocks" => self.val("DiffSlider") >= 2.,
+            "Option_Dark" | "Option_Granny" => self.val("DiffSlider") >= 3.,
+            _ => false,
+        }
+    }
     pub fn on(&self, k: &str) -> bool {
-        (k == "Option_Dark" && self.val("DiffSlider") >= 3.)
-            || (k == "Option_ExtraLocks" && self.val("DiffSlider") >= 2.)
-            || self.val(k) > 0.5
+        self.required(k) || self.val(k) > 0.5
     }
     pub fn set(&mut self, k: &str, v: f32) {
         if v.is_finite() {
@@ -241,5 +274,42 @@ impl Profile {
     }
     pub fn product<'a>(&self, s: &'a Scene, id: &str) -> Option<&'a Product> {
         s.products.iter().find(|p| p.id == id)
+    }
+}
+
+/// One writer owns the temporary file. Coalesce superseded snapshots without
+/// putting filesystem latency between a finger-down and the first visible frame.
+pub struct ProfileWriter {
+    tx: Option<std::sync::mpsc::Sender<Profile>>,
+    thread: Option<std::thread::JoinHandle<()>>,
+}
+impl ProfileWriter {
+    pub fn new(dir: std::path::PathBuf) -> Self {
+        let (tx, rx) = std::sync::mpsc::channel::<Profile>();
+        let thread = std::thread::spawn(move || {
+            while let Ok(first) = rx.recv() {
+                let latest = rx.try_iter().last().unwrap_or(first);
+                if let Err(e) = latest.save(&dir) {
+                    eprintln!("Profile save: {e}")
+                }
+            }
+        });
+        Self {
+            tx: Some(tx),
+            thread: Some(thread),
+        }
+    }
+    pub fn save(&self, p: &Profile) {
+        if let Some(tx) = &self.tx {
+            let _ = tx.send(p.clone());
+        }
+    }
+}
+impl Drop for ProfileWriter {
+    fn drop(&mut self) {
+        self.tx.take();
+        if let Some(t) = self.thread.take() {
+            let _ = t.join();
+        }
     }
 }

@@ -125,7 +125,11 @@ pub fn build(m: &Menu, a: &Art, view: Viewport) -> Display {
             }
             let item = part(&r.path, "Item_");
             let selected = m.p.equipped(item.unwrap_or(""));
+            let locked = m.panel == "SecondPart"
+                && r.path.split('/').nth(1).is_some_and(|k| m.p.required(k));
             let tint = match n {
+                "Checkmark" if locked => color("383838ff"),
+                _ if locked => color("999999ff"),
                 "IconAc" if !m.p.trophies.contains(r.sprite.as_deref().unwrap_or("")) => {
                     if m.p.on("colorblind") {
                         color("888888ff")
@@ -184,7 +188,11 @@ pub fn build(m: &Menu, a: &Art, view: Viewport) -> Display {
                     r.align.as_deref().unwrap_or("center"),
                     r.vertical.as_deref().unwrap_or("center"),
                     r.underline,
-                    r.ink.as_deref().map(color).unwrap_or(WHITE),
+                    if locked {
+                        color("aaaaaaff")
+                    } else {
+                        r.ink.as_deref().map(color).unwrap_or(WHITE)
+                    },
                 )
             }
             match r.control.as_deref() {
@@ -194,7 +202,8 @@ pub fn build(m: &Menu, a: &Art, view: Viewport) -> Display {
                         .unwrap_or_else(|| format!("pc:{n}"));
                     d.hit(rect.grow(0., ((82. - rect.3) * 0.5).max(0.)), act)
                 }
-                Some("slider") => d.slider(rect, n, m.p.val(n) / m.p.max(n)),
+                Some("slider") => d.slider(rect, n, m.p.slider_fraction(n)),
+                Some("toggle") if locked => {}
                 Some("toggle") => {
                     if let Some(item) = item {
                         d.hit(
@@ -377,8 +386,8 @@ fn advanced(d: &mut Paint, m: &Menu) {
             940.,
             520.,
             294.,
-            "graphicsApi",
-            APIS[g.val("graphicsApi") as usize],
+            "mobileRenderer",
+            APIS[g.val("mobileRenderer") as usize],
         ),
     ] {
         d.text_button(R(x, y, 70., 76.), "‹", &format!("step:{k}:-1"));

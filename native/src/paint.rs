@@ -63,6 +63,37 @@ impl Art {
         ]
     }
 }
+/// A separate, non-interactive layer: updating digits does not touch menu geometry.
+pub fn fps_bar(art: &Art, view: Viewport, reading: crate::pacing::Reading) -> Display {
+    use crate::pacing::Reading::*;
+    // Unlike the language button, this readout can live below the gesture gutter.
+    let mut d = Paint::new(
+        art,
+        Viewport {
+            footer_lift: 0.,
+            ..view
+        },
+    );
+    d.anchor = [0., 1.];
+    let label = match reading {
+        Idle => "FPS idle".into(),
+        Sampling => "-- FPS".into(),
+        Fps(f) => format!("{f} FPS"),
+    };
+    d.solid(Rect(12., 1033., 134., 35.), color("09130eeb"));
+    d.solid(Rect(12., 1033., 5., 35.), color("68ef90ff"));
+    d.styled(
+        Rect(24., 1033., 116., 34.),
+        &label,
+        23.,
+        "oswald",
+        "left",
+        "center",
+        false,
+        color("82f5a0ff"),
+    );
+    d.frame
+}
 pub type Rgba = [f32; 4];
 pub const WHITE: Rgba = [1.; 4];
 pub const BLACK: Rgba = [0., 0., 0., 1.];

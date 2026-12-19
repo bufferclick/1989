@@ -1,14 +1,14 @@
 //! EGL/GLES2, owned exclusively by android_main. All pointers/objects below
 //! belong to one live EGL context. Dropping the context releases its GPU cache.
+use super::texture::{self, Format};
 use crate::{
-    idle::Idle,
-    layout::Viewport,
-    paint::{Display, Quad, WHITE},
+    draw::{pack, vertices, Batch, Layer, SceneDraw, Vertex},
+    paint::Display,
 };
 use android_activity::{ndk::native_window::NativeWindow, AndroidApp};
 use std::{
     collections::HashMap,
-    ffi::{c_char, c_void, CStr, CString},
+    ffi::{c_char, c_void, CStr},
     ptr::{null, null_mut},
 };
 type Ptr = *mut c_void;
@@ -103,14 +103,14 @@ pub struct Gpu {
     s: Ptr,
     c: Ptr,
     _window: NativeWindow,
-    buf: [u32; 2],
+    buf: [u32; 3],
     scale: i32,
     contrast: i32,
     blur: i32,
     buffer_age: bool,
     stable_frames: i32,
     textures: HashMap<String, Texture>,
-    batches: Vec<(u32, i32, i32)>,
+    batches: [Vec<Batch<u32>>; 2],
 }
 impl Drop for Gpu {
     fn drop(&mut self) {
@@ -137,14 +137,14 @@ impl Gpu {
                 s: null_mut(),
                 c: null_mut(),
                 _window: window,
-                buf: [0; 2],
+                buf: [0; 3],
                 scale: -1,
                 contrast: -1,
                 blur: -1,
                 buffer_age: false,
                 stable_frames: 0,
                 textures: HashMap::new(),
-                batches: vec![],
+                batches: Default::default(),
             };
             if d.is_null() || eglInitialize(d, null_mut(), null_mut()) == 0 {
                 return Err("eglInitialize".into());
@@ -209,7 +209,7 @@ impl Gpu {
             this.scale = glGetUniformLocation(program, c"size".as_ptr());
             this.contrast = glGetUniformLocation(program, c"contrast".as_ptr());
             this.blur = glGetUniformLocation(program, c"blur".as_ptr());
-            glGenBuffers(2, this.buf.as_mut_ptr());
+            glGenBuffers(3, this.buf.as_mut_ptr());
             glEnable(0x0be2);
             glBlendFunc(0x0302, 0x0303);
             glPixelStorei(0x0cf5, 1);
@@ -228,89 +228,19 @@ impl Gpu {
         if let Some(t) = self.textures.get(key) {
             return Ok(*t);
         }
-        let cam = key.strip_prefix("cam-");
-        let pose = key.starts_with("pose-");
-        let glyph = ["regular-", "bold-", "oswald-", "cjk-"]
-            .iter()
-            .any(|p| key.starts_with(p));
-        let raw = key == "cam-hall"
-            || ["home-", "bold-", "regular-"]
-                .iter()
-                .any(|p| key.starts_with(p));
-        let path = if key == "cam-hall" {
-            "native/idle/hall.rtex".into()
-        } else if let Some(c) = cam {
-            format!("native/camera/{c}.jpg")
-        } else if pose {
-            format!("native/idle/{key}.pkm")
-        } else {
-            format!(
-                "native/pages/{key}.{}",
-                if raw {
-                    "rtex"
-                } else if glyph {
-                    "png"
-                } else {
-                    "webp"
-                }
-            )
-        };
-        let t = if key.is_empty() {
-            Self::upload_pixels(1, 1, RGBA, &[255; 4])
-        } else {
-            let am = app.asset_manager();
-            let mut file = am
-                .open(&CString::new(path.as_str()).unwrap())
-                .ok_or_else(|| format!("Missing texture {path}"))?;
-            let bytes = file.buffer().map_err(|e| e.to_string())?;
-            if raw {
-                if bytes.len() < 9 || &bytes[..4] != b"RTX1" {
-                    return Err(path);
-                }
-                let w = u16::from_le_bytes([bytes[4], bytes[5]]) as i32;
-                let h = u16::from_le_bytes([bytes[6], bytes[7]]) as i32;
-                let channels = bytes[8];
-                let fmt = match channels {
-                    2 => LA,
-                    3 => RGB,
-                    4 => RGBA,
-                    _ => return Err(path),
-                };
-                if w == 0
-                    || h == 0
-                    || bytes.len() != 9 + w as usize * h as usize * channels as usize
-                {
-                    return Err(path);
-                }
-                Self::upload_pixels(w, h, fmt, &bytes[9..])
-            } else if pose {
-                if bytes.len() < 16 || &bytes[..6] != b"PKM 10" {
-                    return Err(path);
-                }
-                let w = u16::from_be_bytes([bytes[12], bytes[13]]) as i32;
-                let h = u16::from_be_bytes([bytes[14], bytes[15]]) as i32;
-                if w <= 0 || h <= 0 || bytes.len() != 16 + w as usize * h as usize / 2 {
-                    return Err(path);
-                }
-                Self::upload_pixels(w, h, 0x8d64, &bytes[16..])
-            } else {
-                let img = image::load_from_memory(bytes).map_err(|e| format!("{path}: {e}"))?;
-                let (w, h) = (img.width() as i32, img.height() as i32);
-                if glyph {
-                    let la: Vec<u8> = img
-                        .into_luma8()
-                        .into_raw()
-                        .into_iter()
-                        .flat_map(|a| [255, a])
-                        .collect();
-                    Self::upload_pixels(w, h, LA, &la)
-                } else if cam.is_some() {
-                    Self::upload_pixels(w, h, RGB, &img.into_rgb8().into_raw())
-                } else {
-                    Self::upload_pixels(w, h, RGBA, &img.into_rgba8().into_raw())
-                }
-            }
-        };
+        let t = texture::load(app, key, |img| {
+            Ok(Self::upload_pixels(
+                img.w as i32,
+                img.h as i32,
+                match img.format {
+                    Format::Rgb => RGB,
+                    Format::Rgba => RGBA,
+                    Format::La => LA,
+                    Format::Etc1 => 0x8d64,
+                },
+                img.bytes,
+            ))
+        })?;
         self.textures.insert(key.into(), t);
         Ok(t)
     }
@@ -354,33 +284,6 @@ impl Gpu {
         }
         Texture { id, w, h }
     }
-    fn vertices(q: &Quad) -> [[f32; 8]; 6] {
-        let [x, y, w, h] = q.xy;
-        let [u, v, r, b] = q.uv;
-        let [cr, cg, cb, ca] = q.color;
-        let (sn, cs) = q.angle.to_radians().sin_cos();
-        [
-            (0., 0., u, v),
-            (1., 0., r, v),
-            (0., 1., u, b),
-            (0., 1., u, b),
-            (1., 0., r, v),
-            (1., 1., r, b),
-        ]
-        .map(|(i, j, s, t)| {
-            let (dx, dy) = ((i - 0.5) * w, (j - 0.5) * h);
-            [
-                x + w * 0.5 + cs * dx - sn * dy,
-                y + h * 0.5 + sn * dx + cs * dy,
-                s,
-                t,
-                cr,
-                cg,
-                cb,
-                ca,
-            ]
-        })
-    }
     fn bind(&self, b: u32) {
         unsafe {
             glBindBuffer(ARRAY, b);
@@ -390,20 +293,10 @@ impl Gpu {
             }
         }
     }
-    pub fn upload(&mut self, app: &AndroidApp, frame: &Display) -> Result<(), String> {
-        let mut verts = Vec::with_capacity(frame.quads.len() * 6);
-        let mut batches: Vec<(u32, i32, i32)> = vec![];
-        for q in &frame.quads {
-            let id = self.texture(app, &q.page)?.id;
-            if let Some(batch) = batches.last_mut().filter(|b| b.0 == id) {
-                batch.2 += 6
-            } else {
-                batches.push((id, verts.len() as i32, 6))
-            }
-            verts.extend(Self::vertices(q))
-        }
-        self.bind(self.buf[0]);
+    pub fn upload(&mut self, app: &AndroidApp, layer: Layer, d: &Display) -> Result<(), String> {
+        let (verts, batches) = pack(d, |key| Ok(self.texture(app, key)?.id))?;
         unsafe {
+            glBindBuffer(ARRAY, self.buf[layer as usize]);
             glBufferData(
                 ARRAY,
                 (verts.len() * 32) as isize,
@@ -411,110 +304,108 @@ impl Gpu {
                 0x88e4,
             )
         }
+        self.batches[layer as usize] = batches;
         self.stable_frames = 0;
-        self.batches = batches;
         Ok(())
     }
-    fn one(&mut self, app: &AndroidApp, q: &Quad) -> Result<(), String> {
-        let t = self.texture(app, &q.page)?;
-        let v = Self::vertices(q);
-        self.bind(self.buf[1]);
-        unsafe {
-            glBufferData(ARRAY, 192, v.as_ptr().cast(), 0x88e0);
-            glBindTexture(GL2D, t.id);
-            glDrawArrays(4, 0, 6)
-        }
-        Ok(())
-    }
-    #[allow(clippy::too_many_arguments)]
-    pub fn draw(
-        &mut self,
-        app: &AndroidApp,
-        v: Viewport,
-        camera: &str,
-        idle: &Idle,
-        seconds: f64,
-        capsule: Option<Quad>,
-        contrast: f32,
-        blur: bool,
-    ) -> Result<(), String> {
-        unsafe {
-            glViewport(0, 0, v.w as i32, v.h as i32);
-            glUniform2f(self.scale, v.w, v.h);
-            glUniform1f(self.contrast, contrast)
-        }
-        // When the acquired swapchain buffer already contains this exact layout,
-        // only the character bounds can have changed. On drivers without buffer
-        // age (or after resize/input), repaint the full frame as usual.
+    pub fn draw(&mut self, app: &AndroidApp, frame: &SceneDraw<'_>) -> Result<bool, String> {
+        let v = frame.view;
+        let [first, second] = frame.poses();
         let mut age = 0;
-        let partial = self.buffer_age
+        let partial = first.is_some()
+            && self.buffer_age
             && self.stable_frames > 0
-            && camera == "hall"
-            && !blur
             && unsafe { eglQuerySurface(self.d, self.s, 0x313d, &mut age) } != 0
             && age > 0
             && age <= self.stable_frames;
-        if partial {
-            let [x, y, w, h] = idle.sample(v, 0, 1.).xy;
-            let x0 = x.floor() as i32;
-            let y0 = y.floor() as i32;
-            let x1 = (x + w).ceil() as i32;
-            let y1 = (y + h).ceil() as i32;
-            unsafe {
-                glEnable(0x0c11);
-                glScissor(x0, v.h as i32 - y1, x1 - x0, y1 - y0)
+        let damage = first.as_ref().filter(|_| partial).map(|q| q.xy);
+        // An opaque pose completely replaces its predecessor. When no UI overlaps
+        // the damage and the driver preserves this buffer, that's the *only* draw.
+        let isolated =
+            damage.is_some_and(|r| self.batches.iter().flatten().all(|b| !b.intersects(r)));
+        let tex = self.texture(app, frame.plate())?;
+        let bg = (!isolated).then(|| frame.background(tex.w as u32, tex.h as u32));
+        let quads = [
+            bg.as_ref(),
+            first.as_ref(),
+            second.as_ref(),
+            frame.capsule.as_ref(),
+        ];
+        let mut stream = [[0.; 8]; 24];
+        let mut draws = [None; 4];
+        let mut used = 0;
+        for (i, q) in quads.into_iter().enumerate() {
+            if let Some(q) = q {
+                draws[i] = Some((self.texture(app, &q.page)?.id, used as i32));
+                stream[used..used + 6].copy_from_slice(&vertices(q));
+                used += 6;
             }
         }
-        unsafe { glDisable(0x0be2) } // Opaque plate and first pose do not need blending.
-        let key = format!("cam-{camera}");
-        let tex = self.texture(app, &key)?;
-        let spread = if blur { 4. } else { 0. };
-        unsafe { glUniform2f(self.blur, spread / tex.w as f32, spread / tex.h as f32) }
-        self.one(
-            app,
-            &Quad::new(
-                &key,
-                v.cover(tex.w as f32, tex.h as f32),
-                [0., 0., 1., 1.],
-                WHITE,
-                0.,
-            ),
-        )?;
-        unsafe { glUniform2f(self.blur, 0., 0.) };
-        if camera == "hall" && !blur {
-            let f = idle.phase(seconds);
-            self.one(app, &idle.sample(v, f as usize, 1.))?;
-            unsafe { glEnable(0x0be2) };
-            let a = f.fract();
-            if a > 0.005 {
-                self.one(
-                    app,
-                    &idle.sample(v, (f.ceil() as usize).min(idle.frames - 1), a),
-                )?
-            }
-        }
+        self.bind(self.buf[2]);
         unsafe {
-            glEnable(0x0be2);
-            glUniform1f(self.contrast, 1.)
-        }
-        self.bind(self.buf[0]);
-        for (t, start, n) in &self.batches {
-            unsafe {
-                glBindTexture(GL2D, *t);
-                glDrawArrays(4, *start, *n)
+            glBufferData(
+                ARRAY,
+                (used * std::mem::size_of::<Vertex>()) as isize,
+                stream.as_ptr().cast(),
+                0x88e0,
+            );
+            glViewport(0, 0, v.w as i32, v.h as i32);
+            glUniform2f(self.scale, v.w, v.h);
+            glUniform1f(self.contrast, frame.contrast);
+            if let Some([x, y, w, h]) = damage {
+                let (l, t, r, b) = (
+                    x.floor() as i32,
+                    y.floor() as i32,
+                    (x + w).ceil() as i32,
+                    (y + h).ceil() as i32,
+                );
+                glEnable(0x0c11);
+                glScissor(l, v.h as i32 - b, r - l, b - t)
             }
-        }
-        if let Some(q) = capsule {
-            self.one(app, &q)?
-        }
-        if partial {
-            unsafe { glDisable(0x0c11) }
+            glDisable(0x0be2);
+            let draw = |cmd: Option<(u32, i32)>| {
+                if let Some((id, at)) = cmd {
+                    glBindTexture(GL2D, id);
+                    glDrawArrays(4, at, 6)
+                }
+            };
+            let spread = if frame.blur { 4. } else { 0. };
+            glUniform2f(self.blur, spread / tex.w as f32, spread / tex.h as f32);
+            draw(draws[0]);
+            glUniform2f(self.blur, 0., 0.);
+            draw(draws[1]);
+            glEnable(0x0be2);
+            draw(draws[2]);
+            glUniform1f(self.contrast, 1.);
+            for layer in [Layer::Menu, Layer::Meter] {
+                if layer == Layer::Meter && draws[3].is_some() {
+                    self.bind(self.buf[2]);
+                    draw(draws[3])
+                }
+                if isolated {
+                    continue;
+                }
+                let mut bound = false;
+                for batch in &self.batches[layer as usize] {
+                    if damage.is_some_and(|r| !batch.intersects(r)) {
+                        continue;
+                    }
+                    if !bound {
+                        self.bind(self.buf[layer as usize]);
+                        bound = true
+                    }
+                    glBindTexture(GL2D, batch.page);
+                    glDrawArrays(4, batch.start as i32, batch.count as i32)
+                }
+            }
+            if partial {
+                glDisable(0x0c11)
+            }
+            if eglSwapBuffers(self.d, self.s) == 0 {
+                return Err("eglSwapBuffers".into());
+            }
         }
         self.stable_frames = (self.stable_frames + 1).min(256);
-        if unsafe { eglSwapBuffers(self.d, self.s) } == 0 {
-            Err("eglSwapBuffers".into())
-        } else {
-            Ok(())
-        }
+        Ok(true)
     }
 }

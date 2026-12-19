@@ -5,7 +5,7 @@ use android_activity::AndroidApp;
 use jni::{
     errors::Result as JResult,
     jni_sig, jni_str,
-    objects::{Global, JObject},
+    objects::{Global, JObject, JObjectArray},
     Env, JValue, JavaVM,
 };
 use std::sync::mpsc::Sender;
@@ -217,6 +217,71 @@ pub fn insets(app: &AndroidApp, tx: Sender<[f32; 4]>, flags: bool) {
                 a.create_waker().wake()
             }
             Err(e) => eprintln!("Insets: {e}"),
+        }
+    }))
+}
+/// Request an advertised mode of the *current resolution*. Android retains
+/// control over thermal/battery policy; a mode request is not a measured FPS.
+pub fn request_rate(app: &AndroidApp, cap: u32) {
+    let a = app.clone();
+    app.run_on_java_main_thread(Box::new(move || {
+        if let Err(err) = with_activity(&a, |e, ac| {
+            let wm = call!(e, ac, "getWindowManager", "()Landroid/view/WindowManager;")?.l()?;
+            let d = call!(e, &wm, "getDefaultDisplay", "()Landroid/view/Display;")?.l()?;
+            let current = call!(e, &d, "getMode", "()Landroid/view/Display$Mode;")?.l()?;
+            let w = call!(e, &current, "getPhysicalWidth", "()I")?.i()?;
+            let h = call!(e, &current, "getPhysicalHeight", "()I")?.i()?;
+            let raw = call!(e, &d, "getSupportedModes", "()[Landroid/view/Display$Mode;")?.l()?;
+            let modes = e.cast_local::<JObjectArray>(raw)?;
+            let mut options = Vec::new();
+            for i in 0..modes.len(e)? {
+                let m = modes.get_element(e, i)?;
+                if call!(e, &m, "getPhysicalWidth", "()I")?.i()? == w
+                    && call!(e, &m, "getPhysicalHeight", "()I")?.i()? == h
+                {
+                    options.push((
+                        call!(e, &m, "getRefreshRate", "()F")?.f()?,
+                        call!(e, &m, "getModeId", "()I")?.i()?,
+                    ));
+                }
+            }
+            options.sort_by(|a, b| a.0.total_cmp(&b.0));
+            let best = options
+                .iter()
+                .find(|m| cap != 0 && m.0 + 0.5 >= cap as f32)
+                .or(options.last());
+            if let Some(&(hz, id)) = best {
+                let win = call!(e, ac, "getWindow", "()Landroid/view/Window;")?.l()?;
+                let lp = call!(
+                    e,
+                    &win,
+                    "getAttributes",
+                    "()Landroid/view/WindowManager$LayoutParams;"
+                )?
+                .l()?;
+                if e.get_field(&lp, jni_str!("preferredDisplayModeId"), jni_sig!("I"))?
+                    .i()?
+                    != id
+                {
+                    e.set_field(
+                        &lp,
+                        jni_str!("preferredDisplayModeId"),
+                        jni_sig!("I"),
+                        JValue::Int(id),
+                    )?;
+                    call!(
+                        e,
+                        &win,
+                        "setAttributes",
+                        "(Landroid/view/WindowManager$LayoutParams;)V",
+                        JValue::Object(&lp)
+                    )?;
+                    eprintln!("LegacyDisplay requested_hz={hz} (system selects mode)");
+                }
+            }
+            Ok(())
+        }) {
+            eprintln!("Display mode request: {err}")
         }
     }))
 }

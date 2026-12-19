@@ -74,7 +74,7 @@ def wait(rx, seconds=13):
     return watch.wait(rx, seconds)
 
 
-def scenario(label, size, full, cutout=False):
+def scenario(label, size, full, cutout=False, api="OpenGL ES", switch_to=None):
     adb("shell", "am", "force-stop", PKG)
     adb("shell", "wm", "size", "reset")
     assert f"Physical size: {size}" in adb("shell", "wm", "size"), (
@@ -91,7 +91,7 @@ def scenario(label, size, full, cutout=False):
         time.sleep(1.2)
     watch.mark()
     start = adb("shell", "am", "start", "-W", "-n", ACT)
-    wait(r"LegacyScene FirstPart \|")
+    wait(r"LegacyScene FirstPart \|[^\n]*api=" + re.escape(api))
     # Do not steal emulator CPU with repeated screen captures while measuring pacing.
     dt = int(wait(r"LegacyIdle intervals=120 elapsed_ms=(\d+)", 25)[1])
     m = wait(r"LegacyScene FirstPart \| surface=(\d+)x(\d+) cutout=\[(.*?)\]")
@@ -120,12 +120,20 @@ def scenario(label, size, full, cutout=False):
             round(top + y * s + (sh - 1080 * s) * b - (lift if b == 1 else 0)),
         )
 
-    def tap(x, y, expected, a=0.5, b=0.5, state=""):
+    def tap(x, y, expected, a=0.5, b=0.5, state="", held=False):
         print(f"tap {point(x, y, a, b)} -> {expected} {state}", flush=True)
         await_game_window()
         watch.mark()
-        finger(*point(x, y, a, b), w, h, turn)
-        wait("LegacyScene " + re.escape(expected) + r" \|[^\n]*" + state)
+        rx = "LegacyScene " + re.escape(expected) + r" \|[^\n]*" + state
+        finger(
+            *point(x, y, a, b),
+            w,
+            h,
+            turn,
+            while_down=(lambda: wait(rx)) if held else None,
+        )
+        if not held:
+            wait(rx)
         time.sleep(0.35)
 
     def back(expected):
@@ -143,6 +151,19 @@ def scenario(label, size, full, cutout=False):
     assert sum(sub.histogram()[175:]) > 80, (
         "Subtitle font did not render white over the PC hall"
     )
+    # Non-interactive green digits live below the footer controls, not over them.
+    meter = screen.crop(
+        (
+            int(left + 22 * s),
+            int(h - bottom - 49 * s),
+            int(left + 146 * s),
+            int(h - bottom - 10 * s),
+        )
+    )
+    assert (
+        sum(1 for r, g, b in meter.getdata() if g > 145 and g - r > 40 and g - b > 22)
+        > 8
+    ), "missing green FPS digits"
     region = (int(w * 0.46), int(h * 0.32), int(w * 0.53), int(h * 0.66))
     first = screen.crop(region)
     diffs = []
@@ -158,12 +179,31 @@ def scenario(label, size, full, cutout=False):
     print("::notice title=Signed APK on emulator::" + line, flush=True)
     with (OUT / "timing.txt").open("a") as f:
         print(line, file=f)
-    tap(391, 530, "SecondPart", 0, 0.5)
+    tap(
+        391, 530, "SecondPart", 0, 0.5, held=True
+    )  # Must change before UP, not after it.
     shot(label + "-options")
+    tap(1724, 155, "SecondPart", 1, 0.5, "diff=3")
+    required = shot(label + "-extreme")
+    cx, cy = point(377, 239, 0, 0.5)
+    box = required.crop(
+        (cx - round(16 * s), cy - round(15 * s), cx + round(16 * s), cy + round(15 * s))
+    )
+    assert 110 <= max(box.convert("L").getdata()) <= 180, (
+        "required Granny checkbox was not gray"
+    )
+    tap(
+        1482, 651, "SecondPart", 1, 0.5, "preset=6"
+    )  # second position = random (PC ID 6)
+    tap(1524, 651, "SecondPart", 1, 0.5, "preset=1")
     tap(1066, 391, "PartVisuals", 0, 0.5)
     tap(1710, 93, "Advanced", 1, 0)
     shot(label + "-advanced")
-    back("PartVisuals")
+    if switch_to:
+        tap(1199, 558, "Advanced")
+        tap(1456, 985, "PartVisuals", state="api=" + re.escape(switch_to))
+    else:
+        back("PartVisuals")
     tap(1510, 874, "PartVisuals")
     back("SecondPart")
     tap(1683, 987, "LoadItUpPart", 1, 1)
@@ -226,7 +266,12 @@ if __name__ == "__main__":
             adb("shell", "setprop", "debug.rustlegacy.input", "1")
             adb("install", "-r", sys.argv[1])
             watch = LiveLog()
-            if case == "16x9":
+            if case == "vulkan":
+                scenario("select-vulkan", "540x960", False, switch_to="Vulkan")
+                scenario(
+                    "vulkan", "540x960", False, api="Vulkan", switch_to="OpenGL ES"
+                )
+            elif case == "16x9":
                 scenario(case, "540x960", True)
             elif case == "wide-cutout":
                 scenario(case, "480x1068", True, True)

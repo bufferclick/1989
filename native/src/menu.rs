@@ -11,8 +11,8 @@ pub const MODES: [&str; 4] = [
     "Borderless Fullscreen",
     "Exclusive Fullscreen",
 ];
-pub const CAPS: [i32; 8] = [0, 30, 60, 75, 90, 120, 144, 240];
-pub const APIS: [&str; 3] = ["DX11", "DX12", "Vulkan"];
+pub const CAPS: [i32; 9] = [0, 30, 60, 75, 90, 120, 144, 240, 360];
+pub const APIS: [&str; 2] = ["OpenGL ES", "Vulkan"];
 pub const OUTLINES: [&str; 11] = [
     "off", "white", "black", "red", "green", "blue", "yellow", "orange", "cyan", "lime", "magenta",
 ];
@@ -206,7 +206,7 @@ impl Menu {
         if k == "sensitivity" {
             self.draft.set(k, 0.1 + 7.9 * f)
         } else {
-            self.p.set(k, f * self.p.max(k))
+            self.p.move_slider(k, f)
         }
         self.revision += 1;
     }
@@ -236,9 +236,7 @@ impl Menu {
                 }
             }
             "toggle" => {
-                if (arg == "Option_Dark" && self.p.val("DiffSlider") >= 3.)
-                    || (arg == "Option_ExtraLocks" && self.p.val("DiffSlider") >= 2.)
-                {
+                if self.p.required(arg) {
                     self.say("Required by this difficulty.")
                 } else {
                     self.p.set(arg, (!self.p.on(arg)) as u8 as f32);
@@ -376,14 +374,10 @@ impl Menu {
             }
             "reset" => self.draft = Profile::default(),
             "apply" => {
-                let restart = self.draft.val("graphicsApi") != self.p.val("graphicsApi");
                 for k in ADV.into_iter().chain(["fxaa"]) {
                     self.p.set(k, self.draft.val(k))
                 }
                 self.go("PartVisuals");
-                if restart {
-                    self.say("Restart required")
-                }
                 fx.push(Effect::Save)
             }
             "effect" => self.draft.set(arg, (!self.draft.on(arg)) as u8 as f32),
@@ -569,7 +563,7 @@ impl Menu {
             "DiffSlider" => format!("Difficulty - {}", DIFF[v]),
             "PresetSlider" => format!(
                 "Item Preset Chooser ({})",
-                ["in order", "One", "Two", "Three", "Four", "Five", "Random"][v]
+                ["in order", "1", "2", "3", "4", "5", "Random"][v]
             ),
             "FOVSlider" => format!(
                 "Field of view ({}f{})",
