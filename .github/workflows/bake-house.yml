@@ -39,6 +39,6 @@ jobs:
           set -eu
           src="$RUNNER_TEMP/house"; dst=art/pc/level1; mkdir -p "$dst"
           test "$(du -sb "$src" | cut -f1)" -lt 48000000 || { echo '::error::Generated level exceeds the in-tree asset budget'; exit 1; }
-          cp "$src"/{bake.json,geometry.bin.gz,draws.json.gz,level1-*.webp,actor.npz,actor.webp,walk.json.gz,navtiles.bin.gz,navtiles.json} "$dst/"
+          cp "$src"/{bake.json,geometry.bin.gz,draws.json.gz,level1-*.webp,actor.npz,actor.webp,walk.json.gz,navtiles.bin.gz,navtiles.json,interior.json} "$dst/"
           git config user.name 'github-actions[bot]'; git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -- "$dst"; if ! git diff --cached --quiet; then git commit -m 'Bake shared house meshes, collider references and mobile texture pages from PC level1'; git push origin "HEAD:${GITHUB_REF_NAME}"; fi

@@ -1,0 +1,49 @@
+"""Recover open/close clip endpoints of the scene's animated cupboards, doors
+and drawers. These local values are authored in the clip's own parent space.
+"""
+
+import gzip
+import json
+from pathlib import Path
+
+
+def collect(env, root, out):
+    scene = json.loads(
+        gzip.decompress(
+            (
+                Path(__file__).resolve().parents[2]
+                / "docs/pc-reference/gameplay/level1.json.gz"
+            ).read_bytes()
+        )
+    )
+    src = env.load_file(str(root / "Granny Legacy_Data/sharedassets1.assets"))
+    ids = set()
+    for k, v in scene["components"].items():
+        if v[0] == "MonoBehaviour" and v[2] == "AnimatedStuff":
+            data = scene["fields"].get(k, {})
+            for key in ("OpenAnimation", "CloseAnimation"):
+                ptr = data.get(key, {})
+                if ptr.get("m_FileID") == 2:
+                    ids.add(ptr["m_PathID"])
+    ends = {}
+    for id in sorted(ids):
+        clip = src.objects[id].read()
+        row = {"name": clip.m_Name}
+        for k, axes, curves in [
+            ("p", "xyz", clip.m_PositionCurves),
+            ("q", "xyzw", clip.m_RotationCurves),
+            ("e", "xyz", clip.m_EulerCurves or []),
+        ]:
+            row[k] = {
+                v.path: [
+                    [sample.time, *[getattr(sample.value, a) for a in axes]]
+                    for sample in (v.curve.m_Curve[0], v.curve.m_Curve[-1])
+                ]
+                for v in curves
+                if v.curve.m_Curve
+            }
+        ends[id] = row
+    (out / "interior.json").write_text(json.dumps(ends, separators=(",", ":")))
+    print(
+        f"::notice title=Openable objects::{len(ends)} original interior AnimationClips with local endpoints."
+    )

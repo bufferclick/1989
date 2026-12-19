@@ -68,7 +68,7 @@ def recover(sf, out, env, root):
             }
         row["packed"] = [
             {
-                "path": r.path,
+                "path": r.m_Path,
                 "times": r.m_Times.m_NumItems,
                 "quats": r.m_Values.m_NumItems,
             }

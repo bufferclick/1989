@@ -294,6 +294,9 @@ def bake(root, out):
     from actors import recover
 
     recover(sf, out, env, root)
+    from interior import collect
+
+    collect(env, root, out)
     pages = []
     for first in range(0, len(textures), CELLS**2):
         page = Image.new("RGBA", (SIDE * CELLS, SIDE * CELLS))
