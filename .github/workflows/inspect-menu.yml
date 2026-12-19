@@ -1,0 +1,21 @@
+name: Inspect PC menu resources
+on:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['.github/workflows/inspect-menu.yml', 'tools/inspect_pc.py']
+permissions:
+  contents: read
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Read PC release inventory
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v1.0.3 --repo "$GITHUB_REPOSITORY" --pattern 'granny-legacy-rust-v1.0.3.zip' --output "$RUNNER_TEMP/pc.zip"
+          python3 tools/inspect_pc.py "$RUNNER_TEMP/pc.zip"
