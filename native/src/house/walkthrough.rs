@@ -940,10 +940,16 @@ fn staged_base_fifth_preset_master_key_is_not_enough() {
         use_object(&mut g, go)
     }
     assert!(g.bodies[bucket].shift[1] > 7.4);
-    for go in [2070, 150, 394, 394, 326, 3099, 1214] {
+    for go in [
+        2070, 150, 394, 394, 144, 1328, 1287, 811, 4420, 507, 940, 942,
+    ] {
         use_object(&mut g, go)
     }
-    assert_eq!((g.run.locks, g.run.plank), (8, 2));
+    assert_eq!((g.run.locks, g.run.plank), (6, 2));
+    for go in [326, 3099, 1214] {
+        use_object(&mut g, go)
+    }
+    assert_eq!((g.run.locks, g.run.plank), (14, 2));
     // The car key is behind the screwed cover this time. The seed for the
     // crow is in the locked trunk; it is not supplied at the feeding plate.
     for go in [407, 3907, 91, 1112, 416] {
@@ -957,10 +963,11 @@ fn staged_base_fifth_preset_master_key_is_not_enough() {
     for go in [150, 4062] {
         use_object(&mut g, go)
     }
-    assert_eq!(
-        (g.run.phase, g.run.locks, g.run.plank),
-        (Outcome::Playing, 8, 2)
-    );
+    // Even after both wires, code, nails and the real master key, the
+    // uncut melon in the cellar coffin still contains the padlock key.
+    assert_eq!(g.run.required & !g.run.locks, 1);
+    assert_eq!((g.run.phase, g.run.day), (Outcome::Playing, 1));
+    assert_eq!(g.held, Some(object(&g, 4311)));
 }
 
 #[test]

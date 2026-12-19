@@ -908,6 +908,16 @@ mod level_tests {
         let want_pitch = delta[1].atan2(delta[0].hypot(delta[2]));
         g.look([(want_yaw - g.yaw) / 2.5, (g.pitch - want_pitch) / 2.5], 1.)
     }
+    fn walk_to_bedroom_vase(g: &mut Game) {
+        let start = g.feet;
+        for _ in 0..37 {
+            g.step(1. / 60., [0., 1.])
+        }
+        assert!((g.feet[0] - start[0] + 3.7).abs() < 0.02);
+        assert!((g.feet[1] - start[1]).abs() < 0.2);
+        aim(g, [7.895, 22.73, -9.927]);
+        assert_eq!(g.focus_text(), "Granny's vase");
+    }
     #[test]
     #[ignore = "requires the staged original PC assets"]
     fn staged_walk_interact_drop_and_occlusion() {
@@ -917,14 +927,7 @@ mod level_tests {
             ..Default::default()
         });
         g.press(Button::Skip);
-        let start = g.feet;
-        for _ in 0..37 {
-            g.step(1. / 60., [0., 1.])
-        }
-        assert!((g.feet[0] - start[0] + 3.7).abs() < 0.02);
-        assert!((g.feet[1] - start[1]).abs() < 0.2);
-        aim(&mut g, [7.895, 22.73, -9.927]);
-        assert_eq!(g.focus_text(), "Granny's vase");
+        walk_to_bedroom_vase(&mut g);
         g.press(Button::Interact);
         let i = g.held.unwrap();
         assert_eq!(g.held_name(), "Granny's vase");
@@ -971,6 +974,75 @@ mod level_tests {
         g.press(Button::Secondary);
         assert!(g.run.hiding.is_none());
         assert!(g.eye()[1] > cam[1] + 1.);
+    }
+    #[test]
+    #[ignore = "requires the staged original PC assets"]
+    fn staged_bed_hiding_during_grannys_investigation() {
+        // Matched runs: same spawn, drop, time and player position. Only the
+        // Secondary press differs. No moving the agent or forcing a chase.
+        for seed in [0, 98] {
+            for hide in [false, true] {
+                let mut g = load();
+                g.begin(RunConfig {
+                    granny: true,
+                    difficulty: 1,
+                    seed,
+                    ..Default::default()
+                });
+                g.press(Button::Skip);
+                walk_to_bedroom_vase(&mut g);
+                g.press(Button::Interact);
+                assert_eq!(g.held_name(), "Granny's vase");
+                let east = add(g.eye(), [10., 0., 0.]);
+                aim(&mut g, east);
+                for _ in 0..120 {
+                    g.step(1. / 60., [0., 1.]);
+                    if g.shows(Button::Secondary) {
+                        break;
+                    }
+                }
+                assert_eq!(g.context_name(), "Hide under bed");
+                let into_room = add(g.eye(), [-10., 0., 0.]);
+                aim(&mut g, into_room);
+                g.press(Button::Drop);
+                assert!(g.held.is_none());
+                if hide {
+                    g.press(Button::Secondary);
+                }
+                assert_eq!(g.run.hiding.is_some(), hide);
+                let mut visited = false;
+                let mut left = false;
+                for _ in 0..110 * 60 {
+                    g.step(1. / 60., [0.; 2]);
+                    if !g.run.playing() {
+                        break;
+                    }
+                    let d = sub(g.run.agent, g.feet);
+                    let distance_sq = dot(d, d);
+                    visited |= distance_sq < g.level.stage.granny.capture.powi(2);
+                    left = visited && distance_sq > g.level.stage.granny.range_sq;
+                    if hide && left {
+                        break;
+                    }
+                }
+                assert_eq!(g.run.day, 1);
+                if hide {
+                    assert!(
+                        left && g.run.playing(),
+                        "Granny must investigate and leave: seed {seed}"
+                    );
+                    assert_eq!(g.context_name(), "Leave hiding place");
+                    g.press(Button::Secondary);
+                    assert!(g.run.hiding.is_none() && g.run.playing());
+                } else {
+                    assert_eq!(
+                        g.run.phase,
+                        Outcome::Caught,
+                        "same drop, out in the open: seed {seed}"
+                    );
+                }
+            }
+        }
     }
     #[test]
     #[ignore = "requires the staged original PC assets"]
