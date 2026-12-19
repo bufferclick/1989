@@ -1,4 +1,4 @@
-"""Signed APK: bedroom book → hidden room → wait for key → unlock cellar.
+"""Signed APK room walks: the book-room key or the preset-four glove compartment.
 
 Only inputs are taps, held move-pad contacts and look drags on a fresh API 34
 16:9 emulator. The fixture follows an input walk, aiming inside each visible
@@ -87,7 +87,7 @@ class Handset:
         finger(px, py, self.w, self.h, turn)
         return self.log.wait(rx, 25)
 
-    def start(self):
+    def start(self, preset=3, difficulty=0):
         self.log.mark()
         start = adb(
             "shell",
@@ -128,9 +128,9 @@ class Handset:
             time.sleep(0.25)
 
         menu(391, 530, "SecondPart")
-        menu(1402, 155, "SecondPart", "diff=0")
+        menu(1402 if difficulty == 0 else 1508, 155, "SecondPart", f"diff={difficulty}")
         menu(377, 239, "SecondPart")
-        menu(1614, 651, "SecondPart", "preset=3")
+        menu(1421.4 + (preset + 1) * 291.21 / 6, 651, "SecondPart", f"preset={preset}")
         menu(1683, 987, "LoadItUpPart", bottom=True)
         menu(963, 987, "House", bottom=True)
         self.cur = state(
@@ -233,14 +233,16 @@ class Handset:
             self.cur = state(self.log.wait(STATE, 8)[0])
         raise AssertionError(("pick ray missed", go, point, self.cur))
 
-    def run(self, route):
-        self.start()
+    def run(self, route, *, garage=False):
+        self.start(*((4, 1) if garage else (3, 0)))
         for row in route:
             self.steer(row.get("via", []))
             go = row.get("go")
             if go:
                 self.focus(go, row["aim"])
                 print(f"Focused {go} at {self.cur}", flush=True)
+                if go in (640, 1132):
+                    self.snapshot(f"room-{go}-closed")
             self.action(row["tap"], row.get("hand", 0))
             if go:
                 assert self.cur.hand == row["hand"], (go, self.cur)
@@ -250,6 +252,35 @@ class Handset:
                     flush=True,
                 )
                 self.snapshot("room-" + str(go))
+                if go == 640:
+                    # Outside the action column, focus label and central reticle.
+                    # The camera has not walked or turned between these frames.
+                    from PIL import Image, ImageChops
+
+                    with (
+                        Image.open(OUT / "room-640-closed.png") as before,
+                        Image.open(OUT / "room-640.png") as after,
+                    ):
+                        diff = ImageChops.difference(
+                            before.convert("RGB"), after.convert("RGB")
+                        ).convert("L")
+                        hist = diff.crop(
+                            (
+                                int(self.w * 0.25),
+                                int(self.h * 0.2),
+                                int(self.w * 0.47),
+                                int(self.h * 0.62),
+                            )
+                        ).histogram()
+                    changed = sum(hist[10:]) / sum(hist)
+                    assert changed > 0.01, (
+                        "no visible passenger door movement",
+                        changed,
+                    )
+                    print(
+                        f"::notice title=Signed passenger door::{100 * changed:.1f}% region changed after release",
+                        flush=True,
+                    )
             if go == 4062:
                 # Follow simulated seconds via the normal on-screen timer's
                 # one-second HUD repaint. Substep capping on a software GPU
@@ -278,20 +309,29 @@ if __name__ == "__main__":
         stage = json.loads(f.read("assets/native/house/level.json"))
     fresh_install(apk)
     d = Handset(stage)
+    case = sys.argv[2]
+    assert case in ("book", "garage")
     try:
-        d.run(json.loads(Path(__file__).with_name("book_walk.json").read_text()))
+        d.run(
+            json.loads(Path(__file__).with_name(case + "_walk.json").read_text()),
+            garage=case == "garage",
+        )
     except Exception as exc:
         print(
-            "::error title=Signed book-room check::"
+            f"::error title=Signed {case}-room check::"
             + str(exc).replace("\n", " ")[:2500],
             flush=True,
         )
-        d.snapshot("book-failed")
+        d.snapshot(case + "-failed")
         raise
     finally:
         d.log.close()
-        (OUT / "book-walk.log").write_text("".join(d.log.lines))
+        (OUT / (case + "-walk.log")).write_text("".join(d.log.lines))
     print(
-        "::notice title=Signed book room::Took the book, opened the shelf, placed the book, collected the released key and unlocked the hatch by touch.",
+        (
+            "::notice title=Signed garage::Opened the passenger door and glove compartment, then took the cabinet key by touch."
+            if case == "garage"
+            else "::notice title=Signed book room::Took the book, opened the shelf, placed the book, collected the released key and unlocked the hatch by touch."
+        ),
         flush=True,
     )
