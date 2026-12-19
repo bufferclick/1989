@@ -68,5 +68,11 @@
     4286578687
   ],
   "gravity": -9.8100004196167,
-  "queries_hit_backfaces": true
+  "queries_hit_backfaces": true,
+  "cabinet_dart": {
+    "mass": 1.0,
+    "drag": 0.0,
+    "gravity": true,
+    "kinematic": false
+  }
 }
