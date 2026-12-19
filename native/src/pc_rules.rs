@@ -78,6 +78,14 @@ pub fn gait(slow: bool, crouched: bool, blocked: bool) -> (f32, f32) {
         if crouched { 0.7 } else { 1. },
     )
 }
+// granny_mobile_push_v1: downwards contacts do not kick their support.
+pub fn push(direction: [f32; 3]) -> [f32; 3] {
+    if direction[1] < -0.2 {
+        [0.; 3]
+    } else {
+        [3.6 * direction[0], 0., 3.6 * direction[2]]
+    }
+}
 pub fn strafe(x: f32, z: f32, speed: f32) -> [f32; 2] {
     let len = x.hypot(z).max(1.);
     [x / len * speed, z / len * speed]

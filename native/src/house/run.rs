@@ -34,6 +34,7 @@ pub struct RunConfig {
     pub extras: bool,
     pub preset: usize,
     pub granny: bool,
+    pub dark: bool,
     pub seed: u32,
 }
 impl Default for RunConfig {
@@ -60,6 +61,7 @@ impl RunConfig {
                 _ => seed as usize % 5,
             },
             granny: p.on("Option_Granny"),
+            dark: p.on("Option_Dark"),
             seed,
         }
     }
@@ -72,7 +74,12 @@ pub struct Run {
     pub locks: u32,
     pub required: u32,
     pub pose: i32,
+    pub(super) crossing: Option<traversal::Crossing>,
+    pub(super) hiding: Option<usize>,
+    pub(super) zone: Option<usize>,
+    pub(super) cooldown: f32,
     pub notice: String,
+    pub sound: Option<&'static str>,
     pub config: RunConfig,
     pub revision: u64,
     phase_left: f32,
@@ -82,7 +89,7 @@ pub struct Run {
     waypoint: usize,
     replan: f32,
     vision_in: f32,
-    seen: bool,
+    pub(super) seen: bool,
     pub chasing: bool,
     lost: f32,
     last_seen: V,
@@ -92,7 +99,7 @@ pub struct Run {
     pub agent: V,
     pub agent_yaw: f32,
     screws: usize,
-    opened: Vec<bool>,
+    pub(super) opened: Vec<bool>,
     pub(super) drawer_items: Vec<Option<usize>>,
 }
 impl Run {
@@ -102,7 +109,7 @@ impl Run {
     pub fn terminal(&self) -> bool {
         matches!(self.phase, Outcome::Escaped | Outcome::GameOver)
     }
-    fn word(&mut self, s: &str) {
+    pub(super) fn word(&mut self, s: &str) {
         self.notice = s.into();
         self.note_left = 1.9;
         self.revision += 1
@@ -127,13 +134,15 @@ impl Game {
         self.bodies.fill(Body::default());
         for (i, p) in self.level.stage.props.iter().enumerate() {
             let b = &mut self.bodies[i];
+            b.axis = p.open_axis;
             if !p.spawn.is_empty() {
-                b.shift = sub(
-                    p.spawn[(cfg.preset % 5) * 2 + usize::from(cfg.extras)],
-                    p.pivot,
-                )
+                let slot = cfg.preset % 5 * 2 + usize::from(cfg.extras);
+                b.shift = sub(p.spawn[slot], p.pivot);
+                let [x, y, z, a] = p.spawn_turn[slot];
+                b.axis = [x, y, z];
+                b.angle = a;
             }
-            b.hidden = p.kind == "unlocked"
+            b.hidden = matches!(p.kind.as_str(), "unlocked" | "crank")
                 || (p.bit != 0 && p.bit & self.run.required == 0)
                 || (p.kind == "item"
                     && matches!(p.item_id, Some(3 | 11))
@@ -152,19 +161,29 @@ impl Game {
                 .props
                 .iter()
                 .enumerate()
-                .filter(|(_, q)| q.kind == "drawer")
+                .filter(|(_, q)| matches!(q.kind.as_str(), "drawer" | "bucket"))
                 .find(|(_, q)| {
                     let d = sub(at, q.pivot);
-                    dot(d, d) < 0.82 * 0.82
+                    dot(d, d)
+                        < if q.kind == "bucket" {
+                            1.4 * 1.4
+                        } else {
+                            0.82 * 0.82
+                        }
                 })
                 .map(|(id, _)| id)
         }
         self.start_day();
     }
     fn start_day(&mut self) {
+        self.run.hiding = None;
+        self.run.crossing = None;
+        self.run.zone = None;
+        self.run.cooldown = 0.;
         self.reset_player();
         let g = &self.level.stage.granny;
         self.run.phase = Outcome::Dawn;
+        self.run.sound = Some("HouseDay");
         self.run.phase_left = if self.run.day == 1 { 16. } else { 18. };
         self.run.revision += 1;
         self.run.notice.clear();
@@ -225,6 +244,7 @@ impl Game {
             Outcome::Escaped | Outcome::GameOver => return false,
             Outcome::Playing => {}
         }
+        self.run.cooldown = (self.run.cooldown - dt).max(0.);
         if self.run.note_left > 0. {
             self.run.note_left -= dt;
             if self.run.note_left <= 0. {
@@ -242,11 +262,15 @@ impl Game {
             b.open = target
                 + (b.open - target).signum()
                     * ((b.open - target).abs() - dt / p.seconds.max(0.05)).max(0.);
-            let k = b.open * b.open * (3. - 2. * b.open);
-            b.angle = p.open_yaw * k;
+            let k = if p.kind == "bucket" {
+                b.open
+            } else {
+                b.open * b.open * (3. - 2. * b.open)
+            };
+            b.angle = p.open_angle * k;
             b.shift = scale(p.open_shift, k);
             let d = sub(b.shift, was);
-            if p.kind == "drawer" {
+            if matches!(p.kind.as_str(), "drawer" | "bucket") {
                 for (id, drawer) in self.run.drawer_items.iter().enumerate() {
                     if *drawer == Some(i) {
                         self.bodies[id].shift = add(self.bodies[id].shift, d)
@@ -254,6 +278,7 @@ impl Game {
                 }
             }
         }
+        self.tick_loose(dt);
         if self.run.config.granny {
             self.tick_granny(dt)
         }
@@ -269,6 +294,9 @@ impl Game {
     }
     fn see_player(&self) -> bool {
         let g = &self.level.stage.granny;
+        if self.run.hiding.is_some() || self.run.crossing.is_some() {
+            return false;
+        }
         let eye = add(self.run.agent, [0., g.eye, 0.]);
         let v = sub(self.eye(), eye);
         let d2 = dot(v, v);
@@ -298,6 +326,7 @@ impl Game {
                     self.run.path.clear();
                     self.run.replan = 0.;
                     self.run.chasing = true;
+                    self.run.sound = Some("HouseSpotted");
                     self.run.investigate = None;
                     self.run.wait = 0.;
                 }
@@ -421,6 +450,67 @@ impl Game {
                 }
                 self.run.opened[i] = true;
                 self.bodies[i].goal = !self.bodies[i].goal;
+                self.run.sound = Some(if kind == "drawer" {
+                    "HouseDrawer"
+                } else if self.bodies[i].goal {
+                    "HouseDoor"
+                } else {
+                    "HouseClose"
+                });
+            }
+            "bolt" => {
+                self.bodies[i].hidden = true;
+                self.run.sound = Some("HouseScrew");
+                let group = p.group;
+                if self
+                    .level
+                    .stage
+                    .props
+                    .iter()
+                    .enumerate()
+                    .all(|(id, q)| q.kind != "bolt" || q.group != group || self.bodies[id].hidden)
+                {
+                    for (id, q) in self.level.stage.props.iter().enumerate() {
+                        if q.kind == "plate" && q.group == group {
+                            self.bodies[id].hidden = true;
+                        }
+                    }
+                    self.run.word("Cover released.");
+                }
+            }
+            "plate" => self.run.word("I need to remove the screws."),
+            "fan_wire" => {
+                self.bodies[i].hidden = true;
+                for (id, p) in self.level.stage.props.iter().enumerate() {
+                    if p.kind == "fan" {
+                        self.bodies[id].hidden = true;
+                    }
+                }
+                self.run.word("The fan has stopped.");
+            }
+            "window" => self.cross_window(),
+            "cover" => {
+                self.bodies[i].hidden = true;
+                self.hear(p.pivot);
+                self.run.word("Fuse box open.");
+            }
+            "winch" => {
+                self.bodies[i].hidden = true;
+                self.held = None;
+                for (j, q) in self.level.stage.props.iter().enumerate() {
+                    if q.kind == "crank" {
+                        self.bodies[j].hidden = false
+                    }
+                }
+                self.run.word("Winch handle fitted.");
+            }
+            "crank" => {
+                for (j, q) in self.level.stage.props.iter().enumerate() {
+                    if q.kind == "bucket" {
+                        self.bodies[j].goal = true
+                    }
+                }
+                self.run.word("Raising the bucket.");
             }
             "plank" => {
                 self.run.plank = (self.run.plank + 1).min(2);
@@ -444,9 +534,11 @@ impl Game {
                 if bit == 16 {
                     self.held = None
                 }
+                self.run.sound = Some("HouseCode");
                 self.run.word("Unlocked.");
             }
             "screw" => {
+                self.run.sound = Some("HouseScrew");
                 self.run.screws += 1;
                 self.bodies[i].hidden = true;
             }
@@ -465,6 +557,7 @@ impl Game {
                             self.bodies[id].hidden = true
                         }
                     }
+                    self.run.sound = Some("HouseCode");
                     self.run.word("Unlocked.");
                 }
             }
@@ -474,6 +567,7 @@ impl Game {
             ) {
                 pc::Exit::Escape => {
                     self.run.phase = Outcome::Escaped;
+                    self.run.sound = Some("HouseUnlock");
                     self.run.revision += 1;
                     self.target = None;
                 }

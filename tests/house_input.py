@@ -59,7 +59,9 @@ def check(label, api, w, h, edges, lift, watch, wait, shot, back, tap):
         while_down=lambda: wait(r"LegacyLevel feet=(?:9|10)\.\d+,", 16),
     )
     time.sleep(0.2)
-    moved = sample()
+    # A software Vulkan submission can outlive the UP request; read the first
+    # presented position with the stick released, never an earlier mid-stride pose.
+    moved = wait(RE + r"[^\n]*moving=false", 18)
     assert float(moved[1]) < float(first[1]) - 0.25, (first[0], moved[0])
     assert abs(float(moved[2]) - float(first[2])) < 0.7, "Walk fell through bedroom"
     # Aim at the recovered world-space vase on the table. Input is exclusively
@@ -96,9 +98,23 @@ def check(label, api, w, h, edges, lift, watch, wait, shot, back, tap):
     shot(label + "-house-paused")
     back("House")
     resumed = sample()
-    assert abs(float(resumed[1]) - float(moved[1])) < 0.25 and resumed[6] == "true", (
+    assert abs(float(resumed[1]) - float(moved[1])) < 0.1 and resumed[6] == "true", (
         resumed[0]
     )
+    if label == "16x9":
+        # The audible drop at the table is real. Wait for Granny to investigate
+        # on the PC navmesh and capture the player; do not inject an enemy pose.
+        wait(r"LegacyLevel [^\n]*phase=Caught day=1", 100)
+        wait(r"LegacyLevel [^\n]*phase=Dawn day=2", 25)
+        shot(label + "-day-two")
+        tap_at(button(0.836, 0, 108))
+        new = wait(RE + r"[^\n]*phase=Playing day=2", 20)
+        assert abs(float(new[1]) - 13.75) < 0.1 and new[6] == "false", new[0]
+        wait(r"LegacyLevel [^\n]*phase=Playing day=2 [^\n]*hand_id=0 ", 20)
+        print(
+            "::notice title=Signed capture::Dropped vase led to Granny capture; Day 2 respawned in the bedroom with empty hands.",
+            flush=True,
+        )
     tap_at(button(0, 0, 108))
     wait(r"LegacyScene HousePause \|")
     tap(960, 648, "FirstPart")

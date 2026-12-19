@@ -133,8 +133,8 @@ struct HouseGpu {
     program: u32,
     buf: [u32; 2],
     vp: i32,
-    turn: i32,
-    shift: i32,
+    rows: i32,
+    cam: i32,
     pages: Vec<u32>,
 }
 pub struct Gpu {
@@ -347,15 +347,14 @@ impl Gpu {
         game: &crate::house::Game,
         fov: f32,
     ) -> Result<bool, String> {
-        use crate::house::MAX_PROPS;
         if self.house.is_none() {
             let mut pages = vec![];
             for i in 0..game.level.stage.page_count {
                 pages.push(self.texture(app, &format!("house-{i}"))?.id)
             }
             unsafe {
-                let program=shader(c"attribute vec3 pos;attribute vec2 uv;attribute vec4 tile;attribute vec4 color;uniform mat4 vp;uniform vec4 turn[32],shift[32];varying mediump vec2 v,cell;varying lowp vec4 tint;
-            void main(){int id=int(mod(tile.z,32.));vec4 t=turn[id];vec2 p=pos.xz-t.xy;vec2 xz=vec2(p.x*t.z+p.y*t.w,-p.x*t.w+p.y*t.z)+t.xy;gl_Position=vp*vec4(vec3(xz.x,pos.y,xz.y)+shift[id].xyz,1.);gl_Position.z=2.*gl_Position.z-gl_Position.w;v=uv;cell=tile.xy;tint=color;}", c"precision mediump float;uniform sampler2D tex;varying mediump vec2 v,cell;varying lowp vec4 tint;void main(){vec2 uv=fract(vec2(v.x,-v.y));vec4 c=texture2D(tex,(cell+(2.+188.*uv)/192.)/8.)*tint;if(c.a<.34)discard;gl_FragColor=vec4(c.rgb,1.);}",&[c"pos",c"uv",c"tile",c"color"])?;
+                let program=shader(c"attribute vec3 pos;attribute vec2 uv;attribute vec4 tile,color;uniform mat4 vp;uniform vec4 rows[96],cam;varying mediump vec2 v,cell;varying lowp vec4 tint;
+                void main(){int j=int(mod(tile.z,32.))*3;vec4 p=vec4(pos,1.);vec3 world=vec3(dot(rows[j],p),dot(rows[j+1],p),dot(rows[j+2],p));gl_Position=vp*vec4(world,1.);if(tile.w>.5){gl_Position=vec4(pos.xy*cam.xy,0.0001*pos.z,pos.z);}float dist=max(0.,gl_Position.w);float light=mix(1.,.20+.75/(1.+.055*dist),cam.z);gl_Position.z=2.*gl_Position.z-gl_Position.w;v=uv;cell=tile.xy;tint=vec4(color.rgb*light,color.a);}",c"precision mediump float;uniform sampler2D tex;varying mediump vec2 v,cell;varying lowp vec4 tint;void main(){vec2 uv=fract(vec2(v.x,-v.y));vec4 c=texture2D(tex,(cell+(2.+188.*uv)/192.)/8.)*tint;if(c.a<.34)discard;gl_FragColor=vec4(c.rgb,1.);}",&[c"pos",c"uv",c"tile",c"color"])?;
                 let mut buf = [0; 2];
                 glGenBuffers(2, buf.as_mut_ptr());
                 for (t, id, data) in [
@@ -370,8 +369,8 @@ impl Gpu {
                     buf,
                     pages,
                     vp: glGetUniformLocation(program, c"vp".as_ptr()),
-                    turn: glGetUniformLocation(program, c"turn[0]".as_ptr()),
-                    shift: glGetUniformLocation(program, c"shift[0]".as_ptr()),
+                    rows: glGetUniformLocation(program, c"rows[0]".as_ptr()),
+                    cam: glGetUniformLocation(program, c"cam".as_ptr()),
                 });
             }
         }
@@ -386,6 +385,7 @@ impl Gpu {
             glClear(0x4100);
             glUseProgram(g.program);
             glUniformMatrix4fv(g.vp, 1, 0, globals.as_ptr());
+            glUniform4fv(g.cam, 1, globals[16..].as_ptr());
             let mut bank = None;
             glBindBuffer(ARRAY, g.buf[0]);
             glBindBuffer(0x8893, g.buf[1]);
@@ -399,8 +399,7 @@ impl Gpu {
                 }
                 let off = (b.4 / 32) * 32;
                 if bank != Some(off) {
-                    glUniform4fv(g.turn, 32, globals[16 + 4 * off..].as_ptr());
-                    glUniform4fv(g.shift, 32, globals[16 + 4 * (MAX_PROPS + off)..].as_ptr());
+                    glUniform4fv(g.rows, 96, globals[20 + 12 * off..].as_ptr());
                     bank = Some(off);
                 }
                 if page != Some(b.3) {

@@ -467,6 +467,16 @@ pub fn build(m: &Menu, art: &Art, v: Viewport) -> Display {
                     WHITE,
                 );
             }
+            if !game.context_name().is_empty() {
+                text(
+                    &mut d,
+                    R(cx - 380. * u, cy + 100. * u, 760. * u, 64. * u),
+                    &tr(game.context_name()),
+                    32. * u,
+                    "center",
+                    accent,
+                );
+            }
             if game.held.is_some() {
                 text(
                     &mut d,

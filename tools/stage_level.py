@@ -115,6 +115,51 @@ def stage(dest):
     def refpos(obj, k):
         return model(tid[ref(obj, k)])[:3, 3].round(6).tolist()
 
+    @cache
+    def facing(g):
+        q = trs([0, 0, 0], nodes[g]["q"], [1, 1, 1])[:3, :3]
+        parent = nodes[g]["parent"]
+        return facing(parent) @ q if parent else q
+
+    def axis_angle(r):
+        # Quaternion-free axis-angle, including the exactly-180-degree case.
+        axis = np.array([r[2, 1] - r[1, 2], r[0, 2] - r[2, 0], r[1, 0] - r[0, 1]])
+        sn = float(np.linalg.norm(axis))
+        theta = math.atan2(sn, float(np.trace(r) - 1))
+        if sn > 1e-6:
+            axis /= sn
+        elif theta > 1.0:
+            axis = np.linalg.eigh((r + r.T) * 0.5)[1][:, -1]
+        else:
+            axis = np.array([0.0, 1.0, 0.0])
+        return [*axis.round(7).tolist(), theta]
+
+    def hinge(g, clip):
+        pm = model(nodes[g]["parent"])
+        qp = clip.get("q", {}).get("")
+        e = clip.get("e", {}).get("")
+        pp = clip.get("p", {}).get("")
+        dx = np.zeros(3)
+        angle = 0.0
+        axis = np.array([0.0, 1.0, 0.0])
+        if pp:
+            dx = pm[:3, :3] @ (np.array(pp[-1][1:]) - np.array(pp[0][1:]))
+        if qp:
+
+            def qr(row):
+                return trs([0, 0, 0], row[1:], np.ones(3))[:3, :3]
+
+            rot = pm[:3, :3] @ qr(qp[1]) @ qr(qp[0]).T @ np.linalg.inv(pm[:3, :3])
+            # Project the conjugated parent-space rotation onto SO(3); doors
+            # such as the car boot hinge around a horizontal, not vertical axis.
+            u, _, v = np.linalg.svd(rot)
+            rot = u @ v
+            x, y, z, angle = axis_angle(rot)
+            axis = np.array([x, y, z])
+        elif e:
+            angle = math.radians(e[-1][2] - e[0][2])
+        return dx, angle, axis
+
     for g in sorted(nodes):
         k = path(g)
         item = {"Objects/GrannyVase": "Vase", "Objects/RegularVase": "Vase2"}.get(k)
@@ -154,6 +199,16 @@ def stage(dest):
                 definition["textHighlighted"],
                 item_id=definition["itemInt"],
                 spawn=spawn,
+                spawn_turn=[
+                    axis_angle(
+                        facing(tid[ref(item_slots[g], f"Position{label}_P{i}")])
+                        @ facing(g).T
+                    )
+                    for i in range(1, 6)
+                    for label in ("Main", "Extra")
+                ]
+                if spawn
+                else [],
             )
         elif (
             g in anim
@@ -179,46 +234,54 @@ def stage(dest):
             )
         ):
             a = anim[g]
-            if a["OpenAnimation"]["m_FileID"]!=2:continue
-            clip = clips[str(ref(a, "OpenAnimation"))]
-            pm = model(nodes[g]["parent"])
-            qp = clip.get("q", {}).get("")
-            e = clip.get("e", {}).get("")
-            pp = clip.get("p", {}).get("")
-            dx = np.zeros(3)
-            angle = 0.0
-            if pp:
-                dx = pm[:3, :3] @ (np.array(pp[-1][1:]) - np.array(pp[0][1:]))
-            if qp:
-                qr = lambda row: trs([0, 0, 0], row[1:], np.ones(3))[:3, :3]
-                rot = pm[:3, :3] @ qr(qp[1]) @ qr(qp[0]).T @ np.linalg.inv(pm[:3, :3])
-                angle = math.atan2(rot[0, 2], rot[2, 2])
-            elif e:
-                angle = math.radians(e[-1][2] - e[0][2])
+            ptr = a["OpenAnimation"]
+            clip = clips[f"{ptr['m_FileID']}/{ptr['m_PathID']}"]
+            dx, angle, axis = hinge(g, clip)
             if np.linalg.norm(dx) < 0.001 and abs(angle) < 0.001:
                 continue
             kind = "drawer" if "Drawer" in a["ClosedName"] else "door"
-            needs = {"SmallDoorRemote": 24, "Baklucka": 9, "PlayHouseDoor": 23}.get(
-                nodes[g]["name"], 0
-            )
+            needs = {
+                "SmallDoorRemote": 24,
+                "BakluckaLocked": 9,
+                "PlayHouseDoorLocked": 23,
+            }.get(nodes[g]["name"], 0)
             add(
                 g,
                 kind,
                 "Drawer" if kind == "drawer" else "Door",
                 open_shift=dx.round(6).tolist(),
-                open_yaw=angle,
+                open_angle=angle,
+                open_axis=axis.tolist(),
                 seconds=a["OpeningTimer"],
                 needs=needs,
             )
-    add(
-        ref(puzzles, "SafeDoorAnim"),
-        "safe",
-        "Safe",
-        needs=27,
-        open_yaw=math.pi * 0.5,
-        seconds=0.6,
-    )
+    for g, id, k, name, needs in [
+        (ref(puzzles, "SafeDoorAnim"), 1709, "safe", "Safe", 27),
+        (145, 1556, "door", "Back door", 0),
+    ]:
+        clip = clips[f"2/{id}"]
+        dx, angle, axis = hinge(g, clip)
+        add(
+            g,
+            k,
+            name,
+            needs=needs,
+            open_axis=axis.tolist(),
+            open_angle=angle,
+            open_shift=dx.tolist(),
+            seconds=clip["q"][""][-1][0],
+        )
+    for g, kind, name, group, tid_required in [
+        (90, "plate", "Rusty plate", 1, 0),
+        (1587, "plate", "Vent cover", 2, 0),
+        *[(g, "bolt", "Screw", 1, 28) for g in (236, 348)],
+        *[(g, "bolt", "Screw", 2, 28) for g in (106, 706, 790, 799)],
+    ]:
+        add(g, kind, name, group=group, needs=tid_required)
+    add(ref(puzzles, "AtticCable"), "fan_wire", "Fan cable", needs=2)
+    add(ref(puzzles, "FanCollider"), "fan", "Attic fan")
     add(4062, "exit", "Front door")
+    add(150, "window", "Climb through window")
     for key, kind, label, tool, bit in [
         ("PlankDoor", "plank", "Door plank", 14, 0),
         ("HanglockDoor", "lock", "Padlock", 15, 1),
@@ -239,6 +302,30 @@ def stage(dest):
     ] + [(g, "screw", "Panel screw", 28, 32) for g in (259, 576, 872, 1163)]:
         add(g, kind, label, needs=tool, bit=bit)
         forced.add(g)
+    rigidbodies = json.loads((PC / "rigidbodies.json").read_text())
+    for g, n in nodes.items():
+        rb = rigidbodies.get(str(g))
+        if (
+            n["name"] == "CardBoard"
+            and in_stage(g)
+            and enabled(g)
+            and rb
+            and rb[3]
+            and not rb[4]
+        ):
+            add(g, "push", "Cardboard box")
+    # The fuse-box cover is a separate TriggerFall prop, not the wire itself.
+    add(940, "cover", "Fuse box cover")
+    add(1116, "winch", "Well crank socket", needs=7)
+    handle = ref(puzzles, "WinchHandleThere")
+    add(handle, "crank", "Winch handle")
+    forced.add(handle)
+    bucket = ref(puzzles, "Hink")
+    seconds = (puzzles["ScaleBarbWire"] - puzzles["MaxBarbScale"]) / puzzles[
+        "SpeedBarbWireScaleSpeed"
+    ]
+    rise = model(nodes[bucket]["parent"])[:3, 1] * puzzles["HinkGetSpeed"] * seconds
+    add(bucket, "bucket", "Well bucket", open_shift=rise.tolist(), seconds=seconds)
     add(granny, "enemy", "Granny")
     assert len(props) <= 128
 
@@ -296,15 +383,35 @@ def stage(dest):
     for c in comps.values():
         if c[0] == "MeshRenderer":
             render_state[c[1]].append(c)
+    ids = {p.get("item_id"): i for i, p in enumerate(props) if "item_id" in p}
+    hands = {
+        ref(d, "handObject"): ids[d["itemInt"]]
+        for d in defs.values()
+        if d["itemInt"] in ids
+    }
+    hand_root = nodes[next(iter(hands))]["parent"]
+    local = np.linalg.inv(model(hand_root))
+
+    @cache
+    def hand(g):
+        return hands.get(g) or (
+            hand(nodes[g]["parent"]) if nodes[g]["parent"] and nodes[g]["on"] else None
+        )
+
     instance_count = 0
     for g, on, rows, draws in d["instances"]:
-        if not include(g) or not any(v[2] for v in render_state.get(g, [])):
+        held = hand(g)
+        if (not held and not include(g)) or not any(
+            v[2] for v in render_state.get(g, [])
+        ):
             continue
         instance_count += 1
         m = np.asarray(rows).reshape(3, 4)
+        if held:
+            m = (local @ np.vstack((m, [0, 0, 0, 1])))[:3]
         s3 = m[:, :3]
         normal = np.linalg.pinv(s3).T
-        prop = parent_owner(g)
+        prop = held or parent_owner(g)
         for block, material in draws:
             vv, ii = mesh(block)
             pos = vv["p"] @ s3.T + m[:, 3]
@@ -317,6 +424,7 @@ def stage(dest):
             v["p"] = pos
             v["uv"] = vv["uv"] * np.asarray(st[:2]) + st[2:]
             v["tile"][:, :3] = [t % 8, t % 64 // 8, prop]
+            v["tile"][:, 3] = int(bool(held))
             v["tint"][:, :3] = (
                 (255 * np.clip(np.array(tint[:3])[None, :] * lit[:, None], 0, 1))
                 .round()
@@ -324,9 +432,9 @@ def stage(dest):
             )
             v["tint"][:, 3] = round(255 * np.clip(tint[3], 0, 1))
             center = (pos.min(axis=0) + pos.max(axis=0)) * 0.5
-            chunks[t // 64, prop, -1, *np.floor(center / 18).astype(int)].append(
-                (v, ii)
-            )
+            chunks[
+                t // 64, prop, -2 if held else -1, *np.floor(center / 18).astype(int)
+            ].append((v, ii))
     frames, uv, indices, period = poses(PC, nodes, model, path, tid)
     t = tile(-1)
     gp = np.asarray(props[owner[granny]]["pivot"])
@@ -484,7 +592,8 @@ def stage(dest):
             pp = (v @ m[:3, :3].T + m[:3, 3])[ix].reshape(-1, 9)
             rec = np.empty(len(pp), dtype=[("p", "<9f4"), ("owner", "<u4")])
             rec["p"] = pp
-            rec["owner"] = owner_id
+            # Keep the PC layer and object on each collider, including static mesh faces.
+            rec["owner"] = owner_id | (nodes[g]["layer"] << 8) | (g << 13)
             triangles.append(rec)
     collision = np.concatenate(triangles)
     (root / "collision.bin").write_bytes(collision.tobytes())
@@ -497,14 +606,54 @@ def stage(dest):
         "radius": ctrl[5] * scale,
         "height": ctrl[6] * scale,
         "step": ctrl[7] * scale,
+        "skin": ctrl[9] * scale,
         "slope_deg": ctrl[8],
         "speed": pc["moveSpeed"],
         "fall_speed": pc["FallSpeed"],
         "pitch_limits": [pc["minXRotation"], pc["maxXRotation"]],
         "reach": pick["RaycastDis"],
+        "pick_mask": pick["LayersIncluded"]["m_Bits"],
+        "body_mask": json.loads((PC / "physics.json").read_text())["matrix"][
+            nodes[player]["layer"]
+        ],
     }
+
+    def anchor(mat):
+        direction = mat[:3, 2]
+        return [*mat[:3, 3].round(6).tolist(), math.atan2(direction[0], direction[2])]
+
+    jump = component("WindowJumping")[2]
+    zones = []
+    for cls in ("BedHide", "CarHide"):
+        for g, data in field_rows(cls).items():
+            hit = next(
+                c
+                for c in comps.values()
+                if c[1] == g and c[0] == "BoxCollider" and c[3]
+            )
+            xform = model(g).copy()
+            xform[:3, 3] += xform[:3, :3] @ np.array(hit[4])
+            inv = np.linalg.inv(xform)
+            zones.append(
+                {
+                    "name": "Hide under bed" if cls == "BedHide" else "Hide in car",
+                    "inv": inv[:3].tolist(),
+                    "half": (np.asarray(hit[5:8]) * 0.5).tolist(),
+                    "camera": anchor(model(ref(data, "CamInside"))),
+                    "outside": anchor(model(tid[ref(data, "PlayerNewPos")])),
+                    "cooldown": data["MaxAgain"],
+                }
+            )
     info = {
-        "format": 2,
+        "zones": zones,
+        "root_above_feet": float(model(player)[1, 3] - foot[1]),
+        "window": {
+            "inside": anchor(model(tid[ref(jump, "PosInside")])),
+            "outside": anchor(model(tid[ref(jump, "PosOutside")])),
+            "out_seconds": jump["Timer1"],
+            "in_seconds": jump["Timer2"],
+        },
+        "format": 3,
         "nav": navigation(PC),
         "granny": npc,
         "page_count": len(images),

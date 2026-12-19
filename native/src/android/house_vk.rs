@@ -37,7 +37,7 @@ impl Scene {
         });
         let params = d.create_buffer(&w::BufferDescriptor {
             label: Some("level view and props"),
-            size: ((16 + 8 * MAX_PROPS) * 4) as u64,
+            size: ((20 + 12 * MAX_PROPS) * 4) as u64,
             usage: w::BufferUsages::COPY_DST | w::BufferUsages::UNIFORM,
             mapped_at_creation: false,
         });

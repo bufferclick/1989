@@ -41,6 +41,15 @@ The Options frame was submitted **before** the test released Play. Those times e
 
 **Gameplay recovery in progress:** no separate Unity project is required to run the recovery tools. The pinned Windows v1.0.3 release supplied `level1`, the C# field layouts, native gameplay pseudocode, plug-in decision tables and original house meshes. See `docs/pc-reference/gameplay/` and `art/pc/level1/`. The Android game never loads a Windows DLL. The front-door run uses the authored room, 3D collision and ray queries, drawers and doors, real preset item positions, the skinned Granny walk over 842 PC navigation polygons, line of sight, chase, investigation of a dropped item, capture and subsequent days. The front door checks the master key, both nails and the PC lock mask for the chosen version/difficulty. These rules are tested against the original Windows DLL. Other escape routes, arbitrary seeded item graphs, supporting puzzles, original cutscenes and full parity are still in progress. Build prerequisite for the offline level stage: `python3 -m pip install 'numpy==2.2.6' 'pillow==11.3.0'` (in a virtual environment).
 
+**What the walkthrough verifies.** On the host, `staged_walk_entire_run` starts in the bedroom on Easy, preset 1, Extras on, Granny off. It opens the pliers drawer, cuts both circuits, pushes through the upstairs passage, crosses the dining window, fits the winch and raises the hammer in the well. It pulls both nails, unlocks the padlock, uses the remote and leaves with the master key. The driver can inspect the level to plan a route but can only move or operate objects through normal player inputs. This is **not** a claim that every preset is solvable, or an Android end-to-end escape recording.
+
+Reproduce the staged tests (including that route):
+
+```sh
+python3 tools/stage_level.py /tmp/house-assets
+PC_STAGE=/tmp/house-assets/native/house cargo test --locked --release --manifest-path native/Cargo.toml staged_ -- --ignored
+```
+
 ### Published 1.2.0
 
 [Download the signed APK](https://github.com/bufferclick/captest/releases/download/mobile-1.2.0/RustLegacy1.2.0.apk) · [Release notes](https://github.com/bufferclick/captest/releases/tag/mobile-1.2.0) · [Build and Android checks](https://github.com/bufferclick/captest/actions/runs/50514213029). This release uses a preview signer; an existing 1.1.0 install must be uninstalled, which removes its local data.
