@@ -218,3 +218,24 @@ fn title_phase_and_prebaked_pages() {
     assert!(track.0 >= 44.);
     assert!(idle.frames >= 180 && idle.rate >= 60.)
 }
+#[test]
+fn touching_language_rows_changes_the_visible_title() {
+    let mut m = menu();
+    let art = Art::load();
+    let v = Viewport::new(960., 540., [0.; 4]);
+    for (x, y, act) in [
+        (53., 508., "flag"),
+        (72., 437., "lang:ES"),
+        (195., 265., "pc:PlayB"),
+        (62., 507., "back"),
+        (50., 508., "flag"),
+        (72., 328., "lang:EN"),
+    ] {
+        let ui = ui::build(&m, &art, v);
+        let h = ui.hit(x, y).unwrap();
+        assert_eq!(h.action, act);
+        m.activate(&h.action);
+    }
+    assert!(!m.flags);
+    assert_eq!(m.lang.code, "EN");
+}

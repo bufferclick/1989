@@ -6,6 +6,7 @@ shaped, downloaded or rasterized while opening a menu on the phone.
 from pathlib import Path
 import json, sys
 from PIL import Image, ImageDraw, ImageFont
+from texture import write as write_texture
 
 BASE = Path(__file__).resolve().parents[1]
 ART = BASE / "art/pc"
@@ -29,7 +30,9 @@ def pack(prefix, entries, mode):
             return
         name = f"{prefix}-{index}"
         cropped = sheet.crop((0, 0, extent, y + line + 2))
-        if mode == "L":
+        if prefix in ("home", "bold", "regular"):
+            write_texture(DEST / (name + ".rtex"), cropped)
+        elif mode == "L":
             cropped.save(DEST / (name + ".png"), optimize=True)
         else:
             cropped.save(DEST / (name + ".webp"), quality=93, method=6)
@@ -71,6 +74,21 @@ for p in sorted(ART.glob("*.webp")):
         if n.startswith("Colored")
         else "visuals"
         if n.startswith("OutlineExample")
+        else "home"
+        if n
+        in {
+            "GrannyText",
+            "ContinueBuy",
+            "PlayButton1",
+            "QuitText",
+            "SpeedrunLeaderboardIcon",
+            "GJAPIDefaultAvatar",
+            "united-kingdom",
+            "spain",
+            "brazil",
+            "russia",
+            "china",
+        }
         else "common"
     )
     size = {
@@ -79,6 +97,7 @@ for p in sorted(ART.glob("*.webp")):
         "inventory": 256,
         "visuals": 280,
         "common": 384,
+        "home": 384,
     }[group]
     if n == "GrannyText":
         size = 720

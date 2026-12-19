@@ -5,7 +5,7 @@ process-cold launches per build. Sampling via adb adds measurement latency.
 
 from io import BytesIO
 from pathlib import Path
-import statistics, subprocess, time
+import statistics, subprocess, time, struct
 from PIL import Image, ImageStat
 
 
@@ -50,13 +50,22 @@ def measure(apk):
             t = time.monotonic()
             adb("shell", "am", "start", "-n", activity)
             while time.monotonic() - t < 15:
-                screen = Image.open(
-                    BytesIO(
-                        subprocess.check_output(
-                            ["adb", "exec-out", "screencap", "-p"], timeout=8
+                # Read the virtual display without PNG encoding on the measured device.
+                raw = subprocess.check_output(
+                    ["adb", "exec-out", "screencap"], timeout=12
+                )
+                w, h, fmt = struct.unpack_from("<III", raw)
+                header = len(raw) - 4 * w * h
+                if fmt in (1, 2) and header in (12, 16):
+                    screen = Image.frombytes("RGBA", (w, h), raw[header:]).convert("L")
+                else:
+                    screen = Image.open(
+                        BytesIO(
+                            subprocess.check_output(
+                                ["adb", "exec-out", "screencap", "-p"], timeout=12
+                            )
                         )
-                    )
-                ).convert("L")
+                    ).convert("L")
                 if screen.size != (960, 540):
                     continue
 

@@ -8,13 +8,14 @@ use crate::{
 use android_activity::{ndk::native_window::NativeWindow, AndroidApp};
 use std::{
     collections::HashMap,
-    ffi::{c_char, c_void, CString},
+    ffi::{c_char, c_void, CStr, CString},
     ptr::{null, null_mut},
 };
 type Ptr = *mut c_void;
 #[link(name = "EGL")]
 extern "C" {
     fn eglGetDisplay(d: Ptr) -> Ptr;
+    fn eglQueryString(d: Ptr, key: i32) -> *const c_char;
     fn eglInitialize(d: Ptr, a: *mut i32, b: *mut i32) -> u32;
     fn eglChooseConfig(d: Ptr, attribs: *const i32, c: *mut Ptr, n: i32, count: *mut i32) -> u32;
     fn eglGetConfigAttrib(d: Ptr, c: Ptr, a: i32, v: *mut i32) -> u32;
@@ -79,6 +80,8 @@ extern "C" {
     fn glVertexAttribPointer(i: u32, size: i32, t: u32, n: u8, stride: i32, p: *const c_void);
     fn glEnableVertexAttribArray(i: u32);
     fn glEnable(k: u32);
+    fn glDisable(k: u32);
+    fn glScissor(x: i32, y: i32, w: i32, h: i32);
     fn glBlendFunc(a: u32, b: u32);
     fn glViewport(x: i32, y: i32, w: i32, h: i32);
     fn glDrawArrays(m: u32, first: i32, n: i32);
@@ -88,7 +91,7 @@ const ARRAY: u32 = 0x8892;
 const END: i32 = 0x3038;
 const RGB: u32 = 0x1907;
 const RGBA: u32 = 0x1908;
-const ALPHA: u32 = 0x1906;
+const LA: u32 = 0x190a;
 #[derive(Clone, Copy)]
 struct Texture {
     id: u32,
@@ -104,6 +107,8 @@ pub struct Gpu {
     scale: i32,
     contrast: i32,
     blur: i32,
+    buffer_age: bool,
+    stable_frames: i32,
     textures: HashMap<String, Texture>,
     batches: Vec<(u32, i32, i32)>,
 }
@@ -136,6 +141,8 @@ impl Gpu {
                 scale: -1,
                 contrast: -1,
                 blur: -1,
+                buffer_age: false,
+                stable_frames: 0,
                 textures: HashMap::new(),
                 batches: vec![],
             };
@@ -160,6 +167,12 @@ impl Gpu {
                 return Err("eglMakeCurrent".into());
             }
             eglSwapInterval(d, 1);
+            let ext = eglQueryString(d, 0x3055);
+            this.buffer_age = !ext.is_null()
+                && CStr::from_ptr(ext)
+                    .to_bytes()
+                    .split(|b| *b == b' ')
+                    .any(|s| s == b"EGL_EXT_buffer_age" || s == b"EGL_KHR_partial_update");
             let program = glCreateProgram();
             let vs=c"attribute vec2 p; attribute vec2 uv; attribute vec4 col;
                 uniform vec2 size; varying mediump vec2 v; varying lowp vec4 tint;
@@ -218,45 +231,88 @@ impl Gpu {
         let glyph = ["regular-", "bold-", "oswald-", "cjk-"]
             .iter()
             .any(|p| key.starts_with(p));
+        let raw = key == "cam-hall"
+            || ["home-", "bold-", "regular-"]
+                .iter()
+                .any(|p| key.starts_with(p));
         let path = if key == "cam-hall" {
-            "native/idle/hall.jpg".into()
+            "native/idle/hall.rtex".into()
         } else if let Some(c) = cam {
             format!("native/camera/{c}.jpg")
         } else if pose {
             format!("native/idle/{key}.pkm")
         } else {
-            format!("native/pages/{key}.{}", if glyph { "png" } else { "webp" })
+            format!(
+                "native/pages/{key}.{}",
+                if raw {
+                    "rtex"
+                } else if glyph {
+                    "png"
+                } else {
+                    "webp"
+                }
+            )
         };
-        let (w, h, fmt, pixels) = if key.is_empty() {
-            (1, 1, RGBA, vec![255u8; 4])
+        let t = if key.is_empty() {
+            Self::upload_pixels(1, 1, RGBA, &[255; 4])
         } else {
             let am = app.asset_manager();
             let mut file = am
                 .open(&CString::new(path.as_str()).unwrap())
                 .ok_or_else(|| format!("Missing texture {path}"))?;
             let bytes = file.buffer().map_err(|e| e.to_string())?;
-            if pose {
+            if raw {
+                if bytes.len() < 9 || &bytes[..4] != b"RTX1" {
+                    return Err(path);
+                }
+                let w = u16::from_le_bytes([bytes[4], bytes[5]]) as i32;
+                let h = u16::from_le_bytes([bytes[6], bytes[7]]) as i32;
+                let channels = bytes[8];
+                let fmt = match channels {
+                    2 => LA,
+                    3 => RGB,
+                    4 => RGBA,
+                    _ => return Err(path),
+                };
+                if w == 0
+                    || h == 0
+                    || bytes.len() != 9 + w as usize * h as usize * channels as usize
+                {
+                    return Err(path);
+                }
+                Self::upload_pixels(w, h, fmt, &bytes[9..])
+            } else if pose {
                 if bytes.len() < 16 || &bytes[..6] != b"PKM 10" {
                     return Err(path);
                 }
                 let w = u16::from_be_bytes([bytes[12], bytes[13]]) as i32;
                 let h = u16::from_be_bytes([bytes[14], bytes[15]]) as i32;
-                if w <= 0 || h <= 0 || bytes.len() != 16 + (w * h / 2) as usize {
+                if w <= 0 || h <= 0 || bytes.len() != 16 + w as usize * h as usize / 2 {
                     return Err(path);
                 }
-                (w, h, 0x8d64, bytes[16..].to_vec())
+                Self::upload_pixels(w, h, 0x8d64, &bytes[16..])
             } else {
                 let img = image::load_from_memory(bytes).map_err(|e| format!("{path}: {e}"))?;
                 let (w, h) = (img.width() as i32, img.height() as i32);
                 if glyph {
-                    (w, h, ALPHA, img.into_luma8().into_raw())
+                    let la: Vec<u8> = img
+                        .into_luma8()
+                        .into_raw()
+                        .into_iter()
+                        .flat_map(|a| [255, a])
+                        .collect();
+                    Self::upload_pixels(w, h, LA, &la)
                 } else if cam.is_some() {
-                    (w, h, RGB, img.into_rgb8().into_raw())
+                    Self::upload_pixels(w, h, RGB, &img.into_rgb8().into_raw())
                 } else {
-                    (w, h, RGBA, img.into_rgba8().into_raw())
+                    Self::upload_pixels(w, h, RGBA, &img.into_rgba8().into_raw())
                 }
             }
         };
+        self.textures.insert(key.into(), t);
+        Ok(t)
+    }
+    fn upload_pixels(w: i32, h: i32, fmt: u32, pixels: &[u8]) -> Texture {
         let mut id = 0;
         unsafe {
             glGenTextures(1, &mut id);
@@ -269,7 +325,7 @@ impl Gpu {
             ] {
                 glTexParameteri(GL2D, k, v)
             }
-            if pose {
+            if fmt == 0x8d64 {
                 glCompressedTexImage2D(
                     GL2D,
                     0,
@@ -294,9 +350,7 @@ impl Gpu {
                 )
             }
         }
-        let t = Texture { id, w, h };
-        self.textures.insert(key.into(), t);
-        Ok(t)
+        Texture { id, w, h }
     }
     fn vertices(q: &Quad) -> [[f32; 8]; 6] {
         let [x, y, w, h] = q.xy;
@@ -355,6 +409,7 @@ impl Gpu {
                 0x88e4,
             )
         }
+        self.stable_frames = 0;
         self.batches = batches;
         Ok(())
     }
@@ -386,6 +441,29 @@ impl Gpu {
             glUniform2f(self.scale, v.w, v.h);
             glUniform1f(self.contrast, contrast)
         }
+        // When the acquired swapchain buffer already contains this exact layout,
+        // only the character bounds can have changed. On drivers without buffer
+        // age (or after resize/input), repaint the full frame as usual.
+        let mut age = 0;
+        let partial = self.buffer_age
+            && self.stable_frames > 0
+            && camera == "hall"
+            && !blur
+            && unsafe { eglQuerySurface(self.d, self.s, 0x313d, &mut age) } != 0
+            && age > 0
+            && age <= self.stable_frames;
+        if partial {
+            let [x, y, w, h] = idle.sample(v, 0, 1.).xy;
+            let x0 = x.floor() as i32;
+            let y0 = y.floor() as i32;
+            let x1 = (x + w).ceil() as i32;
+            let y1 = (y + h).ceil() as i32;
+            unsafe {
+                glEnable(0x0c11);
+                glScissor(x0, v.h as i32 - y1, x1 - x0, y1 - y0)
+            }
+        }
+        unsafe { glDisable(0x0be2) } // Opaque plate and first pose do not need blending.
         let key = format!("cam-{camera}");
         let tex = self.texture(app, &key)?;
         let spread = if blur { 4. } else { 0. };
@@ -404,6 +482,7 @@ impl Gpu {
         if camera == "hall" && !blur {
             let f = idle.phase(seconds);
             self.one(app, &idle.sample(v, f as usize, 1.))?;
+            unsafe { glEnable(0x0be2) };
             let a = f.fract();
             if a > 0.005 {
                 self.one(
@@ -412,7 +491,10 @@ impl Gpu {
                 )?
             }
         }
-        unsafe { glUniform1f(self.contrast, 1.) }
+        unsafe {
+            glEnable(0x0be2);
+            glUniform1f(self.contrast, 1.)
+        }
         self.bind(self.buf[0]);
         for (t, start, n) in &self.batches {
             unsafe {
@@ -423,6 +505,10 @@ impl Gpu {
         if let Some(q) = capsule {
             self.one(app, &q)?
         }
+        if partial {
+            unsafe { glDisable(0x0c11) }
+        }
+        self.stable_frames = (self.stable_frames + 1).min(256);
         if unsafe { eglSwapBuffers(self.d, self.s) } == 0 {
             Err("eglSwapBuffers".into())
         } else {

@@ -7,11 +7,12 @@ there's no hard cut from a nonmatching last pose back to the first.
 """
 
 from pathlib import Path
-import json, shutil, struct, sys
+import json, struct, sys
 import cv2
 import etcpak
 import numpy as np
 from PIL import Image
+from texture import write as write_texture
 
 
 def bake(src, out):
@@ -81,11 +82,14 @@ def bake(src, out):
         sheet = Image.new("RGBA", (width, height))
         for i, cell in enumerate(cells):
             sheet.paste(Image.fromarray(cell), (i % cols * tw + 2, i // cols * th + 2))
-        data = etcpak.compress_etc1_rgb(sheet.tobytes("raw", "BGRA"), width, height)
+        data = etcpak.compress_etc1_rgb(sheet.tobytes(), width, height)
         (out / f"pose-{off // per}.pkm").write_bytes(
             b"PKM 10" + struct.pack(">5H", 0, width, height, width, height) + data
         )
-    shutil.copy2(src / "hall.jpg", out / "hall.jpg")
+    write_texture(out / "hall.rtex", Image.open(src / "hall.jpg").convert("RGB"))
+    for extra in out.glob("pose-*.pkm"):
+        if int(extra.stem.split("-")[1]) >= (n + per - 1) // per:
+            extra.unlink()
     (out / "idle.json").write_text(json.dumps(meta))
     print(
         f"::notice title=Native idle::{len(keys)} distinct PC poses, {n} motion-compensated samples, {meta['rate']} Hz base"

@@ -66,6 +66,8 @@ def scenario(label, size, full, cutout=False):
     m = wait(r"LegacyScene FirstPart \| surface=(\d+)x(\d+) cutout=\[(.*?)\]")
     w, h = int(m[1]), int(m[2])
     insets = list(map(float, m[3].split(",")))
+    # Do not steal emulator CPU with repeated screen captures while measuring pacing.
+    dt = int(wait(r"LegacyIdle intervals=120 elapsed_ms=(\d+)", 25)[1])
     screen = shot(label + "-hall")
     assert screen.size == (w, h), (screen.size, w, h, "system bars or letterbox")
     want = sorted(map(int, size.split("x")))
@@ -83,10 +85,14 @@ def scenario(label, size, full, cutout=False):
             round(top + y * s + (sh - 1080 * s) * b),
         )
 
-    def tap(x, y, expected, a=0.5, b=0.5):
+    def tap(x, y, expected, a=0.5, b=0.5, state=""):
+        print(f"tap {point(x, y, a, b)} -> {expected} {state}", flush=True)
         adb("logcat", "-c")
-        adb("shell", "input", "tap", *point(x, y, a, b))
-        wait("LegacyScene " + re.escape(expected) + r" \|")
+        xy = point(x, y, a, b)
+        adb(
+            "shell", "input", "swipe", *xy, *xy, 80
+        )  # real finger contact spans several input ticks
+        wait("LegacyScene " + re.escape(expected) + r" \|[^\n]*" + state)
 
     def back(expected):
         adb("logcat", "-c")
@@ -97,6 +103,10 @@ def scenario(label, size, full, cutout=False):
     assert sum(ImageStat.Stat(screen).stddev) > 40
     title = screen.crop((*point(1120, 80, 1, 0), *point(1820, 380, 1, 0)))
     assert title.convert("L").getextrema()[1] > 155
+    sub = screen.crop((*point(1180, 443, 1, 0), *point(1930, 501, 1, 0))).convert("L")
+    assert sum(sub.histogram()[175:]) > 80, (
+        "Subtitle font did not render white over the PC hall"
+    )
     region = (int(w * 0.46), int(h * 0.32), int(w * 0.53), int(h * 0.66))
     first = screen.crop(region)
     diffs = []
@@ -106,7 +116,6 @@ def scenario(label, size, full, cutout=False):
         diffs.append(sum(ImageStat.Stat(ImageChops.difference(first, pic)).mean))
     assert max(diffs) > 1.0, ("no hallway motion in presented pixels", diffs)
     frame = wait(r"LegacyFirstFrame ms=(\d+)")[1]
-    dt = int(wait(r"LegacyIdle intervals=120 elapsed_ms=(\d+)", 22)[1])
     fps = 120000 / max(dt, 1)
     total = re.search(r"TotalTime:\s*(\d+)", start)
     line = f"{label}: {w}×{h}, cutout {insets}, native first swap {frame} ms, am start -W {total[1] if total else 'n/a'} ms, 120 title swap intervals in {dt} ms ({fps:.1f}/s)"
@@ -137,12 +146,12 @@ def scenario(label, size, full, cutout=False):
         back("FirstPart")
         tap(1794, 960, "Game Jolt", 1, 1)
         back("FirstPart")
-        tap(106, 1016, "FirstPart", 0, 1)
-        tap(145, 874, "FirstPart", 0, 1)
+        tap(106, 1016, "FirstPart", 0, 1, "flags=true")
+        tap(145, 874, "FirstPart", 0, 1, "lang=ES flags=false")
         tap(391, 530, "SecondPart", 0, 0.5)
         back("FirstPart")
-        tap(100, 1016, "FirstPart", 0, 1)
-        tap(145, 655, "FirstPart", 0, 1)
+        tap(100, 1016, "FirstPart", 0, 1, "flags=true")
+        tap(145, 655, "FirstPart", 0, 1, "lang=EN flags=false")
         adb("shell", "input", "keyevent", 3)
         time.sleep(0.4)
         adb("logcat", "-c")

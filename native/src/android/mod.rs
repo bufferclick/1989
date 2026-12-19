@@ -250,9 +250,11 @@ impl Runtime {
         }
         if changed {
             eprintln!(
-                "LegacyScene {} | surface={w}x{h} cutout={:?}",
+                "LegacyScene {} | surface={w}x{h} cutout={:?} lang={} flags={}",
                 self.menu.name(),
-                self.edges
+                self.edges,
+                self.menu.p.lang,
+                self.menu.flags
             )
         }
         if hall && self.active && self.focus {
@@ -370,7 +372,6 @@ fn android_main(a: AndroidApp) {
                     | MainEvent::ConfigChanged { .. }
                     | MainEvent::InsetsChanged { .. } => {
                         rt.menu.revision += 1;
-                        rt.grip = None;
                         platform::insets(&a, itx.clone(), false)
                     }
                     MainEvent::RedrawNeeded { .. } => {
@@ -413,6 +414,12 @@ fn android_main(a: AndroidApp) {
             && rt.focus
             && ((rt.menu.panel == "FirstPart" && matches!(rt.menu.dialog, Dialog::None))
                 || rt.menu.capsule_end.is_some());
+        // Request the following vsync BEFORE swapping; scheduling after a blocking
+        // swap can skip a whole refresh on a busy driver.
+        if animated && rt.gpu.is_some() && !pending && !choreo.is_null() {
+            unsafe { AChoreographer_postFrameCallback(choreo, vblank, std::ptr::null_mut()) }
+            pending = true
+        }
         if rt.gpu.is_some()
             && (rt.drawn != rt.menu.revision || animated && (tick || choreo.is_null()))
         {
@@ -421,10 +428,6 @@ fn android_main(a: AndroidApp) {
                 rt.gpu = None;
                 rt.next_try = Some(now + Duration::from_millis(500))
             }
-        }
-        if animated && rt.gpu.is_some() && !pending && !choreo.is_null() {
-            unsafe { AChoreographer_postFrameCallback(choreo, vblank, std::ptr::null_mut()) }
-            pending = true
         }
         timeout = [
             rt.next_try,
