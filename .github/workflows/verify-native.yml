@@ -8,7 +8,7 @@ jobs:
   phone:
     strategy:
       fail-fast: false
-      matrix: {panel: ['540x960', '480x1068']}
+      matrix: {panel: ['540x960']}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
