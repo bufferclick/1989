@@ -62,5 +62,13 @@
   "HouseSpotted": [
     1742,
     "EnemySee1"
+  ],
+  "HouseBook": [
+    1873,
+    "MosterRoar"
+  ],
+  "HouseVent": [
+    2081,
+    "VentInitiateSpiderCellar"
   ]
 }
