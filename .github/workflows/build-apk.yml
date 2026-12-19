@@ -13,7 +13,23 @@ on:
         required: false
   push:
     branches: [main]
-    paths: ['app/**', 'tests/**', 'native/**', 'tools/build-native.sh', '*.gradle.kts', 'gradle.properties', '.github/workflows/build-apk.yml']
+    paths:
+      - 'app/**'
+      - 'native/**'
+      - 'tests/**'
+      - 'art/pc/level1/**'
+      - 'docs/pc-reference/gameplay/level1.json.gz'
+      - 'docs/pc-reference/gameplay/pc*-cases.json'
+      - 'tools/build-native.sh'
+      - 'tools/stage_level.py'
+      - 'tools/level_motion.py'
+      - 'tools/prop_motion.py'
+      - 'tools/book_room.py'
+      - 'tools/cabinet.py'
+      - '*.gradle.kts'
+      - 'gradle.properties'
+      - '.github/workflows/build-apk.yml'
+      - '.github/workflows/verify-native.yml'
 
 permissions:
   contents: read
@@ -202,9 +218,21 @@ jobs:
             gh release view "$tag" -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -Fx "$apk"
             published=$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)
             app_tree() {
-              gh api "repos/$GITHUB_REPOSITORY/git/trees/$1" --jq '.tree[] | select(.path=="app" or .path=="native" or .path=="tools" or .path=="gradle.properties" or (.path|endswith(".gradle.kts"))) | [.path,.sha] | @tsv'
+              # stageHouse compiles these PC inputs into the APK even when
+              # the app, native and tools trees haven't changed.
+              gh api "repos/$GITHUB_REPOSITORY/git/trees/$1?recursive=1" --jq '
+                if .truncated then error("Incomplete Git tree") else
+                  .tree[] | select(.path=="app" or .path=="native" or .path=="tools"
+                    or .path=="art/pc/level1" or .path=="docs/pc-reference/gameplay/level1.json.gz"
+                    or .path=="gradle.properties" or (.path|endswith(".gradle.kts")))
+                  | [.path,.sha] | @tsv
+                end'
             }
-            if [[ "$(app_tree "$published")" != "$(app_tree "$GITHUB_SHA")" ]]; then
+            # A failed API call must not turn into a successful comparison.
+            old_inputs=$(app_tree "$published")
+            new_inputs=$(app_tree "$GITHUB_SHA")
+            test -n "$old_inputs" && test -n "$new_inputs" || exit 1
+            if [[ "$old_inputs" != "$new_inputs" ]]; then
               echo '::error::App changed under an existing version. Bump mobileVersion and mobileVersionCode.'
               exit 1
             fi
