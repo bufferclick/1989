@@ -72,6 +72,7 @@
     "PlayHouseDoor": 3,
     "PlayerStatus": 26,
     "PlayerVsEnemyCollisionTrigger": 5,
+    "PrisonCaptureTrigger": 4,
     "PrisondoorGranny": 2,
     "PushSecretDoorTrigger": 7,
     "ResetFloorPlayer": 2,
@@ -82,8 +83,10 @@
     "SoundTrigger": 3,
     "SpectralGranny": 7,
     "SpiderCellarEscape": 3,
+    "SprintRemovesItself": 1,
     "StealDoorHit": 4,
     "SunnyGrannyEnemy": 6,
+    "TriggerBrokeFloor": 4,
     "TriggerFall": 4,
     "TriggerMomCrawl": 2,
     "VentTriggerPush": 3,
@@ -1427,6 +1430,46 @@
       "float_operands": []
     },
     {
+      "rva": "0x2e51b0",
+      "analysis_window_bytes": 544,
+      "method": "TriggerBrokeFloor$$OnTriggerEnter",
+      "calls": [
+        "TriggerBrokeFloor$$BreakPlanks"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2e50f0",
+      "analysis_window_bytes": 192,
+      "method": "TriggerBrokeFloor$$NatureResponds",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2e4a00",
+      "analysis_window_bytes": 1776,
+      "method": "TriggerBrokeFloor$$BreakPlanks",
+      "calls": [
+        "UnityEngine.AudioSource$$PlayClipAtPoint",
+        "UnityEngine.GameObject$$GetComponent<object>",
+        "UnityEngine.MonoBehaviour$$StartCoroutine"
+      ],
+      "float_operands": [
+        [
+          "0x2e4b9c",
+          "movss",
+          1.0
+        ]
+      ]
+    },
+    {
+      "rva": "0x2e4980",
+      "analysis_window_bytes": 128,
+      "method": "TriggerBrokeFloor$$GetCleanupDelay",
+      "calls": [],
+      "float_operands": []
+    },
+    {
       "rva": "0x2e3d90",
       "analysis_window_bytes": 96,
       "method": "HandlePuzzles$$PlaceP2",
@@ -1444,6 +1487,21 @@
         "0x1f24540": "arrow"
       },
       "float_operands": []
+    },
+    {
+      "rva": "0x2dd810",
+      "analysis_window_bytes": 304,
+      "method": "SprintRemovesItself$$DropSprint",
+      "calls": [
+        "UnityEngine.GameObject$$GetComponent<object>"
+      ],
+      "float_operands": [
+        [
+          "0x2dd8eb",
+          "addss",
+          1.0
+        ]
+      ]
     },
     {
       "rva": "0x3fc030",
@@ -1505,6 +1563,68 @@
       "analysis_window_bytes": 144,
       "method": "ScrewDart$$EvaluateKnock",
       "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3e6840",
+      "analysis_window_bytes": 752,
+      "method": "PrisonCaptureTrigger$$Update",
+      "calls": [
+        "UnityEngine.Time$$get_deltaTime",
+        "UnityEngine.Component$$get_gameObject",
+        "UnityEngine.GameObject$$get_transform",
+        "UnityEngine.AudioSource$$PlayClipAtPoint",
+        "UnityEngine.Renderer$$GetMaterial",
+        "UnityEngine.Material$$set_color",
+        "UnityEngine.MonoBehaviour$$StartCoroutine",
+        "UnityEngine.GameObject$$GetComponent<object>",
+        "UnityEngine.Collider$$set_enabled",
+        "UnityEngine.Rigidbody$$set_isKinematic",
+        "UnityEngine.Behaviour$$set_enabled",
+        "UnityEngine.GameObject$$SetActive"
+      ],
+      "float_operands": [
+        [
+          "0x3e68b4",
+          "movss",
+          1.0
+        ],
+        [
+          "0x3e6a46",
+          "comiss",
+          2.0
+        ]
+      ]
+    },
+    {
+      "rva": "0x3e63f0",
+      "analysis_window_bytes": 1104,
+      "method": "PrisonCaptureTrigger$$OnTriggerEnter",
+      "calls": [
+        "System.SpanHelpers$$SequenceEqual",
+        "UnityEngine.Component$$get_transform",
+        "UnityEngine.GameObject$$GetComponent<object>",
+        "UnityEngine.MeshCollider$$set_convex",
+        "UnityEngine.Animation$$Play",
+        "UnityEngine.AudioSource$$PlayOneShot"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3e6350",
+      "analysis_window_bytes": 160,
+      "method": "PrisonCaptureTrigger$$ColorLamp",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3e6240",
+      "analysis_window_bytes": 272,
+      "method": "PrisonCaptureTrigger$$AttemptOpen",
+      "calls": [
+        "UnityEngine.GameObject$$GetComponent<object>",
+        "UnityEngine.AudioSource$$PlayOneShot"
+      ],
       "float_operands": []
     },
     {
@@ -1703,6 +1823,91 @@
         "PickRay$$ShowFirstPickupHint",
         "UnityEngine.PlayerPrefs$$SetFloat"
       ],
+      "literals": {
+        "0x1f2c390": "It's empty",
+        "0x1f26098": "Crossbow",
+        "0x1f2c388": "ELscrew",
+        "0x1f2c380": "I need to recharge the baton",
+        "0x1f2c378": "I need a padlock code",
+        "0x1f2c370": "ScrewedIt",
+        "0x1f2c368": "I need a playhouse key",
+        "0x1f2c360": "InteractedAlready!",
+        "0x1f2c358": "Pepper spray",
+        "0x1f2c350": "I need some sort of data container",
+        "0x1f2c348": "Tranquilizer dart",
+        "0x1f2c340": "It's recharged",
+        "0x1f2c338": "There are missing cogwheels",
+        "0x1f2c330": "I need a hammer",
+        "0x1f2c328": "I need a winch handle",
+        "0x1f2c320": "It's already loaded",
+        "0x1f2c318": "ShootShooty",
+        "0x1f2c310": "There's something inside this watermelon",
+        "0x1f2c308": "I need a special key",
+        "0x1f2c300": "I need a fuse",
+        "0x1f2c2f8": "Melon_PickUpsCount",
+        "0x1f2c2f0": "I need some sort of padlock key",
+        "0x1f2c2e8": "Double barrel shotgun",
+        "0x1f2c2e0": "I need a safe key",
+        "0x1f22110": "Shotgun2",
+        "0x1f2c2d8": "ChargedBulbYes",
+        "0x1f2c2d0": "I need a crossbow",
+        "0x1f2c2c8": "ShootShootyEmpty",
+        "0x1f2c2c0": "Pics_PickUpsCount",
+        "0x1f2c2b8": "Load_0",
+        "0x1f2c2b0": "I can't escape yet",
+        "0x1f2c2a8": "Shoot",
+        "0x1f2c2a0": "Freeze trap",
+        "0x1f2c4f8": "Load",
+        "0x1f2c298": "There are missing painting pieces",
+        "0x1f2c290": "I need a master key",
+        "0x1f2c288": "Poison trap",
+        "0x1f2c280": "I need a wooden stick",
+        "0x1f2c278": "tanklockOpen",
+        "0x1f2c270": "Shotgun ammo",
+        "0x1f2c268": "screwAnim",
+        "0x1f2c260": "PressButton",
+        "0x1f2c258": "I need a wrench",
+        "0x1f24540": "arrow",
+        "0x1f2c250": "I need a spider key",
+        "0x1f2c248": "I need to break this camera",
+        "0x1f2c240": "An empty bowl",
+        "0x1f2c238": "I need a battery",
+        "0x1f2c230": "Something is wrong. The Robot won't charge",
+        "0x1f2c228": "I need to find a switch",
+        "0x1f2c220": "I need something electric",
+        "0x1f2c218": "An electric coil",
+        "0x1f2c210": "I need cutting pliers",
+        "0x1f2c208": "I need a wheel crank",
+        "0x1f2c200": "I need a car key",
+        "0x1f2c1f8": "I need a cabinet key",
+        "0x1f2c1f0": "I need a screwdriver",
+        "0x1f2c1e8": "I need a gasoline can",
+        "0x1f2c1e0": "Looks like a piece of a puzzle. Maybe I can place it somewhere",
+        "0x1f2c1d8": "Untagged",
+        "0x1f2c1d0": "I need a shotgun",
+        "0x1f2c1c8": "I could electrocute him",
+        "0x1f2c1c0": "I need a car battery",
+        "0x1f2c1b8": "There are missing shotgun parts",
+        "0x1f2c1b0": "Reload",
+        "0x1f2c1a8": "I need to get closer",
+        "0x1f2c1a0": "I need an engine part",
+        "0x1f2c198": "It's locked",
+        "0x1f2c190": "This is no ordinary book. It must have a use",
+        "0x1f2c188": "This is a dangerous cutting tool",
+        "0x1f2c180": "Screw2Open",
+        "0x1f2c440": "ammo",
+        "0x1f2c178": "Maybe I can put some sort of book here",
+        "0x1f2c170": "Screw1Open",
+        "0x1f2c168": "Maybe I can use a plank",
+        "0x1f2c160": "I need a spark plug",
+        "0x1f2c158": "Spak",
+        "0x1f2c150": "I need a chain cutter",
+        "0x1f2c148": "An empty plate",
+        "0x1f2c140": "Maybe I can put some weight on the weight plate",
+        "0x1f2c138": "I need a padlock key",
+        "0x1f2c130": "I need a weapon key",
+        "0x1f2c128": "Book_PickUpsCount"
+      },
       "float_operands": [
         [
           "0x3d80e5",

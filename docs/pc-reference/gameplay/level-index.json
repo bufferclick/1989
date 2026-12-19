@@ -129,6 +129,7 @@
     "PlayHouseDoor",
     "PlayerStatus",
     "PlayerVsEnemyCollisionTrigger",
+    "PrisonCaptureTrigger",
     "PrisondoorGranny",
     "PushSecretDoorTrigger",
     "ResetFloorPlayer",
@@ -139,8 +140,10 @@
     "SoundTrigger",
     "SpectralGranny",
     "SpiderCellarEscape",
+    "SprintRemovesItself",
     "StealDoorHit",
     "SunnyGrannyEnemy",
+    "TriggerBrokeFloor",
     "TriggerFall",
     "TriggerMomCrawl",
     "VentTriggerPush",
@@ -382,7 +385,7 @@
     "UnityEngine.UI.dll/Toggle": 1,
     "ootii.dll/BoneController": 3
   },
-  "decoded_field_instances": 748,
+  "decoded_field_instances": 752,
   "field_read_errors": {
     "SeedManager: EOFError": 10,
     "ItemSeedData: ValueError": 1,
