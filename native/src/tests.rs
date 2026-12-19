@@ -407,3 +407,157 @@ fn meter_measures_submitted_intervals_not_a_target() {
         .iter()
         .all(|q| q.xy[0] >= 48. && q.xy[1] > 0.8 * v.h && q.xy[1] + q.xy[3] <= v.h));
 }
+
+#[test]
+fn touch_layout_editor_and_live_hud_share_bounds_at_every_aspect() {
+    use crate::controls::{Board, Button, Editor, HudLayout, Phase};
+    for (w, h, edges) in [
+        (960., 540., [0.; 4]),
+        (1068., 480., [48., 0., 0., 0.]),
+        (800., 600., [0., 12., 10., 8.]),
+        (2400., 1080., [0., 0., 86., 9.]),
+    ] {
+        let v = Viewport::phone(w, h, edges, 200);
+        let live = Board::live(v);
+        let canvas = crate::controls_view::editor_board(v);
+        let mut e = Editor::open(&HudLayout::default());
+        // All reference action groups have a distinct reachable default center.
+        for b in Button::ALL {
+            let r = live.button(&e.layout, b);
+            assert_eq!(live.hit(&e.layout, r.cx(), r.cy()), Some(b));
+        }
+
+        for b in Button::ALL {
+            for f in [0., 0.5, 1.] {
+                e.layout.adjust(b, true, f);
+                let r = live.button(&e.layout, b);
+                let t = canvas.button(&e.layout, b);
+                assert!(v.safe.contains(r.0, r.1) && v.safe.contains(r.0 + r.2, r.1 + r.3));
+                assert!(
+                    ((r.cx() - live.rect.0) / live.rect.2
+                        - (t.cx() - canvas.rect.0) / canvas.rect.2)
+                        .abs()
+                        < 1e-5
+                );
+                assert!((r.2 * canvas.unit / live.unit - t.2).abs() < 0.001);
+            }
+        }
+        let b = Button::Pause;
+        let pinned = canvas.button(&e.layout, b);
+        assert!(e.contact(canvas, Phase::Down, 2, pinned.cx(), pinned.cy()));
+        assert!(e.contact(canvas, Phase::Up, 2, canvas.rect.cx(), canvas.rect.cy()));
+        assert_eq!(pinned, canvas.button(&e.layout, b));
+        e.layout.adjust(b, false, -8.);
+        assert_eq!(e.layout.slot(b).opacity, 0.4);
+        let b = Button::Use;
+        let r = canvas.button(&e.layout, b);
+        e.selected = b;
+        e.contact(canvas, Phase::Down, 1, r.cx(), r.cy());
+        assert!(!e.contact(canvas, Phase::Move, 2, 99., 99.));
+        e.contact(canvas, Phase::Up, 1, -1000., -1000.);
+        let r = canvas.button(&e.layout, b);
+        assert!(r.0 >= pinned.0 + pinned.2 || r.1 >= pinned.1 + pinned.3);
+        assert_eq!(
+            canvas.hit(&e.layout, pinned.cx(), pinned.cy()),
+            Some(Button::Pause)
+        );
+    }
+}
+#[test]
+fn reorder_save_cancel_reset_and_restart_preserve_real_hit_boxes() {
+    use crate::controls::{Board, Button, Phase};
+    let mut m = Menu::new(serde_json::from_str(r#"{"units":42,"settings":{"fps":360}}"#).unwrap());
+    let v = Viewport::phone(960., 540., [0.; 4], 160);
+    let art = Art::load();
+    assert!(!m.scene.panels.contains_key("KeyMenu"));
+    assert!(ui::build(&m, &art, v)
+        .hits
+        .iter()
+        .any(|h| h.action == "controls"));
+    m.activate("controls");
+    assert_eq!(m.name(), "ControlsEditor");
+    let bd = crate::controls_view::editor_board(v);
+    let b = Button::Interact;
+    let r = bd.button(&m.editor.layout, b);
+    m.hud_contact(v, Phase::Down, 4, r.cx(), r.cy());
+    m.hud_contact(v, Phase::Move, 4, bd.rect.cx(), bd.rect.cy());
+    m.hud_contact(v, Phase::Up, 4, bd.rect.cx(), bd.rect.cy());
+    m.slide("hudSize", 1.);
+    m.slide("hudOpacity", 0.);
+    let edit = m.editor.layout.clone();
+    assert_ne!(edit, m.p.touch_layout);
+    assert_eq!(edit.slot(b).size, 1.65);
+    assert_eq!(edit.slot(b).opacity, 0.10);
+    assert!((edit.slot(b).pos[0] - 0.5).abs() < 1e-5);
+    let fx = m.activate("hudTest");
+    assert!(fx.iter().any(|x| matches!(x, Effect::Save)));
+    assert_eq!(m.name(), "ControlTest");
+    let live = Board::live(v);
+    let r = live.button(&m.p.touch_layout, b);
+    assert!(m.hud_contact(v, Phase::Down, 6, r.cx(), r.cy()));
+    assert_eq!(m.test_feedback, Some("Interact"));
+    assert!(m.hud_input.held(b));
+    m.hud_contact(v, Phase::Up, 6, r.cx(), r.cy());
+    assert!(!m.hud_input.held(b));
+    // Dimming changes the actual tile geometry's ink, not only a label in settings.
+    let d = ui::build(&m, &art, v);
+    assert!(d.quads.iter().any(|q| (q.xy[0] - r.0).abs() < 0.01
+        && (q.xy[2] - r.2).abs() < 0.01
+        && q.color[3] <= 0.101));
+    let pause = live.button(&m.p.touch_layout, Button::Pause);
+    m.hud_contact(v, Phase::Down, 2, pause.cx(), pause.cy());
+    assert_eq!(m.name(), "FirstPart");
+    let dir = std::env::temp_dir().join(format!("legacy-hud-test-{}", std::process::id()));
+    m.p.save(&dir).unwrap();
+    let mut m = Menu::new(Profile::read(&dir));
+    std::fs::remove_dir_all(dir).unwrap();
+    m.activate("controls");
+    assert_eq!(m.editor.layout, edit);
+    m.activate("hudReset");
+    assert_ne!(m.editor.layout, edit);
+    m.activate("back");
+    m.activate("controls");
+    assert_eq!(m.editor.layout, edit);
+    m.activate("hudReset");
+    m.activate("hudSave");
+    assert_eq!(m.name(), "FirstPart");
+    assert_ne!(m.p.touch_layout, edit);
+    assert_eq!((m.p.units, m.p.val("fps")), (42, 360.));
+}
+#[test]
+fn hud_routes_simultaneous_move_look_and_actions_without_stuck_contacts() {
+    use crate::controls::{Board, Button, Command, HudInput, HudLayout, Phase::*};
+    let l = HudLayout::default();
+    let b = Board::live(Viewport::phone(960., 540., [0.; 4], 160));
+    let mut i = HudInput::default();
+    let pad = b.button(&l, Button::Move);
+    let usebtn = b.button(&l, Button::Use);
+    let (x, y) = (b.rect.cx(), b.rect.cy());
+    assert!(matches!(
+        i.contact(&l, b, Down, 0, pad.cx(), pad.cy()),
+        Some(Command::Move(_))
+    ));
+    assert!(matches!(
+        i.contact(&l, b, Down, 1, x, y),
+        Some(Command::Look(_))
+    ));
+    assert_eq!(
+        i.contact(&l, b, Down, 2, usebtn.cx(), usebtn.cy()),
+        Some(Command::Button(Button::Use, true))
+    );
+    assert!(matches!(i.contact(&l,b,Move,1,x+40.,y),Some(Command::Look([dx,0.])) if dx>0.));
+    i.contact(&l, b, Move, 0, 9999., pad.cy());
+    assert_eq!(i.movement, [1., 0.]);
+    assert!(i
+        .contact(&l, b, Down, 3, usebtn.cx(), usebtn.cy())
+        .is_none());
+    assert_eq!(
+        i.contact(&l, b, Up, 2, 0., 0.),
+        Some(Command::Button(Button::Use, false))
+    );
+    assert_eq!(i.movement, [1., 0.]);
+    i.clear();
+    assert!(!i.held(Button::Move));
+    assert_eq!(i.movement, [0.; 2]);
+    assert!(i.contact(&l, b, Move, 1, x, y).is_none());
+}

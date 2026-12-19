@@ -6,6 +6,7 @@ mod texture;
 mod vulkan;
 use crate::{
     board::{Reply, Request},
+    controls::Phase,
     draw::{Layer, SceneDraw},
     idle::Idle,
     layout::Viewport,
@@ -17,7 +18,7 @@ use crate::{
     ui,
 };
 use android_activity::{
-    input::{InputEvent, KeyAction, Keycode, MotionAction},
+    input::{InputEvent, KeyAction, Keycode, MotionAction, MotionEvent},
     AndroidApp, InputStatus, MainEvent, OnCreateState, PollEvent,
 };
 use platform::{Audio, Mix};
@@ -130,8 +131,49 @@ impl Runtime {
         }
     }
     fn activate(&mut self, a: &AndroidApp, act: &str) {
+        // Menu navigation (including Android Back) invalidates any old slider track.
+        self.touch.cancel();
         let fx = self.menu.activate(act);
         self.effects(a, fx)
+    }
+    // Return false in the editor for an uncaptured primary pointer: tools and
+    // size/opacity sliders go through the same on-DOWN/drag route as the menu.
+    fn hud_event(&mut self, m: &MotionEvent<'_>) -> bool {
+        let testing = match self.menu.panel {
+            "ControlTest" => true,
+            "ControlsEditor" => false,
+            _ => return false,
+        };
+        let (w, h) = self.last_size;
+        if w <= 0 || h <= 0 {
+            return false;
+        }
+        let v = Viewport::phone(w as f32, h as f32, self.edges, self.dpi);
+        let action = m.action();
+        if action == MotionAction::Move {
+            // MOVE carries *all* contacts, not just pointer 0 or the action index.
+            let mut handled = false;
+            for i in 0..m.pointer_count() {
+                let p = m.pointer_at_index(i);
+                handled |= self
+                    .menu
+                    .hud_contact(v, Phase::Move, p.pointer_id(), p.x(), p.y());
+            }
+            return testing || handled;
+        }
+        let phase = match action {
+            MotionAction::Down => Phase::Down,
+            MotionAction::PointerDown if testing => Phase::Down,
+            MotionAction::Up | MotionAction::PointerUp => Phase::Up,
+            _ => return false,
+        };
+        let i = m.pointer_index();
+        if i >= m.pointer_count() {
+            return false;
+        }
+        let p = m.pointer_at_index(i);
+        self.menu
+            .hud_contact(v, phase, p.pointer_id(), p.x(), p.y())
     }
     fn input(&mut self, a: &AndroidApp) {
         if let Ok(mut iter) = a.input_events_iter() {
@@ -140,6 +182,13 @@ impl Runtime {
                     let action = m.action();
                     if action == MotionAction::Cancel {
                         self.touch.cancel();
+                        self.menu.cancel_contacts();
+                        if self.menu.panel == "ControlTest" {
+                            self.menu.revision += 1
+                        }
+                        return InputStatus::Handled;
+                    }
+                    if self.hud_event(m) {
                         return InputStatus::Handled;
                     }
                     let ix = if action == MotionAction::Move {
@@ -194,7 +243,7 @@ impl Runtime {
                             if k == "VolumeSlider" {
                                 self.mix()
                             }
-                            if commit {
+                            if commit && !matches!(k.as_str(), "hudSize" | "hudOpacity") {
                                 self.effects(a, vec![Effect::Save, Effect::Click("ButtonClick")])
                             }
                         }
@@ -222,6 +271,7 @@ impl Runtime {
         self.meter.reset();
         self.hud = None;
         self.touch.cancel();
+        self.menu.cancel_contacts();
         self.size_dirty = true;
         self.present_retry = None;
         self.perf = Some((Instant::now(), 0));
@@ -276,6 +326,7 @@ impl Runtime {
         if self.last_size != (w, h) {
             self.last_size = (w, h);
             self.touch.cancel();
+            self.menu.cancel_contacts();
             self.hud = None;
             self.menu.revision += 1;
             platform::insets(a, self.inset_tx.clone(), false)
@@ -355,7 +406,9 @@ impl Runtime {
             );
             self.mix()
         }
-        if self.report_scene {
+        if self.report_scene
+            && (self.trace_input || !matches!(self.menu.panel, "ControlTest" | "ControlsEditor"))
+        {
             self.report_scene = false;
             eprintln!(
                 "LegacyScene {} | surface={w}x{h} cutout={:?} footer_lift={} lang={} flags={} api={} diff={} preset={}",
@@ -365,6 +418,30 @@ impl Runtime {
                 self.menu.p.lang,
                 self.menu.flags,api,self.menu.p.val("DiffSlider") as i32,self.menu.p.val("PresetSlider") as i32
             )
+        }
+        if self.trace_input && self.menu.panel == "ControlsEditor" && changed {
+            let b = self.menu.editor.selected;
+            let slot = self.menu.editor.layout.slot(b);
+            eprintln!(
+                "LegacyLayout selected={} x={:.3} y={:.3} size={} opacity={}",
+                b.key(),
+                slot.pos[0],
+                slot.pos[1],
+                (slot.size * 100.).round() as i32,
+                (slot.opacity * 100.).round() as i32
+            );
+        }
+        if self.trace_input && self.menu.panel == "ControlTest" && changed {
+            eprintln!(
+                "LegacyControl input={} walking={} using={} aim={:.3},{:.3} stick={:.2},{:.2}",
+                self.menu.test_feedback.unwrap_or("None"),
+                self.menu.hud_input.held(crate::controls::Button::Move),
+                self.menu.hud_input.held(crate::controls::Button::Use),
+                self.menu.aim[0],
+                self.menu.aim[1],
+                self.menu.hud_input.movement[0],
+                self.menu.hud_input.movement[1]
+            );
         }
         if let Some(start) = self.down_received.take() {
             eprintln!(
@@ -475,6 +552,7 @@ fn android_main(a: AndroidApp) {
                         rt.gpu = None;
                         rt.present_retry = None;
                         rt.touch.cancel();
+                        rt.menu.cancel_contacts();
                         rt.meter.reset();
                         rt.down_received = None;
                         rt.next_try = None;
@@ -498,6 +576,7 @@ fn android_main(a: AndroidApp) {
                         rt.focus = false;
                         rt.last = None;
                         rt.touch.cancel();
+                        rt.menu.cancel_contacts();
                         rt.meter.reset();
                         rt.down_received = None;
                         rt.mix()
@@ -506,6 +585,7 @@ fn android_main(a: AndroidApp) {
                         rt.active = false;
                         rt.last = None;
                         rt.touch.cancel();
+                        rt.menu.cancel_contacts();
                         rt.meter.reset();
                         rt.down_received = None;
                         rt.mix();
@@ -520,6 +600,8 @@ fn android_main(a: AndroidApp) {
                         rt.size_dirty = true;
                         let dpi = a.config().density().unwrap_or(160);
                         if dpi != rt.dpi {
+                            rt.touch.cancel();
+                            rt.menu.cancel_contacts();
                             rt.dpi = dpi;
                             rt.hud = None;
                             rt.menu.revision += 1;
@@ -548,6 +630,8 @@ fn android_main(a: AndroidApp) {
         }
         if let Some(v) = irx.try_iter().last() {
             if v != rt.edges {
+                rt.touch.cancel();
+                rt.menu.cancel_contacts();
                 rt.edges = v;
                 rt.hud = None;
                 rt.menu.revision += 1

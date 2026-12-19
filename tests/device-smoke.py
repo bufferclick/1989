@@ -13,6 +13,7 @@ from pathlib import Path
 from handset_input import PKG, await_game_window, finger
 from launch_timing import adb, awake, compare, focus
 from PIL import Image, ImageChops, ImageStat
+from touch_layout import check as check_touch_layout
 
 ACT = PKG + "/android.app.NativeActivity"
 OUT = Path("device-ui")
@@ -217,6 +218,10 @@ def scenario(label, size, full, cutout=False, api="OpenGL ES", switch_to=None):
     back("LoadItUpPart")
     back("SecondPart")
     back("FirstPart")
+    if full or switch_to == "Vulkan":
+        check_touch_layout(
+            label, switch_to or api, w, h, insets, lift, watch, wait, shot
+        )
     if full:
         tap(290, 97, "ShopMain", 0, 0)
         shot("shop")

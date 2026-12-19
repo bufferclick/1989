@@ -33,6 +33,21 @@ fn label(m: &Menu, r: &Row, parent: Option<&Row>) -> String {
             .map(|(i, c)| format!("> {c} {} <", item_name(i)))
             .unwrap_or_default(),
         "HintKeyBind" => "[ Back ]".into(),
+        "TheTips" => r
+            .text
+            .as_deref()
+            .unwrap_or_default()
+            .replace(
+                "Hold (F) to free yourself from beartraps.",
+                "Hold Secondary to free yourself from beartraps.",
+            )
+            .replace(
+                "To have an ingame timer, make sure to press \"L\".",
+                "Tap Timer to show the in-game timer.",
+            ),
+        "NothingUnlockedText" => {
+            "Earn coins by escaping, then spend them in the Shop. Use Back to return.".into()
+        }
         "SeedNumber" => {
             if m.p.on("Option_RandomSeed") {
                 "Random".into()
@@ -71,7 +86,7 @@ fn anchor(m: &Menu, r: &Row) -> [f32; 2] {
             "OptionsT" => [0.5, 0.],
             _ => [0., 0.5],
         },
-        "PartVisuals" | "ProMenu" | "KeyMenu" => match root {
+        "PartVisuals" | "ProMenu" => match root {
             "Back" => [0., 0.],
             "BackB" => [0., 1.],
             "VisualsT" => [0.5, 0.],
@@ -98,6 +113,9 @@ fn shade(c: &str) -> [f32; 4] {
     })
 }
 pub fn build(m: &Menu, a: &Art, view: Viewport) -> Display {
+    if matches!(m.panel, "ControlsEditor" | "ControlTest") {
+        return crate::controls_view::build(m, a, view);
+    }
     let mut d = Paint::new(a, view);
     let tr = |s: &str| m.lang.tr(s);
     if m.panel == "Advanced" {
@@ -251,6 +269,8 @@ pub fn build(m: &Menu, a: &Art, view: Viewport) -> Display {
         }
         match m.panel {
             "FirstPart" => {
+                d.anchor = [0., 0.];
+                d.button(R(176., 202., 390., 78.), &tr("Reorder buttons"), "controls");
                 d.anchor = [1., 0.];
                 d.text(
                     R(1180., 443., 778., 58.),

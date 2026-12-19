@@ -31,7 +31,7 @@ def layout(level, resources):
         name = src["n"]
         if (
             "r" not in src
-            or name.strip() in ("DISABLED", "DIS", "PlayB_OLD")
+            or name.strip() in ("DISABLED", "DIS", "PlayB_OLD", "KeycodesB")
             or "Scrapped" in name
         ):
             return
@@ -121,7 +121,6 @@ def layout(level, resources):
             "LoadItUpPart",
             "Shop",
             "ProMenu",
-            "KeyMenu",
         ):
             continue
         panels[name] = []

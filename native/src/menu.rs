@@ -1,5 +1,7 @@
 use crate::{
     board::{Board, Reply, Request},
+    controls::{Board as HudBoard, Command, Editor, HudInput, Phase},
+    layout::Viewport,
     locale::Locale,
     profile::*,
     scene::{part, Scene},
@@ -47,6 +49,10 @@ pub struct Menu {
     pub scene: Scene,
     pub p: Profile,
     pub lang: Locale,
+    pub editor: Editor,
+    pub hud_input: HudInput,
+    pub test_feedback: Option<&'static str>,
+    pub aim: [f32; 2],
     pub panel: &'static str,
     pub shop: &'static str,
     pub page: i32,
@@ -71,6 +77,10 @@ impl Menu {
             | 1;
         Self {
             scene: Scene::load(),
+            editor: Editor::open(&p.touch_layout),
+            hud_input: Default::default(),
+            test_feedback: None,
+            aim: [0.5; 2],
             p,
             lang,
             panel: "FirstPart",
@@ -89,6 +99,7 @@ impl Menu {
         }
     }
     pub fn go(&mut self, where_: &'static str) {
+        self.cancel_contacts();
         self.panel = where_;
         self.dialog = Dialog::None;
         self.flags = false;
@@ -201,8 +212,54 @@ impl Menu {
         }
         vec![]
     }
+    pub fn cancel_contacts(&mut self) {
+        self.editor.cancel_contact();
+        self.hud_input.clear();
+    }
+    pub fn hud_contact(&mut self, v: Viewport, phase: Phase, id: i32, x: f32, y: f32) -> bool {
+        if self.panel == "ControlsEditor" {
+            if self
+                .editor
+                .contact(crate::controls_view::editor_board(v), phase, id, x, y)
+            {
+                self.revision += 1;
+                return true;
+            }
+            return false;
+        }
+        if self.panel != "ControlTest" {
+            return false;
+        }
+        let board = HudBoard::live(v);
+        if let Some(cmd) = self
+            .hud_input
+            .contact(&self.p.touch_layout, board, phase, id, x, y)
+        {
+            match cmd {
+                Command::Pause => self.go("FirstPart"),
+                Command::Button(b, true) => self.test_feedback = Some(b.label()),
+                Command::Move(_) => self.test_feedback = Some("Move"),
+                Command::Look(delta) => {
+                    self.test_feedback = Some("Swipe to look");
+                    self.aim[0] =
+                        (self.aim[0] + delta[0] * board.rect.3 / board.rect.2).clamp(0.08, 0.92);
+                    self.aim[1] = (self.aim[1] + delta[1]).clamp(0.12, 0.9);
+                }
+                Command::Button(_, false) => {}
+            }
+            self.revision += 1
+        }
+        true
+    }
     pub fn slide(&mut self, k: &str, f: f32) {
-        if k == "sensitivity" {
+        if matches!(k, "hudSize" | "hudOpacity") {
+            if self.panel != "ControlsEditor" {
+                return;
+            }
+            self.editor
+                .layout
+                .adjust(self.editor.selected, k == "hudSize", f)
+        } else if k == "sensitivity" {
             self.draft.set(k, 0.1 + 7.9 * f)
         } else {
             self.p.move_slider(k, f)
@@ -214,6 +271,29 @@ impl Menu {
         self.revision += 1;
         let (act, arg) = action.split_once(':').unwrap_or((action, ""));
         match act {
+            "controls" => {
+                self.go("ControlsEditor");
+                self.editor = Editor::open(&self.p.touch_layout);
+            }
+            "hudNext" | "hudPrev" if self.panel == "ControlsEditor" => {
+                self.editor.cycle(if act == "hudNext" { 1 } else { -1 })
+            }
+            "hudReset" if self.panel == "ControlsEditor" => {
+                self.editor.layout = Default::default();
+                self.editor.cancel_contact();
+            }
+            "hudSave" | "hudTest" if self.panel == "ControlsEditor" => {
+                self.p.touch_layout = self.editor.layout.clone();
+                fx.push(Effect::Save);
+                if act == "hudTest" {
+                    self.go("ControlTest");
+                    self.aim = [0.5; 2];
+                    self.test_feedback = None;
+                } else {
+                    self.go("FirstPart");
+                    self.say("Layout saved");
+                }
+            }
             "back" => self.back(),
             "close" => {
                 self.board.ticket += 1;
@@ -304,7 +384,7 @@ impl Menu {
                     } else {
                         self.message(
                             "Coming soon",
-                            "Gameplay is not included in this update. Your settings are saved.",
+                            "This build has no gameplay level. Choose Reorder buttons on the title to test your touch controls.",
                             "",
                         )
                     }
@@ -320,7 +400,6 @@ impl Menu {
                     self.ach = 1;
                     self.go("ProMenu")
                 }
-                "KeycodesB" => self.go("KeyMenu"),
                 "QuitB" => self.dialog = Dialog::Quit,
                 "GameJolt" => self.dialog = Dialog::Account,
                 "Speedrun.com" => {
@@ -594,7 +673,6 @@ impl Menu {
             "ChasesSlider" => format!("Chase Music ({})", ["default", "1", "2", "3"][v]),
             "GrannyWP" => format!("Granny Weapon ({})", ["Bat", "Cane", "Pepper spray"][v]),
             "VersionSlider" => format!("Game Version (1.{v})"),
-            "SliderInteract" => format!("Primary Interaction ({})", if v == 0 { "E" } else { "F" }),
             _ => k.into(),
         }
     }

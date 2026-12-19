@@ -96,6 +96,7 @@ impl Preload {
                 "cam-options",
                 "common-0",
                 "regular-0",
+                "oswald-0", // localized touch-layout editor, after Play
                 "cam-shop",
                 "cam-achievements",
             ],

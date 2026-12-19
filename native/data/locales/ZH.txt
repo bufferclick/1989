@@ -417,3 +417,33 @@ St. Patrick	圣帕特里克节
 Pride	骄傲节
 Graphics API	图形接口
 Restart required	需要重启游戏
+Reorder buttons	调整按钮
+MOBILE  /  TOUCH CONTROLS	移动端  /  触控
+LAYOUT PREVIEW	布局预览
+Drag a button to move it	拖动按钮调整位置
+SELECTED CONTROL	选中的按钮
+Pinned to top left	固定在左上角
+Select on the layout or use arrows	点选按钮或使用箭头
+Size	大小
+Opacity	不透明度
+Reset layout	重置布局
+Save & test	保存并测试
+Save	保存
+Layout saved	布局已保存
+CONTROL TEST	触控测试
+Saved layout · Pause returns to menu	已保存的布局 · 暂停返回菜单
+Swipe to look	滑动屏幕环顾四周
+Move	移动
+Interact	互动
+Secondary	辅助
+Use item	使用
+Drop	丢弃
+Crouch	蹲下
+Timer	计时器
+Pause	暂停
+This build has no gameplay level. Choose Reorder buttons on the title to test your touch controls.	此版本不含游戏关卡。请选择主菜单中的“调整按钮”测试触控。
+Game info	游戏信息
+Skip intro	跳过开场
+Hold Secondary to free yourself from beartraps.	按住辅助按钮挣脱捕兽夹。
+Tap Timer to show the in-game timer.	点按计时器显示游戏时间。
+Earn coins by escaping, then spend them in the Shop. Use Back to return.	逃脱后可获得金币，在商店内消费。点按返回即可回到菜单。

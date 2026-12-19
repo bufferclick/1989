@@ -417,3 +417,33 @@ St. Patrick	São Patrício
 Pride	Orgulho
 Graphics API	API gráfica
 Restart required	Reinicie o jogo
+Reorder buttons	Organizar botões
+MOBILE  /  TOUCH CONTROLS	CELULAR  /  CONTROLES
+LAYOUT PREVIEW	PRÉVIA DO LAYOUT
+Drag a button to move it	Arraste um botão para movê-lo
+SELECTED CONTROL	CONTROLE SELECIONADO
+Pinned to top left	Fixo no canto superior esquerdo
+Select on the layout or use arrows	Toque no botão ou use as setas
+Size	Tamanho
+Opacity	Opacidade
+Reset layout	Redefinir
+Save & test	Salvar e testar
+Save	Salvar
+Layout saved	Layout salvo
+CONTROL TEST	TESTE DE CONTROLES
+Saved layout · Pause returns to menu	Layout salvo · Pausa volta ao menu
+Swipe to look	Deslize para olhar
+Move	Mover
+Interact	Interagir
+Secondary	Secundário
+Use item	Usar item
+Drop	Soltar
+Crouch	Agachar
+Timer	Cronômetro
+Pause	Pausa
+This build has no gameplay level. Choose Reorder buttons on the title to test your touch controls.	Esta versão não inclui fases jogáveis. Selecione Organizar botões no menu para testar os controles.
+Game info	Informações
+Skip intro	Pular intro
+Hold Secondary to free yourself from beartraps.	Segure Secundário para se soltar da armadilha.
+Tap Timer to show the in-game timer.	Toque em Cronômetro para ver o tempo.
+Earn coins by escaping, then spend them in the Shop. Use Back to return.	Ganhe moedas escapando e gaste-as na loja. Use Voltar para retornar.

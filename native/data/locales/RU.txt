@@ -417,3 +417,33 @@ St. Patrick	День св. Патрика
 Pride	Прайд
 Graphics API	Графический API
 Restart required	Нужен перезапуск
+Reorder buttons	Настроить кнопки
+MOBILE  /  TOUCH CONTROLS	МОБИЛЬНЫЕ  /  УПРАВЛЕНИЕ
+LAYOUT PREVIEW	СХЕМА КНОПОК
+Drag a button to move it	Перетащите кнопку в нужное место
+SELECTED CONTROL	ВЫБРАННАЯ КНОПКА
+Pinned to top left	Закреплена слева вверху
+Select on the layout or use arrows	Нажмите кнопку или стрелки
+Size	Размер
+Opacity	Непрозрачность
+Reset layout	Сбросить
+Save & test	Сохранить и проверить
+Save	Сохранить
+Layout saved	Раскладка сохранена
+CONTROL TEST	ПРОВЕРКА УПРАВЛЕНИЯ
+Saved layout · Pause returns to menu	Ваша раскладка · Пауза откроет меню
+Swipe to look	Проведите по экрану для обзора
+Move	Ходьба
+Interact	Действие
+Secondary	Доп. действие
+Use item	Применить
+Drop	Бросить
+Crouch	Присесть
+Timer	Таймер
+Pause	Пауза
+This build has no gameplay level. Choose Reorder buttons on the title to test your touch controls.	В этой сборке нет игровых уровней. Выберите «Настроить кнопки» в меню, чтобы проверить управление.
+Game info	Сведения
+Skip intro	Пропустить
+Hold Secondary to free yourself from beartraps.	Удерживайте «Доп. действие», чтобы освободиться из капкана.
+Tap Timer to show the in-game timer.	Нажмите «Таймер», чтобы увидеть время.
+Earn coins by escaping, then spend them in the Shop. Use Back to return.	За побег дают монеты. Потратьте их в магазине. Для возврата нажмите «Назад».

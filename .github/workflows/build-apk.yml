@@ -100,7 +100,7 @@ jobs:
           tools="$ANDROID_HOME/build-tools/35.0.0"
           src=app/build/outputs/apk/release/app-release-unsigned.apk
           version=$(jq -er '.elements[0].versionName' app/build/outputs/apk/release/output-metadata.json)
-          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-dev)?$ ]]
           mkdir -p release
           apk="release/RustLegacy${version}.apk"
           ks="$RUNNER_TEMP/mobile-signing.p12"
@@ -186,7 +186,8 @@ jobs:
           if-no-files-found: ignore
 
   release:
-    if: ${{ !inputs.candidate_only }}
+    # A development APK must never consume the final gameplay tag, even on a push to main.
+    if: ${{ !inputs.candidate_only && !endsWith(needs.build.outputs.version, '-dev') }}
     needs: [build, device]
     runs-on: ubuntu-latest
     timeout-minutes: 5

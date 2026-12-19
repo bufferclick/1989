@@ -69,3 +69,20 @@ def finger(x, y, w, h, turn, while_down=None):
             time.sleep(0.08)
     finally:
         contact(0)
+
+
+def drag(start, finish, w, h, turn):
+    """One contact held from start through MOVE samples; no second tap."""
+
+    def event(x, y, down):
+        px, py = natural(round(x), round(y), w, h, turn)
+        assert "OK" in adb("emu", "event", "mouse", px, py, 0, down)
+
+    x, y = start
+    event(x, y, 1)
+    try:
+        for i in range(1, 6):
+            time.sleep(0.045)
+            event(x + (finish[0] - x) * i / 5, y + (finish[1] - y) * i / 5, 1)
+    finally:
+        event(*finish, 0)

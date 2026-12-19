@@ -122,13 +122,23 @@ for label, file, alphabet, em in [
         sorted(c for c in chars if ord(c) < 0x3000),
         64,
     ),
-    ("oswald", ART / "Oswald-Bold.ttf", list("0123456789<>()/?! -"), 48),
+    (
+        "oswald",
+        ART / "Oswald-Bold.ttf",
+        sorted(c for c in chars if ord(c) < 0x3000),
+        48,
+    ),
     ("cjk", Path(sys.argv[1]), sorted(c for c in chars if ord(c) >= 0x3000), 48),
 ]:
     face = ImageFont.truetype(str(file), em)
     images = []
     glyphs = {}
+    # The PC Oswald subset has no Cyrillic. Omit its .notdef glyphs so
+    # Art::glyph can actually select the regular face for those letters.
+    missing = bytes(face.getmask("\U0010ffff")) if label == "oswald" else None
     for ch in alphabet:
+        if missing is not None and bytes(face.getmask(ch)) == missing:
+            continue
         l, t, r, b = face.getbbox(ch, anchor="ls")
         im = Image.new("L", (max(1, r - l), max(1, b - t)))
         ImageDraw.Draw(im).text((-l, -t), ch, fill=255, font=face, anchor="ls")

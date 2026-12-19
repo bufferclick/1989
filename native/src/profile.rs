@@ -96,6 +96,7 @@ fn en() -> String {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Profile {
+    pub touch_layout: crate::controls::HudLayout,
     pub lang: String,
     pub seed: i32,
     pub settings: BTreeMap<String, f32>,
@@ -108,6 +109,7 @@ pub struct Profile {
 impl Default for Profile {
     fn default() -> Self {
         Self {
+            touch_layout: Default::default(),
             lang: en(),
             seed: 0,
             settings: Default::default(),

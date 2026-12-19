@@ -2,6 +2,8 @@
 #[cfg(target_os = "android")]
 mod android;
 pub mod board;
+pub mod controls;
+pub mod controls_view;
 pub mod draw;
 pub mod idle;
 pub mod layout;

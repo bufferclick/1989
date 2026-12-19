@@ -8,10 +8,8 @@
 {"name":"QuitB","parent":0,"rect":[257.68,766.26,251.0,118.0],"control":"button","sprite":"QuitText"},
 {"name":"ShopB","parent":0,"rect":[175.62,63.81,233.55,66.12],"flip":true,"control":"button","sprite":"ContinueBuy"},
 {"name":"BuyText","parent":6,"rect":[180.2,59.44,235.55,74.86],"text":"SHOP","size":41.14,"bold":true},
-{"name":"KeycodesB","parent":0,"rect":[175.62,211.7,233.55,66.12],"off":true,"flip":true,"control":"button","sprite":"ContinueBuy"},
-{"name":"BuyText","parent":8,"rect":[180.2,207.33,235.55,74.86],"text":"KEYBINDS","size":33.71,"bold":true},
 {"name":"Pro","parent":0,"rect":[525.68,63.81,367.01,66.12],"flip":true,"control":"button","sprite":"ContinueBuy"},
-{"name":"TextPro","parent":10,"rect":[566.07,59.44,326.97,74.86],"text":"ACHIEVEMENTS","size":41.67,"bold":true},
+{"name":"TextPro","parent":8,"rect":[566.07,59.44,326.97,74.86],"text":"ACHIEVEMENTS","size":41.67,"bold":true},
 {"name":"GameJolt","parent":0,"rect":[1735.52,906.93,116.88,111.24],"control":"button","sprite":"GJAPIDefaultAvatar"},
 {"name":"Speedrun.com","parent":0,"rect":[1596.55,906.93,116.88,111.24],"control":"button","sprite":"SpeedrunLeaderboardIcon"},
 {"name":"GameJoltName","parent":0,"rect":[1406.67,804.55,635.6,50.0],"text":"Name","size":43.6,"bold":true},
@@ -879,19 +877,5 @@
 {"name":"A_Name","parent":147,"rect":[98.66,215.48,1722.68,85.61],"text":"Truly a Legacy","size":75.0,"bold":true,"underline":true},
 {"name":"A_Desc","parent":147,"rect":[378.08,776.97,1163.84,85.61],"text":"Escape on Hollow with both grandparents and Slendrina with all the escape routes unlocked on Extras","size":48.88,"underline":true},
 {"name":"ArrowShow","parent":147,"rect":[378.08,663.79,1163.84,85.61],"angle":90.0,"text":">","size":80.3,"bold":true}
-],
-"KeyMenu": [
-{"name":"KeyMenu","parent":-1,"rect":[910.0,490.0,100.0,100.0],"off":true},
-{"name":"BG","parent":0,"rect":[-2.2,-5.03,1923.43,1082.47],"off":true,"sprite":""},
-{"name":"KT","parent":0,"rect":[77.85,39.8,540.1,50.0],"text":"CHANGE KEYBINDS","size":53.51,"bold":true,"underline":true},
-{"name":"SliderInteract","parent":0,"rect":[162.5,317.5,368.0,46.0],"control":"slider","range":[0.0,5.0]},
-{"name":"TextOption","parent":3,"rect":[35.17,244.58,622.65,48.33],"text":"Primary Interaction (E)","size":55.21},
-{"name":"Background","parent":3,"rect":[162.5,329.0,368.0,23.0],"sprite":"Background"},
-{"name":"Fill Area","parent":3,"rect":[174.0,329.0,322.0,23.0]},
-{"name":"Fill","parent":6,"rect":[162.5,329.0,23.0,23.0],"sprite":"UISprite"},
-{"name":"Handle Slide Area","parent":3,"rect":[185.5,317.5,322.0,46.0]},
-{"name":"Handle","parent":8,"rect":[162.5,317.5,46.0,46.0],"sprite":"Knob"},
-{"name":"BackB","parent":0,"rect":[115.54,904.28,266.92,66.12],"flip":true,"control":"button","sprite":"ContinueBuy"},
-{"name":"BackT","parent":10,"rect":[120.78,899.91,269.2,74.86],"text":"BACK","size":41.14,"bold":true}
 ]
 }
