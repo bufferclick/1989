@@ -15,7 +15,7 @@ jobs:
       - name: Bake GPU-ready title pages and lock Rust dependencies
         run: |
           set -euo pipefail
-          python -m pip install pillow etcpak==0.9.15
+          python -m pip install pillow etcpak==0.9.15 opencv-python-headless
           python tools/bake_idle.py /tmp/poses app/src/main/assets/native/idle
           cargo generate-lockfile --manifest-path native/Cargo.toml
           git config user.name 'github-actions[bot]'
