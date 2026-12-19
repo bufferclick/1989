@@ -164,6 +164,20 @@ def stage(dest):
             angle = math.radians(e[-1][2] - e[0][2])
         return dx, angle, axis
 
+    def drop_offset(definition):
+        # Inventory uses a separate camera-space drop point for long planks.
+        return (
+            (
+                facing(cam_go).T
+                @ (
+                    model(tid[ref(definition, "dropPoint")])[:3, 3]
+                    - model(cam_go)[:3, 3]
+                )
+            )
+            .round(7)
+            .tolist()
+        )
+
     for g in sorted(nodes):
         k = path(g)
         item = {"Objects/GrannyVase": "Vase", "Objects/RegularVase": "Vase2"}.get(k)
@@ -212,15 +226,7 @@ def stage(dest):
                 item_id=definition["itemInt"],
                 starts_hidden=(g == 516),
                 # Unity world units in the PC camera axes, not scaled local units.
-                drop_offset=(
-                    facing(cam_go).T
-                    @ (
-                        model(tid[ref(definition, "dropPoint")])[:3, 3]
-                        - model(cam_go)[:3, 3]
-                    )
-                )
-                .round(7)
-                .tolist(),
+                drop_offset=drop_offset(definition),
                 spawn=spawn,
                 spawn_turn=[
                     axis_angle(
@@ -498,6 +504,30 @@ def stage(dest):
                 axis_angle(facing(g) @ facing(p["go"]).T),
             ]
     rigidbodies = json.loads((PC / "rigidbodies.json").read_text())
+    # PickRay.Update targets 9/10 (PlankAttic and PlankaOH) require the
+    # active hammer hand. Only BreakPlank turns this particular fixed board
+    # into a loose Item. It uses the same Inventory.Plank definition in both rooms.
+    hammer, plank = defs["Hammer"], defs["Plank"]
+    assert ref(pick, "H_HA") == ref(hammer, "handObject")
+    boards = field_rows("PlankFall")
+    assert len(boards) == 6
+    for g, fields_ in sorted(boards.items()):
+        assert nodes[g]["name"] in ("PlankAttic", "PlankaOH") and enabled(g)
+        assert rigidbodies[str(g)][3:6] == [True, True, 0]
+        assert ref(fields_, "BreakSound") == 1978
+        add(
+            g,
+            "nailed_board",
+            plank["textHighlighted"],
+            needs=hammer["itemInt"],
+            item_id=plank["itemInt"],
+            drop_offset=drop_offset(plank),
+            # The baked vertices already include the board's scene rotation.
+            # Rotate them into DropPointPlank's frame in camera coordinates.
+            drop_turn=axis_angle(
+                facing(cam_go).T @ facing(tid[ref(plank, "dropPoint")]) @ facing(g).T
+            ),
+        )
     for g, data in field_rows("KickHatch").items():
         mass, drag, _, gravity, kinematic, constraints = rigidbodies[str(g)]
         if not (mass > 0 and gravity and kinematic and drag == 0 and constraints == 0):
@@ -903,7 +933,7 @@ def stage(dest):
             "out_seconds": jump["Timer1"],
             "in_seconds": jump["Timer2"],
         },
-        "format": 6,
+        "format": 7,
         "cabinet": cabinet,
         "nav": navigation(PC),
         "granny": npc,

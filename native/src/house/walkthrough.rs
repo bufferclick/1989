@@ -962,3 +962,54 @@ fn staged_base_fifth_preset_master_key_is_not_enough() {
         (Outcome::Playing, 8, 2)
     );
 }
+
+#[test]
+#[ignore = "requires the staged original PC assets"]
+fn staged_attic_boards_to_fifth_preset_pliers() {
+    let mut g = play(5, false, 1, false);
+    let boards = [144, 1328, 1287].map(|id| object(&g, id));
+    let pliers = object(&g, 4420);
+    let drawer = object(&g, 811);
+    assert_eq!(g.run.drawer_items[pliers], Some(drawer));
+    use_object(&mut g, 144);
+    assert!(!g.run.opened[boards[0]] && g.held.is_none());
+    for go in [1252, 5004, 150, 1116, 1286, 2070, 150] {
+        use_object(&mut g, go);
+    }
+    let hammer = object(&g, 2070);
+    for i in boards {
+        assert!(!g.pushable(i));
+        approach(&mut g, i).unwrap();
+        g.press(Button::Interact);
+        assert!(g.pushable(i) && g.bodies[i].awake && !g.bodies[i].hidden);
+        assert_eq!(g.run.sound, Some("HousePlank"));
+        assert_eq!(g.held, Some(hammer));
+        advance(&mut g, 80);
+    }
+    let plank = boards[1];
+    approach(&mut g, plank).unwrap();
+    g.press(Button::Interact);
+    assert_eq!(g.held, Some(plank));
+    assert!(g.bodies[plank].hidden && !g.pushable(plank));
+    let cam = g.camera(16. / 9., 65.);
+    assert!(g
+        .level
+        .stage
+        .batches
+        .iter()
+        .any(|b| b.9 == -2 && g.visible(b, &cam)));
+    use_object(&mut g, 811);
+    // Taking the pliers drops the actual held board, not a duplicate at
+    // its old nailed position. Its long axis follows the camera's drop pose.
+    approach(&mut g, pliers).unwrap();
+    let drop_up = cross(g.forward(), [g.yaw.cos(), 0., -g.yaw.sin()]);
+    g.press(Button::Interact);
+    let board_up = g.bodies[plank].rotate([0.01308883, 0.99991434, 0.], false);
+    assert!(dot(drop_up, board_up) > 0.999 && g.bodies[plank].awake);
+    assert!(!g.bodies[plank].hidden && g.held == Some(pliers));
+    for go in [507, 940, 942] {
+        use_object(&mut g, go);
+    }
+    assert!(g.bodies[drawer].open > 0.99);
+    assert_eq!((g.run.locks, g.held), (6, Some(pliers)));
+}

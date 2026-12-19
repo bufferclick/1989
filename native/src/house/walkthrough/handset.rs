@@ -34,11 +34,21 @@ fn report(g: &Game, pipe: &mut ChildStdin) {
 #[test]
 #[ignore = "requires the staged PC level, Python 3 and the handset fixture"]
 fn staged_pixel_pad_escape() {
+    rehearse("preset_4_walk.ndjson", 4, (Outcome::Escaped, 15, 2, 4311));
+}
+
+#[test]
+#[ignore = "requires the staged PC level, Python 3 and the handset fixture"]
+fn staged_pixel_pad_attic() {
+    rehearse("preset_5_attic.ndjson", 5, (Outcome::Playing, 6, 0, 4420));
+}
+
+fn rehearse(fixture: &str, preset: usize, expected: (Outcome, u32, u8, u32)) {
     let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("../tests/handset_rehearsal.py");
     for cadence in ["3", "7", "varied"] {
         let mut g = super::super::level_tests::load();
         g.begin(RunConfig {
-            preset: 3,
+            preset: preset - 1,
             difficulty: 1,
             granny: false,
             ..Default::default()
@@ -53,6 +63,7 @@ fn staged_pixel_pad_escape() {
         let mut child = Process::new("python3")
             .arg(&script)
             .arg(cadence)
+            .arg(fixture)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .spawn()
@@ -106,10 +117,15 @@ fn staged_pixel_pad_escape() {
             child.wait().unwrap().success(),
             "handset rehearsal at {cadence} ticks"
         );
+        assert_eq!(g.run.day, 1);
         assert_eq!(
-            (g.run.phase, g.run.day, g.run.locks, g.run.plank),
-            (Outcome::Escaped, 1, 15, 2)
+            (
+                g.run.phase,
+                g.run.locks,
+                g.run.plank,
+                g.level.stage.props[g.held.unwrap()].go
+            ),
+            expected
         );
-        assert_eq!(g.held.map(|i| g.level.stage.props[i].go), Some(4311));
     }
 }

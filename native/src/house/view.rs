@@ -93,7 +93,11 @@ impl Game {
             }
             return self.run.hiding.is_none()
                 && self.run.crossing.is_none()
-                && b.4 == self.held.unwrap_or(usize::MAX);
+                // Multiple breakable world planks share one original hand
+                // model. Do not clone its geometry or erase their world IDs.
+                && self.held.is_some_and(|i| i == b.4 ||
+                    self.level.stage.props[b.4].item_id.is_some_and(|item|
+                        self.level.stage.props[i].item_id == Some(item)));
         }
         if self.bodies[b.4].hidden
             || b.9 >= 0

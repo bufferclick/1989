@@ -20,7 +20,9 @@ impl Game {
     pub(super) fn pushable(&self, i: usize) -> bool {
         let kind = self.level.stage.props[i].kind.as_str();
         kind == "push"
-            || kind == "passenger_door" && self.run.opened[i]
+            || matches!(kind, "passenger_door" | "nailed_board")
+                && self.run.opened[i]
+                && !self.bodies[i].hidden
             || kind == "kick" && self.bodies[i].goal
     }
     pub(super) fn shove(&mut self, i: usize, dir: V) {

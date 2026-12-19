@@ -17,10 +17,7 @@ impl Body {
         let flip = a.2.iter().zip(b.2).map(|(x, y)| x * y).sum::<f32>() < 0.;
         let q: [f32; 4] =
             std::array::from_fn(|j| a.2[j] * (1. - k) + b.2[j] * if flip { -k } else { k });
-        let v = [q[0], q[1], q[2]];
-        let n = dot(v, v).sqrt();
-        self.axis = if n > 1e-6 { scale(v, 1. / n) } else { up() };
-        self.angle = 2. * n.atan2(q[3]);
+        self.quaternion([q[0], q[1], q[2]], q[3]);
     }
 }
 #[derive(Deserialize, PartialEq, Copy, Clone)]

@@ -61,6 +61,7 @@ pub struct Prop {
     slots: Vec<mechanisms::Slot>,
     melon_drop: Option<(V, [f32; 4])>,
     drop_offset: Option<V>,
+    drop_turn: Option<[f32; 4]>,
     trigger: Option<traversal::Trigger>,
     kick: Option<[f32; 2]>,
     open_noise: Option<V>,
@@ -305,7 +306,7 @@ impl Level {
         collision: &[u8],
     ) -> Result<Self, String> {
         let mut s: Stage = serde_json::from_slice(header).map_err(|e| e.to_string())?;
-        if s.format != 6
+        if s.format != 7
             || !s.cabinet.valid(&s.props)
             || !s.book.valid()
             || s.props.is_empty()
@@ -377,6 +378,11 @@ struct Body {
     goal: bool,
 }
 impl Body {
+    fn quaternion(&mut self, v: V, w: f32) {
+        let n = dot(v, v).sqrt();
+        self.axis = if n > 1e-6 { scale(v, 1. / n) } else { up() };
+        self.angle = 2. * n.atan2(w);
+    }
     fn rotate(self, v: V, inverse: bool) -> V {
         if self.angle == 0. {
             return v;
@@ -764,42 +770,13 @@ impl Game {
                 }
                 self.retarget();
                 if let Some(i) = self.target {
-                    match self.level.stage.props[i].kind.as_str() {
-                        "item" if b == Button::Use => {}
-                        "item"
-                            if pc::pickup(true, self.level.stage.props[i].item_id.is_some())
-                                == pc::Pickup::Equip =>
-                        {
-                            if i == self.level.stage.cabinet.driver
-                                && self.bodies[i].root_layer == 0
-                            {
-                                return;
-                            }
-                            if self.nest_blocks(i) {
-                                self.warn_crow();
-                                return;
-                            }
-                            if self.held.is_some() {
-                                self.drop_held()
-                            }
-                            self.run.drawer_items[i] = None;
-                            self.held = Some(i);
-                            self.run.sound = Some(
-                                if self.level.stage.props[i]
-                                    .name
-                                    .to_lowercase()
-                                    .contains("key")
-                                {
-                                    "HouseKey"
-                                } else {
-                                    "HousePickup"
-                                },
-                            );
-                            self.bodies[i].hidden = true;
-                            self.bodies[i].awake = false;
-                            self.bodies[i].impact_pending = false;
+                    let p = &self.level.stage.props[i];
+                    if p.kind == "item" || p.kind == "nailed_board" && self.run.opened[i] {
+                        if b == Button::Interact {
+                            self.pickup(i);
                         }
-                        _ => self.interact(i),
+                    } else {
+                        self.interact(i);
                     }
                 }
             }
@@ -808,6 +785,36 @@ impl Game {
         }
         self.sync_colliders();
         self.retarget()
+    }
+    fn pickup(&mut self, i: usize) {
+        if pc::pickup(true, self.level.stage.props[i].item_id.is_some()) != pc::Pickup::Equip
+            || (i == self.level.stage.cabinet.driver && self.bodies[i].root_layer == 0)
+        {
+            return;
+        }
+        if self.nest_blocks(i) {
+            self.warn_crow();
+            return;
+        }
+        if self.held.is_some() {
+            self.drop_held();
+        }
+        self.run.drawer_items[i] = None;
+        self.held = Some(i);
+        self.run.sound = Some(
+            if self.level.stage.props[i]
+                .name
+                .to_lowercase()
+                .contains("key")
+            {
+                "HouseKey"
+            } else {
+                "HousePickup"
+            },
+        );
+        self.bodies[i].hidden = true;
+        self.bodies[i].awake = false;
+        self.bodies[i].impact_pending = false;
     }
     fn drop_held(&mut self) {
         if pc::drop_item(self.held.is_some(), true, true) != pc::DropItem::Spawn {
@@ -836,6 +843,20 @@ impl Game {
         let body = &mut self.bodies[i];
         body.hidden = false;
         body.shift = sub(where_, p.pivot);
+        if let Some([x, y, z, a]) = p.drop_turn {
+            // Camera yaw, then pitch around camera right; compose with the
+            // relative orientation of the original Inventory drop transform.
+            let (sy, cy) = (0.5 * self.yaw).sin_cos();
+            let (sp, cp) = (0.5 * self.pitch).sin_cos();
+            let q = [-cy * sp, sy * cp, sy * sp];
+            let w = cy * cp;
+            let (s, c) = (0.5 * a).sin_cos();
+            let v = scale([x, y, z], s);
+            body.quaternion(
+                add(add(scale(q, c), scale(v, w)), cross(q, v)),
+                w * c - dot(q, v),
+            );
+        }
         body.velocity = scale(fwd, self.level.stage.player.drop_speed);
         body.awake = true;
         body.impact_pending = true;

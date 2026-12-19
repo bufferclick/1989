@@ -1,4 +1,4 @@
-"""Optional long device check: escape on Day 1 of a fresh Normal/preset-4 run.
+"""Long signed-device walks: preset-four escape and preset-five attic pliers.
 
 The APK supplies the prop-index table. The fixture contains routes, points to
 look at, button presses and expected results, not a save to restore. All game
@@ -18,7 +18,7 @@ CLOCK = r" clock=(?P<clock>[\d.]+) loaded="
 FRAME = STATE + CLOCK + r"(?:true|false)"
 
 
-class Escape(Handset):
+class CheckedWalk(Handset):
     def press_checked(self, row):
         phase = "Escaped" if row.get("exit") else "Playing"
         grip = self.by_go[row["grip"]] if row["grip"] else 0
@@ -52,12 +52,19 @@ class Escape(Handset):
             self.log.mark()
         raise AssertionError(("clock stopped", end, self.cur))
 
-    def play(self, rows):
-        assert rows[0]["tap"] == "skip" and rows[-1]["exit"] and rows[-1]["go"] == 4062
-        assert self.stage["format"] == 6 and 1331 in self.by_go, (
-            "Wrong APK for this walk"
-        )
-        self.start(preset=4, difficulty=1)
+    def play(self, rows, case):
+        assert rows[0]["tap"] == "skip"
+        if case == "attic":
+            assert self.stage["format"] == 7 and 1328 in self.by_go
+            assert rows[-1]["go"] == 942 and not rows[-1].get("exit")
+            preset, expected = 5, ("Playing", 1, 2, 6)
+            checkpoints = {144, 2070, 1287, 1328, 811, 4420, 942}
+        else:
+            assert case == "escape" and rows[-1]["exit"] and rows[-1]["go"] == 4062
+            assert self.stage["format"] in (6, 7) and 1331 in self.by_go
+            preset, expected = 4, ("Escaped", 1, 16, 15)
+            checkpoints = {4420, 3907, 2070, 971, 1214, 516, 1588, 1331, 8172, 4311}
+        self.start(preset=preset, difficulty=1)
         for j, row in enumerate(rows, 1):
             go, sight = row.get("go"), row.get("sight")
             label = sight or go or row["tap"]
@@ -71,57 +78,59 @@ class Escape(Handset):
             elif go:
                 self.focus(go, row["aim"])
             clock = self.press_checked(row)
-            if (
-                go in (4420, 3907, 2070, 971, 1214, 516, 1588, 1331, 8172, 4311)
-                or sight
-                or row.get("exit")
-            ):
-                self.snapshot(f"escape-{j:02d}-{label}")
+            if case == "attic" and go == 1328 and row["grip"] == go:
+                assert self.cur.hand == 22 and self.cur.y > 26, self.cur
+            if go in checkpoints or sight or row.get("exit"):
+                self.snapshot(f"{case}-{j:02d}-{label}")
                 print(
-                    f"::notice title=Signed escape checkpoint::Step {j}: {label}, {self.cur}",
+                    f"::notice title=Signed {case} checkpoint::{self.checkpoint}, {self.cur}",
                     flush=True,
                 )
             if row["tap"] == "skip":
                 self.tap(*self.hud(1, 0, 108), FRAME)  # visible Timer button
             if row.get("wait") and not row.get("exit"):
                 self.wait_until(clock + row["wait"])
-        assert (self.cur.phase, self.cur.day, self.cur.hand, self.cur.locks) == (
-            "Escaped",
-            1,
-            16,
-            15,
-        ), self.cur
+        assert (
+            self.cur.phase,
+            self.cur.day,
+            self.cur.hand,
+            self.cur.locks,
+        ) == expected, self.cur
 
 
 if __name__ == "__main__":
-    apk = sys.argv[1]
+    apk, case = sys.argv[1:]
+    fixture, success = {
+        "escape": (
+            "preset_4_walk.ndjson",
+            "Day 1, Normal/preset 4, Extras and Granny off, four lock bits, master key in hand: left by the front door using the touchscreen.",
+        ),
+        "attic": (
+            "preset_5_attic.ndjson",
+            "Day 1, Normal/preset 5: raised the hammer, freed and carried an attic board, took the pliers from the drawer and cut both circuits by touch.",
+        ),
+    }[case]
     with zipfile.ZipFile(apk) as f:
         stage = json.loads(f.read("assets/native/house/level.json"))
     rows = [
         json.loads(l)
-        for l in Path(__file__)
-        .with_name("preset_4_walk.ndjson")
-        .read_text()
-        .splitlines()
+        for l in Path(__file__).with_name(fixture).read_text().splitlines()
     ]
     fresh_install(apk)
-    d = Escape(stage)
+    d = CheckedWalk(stage)
     try:
-        d.play(rows)
+        d.play(rows, case)
     except Exception as exc:
         print(
-            "::error title=Signed escape::"
+            f"::error title=Signed {case}::"
             + getattr(d, "checkpoint", "launch")
             + ": "
             + str(exc).replace("\n", " ")[:1800],
             flush=True,
         )
-        d.snapshot("escape-failed")
+        d.snapshot(f"{case}-failed")
         raise
     finally:
         d.log.close()
-        (OUT / "escape-walk.log").write_text("".join(d.log.lines))
-    print(
-        "::notice title=Signed escape::Day 1, Normal/preset 4, Extras and Granny off, four lock bits, master key in hand: left by the front door using the touchscreen.",
-        flush=True,
-    )
+        (OUT / f"{case}-walk.log").write_text("".join(d.log.lines))
+    print(f"::notice title=Signed {case}::{success}", flush=True)

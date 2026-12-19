@@ -470,6 +470,16 @@ impl Game {
         let p = &self.level.stage.props[i];
         let kind = p.kind.as_str();
         match kind {
+            "nailed_board" if !self.run.opened[i] => {
+                // PlankFall.BreakPlank releases the Rigidbody, plays BreakSound
+                // and changes the same object to BrokePlank on the Item layer.
+                // The first press neither consumes the hammer nor grants a board.
+                self.run.opened[i] = true;
+                self.bodies[i].root_layer = 1 << 3;
+                self.bodies[i].awake = true;
+                self.bodies[i].impact_pending = true;
+                self.run.sound = Some("HousePlank");
+            }
             "passenger_door" if !self.run.opened[i] => {
                 self.run.opened[i] = true;
                 let b = &mut self.bodies[i];
@@ -560,6 +570,7 @@ impl Game {
                 self.run.word("Raising the bucket.");
             }
             "plank" => {
+                self.run.sound = Some("HousePlank"); // HandlePuzzles.SmashPlank
                 self.run.plank = (self.run.plank + 1).min(2);
                 self.bodies[i].hidden = self.run.plank == 2;
                 self.run.word(if self.run.plank == 1 {

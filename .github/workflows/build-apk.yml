@@ -218,7 +218,7 @@ jobs:
 
           Install **$apk** below. Play → Options → Game Tips → Continue enters the house. Use the pad to walk, drag the view to aim and use Interact to pick up items or work the locks. The layout is editable under Reorder buttons.
 
-          This build includes a native front-door escape, not every ending or every feature of PC v1.0.3. The release gate walks the staged original level, then replays the base Normal/preset-4 front-door escape on this signed APK using touchscreen inputs. Separate emulator checks cover the bedroom, book room, garage, and lifecycle on GLES and/or Vulkan. No physical handset benchmark is claimed.
+          This build includes a native front-door escape, not every ending or every feature of PC v1.0.3. The release gate walks the staged original level, then replays the base Normal/preset-4 front-door escape on this signed APK using touchscreen inputs. Separate emulator checks cover the bedroom, book room, garage, attic, and lifecycle on GLES and/or Vulkan. No physical handset benchmark is claimed.
 
           Based on the PC [v1.0.3 release](https://github.com/$GITHUB_REPOSITORY/releases/tag/v1.0.3). Signing: $SIGNING.
           EOF

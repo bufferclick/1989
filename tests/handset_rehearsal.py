@@ -1,8 +1,8 @@
-"""Child of the *host test* staged_pixel_pad_escape; no adb or APK involved.
+"""Child of the staged_pixel_pad_* host tests; no adb or APK involved.
 
 Exercise the device fixture on the real Rust level with one integer-pixel
 pointer. The game supplies observations and accepts contacts/ordinary ticks.
-It must reach the actual ending, at different update intervals, from spawn.
+Each walk must reach its stated outcome from spawn at different update intervals.
 """
 
 import json
@@ -16,9 +16,9 @@ from walk_geometry import BUTTONS, PATCH, look_drag, pad_pixel
 from walk_pad import follow
 
 
-def play(cadence):
+def play(cadence, fixture):
     stage = json.loads((Path(os.environ["PC_STAGE"]) / "level.json").read_text())
-    path = Path(__file__).with_name("preset_4_walk.ndjson")
+    path = Path(__file__).with_name(fixture)
     rng = random.Random(43)
     q = SimpleNamespace(**json.loads(input()))
 
@@ -76,8 +76,8 @@ def play(cadence):
         if row.get("sight"):
             assert not q.loaded, (j, q)
         send(ticks=round(row.get("wait", 0) * 60) + 4)
-    assert q.phase == "Escaped", q
+    assert q.phase == ("Escaped" if row.get("exit") else "Playing"), q
 
 
 if __name__ == "__main__":
-    play(sys.argv[1])
+    play(*sys.argv[1:])
