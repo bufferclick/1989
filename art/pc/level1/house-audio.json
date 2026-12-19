@@ -3,6 +3,18 @@
     1954,
     "TextNoice2"
   ],
+  "HouseVaseImpact": [
+    1796,
+    "Vase_Drop"
+  ],
+  "HouseHatch": [
+    1933,
+    "KickHatch"
+  ],
+  "HouseCutter": [
+    2065,
+    "GiljotinSound"
+  ],
   "HousePickup": [
     1955,
     "PickUpObjects"
