@@ -42,11 +42,29 @@ jobs:
           tool="$PWD/tools/gameplay"; cd "$RUNNER_TEMP"
           ghidra_11.4.2_PUBLIC/support/analyzeHeadless ghidra_db legacy -import pc/GameAssembly.dll -noanalysis -scriptPath "$tool" -postScript RecoverGameplay.java "$PWD/work" "$PWD/ref/native-bodies.c.gz" -deleteProject > work/ghidra.log 2>&1 || { echo "::error::$(tail -12 work/ghidra.log | tr '\n' ' ')"; exit 1; }
           result=$(grep -oE 'LEGACY_GAMEPLAY_BODIES=[1-9][0-9]*/[1-9][0-9]*' work/ghidra.log | tail -1) || { echo "::error::$(tail -15 work/ghidra.log | tr '\n' ' ')"; exit 1; }
-          echo "$result" > ref/decompiler.txt; echo "::notice title=Native decompilation::$result (PC C pseudocode, not buildable Unity source)."
+          py/bin/python "$tool/plugin.py" pc mapping work/plugin ref
+          ghidra_11.4.2_PUBLIC/support/analyzeHeadless ghidra_db plugin -import 'pc/Granny Legacy_Data/Plugins/x86_64/granny_seed_graph.dll' -noanalysis -scriptPath "$tool" -postScript RecoverGameplay.java "$PWD/work/plugin" "$PWD/ref/plugin-bodies.c.gz" -deleteProject > work/plugin.log 2>&1
+          plugin=$(grep -oE 'LEGACY_GAMEPLAY_BODIES=[1-9][0-9]*/[1-9][0-9]*' work/plugin.log | tail -1) || { echo "::error::$(tail -12 work/plugin.log | tr '\n' ' ')"; exit 1; }
+          echo "GameAssembly: $result; seed graph: $plugin" > ref/decompiler.txt; echo "::notice title=Native decompilation::$result (PC C pseudocode, not buildable Unity source)."
       - uses: actions/upload-artifact@v4
         with: {name: pc-gameplay-reference, path: '${{ runner.temp }}/ref/', if-no-files-found: error, retention-days: 7}
+  pc-cases:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Fetch exact PC release
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: gh release download v1.0.3 -R "$env:GITHUB_REPOSITORY" -p 'granny-legacy-rust-v1.0.3.zip' -O "$env:RUNNER_TEMP/pc.zip"
+      - name: Record original integer gameplay decisions
+        run: python tools/gameplay/windows_cases.py "$env:RUNNER_TEMP/pc.zip" "$env:RUNNER_TEMP/cases"
+      - uses: actions/upload-artifact@v4
+        with: {name: pc-gameplay-cases, path: '${{ runner.temp }}/cases/', if-no-files-found: error}
   reference:
-    needs: recover
+    needs: [recover,pc-cases]
     if: github.ref_name == 'arena/8537d727-captest'
     permissions: {contents: write}
     runs-on: ubuntu-latest
@@ -55,12 +73,14 @@ jobs:
         with: {ref: '${{ github.ref_name }}'}
       - uses: actions/download-artifact@v4
         with: {name: pc-gameplay-reference, path: '${{ runner.temp }}/ref'}
+      - uses: actions/download-artifact@v4
+        with: {name: pc-gameplay-cases, path: '${{ runner.temp }}/ref'}
       - name: Keep compact, auditable port reference, never original DLLs or a Unity dump
         run: |
           set -eu
           dst=docs/pc-reference/gameplay; mkdir -p "$dst"
-          for p in level-index.json level1.json.gz native-index.json gameplay-declarations.cs.gz native-bodies.c.gz decompiler.txt; do
-            file="$RUNNER_TEMP/ref/$p"; test -s "$file" && test "$(stat -c %s "$file")" -lt 4194304; cp "$file" "$dst/$p"
+          for p in level-index.json level1.json.gz native-index.json gameplay-declarations.cs.gz native-bodies.c.gz plugin-bodies.c.gz plugin-bindings.cs.gz plugin-constants.json pc-cases.json decompiler.txt; do
+            file="$RUNNER_TEMP/ref/$p"; test -s "$file"; test "$(stat -c %s "$file")" -lt 4194304; cp "$file" "$dst/$p"
           done
           git config user.name 'github-actions[bot]'; git config user.email '41898282+github-actions[bot]@users.noreply.github.com'; git add -- "$dst"
           if ! git diff --cached --quiet; then git commit -m 'Record gameplay scene structure and decompiled method evidence from PC v1.0.3'; git push origin "HEAD:${GITHUB_REF_NAME}"; fi

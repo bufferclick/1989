@@ -10,8 +10,9 @@ import struct
 import sys
 from collections import Counter
 from pathlib import Path
+
 import pefile
-from capstone import Cs, CS_ARCH_X86, CS_MODE_64
+from capstone import CS_ARCH_X86, CS_MODE_64, Cs
 from capstone.x86 import X86_OP_IMM, X86_OP_MEM, X86_REG_RIP
 from unpack import SEED
 
@@ -32,7 +33,9 @@ def run(root, mapping, out, work):
 
     def span(a):
         i = bisect.bisect_right(addresses, a)
-        return ranges.get(a, addresses[i] if i < len(addresses) else a) - a
+        # MSVC may split one function into multiple unwind records. The next
+        # registered method gives a bounded analysis window, not a byte-exact size.
+        return (addresses[i] if i < len(addresses) else ranges.get(a, a)) - a
 
     def cls(m):
         return m.split("$$")[0].rsplit(".", 1)[-1]
@@ -70,13 +73,13 @@ def run(root, mapping, out, work):
             ),
             20,
         )
-        trivial = m.startswith(".") or m.startswith("get_") or m.startswith("set_")
+        trivial = m.startswith((".", "get_", "set_"))
         leaf = (
             0
             if re.search(
                 r"crouch|walk|move|look|pickup|drop|open|close|chase|catch|escape|day|trap",
                 m,
-                re.I,
+                re.IGNORECASE,
             )
             else 1
         )
@@ -118,14 +121,14 @@ def run(root, mapping, out, work):
                     val = pe.get_data(ptr, op.size)
                     if len(val) == op.size:
                         f = struct.unpack("<f" if op.size == 4 else "<d", val)[0]
-                        if f == f and abs(f) < 1e8:
+                        if abs(f) < 1e8:
                             constants.append(
                                 [hex(ins.address - base), ins.mnemonic, round(f, 7)]
                             )
         selected.append(
             {
                 "rva": hex(a),
-                "bytes": span(a),
+                "analysis_window_bytes": span(a),
                 "method": n,
                 "calls": list(dict.fromkeys(calls)),
                 "float_operands": constants,
@@ -162,7 +165,7 @@ def run(root, mapping, out, work):
             + re.escape(cl)
             + r"\b[^\n]*\n\{.*?^\}",
             decl,
-            re.M | re.S,
+            re.MULTILINE | re.DOTALL,
         ):
             blocks.append(match[0])
     (out / "gameplay-declarations.cs.gz").write_bytes(

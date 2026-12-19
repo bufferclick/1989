@@ -8,17 +8,18 @@ import re
 import sys
 from collections import Counter
 from pathlib import Path
+
 import UnityPy
 from UnityPy.helpers.TypeTreeGenerator import TypeTreeGenerator
 from unpack import DATA, RELEASE_SHA
 
 GAMEPLAY = re.compile(
-    r"player|mobilefps|firstperson|fpswalker|mouselook|pickray|granny|grandpa|door|escap|endgame|gam(e|ing)manager|daymanager|item|seed|padlock|drawer|beartrap|crouch|hid(e|ing)|inventory|spawn|endcutscene|wintrigger|carengine|stairs|floorcreak",
-    re.I,
+    r"player|mobilefps|firstperson|fpswalker|mouselook|pickray|granny|grandpa|door|escap|endgame|gam(e|ing)manager|^days$|wakeup|floorcreak|^objectmanager$|daymanager|item|seed|padlock|drawer|beartrap|crouch|hid(e|ing)|inventory|spawn|endcutscene|wintrigger|carengine|stairs|floorcreak",
+    re.IGNORECASE,
 )
 NON_GAMEPLAY = re.compile(
     r"leaderboard|speedruncom|gamejolt|token|login|password|authenticat|encrypt|licen[cs]e|crypto|purchase",
-    re.I,
+    re.IGNORECASE,
 )
 
 
