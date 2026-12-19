@@ -10,6 +10,10 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with: {name: device-ui, path: device-ui, run-id: 50510862083, github-token: '${{ github.token }}'}
+      - run: |
+          python3 -m venv "$RUNNER_TEMP/screen"
+          "$RUNNER_TEMP/screen/bin/pip" install pillow
+          echo "$RUNNER_TEMP/screen/bin" >> "$GITHUB_PATH"
       - name: Inspect input routing at the failed touch
         shell: python
         run: |
@@ -25,6 +29,8 @@ jobs:
           for what,matched in [('Input decisions',r'inputdispatcher|inputmanager|inputreader|inputchannel|viewroot|touch occlusion|Drop(ping|ped)|Untrusted touch|gesture|obscured|input stage'),('Window and activity',r'ActivityTaskManager|WindowManager|FocusResolver|Keyguard|ScreenOff|BackNavigation|ANR|am_anr|SurfaceFlinger|ImmersiveMode')]:
               near=[l for l in log if re.search(matched,l,re.I) and '16:35:42'<=l[6:14]<'16:35:59'];note(what,near[-22:],3400)
           note('Last checks',Path('device-ui/checks.log').read_text().split('::error')[0].splitlines()[-12:])
+          note('App logs captured',[l for l in log if ' 2677 ' in l or 'chatty' in l][-25:],3400)
+          print('::notice title=Log coverage::'+str([log[0],log[-1]]));print('::notice title=Checks detail::'+str(Path('device-ui/checks.log').read_text().split('Traceback')[0][-1500:]))
           from PIL import Image
           import io,base64
           out=io.BytesIO(); im=Image.open('device-ui/failure.png').convert('RGB'); im.thumbnail((650,390)); im.save(out,'JPEG',quality=72)
