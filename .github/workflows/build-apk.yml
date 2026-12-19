@@ -7,13 +7,9 @@ on:
         description: 'Release version (e.g. 1.0.0)'
         required: true
         default: '1.0.0'
-      asset_path:
-        description: 'Optional pre-built APK to release instead of building'
-        required: false
-        default: ''
   push:
     branches: [main]
-    paths: ['app/**', 'build.gradle.kts', 'settings.gradle.kts']
+    paths: ['app/**', 'build.gradle.kts', 'settings.gradle.kts', '.github/workflows/build-apk.yml']
 
 jobs:
   build:
@@ -24,22 +20,15 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Setup Android SDK
+      - name: Set up Android SDK
         uses: android-actions/setup-android@v3
-      - name: Install Gradle
-        run: |
-          sudo apt-get update && sudo apt-get install -y gradle
-      - name: Grant execute permission
-        run: chmod +x gradlew || true
-      - name: Generate Gradle wrapper if missing
-        run: gradle wrapper --gradle-version 8.7 || true
+        with:
+          packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.9'
       - name: Build debug APK
-        if: ${{ github.event.inputs.asset_path == '' }}
-        run: ./gradlew assembleDebug --no-daemon --stacktrace
-      - name: Use provided APK instead
-        if: ${{ github.event.inputs.asset_path != '' }}
-        run: |
-          curl -sL -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" -o app/build/outputs/apk/debug/GrannyLRMP.apk "${{ github.event.inputs.asset_path }}" || true
+        run: gradle assembleDebug --no-daemon --stacktrace
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
