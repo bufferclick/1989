@@ -1,0 +1,419 @@
+Play	Jogar
+Quit	Sair
+Continue	Continuar
+Back	Voltar
+Shop	Loja
+Inventory	Inventário
+Options	Opções
+Visuals	Gráficos
+Achievements	Conquistas
+Unlockables	Desbloqueáveis
+General	Geral
+Music	Música
+Volume	Volume
+Audio volume	Volume do áudio
+Sensitivity	Sensibilidade
+Game Info	Informações
+Game Version	Versão do jogo
+Difficulty	Dificuldade
+Easy	Fácil
+Normal	Normal
+Hard	Difícil
+Extreme	Extremo
+Impossible	Impossível
+Hollow	Vazio
+Granny	Vovó
+Grandpa	Vovô
+On	Sim
+Off	Não
+Yes	Sim
+No	Não
+Extras	Extras
+Extra traps	Armadilhas extras
+Lava Mode	Modo lava
+Extra locks	Trancas extras
+Glitches	Glitches
+Nightmare	Pesadelo
+Darker	Mais escuro
+Arachnophobia	Aracnofobia
+Flashlight	Lanterna
+Limping	Mancar
+House Lights	Luzes da casa
+Smooth movement	Movimento suave
+Granny's weapon	Arma da vovó
+Granny Weapon	Arma da vovó
+Bat	Taco
+Cane	Bengala
+Shotgun	Espingarda
+Spray	Spray
+on with cane	com bengala
+on with shotgun	com espingarda
+Classic	Clássico
+Chase Music	Música de perseguição
+Default	Padrão
+Preset	Predefinição
+Seed	Semente
+Current Seed	Semente atual
+Seed Spawn System	Usar semente
+Item Preset Chooser	Padrão de itens
+Random	Aleatório
+in order	em ordem
+One	Um
+Two	Dois
+Three	Três
+Four	Quatro
+Five	Cinco
+Loading	Carregando
+Resume	Retomar
+Restart Run	Reiniciar
+Quit Game	Sair do jogo
+Are you sure you want to restart the progress?	Reiniciar a partida?
+Are you sure you want to quit?	Sair do jogo?
+Rebind Keys	Mudar teclas
+Keybind Management	Configurar teclas
+Change Keybinds	Alterar teclas
+Keybinds	Controles
+Primary Interaction	Ação principal
+Secondary Interaction	Ação secundária
+Weapon Usage	Usar arma
+Dropping	Soltar
+Crouch Standing	Agachar / levantar
+(ENTER) to save!	(ENTER) para salvar!
+*ENTER to Save*	*ENTER para salvar*
+Screen Mode	Modo de tela
+Resolution	Resolução
+Windowed	Janela
+Fullscreen	Tela cheia
+Borderless Fullscreen	Sem bordas
+Exclusive Fullscreen	Tela cheia exclusiva
+FPS Cap	Limite de FPS
+Unlimited	Ilimitado
+Image Effects	Efeitos de imagem
+Post-Processing	Pós-processamento
+Film Grain	Granulação
+Pause Blur	Desfoque na pausa
+Sharpening	Nitidez
+Anti-Aliasing (FXAA)	Suavização (FXAA)
+Reset Defaults	Restaurar padrão
+Cancel	Cancelar
+Apply & Save	Aplicar e salvar
+Texture quality	Qualidade das texturas
+very low	muito baixa
+low	baixa
+medium	média
+high	alta
+Outlines	Contornos
+Field of view	Campo de visão
+Motion Blur	Desfoque de movimento
+Depth Of Field	Profundidade de campo
+Ambient Occlusion	Oclusão ambiental
+Occlusion Culling	Oclusão de objetos
+Special Effects	Efeitos especiais
+Chase Effect	Efeito de perseguição
+Bloom	Brilho
+Warning: Outlines are OFF on Darker.	Contornos desativados no escuro.
+Insert Coin	Inserir moeda
+Skip Animations	Pular animações
+Buy	Comprar
+Purchased!	Comprado!
+Not enough coins!	Moedas insuficientes!
+Color Rarity	Raridade das cores
+How to earn coins: Escape the game!	Fuja para ganhar moedas!
+The higher the difficulty, the more you earn.	Quanto mais difícil, maior a recompensa.
+Rainbow	Arco-íris
+Pink	Rosa
+Purple	Roxo
+Red	Vermelho
+Yellow	Amarelo
+Orange	Laranja
+Green	Verde
+Blue	Azul
+Gray	Cinza
+Grey	Cinza
+Brown	Marrom
+Black	Preto
+Cyan	Ciano
+Lime	Verde-limão
+Magenta	Magenta
+Battery	Pilha
+Bird seed	Alpiste
+Book	Livro
+Cabinet key	Chave do armário
+Car battery	Bateria do carro
+Car key	Chave do carro
+Chain cutter	Corta-correntes
+Cutting pliers	Alicate de corte
+Pliers	Alicate
+Dirty meat	Carne suja
+Electric baton	Bastão elétrico
+Engine part	Peça do motor
+Gasoline can	Galão de gasolina
+Grandpa's vase	Vaso do vovô
+Granny's vase	Vaso da vovó
+Hammer	Martelo
+Injured rat	Rato ferido
+Master key	Chave mestra
+Orange cogwheel	Engrenagem laranja
+Ornament	Enfeite
+Padlock code	Código do cadeado
+Padlock key	Chave do cadeado
+Pepper spray	Spray de pimenta
+Piece of painting	Pedaço do quadro
+Plank	Tábua
+Playhouse key	Chave da casinha
+Red cogwheel	Engrenagem vermelha
+Remote control	Controle remoto
+Robot data container	Dados do robô
+Rusty padlock key	Chave enferrujada
+Safe key	Chave do cofre
+Screwdriver	Chave de fenda
+Shotgun part	Peça de espingarda
+Single barrel shotgun	Espingarda de um cano
+Slendrina's teddy	Urso da Slendrina
+Spark plug	Vela de ignição
+Special key	Chave especial
+Spider key	Chave da aranha
+Stabilizer fuse	Fusível do estabilizador
+Vase	Vaso
+Victim's message	Bilhete da vítima
+Watermelon	Melancia
+Weapon key	Chave das armas
+Wheel crank	Manivela da roda
+Winch handle	Manivela do guincho
+Wooden stick	Vara de madeira
+Wrench	Chave inglesa
+Crossbow	Besta
+Freeze trap	Armadilha de gelo
+Poison trap	Armadilha de veneno
+Double barrel shotgun	Espingarda de dois canos
+Shotgun ammo	Cartuchos
+Tranquilizer dart	Dardo tranquilizante
+Fuse	Fusível
+I need	Preciso de
+It's empty	Está vazio
+It's locked	Está trancado
+It's already loaded	Já está carregada
+I need to get closer	Preciso chegar mais perto
+I need something electric	Preciso de algo elétrico
+I need to recharge the baton	Preciso recarregar o bastão
+It's recharged	Recarregado
+I need to find a switch	Preciso achar um interruptor
+I need to break this camera	Preciso quebrar a câmera
+I can't escape yet	Ainda não posso fugir
+An empty bowl	Tigela vazia
+An empty plate	Prato vazio
+An electric coil	Bobina elétrica
+I could electrocute him	Posso eletrocutá-lo
+This is a dangerous cutting tool	Ferramenta de corte perigosa
+Maybe I can use a plank	Talvez uma tábua sirva
+Maybe I can put some sort of book here	Talvez caiba um livro aqui
+There are missing painting pieces	Faltam partes do quadro
+There are missing cogwheels	Faltam engrenagens
+There are missing shotgun parts	Faltam peças da espingarda
+Something is wrong. The Robot won't charge	O robô não carrega
+Maybe I can put some weight on the weight plate	Posso pôr peso na placa
+There's something inside this watermelon	Tem algo dentro da melancia
+Looks like a piece of a puzzle. Maybe I can place it somewhere	Uma peça de quebra-cabeça. Onde encaixa?
+This is no ordinary book. It must have a use	Este livro especial deve ter algum uso
+(Space) to drop	(Space) soltar
+(LMB) = Shoot	(LMB) Atirar
+(LMB) = Spray	(LMB) Borrifar
+(LMB) = Use	(LMB) Usar
+Press	Pressione
+The <u>lava</u> is <b>rising!</b>	A <u>lava</u> está <b>subindo!</b>
+Granny has rewarded you with an extra day in the house.	A vovó deu mais um dia na casa.
+Username	Usuário
+Remember Me	Lembrar de mim
+Create Account	Criar conta
+Show Token	Mostrar token
+Token	Token
+Sign In	Entrar
+Close	Fechar
+Error	Erro
+Categories	Categorias
+Watch	Assistir
+Refresh	Atualizar
+Open Video	Abrir vídeo
+Open Run	Abrir partida
+No verified runs in this category.	Nenhuma partida verificada.
+No data.	Sem dados.
+Day	Dia
+Colorblind	Daltonismo
+Game Tips	Dicas
+I have to leave this house	Tenho que sair desta casa
+B = Skip Waking up Animation	B = Pular despertar
+V = Game Information	V = Informações
+is now gone for	fora por
+minutes	min
+minute	min
+seconds	s
+and	e
+I need some sort of data container	Preciso de um recipiente de dados
+I need some sort of padlock key	Preciso de uma chave de cadeado
+Item fell out of bounds. It has been teleported in the backyard	O item saiu do mapa e foi para o quintal
+Item fell out of bounds. It has been teleported in a bedroom	O item saiu do mapa e foi para um quarto
+Holiday decoration	Decoração festiva
+Halloween	Halloween
+Christmas	Natal
+Valentines	Dia dos Namorados
+Easter	Páscoa
+Summer	Verão
+H.D	Decoração
+No creaking floors	Pisos silenciosos
+Enemies move slow	Inimigos lentos
+Opportunity to get a bonus day	Chance de um dia extra
+Enemies move a bit faster	Inimigos um pouco mais rápidos
+One extra lock on the maindoor	Uma tranca extra na porta principal
+Enemies move faster than you	Inimigos mais rápidos que você
+Enemies move way faster than you	Inimigos muito mais rápidos
+Enemies are infinitely faster	Inimigos extremamente rápidos
+Cannot hide in some spots anymore	Alguns esconderijos indisponíveis
+More Creaking floors	Mais pisos barulhentos
+Other obstacles hard to avoid	Obstáculos difíceis de evitar
+More passage blockers are present	Mais passagens bloqueadas
+The house is way darker	Casa muito mais escura
+Darker mode is on	Modo escuro ativo
+There are 2 extra locks on the maindoor.	Duas trancas extras na porta principal.
+Get out of there! You only have five days.	Fuja! Você só tem cinco dias.
+Everything you need is in the house... And be quiet. Granny hears everything and she's crazy!	Tudo está na casa... Silêncio. A vovó ouve tudo e é louca!
+Good luck...	Boa sorte...
+Be quiet. She hears everything.	Silêncio. Ela ouve tudo.
+Be careful with moving or droppable objects, making noise with them attracts Granny.	Cuidado ao mover objetos. O barulho atrai a vovó.
+Hold (F) to free yourself from beartraps.	Segure (F) para sair da armadilha.
+There are multiple weapons in the house, but not easy to get.	Há armas na casa, mas não é fácil obtê-las.
+To earn ingame coins, you must escape from the house. Harder difficulties give you more.	Fuja da casa para ganhar moedas. Dificuldades maiores rendem mais.
+To have an ingame timer, make sure to press "L".	Pressione L para mostrar o cronômetro.
+Utilize hiding spots, such as hiding under beds, tables, holes and other spots in the house.	Esconda-se sob camas, mesas e em outros esconderijos.
+A detail that adds light sources in all parts of the house.	Adiciona luzes por toda a casa.
+A list of "purchased" options through the ingame shop in the main menu.	Opções compradas na loja do menu principal.
+Arachnophobia: The fear of spiders. This transforms "Mom Spider" and the Attic spider into "bug sprays" and disables all spider webs and smaller spiders on the map.	Aracnofobia. Troca a aranha mãe e a do sótão por inseticidas e remove teias e aranhas pequenas.
+Extra traps: There are more obstacles in the house, making it more difficult to navigate through the house.	Armadilhas extras dificultam a passagem pela casa.
+Extras: Enables a new place including a new escape route. This new feature also comes with new objects, puzzles and a modification to the normal item spawn.	Extras libera outra área e rota de fuga, novos objetos e enigmas e muda a posição dos itens.
+FOV (Field of View) is how much of the game you can see on your screen at once. A higher FOV lets you see more things, but can make it look more stretched.	Um campo de visão maior mostra mais da cena, mas pode esticar a imagem.
+Image Effects adds special post-processing effects like Ambient occlusion, chromatic abberation (Adrenaline effect) and more.	Ativa efeitos de pós-processamento como oclusão ambiental.
+In order to unlock anything, make sure you have enough coins you've earned from escaping in the game and then navigate the Shop (ESC to go back)	Ganhe moedas fugindo e desbloqueie opções na loja. ESC para voltar.
+Item Seed System: Replaces the Item Presets with a seed-based generator that give players random item spawns.	Substitui predefinições pela distribuição de itens por semente.
+Drop the teddy in the crib everytime you have Slendrina on (1.2+)	Com Slendrina ativa, ponha o urso no berço (1.2+).
+Note: the "unlock all routes" achievements only work on the latest version from the "game version" slider.	As conquistas de liberar todas as rotas só funcionam na última versão do seletor.
+Occlusion Culling: Improves performance for certain devices. If you experience more lag with this on, turn it off.	A oclusão pode melhorar o desempenho. Desative se houver lentidão.
+Special Effects enhances visuals by adding extra details like more smoke, particles, and more image effects to witness.	Adiciona mais fumaça, partículas e efeitos visuais.
+Texture quality controls how clear or blurry surfaces look in a game. Higher quality means sharper details, while lower quality makes the game have better performance.	Texturas de alta qualidade são mais nítidas. Reduza para melhorar o desempenho.
+V-Sync (Vertical Sync) prevents screen tearing by matching the game's frame rate to your screen's refresh rate.	A sincronização vertical evita cortes ao sincronizar o jogo com a tela.
+Glitches: This adds back several glitches that can help in speedrunning and other areas...	Restaura falhas úteis para speedruns.
+WARNING : Having this on will prevent you from getting any achievement!	Atenção! Esta opção desativa conquistas!
+Custom Chase Music	Música de perseguição
+Grandpa's Shotgun	Espingarda do vovô
+Granny Weapons	Armas da vovó
+Holiday Decor	Decoração festiva
+Version Control	Escolha da versão
+Required	Necessário
+Name	Nome
+All your progress will be gone!	Todo o progresso será perdido!
+C = Crouch	C = Agachar
+E = Primary Interaction	E = Interagir
+F = Remove beartraps	F = Soltar armadilha
+W,A,S,D = Move	W,A,S,D = Mover
+Space	Espaço
+Mouse 0	Mouse 0
+Key Code	Código da tecla
+Powered	Energia
+I cannot start the car yet	Ainda não posso ligar o carro
+Not signed in	Sessão não iniciada
+Signed in as	Conectado como
+Press a key...	Pressione uma tecla...
+The <u>lava</u> is <b>rising</b> soon...	A <u>lava</u> vai <b>subir</b>...
+The <u>lava</u> is returning to its previous state.	A <u>lava</u> volta ao nível anterior.
+Ultimate Rise	Subida final
+Category	Categoria
+Page	Página
+runs	partidas
+The embedded player is unavailable. Use Open Video.	Player indisponível. Use Abrir vídeo.
+YouTube could not play this run. Use Open Video.	Erro do YouTube. Use Abrir vídeo.
+Ascend	Ascensão
+Aura farm	Acumule aura
+Avoid Conflict	Evite conflitos
+Blow them up	Exploda tudo
+Break the wall	Quebre a parede
+Bring the light	Traga a luz
+Bumpy ride	Viagem turbulenta
+Disgusting pipe	Cano nojento
+Embarrassing	Que vergonha
+Exhaust them	Canse os dois
+Explosive way	Caminho explosivo
+Failed team	Equipe falha
+Free next victims	Salve as próximas vítimas
+Iron doors	Portas de ferro
+Let me drive	Deixe-me dirigir
+Lovely couple	Belo casal
+Never seen	Invisível
+No advantage	Sem vantagem
+No dirty work	Mãos limpas
+No dying	Sem morrer
+Open and leave	Abra e saia
+Real life	Vida real
+Ride of relief	Viagem tranquila
+Risky door	Porta arriscada
+Robot Granny	Vovó robô
+Robot surprise	Surpresa robótica
+Robotic decision	Decisão robótica
+Route rampage	Todas as rotas
+Safe Start	Início seguro
+Scary flight	Voo assustador
+Sleepy	Sonolento
+Survive hard	Sobreviva no difícil
+To liberty	À liberdade
+Truly a Legacy	Um verdadeiro legado
+drop the teddy in the crib in the attic	Coloque o urso no berço do sótão
+unlock all escape routes	Libere todas as rotas
+on extreme (extras)	no extremo com extras
+on extreme (no extras)	no extremo sem extras
+Escape on Hollow with both grandparents and Slendrina with all the escape routes unlocked on Extras	Fuja no Vazio com os avós e Slendrina, com extras e todas as rotas abertas
+escape on the hollow difficulty	Fuja no Vazio
+escape while not dying on impossible	Fuja sem morrer no Impossível
+A machine born of ambition and rebellion. Designed for violent reasons, it wields unique controls and capabilities. Prometheus serves as a good and bad asset.	Máquina nascida da ambição e da rebeldia. Criado para destruir, Prometeu tem controles e habilidades únicos que podem ajudar ou prejudicar.
+I need lethal company	Preciso de companhia letal
+Item Highlightin	Realce de itens
+escape with the car on easy	Fuja de carro (Fácil)
+escape with the car on hard	Fuja de carro (Difícil)
+escape with the car on extreme	Fuja de carro (Extremo)
+escape with the car on impossible	Fuja de carro (Impossível)
+escape through the pipe on hard	Fuja pelo cano (Difícil)
+escape through the pipe on extreme	Fuja pelo cano (Extremo)
+escape through the pipe on impossible	Fuja pelo cano (Impossível)
+escape through the door on extreme	Fuja pela porta (Extremo)
+escape through the door on impossible	Fuja pela porta (Impossível)
+escape with the robot on normal	Fuja com o robô (Normal)
+escape with the robot on extreme	Fuja com o robô (Extremo)
+escape with the robot on impossible	Fuja com o robô (Impossível)
+escape with the robot on hollow	Fuja com o robô (Vazio)
+escape on easy for the first time	Fuja pela primeira vez (Fácil)
+escape on normal for the first time	Fuja pela primeira vez (Normal)
+escape on extreme without using weapons on enemies	Fuja sem usar armas nos inimigos (Extremo)
+escape on impossible without using weapons on enemies	Fuja sem usar armas nos inimigos (Impossível)
+escape on extreme without being seen by granny/grandpa	Fuja sem ser visto pelos avós (Extremo)
+escape on impossible without being seen by granny/grandpa	Fuja sem ser visto pelos avós (Impossível)
+escape on hard with the robot with both grandparents	Fuja com o robô e os avós ativos (Difícil)
+escape on extreme with the robot with both grandparents	Fuja com o robô e os avós ativos (Extremo)
+escape on hard with both grandparents on	Fuja com os dois avós ativos (Difícil)
+escape on extreme with both grandparents on	Fuja com os dois avós ativos (Extremo)
+escape on impossible with both grandparents on	Fuja com os dois avós ativos (Impossível)
+escape on normal with both grandparents	Fuja com os dois avós ativos (Normal)
+escape on hollow with both grandparents	Fuja com os dois avós ativos (Vazio)
+escape on normal with grandpa only	Fuja só com o vovô ativo (Normal)
+escape on hard without dying with both grandparents	Fuja sem morrer com os avós ativos (Difícil)
+Slendrina	Slendrina
+Prometheus	Prometeu
+Glithes	Glitches
+Loading Speedrun.com…	Carregando Speedrun.com…
+Could not load this category. Try Refresh.	Erro ao carregar categoria. Use Atualizar.
+Could not load category filters. Try Refresh.	Erro ao carregar filtros. Use Atualizar.
+Could not connect to Speedrun.com. Try Refresh.	Sem conexão com Speedrun.com. Use Atualizar.
+No note from the runner.	Sem comentário do jogador.
+No video was submitted.	Nenhum vídeo enviado.
+This video cannot be played here. Use Open Video.	Use Abrir vídeo para assistir.
+Update available	Atualização disponível
+Loading YouTube…	Carregando YouTube…
+St. Patrick	São Patrício
+Pride	Orgulho
+Graphics API	API gráfica
+Restart required	Reinicie o jogo

@@ -1,0 +1,419 @@
+Play	开始
+Quit	退出
+Continue	继续
+Back	返回
+Shop	商店
+Inventory	物品栏
+Options	选项
+Visuals	画面
+Achievements	成就
+Unlockables	解锁内容
+General	常规
+Music	音乐
+Volume	音量
+Audio volume	音量
+Sensitivity	灵敏度
+Game Info	游戏信息
+Game Version	游戏版本
+Difficulty	难度
+Easy	简单
+Normal	普通
+Hard	困难
+Extreme	极限
+Impossible	不可能
+Hollow	虚空
+Granny	奶奶
+Grandpa	爷爷
+On	开
+Off	关
+Yes	是
+No	否
+Extras	扩展内容
+Extra traps	额外陷阱
+Lava Mode	熔岩模式
+Extra locks	额外门锁
+Glitches	漏洞
+Nightmare	噩梦
+Darker	暗黑模式
+Arachnophobia	蜘蛛恐惧症
+Flashlight	手电筒
+Limping	跛行
+House Lights	室内照明
+Smooth movement	平滑移动
+Granny's weapon	奶奶的武器
+Granny Weapon	奶奶的武器
+Bat	球棒
+Cane	手杖
+Shotgun	霰弹枪
+Spray	喷雾
+on with cane	手杖
+on with shotgun	霰弹枪
+Classic	经典
+Chase Music	追逐音乐
+Default	默认
+Preset	预设
+Seed	种子
+Current Seed	当前种子
+Seed Spawn System	种子生成
+Item Preset Chooser	物品预设
+Random	随机
+in order	按顺序
+One	一
+Two	二
+Three	三
+Four	四
+Five	五
+Loading	加载中
+Resume	继续游戏
+Restart Run	重新开始
+Quit Game	退出游戏
+Are you sure you want to restart the progress?	确定要重新开始吗？
+Are you sure you want to quit?	确定要退出吗？
+Rebind Keys	更改按键
+Keybind Management	按键设置
+Change Keybinds	更改按键
+Keybinds	按键
+Primary Interaction	主要交互
+Secondary Interaction	次要交互
+Weapon Usage	使用武器
+Dropping	丢弃
+Crouch Standing	蹲下或站起
+(ENTER) to save!	按回车保存！
+*ENTER to Save*	*回车保存*
+Screen Mode	显示模式
+Resolution	分辨率
+Windowed	窗口
+Fullscreen	全屏
+Borderless Fullscreen	无边框全屏
+Exclusive Fullscreen	独占全屏
+FPS Cap	帧率上限
+Unlimited	无限制
+Image Effects	图像效果
+Post-Processing	后期处理
+Film Grain	胶片颗粒
+Pause Blur	暂停模糊
+Sharpening	锐化
+Anti-Aliasing (FXAA)	抗锯齿 (FXAA)
+Reset Defaults	恢复默认
+Cancel	取消
+Apply & Save	应用并保存
+Texture quality	纹理质量
+very low	极低
+low	低
+medium	中
+high	高
+Outlines	轮廓
+Field of view	视野
+Motion Blur	动态模糊
+Depth Of Field	景深
+Ambient Occlusion	环境光遮蔽
+Occlusion Culling	遮挡剔除
+Special Effects	特效
+Chase Effect	追逐效果
+Bloom	辉光
+Warning: Outlines are OFF on Darker.	暗黑模式下关闭轮廓。
+Insert Coin	投币
+Skip Animations	跳过动画
+Buy	购买
+Purchased!	已购买！
+Not enough coins!	金币不足！
+Color Rarity	颜色稀有度
+How to earn coins: Escape the game!	逃脱即可获得金币！
+The higher the difficulty, the more you earn.	难度越高，奖励越多。
+Rainbow	彩虹
+Pink	粉色
+Purple	紫色
+Red	红色
+Yellow	黄色
+Orange	橙色
+Green	绿色
+Blue	蓝色
+Gray	灰色
+Grey	灰色
+Brown	棕色
+Black	黑色
+Cyan	青色
+Lime	黄绿色
+Magenta	洋红色
+Battery	电池
+Bird seed	鸟食
+Book	书
+Cabinet key	柜子钥匙
+Car battery	汽车电瓶
+Car key	车钥匙
+Chain cutter	断链钳
+Cutting pliers	剪线钳
+Pliers	钳子
+Dirty meat	脏肉
+Electric baton	电棍
+Engine part	引擎零件
+Gasoline can	汽油桶
+Grandpa's vase	爷爷的花瓶
+Granny's vase	奶奶的花瓶
+Hammer	锤子
+Injured rat	受伤的老鼠
+Master key	主钥匙
+Orange cogwheel	橙色齿轮
+Ornament	装饰品
+Padlock code	挂锁密码
+Padlock key	挂锁钥匙
+Pepper spray	辣椒喷雾
+Piece of painting	画作碎片
+Plank	木板
+Playhouse key	玩具屋钥匙
+Red cogwheel	红色齿轮
+Remote control	遥控器
+Robot data container	机器人数据容器
+Rusty padlock key	生锈的挂锁钥匙
+Safe key	保险箱钥匙
+Screwdriver	螺丝刀
+Shotgun part	霰弹枪零件
+Single barrel shotgun	单管霰弹枪
+Slendrina's teddy	斯兰德琳娜的玩具熊
+Spark plug	火花塞
+Special key	特殊钥匙
+Spider key	蜘蛛钥匙
+Stabilizer fuse	稳定器保险丝
+Vase	花瓶
+Victim's message	受害者的留言
+Watermelon	西瓜
+Weapon key	武器柜钥匙
+Wheel crank	轮盘曲柄
+Winch handle	绞盘把手
+Wooden stick	木棍
+Wrench	扳手
+Crossbow	弩
+Freeze trap	冰冻陷阱
+Poison trap	毒陷阱
+Double barrel shotgun	双管霰弹枪
+Shotgun ammo	霰弹
+Tranquilizer dart	麻醉镖
+Fuse	保险丝
+I need	需要
+It's empty	空的
+It's locked	锁住了
+It's already loaded	已装弹
+I need to get closer	需要靠近一点
+I need something electric	需要带电的东西
+I need to recharge the baton	需要给电棍充电
+It's recharged	已充电
+I need to find a switch	需要找到开关
+I need to break this camera	需要打坏摄像头
+I can't escape yet	还不能逃走
+An empty bowl	空碗
+An empty plate	空盘子
+An electric coil	电线圈
+I could electrocute him	可以电击他
+This is a dangerous cutting tool	危险的切割工具
+Maybe I can use a plank	也许可以用木板
+Maybe I can put some sort of book here	也许可以在这里放一本书
+There are missing painting pieces	缺少画作碎片
+There are missing cogwheels	缺少齿轮
+There are missing shotgun parts	缺少霰弹枪零件
+Something is wrong. The Robot won't charge	机器人无法充电
+Maybe I can put some weight on the weight plate	可以在压板上放重物
+There's something inside this watermelon	西瓜里有东西
+Looks like a piece of a puzzle. Maybe I can place it somewhere	拼图碎片。该放在哪里？
+This is no ordinary book. It must have a use	这本书一定有特别的用途
+(Space) to drop	(Space) 丢弃
+(LMB) = Shoot	左键射击
+(LMB) = Spray	左键喷射
+(LMB) = Use	左键使用
+Press	按下
+The <u>lava</u> is <b>rising!</b>	<u>熔岩</u>正在<b>上升！</b>
+Granny has rewarded you with an extra day in the house.	奶奶奖励你在屋里多待一天。
+Username	用户名
+Remember Me	记住我
+Create Account	创建账号
+Show Token	显示令牌
+Token	令牌
+Sign In	登录
+Close	关闭
+Error	错误
+Categories	类别
+Watch	观看
+Refresh	刷新
+Open Video	打开视频
+Open Run	查看记录
+No verified runs in this category.	该类别暂无已验证记录。
+No data.	暂无数据。
+Day	第
+Colorblind	色盲模式
+Game Tips	游戏提示
+I have to leave this house	我得离开这栋房子
+B = Skip Waking up Animation	B = 跳过起床动画
+V = Game Information	V = 游戏信息
+is now gone for	离开了
+minutes	分钟
+minute	分钟
+seconds	秒
+and	和
+I need some sort of data container	需要数据容器
+I need some sort of padlock key	需要挂锁钥匙
+Item fell out of bounds. It has been teleported in the backyard	物品已移至后院
+Item fell out of bounds. It has been teleported in a bedroom	物品已移至卧室
+Holiday decoration	节日装饰
+Halloween	万圣节
+Christmas	圣诞节
+Valentines	情人节
+Easter	复活节
+Summer	夏季
+H.D	装饰
+No creaking floors	地板不会吱响
+Enemies move slow	敌人移动缓慢
+Opportunity to get a bonus day	有机会获得额外一天
+Enemies move a bit faster	敌人略快
+One extra lock on the maindoor	大门多一把锁
+Enemies move faster than you	敌人比你快
+Enemies move way faster than you	敌人比你快得多
+Enemies are infinitely faster	敌人速度极快
+Cannot hide in some spots anymore	部分藏身处不可用
+More Creaking floors	更多地板会吱响
+Other obstacles hard to avoid	更难避开障碍
+More passage blockers are present	更多通道被封锁
+The house is way darker	屋内更暗
+Darker mode is on	已开启暗黑模式
+There are 2 extra locks on the maindoor.	大门多两把锁。
+Get out of there! You only have five days.	快逃！你只有五天时间。
+Everything you need is in the house... And be quiet. Granny hears everything and she's crazy!	你需要的都在屋里……保持安静。奶奶什么都听得见，她疯了！
+Good luck...	祝你好运……
+Be quiet. She hears everything.	保持安静，她什么都听得见。
+Be careful with moving or droppable objects, making noise with them attracts Granny.	移动或丢下物品的声音会引来奶奶。
+Hold (F) to free yourself from beartraps.	按住 (F) 挣脱捕兽夹。
+There are multiple weapons in the house, but not easy to get.	屋内有多种武器，但不容易拿到。
+To earn ingame coins, you must escape from the house. Harder difficulties give you more.	逃出房子可获得金币，难度越高奖励越多。
+To have an ingame timer, make sure to press "L".	按 L 显示计时器。
+Utilize hiding spots, such as hiding under beds, tables, holes and other spots in the house.	可以躲在床下、桌下或其他藏身处。
+A detail that adds light sources in all parts of the house.	在屋内各处添加光源。
+A list of "purchased" options through the ingame shop in the main menu.	在主菜单商店购买的选项。
+Arachnophobia: The fear of spiders. This transforms "Mom Spider" and the Attic spider into "bug sprays" and disables all spider webs and smaller spiders on the map.	蜘蛛恐惧症模式会将蜘蛛妈妈和阁楼蜘蛛替换为杀虫剂，并移除蛛网和小蜘蛛。
+Extra traps: There are more obstacles in the house, making it more difficult to navigate through the house.	额外陷阱使屋内通行更加困难。
+Extras: Enables a new place including a new escape route. This new feature also comes with new objects, puzzles and a modification to the normal item spawn.	扩展内容新增区域、逃生路线、物品和谜题，并改变物品的生成位置。
+FOV (Field of View) is how much of the game you can see on your screen at once. A higher FOV lets you see more things, but can make it look more stretched.	视野越大，看到的范围越广，但画面可能会拉伸。
+Image Effects adds special post-processing effects like Ambient occlusion, chromatic abberation (Adrenaline effect) and more.	启用环境光遮蔽等后期处理效果。
+In order to unlock anything, make sure you have enough coins you've earned from escaping in the game and then navigate the Shop (ESC to go back)	逃脱赚取金币后，在商店解锁选项。按 ESC 返回。
+Item Seed System: Replaces the Item Presets with a seed-based generator that give players random item spawns.	根据种子生成物品位置，替代预设。
+Drop the teddy in the crib everytime you have Slendrina on (1.2+)	开启斯兰德琳娜后将玩具熊放入婴儿床 (1.2+)。
+Note: the "unlock all routes" achievements only work on the latest version from the "game version" slider.	解锁全部路线的成就仅在版本滑块的最新版本中有效。
+Occlusion Culling: Improves performance for certain devices. If you experience more lag with this on, turn it off.	遮挡剔除可提升部分设备的性能。如果更卡，请关闭。
+Special Effects enhances visuals by adding extra details like more smoke, particles, and more image effects to witness.	增加烟雾、粒子和其他视觉细节。
+Texture quality controls how clear or blurry surfaces look in a game. Higher quality means sharper details, while lower quality makes the game have better performance.	更高的纹理质量让细节更清晰，降低质量可提升性能。
+V-Sync (Vertical Sync) prevents screen tearing by matching the game's frame rate to your screen's refresh rate.	垂直同步使帧率与屏幕刷新率一致，避免画面撕裂。
+Glitches: This adds back several glitches that can help in speedrunning and other areas...	恢复部分有助于速通的漏洞。
+WARNING : Having this on will prevent you from getting any achievement!	警告！开启后无法获得成就！
+Custom Chase Music	追逐音乐
+Grandpa's Shotgun	爷爷的霰弹枪
+Granny Weapons	奶奶的武器
+Holiday Decor	节日装饰
+Version Control	选择版本
+Required	需要
+Name	名称
+All your progress will be gone!	所有进度将丢失！
+C = Crouch	C = 蹲下
+E = Primary Interaction	E = 交互
+F = Remove beartraps	F = 解除捕兽夹
+W,A,S,D = Move	W,A,S,D = 移动
+Space	空格
+Mouse 0	鼠标左键
+Key Code	按键代码
+Powered	电源
+I cannot start the car yet	还不能发动汽车
+Not signed in	未登录
+Signed in as	登录用户
+Press a key...	请按键……
+The <u>lava</u> is <b>rising</b> soon...	<u>熔岩</u>即将<b>上升</b>……
+The <u>lava</u> is returning to its previous state.	<u>熔岩</u>正在恢复原位。
+Ultimate Rise	最终上升
+Category	类别
+Page	页
+runs	记录
+The embedded player is unavailable. Use Open Video.	播放器不可用，请打开视频。
+YouTube could not play this run. Use Open Video.	视频播放失败，请打开视频。
+Ascend	升起
+Aura farm	气场全开
+Avoid Conflict	避免冲突
+Blow them up	炸飞他们
+Break the wall	破墙
+Bring the light	带来光明
+Bumpy ride	颠簸之旅
+Disgusting pipe	恶心的管道
+Embarrassing	尴尬
+Exhaust them	耗尽体力
+Explosive way	爆破之路
+Failed team	失败的团队
+Free next victims	解救下一个受害者
+Iron doors	铁门
+Let me drive	让我开车
+Lovely couple	恩爱夫妻
+Never seen	无影无踪
+No advantage	毫无优势
+No dirty work	双手干净
+No dying	零死亡
+Open and leave	开门离开
+Real life	现实生活
+Ride of relief	轻松之旅
+Risky door	危险之门
+Robot Granny	机器人奶奶
+Robot surprise	机器人的惊喜
+Robotic decision	机器人的决定
+Route rampage	全路线
+Safe Start	安全开局
+Scary flight	惊险飞行
+Sleepy	瞌睡虫
+Survive hard	困难求生
+To liberty	奔向自由
+Truly a Legacy	真正的传承
+drop the teddy in the crib in the attic	将玩具熊放入阁楼的婴儿床
+unlock all escape routes	解锁全部逃生路线
+on extreme (extras)	极限难度（开启扩展）
+on extreme (no extras)	极限难度（关闭扩展）
+Escape on Hollow with both grandparents and Slendrina with all the escape routes unlocked on Extras	在虚空难度开启扩展、爷爷奶奶和斯兰德琳娜，解锁所有路线并逃脱
+escape on the hollow difficulty	在虚空难度逃脱
+escape while not dying on impossible	在不可能难度零死亡逃脱
+A machine born of ambition and rebellion. Designed for violent reasons, it wields unique controls and capabilities. Prometheus serves as a good and bad asset.	这台机器诞生于野心和反叛。普罗米修斯为破坏而生，独特的控制方式和能力既能帮你也能害你。
+I need lethal company	我需要致命的伙伴
+Item Highlightin	物品高亮
+escape with the car on easy	开车逃脱 (简单)
+escape with the car on hard	开车逃脱 (困难)
+escape with the car on extreme	开车逃脱 (极限)
+escape with the car on impossible	开车逃脱 (不可能)
+escape through the pipe on hard	通过管道逃脱 (困难)
+escape through the pipe on extreme	通过管道逃脱 (极限)
+escape through the pipe on impossible	通过管道逃脱 (不可能)
+escape through the door on extreme	通过大门逃脱 (极限)
+escape through the door on impossible	通过大门逃脱 (不可能)
+escape with the robot on normal	使用机器人逃脱 (普通)
+escape with the robot on extreme	使用机器人逃脱 (极限)
+escape with the robot on impossible	使用机器人逃脱 (不可能)
+escape with the robot on hollow	使用机器人逃脱 (虚空)
+escape on easy for the first time	首次逃脱 (简单)
+escape on normal for the first time	首次逃脱 (普通)
+escape on extreme without using weapons on enemies	不对敌人使用武器并逃脱 (极限)
+escape on impossible without using weapons on enemies	不对敌人使用武器并逃脱 (不可能)
+escape on extreme without being seen by granny/grandpa	不被爷爷奶奶发现并逃脱 (极限)
+escape on impossible without being seen by granny/grandpa	不被爷爷奶奶发现并逃脱 (不可能)
+escape on hard with the robot with both grandparents	开启爷爷奶奶并使用机器人逃脱 (困难)
+escape on extreme with the robot with both grandparents	开启爷爷奶奶并使用机器人逃脱 (极限)
+escape on hard with both grandparents on	开启爷爷奶奶并逃脱 (困难)
+escape on extreme with both grandparents on	开启爷爷奶奶并逃脱 (极限)
+escape on impossible with both grandparents on	开启爷爷奶奶并逃脱 (不可能)
+escape on normal with both grandparents	开启爷爷奶奶并逃脱 (普通)
+escape on hollow with both grandparents	开启爷爷奶奶并逃脱 (虚空)
+escape on normal with grandpa only	只开启爷爷并逃脱 (普通)
+escape on hard without dying with both grandparents	开启爷爷奶奶并零死亡逃脱 (困难)
+Slendrina	斯兰德琳娜
+Prometheus	普罗米修斯
+Glithes	漏洞
+Loading Speedrun.com…	正在加载 Speedrun.com…
+Could not load this category. Try Refresh.	无法加载类别，请刷新。
+Could not load category filters. Try Refresh.	无法加载筛选条件，请刷新。
+Could not connect to Speedrun.com. Try Refresh.	无法连接 Speedrun.com，请刷新。
+No note from the runner.	玩家没有留言。
+No video was submitted.	未提交视频。
+This video cannot be played here. Use Open Video.	请打开视频观看。
+Update available	有新版本
+Loading YouTube…	正在加载 YouTube…
+St. Patrick	圣帕特里克节
+Pride	骄傲节
+Graphics API	图形接口
+Restart required	需要重启游戏

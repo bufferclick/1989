@@ -1,0 +1,419 @@
+Play	Играть
+Quit	Выйти
+Continue	Далее
+Back	Назад
+Shop	Магазин
+Inventory	Инвентарь
+Options	Настройки
+Visuals	Графика
+Achievements	Достижения
+Unlockables	Разблокировки
+General	Общие
+Music	Музыка
+Volume	Громкость
+Audio volume	Громкость звука
+Sensitivity	Чувствительность
+Game Info	Об игре
+Game Version	Версия игры
+Difficulty	Сложность
+Easy	Легко
+Normal	Нормально
+Hard	Сложно
+Extreme	Экстрим
+Impossible	Невозможно
+Hollow	Пустота
+Granny	Бабка
+Grandpa	Дед
+On	Вкл
+Off	Выкл
+Yes	Да
+No	Нет
+Extras	Дополнения
+Extra traps	Доп. ловушки
+Lava Mode	Режим лавы
+Extra locks	Доп. замки
+Glitches	Баги
+Nightmare	Кошмар
+Darker	Темнота
+Arachnophobia	Арахнофобия
+Flashlight	Фонарик
+Limping	Хромота
+House Lights	Свет в доме
+Smooth movement	Плавное движение
+Granny's weapon	Оружие бабки
+Granny Weapon	Оружие бабки
+Bat	Бита
+Cane	Трость
+Shotgun	Дробовик
+Spray	Баллончик
+on with cane	с тростью
+on with shotgun	с дробовиком
+Classic	Классика
+Chase Music	Музыка погони
+Default	Стандарт
+Preset	Пресет
+Seed	Сид
+Current Seed	Текущий сид
+Seed Spawn System	Генерация по сиду
+Item Preset Chooser	Пресет предметов
+Random	Случайно
+in order	по порядку
+One	Один
+Two	Два
+Three	Три
+Four	Четыре
+Five	Пять
+Loading	Загрузка
+Resume	Продолжить
+Restart Run	Начать заново
+Quit Game	Выйти из игры
+Are you sure you want to restart the progress?	Начать забег заново?
+Are you sure you want to quit?	Выйти из игры?
+Rebind Keys	Сменить клавиши
+Keybind Management	Настройка клавиш
+Change Keybinds	Сменить клавиши
+Keybinds	Управление
+Primary Interaction	Взаимодействие
+Secondary Interaction	Доп. действие
+Weapon Usage	Оружие
+Dropping	Бросить
+Crouch Standing	Присесть / встать
+(ENTER) to save!	(ENTER) сохранить!
+*ENTER to Save*	*ENTER — сохранить*
+Screen Mode	Режим экрана
+Resolution	Разрешение
+Windowed	В окне
+Fullscreen	Полный экран
+Borderless Fullscreen	Без рамки
+Exclusive Fullscreen	Полноэкранный
+FPS Cap	Лимит FPS
+Unlimited	Без лимита
+Image Effects	Эффекты изображения
+Post-Processing	Постобработка
+Film Grain	Зернистость
+Pause Blur	Размытие паузы
+Sharpening	Резкость
+Anti-Aliasing (FXAA)	Сглаживание (FXAA)
+Reset Defaults	Сбросить
+Cancel	Отмена
+Apply & Save	Применить и сохранить
+Texture quality	Качество текстур
+very low	очень низкое
+low	низкое
+medium	среднее
+high	высокое
+Outlines	Контуры
+Field of view	Поле зрения
+Motion Blur	Размытие движения
+Depth Of Field	Глубина резкости
+Ambient Occlusion	Затенение
+Occlusion Culling	Отсечение скрытого
+Special Effects	Спецэффекты
+Chase Effect	Эффект погони
+Bloom	Свечение
+Warning: Outlines are OFF on Darker.	В темноте контуры отключены.
+Insert Coin	Вставить монету
+Skip Animations	Пропуск анимаций
+Buy	Купить
+Purchased!	Куплено!
+Not enough coins!	Мало монет!
+Color Rarity	Редкость цветов
+How to earn coins: Escape the game!	Чтобы заработать монеты, сбегите!
+The higher the difficulty, the more you earn.	Чем сложнее, тем больше награда.
+Rainbow	Радужный
+Pink	Розовый
+Purple	Фиолетовый
+Red	Красный
+Yellow	Жёлтый
+Orange	Оранжевый
+Green	Зелёный
+Blue	Синий
+Gray	Серый
+Grey	Серый
+Brown	Коричневый
+Black	Чёрный
+Cyan	Голубой
+Lime	Лаймовый
+Magenta	Пурпурный
+Battery	Батарейка
+Bird seed	Корм для птиц
+Book	Книга
+Cabinet key	Ключ от шкафа
+Car battery	Аккумулятор
+Car key	Ключ от машины
+Chain cutter	Болторез
+Cutting pliers	Кусачки
+Pliers	Кусачки
+Dirty meat	Грязное мясо
+Electric baton	Электрошокер
+Engine part	Деталь двигателя
+Gasoline can	Канистра бензина
+Grandpa's vase	Ваза деда
+Granny's vase	Ваза бабки
+Hammer	Молоток
+Injured rat	Раненая крыса
+Master key	Главный ключ
+Orange cogwheel	Оранжевая шестерня
+Ornament	Украшение
+Padlock code	Код замка
+Padlock key	Ключ от замка
+Pepper spray	Перцовый баллончик
+Piece of painting	Фрагмент картины
+Plank	Доска
+Playhouse key	Ключ от домика
+Red cogwheel	Красная шестерня
+Remote control	Пульт
+Robot data container	Данные робота
+Rusty padlock key	Ржавый ключ от замка
+Safe key	Ключ от сейфа
+Screwdriver	Отвёртка
+Shotgun part	Часть дробовика
+Single barrel shotgun	Одностволка
+Slendrina's teddy	Мишка Слендрины
+Spark plug	Свеча зажигания
+Special key	Особый ключ
+Spider key	Паучий ключ
+Stabilizer fuse	Предохранитель стабилизатора
+Vase	Ваза
+Victim's message	Записка жертвы
+Watermelon	Арбуз
+Weapon key	Ключ от оружейного шкафа
+Wheel crank	Рукоятка колеса
+Winch handle	Рукоятка лебёдки
+Wooden stick	Деревянная палка
+Wrench	Гаечный ключ
+Crossbow	Арбалет
+Freeze trap	Ледяная ловушка
+Poison trap	Ядовитая ловушка
+Double barrel shotgun	Двустволка
+Shotgun ammo	Патроны
+Tranquilizer dart	Дротик со снотворным
+Fuse	Предохранитель
+I need	Требуется
+It's empty	Пусто
+It's locked	Заперто
+It's already loaded	Уже заряжено
+I need to get closer	Нужно подойти ближе
+I need something electric	Нужно что-то электрическое
+I need to recharge the baton	Нужно зарядить электрошокер
+It's recharged	Заряжено
+I need to find a switch	Нужно найти выключатель
+I need to break this camera	Нужно разбить камеру
+I can't escape yet	Пока не могу сбежать
+An empty bowl	Пустая миска
+An empty plate	Пустая тарелка
+An electric coil	Электрическая катушка
+I could electrocute him	Можно ударить его током
+This is a dangerous cutting tool	Опасный режущий инструмент
+Maybe I can use a plank	Может, пригодится доска
+Maybe I can put some sort of book here	Сюда можно положить книгу
+There are missing painting pieces	Не хватает фрагментов картины
+There are missing cogwheels	Не хватает шестерёнок
+There are missing shotgun parts	Не хватает деталей дробовика
+Something is wrong. The Robot won't charge	Робот не заряжается
+Maybe I can put some weight on the weight plate	На плиту можно положить груз
+There's something inside this watermelon	В арбузе что-то есть
+Looks like a piece of a puzzle. Maybe I can place it somewhere	Часть головоломки. Куда её вставить?
+This is no ordinary book. It must have a use	Необычная книга. Она пригодится
+(Space) to drop	(Space) бросить
+(LMB) = Shoot	(ЛКМ) Стрелять
+(LMB) = Spray	(ЛКМ) Распылить
+(LMB) = Use	(ЛКМ) Использовать
+Press	Нажмите
+The <u>lava</u> is <b>rising!</b>	<u>Лава</u> <b>поднимается!</b>
+Granny has rewarded you with an extra day in the house.	Бабка дала вам ещё один день в доме.
+Username	Имя пользователя
+Remember Me	Запомнить меня
+Create Account	Создать аккаунт
+Show Token	Показать токен
+Token	Токен
+Sign In	Войти
+Close	Закрыть
+Error	Ошибка
+Categories	Категории
+Watch	Смотреть
+Refresh	Обновить
+Open Video	Открыть видео
+Open Run	Открыть забег
+No verified runs in this category.	Нет подтверждённых забегов.
+No data.	Нет данных.
+Day	День
+Colorblind	Дальтонизм
+Game Tips	Подсказки
+I have to leave this house	Нужно выбраться из дома
+B = Skip Waking up Animation	B = Пропустить подъём
+V = Game Information	V = Об игре
+is now gone for	отсутствует
+minutes	мин
+minute	мин
+seconds	сек
+and	и
+I need some sort of data container	Нужен контейнер данных
+I need some sort of padlock key	Нужен ключ от навесного замка
+Item fell out of bounds. It has been teleported in the backyard	Предмет выпал за карту и перенесён на задний двор
+Item fell out of bounds. It has been teleported in a bedroom	Предмет выпал за карту и перенесён в спальню
+Holiday decoration	Праздничный декор
+Halloween	Хэллоуин
+Christmas	Рождество
+Valentines	День влюблённых
+Easter	Пасха
+Summer	Лето
+H.D	Декор
+No creaking floors	Полы не скрипят
+Enemies move slow	Враги медлительны
+Opportunity to get a bonus day	Можно получить ещё один день
+Enemies move a bit faster	Враги чуть быстрее
+One extra lock on the maindoor	Дополнительный замок на входной двери
+Enemies move faster than you	Враги быстрее вас
+Enemies move way faster than you	Враги намного быстрее вас
+Enemies are infinitely faster	Враги невероятно быстры
+Cannot hide in some spots anymore	Часть укрытий недоступна
+More Creaking floors	Больше скрипучих полов
+Other obstacles hard to avoid	Сложнее обходить препятствия
+More passage blockers are present	Больше перекрытых проходов
+The house is way darker	В доме гораздо темнее
+Darker mode is on	Включена темнота
+There are 2 extra locks on the maindoor.	Два дополнительных замка на входной двери.
+Get out of there! You only have five days.	Бегите! У вас всего пять дней.
+Everything you need is in the house... And be quiet. Granny hears everything and she's crazy!	Всё нужное есть в доме... Тише. Бабка всё слышит, и она безумна!
+Good luck...	Удачи...
+Be quiet. She hears everything.	Тише. Она всё слышит.
+Be careful with moving or droppable objects, making noise with them attracts Granny.	Осторожнее с предметами. Любой шум привлекает бабку.
+Hold (F) to free yourself from beartraps.	Зажмите (F), чтобы выбраться из капкана.
+There are multiple weapons in the house, but not easy to get.	В доме есть оружие, но достать его непросто.
+To earn ingame coins, you must escape from the house. Harder difficulties give you more.	За побег дают монеты. Чем выше сложность, тем больше награда.
+To have an ingame timer, make sure to press "L".	Нажмите L, чтобы включить таймер.
+Utilize hiding spots, such as hiding under beds, tables, holes and other spots in the house.	Прячьтесь под кроватями, столами и в других укрытиях.
+A detail that adds light sources in all parts of the house.	Добавляет освещение по всему дому.
+A list of "purchased" options through the ingame shop in the main menu.	Настройки, купленные в магазине главного меню.
+Arachnophobia: The fear of spiders. This transforms "Mom Spider" and the Attic spider into "bug sprays" and disables all spider webs and smaller spiders on the map.	Арахнофобия. Заменяет пауков в подвале и на чердаке баллончиками от насекомых. Убирает паутину и маленьких пауков.
+Extra traps: There are more obstacles in the house, making it more difficult to navigate through the house.	Дополнительные ловушки усложняют передвижение по дому.
+Extras: Enables a new place including a new escape route. This new feature also comes with new objects, puzzles and a modification to the normal item spawn.	Дополнения открывают новую зону и путь побега, добавляют предметы и головоломки, меняют расположение вещей.
+FOV (Field of View) is how much of the game you can see on your screen at once. A higher FOV lets you see more things, but can make it look more stretched.	Чем шире поле зрения, тем больше видно на экране, но изображение может растягиваться.
+Image Effects adds special post-processing effects like Ambient occlusion, chromatic abberation (Adrenaline effect) and more.	Включает эффекты обработки изображения, включая фоновое затенение.
+In order to unlock anything, make sure you have enough coins you've earned from escaping in the game and then navigate the Shop (ESC to go back)	Заработайте монеты за побеги и откройте нужные функции в магазине. ESC — назад.
+Item Seed System: Replaces the Item Presets with a seed-based generator that give players random item spawns.	Вместо пресетов предметы размещаются по сиду.
+Drop the teddy in the crib everytime you have Slendrina on (1.2+)	Если включена Слендрина, положите мишку в колыбель (1.2+).
+Note: the "unlock all routes" achievements only work on the latest version from the "game version" slider.	Достижения за открытие всех путей доступны только в последней версии на ползунке версии игры.
+Occlusion Culling: Improves performance for certain devices. If you experience more lag with this on, turn it off.	Отсечение скрытых объектов может повысить FPS. При замедлении отключите его.
+Special Effects enhances visuals by adding extra details like more smoke, particles, and more image effects to witness.	Спецэффекты добавляют больше дыма, частиц и других деталей.
+Texture quality controls how clear or blurry surfaces look in a game. Higher quality means sharper details, while lower quality makes the game have better performance.	Высокое качество текстур повышает чёткость, низкое улучшает производительность.
+V-Sync (Vertical Sync) prevents screen tearing by matching the game's frame rate to your screen's refresh rate.	Вертикальная синхронизация устраняет разрывы, согласуя FPS с частотой экрана.
+Glitches: This adds back several glitches that can help in speedrunning and other areas...	Возвращает баги, полезные для спидранов.
+WARNING : Having this on will prevent you from getting any achievement!	Внимание! При включении достижения недоступны!
+Custom Chase Music	Музыка погони
+Grandpa's Shotgun	Дробовик деда
+Granny Weapons	Оружие бабки
+Holiday Decor	Праздничный декор
+Version Control	Выбор версии
+Required	Требуется
+Name	Имя
+All your progress will be gone!	Весь прогресс будет потерян!
+C = Crouch	C = Присесть
+E = Primary Interaction	E = Действие
+F = Remove beartraps	F = Снять капкан
+W,A,S,D = Move	W,A,S,D = Движение
+Space	Пробел
+Mouse 0	ЛКМ
+Key Code	Код клавиши
+Powered	Питание
+I cannot start the car yet	Пока нельзя завести машину
+Not signed in	Вход не выполнен
+Signed in as	Вы вошли как
+Press a key...	Нажмите клавишу...
+The <u>lava</u> is <b>rising</b> soon...	Скоро <u>лава</u> <b>поднимется</b>...
+The <u>lava</u> is returning to its previous state.	<u>Лава</u> возвращается на прежний уровень.
+Ultimate Rise	Последний подъём
+Category	Категория
+Page	Страница
+runs	забегов
+The embedded player is unavailable. Use Open Video.	Плеер недоступен. Откройте видео отдельно.
+YouTube could not play this run. Use Open Video.	Ошибка YouTube. Откройте видео отдельно.
+Ascend	Восхождение
+Aura farm	Фарми ауру
+Avoid Conflict	Без конфликтов
+Blow them up	Взорви их
+Break the wall	Сломай стену
+Bring the light	Да будет свет
+Bumpy ride	Тряская поездка
+Disgusting pipe	Мерзкая труба
+Embarrassing	Как неловко
+Exhaust them	Измотай их
+Explosive way	Взрывной путь
+Failed team	Плохая команда
+Free next victims	Спаси будущих жертв
+Iron doors	Железные двери
+Let me drive	Я за рулём
+Lovely couple	Милая парочка
+Never seen	Невидимка
+No advantage	Без преимущества
+No dirty work	Чистые руки
+No dying	Без смертей
+Open and leave	Открой и уходи
+Real life	Реальная жизнь
+Ride of relief	Счастливого пути
+Risky door	Рискованная дверь
+Robot Granny	Бабка-робот
+Robot surprise	Сюрприз робота
+Robotic decision	Решение робота
+Route rampage	Все пути открыты
+Safe Start	Безопасный старт
+Scary flight	Страшный полёт
+Sleepy	Соня
+Survive hard	Выжить на сложном
+To liberty	На свободу
+Truly a Legacy	Настоящее наследие
+drop the teddy in the crib in the attic	Положите мишку в колыбель на чердаке
+unlock all escape routes	Откройте все пути побега
+on extreme (extras)	на экстриме с дополнениями
+on extreme (no extras)	на экстриме без дополнений
+Escape on Hollow with both grandparents and Slendrina with all the escape routes unlocked on Extras	Сбегите на «Пустоте» с бабкой, дедом и Слендриной, открыв все пути с дополнениями
+escape on the hollow difficulty	Сбегите на сложности «Пустота»
+escape while not dying on impossible	Сбегите без смертей на сложности «Невозможно»
+A machine born of ambition and rebellion. Designed for violent reasons, it wields unique controls and capabilities. Prometheus serves as a good and bad asset.	Машина, рождённая из амбиций и бунта. Прометей создан для разрушения. Его необычные способности могут помочь или навредить.
+I need lethal company	Мне нужна опасная компания
+Item Highlightin	Подсветка предметов
+escape with the car on easy	Сбегите на машине (Легко)
+escape with the car on hard	Сбегите на машине (Сложно)
+escape with the car on extreme	Сбегите на машине (Экстрим)
+escape with the car on impossible	Сбегите на машине (Невозможно)
+escape through the pipe on hard	Сбегите через трубу (Сложно)
+escape through the pipe on extreme	Сбегите через трубу (Экстрим)
+escape through the pipe on impossible	Сбегите через трубу (Невозможно)
+escape through the door on extreme	Сбегите через дверь (Экстрим)
+escape through the door on impossible	Сбегите через дверь (Невозможно)
+escape with the robot on normal	Сбегите с роботом (Нормально)
+escape with the robot on extreme	Сбегите с роботом (Экстрим)
+escape with the robot on impossible	Сбегите с роботом (Невозможно)
+escape with the robot on hollow	Сбегите с роботом (Пустота)
+escape on easy for the first time	Сбегите впервые (Легко)
+escape on normal for the first time	Сбегите впервые (Нормально)
+escape on extreme without using weapons on enemies	Сбегите без оружия против врагов (Экстрим)
+escape on impossible without using weapons on enemies	Сбегите без оружия против врагов (Невозможно)
+escape on extreme without being seen by granny/grandpa	Сбегите незамеченным (Экстрим)
+escape on impossible without being seen by granny/grandpa	Сбегите незамеченным (Невозможно)
+escape on hard with the robot with both grandparents	Сбегите с роботом при обоих врагах (Сложно)
+escape on extreme with the robot with both grandparents	Сбегите с роботом при обоих врагах (Экстрим)
+escape on hard with both grandparents on	Сбегите с включёнными бабкой и дедом (Сложно)
+escape on extreme with both grandparents on	Сбегите с включёнными бабкой и дедом (Экстрим)
+escape on impossible with both grandparents on	Сбегите с включёнными бабкой и дедом (Невозможно)
+escape on normal with both grandparents	Сбегите с включёнными бабкой и дедом (Нормально)
+escape on hollow with both grandparents	Сбегите с включёнными бабкой и дедом (Пустота)
+escape on normal with grandpa only	Сбегите только с дедом (Нормально)
+escape on hard without dying with both grandparents	Сбегите без смертей с бабкой и дедом (Сложно)
+Slendrina	Слендрина
+Prometheus	Прометей
+Glithes	Баги
+Loading Speedrun.com…	Загрузка Speedrun.com…
+Could not load this category. Try Refresh.	Не удалось загрузить категорию. Нажмите «Обновить».
+Could not load category filters. Try Refresh.	Не удалось загрузить фильтры. Нажмите «Обновить».
+Could not connect to Speedrun.com. Try Refresh.	Нет связи со Speedrun.com. Нажмите «Обновить».
+No note from the runner.	Нет комментария от игрока.
+No video was submitted.	Видео не приложено.
+This video cannot be played here. Use Open Video.	Откройте видео отдельно.
+Update available	Вышло новое обновление
+Loading YouTube…	Загрузка YouTube…
+St. Patrick	День св. Патрика
+Pride	Прайд
+Graphics API	Графический API
+Restart required	Нужен перезапуск
