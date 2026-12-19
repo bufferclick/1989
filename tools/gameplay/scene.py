@@ -14,7 +14,7 @@ from UnityPy.helpers.TypeTreeGenerator import TypeTreeGenerator
 from unpack import DATA, RELEASE_SHA
 
 GAMEPLAY = re.compile(
-    r"player|mobilefps|firstperson|fpswalker|mouselook|pickray|granny|grandpa|door|escap|endgame|gam(e|ing)manager|^days$|wakeup|floorcreak|^objectmanager$|daymanager|item|seed|padlock|drawer|beartrap|crouch|hid(e|ing)|inventory|spawn|endcutscene|wintrigger|carengine|stairs|floorcreak",
+    r"player|mobilefps|firstperson|fpswalker|mouselook|pickray|granny|grandpa|door|escap|endgame|gam(e|ing)manager|^days$|wakeup|floorcreak|^objects?manager$|^handlepuzzles$|^enemycontroller$|animatedstuff|^eyes_|^hpa$|daymanager|item|seed|padlock|drawer|beartrap|crouch|hid(e|ing)|inventory|spawn|endcutscene|wintrigger|carengine|stairs|floorcreak",
     re.IGNORECASE,
 )
 NON_GAMEPLAY = re.compile(
@@ -95,9 +95,12 @@ def run(root, out, dlls=None):
             scripts[key] += 1
             comps[o.path_id] = [ty, mb.m_GameObject.m_PathID, name, mb.m_Enabled]
             if (
-                not GAMEPLAY.search(name)
+                (not GAMEPLAY.search(name) and name != "NavMeshSurface")
                 or NON_GAMEPLAY.search(name)
-                or cl.m_AssemblyName.removesuffix(".dll") != "Assembly-CSharp"
+                or (
+                    cl.m_AssemblyName.removesuffix(".dll") != "Assembly-CSharp"
+                    and name != "NavMeshSurface"
+                )
             ):
                 continue
             methods.add(name)
@@ -164,7 +167,26 @@ def run(root, out, dlls=None):
                 if ty == "SkinnedMeshRenderer":
                     row.append(ref(d.m_Mesh))
             if ty == "Camera":
-                row.append(bool(d.m_Enabled))
+                row.extend(
+                    [
+                        bool(d.m_Enabled),
+                        float(d.field_of_view),
+                        float(d.near_clip_plane),
+                        float(d.far_clip_plane),
+                    ]
+                )
+            if ty == "NavMeshAgent":
+                row.extend(
+                    [
+                        d.m_Radius,
+                        d.m_Height,
+                        d.m_Speed,
+                        d.m_Acceleration,
+                        d.m_AngularSpeed,
+                        d.m_StoppingDistance,
+                        d.m_BaseOffset,
+                    ]
+                )
     out.mkdir(parents=True, exist_ok=True)
     counts = Counter(o.type.name for o in sf.objects.values())
     idx = {

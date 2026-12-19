@@ -91,6 +91,33 @@ def run(root, mapping, out, work):
         if per[cls(n)] < 5 and len(pick) < 80 and span(a) <= 32768:
             pick.append((a, n))
             per[cls(n)] += 1
+    # Follow the actual game path beyond the first-pass sample of five per class.
+    systems = {
+        "HandlePuzzles": r".*",
+        "Days": r"ApplySetupAction|StartNew|FinishBedWakeUp|SpawnGrandpaForDay|Start$",
+        "AI_Granny": r"(ChooseWaypoint|Update|HasClearCaptureLine|SensorPlayer|StopChase|Awake|ChaseAction)$",
+        "Eyes_Granny": r".*",
+        "Escapes": r"(EscapeDoor|WaitDoor|Start|Update)$",
+        "PickRay": r"(ResolveInteraction|HandleButtonClick1|ClassifyInteraction)$",
+        "ItemPresetSetup": r".*",
+        "Inventory": r".*",
+        "AnimatedStuff": r"(Update|Start|Close.*|Open.*)$",
+        "CrouchHolder": r".*",
+        "MobileFPS": r"(GetTouchInput|Awake|Start|Update)$",
+        "DoorRay": r"(Update|Awake|Handle.*|Try.*)$",
+        "ObjectsManager": r"(Start|Choose.*|Set.*|Activate.*)$",
+    }
+    for entry in candidates:
+        a, n = entry
+        m = n.split("$$", 1)[1]
+        cl = cls(n)
+        if (
+            cl in systems
+            and re.fullmatch(systems[cl], m)
+            and not m.startswith(".")
+            and entry not in pick
+        ):
+            pick.append(entry)
     if not pick:
         raise ValueError("No matching native gameplay methods for the level components")
     cs = Cs(CS_ARCH_X86, CS_MODE_64)

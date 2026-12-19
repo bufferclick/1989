@@ -14,6 +14,15 @@ from capstone.x86 import X86_OP_MEM, X86_REG_RIP
 from unpack import SEED
 
 GAME_PREFIXES = (
+    "granny_days_",
+    "granny_item_spawn_slot_",
+    "granny_puzzle_",
+    "granny_seed_escape_puzzle_",
+    "granny_seed_items_reachable_",
+    "granny_seed_eligible_areas_",
+    "granny_zone_preset_spawn_",
+    "granny_house_enemy_profile_",
+    "granny_enemy_door_step_",
     "granny_mobile_",
     "granny_inventory_",
     "granny_crouch_",
@@ -84,6 +93,13 @@ def collect(pc, mapping, work, out):
             "MobileFPS",
             "CrouchHolder",
             "PlayerStatus",
+            "Days",
+            "HandlePuzzles",
+            "ItemPresetSetup",
+            "AnimatedStuff",
+            "Eyes_Granny",
+            "Escapes",
+            "AI_Granny",
         ) or re.search(
             r"\b(?:Mobile(?:Look|Speeds|Gait|Strafe|Pitch)|(?:Step)?RunTimer|TryCrouch|granny_mobile_look_v1)\s*\(",
             block,

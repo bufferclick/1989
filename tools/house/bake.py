@@ -8,8 +8,6 @@ Usage: python bake.py EXTRACTED_PC_ROOT OUTPUT
 
 import gzip
 import json
-import math
-import struct
 import sys
 from collections import Counter
 from pathlib import Path
@@ -293,6 +291,9 @@ def bake(root, out):
         raise ValueError(
             "No usable original geometry/materials: " + str(errors.most_common(8))
         )
+    from actors import recover
+
+    recover(sf, out, env, root)
     pages = []
     for first in range(0, len(textures), CELLS**2):
         page = Image.new("RGBA", (SIDE * CELLS, SIDE * CELLS))
