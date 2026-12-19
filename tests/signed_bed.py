@@ -14,18 +14,46 @@ import zipfile
 from signed_book import OUT, STATE, Handset, fresh_install, state
 
 
+def walk_until(d, dx, dz, reached):
+    # These are zones, not a recorded path around solid walls. Release the
+    # pad on entry instead of oscillating around one subpixel waypoint.
+    with d.pad() as push:
+        for _ in range(120):
+            if reached(d.cur):
+                break
+            push(dx, dz)
+        else:
+            raise AssertionError(("did not enter bedroom approach", d.cur))
+    assert reached(d.cur), ("released outside the approach", d.cur)
+
+
+def in_bed_zone(q, zone, player):
+    # Vertical capsule segment versus the PC oriented trigger, in world units.
+    # The camera and outside-anchor assertions below independently check that
+    # the signed game, not just this calculation, accepted both interactions.
+    half = player["height"] / 2
+    r = player["radius"]
+    p = (q.x, q.y + half, q.z)
+    dist_sq = 0.0
+    for row, extent in zip(zone["inv"], zone["half"]):
+        v = sum(a * b for a, b in zip(row, p)) + row[3]
+        gap = max(0, abs(v) - extent - abs(row[1]) * (half - r))
+        dist_sq += gap**2 / sum(a * a for a in row[:3])
+    return dist_sq < (r - 0.01) ** 2
+
+
 def play(d):
     d.start(preset=4, difficulty=1, granny=True)
     d.action("skip", 0)
-    d.steer([[10.05, 20.257, -7.16]])
+    walk_until(d, -0.65, 0, lambda q: q.x < 10.5)
     d.focus(1356, [7.895, 22.73, -9.927])
     d.action("interact", 46)
-    d.steer([[14.16, 20.257, -7.16]])
-    here = (d.cur.x, d.cur.y, d.cur.z)
     zone = min(
         (z for z in d.stage["zones"] if z["name"] == "Hide under bed"),
-        key=lambda z: math.hypot(z["outside"][0] - here[0], z["outside"][2] - here[2]),
+        key=lambda z: math.hypot(z["outside"][0] - d.cur.x, z["outside"][2] - d.cur.z),
     )
+    walk_until(d, 0.6, 0, lambda q: in_bed_zone(q, zone, d.stage["player"]))
+    here = (d.cur.x, d.cur.y, d.cur.z)
     assert d.point_at([here[0] - 10, here[1] + d.stage["player"]["eye"], here[2]])
     d.tap(
         *d.hud(0.805, 0.92, 152),
