@@ -166,10 +166,22 @@ jobs:
       check: ${{ matrix.check }}
       baseline: ${{ inputs.baseline || '' }}
 
+  # The long walk is separately dispatchable against a dev candidate. A
+  # publishable build must pass it on its OWN signed APK, not an earlier one.
+  escape:
+    if: ${{ !endsWith(needs.build.outputs.version, '-dev') }}
+    needs: build
+    permissions: {actions: read, contents: read}
+    uses: ./.github/workflows/verify-native.yml
+    with:
+      run_id: ${{ format('{0}', github.run_id) }}
+      version: ${{ needs.build.outputs.version }}
+      check: escape
+
   release:
     # A development APK must never consume the final gameplay tag, even on a push to main.
     if: ${{ !inputs.candidate_only && !endsWith(needs.build.outputs.version, '-dev') }}
-    needs: [build, device]
+    needs: [build, device, escape]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {contents: write}
@@ -206,7 +218,7 @@ jobs:
 
           Install **$apk** below. Play → Options → Game Tips → Continue enters the house. Use the pad to walk, drag the view to aim and use Interact to pick up items or work the locks. The layout is editable under Reorder buttons.
 
-          This build includes a native front-door escape, not every ending or every feature of PC v1.0.3. The release gate stages the original level and walks a complete puzzle route using gameplay inputs. Separate signed-APK emulator checks cover the bedroom, item handling and lifecycle on GLES and Vulkan. No physical handset benchmark is claimed.
+          This build includes a native front-door escape, not every ending or every feature of PC v1.0.3. The release gate walks the staged original level, then replays the base Normal/preset-4 front-door escape on this signed APK using touchscreen inputs. Separate emulator checks cover the bedroom, book room, garage, and lifecycle on GLES and/or Vulkan. No physical handset benchmark is claimed.
 
           Based on the PC [v1.0.3 release](https://github.com/$GITHUB_REPOSITORY/releases/tag/v1.0.3). Signing: $SIGNING.
           EOF
