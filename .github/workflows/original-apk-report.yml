@@ -2,7 +2,7 @@ name: Diagnose a failed original Unity APK build
 on:
   workflow_dispatch:
     inputs:
-      run: {description: 'Failed original-apk run ID on this branch', required: true, default: '50616776605'}
+      run: {description: 'Failed original-apk run ID on this branch', required: true, default: '50624320664'}
   push:
     branches: [arena/8537d727-captest]
     paths: ['.github/workflows/original-apk-report.yml', 'original-port/build-report/**']
@@ -18,7 +18,7 @@ jobs:
         id: diagnose
         env:
           GH_TOKEN: ${{ github.token }}
-          RUN: ${{ inputs.run || '50616776605' }}
+          RUN: ${{ inputs.run || '50624320664' }}
         run: |
           set -euo pipefail
           [[ "$RUN" =~ ^[0-9]+$ ]]
@@ -39,6 +39,9 @@ jobs:
           # before falling back to the CLI failed-step view. Never echo errors containing signed URLs.
           if gh api "$api/runs/$RUN/attempts/$attempt/logs" >"$dir/attempt.zip" 2>"$dir/error" && unzip -tqq "$dir/attempt.zip" >/dev/null; then
             python3 original-port/build-report/summarize.py "$dir/editor-import.json" "$GITHUB_STEP_SUMMARY" --archive "$dir/attempt.zip"
+            if [[ "$RUN" == 50624320664 ]]; then
+              python3 original-port/build-report/platform_audit.py --attempt "$dir/attempt.zip"
+            fi
           elif gh run view "$RUN" -R "$GITHUB_REPOSITORY" --attempt "$attempt" --job "$job" --log-failed >"$dir/failed" 2>>"$dir/error"; then
             python3 original-port/build-report/summarize.py "$dir/editor-import.json" "$GITHUB_STEP_SUMMARY" <"$dir/failed"
           else
@@ -50,7 +53,7 @@ jobs:
             echo 'case_conflict=true' >> "$GITHUB_OUTPUT"
           fi
       - name: Locate filename conflicts in the pinned attempt-2 input
-        if: ${{ steps.diagnose.outputs.case_conflict == 'true' && (inputs.run || '50616776605') == '50616776605' }}
+        if: ${{ steps.diagnose.outputs.case_conflict == 'true' && (inputs.run || '50624320664') == '50616776605' }}
         env: {GH_TOKEN: '${{ github.token }}'}
         run: |
           set -euo pipefail
@@ -60,3 +63,14 @@ jobs:
           echo 'e1f0ed9b75ca7a7b47d0d10d731a0ae321dcded37d8861738af80082bcbcdf41  original-android-development-project.tar.zst' | sha256sum -c -
           tar --zstd --no-same-owner -xf original-android-development-project.tar.zst PreparedProject/Assets
           python3 "$GITHUB_WORKSPACE/original-port/build-report/case_paths.py" PreparedProject
+      - name: Inspect the prepared platform settings (no Unity, no player build)
+        if: ${{ (inputs.run || '50624320664') == '50624320664' }}
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -euo pipefail
+          dir=$(mktemp -d); trap 'rm -rf -- "$dir"' EXIT
+          gh run download 50615273973 -R "$GITHUB_REPOSITORY" -n original-android-development-project-not-apk -D "$dir"
+          cd "$dir"
+          echo 'e1f0ed9b75ca7a7b47d0d10d731a0ae321dcded37d8861738af80082bcbcdf41  original-android-development-project.tar.zst' | sha256sum -c -
+          tar --zstd --no-same-owner -xf original-android-development-project.tar.zst PreparedProject
+          python3 "$GITHUB_WORKSPACE/original-port/build-report/platform_audit.py" --project PreparedProject
