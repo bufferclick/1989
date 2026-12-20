@@ -23,7 +23,7 @@ jobs:
   build:
     if: github.ref == 'refs/heads/arena/8537d727-captest'
     runs-on: ubuntu-24.04
-    timeout-minutes: 110
+    timeout-minutes: 155
     env:
       PREPARED_RUN: ${{ inputs.prepared_run || '50615273973' }}
       PROJECT_SHA256: ${{ inputs.project_sha256 || 'e1f0ed9b75ca7a7b47d0d10d731a0ae321dcded37d8861738af80082bcbcdf41' }}
@@ -93,6 +93,13 @@ jobs:
           test -f PreparedProject/Assets/Editor/OriginalPortDiagnostics.cs
           test -f PreparedProject/Assets/Plugins/Android/partial-original-decisions.aar
           test ! -e PreparedProject/Diagnostics/OriginalPort-Diagnostic.apk
+      - name: Resolve the three audited path collisions without changing asset identities
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s original-port/ci -p 'test_portable_paths.py'
+          python3 original-port/ci/portable_paths.py PreparedProject
+          target=PreparedProject/Assets/Editor/OriginalPortCIBuild.cs
+          test ! -e "$target" && cp original-port/ci/OriginalPortCIBuild.cs "$target"
       - name: Import all three scenes and build the IL2CPP development APK
         id: unity
         uses: game-ci/unity-builder@0f5bb589bc44895b88a5ce023182e4271420cf54 # v6.0.1
@@ -108,7 +115,7 @@ jobs:
           projectPath: PreparedProject
           unityVersion: 2022.3.62f2
           targetPlatform: Android
-          buildMethod: OriginalPortDiagnostics.BuildDevelopment
+          buildMethod: OriginalPortCIBuild.Run
           androidExportType: androidPackage
           versioning: None
           allowDirtyBuild: true
@@ -136,6 +143,20 @@ jobs:
         env: {APK_URL: '${{ steps.upload.outputs.artifact-url }}'}
         run: |
           echo "[Download OriginalPort-Diagnostic.apk]($APK_URL) — debug-signed, partial original-code port. Packaging and import checked; not a device playthrough." >> "$GITHUB_STEP_SUMMARY"
+      - name: Surface structured Unity player errors, if any
+        if: ${{ failure() && steps.unity.outcome == 'failure' }}
+        run: |
+          python3 - <<'PY'
+          import json, sys
+          from pathlib import Path
+          sys.path.insert(0,'original-port/build-report')
+          from summarize import notice, safe_text
+          p=Path('PreparedProject/Diagnostics/ci-player-errors.json')
+          if p.exists():
+              for issue in json.loads(p.read_bytes())['errors'][:10]:
+                  msg=' '.join(filter(None,(safe_text(line) for line in issue['message'].splitlines()[:4])))[:700]
+                  notice('Unity BuildReport',msg or 'See the failed player step for this error.')
+          PY
       - name: Keep the Editor scene report if import produced one
         if: ${{ !cancelled() && steps.unity.outcome != 'skipped' && hashFiles('PreparedProject/Diagnostics/editor-import.json') != '' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
