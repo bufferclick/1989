@@ -1,0 +1,54 @@
+{
+ "check": "Roslyn / Android defines / stripped v1.0.3 declarations, not Unity Editor",
+ "sdk": "11.0.101",
+ "results": {
+  "pristine": {
+   "Assembly-CSharp-firstpass": {
+    "scripts": 10,
+    "compiled": true,
+    "error_count": 0,
+    "examples": [],
+    "codes": {}
+   },
+   "Assembly-CSharp": {
+    "scripts": 345,
+    "compiled": true,
+    "error_count": 0,
+    "examples": [],
+    "codes": {}
+   }
+  },
+  "patched": {
+   "Assembly-CSharp-firstpass": {
+    "scripts": 10,
+    "compiled": true,
+    "error_count": 0,
+    "examples": [],
+    "codes": {}
+   },
+   "Assembly-CSharp": {
+    "scripts": 347,
+    "compiled": false,
+    "error_count": 2,
+    "examples": [
+     {
+      "file": "Assets/Scripts/Assembly-CSharp/LegacyPlayerPad.cs",
+      "line": 45,
+      "code": "CS0117",
+      "message": "'Vector2' does not contain a definition for 'ClampMagnitude'"
+     },
+     {
+      "file": "Assets/Scripts/Assembly-CSharp/LegacyGameplayTouch.cs",
+      "line": 53,
+      "code": "CS1061",
+      "message": "'Scene' does not contain a definition for 'path' and no accessible extension method 'path' accepting a first argument of type 'Scene' could be found (are you missing a using directive or an assembly reference?)"
+     }
+    ],
+    "codes": {
+     "CS0117": 1,
+     "CS1061": 1
+    }
+   }
+  }
+ }
+}
