@@ -1,9 +1,6 @@
 name: Audit original linker's managed inputs (no Unity)
 on:
   workflow_dispatch:
-  push:
-    branches: [arena/8537d727-captest]
-    paths: ['.github/workflows/pc-linker-audit.yml', 'pc-builder/audit/headers.ps1']
 permissions: {contents: read, actions: read}
 jobs:
   headers:

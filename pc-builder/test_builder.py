@@ -1,5 +1,6 @@
 """Offline tests; fake tool exits and a synthetic APK are never sent to GitHub."""
 
+import contextlib
 import json
 import os
 import shutil
@@ -12,7 +13,14 @@ from pathlib import Path
 from unittest.mock import patch
 
 import engine
-from project import digest, exclusive, open_project, safe_members
+from project import (
+    digest,
+    exclusive,
+    has_import_cache,
+    open_project,
+    project_path,
+    safe_members,
+)
 from support import APK, Report
 from verify_apk import LIBRARIES, SCENES
 
@@ -135,6 +143,11 @@ class BuilderTests(unittest.TestCase):
             patch.object(engine, "tools", return_value=self.ts),
             patch.object(engine, "open_project", return_value=self.p),
             patch.object(
+                engine,
+                "repair_linker_inputs",
+                return_value={"corrected": [], "alreadyLibrary": []},
+            ),
+            patch.object(
                 shutil,
                 "disk_usage",
                 return_value=shutil._ntuple_diskusage(40 * 1024**3, 0, 40 * 1024**3),
@@ -149,7 +162,64 @@ class BuilderTests(unittest.TestCase):
                 self.r,
                 x,
                 Path("gh.exe"),
+                allow_cold=True,
             )
+
+    def test_warm_retry_guard_checks_same_project_and_preserves_cache(self):
+        x = FakeExecutor(self.r)
+        with self.assertRaisesRegex(RuntimeError, "Stopped before download"):
+            engine.build(
+                self.w,
+                Path("Unity.exe"),
+                None,
+                self.spec,
+                self.commit,
+                self.r,
+                x,
+                Path("gh.exe"),
+            )
+        self.assertFalse(x.calls)
+        p = project_path(self.w, self.spec)
+        (p / "Library/Artifacts").mkdir(parents=True)
+        (p / "Library/ArtifactDB").write_bytes(b"cached")
+        self.assertFalse(has_import_cache(self.w, self.spec))
+        (p / ".buffers-input.json").write_text(json.dumps(self.spec))
+        self.assertTrue(has_import_cache(self.w, self.spec))
+        self.assertFalse(has_import_cache(self.w, dict(self.spec, artifact=99)))
+        self.assertEqual((p / "Library/ArtifactDB").read_bytes(), b"cached")
+
+    def test_locked_private_log_does_not_mask_unity_exit(self):
+        owned = self.w / "private-temp"
+        owned.mkdir()
+        with (
+            patch.object(engine.tempfile, "mkdtemp", return_value=str(owned)),
+            patch.object(
+                engine.shutil, "rmtree", side_effect=PermissionError("in use")
+            ),
+            patch.object(engine.time, "sleep"),
+            self.assertRaisesRegex(RuntimeError, "ManagedStripped"),
+            engine.private_editor_log(self.r) as path,
+        ):
+            path.write_text("raw private data")
+            raise RuntimeError("ManagedStripped failed")
+        with zipfile.ZipFile(self.r.finish("Linker failed")) as z:
+            self.assertIn(b"Cleanup warning", z.read("build.log"))
+            self.assertNotIn(
+                b"raw private data", b"".join(z.read(n) for n in z.namelist())
+            )
+
+    @unittest.skipUnless(os.name == "nt", "Win32 delete-sharing regression")
+    def test_real_windows_handle_cannot_hide_unity_error(self):
+        with contextlib.ExitStack() as held:
+            with (
+                self.assertRaisesRegex(RuntimeError, "Unity exited 1"),
+                patch.object(engine.time, "sleep"),
+                engine.private_editor_log(self.r) as path,
+            ):
+                held.enter_context(path.open("wb")).write(b"private raw editor log")
+                raise RuntimeError("Unity exited 1")
+            self.assertTrue(path.exists())
+        shutil.rmtree(path.parent)
 
     def test_linker_failure_never_releases_even_with_old_or_partial_apk(self):
         (self.d / APK).write_bytes(b"old")
@@ -212,6 +282,7 @@ class BuilderTests(unittest.TestCase):
 
     def test_share_zip_is_allowlisted_and_redacted_without_losing_linker_stack(self):
         self.r.line("ghp_" + "X" * 40 + " alice@example.org C:\\Users\\Lena\\Work")
+        self.r.line(repr(r"C:\Users\Lena\AppData\Local\Temp\Editor.local.log"))
         self.r.line("authorization: Bearer private-value")
         self.r.line("https://example.invalid/foo?sig=private-value")
         self.r.line(

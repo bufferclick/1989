@@ -1,5 +1,5 @@
 # Read-only, independent .NET PE/CLR metadata audit (never loads/executes an assembly).
-param([Parameter(Mandatory)][string]$Project, [string]$Cache)
+param([Parameter(Mandatory)][string]$Project, [string]$Cache, [switch]$ExpectCorrected)
 $ErrorActionPreference = 'Stop'
 function Read-Header([System.IO.FileInfo]$File) {
     $bytes = [IO.File]::ReadAllBytes($File.FullName)
@@ -37,6 +37,17 @@ function Read-Header([System.IO.FileInfo]$File) {
     } finally { $reader.Dispose(); $stream.Dispose() }
 }
 $originals = @(Get-ChildItem (Join-Path $Project Assets) -Recurse -File -Filter '*.dll' | Sort-Object Name | ForEach-Object { Read-Header $_ })
+if ($ExpectCorrected) {
+    $signed = @($originals | Where-Object { $_.name -eq 'Microsoft.Web.WebView2.Core.dll' })
+    $bad = @($originals | Where-Object { $_.name -ne 'Microsoft.Web.WebView2.Core.dll' -and
+        ($_.bits -ne 0x2022 -or !$_.dll -or $_.entry -ne 0 -or $_.flags -ne 1 -or $_.cert -ne 0 -or $_.signaturePresent) })
+    if ($originals.Count -ne 11 -or $bad.Count -ne 0 -or $signed.Count -ne 1 -or
+        $signed[0].sha -ne 'bb397d03342c76bd308ade82f5b7e8ced00df59459799ffc93a38c3a882b3398') {
+        throw 'Post-repair .NET PE/CLR metadata check failed.'
+    }
+    Write-Output '::notice title=Verified corrected PC project::.NET PEReader identifies all ten exported plug-ins as managed libraries with no entry point; signed StreamingAssets DLL byte-identical. No Unity build.'
+    return
+}
 $exportRows = $originals | ForEach-Object { "$($_.name) sha=$($_.sha) coff=$($_.bits) offset=$($_.offset) entry=$($_.entry) clr=$($_.flags) cert=$($_.cert) strong=$($_.strong) sigPresent=$($_.signaturePresent) pk=$($_.publicKeyLength) candidate=$($_.candidate)" }
 Write-Output "::notice title=All managed input headers::$($exportRows -join '%0A')"
 if ($Cache -and (Test-Path $Cache)) {

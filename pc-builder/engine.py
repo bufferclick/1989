@@ -1,6 +1,7 @@
 """Local build pipeline. GitHub hosts the source ZIP and verified releases, not the player build."""
 
 import codecs
+import contextlib
 import datetime as dt
 import json
 import os
@@ -17,8 +18,9 @@ import uuid
 from collections import deque
 from pathlib import Path
 
-from project import digest, exclusive, open_project
-from support import APK, REPO, UNITY, Report
+from linker_inputs import repair as repair_linker_inputs
+from project import digest, exclusive, has_import_cache, open_project
+from support import APK, REPO, UNITY, Report, linker_responses
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "original-port" / "ci"))
@@ -233,8 +235,10 @@ class Executor:
             if not loud:
                 for s in list(lines)[-8:]:
                     self.report.line(s)
+            detail = self.report.data.get("unityFailure") if logfile else None
+            hint = " " + detail + "." if detail else ""
             raise RuntimeError(
-                f"{label} exited {proc.returncode}. See errors-and-context.txt and build.log."
+                f"{label} exited {proc.returncode}.{hint} See errors-and-context.txt and build.log."
             )
         return "\n".join(lines) if capture else ""
 
@@ -382,11 +386,45 @@ def atomic_json(path, data):
     os.replace(tmp, path)
 
 
-def build(work, editor, archive, spec, commit, r, ex, gh):
+@contextlib.contextmanager
+def private_editor_log(report):
+    """Unity helpers can keep the raw log open briefly after Unity.exe exits on Windows."""
+    folder = Path(tempfile.mkdtemp(prefix="buffers-editor-"))
+    try:
+        yield folder / "Editor.local.log"
+    finally:
+        # Best effort only: never replace a linker error, cancellation or successful
+        # result with a cleanup exception. Never copy this raw log into the share ZIP.
+        removed = False
+        for delay in (0, 0.15, 0.4, 0.8):
+            if delay:
+                time.sleep(delay)
+            try:
+                shutil.rmtree(folder)
+                removed = True
+                break
+            except FileNotFoundError:
+                removed = True
+                break
+            except PermissionError:
+                continue
+            except OSError:
+                break
+        if not removed:
+            report.line(
+                "Cleanup warning: a private Editor log remains in the local Temp directory. It is not in the diagnostic ZIP."
+            )
+
+
+def build(work, editor, archive, spec, commit, r, ex, gh, *, allow_cold=False):
     r.stage("Preflight")
+    cold = not has_import_cache(work, spec)
+    if cold and not allow_cold:
+        raise RuntimeError(
+            "No matching import cache in this SSD workspace. Stopped before download or Unity; select the folder used on the previous attempt."
+        )
     ts = tools(editor)
     access(gh, ex)
-    cold = not (work / ("Project-" + spec["sha256"][:12]) / "Library").is_dir()
     free = shutil.disk_usage(work).free / 1024**3
     r.data.update(
         builderCommit=commit,
@@ -418,13 +456,24 @@ def build(work, editor, archive, spec, commit, r, ex, gh):
                 output=f,
             )
 
-    p = open_project(work, spec, archive, download, r, ex.check)
+    p = open_project(
+        work, spec, archive, download, r, ex.check, reuse_only=not allow_cold
+    )
     d = p / "Diagnostics"
     out = d / APK
     if (p / "Temp/UnityLockfile").exists():
         raise RuntimeError(
             "Close the Unity Editor using this workspace before building. Do not delete Library."
         )
+    # A warm retry may be the only chance to inspect the actual failed command before Bee replaces it.
+    previous = linker_responses(p)
+    if previous:
+        r.data["previousLinkerResponses"] = previous
+    repair = repair_linker_inputs(p)
+    r.data["linkerInputRepair"] = repair
+    r.line(
+        f"Verified DLL module kind for ten exported plug-ins: {len(repair['corrected'])} corrected, {len(repair['alreadyLibrary'])} previously corrected. Project ZIP and Library/Bee unchanged."
+    )
     for name in (
         APK,
         "editor-import.json",
@@ -441,8 +490,7 @@ def build(work, editor, archive, spec, commit, r, ex, gh):
         f"Launching Unity {UNITY} for Android IL2CPP: BuffersPcBuild.Run (strict development player)."
     )
     try:
-        with tempfile.TemporaryDirectory(prefix="buffers-editor-") as temp:
-            log = Path(temp) / "Editor.local.log"
+        with private_editor_log(r) as log:
             ex.cmd(
                 "Unity Editor / Bee / linker / IL2CPP / Gradle",
                 [
@@ -513,7 +561,7 @@ def retry(work, editor, spec, commit, r, ex, gh):
     return publish(v, apk, gh, ex)
 
 
-def run(work, editor, archive, event, emit, upload_only=False):
+def run(work, editor, archive, event, emit, upload_only=False, *, allow_cold=False):
     attempt = new_id()
     folder = work / "runs" / attempt
     folder.mkdir(parents=True)
@@ -528,7 +576,17 @@ def run(work, editor, archive, event, emit, upload_only=False):
             if upload_only:
                 url = retry(work, editor, spec, commit, r, ex, gh)
             else:
-                url = build(work, editor, archive, spec, commit, r, ex, gh)
+                url = build(
+                    work,
+                    editor,
+                    archive,
+                    spec,
+                    commit,
+                    r,
+                    ex,
+                    gh,
+                    allow_cold=allow_cold,
+                )
         result = "Published"
         r.emit("release", url)
     except Cancelled as e:

@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['.github/workflows/windows-port-builder.yml', 'pc-builder/*.py', 'pc-builder/*.ico', 'pc-builder/*.lock', 'pc-builder/input.json', 'pc-builder/windows-version.txt', 'original-port/ci/verify_apk.py']
+    paths: ['.github/workflows/windows-port-builder.yml', 'pc-builder/*.py', 'pc-builder/*.ico', 'pc-builder/*.lock', 'pc-builder/audit/headers.ps1', 'pc-builder/input.json', 'pc-builder/windows-version.txt', 'original-port/ci/verify_apk.py']
 permissions: {contents: read, actions: read}
 jobs:
   windows:
@@ -45,8 +45,11 @@ jobs:
           $p = Start-Process -FilePath $exe -ArgumentList @('--smoke-test', ('"'+$dest+'"')) -Wait -PassThru
           if (Test-Path "$dest/smoke.txt") { Get-Content "$dest/smoke.txt" }
           if ($p.ExitCode -ne 0 -or !(Test-Path "$dest/smoke.txt")) { throw "Packaged smoke check failed: $($p.ExitCode)" }
+          $source = Get-Content -Raw input.json | ConvertFrom-Json
+          $project = Join-Path $dest ('Project-'+$source.sha256.Substring(0,12))
+          ./audit/headers.ps1 -Project $project -ExpectCorrected
           $sha = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLowerInvariant()
-          Write-Output "::notice title=Verified Windows builder::PE x64 app launched; bundled CLI downloaded and reused the Windows-safe project. EXE SHA-256 $sha. No APK was built."
+          Write-Output "::notice title=Verified Windows builder::PE x64 app launched; bundled CLI downloaded the pinned project; in-place linker repair and workspace reuse checked. EXE SHA-256 $sha. No APK was built."
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         id: exe
         with:

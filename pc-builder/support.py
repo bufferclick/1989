@@ -11,7 +11,10 @@ import zipfile
 from collections import deque
 from pathlib import Path
 
+from linker_inputs import PINS
+
 APP = "buffers mobile port builder"
+VERSION = "1.0.1"
 REPO = "bufferclick/captest"
 UNITY = "2022.3.62f2"
 APK = "OriginalPort-Diagnostic.apk"
@@ -29,10 +32,72 @@ TOKEN = re.compile(
 )
 URL = re.compile(r"(?:https?://|git\+https://)\S+", re.IGNORECASE)
 USER_PATH = re.compile(
-    r'((?:[A-Za-z]:)?[/\\](?:Users|home)[/\\])[^/\\\s"\r\n]+', re.IGNORECASE
+    r'((?:[A-Za-z]:)?[/\\]+(?:Users|home)[/\\]+)[^/\\\s"\r\n]+', re.IGNORECASE
 )
 EMAIL = re.compile(r"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}")
 ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
+
+
+# Only consult the numeric Bee response file actually named by a UnityLinker invocation.
+# Never export arbitrary flags, paths, response-file contents or a directory-wide guess.
+LINKER_RSP = re.compile(
+    r'\bUnityLinker(?:\.exe)?"?\s+@"?Library[/\\]Bee[/\\]artifacts[/\\]rsp[/\\]([0-9]{1,20}\.rsp)(?=["\s]|$)',
+    re.IGNORECASE,
+)
+ROOT_ARG = re.compile(
+    r'^\s*"?(--include-(?:unity-)?root-assembly)"?(?:[=:]|[ \t]+)"?([^"\r\n]+?)"?[ \t]*$',
+    re.IGNORECASE,
+)
+
+
+def linker_responses(project, live=()):
+    """Only publish known plug-in names in explicit root options, never raw values."""
+    project = project.resolve()
+    refs = set(live)
+    errors = project / "Diagnostics/ci-player-errors.json"
+    try:
+        if errors.resolve() == errors and errors.stat().st_size <= 2 * 1024**2:
+            obj = json.loads(errors.read_bytes())
+            for row in obj.get("errors", []) if isinstance(obj, dict) else []:
+                if isinstance(row, dict) and isinstance(row.get("message"), str):
+                    refs.update(LINKER_RSP.findall(row["message"]))
+    except (OSError, ValueError):
+        pass
+    names = {n.casefold(): n for n in PINS}
+    evidence = []
+    for filename in sorted(refs)[:8]:
+        if not re.fullmatch(r"[0-9]{1,20}\.rsp", filename, re.IGNORECASE):
+            continue
+        source = project / "Library/Bee/artifacts/rsp" / filename
+        row = {"response": filename, "read": False}
+        evidence.append(row)
+        try:
+            if source.resolve() != source or source.stat().st_size > 2 * 1024**2:
+                continue
+            data = source.read_bytes()
+            enc = (
+                "utf-16" if data.startswith((b"\xff\xfe", b"\xfe\xff")) else "utf-8-sig"
+            )
+            text = data.decode(enc)
+        except (OSError, ValueError):
+            continue
+        known = set()
+        count = 0
+        for line in text.splitlines():
+            m = ROOT_ARG.fullmatch(line)
+            if not m or re.search(r"\s--", m[2]):
+                continue
+            count += 1
+            basename = m[2].replace("\\", "/").rsplit("/", 1)[-1].casefold()
+            plugin = names.get(basename) or names.get(basename + ".dll")
+            if plugin:
+                known.add(plugin)
+        row.update(
+            read=True,
+            explicitRootOptionsRead=count,
+            pinnedPluginsExplicitlyNamed=sorted(known),
+        )
+    return evidence
 
 
 def now():
@@ -50,13 +115,18 @@ class Report:
             if path:
                 self.paths.extend(
                     (s, label)
-                    for s in {str(path), str(path).replace("\\", "/")}
+                    for s in {
+                        str(path),
+                        str(path).replace("\\", "/"),
+                        str(path).replace("\\", "\\\\"),
+                    }
                     if len(s) > 3
                 )
         self.paths.sort(key=lambda x: len(x[0]), reverse=True)
         self.lock = threading.RLock()
         self.history = deque(maxlen=6)
         self.after = 0
+        self.linker_refs = set()
         self.log = (self.dir / "build.log").open("w", encoding="utf-8", buffering=1)
         self.focus = (self.dir / "errors-and-context.txt").open(
             "w", encoding="utf-8", buffering=1
@@ -66,6 +136,7 @@ class Report:
         self.private_block = False
         self.data = {
             "app": APP,
+            "version": VERSION,
             "attempt": run.name,
             "startedUtc": now(),
             "stages": [],
@@ -87,6 +158,17 @@ class Report:
     def line(self, message):
         with self.lock:
             for raw in str(message).splitlines():
+                if (
+                    self.stage_name == "Unity"
+                    and "unitylinker" in raw.lower()
+                    and len(self.linker_refs) < 8
+                ):
+                    self.linker_refs.update(LINKER_RSP.findall(raw))
+                if (
+                    self.stage_name == "Unity"
+                    and "Fatal error in Unity CIL Linker" in raw
+                ):
+                    self.data["unityFailure"] = "Fatal error in Unity CIL Linker"
                 if "-----BEGIN " in raw:
                     self.private_block = True
                 s = "[private block omitted]" if self.private_block else self.clean(raw)
@@ -135,12 +217,13 @@ class Report:
         return "\n".join(rows)
 
     def linker_inventory(self, project):
-        # Record what the linker was actually given/left behind, not assembly contents,
-        # response files, generated C++, Gradle properties or arbitrary project text.
-        inventory = {}
+        # An assembly inventory is not a list of linker roots. Keep the evidence separate.
+        inventory = {"linkerResponses": linker_responses(project, self.linker_refs)}
         for rel in (
             "Assets",
             "Library/PlayerScriptAssemblies",
+            "Library/Bee/PlayerScriptAssemblies",
+            "Library/Bee/artifacts/Android/Managed",
             "Library/Bee/artifacts/Android/ManagedStripped",
         ):
             root = project / rel
@@ -152,7 +235,7 @@ class Report:
                     "path": self.clean(p.relative_to(project).as_posix()),
                     "bytes": p.stat().st_size,
                 }
-                if rel == "Assets":
+                if rel == "Assets" or p.name in PINS:
                     with p.open("rb") as f:
                         row["sha256"] = hashlib.file_digest(f, "sha256").hexdigest()
                 rows.append(row)

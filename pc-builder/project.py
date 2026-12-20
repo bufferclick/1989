@@ -107,9 +107,27 @@ def validate(p):
         raise ValueError("Expected eleven repaired compute sources")
 
 
-def open_project(work, spec, local_zip, download, report, check):
+def project_path(work, spec):
+    return work / ("Project-" + spec["sha256"][:12])
+
+
+def has_import_cache(work, spec):
+    """Require the matching project and a nonempty Unity asset database, not just a folder."""
+    p = project_path(work, spec)
+    try:
+        return (
+            json.loads((p / ".buffers-input.json").read_bytes()) == spec
+            and (p / "Library/ArtifactDB").is_file()
+            and (p / "Library/ArtifactDB").stat().st_size > 0
+            and (p / "Library/Artifacts").is_dir()
+        )
+    except (OSError, ValueError):
+        return False
+
+
+def open_project(work, spec, local_zip, download, report, check, *, reuse_only=False):
     sha = spec["sha256"]
-    dst = work / ("Project-" + sha[:12])
+    dst = project_path(work, spec)
     stamp = ".buffers-input.json"
     if dst.exists():
         if (
@@ -121,9 +139,13 @@ def open_project(work, spec, local_zip, download, report, check):
             )
         validate(dst)
         report.line(
-            "Reusing the local project and Library/Bee. No download or clean import requested."
+            "Reusing the local project. No download; any valid Library/Bee outputs stay in place."
         )
         return dst
+    if reuse_only:
+        raise RuntimeError(
+            "The cached project is no longer here. Stopped before downloading or importing a new copy."
+        )
     archive = local_zip or work / f"buffers-pc-project-{sha[:12]}.zip"
     if not archive.is_file():
         if local_zip:

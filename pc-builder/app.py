@@ -15,8 +15,9 @@ from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
 from engine import Executor, gh_exe, kit, login, run
-from project import open_project
-from support import APP, REPO, UNITY, Report
+from linker_inputs import repair as repair_linker_inputs
+from project import has_import_cache, open_project, project_path
+from support import APP, REPO, UNITY, VERSION, Report
 
 BASE = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "BuffersMobilePortBuilder"
 CONF = BASE / "settings.json"
@@ -79,7 +80,7 @@ class Window:
         ).pack(anchor="w")
         badge = tk.Label(
             header,
-            text=" WINDOWS  /  x64 ",
+            text=f" WINDOWS  /  x64  ·  {VERSION} ",
             fg="#b3eee6",
             bg="#243b4a",
             font=("Segoe UI", 9, "bold"),
@@ -320,6 +321,28 @@ class Window:
             messagebox.showerror(APP, "Choose a local workspace folder.")
             return
         w = path(self.workspace.get())
+        allow_cold = False
+        if not retry:
+            spec, _ = kit()
+            if (
+                w.name == project_path(w, spec).name
+                or (w / ".buffers-input.json").exists()
+            ):
+                messagebox.showinfo(
+                    APP,
+                    "Select the SSD workspace one folder above Project-… (the folder containing runs), not the Unity project itself.",
+                )
+                return
+            if not has_import_cache(w, spec):
+                allow_cold = messagebox.askyesno(
+                    APP,
+                    "No matching Unity import cache was found in this workspace.\n\n"
+                    "If you have built before, choose No and select the same SSD workspace, "
+                    "the folder containing runs and Project-… .\n\nStart a first / uncached build here instead?",
+                    default="no",
+                )
+                if not allow_cold:
+                    return
         e = path(self.editor.get())
         a = path(self.archive.get()) if self.archive.get().strip() else None
         self.active = True
@@ -335,7 +358,7 @@ class Window:
 
         def worker():
             try:
-                run(w, e, a, self.event, self.post, retry)
+                run(w, e, a, self.event, self.post, retry, allow_cold=allow_cold)
             except Exception as exc:  # noqa: BLE001 - last-resort UI error when reporting itself failed
                 self.post(
                     "done",
@@ -473,9 +496,22 @@ def smoke(dest):
             raise AssertionError("Downloaded twice")
 
         assert open_project(dest, spec, None, no_download, r, ex.check) == p
-        r.finish("Windows GUI, project extraction and reuse passed")
+        # Exercise the same in-place upgrade a returning user gets. No real Unity cache
+        # exists on this runner; a sentinel checks that the updater never clears it.
+        sentinel = p / "Library/Bee/smoke-cache-marker"
+        sentinel.parent.mkdir(parents=True, exist_ok=True)
+        sentinel.write_bytes(b"unchanged")
+        first = repair_linker_inputs(p)
+        assert len(first["corrected"]) == 10 and not first["alreadyLibrary"]
+        assert open_project(dest, spec, None, no_download, r, ex.check) == p
+        second = repair_linker_inputs(p)
+        assert not second["corrected"] and len(second["alreadyLibrary"]) == 10
+        assert sentinel.read_bytes() == b"unchanged"
+        r.finish(
+            "Windows GUI, project extraction, ten linker header repairs, cache sentinel and reuse passed"
+        )
         (dest / "smoke.txt").write_text(
-            "Verified GUI, CLI, correct Windows project and reuse. Builder revision "
+            "Verified GUI, CLI, pinned Windows project, ten linker-header repairs and cache-preserving second open. Builder revision "
             + commit
         )
         return 0
