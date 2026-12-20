@@ -1,0 +1,52 @@
+name: Trace original gameplay controls and sprites
+on:
+  workflow_dispatch:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['.github/workflows/original-hud.yml', 'original-port/hud/**']
+permissions: {contents: read}
+jobs:
+  trace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 13
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: Trace original level1 visual and input references
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"; tool="$GITHUB_WORKSPACE/original-port"; mkdir dumper mapping
+          gh release download v1.0.3 -R "$GITHUB_REPOSITORY" -p 'granny-legacy-rust-v1.0.3.zip' -O original.zip
+          python3 "$tool/recovery/extract.py" original.zip pc --mode project
+          gh release download v6.7.46 -R Perfare/Il2CppDumper -p 'Il2CppDumper-net6-v6.7.46.zip' -O dumper.zip
+          unzip -q dumper.zip -d dumper
+          jq '.RequireAnyKey=false | .DumpAttribute=false | .GenerateDummyDll=true' dumper/config.json > config; cp config dumper/config.json
+          DOTNET_ROLL_FORWARD=Major dotnet dumper/Il2CppDumper.dll pc/GameAssembly.dll 'pc/Granny Legacy_Data/il2cpp_data/Metadata/global-metadata.dat' mapping > map.log
+          python3 -m venv tools; tools/bin/pip -q install 'UnityPy==1.25.4' 'TypeTreeGeneratorAPI==0.0.10' 'numpy==2.3.5'
+          tools/bin/python -u "$tool/hud/export_hud.py" pc mapping/DummyDll hud 2>&1 | tee hud.log || { echo "::error::$(tail -10 hud.log | tr '\n' ' ' | cut -c1-2300)"; exit 1; }
+      - uses: actions/upload-artifact@v4
+        with: {name: original-level1-ui, path: '${{ runner.temp }}/hud/', if-no-files-found: error, retention-days: 30}
+  preserve:
+    needs: trace
+    if: github.ref_name == 'arena/8537d727-captest'
+    runs-on: ubuntu-latest
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: '${{ github.ref_name }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: original-level1-ui, path: '${{ runner.temp }}/hud'}
+      - name: Keep traced gameplay sprites and bindings on this working branch
+        run: |
+          set -euo pipefail
+          src="$RUNNER_TEMP/hud"; dst=original-port/reference/hud; mkdir -p "$dst/sprites"
+          cp "$src/hud.json" "$dst/"; test "$(stat -c %s "$dst/hud.json")" -lt 4194304
+          jq -er '.sprites | to_entries[] | select(.value.gameplay) | .key' "$src/hud.json" > "$RUNNER_TEMP/names"
+          while IFS= read -r png; do
+            [[ "$png" =~ ^[[:alnum:]_.\ -]+--[0-9]+\.png$ ]]
+            cp "$src/sprites/$png" "$dst/sprites/$png"
+          done < "$RUNNER_TEMP/names"
+          test "$(du -sb "$dst" | cut -f1)" -lt 12582912 || { echo '::error::Keep large exports in the downloadable artifact only'; exit 1; }
+          git config user.name 'github-actions[bot]'; git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- "$dst"; if ! git diff --cached --quiet; then git commit -m 'Record original level1 HUD bindings and gameplay sprite pixels'; git push origin "HEAD:$GITHUB_REF_NAME"; fi
