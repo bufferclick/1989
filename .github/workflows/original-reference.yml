@@ -6,7 +6,7 @@ on:
       project_run: {description: 'Successful original-project run on this branch', default: '50610106475', required: true}
   push:
     branches: [arena/8537d727-captest]
-    paths: ['original-port/reference-tools/**', 'original-port/project/check_csharp.py', 'original-port/project/scene_links.py', 'original-port/leaves/**', 'original-port/unity/apply.py', 'original-port/unity/source/**', 'original-port/install_overlay.py', 'original-port/recovery/scene_operands.py', 'original-port/native/doorray.py', 'original-port/native/pickray.py', '.github/workflows/original-reference.yml']
+    paths: ['original-port/reference-tools/**', 'original-port/project/check_csharp.py', 'original-port/project/scene_links.py', 'original-port/project/drop_prefab.py', 'original-port/leaves/**', 'original-port/unity/apply.py', 'original-port/unity/source/**', 'original-port/install_overlay.py', 'original-port/recovery/scene_operands.py', 'original-port/native/doorray.py', 'original-port/native/pickray.py', '.github/workflows/original-reference.yml']
 permissions: {contents: read, actions: read}
 jobs:
   stage:
@@ -29,7 +29,7 @@ jobs:
           done
           gh run download "$CODE_RUN" -R "$GITHUB_REPOSITORY" -n original-native-recovery -D native
           gh run download "$PROJECT_RUN" -R "$GITHUB_REPOSITORY" -n original-project-data-not-a-game-build -D project
-          cd project; tar --zstd -xf original-project-data.tar.zst --wildcards 'ExportedProject/Assets/*.cs' 'ExportedProject/Assets/*.cs.meta' 'ExportedProject/Assets/1_Scenes/Scene.unity' 'ExportedProject/ProjectSettings/ProjectVersion.txt' 'ExportedProject/ProjectSettings/InputManager.asset'; cd ..
+          cd project; tar --zstd -xf original-project-data.tar.zst --wildcards 'ExportedProject/Assets/*.cs' 'ExportedProject/Assets/*.cs.meta' 'ExportedProject/Assets/*.prefab' 'ExportedProject/Assets/*.prefab.meta' 'ExportedProject/Assets/1_Scenes/Scene.unity' 'ExportedProject/ProjectSettings/ProjectVersion.txt' 'ExportedProject/ProjectSettings/InputManager.asset'; cd ..
           python3 "$GITHUB_WORKSPACE/original-port/reference-tools/stage.py" native project ref
           test "$(du -sb ref | cut -f1)" -lt 8388608
       - name: Restore input, inventory and byte-verified scalar methods in the exported project
@@ -44,6 +44,8 @@ jobs:
           python3 "$tool/recovery/extract.py" original.zip pc --mode code
           phase="read scene component links"
           python3 "$tool/project/scene_links.py" "$proj" ref/project/scene-links.json
+          phase="trace authored drop prefab"
+          python3 "$tool/project/drop_prefab.py" "$proj" ref/project/scene-links.json ref/project/drop-prefab.json
           phase="apply source overlay"
           python3 "$tool/reference-tools/package.py" "$proj" base.json
           cp -a "$proj" reinstallation

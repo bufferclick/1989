@@ -9,7 +9,8 @@ namespace UnityEngine {
     public partial class Object {
         public string name; public bool destroyed;
         public static void Destroy(Object o) { o.destroyed=true; }
-        public static T FindObjectOfType<T>() where T : Object => null;
+        public static Object findResult;
+        public static T FindObjectOfType<T>() where T : Object => findResult as T;
     }
     public partial class GameObject {
         public int layer; public string tag; public readonly Transform transform;
@@ -25,13 +26,13 @@ namespace UnityEngine {
         public T[] GetComponentsInChildren<T>(bool inactive) where T:Component=>gameObject.GetComponentsInChildren<T>(inactive);
         public bool CompareTag(string s)=>gameObject.tag==s;
     }
-    public partial class Transform { public Vector3 forward=Vector3.forward, localPosition, localEulerAngles,localScale=Vector3.one;public Matrix4x4 worldToLocalMatrix=>default; public Transform Find(string name)=>null; }
+    public partial class Transform { public Transform parent; public Vector3 forward=Vector3.forward, localPosition, localEulerAngles,localScale=Vector3.one;public Matrix4x4 worldToLocalMatrix=>default; public Transform Find(string name)=>null; }
     public class RectTransform:Transform{public Vector2 sizeDelta;}
     public struct Matrix4x4 { public static Matrix4x4 operator *(Matrix4x4 a,Matrix4x4 b)=>default; public Vector3 MultiplyPoint3x4(Vector3 p)=>p; public Vector3 MultiplyVector(Vector3 p)=>p; }
     public struct Vector2 { public float x,y;public Vector2(float x,float y){this.x=x;this.y=y;}public static Vector2 zero=>default;
         public static Vector2 operator *(Vector2 v,float n)=>new Vector2(v.x*n,v.y*n); }
     public partial struct Vector3 {
-        public float y,z; public Vector3(float x,float y,float z){this.x=x;this.y=y;this.z=z;}
+        public Vector3(float x,float y,float z){this.x=x;this.y=y;this.z=z;}
         public static Vector3 zero=>default; public static Vector3 one=>new Vector3(1,1,1); public static Vector3 down=>new Vector3(0,-1,0); public static Vector3 forward=>new Vector3(0,0,1);
         public float magnitude=>MathF.Sqrt(sqrMagnitude);public float sqrMagnitude=>Dot(this,this);
         public static float Dot(Vector3 a,Vector3 b)=>a.x*b.x+a.y*b.y+a.z*b.z;public static Vector3 Lerp(Vector3 a,Vector3 b,float t)=>a+(b-a)*t;
@@ -49,7 +50,9 @@ namespace UnityEngine {
     public class MeshRenderer:Renderer{}public class SkinnedMeshRenderer:Renderer{}
     public struct Bounds{public Vector3 center,min,max;public Bounds(Vector3 c,Vector3 size){center=min=max=c;}public void Encapsulate(Vector3 p){throw new NotSupportedException("This fixture uses the original key collider path");}public bool IntersectRay(Ray r,out float f){throw new NotSupportedException();}}
     public struct Ray{public Vector3 origin,direction;public Ray(Vector3 o,Vector3 d){origin=o;direction=d;}}
-    public enum ForceMode{Impulse}public class Rigidbody:Component{public void AddForce(Vector3 v,ForceMode mode){}}
+    public enum ForceMode{Impulse}public class Rigidbody:Component{
+        public Vector3 lastForce; public int pushes; public void AddForce(Vector3 v,ForceMode mode){lastForce=v;++pushes;}
+    }
     public partial class Collider{public bool isTrigger;public Rigidbody attachedRigidbody;public Bounds bounds;public bool boxHit=true;public int narrowCalls;
         public bool Raycast(Ray ray,out RaycastHit hit,float limit){++narrowCalls;hit=default;return boxHit;}}
     public class BoxCollider:Collider{}
@@ -62,6 +65,7 @@ namespace UnityEngine {
         public static bool Raycast(Vector3 o,Vector3 d,out RaycastHit hit,float limit,int mask=-5,QueryTriggerInteraction query=QueryTriggerInteraction.UseGlobal){hit=ray(limit,mask,query);return hit.collider;}
         public static int SphereCastNonAlloc(Vector3 o,float radius,Vector3 d,RaycastHit[] dst,float limit,int mask,QueryTriggerInteraction query){var hits=sphere(radius,mask);Array.Copy(hits,dst,hits.Length);return hits.Length;}
     }
+    public class TooltipAttribute:Attribute{public TooltipAttribute(string t){}}
     public class DefaultExecutionOrder:Attribute{public DefaultExecutionOrder(int i){}}public enum RuntimeInitializeLoadType{BeforeSceneLoad}
     public class RuntimeInitializeOnLoadMethodAttribute:Attribute{public RuntimeInitializeOnLoadMethodAttribute(RuntimeInitializeLoadType type){}}
 }
@@ -72,12 +76,12 @@ namespace UnityEngine.SceneManagement{
 namespace TMPro{public class TMP_Text:Behaviour{public string text;}}
 namespace UnityEngine.UI{public class Image:Behaviour{public RectTransform rectTransform=new RectTransform();}}
 public static class Paused{public static bool IsPaused;}
-public class ItemSeedData:Component{public string itemName;}
+public class SafeKeyResting:Component{}
 public class HandlePuzzles:Component{public bool RotatingWinch,FillingTank;}
 public class WindowJumping:Component{public bool IsJumping;} public class PlayerStatus:Component{public bool IsJumpscared;}
 public class FallingHolder:Component{public bool isFalling,isLanding;}public class TextManager:Component{public void Stop(){}}
 public class ChargingAnimHold:Component{} public class CrouchHolder:Component{public GameObject mobileCrouch,mobileStand;public void MobilePostureDown(bool b){}} public class CrowManage:Component{} public class AtticSpider:Component{}
-public class WeightController:Component{} public class Escapes:Component{} public class ObjectsManager:Component{} public class ScreenEffects:Component{}
+public class WeightController:Component{public ItemSeedData removed; public void RemoveItem(ItemSeedData seed){removed=seed;}} public class Escapes:Component{} public class ObjectsManager:Component{} public class ScreenEffects:Component{}
 public class Elevator:Component{} public class GuillotineAnim:Component{} public class Sauna:Component{} public class PrisonCaptureTrigger:Component{}
 public class FlashLightManager:Component{} public class EnemyController:Component{}public class LittleFucker:Component{}public class Present:Component{}
 public class MonitorSubBasement:Component{} public class PlayHouseDoor:Component{}public class FanCollider:Component{}

@@ -18,6 +18,8 @@ GAME_SCRIPTS = (
     "PlayerViewSettings",
     "AnimatedStuff",
     "CrouchHolder",
+    "ItemSpawn",
+    "ItemSeedData",
 )
 ADAPTERS = ("LegacyGameplayTouch", "LegacyPlayerPad")
 
@@ -61,6 +63,21 @@ def patched(name):
     if name in ("Inventory", "MobileFPS", "PlayerViewSettings", "CrouchHolder"):
         return (SRC / (name + ".cs")).read_text()
     text = (REFERENCE / (name + ".cs.txt")).read_text()
+    if name == "ItemSpawn":
+        text = once(
+            text,
+            "public float DropForceItem;",
+            "public float DropForceItem = 5f; // 0x394100",
+        )
+        return replace_methods(text, "ItemSpawn.update.cs.inc")
+    if name == "ItemSeedData":
+        text = once(text, "public int category;", "public int category = 3;")
+        text = once(
+            text,
+            "public List<string> containedItems;",
+            "public List<string> containedItems = new List<string>(); // 0x3921d0",
+        )
+        return replace_methods(text, "ItemSeedData.destroy.cs.inc")
     if name == "AnimatedStuff":
         # 0x2b7a60 compares ClosedName to these seven string literals. Leaving
         # IsPassageDoor at its exported false stub changes the busy/readiness gate.

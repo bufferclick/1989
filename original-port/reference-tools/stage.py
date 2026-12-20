@@ -62,6 +62,12 @@ def main(native, export, dest):
         "ItemSpawn",
         "ItemSeedData",
         "AnimatedStuff",
+        "SafeKeyResting",
+        "WeightController",
+        "Days",
+        "PlayerStatus",
+        "MainMenu",
+        "ItemPresetSetup",
     ]:
         paths = list((export / "ExportedProject/Assets").rglob(name + ".cs"))
         if len(paths) == 1:

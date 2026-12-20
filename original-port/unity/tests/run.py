@@ -16,6 +16,7 @@ from apply import GAME_SCRIPTS, REFERENCE, apply
 
 sys.path.insert(0, str(TESTS.parents[1] / "native"))
 from emit import emit
+from itemspawn import emit as emit_spawn
 from pickray import emit as emit_rays
 
 sys.path.insert(0, str(TESTS.parents[1] / "leaves"))
@@ -104,24 +105,43 @@ def run(tmp):
         "PickRay",
         "DoorRay",
         "AnimatedStuff",
+        "ItemSpawn",
+        "ItemSeedData",
         "LegacyGameplayTouch",
         "Inventory",
     ):
         text = (scripts / (name + ".cs")).read_text()
-        if name in ("PickRay", "DoorRay"):
+        if name in ("PickRay", "DoorRay", "ItemSpawn"):
             for row in bindings:
                 if row["class"] == name:
                     text = link(text, row["managed"], name, row["entry_point"])
                     if text is None:
                         raise ValueError(f"Missing original import: {row['managed']}")
         (ray / (name + ".cs")).write_text(text)
+    # Use the actual level1 inventory labels, integer slots, hand and drop poses,
+    # not values invented by the fixture. Engine objects/physics remain doubles.
+    level = json.loads(
+        gzip.decompress(
+            (
+                TESTS.parents[2] / "docs/pc-reference/gameplay/level1.json.gz"
+            ).read_bytes()
+        )
+    )
+    (inventory_id,) = (
+        k
+        for k, c in level["components"].items()
+        if c[:1] == ["MonoBehaviour"] and c[2] == "Inventory"
+    )
+    items = {r["itemName"]: r for r in level["fields"][inventory_id]["ItemDefs"]}
+    (ray / "level-items.json").write_text(json.dumps(items))
     (ray / "Ray.csproj").write_text(
-        '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net8.0</TargetFramework><OutputType>Exe</OutputType><AllowUnsafeBlocks>true</AllowUnsafeBlocks><DefineConstants>UNITY_ANDROID</DefineConstants></PropertyGroup></Project>'
+        '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net8.0</TargetFramework><OutputType>Exe</OutputType><AllowUnsafeBlocks>true</AllowUnsafeBlocks><DefineConstants>UNITY_ANDROID;RAY_CONTRACT</DefineConstants></PropertyGroup></Project>'
     )
     subprocess.run(
         ["dotnet", "build", "--nologo", "-c", "Release"], cwd=ray, check=True
     )
     emit_rays(json.loads((native_ref / "pick-tables.json").read_text()), tmp / "native")
+    emit_spawn(tmp / "native")
     dest = ray / "bin/Release/net8.0/libgranny_seed_graph.so"
     subprocess.run(
         [
@@ -137,7 +157,9 @@ def run(tmp):
         ],
         check=True,
     )
-    subprocess.run(["dotnet", dest.parent / "Ray.dll"], check=True)
+    subprocess.run(
+        ["dotnet", dest.parent / "Ray.dll", ray / "level-items.json"], check=True
+    )
 
 
 if __name__ == "__main__":

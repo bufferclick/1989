@@ -29,6 +29,8 @@ jobs:
           New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/oracle"
           python original-port/native/pickray.py record "$env:RUNNER_TEMP/pc/Granny Legacy_Data/Plugins/x86_64/granny_seed_graph.dll" "$env:RUNNER_TEMP/oracle"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python original-port/native/itemspawn.py record "$env:RUNNER_TEMP/pc/Granny Legacy_Data/Plugins/x86_64/granny_seed_graph.dll" "$env:RUNNER_TEMP/oracle/spawn-cases.json"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python original-port/native/cases.py record "$env:RUNNER_TEMP/pc/Granny Legacy_Data/Plugins/x86_64/granny_seed_graph.dll" "$env:RUNNER_TEMP/oracle/oracle.json"
       - uses: actions/upload-artifact@v4
         with: {name: original-decision-oracle, path: '${{ runner.temp }}/oracle/', if-no-files-found: error}
@@ -51,22 +53,24 @@ jobs:
           cd "$RUNNER_TEMP"; tools="$GITHUB_WORKSPACE/original-port/native"; ndk="$ANDROID_HOME/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin"
           python3 "$tools/emit.py" recovered; python3 "$tools/cases.py" driver cases/oracle.json recovered/check.c
           python3 "$tools/pickray.py" emit cases/pick-tables.json recovered; python3 "$tools/pickray.py" driver cases/pick-cases.json recovered
+          python3 "$tools/itemspawn.py" emit recovered; python3 "$tools/itemspawn.py" driver cases/spawn-cases.json recovered/spawn-check.c
           for spec in arm64-v8a:aarch64-linux-android x86_64:x86_64-linux-android; do
             arch=${spec%:*}; cc="$ndk/${spec#*:}24-clang"; dir="partial/$arch"; mkdir -p "$dir"
             "$cc" -std=c11 -O2 -Wall -Werror -fPIC -fvisibility=hidden -c recovered/original-decisions.c -o "$arch.o"
             "$cc" -shared -Wl,-z,defs,-z,max-page-size=16384,-soname,libgranny_seed_graph.so "$arch.o" -o "$dir/libgranny_seed_graph.so"
             "$ndk/llvm-nm" -D --defined-only "$dir/libgranny_seed_graph.so" | awk '{print $3}' | sort > "$dir/exports.txt"; diff -u <(jq -r 'keys[]' recovered/methods.json | sort) "$dir/exports.txt"
             # Run this exact object code without requiring Android's system UI to boot.
-            for probe in check pick-check; do
+            for probe in check pick-check spawn-check; do
               "$cc" -static -O1 "recovered/$probe.c" "$arch.o" -o "$arch-$probe"
             done
           done
           "$ndk/x86_64-linux-android24-clang" -O0 recovered/check.c -Lpartial/x86_64 -lgranny_seed_graph -o check-decisions
           "$ndk/x86_64-linux-android24-clang" -O1 recovered/pick-check.c -Lpartial/x86_64 -lgranny_seed_graph -o check-targets
-          cp recovered/{methods.json,original-decisions.c,original-decisions.h,pick-ray.h,pick-ray.c.inc,pick-tables.json} partial/
+          "$ndk/x86_64-linux-android24-clang" -O1 recovered/spawn-check.c -Lpartial/x86_64 -lgranny_seed_graph -o check-spawn
+          cp recovered/{methods.json,original-decisions.c,original-decisions.h,pick-ray.h,pick-ray.c.inc,item-spawn.c.inc,item-spawn.h,pick-tables.json} partial/
           python3 "$tools/aar.py" partial
           # Cross-check the full Windows oracle even if emulator startup fails.
-          for probe in check pick-check; do cc -O1 "recovered/$probe.c" recovered/original-decisions.c -o host-check; ./host-check; done
+          for probe in check pick-check spawn-check; do cc -O1 "recovered/$probe.c" recovered/original-decisions.c -o host-check; ./host-check; done
       - uses: actions/upload-artifact@v4
         with: {name: partial-original-ndk-build, path: '${{ runner.temp }}/partial/', if-no-files-found: error, retention-days: 30}
       - name: Execute both Android NDK objects against the Windows results (CPU test, not an AVD)
@@ -74,7 +78,7 @@ jobs:
           set -euo pipefail
           sudo apt-get -qq update; sudo apt-get -qq install -y qemu-user
           cd "$RUNNER_TEMP"
-          for probe in check pick-check; do
+          for probe in check pick-check spawn-check; do
             "./x86_64-$probe" | tee -a partial/x86_64-cpu.txt
             qemu-aarch64 "./arm64-v8a-$probe" | tee -a partial/arm64-cpu.txt
           done
@@ -101,10 +105,13 @@ jobs:
           emulator-options: -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -feature -Vulkan -camera-back none -camera-front none -skin 480x800
           disable-animations: true
           script: |
-            adb push "$RUNNER_TEMP/partial/x86_64/libgranny_seed_graph.so" "$RUNNER_TEMP/check-decisions" "$RUNNER_TEMP/check-targets" /data/local/tmp/
-            adb shell chmod 755 /data/local/tmp/check-decisions /data/local/tmp/check-targets
+            adb push "$RUNNER_TEMP/partial/x86_64/libgranny_seed_graph.so" "$RUNNER_TEMP/check-decisions" "$RUNNER_TEMP/check-targets" "$RUNNER_TEMP/check-spawn" /data/local/tmp/
+            adb shell chmod 755 /data/local/tmp/check-decisions /data/local/tmp/check-targets /data/local/tmp/check-spawn
             adb shell 'LD_LIBRARY_PATH=/data/local/tmp /data/local/tmp/check-decisions' > "$RUNNER_TEMP/result.txt"
             adb shell 'LD_LIBRARY_PATH=/data/local/tmp /data/local/tmp/check-targets' >> "$RUNNER_TEMP/result.txt"
+            adb shell 'LD_LIBRARY_PATH=/data/local/tmp /data/local/tmp/check-spawn' >> "$RUNNER_TEMP/result.txt"
+            grep -E '^ORIGINAL_PICKRAY_MATCH=[1-9][0-9]*' "$RUNNER_TEMP/result.txt"
+            grep -E '^ORIGINAL_ITEMSPAWN_MATCH=[1-9][0-9]*' "$RUNNER_TEMP/result.txt"
             grep -E '^ORIGINAL_DECISIONS_MATCH=[1-9][0-9]*' "$RUNNER_TEMP/result.txt"
       - name: Record the result without presenting a partial plug-in as a game
         if: inputs.boot_avd == true
