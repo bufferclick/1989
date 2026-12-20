@@ -23,6 +23,7 @@ jobs:
           "$signer" verify "$apk"; "$(dirname "$signer")/aapt" dump badging "$apk" > "$RUNNER_TEMP/badging.txt"
           PYTHONPATH=original-port/ci python -c 'import os,pathlib,verify_apk;assert verify_apk.check_badging((pathlib.Path(os.environ["RUNNER_TEMP"])/"badging.txt").read_text())>=2'
           python3 -m venv "$RUNNER_TEMP/frames"; "$RUNNER_TEMP/frames/bin/pip" -q install 'Pillow==11.3.0'
+          "$RUNNER_TEMP/frames/bin/python" -m unittest discover -s original-port/device -p test_check_startup.py
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
       - name: Launch the new APK and tap its measured Play button on API 34

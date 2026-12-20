@@ -21,7 +21,7 @@ def adb(*args):
 
 
 def focus():
-    windows = adb("shell", "dumpsys", "window", "windows")
+    windows = adb("shell", "dumpsys", "window")
     return bool(
         re.search(rb"mCurrentFocus=Window\{[^}\r\n]*\s" + PKG.encode() + rb"/", windows)
     )
@@ -80,7 +80,7 @@ def check(out):
     if not re.fullmatch(re.escape(PKG) + r"/[\w.$]+", component):
         raise ValueError("No original game launcher")
     # This AVD was freshly provisioned and only this verified APK installed.
-    adb("shell", "am", "start", "-W", "-n", component)
+    adb("shell", "am", "start", "-n", component)
     wait("game window focus", focus)
     pid = adb("shell", "pidof", "-s", PKG).strip()
     if not re.fullmatch(rb"\d+", pid):
