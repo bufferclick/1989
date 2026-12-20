@@ -17,6 +17,7 @@ jobs:
       - name: Apply overlay to exported scripts and run compiled method contract
         run: |
           set -euo pipefail
-          python3 original-port/unity/tests/run.py 2>&1 | tee "$RUNNER_TEMP/fixture.log" || { echo "::error::$(tail -16 "$RUNNER_TEMP/fixture.log" | tr '\n' ' ' | cut -c1-1900)"; exit 1; }
+          python3 original-port/unity/tests/run.py 2>&1 | tee "$RUNNER_TEMP/fixture.log" || { echo "::error::$({ grep -E 'error CS|Exception:|Error:' "$RUNNER_TEMP/fixture.log" | head -4; tail -5 "$RUNNER_TEMP/fixture.log"; } | tr '\n' ' ' | cut -c1-1900)"; exit 1; }
           echo "::notice title=Component result::$(grep '^HELD_PICKUP_CONTRACT_OK:' "$RUNNER_TEMP/fixture.log")"
           echo "::notice title=Controller result::$(grep '^ORIGINAL_CONTROLLER_CONTRACT_OK:' "$RUNNER_TEMP/fixture.log")"
+          echo "::notice title=World interaction result::$(grep '^ORIGINAL_RAY_CONTRACT_OK:' "$RUNNER_TEMP/fixture.log")"

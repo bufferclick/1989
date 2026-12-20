@@ -1,5 +1,5 @@
 """Data operands and ABI of DoorRay's decisions, from the pinned plug-in.
-Two targets are folded into literal UTF-16 comparisons; all other spellings
+Three targets are folded into literal UTF-16 comparisons; all other spellings
 (including aliases) are read at the RVAs actually accessed by 0x5aa0.
 """
 
@@ -32,27 +32,33 @@ def tables(body, read, record):
             raise ValueError("Unexpected DoorRay table structure")
         bases.update(base + 24 * i for i in range(count))
     rows = [record(r) for r in sorted(bases)]
-    rows.extend(
-        [
+    # The optimizer did not leave any record pointer for these three cases.
+    # Decode each verified straight-line literal, including the Bell result
+    # returned as (last_code_unit == 0x65) << 5 rather than an immediate enum.
+    for length, target in ((17, 34), (20, 32), (24, 33)):
+        label = f"  case {length - 6:#x}:"
+        block = body.split(label, 1)[1].split("\n  case ", 1)[0]
+        units = {0: int(re.search(r"\*param_1 != (0x[0-9a-f]+|[0-9]+)", block)[1], 0)}
+        for at, value in re.findall(
+            r"param_1\[(0x[0-9a-f]+|[0-9]+)\] [!=]= (0x[0-9a-f]+|[0-9]+)", block
+        ):
+            units[int(at, 0)] = int(value, 0)
+        if set(units) != set(range(length)):
+            raise ValueError("Incomplete inlined door classifier")
+        rows.append(
             {
-                "text": "ToiletNoisyFlushCollider",
-                "target": 33,
-                "source": "inlined UTF-16, length 24",
-            },
-            {
-                "text": "FlashLightOnTable",
-                "target": 34,
-                "source": "inlined UTF-16, length 17",
-            },
-        ]
-    )
-    # An enum member is not evidence of a name in this switch. Preserve only
-    # operands the code reads. An alias is fine; contradicting targets are not.
-    seen = {}
-    for row in rows:
-        target = row["target"]
-        if not 1 <= target <= 34 or seen.setdefault(row["text"], target) != target:
-            raise ValueError(f"Conflicting DoorRay record: {row}")
+                "text": "".join(chr(units[i]) for i in range(length)),
+                "target": target,
+                "source": f"inlined UTF-16, length {length}",
+            }
+        )
+    if {r["target"] for r in rows} != set(range(1, 35)) or len(
+        {r["text"] for r in rows}
+    ) != len(rows):
+        raise ValueError(
+            "Duplicate spelling or missing door record/direct-return operand"
+        )
+    seen = {r["text"]: r["target"] for r in rows}
     return {
         "door": rows,
         "door_targets_without_name_record": sorted(
@@ -88,7 +94,15 @@ def bodies(data):
 
 def arguments(k, data):
     if k == "door_target":
-        names = {"", "missing", "Window\0", "🗝"}
+        names = {
+            "",
+            "missing",
+            "Window\0",
+            "🗝",
+            "BellNoisyInteractive",
+            "ToiletNoisyFlushCollider",
+            "FlashLightOnTable",
+        }
         for row in data["door"]:
             s = row["text"]
             names.update((s, s.swapcase(), s + "!", s[:-1]))

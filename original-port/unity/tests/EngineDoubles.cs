@@ -6,7 +6,7 @@ using System.Reflection;
 
 namespace UnityEngine
 {
-    public class Object
+    public partial class Object
     {
         public static implicit operator bool(Object o) => o != null;
         public static GameObject Instantiate(GameObject prefab, Vector3 p, Quaternion q)
@@ -15,12 +15,13 @@ namespace UnityEngine
             GameObject.drops.Add(go); return go;
         }
     }
-    public class Component : Object
+    public partial class Component : Object
     {
         public GameObject gameObject; public T GetComponent<T>() where T : Component => gameObject.GetComponent<T>();
     }
-    public class MonoBehaviour : Component { public bool isActiveAndEnabled = true; }
-    public class GameObject : Object
+    public class Behaviour : Component { public bool enabled=true; public bool isActiveAndEnabled = true; }
+    public class MonoBehaviour : Behaviour { }
+    public partial class GameObject : Object
     {
         public bool activeSelf; public (Vector3,Quaternion) pose;
         public static List<GameObject> drops = new List<GameObject>();
@@ -33,10 +34,10 @@ namespace UnityEngine
             typeof(T).GetMethod("Awake", BindingFlags.Instance|BindingFlags.NonPublic)?.Invoke(c,null); return c;
         }
     }
-    public struct Vector3 { public float x; }
+    public partial struct Vector3 { public float x; }
     public struct Quaternion { public float w; }
-    public class Transform : Component { public Vector3 position; public Quaternion rotation; }
-    public class Collider : Component { }
+    public partial class Transform : Component { public Vector3 position; public Quaternion rotation; }
+    public partial class Collider : Component { }
     public class AudioClip : Object { }
     public class AudioSource : Component { public int sounds; public void PlayOneShot(AudioClip clip) { ++sounds; } }
     public enum KeyCode { E }
@@ -62,5 +63,5 @@ namespace UnityEngine.EventSystems
 }
 namespace UnityEngine.SceneManagement { }
 // Exact fields accessed by Inventory, based on the shipped type descriptions.
-public class ItemDefs { public string itemName; public UnityEngine.GameObject handObject; public UnityEngine.Transform dropPoint; public int itemInt; public UnityEngine.AudioClip pickAudioClip; }
+public class ItemDefs { public string itemName, textHighlighted; public UnityEngine.GameObject handObject; public UnityEngine.Transform dropPoint; public int itemInt; public UnityEngine.AudioClip pickAudioClip; }
 public class ItemSpawn : UnityEngine.Component { public float CountItem; }

@@ -52,7 +52,7 @@ private void ShowRing()
 
 private void HideRing()
 {
-    // 0x3cef60: never hide the shared highlight out from under DoorRay.
+    // 0x3cef60: retain the shipped cross-ray WantsRing guard.
     WantsRing = false;
 #if UNITY_ANDROID
     SetActiveIfChanged(Button, false);

@@ -61,7 +61,13 @@ def patched(name):
         return (SRC / (name + ".cs")).read_text()
     text = (REFERENCE / (name + ".cs.txt")).read_text()
     if name == "AnimatedStuff":
-        # Its serialized fields and all unrelated methods are untouched.
+        # 0x2b7a60 compares ClosedName to these seven string literals. Leaving
+        # IsPassageDoor at its exported false stub changes the busy/readiness gate.
+        text = once(
+            text,
+            "internal bool IsPassageDoor => false;",
+            'internal bool IsPassageDoor => ClosedName == "Innerdoor" || ClosedName == "KitchenDoor" || ClosedName == "SmallDoor" || ClosedName == "OldHouseWoodenDoor" || ClosedName == "MeatDoor" || ClosedName == "StealDoor" || ClosedName == "OuthouseDoor"; // 0x2b7a60',
+        )
         text = once(
             text,
             "internal string InteractionName => null;",

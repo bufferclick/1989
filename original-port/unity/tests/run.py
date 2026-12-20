@@ -2,6 +2,8 @@
 The fixture substitutes engine objects and supplies the hit; it is not a game/device test.
 """
 
+import gzip
+import json
 import shutil
 import subprocess
 import sys
@@ -14,6 +16,10 @@ from apply import GAME_SCRIPTS, REFERENCE, apply
 
 sys.path.insert(0, str(TESTS.parents[1] / "native"))
 from emit import emit
+from pickray import emit as emit_rays
+
+sys.path.insert(0, str(TESTS.parents[1] / "leaves"))
+from bindings import link
 
 
 def run(tmp):
@@ -80,6 +86,53 @@ def run(tmp):
         '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net8.0</TargetFramework><OutputType>Exe</OutputType><DefineConstants>UNITY_ANDROID</DefineConstants></PropertyGroup></Project>'
     )
     subprocess.run(["dotnet", "run", "-c", "Release"], cwd=motion, check=True)
+
+    ray = tmp / "ray"
+    ray.mkdir()
+    for name in ("RayEngine.cs", "EngineDoubles.cs", "RayContract.cs"):
+        shutil.copyfile(TESTS / name, ray / name)
+    native_ref = REFERENCE.parent / "native"
+    bindings = json.loads(
+        gzip.decompress((native_ref / "seed-interop.json.gz").read_bytes())
+    )["methods"]
+    for name in (
+        "PickRay",
+        "DoorRay",
+        "AnimatedStuff",
+        "LegacyGameplayTouch",
+        "Inventory",
+    ):
+        text = (scripts / (name + ".cs")).read_text()
+        if name in ("PickRay", "DoorRay"):
+            for row in bindings:
+                if row["class"] == name:
+                    text = link(text, row["managed"], name, row["entry_point"])
+                    if text is None:
+                        raise ValueError(f"Missing original import: {row['managed']}")
+        (ray / (name + ".cs")).write_text(text)
+    (ray / "Ray.csproj").write_text(
+        '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net8.0</TargetFramework><OutputType>Exe</OutputType><AllowUnsafeBlocks>true</AllowUnsafeBlocks><DefineConstants>UNITY_ANDROID</DefineConstants></PropertyGroup></Project>'
+    )
+    subprocess.run(
+        ["dotnet", "build", "--nologo", "-c", "Release"], cwd=ray, check=True
+    )
+    emit_rays(json.loads((native_ref / "pick-tables.json").read_text()), tmp / "native")
+    dest = ray / "bin/Release/net8.0/libgranny_seed_graph.so"
+    subprocess.run(
+        [
+            "cc",
+            "-std=c11",
+            "-O2",
+            "-shared",
+            "-fPIC",
+            "-fvisibility=hidden",
+            tmp / "native/original-decisions.c",
+            "-o",
+            dest,
+        ],
+        check=True,
+    )
+    subprocess.run(["dotnet", dest.parent / "Ray.dll"], check=True)
 
 
 if __name__ == "__main__":

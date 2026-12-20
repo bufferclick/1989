@@ -11,10 +11,6 @@ import re
 from collections import Counter
 from pathlib import Path
 
-import pefile
-from capstone import CS_ARCH_X86, CS_MODE_64, Cs
-from capstone.x86 import X86_OP_MEM, X86_REG_RIP
-
 MODULE = b"granny_seed_graph"
 
 
@@ -85,6 +81,10 @@ def descriptor(body, read, refs, base, exports):
 
 
 def run(pc, ref, project, report):
+    import pefile
+    from capstone import CS_ARCH_X86, CS_MODE_64, Cs
+    from capstone.x86 import X86_OP_MEM, X86_REG_RIP
+
     idx = json.loads(gzip.decompress((ref / "index.json.gz").read_bytes()))
     binary = pc / "GameAssembly.dll"
     with binary.open("rb") as f:
