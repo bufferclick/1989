@@ -38,11 +38,12 @@ jobs:
           # A rerun can lack an individual job-log download. Use the attempt-scoped archive
           # before falling back to the CLI failed-step view. Never echo errors containing signed URLs.
           if gh api "$api/runs/$RUN/attempts/$attempt/logs" >"$dir/attempt.zip" 2>"$dir/error" && unzip -tqq "$dir/attempt.zip" >/dev/null; then
-            python3 original-port/build-report/summarize.py "$dir/editor-import.json" "$GITHUB_STEP_SUMMARY" --archive "$dir/attempt.zip"
             if [[ "$RUN" == 50624320664 ]]; then
               python3 original-port/build-report/platform_audit.py --attempt "$dir/attempt.zip"
             fi
+            python3 original-port/build-report/summarize.py "$dir/editor-import.json" "$GITHUB_STEP_SUMMARY" --archive "$dir/attempt.zip"
           elif gh run view "$RUN" -R "$GITHUB_REPOSITORY" --attempt "$attempt" --job "$job" --log-failed >"$dir/failed" 2>>"$dir/error"; then
+            if [[ "$RUN" == 50624320664 ]]; then python3 original-port/build-report/platform_audit.py <"$dir/failed"; fi
             python3 original-port/build-report/summarize.py "$dir/editor-import.json" "$GITHUB_STEP_SUMMARY" <"$dir/failed"
           else
             python3 original-port/build-report/summarize.py "$dir/editor-import.json" "$GITHUB_STEP_SUMMARY" </dev/null
