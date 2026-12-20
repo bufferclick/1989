@@ -34,25 +34,28 @@ python3 "$repo/original-port/assets/raw_object.py" original.zip index sharedasse
 
 This verifies the ZIP and recovers the original serialized **Sprite object**. It is not a PNG: its texture pointer still needs the texture bank and any external stream. The workflow tested this command on the actual `PushHand` record. Use the HUD pack when you want the decoded sprite pixels.
 
-### How to look up a method without confusing aliases with code
+### Inspect a method or put the pieces together
 
-```python
-from pathlib import Path
-import gzip, json, re
-
-p = Path("original-port/reference/native")
-index = json.load(gzip.open(p / "index.json.gz"))
-ids = {t["id"] for t in index["types"] if t["type"] == "PickRay.InteractionPress"}
-for m in index["methods"]:
-    if m["type_id"] in ids:
-        print(m["declaration"], hex(m["rva"]), m["instantiations"])
-# For this version, Read = 0x3dd670. The headers use PC RVAs, not load addresses.
-for shard in range(4):
-    s = gzip.open(p / f"{shard}.c.gz", "rt").read()
-    hit = re.search(r"^/\* PC RVA 0x3dd670 \|.*?(?=^/\* PC RVA |\Z)", s, re.M | re.S)
-    if hit:
-        print(hit[0])
+```sh
+python3 "$repo/original-port/recovery/method.py" PickRay.ResolveInteraction
+python3 "$repo/original-port/recovery/method.py" 0x393960 --json    # ItemSpawn.Update
 ```
+
+The lookup returns all known declarations sharing the address, the recovered C and any resolved operands. `reference/native/player-operands.json.gz` annotates 2,321 distinct method windows. That is **not** a count of translated or tested methods.
+
+To reproduce the combined project locally, use the three successful runs below in an empty directory. Downloading requires access to the repository. If an artifact has expired, reproduce its source workflow first; don't substitute an overlay or DLL from a different game version.
+
+```sh
+gh run download 50610106475 -R bufferclick/captest -n original-project-data-not-a-game-build -D original
+gh run download 50614752331 -R bufferclick/captest -n partial-original-unity-source-overlay -D overlay
+gh run download 50614752289 -R bufferclick/captest -n partial-original-plugin-cpu-checked -D native
+tar --zstd -xf original/original-project-data.tar.zst -C original
+python3 "$repo/original-port/android/prepare.py" original/ExportedProject overlay native PreparedProject
+```
+
+`prepare.py` won't overwrite a project. It verifies the source overlay, original scene and drop prefab, the two ELF architectures, AAR members, export manifests, and matching CPU comparison reports. It copies the original export, omitting native Windows DLLs and EXEs from `Assets`. It never installs an Editor or handles license credentials. The next steps, on a machine with the licensed matching Editor, are in [`OPEN-PROJECT.md`](android/OPEN-PROJECT.md).
+
+For source-only checks without Unity, `python3 original-port/unity/tests/run.py` requires Python 3.11+, a .NET 8 SDK and a C compiler. It uses the restored component code and native library with controlled engine calls. The original-vs-Android CPU comparisons run separately in [`original-native-android.yml`](../.github/workflows/original-native-android.yml); their oracle is the original Windows DLL, not the Linux fixture. Neither job validates Android rendering, a playable menu, or a digitizer.
 
 ## Other tools: when they help and when they don't
 
