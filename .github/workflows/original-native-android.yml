@@ -1,0 +1,74 @@
+name: Verify recovered game decisions on Android
+on:
+  workflow_dispatch:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['original-port/native/**', '.github/workflows/original-native-android.yml']
+permissions: {contents: read}
+jobs:
+  oracle:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Read real game plug-in decisions, including boundary integers
+        env: {GH_TOKEN: '${{ github.token }}'}
+        shell: pwsh
+        run: |
+          gh release download v1.0.3 -R "$env:GITHUB_REPOSITORY" -p 'granny-legacy-rust-v1.0.3.zip' -O "$env:RUNNER_TEMP/pc.zip"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python original-port/recovery/extract.py "$env:RUNNER_TEMP/pc.zip" "$env:RUNNER_TEMP/pc" --mode code
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python original-port/native/cases.py record "$env:RUNNER_TEMP/pc/Granny Legacy_Data/Plugins/x86_64/granny_seed_graph.dll" "$env:RUNNER_TEMP/oracle.json"
+      - uses: actions/upload-artifact@v4
+        with: {name: original-decision-oracle, path: '${{ runner.temp }}/oracle.json', if-no-files-found: error}
+  android:
+    needs: oracle
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {name: original-decision-oracle, path: '${{ runner.temp }}/cases'}
+      - uses: actions/setup-java@v5
+        with: {distribution: temurin, java-version: '17'}
+      - uses: android-actions/setup-android@v3
+        with: {packages: 'platform-tools ndk;28.2.13676358'}
+      - name: Compile original bodies for arm64-v8a and x86_64 with NDK 28
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"; tools="$GITHUB_WORKSPACE/original-port/native"; ndk="$ANDROID_HOME/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          python3 "$tools/emit.py" recovered; python3 "$tools/cases.py" driver cases/oracle.json recovered/check.c
+          for spec in arm64-v8a:aarch64-linux-android x86_64:x86_64-linux-android; do
+            arch=${spec%:*}; cc="$ndk/${spec#*:}24-clang"; dir="partial/$arch"; mkdir -p "$dir"
+            "$cc" -std=c11 -O2 -Wall -Werror -fvisibility=hidden -fPIC -shared -Wl,-z,defs,-soname,libgranny_seed_graph.so recovered/original-decisions.c -o "$dir/libgranny_seed_graph.so"
+            "$ndk/llvm-nm" -D --defined-only "$dir/libgranny_seed_graph.so" | awk '{print $3}' | sort > "$dir/exports.txt"; diff -u <(jq -r 'keys[]' recovered/methods.json | sort) "$dir/exports.txt"
+          done
+          "$ndk/x86_64-linux-android24-clang" -O0 recovered/check.c -Lpartial/x86_64 -lgranny_seed_graph -o check-decisions
+          cp recovered/{methods.json,original-decisions.c,original-decisions.h} partial/
+      - name: Enable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+      - name: Run the x86_64 Android library against the Windows oracle
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: |
+            adb push "$RUNNER_TEMP/partial/x86_64/libgranny_seed_graph.so" "$RUNNER_TEMP/check-decisions" /data/local/tmp/
+            adb shell chmod 755 /data/local/tmp/check-decisions
+            adb shell 'LD_LIBRARY_PATH=/data/local/tmp /data/local/tmp/check-decisions' > "$RUNNER_TEMP/result.txt"
+            grep -E '^ORIGINAL_DECISIONS_MATCH=[1-9][0-9]*' "$RUNNER_TEMP/result.txt"
+      - name: Record the result without presenting a partial plug-in as a game
+        run: |
+          cp "$RUNNER_TEMP/result.txt" "$RUNNER_TEMP/partial/"
+          echo "::notice title=Partial original Android plug-in::$(cat "$RUNNER_TEMP/result.txt"); six actual ported exports. ARM64 cross-compiled; x86_64 tested. Not a full plug-in or APK."
+      - uses: actions/upload-artifact@v4
+        with: {name: partial-original-android-plugin, path: '${{ runner.temp }}/partial/', if-no-files-found: error, retention-days: 30}
