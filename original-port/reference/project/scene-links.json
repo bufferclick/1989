@@ -84,6 +84,70 @@
    },
    "owner_name": "Player"
   },
+  "28239": {
+   "type": "CrouchHolder",
+   "owner": 568,
+   "fields": {
+    "controller": {
+     "fileID": 24825,
+     "classID": 143,
+     "gameObject": "Player"
+    },
+    "FPS2": {
+     "fileID": 28237,
+     "classID": 114,
+     "gameObject": "Player"
+    },
+    "HolderF": {
+     "fileID": 28238,
+     "classID": 114,
+     "gameObject": "Player"
+    },
+    "StepsHold": {
+     "fileID": 27943,
+     "classID": 114,
+     "gameObject": "Main Camera"
+    },
+    "checkGround": {
+     "fileID": 10194,
+     "classID": 4,
+     "gameObject": "CheckResetFloor"
+    },
+    "Cam": {
+     "fileID": 24283,
+     "classID": 111,
+     "gameObject": "Main Camera"
+    },
+    "Anim": {
+     "fileID": 24238,
+     "classID": 111,
+     "gameObject": "Player"
+    },
+    "ResetAnimation": {
+     "fileID": 7400000,
+     "external_guid": "41864f616c6d5e84da2a84f9386709e2"
+    },
+    "C": {
+     "fileID": 8300000,
+     "external_guid": "5be695f32df931a44bb3079a5e2ba8fa"
+    },
+    "S": {
+     "fileID": 8300000,
+     "external_guid": "266e47bc96d7fa0498c7ec2854feb6c3"
+    },
+    "Hold": {
+     "fileID": 23760,
+     "classID": 82,
+     "gameObject": "Player"
+    },
+    "UpCheck": {
+     "fileID": 9240,
+     "classID": 4,
+     "gameObject": "CameraShakeAnim"
+    }
+   },
+   "owner_name": "Player"
+  },
   "29331": {
    "type": "PickRay",
    "owner": 538,
