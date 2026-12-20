@@ -1,4 +1,448 @@
 {
+ "door": [
+  {
+   "rva": "0x2d540",
+   "text_rva": "0x2d530",
+   "text": "Drawer",
+   "target": 1
+  },
+  {
+   "rva": "0x2d558",
+   "text_rva": "0x2d536",
+   "text": "Window",
+   "target": 19
+  },
+  {
+   "rva": "0x2d580",
+   "text_rva": "0x2d570",
+   "text": "Drawer2",
+   "target": 2
+  },
+  {
+   "rva": "0x2d598",
+   "text_rva": "0x2d577",
+   "text": "Sprint1",
+   "target": 29
+  },
+  {
+   "rva": "0x2d5e0",
+   "text_rva": "0x2d5b0",
+   "text": "Motorhuv",
+   "target": 1
+  },
+  {
+   "rva": "0x2d5f8",
+   "text_rva": "0x2d5b8",
+   "text": "MeatDoor",
+   "target": 1
+  },
+  {
+   "rva": "0x2d610",
+   "text_rva": "0x2d5c0",
+   "text": "Baklucka",
+   "target": 1
+  },
+  {
+   "rva": "0x2d628",
+   "text_rva": "0x2d5c8",
+   "text": "Backdoor",
+   "target": 5
+  },
+  {
+   "rva": "0x2d640",
+   "text_rva": "0x2d5d0",
+   "text": "NestDoor",
+   "target": 15
+  },
+  {
+   "rva": "0x2d658",
+   "text_rva": "0x2d5d8",
+   "text": "BastuBom",
+   "target": 26
+  },
+  {
+   "rva": "0x2d6c8",
+   "text_rva": "0x2d670",
+   "text": "Innerdoor",
+   "target": 1
+  },
+  {
+   "rva": "0x2d6e0",
+   "text_rva": "0x2d679",
+   "text": "SmallDoor",
+   "target": 1
+  },
+  {
+   "rva": "0x2d6f8",
+   "text_rva": "0x2d682",
+   "text": "StealDoor",
+   "target": 1
+  },
+  {
+   "rva": "0x2d710",
+   "text_rva": "0x2d68b",
+   "text": "Motorhuv2",
+   "target": 2
+  },
+  {
+   "rva": "0x2d728",
+   "text_rva": "0x2d694",
+   "text": "MeatDoor2",
+   "target": 2
+  },
+  {
+   "rva": "0x2d740",
+   "text_rva": "0x2d69d",
+   "text": "Baklucka2",
+   "target": 2
+  },
+  {
+   "rva": "0x2d758",
+   "text_rva": "0x2d6a6",
+   "text": "MicroDoor",
+   "target": 16
+  },
+  {
+   "rva": "0x2d770",
+   "text_rva": "0x2d6af",
+   "text": "BastuDoor",
+   "target": 25
+  },
+  {
+   "rva": "0x2d788",
+   "text_rva": "0x2d6b8",
+   "text": "BastuSpak",
+   "target": 27
+  },
+  {
+   "rva": "0x2d7e0",
+   "text_rva": "0x2d7a0",
+   "text": "FridgeDoor",
+   "target": 1
+  },
+  {
+   "rva": "0x2d7f8",
+   "text_rva": "0x2d7aa",
+   "text": "Innerdoor2",
+   "target": 2
+  },
+  {
+   "rva": "0x2d810",
+   "text_rva": "0x2d7b4",
+   "text": "SmallDoor2",
+   "target": 2
+  },
+  {
+   "rva": "0x2d828",
+   "text_rva": "0x2d7be",
+   "text": "StealDoor2",
+   "target": 2
+  },
+  {
+   "rva": "0x2d840",
+   "text_rva": "0x2d7c8",
+   "text": "TunnelLock",
+   "target": 13
+  },
+  {
+   "rva": "0x2d858",
+   "text_rva": "0x2d7d2",
+   "text": "prisonDoor",
+   "target": 28
+  },
+  {
+   "rva": "0x2d8b8",
+   "text_rva": "0x2d870",
+   "text": "ClosetDoorR",
+   "target": 1
+  },
+  {
+   "rva": "0x2d8d0",
+   "text_rva": "0x2d87b",
+   "text": "ClosetDoorL",
+   "target": 1
+  },
+  {
+   "rva": "0x2d8e8",
+   "text_rva": "0x2d886",
+   "text": "KitchenDoor",
+   "target": 1
+  },
+  {
+   "rva": "0x2d900",
+   "text_rva": "0x2d891",
+   "text": "SmallDrawer",
+   "target": 1
+  },
+  {
+   "rva": "0x2d918",
+   "text_rva": "0x2d89c",
+   "text": "FridgeDoor2",
+   "target": 2
+  },
+  {
+   "rva": "0x2d930",
+   "text_rva": "0x2d8a7",
+   "text": "FanCollider",
+   "target": 17
+  },
+  {
+   "rva": "0x2d990",
+   "text_rva": "0x2d948",
+   "text": "GarderobDoor",
+   "target": 1
+  },
+  {
+   "rva": "0x2d9a8",
+   "text_rva": "0x2d954",
+   "text": "OuthouseDoor",
+   "target": 1
+  },
+  {
+   "rva": "0x2d9c0",
+   "text_rva": "0x2d960",
+   "text": "ClosetDoorR2",
+   "target": 2
+  },
+  {
+   "rva": "0x2d9d8",
+   "text_rva": "0x2d96c",
+   "text": "ClosetDoorL2",
+   "target": 2
+  },
+  {
+   "rva": "0x2d9f0",
+   "text_rva": "0x2d978",
+   "text": "KitchenDoor2",
+   "target": 2
+  },
+  {
+   "rva": "0x2da08",
+   "text_rva": "0x2d984",
+   "text": "SmallDrawer2",
+   "target": 2
+  },
+  {
+   "rva": "0x2da68",
+   "text_rva": "0x2da20",
+   "text": "PlayHouseDoor",
+   "target": 1
+  },
+  {
+   "rva": "0x2da80",
+   "text_rva": "0x2da2d",
+   "text": "GarderobDoor2",
+   "target": 2
+  },
+  {
+   "rva": "0x2da98",
+   "text_rva": "0x2da3a",
+   "text": "OuthouseDoor2",
+   "target": 2
+  },
+  {
+   "rva": "0x2dab0",
+   "text_rva": "0x2da47",
+   "text": "InnerdoorVind",
+   "target": 6
+  },
+  {
+   "rva": "0x2dac8",
+   "text_rva": "0x2da54",
+   "text": "ElevatorDoor1",
+   "target": 22
+  },
+  {
+   "rva": "0x2db40",
+   "text_rva": "0x2dae0",
+   "text": "MetalLockerDoor",
+   "target": 1
+  },
+  {
+   "rva": "0x2db58",
+   "text_rva": "0x2daef",
+   "text": "SpiderAtticDoor",
+   "target": 1
+  },
+  {
+   "rva": "0x2db70",
+   "text_rva": "0x2dafe",
+   "text": "SmallDoorRemote",
+   "target": 7
+  },
+  {
+   "rva": "0x2db88",
+   "text_rva": "0x2db0d",
+   "text": "StealDoorLocked",
+   "target": 8
+  },
+  {
+   "rva": "0x2dba0",
+   "text_rva": "0x2db1c",
+   "text": "CarDoorInteract",
+   "target": 9
+  },
+  {
+   "rva": "0x2dbb8",
+   "text_rva": "0x2db2b",
+   "text": "PresentOpenable",
+   "target": 30
+  },
+  {
+   "rva": "0x2dc40",
+   "text_rva": "0x2dbd0",
+   "text": "MetalLockerDoor2",
+   "target": 2
+  },
+  {
+   "rva": "0x2dc58",
+   "text_rva": "0x2dbe0",
+   "text": "SpiderAtticDoor2",
+   "target": 2
+  },
+  {
+   "rva": "0x2dc70",
+   "text_rva": "0x2dbf0",
+   "text": "GuillotineHandle",
+   "target": 3
+  },
+  {
+   "rva": "0x2dc88",
+   "text_rva": "0x2dc00",
+   "text": "GloveCompartment",
+   "target": 11
+  },
+  {
+   "rva": "0x2dca0",
+   "text_rva": "0x2dc10",
+   "text": "ButtonSecretDoor",
+   "target": 12
+  },
+  {
+   "rva": "0x2dcb8",
+   "text_rva": "0x2dc20",
+   "text": "GridBackyardMove",
+   "target": 14
+  },
+  {
+   "rva": "0x2dcd0",
+   "text_rva": "0x2dc30",
+   "text": "ColliderBirdNest",
+   "target": 18
+  },
+  {
+   "rva": "0x2dd10",
+   "text_rva": "0x2dce8",
+   "text": "OldHouseWoodenDoor",
+   "target": 1
+  },
+  {
+   "rva": "0x2dd28",
+   "text_rva": "0x2dcfa",
+   "text": "ElevatorButtonCall",
+   "target": 20
+  },
+  {
+   "rva": "0x2dd68",
+   "text_rva": "0x2dd40",
+   "text": "OldHouseWoodenDoor2",
+   "target": 2
+  },
+  {
+   "rva": "0x2dd80",
+   "text_rva": "0x2dd53",
+   "text": "PlayHouseDoorLocked",
+   "target": 4
+  },
+  {
+   "rva": "0x2ddc8",
+   "text_rva": "0x2dd98",
+   "text": "CabinetOldHouseClosed",
+   "target": 1
+  },
+  {
+   "rva": "0x2dde0",
+   "text_rva": "0x2ddad",
+   "text": "EggEasterInteractable",
+   "target": 31
+  },
+  {
+   "rva": "0x2de40",
+   "text_rva": "0x2ddf8",
+   "text": "CabinetOldHouseClosed2",
+   "target": 2
+  },
+  {
+   "rva": "0x2de58",
+   "text_rva": "0x2de0e",
+   "text": "LockerDoorSpiderCellar",
+   "target": 10
+  },
+  {
+   "rva": "0x2de70",
+   "text_rva": "0x2de24",
+   "text": "ElevatorButtonCallDown",
+   "target": 21
+  },
+  {
+   "rva": "0x2dec0",
+   "text_rva": "0x2de88",
+   "text": "1_CoffinLockSpiderCellar1",
+   "target": 23
+  },
+  {
+   "rva": "0x2ded8",
+   "text_rva": "0x2dea1",
+   "text": "1_CoffinLockSpiderCellar2",
+   "target": 24
+  },
+  {
+   "text": "ToiletNoisyFlushCollider",
+   "target": 33,
+   "source": "inlined UTF-16, length 24"
+  },
+  {
+   "text": "FlashLightOnTable",
+   "target": 34,
+   "source": "inlined UTF-16, length 17"
+  }
+ ],
+ "door_targets_without_name_record": [
+  32
+ ],
+ "door_ready_masks": [
+  4294967294,
+  4294967294,
+  4294967294,
+  4294967294,
+  4294967294,
+  4294967294,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  4294967294,
+  4294967294,
+  4294967292,
+  4294967292,
+  4294967288,
+  4294967292,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  4294967294,
+  0,
+  0,
+  4294967294,
+  4294967294
+ ],
  "dll_sha256": "c8d1686d946bef2b5250a6a474568e023aaf5bae62e0f5d79206eb57abd1b4d7",
  "classifier_rva": "0xa3e0",
  "scene_buckets": [

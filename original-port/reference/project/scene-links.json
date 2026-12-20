@@ -1,0 +1,914 @@
+{
+ "scene_sha256": "75c787eb7e2463c8b1c4f666b323398db71f1ee60864b708723b52b32e7fc3f8",
+ "scripts": {
+  "27098": {
+   "type": "Inventory",
+   "owner": 3808,
+   "fields": {
+    "Audio": {
+     "fileID": 23753,
+     "classID": 82,
+     "gameObject": "PickRay"
+    },
+    "ItemsPrefab": {
+     "fileID": 1709254077376921,
+     "external_guid": "09224bffa2d724e4cb892fe2c7d4fa46"
+    }
+   },
+   "owner_name": "Inventory"
+  },
+  "28237": {
+   "type": "MobileFPS",
+   "owner": 568,
+   "fields": {
+    "playerCamera": {
+     "fileID": 9126,
+     "classID": 4,
+     "gameObject": "CameraPivot"
+    },
+    "characterController": {
+     "fileID": 24825,
+     "classID": 143,
+     "gameObject": "Player"
+    },
+    "playerCamera2": {
+     "fileID": 17961,
+     "classID": 20,
+     "gameObject": "Main Camera"
+    },
+    "CamPivot": {
+     "fileID": 9126,
+     "classID": 4,
+     "gameObject": "CameraPivot"
+    },
+    "CameraAnim": {
+     "fileID": 24283,
+     "classID": 111,
+     "gameObject": "Main Camera"
+    },
+    "groundCheck": {
+     "fileID": 10147,
+     "classID": 4,
+     "gameObject": "CheckGround"
+    },
+    "FallingHolder": {
+     "fileID": 28238,
+     "classID": 114,
+     "gameObject": "Player"
+    },
+    "PS": {
+     "fileID": 28884,
+     "classID": 114,
+     "gameObject": "PlayerManage"
+    },
+    "SystemDay": {
+     "fileID": 27088,
+     "classID": 114,
+     "gameObject": "Days"
+    },
+    "AtticSpider": {
+     "fileID": 26097,
+     "classID": 114,
+     "gameObject": "SpiderAtticParent"
+    },
+    "PlayerStuff": {
+     "fileID": 4413,
+     "classID": 1,
+     "gameObject": "PlayerStuff"
+    },
+    "ElevatorObj": {
+     "fileID": 1589,
+     "classID": 1,
+     "gameObject": "ElevatorLift"
+    }
+   },
+   "owner_name": "Player"
+  },
+  "29331": {
+   "type": "PickRay",
+   "owner": 538,
+   "fields": {
+    "Button": {
+     "fileID": 8226,
+     "classID": 1,
+     "gameObject": "OthersActionButton"
+    },
+    "Ring": {
+     "fileID": 8240,
+     "classID": 1,
+     "gameObject": "OthersHighlight"
+    },
+    "Drop1": {
+     "fileID": 8616,
+     "classID": 1,
+     "gameObject": "DropObjectAction"
+    },
+    "Player": {
+     "fileID": 568,
+     "classID": 1,
+     "gameObject": "Player"
+    },
+    "DropP": {
+     "fileID": 9148,
+     "classID": 4,
+     "gameObject": "DropPoint"
+    },
+    "DropPPlank": {
+     "fileID": 10158,
+     "classID": 4,
+     "gameObject": "DropPointPlank"
+    },
+    "DropPFreezeTrap": {
+     "fileID": 9144,
+     "classID": 4,
+     "gameObject": "DropPointFreezeTrap"
+    },
+    "DropPointGridsPos": {
+     "fileID": 16238,
+     "classID": 4,
+     "gameObject": "DropPointInGrid"
+    },
+    "DropPointNormalPos": {
+     "fileID": 14516,
+     "classID": 4,
+     "gameObject": "DropPointOrigin"
+    },
+    "CAH": {
+     "fileID": 28609,
+     "classID": 114,
+     "gameObject": "ChargeAnim"
+    },
+    "WC": {
+     "fileID": 26487,
+     "classID": 114,
+     "gameObject": "TriggerWeightCollect"
+    },
+    "PlayerStatus": {
+     "fileID": 28884,
+     "classID": 114,
+     "gameObject": "PlayerManage"
+    },
+    "CM": {
+     "fileID": 28686,
+     "classID": 114,
+     "gameObject": "CrowParent"
+    },
+    "WJ": {
+     "fileID": 28363,
+     "classID": 114,
+     "gameObject": "JumpOutWindow"
+    },
+    "AS": {
+     "fileID": 26097,
+     "classID": 114,
+     "gameObject": "SpiderAtticParent"
+    },
+    "Escapes": {
+     "fileID": 28595,
+     "classID": 114,
+     "gameObject": "EscapesManager"
+    },
+    "SpawnDart": {
+     "fileID": 9382,
+     "classID": 4,
+     "gameObject": "SParrow"
+    },
+    "DartShoot": {
+     "fileID": 1709254077376921,
+     "external_guid": "0b7574dda400394429101f5b34e2b979"
+    },
+    "UnchargedCrossbow": {
+     "fileID": 297,
+     "classID": 1,
+     "gameObject": "Oladdad"
+    },
+    "ChargedCrossbow": {
+     "fileID": 1025,
+     "classID": 1,
+     "gameObject": "Laddad"
+    },
+    "ShootCB1": {
+     "fileID": 9048,
+     "classID": 1,
+     "gameObject": "ShootArrow"
+    },
+    "ShootB1": {
+     "fileID": 8727,
+     "classID": 1,
+     "gameObject": "ShootGun"
+    },
+    "RayShoot1": {
+     "fileID": 9604,
+     "classID": 4,
+     "gameObject": "PickRay"
+    },
+    "ShootB2": {
+     "fileID": 9036,
+     "classID": 1,
+     "gameObject": "ShootGun2"
+    },
+    "MuzzleFront": {
+     "fileID": 1709254077376921,
+     "external_guid": "90bfd2270ae0c1642b6c78ad8ddbb7b0"
+    },
+    "RayShoot2": {
+     "fileID": 9604,
+     "classID": 4,
+     "gameObject": "PickRay"
+    },
+    "ShotgunHandMain": {
+     "fileID": 17436,
+     "classID": 4,
+     "gameObject": "ShotgunHand"
+    },
+    "ShotgunHandPipes": {
+     "fileID": 17435,
+     "classID": 4,
+     "gameObject": "ShotgunPipa"
+    },
+    "EmptyGun": {
+     "fileID": 8300000,
+     "external_guid": "acdf77bfcfb1b6b4098b2a3b2ef3c4ba"
+    },
+    "ShootHead": {
+     "fileID": 24207,
+     "classID": 111,
+     "gameObject": "CameraShakeAnim"
+    },
+    "BloodEffect": {
+     "fileID": 1709254077376921,
+     "external_guid": "19bf24e5fe4d98146bf9714245f620cc"
+    },
+    "ExplosionGas": {
+     "fileID": 1709254077376921,
+     "external_guid": "98480abc9fb69d64a9ea208e1f36c0bb"
+    },
+    "MoreAmmo1": {
+     "fileID": 924,
+     "classID": 1,
+     "gameObject": "MoreAmmo"
+    },
+    "MoreAmmo2": {
+     "fileID": 5503,
+     "classID": 1,
+     "gameObject": "MoreAmmo2"
+    },
+    "FuelTankButton": {
+     "fileID": 8499,
+     "classID": 1,
+     "gameObject": "FillFuelAction"
+    },
+    "RotateWinchButton": {
+     "fileID": 8744,
+     "classID": 1,
+     "gameObject": "WinchHandleHighlight"
+    },
+    "UseB": {
+     "fileID": 8922,
+     "classID": 1,
+     "gameObject": "RemoteUse"
+    },
+    "SprayB": {
+     "fileID": 9033,
+     "classID": 1,
+     "gameObject": "SprayThem"
+    },
+    "EffectSpray": {
+     "fileID": 25089,
+     "classID": 198,
+     "gameObject": "PepperSpray"
+    },
+    "Space": {
+     "fileID": 25987,
+     "classID": 114,
+     "gameObject": "DropText"
+    },
+    "Shoot1": {
+     "fileID": 25982,
+     "classID": 114,
+     "gameObject": "TextAction"
+    },
+    "Shoot2": {
+     "fileID": 25988,
+     "classID": 114,
+     "gameObject": "TextAction"
+    },
+    "Shoot3": {
+     "fileID": 25975,
+     "classID": 114,
+     "gameObject": "TextAction"
+    },
+    "SprayShoot": {
+     "fileID": 25978,
+     "classID": 114,
+     "gameObject": "TextAction"
+    },
+    "Use": {
+     "fileID": 25993,
+     "classID": 114,
+     "gameObject": "TextAction"
+    },
+    "Crosshair": {
+     "fileID": 29102,
+     "classID": 114,
+     "gameObject": "Crosshair"
+    },
+    "EButton_Door": {
+     "fileID": 29017,
+     "classID": 114,
+     "gameObject": "DoorHighlight"
+    },
+    "EButton_Pick": {
+     "fileID": 29222,
+     "classID": 114,
+     "gameObject": "OthersHighlight"
+    },
+    "EButtonWinch": {
+     "fileID": 29296,
+     "classID": 114,
+     "gameObject": "WinchHandleHighlight"
+    },
+    "AmmoCounterUI": {
+     "fileID": 8437,
+     "classID": 1,
+     "gameObject": "AmmoUI"
+    },
+    "AmmoUI1": {
+     "fileID": 8214,
+     "classID": 1,
+     "gameObject": "Ammo1"
+    },
+    "AmmoUI2": {
+     "fileID": 8207,
+     "classID": 1,
+     "gameObject": "Ammo2"
+    },
+    "ItemDrop": {
+     "fileID": 1709254077376921,
+     "external_guid": "09224bffa2d724e4cb892fe2c7d4fa46"
+    },
+    "O_FT": {
+     "fileID": 1709254077376921,
+     "external_guid": "e99d52f195a0ec54b9a29244420e1f63"
+    },
+    "O_PTRAP": {
+     "fileID": 1709254077376921,
+     "external_guid": "c6be28b97b486514cb7a9fb564129834"
+    },
+    "ImpactLord": {
+     "fileID": 1709254077376921,
+     "external_guid": "f9f16f815ee7bdf4daf26683b49ee6f3"
+    },
+    "H_DSH": {
+     "fileID": 8472,
+     "classID": 1,
+     "gameObject": "ShotgunHand"
+    },
+    "H_CP": {
+     "fileID": 1261,
+     "classID": 1,
+     "gameObject": "PliersHand"
+    },
+    "H_HA": {
+     "fileID": 246,
+     "classID": 1,
+     "gameObject": "HammerHand"
+    },
+    "H_MK": {
+     "fileID": 432,
+     "classID": 1,
+     "gameObject": "HouseKeyHand"
+    },
+    "H_PK": {
+     "fileID": 396,
+     "classID": 1,
+     "gameObject": "PadlockKeyHand"
+    },
+    "H_SK": {
+     "fileID": 277,
+     "classID": 1,
+     "gameObject": "SafeKeyHand"
+    },
+    "H_CO": {
+     "fileID": 211,
+     "classID": 1,
+     "gameObject": "CodeHand"
+    },
+    "H_CR": {
+     "fileID": 1282,
+     "classID": 1,
+     "gameObject": "CrossbowHand"
+    },
+    "H_TD": {
+     "fileID": 870,
+     "classID": 1,
+     "gameObject": "SyringeDart"
+    },
+    "H_WK": {
+     "fileID": 493,
+     "classID": 1,
+     "gameObject": "WeaponKeyHand"
+    },
+    "H_SD": {
+     "fileID": 1212,
+     "classID": 1,
+     "gameObject": "ScrewdriverHand"
+    },
+    "H_PL": {
+     "fileID": 961,
+     "classID": 1,
+     "gameObject": "PlankHand"
+    },
+    "H_BA": {
+     "fileID": 485,
+     "classID": 1,
+     "gameObject": "BatteryHand"
+    },
+    "H_PP1": {
+     "fileID": 77,
+     "classID": 1,
+     "gameObject": "TB1Hand"
+    },
+    "H_PP2": {
+     "fileID": 402,
+     "classID": 1,
+     "gameObject": "TB2Hand"
+    },
+    "H_PP3": {
+     "fileID": 517,
+     "classID": 1,
+     "gameObject": "TB3Hand"
+    },
+    "H_PP4": {
+     "fileID": 634,
+     "classID": 1,
+     "gameObject": "TB4Hand"
+    },
+    "H_PLAYK": {
+     "fileID": 910,
+     "classID": 1,
+     "gameObject": "playHouseKey"
+    },
+    "H_ME": {
+     "fileID": 1335,
+     "classID": 1,
+     "gameObject": "MelonHand"
+    },
+    "H_TE": {
+     "fileID": 1093,
+     "classID": 1,
+     "gameObject": "TeddyHand"
+    },
+    "H_CW1": {
+     "fileID": 1057,
+     "classID": 1,
+     "gameObject": "Cogwheel1Hand"
+    },
+    "H_CW2": {
+     "fileID": 1150,
+     "classID": 1,
+     "gameObject": "Cogwheel2Hand"
+    },
+    "H_WH": {
+     "fileID": 987,
+     "classID": 1,
+     "gameObject": "WinchHandleHand"
+    },
+    "H_SG": {
+     "fileID": 1465,
+     "classID": 1,
+     "gameObject": "OldShotgunHand"
+    },
+    "H_GAS": {
+     "fileID": 975,
+     "classID": 1,
+     "gameObject": "GasolineCanHand"
+    },
+    "H_PS1": {
+     "fileID": 1374,
+     "classID": 1,
+     "gameObject": "ShotgunHandP1"
+    },
+    "H_PS2": {
+     "fileID": 1430,
+     "classID": 1,
+     "gameObject": "ShotgunHandP2"
+    },
+    "H_PS3": {
+     "fileID": 1395,
+     "classID": 1,
+     "gameObject": "ShotgunHandP3"
+    },
+    "H_CK": {
+     "fileID": 898,
+     "classID": 1,
+     "gameObject": "CarkeyHand"
+    },
+    "H_CB": {
+     "fileID": 482,
+     "classID": 1,
+     "gameObject": "CarBatteryHand"
+    },
+    "H_SP": {
+     "fileID": 306,
+     "classID": 1,
+     "gameObject": "SparkPlugHand"
+    },
+    "H_WR": {
+     "fileID": 263,
+     "classID": 1,
+     "gameObject": "WrenchHand"
+    },
+    "H_EP": {
+     "fileID": 1324,
+     "classID": 1,
+     "gameObject": "EnginePartHand"
+    },
+    "H_MEAT": {
+     "fileID": 874,
+     "classID": 1,
+     "gameObject": "MeatHand"
+    },
+    "H_SPK": {
+     "fileID": 1207,
+     "classID": 1,
+     "gameObject": "SpecialKeyHand"
+    },
+    "H_BO": {
+     "fileID": 1094,
+     "classID": 1,
+     "gameObject": "BookHand"
+    },
+    "H_SPRAY": {
+     "fileID": 244,
+     "classID": 1,
+     "gameObject": "PepperSprayHand"
+    },
+    "H_RC": {
+     "fileID": 986,
+     "classID": 1,
+     "gameObject": "RemoteControlHand"
+    },
+    "H_BS": {
+     "fileID": 821,
+     "classID": 1,
+     "gameObject": "BirdSeedBoxHand"
+    },
+    "H_FT": {
+     "fileID": 925,
+     "classID": 1,
+     "gameObject": "FreezeTrapHand"
+    },
+    "H_RPK": {
+     "fileID": 486,
+     "classID": 1,
+     "gameObject": "RustyPadlockKeyHand"
+    },
+    "H_WC": {
+     "fileID": 1306,
+     "classID": 1,
+     "gameObject": "WheelCrankHand"
+    },
+    "H_WS": {
+     "fileID": 1224,
+     "classID": 1,
+     "gameObject": "WoodenStickHand"
+    },
+    "H_SPIDERK": {
+     "fileID": 152,
+     "classID": 1,
+     "gameObject": "SpiderMomKeyHand"
+    },
+    "H_CC": {
+     "fileID": 1236,
+     "classID": 1,
+     "gameObject": "ChainCutterHand"
+    },
+    "H_TM": {
+     "fileID": 295,
+     "classID": 1,
+     "gameObject": "TextMessageHand"
+    },
+    "H_VAS": {
+     "fileID": 850,
+     "classID": 1,
+     "gameObject": "VasHand"
+    },
+    "H_VAS2": {
+     "fileID": 556,
+     "classID": 1,
+     "gameObject": "Vas2Hand"
+    },
+    "H_VAS3": {
+     "fileID": 8611,
+     "classID": 1,
+     "gameObject": "Vas3Hand"
+    },
+    "H_DATA": {
+     "fileID": 8988,
+     "classID": 1,
+     "gameObject": "RoboDataHand"
+    },
+    "H_BATON": {
+     "fileID": 8270,
+     "classID": 1,
+     "gameObject": "ElectricBatonHand"
+    },
+    "H_EK": {
+     "fileID": 3556,
+     "classID": 1,
+     "gameObject": "ElectricCoilKeyHand"
+    },
+    "H_PTRAP": {
+     "fileID": 7554,
+     "classID": 1,
+     "gameObject": "PoisonTrapHand"
+    },
+    "H_RAT": {
+     "fileID": 7234,
+     "classID": 1,
+     "gameObject": "InjuredRatHand"
+    },
+    "H_ORNFREEZE": {
+     "fileID": 8508,
+     "classID": 1,
+     "gameObject": "ChristmasBallHand"
+    },
+    "H_ORNBOMB": {
+     "fileID": 4453,
+     "classID": 1,
+     "gameObject": "ChristmasBallBombHand"
+    },
+    "H_FUSE": {
+     "fileID": 5081,
+     "classID": 1,
+     "gameObject": "FuseHand"
+    },
+    "T_HighlightItem": {
+     "fileID": 8430,
+     "classID": 1,
+     "gameObject": "Text-ItemHighlight"
+    },
+    "T_NeedShit": {
+     "fileID": 8602,
+     "classID": 1,
+     "gameObject": "Text-NeedToDoWhatever"
+    },
+    "PickUp": {
+     "fileID": 8300000,
+     "external_guid": "acfd4988e9e37064b94c818f738b7748"
+    },
+    "PickUpSoft": {
+     "fileID": 8300000,
+     "external_guid": "36c7a85a7efbb82419f876565b33e0c4"
+    },
+    "PickUpKey": {
+     "fileID": 8300000,
+     "external_guid": "abcbf93af49c788499091b4194c38d27"
+    },
+    "UsedKey": {
+     "fileID": 8300000,
+     "external_guid": "08e1d498e0a43304db17a458f400f230"
+    },
+    "Screw": {
+     "fileID": 8300000,
+     "external_guid": "8cc00e08ae526fb4090372f998a497d9"
+    },
+    "CodeVerify": {
+     "fileID": 8300000,
+     "external_guid": "3695380d26b1c2747927b62677bac828"
+    },
+    "DragSwitch": {
+     "fileID": 8300000,
+     "external_guid": "4188b335f44d4f04a880eb38f3dd5717"
+    },
+    "UnlockDoor": {
+     "fileID": 8300000,
+     "external_guid": "f4d3e5351dd07374aa13ee5c1bae49d3"
+    },
+    "LockedSafe": {
+     "fileID": 8300000,
+     "external_guid": "53a971c2e6d0365479efe6df46d36d46"
+    },
+    "AttemptOpenDoor": {
+     "fileID": 8300000,
+     "external_guid": "87a059e2409059948b403617f2272b38"
+    },
+    "PlaceS": {
+     "fileID": 8300000,
+     "external_guid": "f967bfa67500e3c49b30fa8f951597e7"
+    },
+    "LockedTrunk": {
+     "fileID": 8300000,
+     "external_guid": "aac808fa1722db44c8f043f102fe0906"
+    },
+    "LoadGun": {
+     "fileID": 8300000,
+     "external_guid": "7caa4145b029c8447b6d9d5104ae1807"
+    },
+    "ReloadGun": {
+     "fileID": 8300000,
+     "external_guid": "3dfbf7fb9ab6d594882db225683fc6ed"
+    },
+    "LoadPrepareGun": {
+     "fileID": 8300000,
+     "external_guid": "d8ffead70ef5a0241a99afb0bd124e01"
+    },
+    "PickCross": {
+     "fileID": 8300000,
+     "external_guid": "d2d308d49b3d00549905fcad8f556028"
+    },
+    "LoadCross": {
+     "fileID": 8300000,
+     "external_guid": "b8afbb5a3db89cc4d8627d22b33d7983"
+    },
+    "ShootCross": {
+     "fileID": 8300000,
+     "external_guid": "22027958ae59465408dcbe00883f01dd"
+    },
+    "ClickRemote": {
+     "fileID": 8300000,
+     "external_guid": "30204f06169fce7449b38ee30c4a766a"
+    },
+    "FillSeedy": {
+     "fileID": 8300000,
+     "external_guid": "e44d77e75bbb8f8438bcc18afc1ae698"
+    },
+    "ImpactSound": {
+     "fileID": 8300000,
+     "external_guid": "cc6dd41a21e8e7e488225c728a3fe357"
+    },
+    "HP": {
+     "fileID": 26826,
+     "classID": 114,
+     "gameObject": "HandlePuzzles"
+    },
+    "EnemyControl": {
+     "fileID": 28114,
+     "classID": 114,
+     "gameObject": "EnemyController"
+    },
+    "Inventory": {
+     "fileID": 27098,
+     "classID": 114,
+     "gameObject": "Inventory"
+    },
+    "Noisy1": {
+     "fileID": 1709254077376921,
+     "external_guid": "9e14737d4a9ded245b769f4bc92f3aee"
+    },
+    "Noisy2": {
+     "fileID": 1709254077376921,
+     "external_guid": "de52ed4f467b0b84dbb5aa0b9e066751"
+    },
+    "ElectricEffectBaton": {
+     "fileID": 25235,
+     "classID": 198,
+     "gameObject": "ElectrictyRecharge"
+    },
+    "ParticleEffectElectricSpawn": {
+     "fileID": 1709254077376921,
+     "external_guid": "ad31f8284a761d64481a4c4df9412e7b"
+    },
+    "MelonBlown": {
+     "fileID": 4095,
+     "classID": 1,
+     "gameObject": "MelonBlownUp"
+    },
+    "LF": {
+     "fileID": 29275,
+     "classID": 114,
+     "gameObject": "LittleSanta"
+    },
+    "ScrewdriverStanding": {
+     "fileID": 1380,
+     "classID": 1,
+     "gameObject": "Screwdriver"
+    }
+   },
+   "owner_name": "PickRay"
+  },
+  "29332": {
+   "type": "DoorRay",
+   "owner": 220,
+   "fields": {
+    "Ring": {
+     "fileID": 8826,
+     "classID": 1,
+     "gameObject": "DoorHighlight"
+    },
+    "Player": {
+     "fileID": 568,
+     "classID": 1,
+     "gameObject": "Player"
+    },
+    "PickRay": {
+     "fileID": 29331,
+     "classID": 114,
+     "gameObject": "PickRay"
+    },
+    "PlayerStatus": {
+     "fileID": 28884,
+     "classID": 114,
+     "gameObject": "PlayerManage"
+    },
+    "OM": {
+     "fileID": 26507,
+     "classID": 114,
+     "gameObject": "HandleObjects"
+    },
+    "ScreenEffects": {
+     "fileID": 28634,
+     "classID": 114,
+     "gameObject": "ScreenEffects"
+    },
+    "WJ": {
+     "fileID": 28363,
+     "classID": 114,
+     "gameObject": "JumpOutWindow"
+    },
+    "NoiseGranny": {
+     "fileID": 1709254077376921,
+     "external_guid": "9e14737d4a9ded245b769f4bc92f3aee"
+    },
+    "NoiseGrandpa": {
+     "fileID": 1709254077376921,
+     "external_guid": "de52ed4f467b0b84dbb5aa0b9e066751"
+    },
+    "MicroSparks": {
+     "fileID": 1032,
+     "classID": 1,
+     "gameObject": "SparksMicro"
+    },
+    "NoiseSPWMicro": {
+     "fileID": 15982,
+     "classID": 4,
+     "gameObject": "SpawnNoise"
+    },
+    "NoiseSPLoudBell": {
+     "fileID": 13270,
+     "classID": 4,
+     "gameObject": "NoisePointObjectSpawnBell"
+    },
+    "NoiseSPToilet": {
+     "fileID": 14559,
+     "classID": 4,
+     "gameObject": "SPNoisePoint"
+    },
+    "Audio": {
+     "fileID": 23704,
+     "classID": 82,
+     "gameObject": "DoorRay"
+    },
+    "ClosedDoor": {
+     "fileID": 8300000,
+     "external_guid": "87a059e2409059948b403617f2272b38"
+    },
+    "SteelClosed": {
+     "fileID": 8300000,
+     "external_guid": "8179aefc9168bd24595ea3ccac79ed23"
+    },
+    "PickFlashlight": {
+     "fileID": 8300000,
+     "external_guid": "70e379a5437ab4145a359e95a131c5b3"
+    },
+    "Elevator": {
+     "fileID": 26116,
+     "classID": 114,
+     "gameObject": "ElevatorLift"
+    },
+    "GA": {
+     "fileID": 26568,
+     "classID": 114,
+     "gameObject": "Guillotine"
+    },
+    "Sauna": {
+     "fileID": 27338,
+     "classID": 114,
+     "gameObject": "SaunaDoor"
+    },
+    "PrisonCaptureTrigger": {
+     "fileID": 26094,
+     "classID": 114,
+     "gameObject": "PlayerPrisonTrigger"
+    },
+    "Bomb1": {
+     "fileID": 596,
+     "classID": 1,
+     "gameObject": "Bomb_Coffin1"
+    },
+    "Bomb2": {
+     "fileID": 630,
+     "classID": 1,
+     "gameObject": "Bomb_Coffin2"
+    },
+    "FLM": {
+     "fileID": 27563,
+     "classID": 114,
+     "gameObject": "FlashLightSetup"
+    }
+   },
+   "owner_name": "DoorRay"
+  }
+ }
+}
