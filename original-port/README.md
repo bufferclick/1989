@@ -2,6 +2,14 @@
 
 **The port is incomplete. There is no playable original-code APK.** This work is based on the [shipped PC player](https://github.com/bufferclick/captest/releases/tag/v1.0.3), not the Rust prototype. The release has Unity scene data and Windows IL2CPP binaries, but no original C# project. The methods below are restorations from those binaries; the many untouched exported method shells are not working game code.
 
+## Build the diagnostic APK on GitHub Actions (no local Editor needed)
+
+Use **Build original-code Android APK**, not the Rust “Build & Release APK” workflow. It downloads the verified project on the hosted runner, activates Unity 2022.3.62f2 using GameCI, and calls `OriginalPortDiagnostics.BuildDevelopment`. Only a debug-signed APK with the diagnostic application ID, a passing Editor scene check, and both Unity/IL2CPP/native library architectures is uploaded. A successful build still does not mean the game is playable.
+
+A repository administrator can configure [Actions secrets](https://github.com/bufferclick/captest/settings/secrets/actions) for an authorized Unity seat. With the [pinned GameCI CLI](https://github.com/game-ci/cli/blob/v0.1.83/dist/platforms/ubuntu/steps/activate.sh), a Personal account with an available entitlement can use `UNITY_EMAIL` and `UNITY_PASSWORD`; no `.ulf` upload is required for account activation. For serial activation, also set `UNITY_SERIAL`. A runner-valid `UNITY_LICENSE` file (contents) or a reachable floating `UNITY_LICENSING_SERVER` is also supported. Keep all values out of chat, Git and build logs.
+
+On mobile, open the run in your signed-in GitHub browser. If activation settings were missing, add them and tap **Re-run failed jobs** on that run. On success, tap **OriginalPort-Diagnostic.apk** under *Artifacts*; no 1.68 GB project download or outer ZIP is needed. If the prepared input expires, reassemble it first and supply its successful run ID and published tar SHA-256 to the APK workflow.
+
 ## Unity project for Android development
 
 **[Download the prepared Unity project (1.68 GB Actions ZIP)](https://github.com/bufferclick/captest/actions/runs/50615273973/artifacts/17361846210).** It contains the three original scenes and their assets, the installed source overlay, and the CPU-checked native AAR. The [assembly run](https://github.com/bufferclick/captest/actions/runs/50615273973) excluded two Windows executable/native assets from the import tree and retained 11 CLR DLLs for dependency review. The original export was not modified.

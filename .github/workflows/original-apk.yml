@@ -1,0 +1,145 @@
+name: Build original-code Android APK
+run-name: Original Unity port • diagnostic APK
+on:
+  workflow_dispatch:
+    inputs:
+      prepared_run:
+        description: 'Successful original-android-project run on this branch'
+        required: true
+        default: '50615273973'
+      project_sha256:
+        description: 'SHA-256 of the prepared .tar.zst from that run (not the Actions ZIP)'
+        required: true
+        default: 'e1f0ed9b75ca7a7b47d0d10d731a0ae321dcded37d8861738af80082bcbcdf41'
+  # Also enables the first build while this workflow exists only on the working branch.
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['.github/workflows/original-apk.yml', 'original-port/ci/**']
+permissions: {contents: read, actions: read}
+concurrency:
+  group: original-unity-apk-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.ref == 'refs/heads/arena/8537d727-captest'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 110
+    env:
+      PREPARED_RUN: ${{ inputs.prepared_run || '50615273973' }}
+      PROJECT_SHA256: ${{ inputs.project_sha256 || 'e1f0ed9b75ca7a7b47d0d10d731a0ae321dcded37d8861738af80082bcbcdf41' }}
+      PROJECT_ARTIFACT: original-android-development-project-not-apk
+    steps:
+      - name: Locate the verified project (no download yet)
+        id: input
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -euo pipefail
+          [[ "$PREPARED_RUN" =~ ^[0-9]+$ && "$PROJECT_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          run="repos/$GITHUB_REPOSITORY/actions/runs/$PREPARED_RUN"
+          gh api "$run" | jq -e --arg branch "$GITHUB_REF_NAME" --arg repo "$GITHUB_REPOSITORY" \
+            '.head_repository.full_name == $repo and .head_branch == $branch and .conclusion == "success" and .path == ".github/workflows/original-android-project.yml"' >/dev/null
+          gh api "$run/artifacts" | jq -e --arg name "$PROJECT_ARTIFACT" \
+            'any(.artifacts[]; .name == $name and .expired == false)' >/dev/null || {
+            echo '::error::Prepared project unavailable. Reassemble the project and use the new successful run and tar SHA-256.'; exit 1; }
+      - name: Resolve the matching Android Editor image (manifest only)
+        id: editor
+        run: |
+          set -euo pipefail
+          for gen in 3 4; do
+            tag="unityci/editor:ubuntu-2022.3.62f2-android-$gen"
+            if digest=$(docker buildx imagetools inspect "$tag" | awk '/^Digest:/ {print $2}') && [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+              echo "image=unityci/editor@$digest" >> "$GITHUB_OUTPUT"
+              echo "::notice title=Unity Android Editor::$tag at $digest"
+              exit 0
+            fi
+          done
+          echo '::error title=Editor image unavailable::Could not resolve a Unity 2022.3.62f2 Android image on this runner.'; exit 1
+      - name: Check Unity CI activation is configured
+        if: ${{ !cancelled() && steps.input.outcome == 'success' }}
+        # Pass only presence to this shell. Actual credentials are scoped to the pinned builder step.
+        env:
+          READY: ${{ (secrets.UNITY_LICENSING_SERVER != '' || secrets.UNITY_LICENSE != '' || (secrets.UNITY_EMAIL != '' && secrets.UNITY_PASSWORD != '')) && 'yes' || 'no' }}
+        run: |
+          if [[ "$READY" != yes ]]; then
+            echo '::error title=Unity activation required::No complete Unity activation configuration is available to this job. No APK was built.'
+            cat >> "$GITHUB_STEP_SUMMARY" <<EOF
+          **Build stopped before downloading Unity or the project. No APK exists for this run.**
+
+          A repository administrator can configure [Actions secrets]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/settings/secrets/actions) for an authorized Unity seat. For Personal account activation with this GameCI version: \`UNITY_EMAIL\` and \`UNITY_PASSWORD\`; for Pro add \`UNITY_SERIAL\`. An existing runner-valid \`UNITY_LICENSE\` or a reachable \`UNITY_LICENSING_SERVER\` is also supported. Keep all values out of chat, logs and Git.
+
+          Then open this run and choose **Re-run failed jobs**. You don't need to download the Unity project to your phone.
+          EOF
+            exit 1
+          fi
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with: {persist-credentials: false}
+      - name: Make room on the ephemeral hosted runner
+        run: |
+          # GameCI uses the NDK in its Docker image. Keep the host Android build-tools for APK verification.
+          sudo rm -rf /usr/local/.ghcup /opt/ghc /usr/share/dotnet /opt/hostedtoolcache/CodeQL "$ANDROID_HOME/ndk" "$ANDROID_HOME/system-images"
+          df -h "$GITHUB_WORKSPACE"
+      - name: Unpack the original Unity project
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -euo pipefail
+          bundle="$RUNNER_TEMP/original-bundle"
+          gh run download "$PREPARED_RUN" -R "$GITHUB_REPOSITORY" -n "$PROJECT_ARTIFACT" -D "$bundle"
+          archive="$bundle/original-android-development-project.tar.zst"
+          printf '%s  %s\n' "$PROJECT_SHA256" "$archive" | sha256sum -c -
+          test ! -e PreparedProject
+          tar --zstd --no-same-owner -xf "$archive" PreparedProject
+          rm "$archive"
+          sed 's/\r$//' PreparedProject/ProjectSettings/ProjectVersion.txt | grep -Fx 'm_EditorVersion: 2022.3.62f2'
+          test -f PreparedProject/Assets/Editor/OriginalPortDiagnostics.cs
+          test -f PreparedProject/Assets/Plugins/Android/partial-original-decisions.aar
+          test ! -e PreparedProject/Diagnostics/OriginalPort-Diagnostic.apk
+      - name: Import all three scenes and build the IL2CPP development APK
+        id: unity
+        uses: game-ci/unity-builder@0f5bb589bc44895b88a5ce023182e4271420cf54 # v6.0.1
+        env:
+          UNITY_LICENSING_SERVER: ${{ secrets.UNITY_LICENSING_SERVER }}
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          cliVersion: v0.1.83
+          customImage: ${{ steps.editor.outputs.image }}
+          projectPath: PreparedProject
+          unityVersion: 2022.3.62f2
+          targetPlatform: Android
+          buildMethod: OriginalPortDiagnostics.BuildDevelopment
+          androidExportType: androidPackage
+          versioning: None
+          allowDirtyBuild: true
+      - name: Check the signed APK and Unity native payload
+        run: |
+          set -euo pipefail
+          apk=PreparedProject/Diagnostics/OriginalPort-Diagnostic.apk
+          sdk_tools=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
+          "$sdk_tools" verify --verbose "$apk"
+          "$(dirname "$sdk_tools")/aapt" dump badging "$apk" > "$RUNNER_TEMP/badging.txt"
+          grep -q "^package: name='org[.]grannylegacy[.]portdiagnostic'" "$RUNNER_TEMP/badging.txt"
+          grep -Fx "sdkVersion:'24'" "$RUNNER_TEMP/badging.txt"
+          grep -Fx 'application-debuggable' "$RUNNER_TEMP/badging.txt"
+          python3 original-port/ci/verify_apk.py "$apk" PreparedProject/Diagnostics/editor-import.json
+          sha256sum "$apk"
+      - name: Upload the APK itself (no project or outer ZIP)
+        id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: PreparedProject/Diagnostics/OriginalPort-Diagnostic.apk
+          archive: false
+          if-no-files-found: error
+          retention-days: 14
+      - name: Link phone download
+        env: {APK_URL: '${{ steps.upload.outputs.artifact-url }}'}
+        run: |
+          echo "[Download OriginalPort-Diagnostic.apk]($APK_URL) — debug-signed, partial original-code port. Packaging and import checked; not a device playthrough." >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep the Editor scene report if import produced one
+        if: ${{ !cancelled() && steps.unity.outcome != 'skipped' && hashFiles('PreparedProject/Diagnostics/editor-import.json') != '' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: original-port-editor-check
+          path: PreparedProject/Diagnostics/editor-import.json
+          retention-days: 14
