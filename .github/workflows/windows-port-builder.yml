@@ -1,0 +1,59 @@
+name: Build buffers mobile port builder.exe
+on:
+  workflow_dispatch:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['.github/workflows/windows-port-builder.yml', 'pc-builder/*.py', 'pc-builder/*.ico', 'pc-builder/*.lock', 'pc-builder/input.json', 'pc-builder/windows-version.txt', 'original-port/ci/verify_apk.py']
+permissions: {contents: read, actions: read}
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 25
+    defaults:
+      run: {shell: pwsh, working-directory: pc-builder}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with: {python-version: '3.12', architecture: x64}
+      - name: Test build, diagnostic and release gates (no real publish)
+        run: python -m unittest discover -v
+      - name: Pin packaging tools and embed the official GitHub CLI
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          python -m pip install --only-binary=:all: --require-hashes -r requirements-win.lock
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $zip = Join-Path $env:RUNNER_TEMP gh.zip
+          gh release download v2.108.0 --repo cli/cli --pattern gh_2.108.0_windows_amd64.zip --output "$zip"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne 'fbf16c540c4c167fd0b55da15e52cd62ee47a36bdb54e3092583699eff301ef7') { throw 'Unexpected gh package' }
+          $cli = Join-Path $env:RUNNER_TEMP cli
+          Expand-Archive -LiteralPath $zip -DestinationPath $cli
+          New-Item -ItemType Directory vendor | Out-Null
+          Copy-Item (Get-ChildItem $cli -Recurse -Filter gh.exe -File).FullName vendor/gh.exe
+          Copy-Item (Get-ChildItem $cli -Recurse -Filter LICENSE -File | Select-Object -First 1).FullName vendor/GitHub-CLI-LICENSE.txt
+          @{commit=$env:GITHUB_SHA} | ConvertTo-Json -Compress | Set-Content -Encoding utf8NoBOM build-stamp.json
+      - name: Package a standalone Windows x64 desktop executable (no Electron)
+        run: |
+          python -m PyInstaller --noconfirm --clean --onefile --windowed --noupx --name 'buffers mobile port builder' --icon builder.ico --version-file windows-version.txt --paths ../original-port/ci --add-data 'input.json:.' --add-data 'build-stamp.json:.' --add-data 'builder.ico:.' --add-data 'vendor/GitHub-CLI-LICENSE.txt:vendor' --add-binary 'vendor/gh.exe:vendor' app.py
+      - name: Launch the packaged GUI and check the pinned real project on NTFS (no Unity, no release)
+        timeout-minutes: 12
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          $exe = (Resolve-Path 'dist/buffers mobile port builder.exe').Path
+          $dest = Join-Path $env:RUNNER_TEMP pc-smoke
+          $p = Start-Process -FilePath $exe -ArgumentList @('--smoke-test', ('"'+$dest+'"')) -Wait -PassThru
+          if (Test-Path "$dest/smoke.txt") { Get-Content "$dest/smoke.txt" }
+          if ($p.ExitCode -ne 0 -or !(Test-Path "$dest/smoke.txt")) { throw "Packaged smoke check failed: $($p.ExitCode)" }
+          $sha = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          Write-Output "::notice title=Verified Windows builder::PE x64 app launched; bundled CLI downloaded and reused the Windows-safe project. EXE SHA-256 $sha. No APK was built."
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: exe
+        with:
+          path: pc-builder/dist/buffers mobile port builder.exe
+          archive: false
+          if-no-files-found: error
+          retention-days: 90
+      - name: Link the desktop download
+        env: {DOWNLOAD: '${{ steps.exe.outputs.artifact-url }}'}
+        run: '"[Download buffers mobile port builder.exe]($env:DOWNLOAD) — Windows x64 builder, not an APK." >> $env:GITHUB_STEP_SUMMARY'

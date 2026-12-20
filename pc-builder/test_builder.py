@@ -1,0 +1,294 @@
+"""Offline tests; fake tool exits and a synthetic APK are never sent to GitHub."""
+
+import json
+import os
+import shutil
+import struct
+import tempfile
+import threading
+import unittest
+import zipfile
+from pathlib import Path
+from unittest.mock import patch
+
+import engine
+from project import digest, exclusive, open_project, safe_members
+from support import APK, Report
+from verify_apk import LIBRARIES, SCENES
+
+
+def import_data():
+    return {
+        "editor": "2022.3.62f2",
+        "scenes": [
+            {"path": s, "missingBehaviours": 0, "gameObjects": 3} for s in SCENES
+        ],
+        "issues": [],
+        "resolvedDropChildren": 55,
+    }
+
+
+class FakeExecutor:
+    def __init__(self, r, fault=""):
+        self.report = r
+        self.fault = fault
+        self.calls = []
+        self.attempt = None
+        self.apk = None
+
+    def check(self):
+        pass
+
+    def cmd(self, label, args, **kw):
+        self.calls.append(label)
+        if "access check" in label:
+            return "true"
+        if label.startswith("Unity Editor"):
+            d = Path(args[args.index("-projectPath") + 1]) / "Diagnostics"
+            assert not (d / APK).exists() and not (d / "editor-import.json").exists()
+            (d / "editor-import.json").write_text(json.dumps(import_data()))
+            (d / "pc-build-report.json").write_text(
+                json.dumps(
+                    {"result": "Failed" if self.fault == "linker" else "Succeeded"}
+                )
+            )
+            with zipfile.ZipFile(d / APK, "w") as z:
+                for n in [
+                    "AndroidManifest.xml",
+                    "classes.dex",
+                    "assets/bin/Data/data.unity3d",
+                ]:
+                    z.writestr(n, "fixture")
+                for abi, m in [("arm64-v8a", 183), ("x86_64", 62)]:
+                    b = bytearray(64)
+                    b[:6] = b"\x7fELF\x02\x01"
+                    struct.pack_into("<HH", b, 16, 3, m)
+                    for lib in LIBRARIES:
+                        if self.fault != "payload" or lib != "libunity.so":
+                            z.writestr("lib/" + abi + "/" + lib, b)
+            if self.fault == "linker":
+                raise RuntimeError(
+                    "ManagedStripped: Fatal error in Unity CIL Linker\nSystem.NullReferenceException\n  at Linker.Step()"
+                )
+        if "signature" in label and self.fault == "signature":
+            raise RuntimeError("Signature failed")
+        if "manifest check" in label:
+            return "package: name='org.grannylegacy.portdiagnostic' versionCode='1'\nsdkVersion:'24'\napplication-debuggable"
+        if label.startswith("Create release"):
+            assert (
+                "--prerelease" in args
+                and "--latest=false" in args
+                and "--target" in args
+                and "--clobber" not in args
+            )
+            self.attempt = args[3]
+            self.apk = args[4]
+            if self.fault == "upload":
+                raise RuntimeError("Network error")
+        if "Confirm published" in label:
+            if self.fault == "upload":
+                raise RuntimeError("Release not found")
+            return json.dumps(
+                {
+                    "tag_name": self.attempt,
+                    "prerelease": True,
+                    "draft": False,
+                    "assets": [
+                        {
+                            "name": self.apk.name,
+                            "state": "uploaded",
+                            "size": self.apk.stat().st_size,
+                            "digest": "sha256:" + digest(self.apk),
+                        }
+                    ],
+                }
+            )
+        return ""
+
+
+class BuilderTests(unittest.TestCase):
+    def setUp(self):
+        t = tempfile.TemporaryDirectory()
+        self.addCleanup(t.cleanup)
+        self.w = Path(t.name)
+        self.p = self.w / "fixture"
+        self.d = self.p / "Diagnostics"
+        self.d.mkdir(parents=True)
+        self.spec = {"sha256": "a" * 64, "artifact": 42}
+        self.commit = "b" * 40
+        self.id = engine.new_id()
+        self.r = Report(self.w / "runs" / self.id, [(self.w, "<workspace>")])
+        self.addCleanup(
+            lambda: None if self.r.log.closed else self.r.finish("Test ended")
+        )
+        ndk = self.w / "source.properties"
+        ndk.write_text("Pkg.Revision = fixture")
+        self.ts = (
+            self.w / "java.exe",
+            self.w / "aapt.exe",
+            self.w / "apksigner.jar",
+            ndk,
+        )
+
+    def do_build(self, x):
+        with (
+            patch.object(engine, "tools", return_value=self.ts),
+            patch.object(engine, "open_project", return_value=self.p),
+            patch.object(
+                shutil,
+                "disk_usage",
+                return_value=shutil._ntuple_diskusage(40 * 1024**3, 0, 40 * 1024**3),
+            ),
+        ):
+            return engine.build(
+                self.w,
+                Path("Unity.exe"),
+                None,
+                self.spec,
+                self.commit,
+                self.r,
+                x,
+                Path("gh.exe"),
+            )
+
+    def test_linker_failure_never_releases_even_with_old_or_partial_apk(self):
+        (self.d / APK).write_bytes(b"old")
+        (self.d / "editor-import.json").write_text("{}")
+        x = FakeExecutor(self.r, "linker")
+        with self.assertRaisesRegex(RuntimeError, "ManagedStripped"):
+            self.do_build(x)
+        self.assertFalse(any("release" in s for s in x.calls))
+        self.assertFalse((self.w / "last-verified.json").exists())
+        self.assertEqual((self.r.run / "prior-output" / APK).read_bytes(), b"old")
+        self.assertTrue((self.r.dir / "pc-build-report.json").is_file())
+
+    def test_unsigned_or_missing_native_payload_never_releases(self):
+        for fault in ("signature", "payload"):
+            with self.subTest(fault=fault):
+                for f in self.d.iterdir():
+                    f.unlink()
+                x = FakeExecutor(self.r, fault)
+                with self.assertRaises((RuntimeError, KeyError)):
+                    self.do_build(x)
+                self.assertFalse(any("release" in s for s in x.calls))
+                self.assertFalse((self.w / "last-verified.json").exists())
+
+    def test_success_requires_remote_digest_and_prerelease(self):
+        x = FakeExecutor(self.r)
+        url = self.do_build(x)
+        self.assertIn("releases/tag/android-diagnostic-pc-" + self.id, url)
+        self.assertTrue((self.r.run / APK).is_file())
+        self.assertEqual(x.calls[-1], "Confirm published release asset")
+
+    def test_upload_failure_retries_without_rebuilding_and_refuses_changed_apk(self):
+        with self.assertRaisesRegex(RuntimeError, "not found"):
+            self.do_build(FakeExecutor(self.r, "upload"))
+        x = FakeExecutor(self.r)
+        with patch.object(engine, "tools", return_value=self.ts):
+            engine.retry(
+                self.w,
+                Path("Unity.exe"),
+                self.spec,
+                self.commit,
+                self.r,
+                x,
+                Path("gh.exe"),
+            )
+            self.assertFalse(any("Unity Editor" in s for s in x.calls))
+            with (self.r.run / APK).open("ab") as f:
+                f.write(b"extra")
+            y = FakeExecutor(self.r)
+            with self.assertRaisesRegex(ValueError, "identity or APK bytes changed"):
+                engine.retry(
+                    self.w,
+                    Path("Unity.exe"),
+                    self.spec,
+                    self.commit,
+                    self.r,
+                    y,
+                    Path("gh.exe"),
+                )
+            self.assertFalse(any("release" in s for s in y.calls))
+
+    def test_share_zip_is_allowlisted_and_redacted_without_losing_linker_stack(self):
+        self.r.line("ghp_" + "X" * 40 + " alice@example.org C:\\Users\\Lena\\Work")
+        self.r.line("authorization: Bearer private-value")
+        self.r.line("https://example.invalid/foo?sig=private-value")
+        self.r.line(
+            "-----BEGIN PRIVATE KEY-----\nsecret-body-bytes\n-----END PRIVATE KEY-----"
+        )
+        self.r.line(
+            "ManagedStripped failed\nSystem.NullReferenceException\n  at Mono.Linker.Steps.MarkStep()"
+        )
+        (self.r.dir / "private.txt").write_text("private-value")
+        (self.d / "ci-player-errors.json").write_text(
+            json.dumps(
+                {
+                    "errors": [
+                        {
+                            "step": "ManagedStripped",
+                            "message": "System.NullReferenceException\n  at Mono.Linker.X()\npassword=private-value",
+                        }
+                    ]
+                }
+            )
+        )
+        self.r.collect(self.p)
+        with zipfile.ZipFile(self.r.finish("Failed")) as z:
+            self.assertNotIn("private.txt", z.namelist())
+            text = b"\n".join(z.read(n) for n in z.namelist())
+            for value in [
+                "Lena",
+                "alice@example.org",
+                "private-value",
+                "ghp_",
+                "secret-body-bytes",
+            ]:
+                self.assertNotIn(value.encode(), text)
+            self.assertIn(b"Mono.Linker.Steps.MarkStep()", text)
+
+    def test_rejects_unsafe_or_aliasing_project_members(self):
+        for names in [
+            ["../outside"],
+            ["Assets/A", "assets/a"],
+            ["Assets/a", "Assets/a/child"],
+            ["C:/bad"],
+            ["Assets/x:stream"],
+            ["Assets/CON.txt"],
+            ["Assets/ends."],
+        ]:
+            zpath = self.w / "test.zip"
+            with zipfile.ZipFile(zpath, "w") as z:
+                for n in names:
+                    z.writestr(n, "x")
+            with zipfile.ZipFile(zpath) as z, self.assertRaises(ValueError):
+                safe_members(z)
+
+    def test_wrong_digest_never_extracts(self):
+        z = self.w / "wrong.zip"
+        z.write_bytes(b"unrelated")
+        with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
+            open_project(self.w, self.spec, z, None, self.r, lambda: None)
+        self.assertFalse((self.w / ("Project-" + "a" * 12)).exists())
+
+    def test_single_workspace_and_cancel_before_spawning(self):
+        with (
+            exclusive(self.w),
+            self.assertRaisesRegex(RuntimeError, "Another builder"),
+            exclusive(self.w),
+        ):
+            pass
+        ev = threading.Event()
+        ev.set()
+        x = engine.Executor(self.r, ev)
+        with self.assertRaises(engine.Cancelled):
+            x.cmd("No process", ["not-an-executable"])
+
+    def test_unity_env_does_not_receive_github_auth(self):
+        with patch.dict(
+            os.environ,
+            {"GH_TOKEN": "dummy", "UNITY_PASSWORD": "dummy", "GH_DEBUG": "1"},
+        ):
+            env = engine.environment()
+            self.assertFalse(set(env) & {"GH_TOKEN", "UNITY_PASSWORD", "GH_DEBUG"})
+            self.assertNotIn("GH_DEBUG", engine.environment(True))
