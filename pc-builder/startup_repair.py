@@ -43,6 +43,11 @@ HOOKS = {
         {"private void Start()": "BuffersAndroidStartup.EnterHouse(this);"},
     ),
 }
+# The 1.1.0 EXE also used this folder. Accept only its exact prior script (or
+# CRLF checkout) when upgrading; never overwrite an unknown local edit.
+PRIOR_FILES = {
+    "Assets/BuffersAndroid/BuffersAndroidStartup.cs": "f271dcfaa24383eae07e07c1190eca5ab8b507c7c58ff810aa8e4e29e68a48e2"
+}
 BUILD = "Assets/Editor/BuffersPcBuild.cs"
 BUILD_SHA = "f1308a0a463c2356d161a1b1217ccae38ec0d46eb6f8a8ffec1818639a14e65f"
 
@@ -136,7 +141,14 @@ class Plan:
 
     def install(self, rel, data):
         old = self.read(rel)
-        if old is not None and old != data:
+        if (
+            old is not None
+            and old != data
+            and (
+                rel not in PRIOR_FILES
+                or sha(old.replace(b"\r\n", b"\n")) != PRIOR_FILES[rel]
+            )
+        ):
             raise ValueError("Conflicting local startup file: " + rel)
         self.change(rel, old, data)
 

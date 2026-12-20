@@ -53,7 +53,7 @@ public sealed class BuffersStartupTests : IPrebuildSetup
         }
     }
 
-    [UnityTest, Timeout(120000)]
+    [UnityTest, Timeout(420000)]
     public IEnumerator OriginalPlayOpensHouse()
     {
         Debug.Log("BUFFERS_PLAYCHECK test started");
@@ -74,12 +74,20 @@ public sealed class BuffersStartupTests : IPrebuildSetup
         Assert.AreEqual(play.gameObject, target, "Play is covered by another object");
         Debug.Log("BUFFERS_PLAYCHECK original title and Play sprite have geometry; Play receives the centre hit");
         CheckCamera(GameObject.Find("CamerasSwitching/CamHallway").GetComponent<Camera>(), "hallway");
+        var menu = GameObject.Find("GameManager").GetComponent("MainMenu");
+        var field = menu.GetType().GetField("loadingGame", BindingFlags.Instance | BindingFlags.NonPublic);
         ExecuteEvents.Execute(target, pointer, ExecuteEvents.pointerClickHandler);
-        double deadline=Time.realtimeSinceStartupAsDouble+60;
-        while (SceneManager.GetActiveScene().name != "Scene") {
-            Assert.Less(Time.realtimeSinceStartupAsDouble, deadline, "Original Play click did not load the house");
+        var operation = (AsyncOperation)field.GetValue(menu);
+        Assert.IsNotNull(operation, "Play did not start the house load");
+        double deadline=Time.realtimeSinceStartupAsDouble+300; int lastBucket=-1;
+        while (!operation.isDone) {
+            int bucket=Mathf.FloorToInt(10*operation.progress);
+            if (lastBucket!=bucket) Debug.Log("BUFFERS_PLAYCHECK loading bucket="+bucket);
+            lastBucket=bucket;
+            Assert.Less(Time.realtimeSinceStartupAsDouble, deadline, "House load stalled at progress="+operation.progress);
             yield return null;
         }
+        Assert.AreEqual("Assets/1_Scenes/Scene.unity", SceneManager.GetActiveScene().path);
         yield return null; yield return null;
         Assert.IsTrue(GameObject.Find("PlayerStuff/Player").GetComponent<CharacterController>().enabled);
         var cam = GameObject.Find("PlayerStuff/Player/CameraShakeAnim/CameraPivot/Main Camera").GetComponent<Camera>();

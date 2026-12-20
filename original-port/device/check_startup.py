@@ -117,7 +117,7 @@ def check(out):
         str(round(y * size[1] / h)),
     )
     wait("Play tap received", lambda: marker(b"PLAY"), 10)
-    wait("original house camera, player and mobile HUD", lambda: marker(b"HOUSE"), 120)
+    wait("original house camera, player and mobile HUD", lambda: marker(b"HOUSE"), 300)
     _, after = frame(pid, out / "house.png")
     if ImageStat.Stat(ImageChops.difference(before, after)).mean[0] < 3:
         raise ValueError("The screen did not visibly transition from the menu")

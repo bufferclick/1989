@@ -2,6 +2,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.Rendering.PostProcessing;
@@ -45,7 +46,12 @@ public static class BuffersAndroidStartup
         // instance's event also prevents serialized SetActive listeners hiding the
         // first page while Scene loads. Other original menus/listeners are untouched.
         play.onClick = new Button.ButtonClickedEvent();
-        play.onClick.AddListener(menu.PlayLoad);
+        play.onClick.AddListener(() => {
+            menu.PlayLoad();
+            play.interactable = false;
+            // Feedback on the EXISTING title during real loading, never a timed intro.
+            menu.FirstP.transform.Find("LegacyText").GetComponent<TMP_Text>().text = "Opening house…";
+        });
         menu.StartCoroutine(ObservePlay(play));
     }
 
@@ -76,10 +82,23 @@ public static class BuffersAndroidStartup
     {
         int index = SceneUtility.GetBuildIndexByScenePath(House);
         if (index < 0) throw new InvalidOperationException("Original house missing from build scenes");
-        var operation = SceneManager.LoadSceneAsync(index, LoadSceneMode.Single);
-        if (operation == null) throw new InvalidOperationException("Original house load did not start");
-        Debug.Log("BUFFERS_STARTUP PLAY");
-        return operation;
+        var previous = Application.backgroundLoadingPriority;
+        // A 9,000-object house shouldn't integrate at the default background trickle
+        // behind a still-rendering hallway. Restore the normal budget for gameplay.
+        Application.backgroundLoadingPriority = ThreadPriority.High;
+        try {
+            var operation = SceneManager.LoadSceneAsync(index, LoadSceneMode.Single);
+            if (operation == null) throw new InvalidOperationException("Original house load did not start");
+            operation.completed += _ => {
+                Application.backgroundLoadingPriority = previous;
+                Debug.Log("BUFFERS_STARTUP LOAD_COMPLETE");
+            };
+            Debug.Log("BUFFERS_STARTUP PLAY");
+            return operation;
+        } catch {
+            Application.backgroundLoadingPriority = previous;
+            throw;
+        }
     }
 
     public static void EnterHouse(Days days)
