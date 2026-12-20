@@ -9,3 +9,8 @@ node_modules/
 __pycache__/
 
 /native/target/
+
+# Downloaded original-port Unity projects belong in external artifacts, not Git.
+/PreparedProject/
+/ExportedProject/
+/original-android-development-project.tar.zst
