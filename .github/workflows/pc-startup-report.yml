@@ -2,7 +2,8 @@ name: Diagnose a completed startup test (no Editor)
 on:
   workflow_dispatch:
     inputs:
-      run: {description: 'Startup test run on this branch', required: true, default: '50682606105'}
+      run: {description: 'Completed Unity startup test run on this branch', required: true}
+      camera_thumbnails: {description: 'Include small review copies of the two game-camera frames (not device screenshots)', type: boolean, default: false}
 permissions: {actions: read, contents: read}
 jobs:
   diagnose:
@@ -12,7 +13,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with: {persist-credentials: false}
       - name: Report the compiler or runner error, not credentials or raw logs
-        env: {GH_TOKEN: '${{ github.token }}', RUN: '${{ inputs.run || 50682606105 }}'}
+        env: {GH_TOKEN: '${{ github.token }}', RUN: '${{ inputs.run }}'}
         run: |
           set -euo pipefail
           [[ "$RUN" =~ ^[0-9]+$ ]]
@@ -45,4 +46,32 @@ jobs:
               print('::notice title=After original Play callback::'+' | '.join(dict.fromkeys(after[:10]+after[-12:]))[:3800].replace('%','%25'))
               print('::notice title=Reached startup stages::'+str(markers))
               print('::notice title=Scoped startup failure::'+ ' | '.join(dict.fromkeys(errors[:7]+errors[-7:]))[:3500].replace('%','%25'))
+          PY
+      - name: Make small review copies of the Editor camera evidence
+        if: inputs.camera_thumbnails
+        env: {GH_TOKEN: '${{ github.token }}', RUN: '${{ inputs.run }}'}
+        run: |
+          set -euo pipefail
+          # The previous step checked the run's branch, workflow and status. Only
+          # this private repo's known test render target is eligible, never logs or a device capture.
+          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/artifacts" | jq -er '.artifacts[] | select(.name=="original-camera-views-editor" and (.expired|not) and .size_in_bytes<524288) | .id')
+          [[ "$id" =~ ^[0-9]+$ ]]
+          umask 077
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$RUNNER_TEMP/cameras.zip"
+          python3 -m venv "$RUNNER_TEMP/thumbs"; "$RUNNER_TEMP/thumbs/bin/pip" -q install 'Pillow==11.3.0'
+          "$RUNNER_TEMP/thumbs/bin/python" - <<'PY'
+          import base64,io,os,zipfile
+          from PIL import Image
+          # Small, re-encoded pixels only. The lossless PNGs stay in the run artifact.
+          with zipfile.ZipFile(os.environ['RUNNER_TEMP']+'/cameras.zip') as z:
+              for name in ('hallway','bedroom'):
+                  path=name+'.png'
+                  if path not in z.namelist():continue
+                  assert z.getinfo(path).file_size<=160000
+                  with z.open(path) as f, Image.open(f, formats=['PNG']) as img:
+                      assert img.size==(256,144) and img.mode in ('RGB','RGBA')
+                      small=img.convert('RGB').resize((160,90),Image.Resampling.LANCZOS)
+                      small.info.clear(); out=io.BytesIO(); small.save(out,'JPEG',quality=68,optimize=True)
+                      encoded=base64.b64encode(out.getvalue()).decode('ascii')
+                      for i in range(0,len(encoded),3000):print('::notice title=Editor thumbnail '+name+' '+str(i//3000)+'::'+encoded[i:i+3000])
           PY
