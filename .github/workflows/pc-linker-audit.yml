@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['pc-builder/audit/launcher_inputs.py']
+    paths: ['pc-builder/audit/launcher_inputs.py', 'pc-builder/audit/startup_inputs.py']
 permissions: {contents: read, actions: read}
 jobs:
   headers:
@@ -20,6 +20,7 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17377173386/zip" >input.zip
           echo 'e3c424428e1ccaf11e0b500c8bcbe30b6687ae09c8b7f14ea41cea12cb035f28  input.zip' | sha256sum -c -
           python3 "$GITHUB_WORKSPACE/pc-builder/audit/launcher_inputs.py" input.zip
+          python3 "$GITHUB_WORKSPACE/pc-builder/audit/startup_inputs.py" input.zip
           unzip -q input.zip 'Assets/*.dll' -d pc-input
       - name: Restore the failed Linux job's Library read-only if retained (never save it)
         if: github.event_name == 'workflow_dispatch'
