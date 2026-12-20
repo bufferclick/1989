@@ -90,7 +90,8 @@ def report_scene(path):
 def player_errors(lines):
     errors = []
     context = deque(maxlen=24)
-    last_messages = deque(maxlen=3)
+    last_messages = deque(maxlen=12)
+    failure_context = []
     building = False
     in_player = False
     line_count = 0
@@ -120,11 +121,19 @@ def player_errors(lines):
                 for prior in last_messages:
                     if prior not in context:
                         context.append(prior)
+            # Unity sometimes lists only the count, not each error, in the final exception.
+            # Keep the immediately preceding player output for that count only. No activation,
+            # environment, argv, URLs or raw log files are included in the report.
+            if text and text.startswith("Error building Player:"):
+                failure_context = list(last_messages)
             if text:
                 if PLAYER_PROBLEM.search(text) and text not in context:
                     context.append(text)
-                if not text.startswith(
-                    ("##", "UnityEngine.", "UnityEditor.", "[Licensing")
+                if (
+                    not text.startswith(
+                        ("##", "UnityEngine.", "UnityEditor.", "[Licensing")
+                    )
+                    and text not in last_messages
                 ):
                     last_messages.append(text)
             if (
@@ -133,6 +142,11 @@ def player_errors(lines):
             ):
                 building = False
     errors.extend(text for text in context if text not in errors)
+    errors.extend(
+        f"Before BuildPlayer returned: {x}"
+        for x in failure_context
+        if x not in errors and not x.startswith("ORIGINAL_PORT_IMPORT_OK")
+    )
     print(f"Read {line_count} lines; recognized Unity player section: {seen_player}")
     if not errors:
         errors.append(
