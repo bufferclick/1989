@@ -15,6 +15,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with: {persist-credentials: false}
       - name: Read the failed job and report only scene counts and player errors
+        id: diagnose
         env:
           GH_TOKEN: ${{ github.token }}
           RUN: ${{ inputs.run || '50616776605' }}
@@ -45,12 +46,14 @@ jobs:
             code=$(grep -Eo 'HTTP [0-9]{3}' "$dir/error" | sort -u | paste -sd ',' || true)
             echo "::error::GitHub did not return the failed attempt log (${code:-no HTTP status})."; exit 1
           fi
+          if grep -Fiq 'Case sensitive file systems' "$GITHUB_STEP_SUMMARY" && [[ "$attempt" == 2 ]]; then
+            echo 'case_conflict=true' >> "$GITHUB_OUTPUT"
+          fi
       - name: Locate filename conflicts in the pinned attempt-2 input
-        if: ${{ (inputs.run || '50616776605') == '50616776605' }}
+        if: ${{ steps.diagnose.outputs.case_conflict == 'true' && (inputs.run || '50616776605') == '50616776605' }}
         env: {GH_TOKEN: '${{ github.token }}'}
         run: |
           set -euo pipefail
-          if ! grep -Fiq 'Case sensitive file systems' "$GITHUB_STEP_SUMMARY"; then exit 0; fi
           dir=$(mktemp -d); trap 'rm -rf -- "$dir"' EXIT
           gh run download 50615273973 -R "$GITHUB_REPOSITORY" -n original-android-development-project-not-apk -D "$dir"
           cd "$dir"
