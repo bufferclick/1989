@@ -1,0 +1,54 @@
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using UnityEngine;
+
+public class Inventory : MonoBehaviour
+{
+	private enum DropAction
+	{
+		None = 0,
+		HideOnly = 1,
+		Spawn = 2
+	}
+
+	private enum PickupAction
+	{
+		None = 0,
+		Replace = 1,
+		Equip = 2
+	}
+
+	public List<ItemDefs> ItemDefs;
+
+	public AudioSource Audio;
+
+	public GameObject ItemsPrefab;
+
+	[PreserveSig]
+	private static extern DropAction PlanDrop(int active, int prefab, int point);
+
+	[PreserveSig]
+	private static extern PickupAction PlanPickup(int found, int hand);
+
+	public void DropLogic()
+	{
+	}
+
+	public ItemDefs GetItem(string itemName)
+	{
+		return null;
+	}
+
+	public ItemDefs GetItemDefByName(string name)
+	{
+		return null;
+	}
+
+	public void PickupItem(string itemName)
+	{
+	}
+
+	internal void EquipItem(ItemDefs item)
+	{
+	}
+}

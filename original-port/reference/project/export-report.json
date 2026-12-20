@@ -1,0 +1,41 @@
+{
+  "kind": "AssetRipper Unity project data; not a runnable game",
+  "project_version": "m_EditorVersion: 2022.3.62f2",
+  "input_scene_files": [
+    "level0",
+    "level1",
+    "level2"
+  ],
+  "exported_scenes": [
+    "Assets/1_Scenes/EndScene.unity",
+    "Assets/1_Scenes/Menu.unity",
+    "Assets/1_Scenes/Scene.unity"
+  ],
+  "asset_files_by_extension": {
+    ".meta": 3590,
+    ".png": 1022,
+    ".asset": 785,
+    ".mat": 546,
+    ".ogg": 426,
+    ".cs": 355,
+    ".anim": 301,
+    ".shader": 53,
+    ".prefab": 45,
+    ".texture2d": 14,
+    ".dll": 12,
+    ".ttf": 11,
+    ".txt": 9,
+    ".controller": 6,
+    ".bytes": 5,
+    ".lighting": 3,
+    ".unity": 3,
+    ".rendertexture": 3,
+    ".json": 2,
+    ".html": 1,
+    ".exe": 1,
+    ".mp4": 1
+  },
+  "assets_bytes": 2151469526,
+  "source_recovered": false,
+  "android_build_verified": false
+}

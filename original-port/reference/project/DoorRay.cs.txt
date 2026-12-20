@@ -1,0 +1,235 @@
+using System;
+using System.Runtime.InteropServices;
+using UnityEngine;
+
+[DefaultExecutionOrder(10)]
+public class DoorRay : MonoBehaviour
+{
+	private enum Mechanism
+	{
+		SaunaDoor = 0,
+		Latch = 1,
+		SteamSwitch = 2,
+		PrisonDoor = 3
+	}
+
+	private enum DoorTarget
+	{
+		None = 0,
+		OpenDoor = 1,
+		CloseDoor = 2,
+		GuillotineHandle = 3,
+		PlayHouseDoorLocked = 4,
+		Backdoor = 5,
+		InnerdoorVind = 6,
+		SmallDoorRemote = 7,
+		StealDoorLocked = 8,
+		CarDoorInteract = 9,
+		LockerDoorSpiderCellar = 10,
+		GloveCompartment = 11,
+		ButtonSecretDoor = 12,
+		TunnelLock = 13,
+		GridBackyardMove = 14,
+		NestDoor = 15,
+		MicroDoor = 16,
+		FanCollider = 17,
+		ColliderBirdNest = 18,
+		Window = 19,
+		ElevatorButtonCall = 20,
+		ElevatorButtonCallDown = 21,
+		ElevatorDoor1 = 22,
+		CoffinLock1 = 23,
+		CoffinLock2 = 24,
+		SaunaDoor = 25,
+		SaunaLatch = 26,
+		SaunaSteam = 27,
+		PrisonDoor = 28,
+		Sprint1 = 29,
+		PresentOpenable = 30,
+		EggEasterInteractable = 31,
+		BellNoisyInteractive = 32,
+		ToiletNoisyFlushCollider = 33,
+		FlashLightOnTable = 34
+	}
+
+	private enum FallbackTarget
+	{
+		None = 0,
+		Present = 1,
+		Monitor = 2
+	}
+
+	private struct DoorDetail
+	{
+		public int Alternate;
+
+		public float ClipSpeed;
+	}
+
+	public float RaycastDis;
+
+	public GameObject Ring;
+
+	public bool buttonClicked;
+
+	public bool WantsRing;
+
+	public GameObject Player;
+
+	public PickRay PickRay;
+
+	public PlayerStatus PlayerStatus;
+
+	public ObjectsManager OM;
+
+	public KeyCode InteractKey;
+
+	public ScreenEffects ScreenEffects;
+
+	public WindowJumping WJ;
+
+	public GameObject NoiseGranny;
+
+	public GameObject NoiseGrandpa;
+
+	public GameObject MicroSparks;
+
+	public Transform NoiseSPWMicro;
+
+	public Transform NoiseSPLoudBell;
+
+	public Transform NoiseSPToilet;
+
+	public AudioSource Audio;
+
+	public AudioClip ClosedDoor;
+
+	public AudioClip SteelClosed;
+
+	public AudioClip PickFlashlight;
+
+	public Elevator Elevator;
+
+	public GuillotineAnim GA;
+
+	public Sauna Sauna;
+
+	public PrisonCaptureTrigger PrisonCaptureTrigger;
+
+	public GameObject Bomb1;
+
+	public GameObject Bomb2;
+
+	public FlashLightManager FLM;
+
+	private FallingHolder _playerFH;
+
+	private CrouchHolder _playerCH;
+
+	private Animation _saunaDoorAnim;
+
+	private Animation _saunaHandleAnim;
+
+	private Animation _saunaSwitchAnim;
+
+	private Animation _prisonDoorAnim;
+
+	private int _doorLayer;
+
+	private Collider _lastCollider;
+
+	private AnimatedStuff _lastAnimatedDoor;
+
+	private string _lastClassifiedName;
+
+	private DoorTarget _lastClassifiedTarget;
+
+	private Animation _lastAnim;
+
+	private AudioSource _lastAudio;
+
+	private Present _lastPresent;
+
+	private MonitorSubBasement _lastMonitor;
+
+	private PlayHouseDoor _lastPlayHouseDoor;
+
+	private FanCollider _lastFanCollider;
+
+	private PickRay.InteractionPress press;
+
+	[PreserveSig]
+	private static extern int CanAct(int falling, int landing, int jumping, int jumpscared);
+
+	[PreserveSig]
+	private static extern int CanUse(Mechanism mechanism, int primaryIdle, int secondaryIdle, int closed, int stopped);
+
+	[PreserveSig]
+	private static extern int ShouldSendLatchNoise(int wasLatched, int enemyInside);
+
+	[PreserveSig]
+	private unsafe static extern DoorTarget ClassifyTarget(char* name, UIntPtr length);
+
+	[PreserveSig]
+	private static extern int IsReady(DoorTarget target, uint flags);
+
+	[PreserveSig]
+	private static extern DoorDetail GetDetail(DoorTarget target, int state, float safeCoffin);
+
+	[PreserveSig]
+	private static extern FallbackTarget SelectFallback(int presentReady, int monitorReady);
+
+	internal static bool IsInteraction(Collider collider, string liveName)
+	{
+		return false;
+	}
+
+	private DoorTarget ReadTarget(Collider collider)
+	{
+		return DoorTarget.None;
+	}
+
+	private bool CanActThisFrame()
+	{
+		return false;
+	}
+
+	private static int IsIdle(Animation animation)
+	{
+		return 0;
+	}
+
+	private uint WindowFlags()
+	{
+		return 0u;
+	}
+
+	private uint ElevatorFlags(bool includePosition)
+	{
+		return 0u;
+	}
+
+	private void Awake()
+	{
+	}
+
+	private static void SetActiveIfChanged(GameObject go, bool active)
+	{
+	}
+
+	private void ActivateDoorRing()
+	{
+	}
+
+	private void HideDoorRing()
+	{
+	}
+
+	private void OnDisable()
+	{
+	}
+
+	private void Update()
+	{
+	}
+}
