@@ -13,6 +13,8 @@ import re
 import struct
 from pathlib import Path
 
+import doorray
+
 NATIVE = Path(__file__).resolve().parents[1] / "reference/native"
 DLL_SHA = "c8d1686d946bef2b5250a6a474568e023aaf5bae62e0f5d79206eb57abd1b4d7"
 SOURCE_SHA = "5b323767abd3fc6775c900d3941307193d561f33512d0e810bbb5487a24bac42"
@@ -29,8 +31,9 @@ ABI = {
     "hint": ("i", "iiif"),
     "reload": ("s", "iiif"),
     "double_barrel": ("s", "f"),
+    **doorray.ABI,
 }
-# `t` is a UTF-16 pointer and the following `u` in Classify is pointer-sized.
+# `t` is a UTF-16 pointer; its code-unit count (`n`) is pointer-sized.
 TYPES = {
     "i": "int32_t",
     "u": "uint32_t",
@@ -38,11 +41,23 @@ TYPES = {
     "s": "struct pick_step",
     "t": "const uint16_t *",
     "n": "uintptr_t",
+    "d": "struct door_detail",
 }
-GHD = {"available", "ammo_ui", "dart", "drop_kind", "equipment", "piece"}
+GHD = {
+    "available",
+    "ammo_ui",
+    "dart",
+    "drop_kind",
+    "equipment",
+    "piece",
+    "door_fallback",
+    "door_mechanism",
+}
 
 
 def symbol(key):
+    if key.startswith("door_"):
+        return "granny_door_ray_" + key[5:] + "_v1"
     return P + key + "_v1"
 
 
@@ -114,7 +129,17 @@ def get_tables(dll):
             raise ValueError("Scene length index mismatch")
         buckets.append([len(scene), len(scene) + len(batch)])
         scene.extend(batch)
+    source = (NATIVE / "plugin.c.gz").read_bytes()
+    if hashlib.sha256(source).hexdigest() != SOURCE_SHA:
+        raise ValueError("Unreviewed decompilation")
+    body = (
+        gzip.decompress(source)
+        .decode()
+        .split("/* PC RVA 0x5aa0 |", 1)[1]
+        .split("/* PC RVA", 1)[0]
+    )
     return {
+        **doorray.tables(body, read, record),
         "dll_sha256": DLL_SHA,
         "classifier_rva": "0xa3e0",
         "scene_buckets": buckets,
@@ -144,6 +169,7 @@ def emit(data, out):
     hdr = [
         "#pragma once",
         "#include <stdint.h>",
+        "struct door_detail { int32_t alternate; float speed; };",
         "struct pick_step { float ammo; int32_t action; };",
         '_Static_assert(sizeof(struct pick_step)==8,"original by-value result");',
     ] + [proto(k) + ";" for k in ABI]
@@ -155,7 +181,7 @@ def emit(data, out):
         '#define PICK_EXPORT __attribute__((visibility("default")))',
         "struct pick_name {const char *s; uint32_t len; int32_t target;};",
     ]
-    for domain in ["scene", "tag", "item"]:
+    for domain in ["scene", "tag", "item", "door"]:
         c += (
             ["static const struct pick_name " + domain + "[] = {"]
             + [
@@ -181,6 +207,7 @@ def emit(data, out):
     # Translate pointer layout and float/enum struct returns to their real ABI;
     # directly compiling a Ghidra ulonglong return would be wrong on AArch64.
     typed = {
+        **doorray.bodies(data),
         "classify": """{
         if (!a1 || ((uintptr_t)a1 & 1u) || !a2 || a2 > 32) return 0;
         const struct pick_name *p; size_t n;
@@ -189,10 +216,13 @@ def emit(data, out):
         case 1: p=tag; n=sizeof(tag)/sizeof(*tag); break;
         case 2: p=item; n=sizeof(item)/sizeof(*item); break;
         case 3: {static const uint16_t grid[8]={'H','o','l','e','G','r','i','d'};
-                 if(a2!=8) return 0; for(size_t i=0;i<8;i++) if(a1[i]!=grid[i]) return 0; return 0x47;}
+                 if(a2!=8) return 0;
+                 for(size_t i=0;i<8;i++) {if(a1[i]!=grid[i]) return 0;}
+                 return 0x47;}
         default:return 0;}
         for(size_t k=0;k<n;k++){if(p[k].len!=a2)continue;size_t i=0;
-           while(i<a2 && a1[i]==(uint8_t)p[k].s[i])i++; if(i==a2)return p[k].target;}
+           while(i<a2 && a1[i]==(uint8_t)p[k].s[i]) {i++;}
+           if(i==a2)return p[k].target;}
         return 0;
     }""",
         "hint": "{return (uint32_t)a0 < 3 && a2 != 0 && a1 == 0 && a3 != hint_count[a0];}",
@@ -200,7 +230,8 @@ def emit(data, out):
         if (a3<2.0f) return (struct pick_step){a3+1.0f, a3==0.0f ? 2 : 3};
         return (struct pick_step){a3,1};}""",
         "double_barrel": """{if(a0==1.0f) return (struct pick_step){0.0f,1};
-        if(a0==2.0f) return (struct pick_step){1.0f,2}; return (struct pick_step){a0,0};}""",
+        if(a0==2.0f) return (struct pick_step){1.0f,2};
+        return (struct pick_step){a0,0};}""",
     }
     defs = json.loads((out / "methods.json").read_text())
     bindings = json.loads(
@@ -209,7 +240,7 @@ def emit(data, out):
     decls = {
         r["entry_point"]: r["managed"]
         for r in bindings
-        if r["class"] == "PickRay" and "entry_point" in r
+        if r["class"] in ("PickRay", "DoorRay") and "entry_point" in r
     }
     for k in ABI:
         name = symbol(k)
@@ -217,7 +248,7 @@ def emit(data, out):
         block = bodies[rva].strip()
         internal = name + f"_{rva:x}"
         if k in GHD:
-            if not re.match(r"^(?:bool|char|int) " + internal + r"\(", block):
+            if not re.match(r"^(?:bool|char|int) " + internal + r"\s*\(", block):
                 raise ValueError("Review original body: " + name)
             c += ["static " + block]
             body = (
@@ -252,6 +283,8 @@ def bits(f):
 
 
 def arguments(k, data):
+    if k in doorray.ABI:
+        return doorray.arguments(k, data)
     if k == "classify":
         names = {"", "HoleGrid", "missing", "Våse", "🗝"}
         for section in ("scene", "tag", "item"):
@@ -286,6 +319,7 @@ def record(dll, out):
         "t": ct.POINTER(ct.c_uint16),
         "n": ct.c_size_t,
         "s": Step,
+        "d": doorray.Detail,
         "f": ct.c_float,
     }
     result = {}
@@ -296,20 +330,24 @@ def record(dll, out):
         fn.argtypes = [types[t] for t in params]
         rows = []
         for args in arguments(k, data):
-            if k == "classify":
-                raw = args[1].encode("utf-16-le")
+            if "t" in params:
+                raw = args[-1].encode("utf-16-le")
                 n = len(raw) // 2
                 buf = (ct.c_uint16 * (n + 1)).from_buffer_copy(raw + b"\0\0")
-                v = fn(args[0], buf, n)
+                v = fn(*args[:-1], buf, n)
             else:
                 v = fn(*args)
-            rows.append([*args, [bits(v.ammo), v.action] if ret == "s" else v])
+            if ret == "s":
+                v = [bits(v.ammo), v.action]
+            elif ret == "d":
+                v = [bits(v.speed), v.alternate]
+            rows.append([*args, v])
         result[k] = rows
     (out / "pick-cases.json").write_text(
         json.dumps(result, separators=(",", ":")) + "\n"
     )
     print(
-        f"::notice title=Original PickRay oracle::{sum(map(len, result.values()))} calls to ten additional typed exports from the Windows DLL"
+        f"::notice title=Original PickRay oracle::{sum(map(len, result.values()))} calls to {len(ABI)} typed ray exports from the Windows DLL"
     )
 
 
@@ -324,7 +362,7 @@ def driver(oracle, out):
     ]
     for k in ABI:
         ret, params = signature(k)
-        special = k == "classify"
+        special = "t" in params
         rows = data[k]
         arglist = ["a" + str(i) for i in range(len(params))]
         signature_c = ";".join(
@@ -339,7 +377,7 @@ def driver(oracle, out):
             )
 
         if special:
-            for _, name, _ in rows:
+            for *_, name, expected in rows:
                 if name in pool:
                     continue
                 raw = name.encode("utf-16-le")
@@ -360,7 +398,7 @@ def driver(oracle, out):
         ]
         for *args, v in rows:
             vals = (
-                [str(args[0]), pool[args[1]][0], str(pool[args[1]][1])]
+                [*map(str, args[:-1]), pool[args[-1]][0], str(pool[args[-1]][1])]
                 if special
                 else [lit(t, x) for t, x in zip(params, args, strict=True)]
             )
@@ -369,8 +407,8 @@ def driver(oracle, out):
                 + ",".join(
                     vals
                     + [
-                        str((v[0] if ret == "s" else v) & 0xFFFFFFFF) + "u",
-                        str(v[1] if ret == "s" else 0),
+                        str((v[0] if ret in ("s", "d") else v) & 0xFFFFFFFF) + "u",
+                        str(v[1] if ret in ("s", "d") else 0),
                     ]
                 )
                 + "},"
@@ -388,6 +426,8 @@ def driver(oracle, out):
         cond = (
             "bits(got.ammo)!=cases[i].want || got.action!=cases[i].action"
             if ret == "s"
+            else "bits(got.speed)!=cases[i].want || got.alternate!=cases[i].action"
+            if ret == "d"
             else "(uint32_t)got!=cases[i].want"
         )
         src += [

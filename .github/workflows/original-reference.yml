@@ -6,7 +6,7 @@ on:
       project_run: {description: 'Successful original-project run on this branch', default: '50610106475', required: true}
   push:
     branches: [arena/8537d727-captest]
-    paths: ['original-port/reference-tools/**', 'original-port/project/check_csharp.py', 'original-port/leaves/**', 'original-port/unity/apply.py', 'original-port/unity/source/**', 'original-port/install_overlay.py', 'original-port/recovery/scene_operands.py', '.github/workflows/original-reference.yml']
+    paths: ['original-port/reference-tools/**', 'original-port/project/check_csharp.py', 'original-port/leaves/**', 'original-port/unity/apply.py', 'original-port/unity/source/**', 'original-port/install_overlay.py', 'original-port/recovery/scene_operands.py', 'original-port/native/doorray.py', 'original-port/native/pickray.py', '.github/workflows/original-reference.yml']
 permissions: {contents: read, actions: read}
 jobs:
   stage:
