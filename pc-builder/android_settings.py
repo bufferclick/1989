@@ -83,7 +83,7 @@ def _read(project, relative):
     return p.read_bytes()
 
 
-def repair(project):
+def repair(project, *, minimum_code=1):
     project = project.resolve()
     lock = project / "Temp/UnityLockfile"
     if (
@@ -104,7 +104,7 @@ def repair(project):
     if not -(2**31) <= code < 2**31:
         raise ValueError("Android versionCode is out of integer range")
     # Never downgrade or bump an already valid version on a retry.
-    target = max(code, 1)
+    target = max(code, minimum_code)
     plan = {}
     if code != target:
         plan[SETTINGS] = (data, _replace(data, b"  AndroidBundleVersionCode", target))

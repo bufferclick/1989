@@ -15,6 +15,7 @@ import threading
 import time
 import traceback
 import uuid
+import zipfile
 from collections import deque
 from pathlib import Path
 
@@ -22,6 +23,8 @@ from android_settings import repair as repair_android_settings
 from editor_lock import ProjectBusy, marker_present, recover_editor_lock, unity_command
 from linker_inputs import repair as repair_linker_inputs
 from project import digest, exclusive, has_import_cache, open_project
+from startup_repair import RETAINED
+from startup_repair import repair as repair_startup
 from support import APK, REPO, UNITY, Report, linker_responses
 
 HERE = Path(__file__).resolve().parent
@@ -296,6 +299,33 @@ def verify(apk, scenes, toolset, execute):
     )
     code = check_badging(badging)
     execute.report.line(f"Verified packaged Android versionCode: {code}")
+    if code < 2:
+        raise ValueError(
+            "Not the startup-repaired APK (expected versionCode 2 or newer)"
+        )
+    startup = json.loads((scenes.parent / "android-startup.json").read_bytes())
+    icons = re.findall(
+        r"^application-icon-[0-9]+:'(res/[^'\r\n]+)'\r?$", badging, re.MULTILINE
+    )
+    with zipfile.ZipFile(apk) as z:
+        if (
+            startup.get("schema") != 1
+            or startup.get("customLogos") != 0
+            or startup.get("firstScene") != "Menu"
+            or startup.get("playScene") != "Scene"
+            or not all(
+                isinstance(startup.get(k), int) and startup[k] > 0
+                for k in ("flatIconSlots", "adaptiveIconSlots")
+            )
+            or not icons
+            or any(z.getinfo(path).file_size <= 0 for path in set(icons))
+        ):
+            raise ValueError(
+                "Missing startup, splash or Android launcher icon evidence. Not publishing."
+            )
+    execute.report.line(
+        "Original menu/house import, zero custom logos and Android launcher icon resources verified (not a device test)."
+    )
     check_payload(apk, scenes)
     execute.report.line(
         "Scene/import report, Unity data, original package and both ARM64/x86_64 ELF payloads verified."
@@ -475,15 +505,21 @@ def build(
     previous = linker_responses(p)
     if previous:
         r.data["previousLinkerResponses"] = previous
-    repair = repair_linker_inputs(p)
+    repair = repair_linker_inputs(p, pins=RETAINED)
     r.data["linkerInputRepair"] = repair
     r.line(
-        f"Verified DLL module kind for ten exported plug-ins: {len(repair['corrected'])} corrected, {len(repair['alreadyLibrary'])} previously corrected. Project ZIP and Library/Bee unchanged."
+        f"Verified DLL module kind for eight retained exported plug-ins: {len(repair['corrected'])} corrected, {len(repair['alreadyLibrary'])} previously corrected. Project ZIP and Library/Bee unchanged."
     )
-    settings = repair_android_settings(p)
+    settings = repair_android_settings(p, minimum_code=2)
     r.data["androidSettings"] = settings
     r.line(
         f"Android versionCode: {settings['previousVersionCode']} -> {settings['versionCode']}; cursor import: {settings['cursorImport']}. Library/Bee kept."
+    )
+
+    startup = repair_startup(p, ex.check)
+    r.data["startupRepair"] = startup
+    r.line(
+        f"Original Android startup: {startup['verifiedAssets']} UI assets checked; {startup['reboundAssets']} rebound to live Unity packages. Menu, Play, house handoff and launcher art installed. Keeping Library/Bee."
     )
 
     def still_closed():
@@ -499,6 +535,7 @@ def build(
         "editor-import.json",
         "pc-build-report.json",
         "ci-player-errors.json",
+        "android-startup.json",
     ):
         old = d / name
         if old.exists():
@@ -531,7 +568,8 @@ def build(
     r.line("APK SHA-256: " + sha)
     apk = r.run / APK
     out.rename(apk)
-    shutil.copyfile(d / "editor-import.json", r.run / "editor-import.json")
+    for name in ("editor-import.json", "android-startup.json"):
+        shutil.copyfile(d / name, r.run / name)
     receipt = {
         "attempt": r.run.name,
         "sha256": sha,

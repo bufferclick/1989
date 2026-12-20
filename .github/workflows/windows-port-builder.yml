@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['.github/workflows/windows-port-builder.yml', 'pc-builder/*.py', 'pc-builder/fixtures/LockHolder.cs', 'pc-builder/*.ico', 'pc-builder/*.lock', 'pc-builder/audit/headers.ps1', 'pc-builder/input.json', 'pc-builder/windows-version.txt', 'original-port/ci/verify_apk.py']
+    paths: ['.github/workflows/windows-port-builder.yml', 'pc-builder/*.py', 'pc-builder/startup/**', 'app/src/main/res/mipmap-xxxhdpi/ic_launcher.png', 'pc-builder/fixtures/LockHolder.cs', 'pc-builder/*.ico', 'pc-builder/*.lock', 'pc-builder/audit/headers.ps1', 'pc-builder/input.json', 'pc-builder/windows-version.txt', 'original-port/ci/verify_apk.py']
 permissions: {contents: read, actions: read}
 jobs:
   windows:
@@ -53,7 +53,7 @@ jobs:
           @{commit=$env:GITHUB_SHA} | ConvertTo-Json -Compress | Set-Content -Encoding utf8NoBOM build-stamp.json
       - name: Package a standalone Windows x64 desktop executable (no Electron)
         run: |
-          python -m PyInstaller --noconfirm --clean --onefile --windowed --noupx --name 'buffers mobile port builder' --icon builder.ico --version-file windows-version.txt --paths ../original-port/ci --add-data 'input.json:.' --add-data 'build-stamp.json:.' --add-data 'builder.ico:.' --add-data 'vendor/GitHub-CLI-LICENSE.txt:vendor' --add-binary 'vendor/gh.exe:vendor' app.py
+          python -m PyInstaller --noconfirm --clean --onefile --windowed --noupx --name 'buffers mobile port builder' --icon builder.ico --version-file windows-version.txt --paths ../original-port/ci --add-data 'input.json:.' --add-data 'build-stamp.json:.' --add-data 'builder.ico:.' --add-data 'startup:startup' --add-data '../app/src/main/res/mipmap-xxxhdpi/ic_launcher.png:startup' --add-data 'vendor/GitHub-CLI-LICENSE.txt:vendor' --add-binary 'vendor/gh.exe:vendor' app.py
       - name: Launch the packaged GUI and check the pinned real project on NTFS (no Unity, no release)
         timeout-minutes: 12
         env: {GH_TOKEN: '${{ github.token }}'}
@@ -66,8 +66,8 @@ jobs:
           $source = Get-Content -Raw input.json | ConvertFrom-Json
           $project = Join-Path $dest ('Project-'+$source.sha256.Substring(0,12))
           ./audit/headers.ps1 -Project $project -ExpectCorrected
-          if (!(Select-String -LiteralPath (Join-Path $project 'ProjectSettings/ProjectSettings.asset') -Pattern '^  AndroidBundleVersionCode: 1$' -Quiet)) { throw 'Positive Android launcher version code not installed' }
-          Write-Output '::notice title=Verified warm settings upgrade::Exact PC project upgraded from versionCode 0 to 1, cursor importer corrected, already-repaired DLLs retained; second open was idempotent.'
+          if (!(Select-String -LiteralPath (Join-Path $project 'ProjectSettings/ProjectSettings.asset') -Pattern '^  AndroidBundleVersionCode: 2$' -Quiet)) { throw 'Positive Android launcher version code not installed' }
+          Write-Output '::notice title=Verified warm settings upgrade::Exact PC project upgraded from versionCode 0 to 1 to 2; cursor corrected, 26 assets rebound, 2 empty UI DLLs retired, original menu/house startup and icon payload installed. Second upgrade wrote nothing.'
           Write-Output '::notice title=Verified Windows lock recovery::Packaged EXE refused a held NTFS lock, recovered the same marker after release and kept the warm project and Bee sentinel. No Unity player was launched.'
           $sha = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLowerInvariant()
           Write-Output "::notice title=Verified Windows builder::PE x64 app launched; bundled CLI downloaded the pinned project; in-place linker repair and workspace reuse checked. EXE SHA-256 $sha. No APK was built."

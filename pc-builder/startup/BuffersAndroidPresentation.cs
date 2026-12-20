@@ -1,6 +1,7 @@
 // Editor-only, called on the PC immediately before the existing strict build.
 using System;
 using System.Linq;
+using System.IO;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.SceneManagement;
@@ -16,6 +17,11 @@ public static class BuffersAndroidPresentation
         var icon = AssetDatabase.LoadAssetAtPath<Texture2D>(Art + name + ".png");
         if (!icon) throw new BuildFailedException("Missing Android launcher art: " + name);
         return icon;
+    }
+
+    [Serializable] private sealed class Check {
+        public int schema = 1, customLogos, flatIconSlots, adaptiveIconSlots;
+        public string firstScene = "Menu", playScene = "Scene";
     }
 
     private static void ConfigurePlayer()
@@ -43,6 +49,8 @@ public static class BuffersAndroidPresentation
         if (flat == 0 || adaptive == 0 || PlayerSettings.SplashScreen.logos.Length != 0)
             throw new BuildFailedException("Android launcher art or custom splash configuration incomplete");
         AssetDatabase.SaveAssets();
+        var report = new Check { customLogos = PlayerSettings.SplashScreen.logos.Length, flatIconSlots = flat, adaptiveIconSlots = adaptive };
+        File.WriteAllText(Path.Combine(Directory.GetParent(Application.dataPath).FullName, "Diagnostics", "android-startup.json"), JsonUtility.ToJson(report, true));
         Debug.Log("BUFFERS_PRESENTATION: custom logos=0; icon slots flat=" + flat + " adaptive=" + adaptive);
     }
 

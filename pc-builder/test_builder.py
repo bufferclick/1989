@@ -54,6 +54,18 @@ class FakeExecutor:
         if label.startswith("Unity Editor"):
             d = Path(args[args.index("-projectPath") + 1]) / "Diagnostics"
             assert not (d / APK).exists() and not (d / "editor-import.json").exists()
+            (d / "android-startup.json").write_text(
+                json.dumps(
+                    {
+                        "schema": 1,
+                        "customLogos": 1 if self.fault == "logo" else 0,
+                        "flatIconSlots": 12,
+                        "adaptiveIconSlots": 6,
+                        "firstScene": "Menu",
+                        "playScene": "Scene",
+                    }
+                )
+            )
             (d / "editor-import.json").write_text(json.dumps(import_data()))
             (d / "pc-build-report.json").write_text(
                 json.dumps(
@@ -62,6 +74,7 @@ class FakeExecutor:
             )
             with zipfile.ZipFile(d / APK, "w") as z:
                 for n in [
+                    "res/mipmap-anydpi-v26/app_icon.xml",
                     "AndroidManifest.xml",
                     "classes.dex",
                     "assets/bin/Data/data.unity3d",
@@ -81,8 +94,13 @@ class FakeExecutor:
         if "signature" in label and self.fault == "signature":
             raise RuntimeError("Signature failed")
         if "manifest check" in label:
-            code = 0 if self.fault == "zero-code" else 1
-            return f"package: name='org.grannylegacy.portdiagnostic' versionCode='{code}'\nsdkVersion:'24'\napplication-debuggable"
+            code = 0 if self.fault == "zero-code" else 2
+            icon = (
+                ""
+                if self.fault == "icon"
+                else "\napplication-icon-160:'res/mipmap-anydpi-v26/app_icon.xml'"
+            )
+            return f"package: name='org.grannylegacy.portdiagnostic' versionCode='{code}'\nsdkVersion:'24'\napplication-debuggable{icon}"
         if label.startswith("Create release"):
             assert (
                 "--prerelease" in args
@@ -156,6 +174,11 @@ class BuilderTests(unittest.TestCase):
                     "versionCode": 1,
                     "cursorImport": "corrected",
                 },
+            ),
+            patch.object(
+                engine,
+                "repair_startup",
+                return_value={"verifiedAssets": 26, "reboundAssets": 26},
             ),
             patch.object(
                 shutil,
@@ -273,6 +296,17 @@ class BuilderTests(unittest.TestCase):
             self.do_build(x)
         self.assertFalse(any("release" in s for s in x.calls))
         self.assertFalse((self.w / "last-verified.json").exists())
+
+    def test_missing_icon_or_custom_splash_refuses_release(self):
+        for fault in ("icon", "logo"):
+            with self.subTest(fault=fault):
+                for f in self.d.iterdir():
+                    f.unlink()
+                x = FakeExecutor(self.r, fault)
+                with self.assertRaisesRegex(ValueError, "launcher icon evidence"):
+                    self.do_build(x)
+                self.assertFalse(any("release" in s for s in x.calls))
+                self.assertFalse((self.w / "last-verified.json").exists())
 
     def test_success_requires_remote_digest_and_prerelease(self):
         x = FakeExecutor(self.r)

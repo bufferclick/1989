@@ -1,0 +1,42 @@
+name: Test a PC-built original Unity APK on Android (no rebuild)
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag: {description: 'The new android-diagnostic-pc-… release built by 1.1.0 or newer', required: true}
+permissions: {contents: read}
+jobs:
+  phone:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with: {persist-credentials: false}
+      - name: Verify the existing Unity APK, never substitute the Rust prototype
+        env: {GH_TOKEN: '${{ github.token }}', TAG: '${{ inputs.release_tag }}'}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^android-diagnostic-pc-[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}$ ]]
+          apk=OriginalPort-Diagnostic.apk
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" | jq -er '.assets[]|select(.name=="OriginalPort-Diagnostic.apk" and .state=="uploaded")|.digest|ltrimstr("sha256:")'); [[ "$sha" =~ ^[0-9a-f]{64}$ ]]
+          gh release download "$TAG" --pattern "$apk"; echo "$sha  $apk" | sha256sum -c -
+          signer=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)
+          "$signer" verify "$apk"; "$(dirname "$signer")/aapt" dump badging "$apk" > "$RUNNER_TEMP/badging.txt"
+          PYTHONPATH=original-port/ci python -c 'import os,pathlib,verify_apk;assert verify_apk.check_badging((pathlib.Path(os.environ["RUNNER_TEMP"])/"badging.txt").read_text())>=2'
+          python3 -m venv "$RUNNER_TEMP/frames"; "$RUNNER_TEMP/frames/bin/pip" -q install 'Pillow==11.3.0'
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+      - name: Launch the new APK and tap its measured Play button on API 34
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          ram-size: 3072M
+          disable-animations: true
+          emulator-options: -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -skin 540x960
+          script: |
+            adb -e install OriginalPort-Diagnostic.apk
+            "$RUNNER_TEMP/frames/bin/python" original-port/device/check_startup.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with: {name: original-startup-frames, path: 'startup-frames/*.png', if-no-files-found: ignore, retention-days: 7}

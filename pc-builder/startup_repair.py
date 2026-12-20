@@ -235,7 +235,7 @@ def repair(project, check=lambda: None):
             ),
         )
         icon = (
-            PAYLOAD / "GrannyIcon.png"
+            PAYLOAD / "ic_launcher.png"
         )  # bundled from the game's existing launcher artwork
         if not icon.is_file():
             icon = (

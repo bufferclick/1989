@@ -15,7 +15,7 @@ from pathlib import Path
 from linker_inputs import PINS
 
 APP = "buffers mobile port builder"
-VERSION = "1.0.3"
+VERSION = "1.1.0"
 REPO = "bufferclick/captest"
 UNITY = "2022.3.62f2"
 APK = "OriginalPort-Diagnostic.apk"
@@ -293,6 +293,7 @@ class Report:
             "pc-build-report.json",
             "ci-player-errors.json",
             "editor-import.json",
+            "android-startup.json",
         ):
             p = project / "Diagnostics" / name
             if p.is_file():
@@ -345,6 +346,7 @@ class Report:
                 "pc-build-report.json",
                 "ci-player-errors.json",
                 "editor-import.json",
+                "android-startup.json",
             ):
                 if (self.dir / n).is_file():
                     out.write(self.dir / n, n)

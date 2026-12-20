@@ -48,13 +48,20 @@ jobs:
           cliVersion: v0.1.83
           testMode: PlayMode
           customParameters: '-buildTarget Android -screen-width 1280 -screen-height 720 -testFilter BuffersStartupTests'
-          coverageEnabled: false
           githubToken: ''
       - name: Require the actual startup test result (not a zero-test success)
         if: always()
         run: |
-          python3 - <<'PY'
-          import pathlib, xml.etree.ElementTree as ET
+          PYTHONPATH=original-port/build-report python3 - <<'PY'
+          import pathlib, re, xml.etree.ElementTree as ET
+          from summarize import ERROR, safe_text, notice
+          for p in pathlib.Path('artifacts').glob('*.log'):
+              evidence=[]
+              for line in p.open(encoding='utf-8',errors='replace'):
+                  t=safe_text(line)
+                  if t and (ERROR.search(t) or re.search(r'BUFFERS_(STARTUP|PRESENTATION)|^.*?Exception:|unresolved dependencies|invalid dependencies',t)) and t not in evidence:
+                      evidence.append(t)
+              for i in range(0,min(24,len(evidence)),6):notice('Scoped Editor checks', ' | '.join(evidence[i:i+6]))
           rows=[]
           for p in pathlib.Path('artifacts').rglob('*.xml'):
               rows += [x for x in ET.parse(p).iter('test-case') if x.get('name')=='OriginalPlayOpensHouse']

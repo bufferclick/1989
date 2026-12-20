@@ -19,6 +19,8 @@ from editor_lock import ProjectBusy, recover_editor_lock
 from engine import Executor, gh_exe, kit, login, run
 from linker_inputs import repair as repair_linker_inputs
 from project import exclusive, has_import_cache, open_project, project_path
+from startup_repair import RETAINED
+from startup_repair import repair as repair_startup
 from support import APP, REPO, UNITY, VERSION, Report
 
 BASE = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "BuffersMobilePortBuilder"
@@ -599,11 +601,17 @@ def smoke(dest):
             "cursorImport": "already configured",
         }
         assert sentinel.read_bytes() == b"unchanged"
+        # Now upgrade the very same project from 1.0.3 to the original-title build.
+        assert repair_android_settings(p, minimum_code=2)["versionCode"] == 2
+        assert repair_startup(p)["reboundAssets"] == 26
+        assert not repair_linker_inputs(p, pins=RETAINED)["corrected"]
+        assert repair_startup(p)["changedFiles"] == 0
+        assert has_import_cache(dest, spec) and sentinel.read_bytes() == b"unchanged"
         r.finish(
             "Windows GUI, live/stale project lock checks, project extraction, ten linker header repairs, positive Android version code, cursor import, cache sentinel and reuse passed"
         )
         (dest / "smoke.txt").write_text(
-            "Verified GUI, CLI, held marker preserved, stale marker recovered in the same warm workspace, pinned Windows project, ten repaired libraries, versionCode 0 to 1, cursor settings and cache-preserving reuse. Builder revision "
+            "Verified GUI, CLI, held marker preserved, stale marker recovered in the same warm workspace, pinned Windows project, ten repaired libraries, versionCode 0 to 1, cursor settings, 26 original UI assets rebound, reference-only UI DLLs retired, Android boot/icon upgrade and idempotent warm reuse. Builder revision "
             + commit
         )
         return 0
