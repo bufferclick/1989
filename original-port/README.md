@@ -2,9 +2,15 @@
 
 **The port is incomplete. There is no playable original-code APK.** This work is based on the [shipped PC player](https://github.com/bufferclick/captest/releases/tag/v1.0.3), not the Rust prototype. The release has Unity scene data and Windows IL2CPP binaries, but no original C# project. The methods below are restorations from those binaries; the many untouched exported method shells are not working game code.
 
+## Build on your Windows PC
+
+Use [**buffers mobile port builder**](../pc-builder/README.md) for a native Windows GUI, persistent local Unity cache, shareable linker diagnostics and automatic upload of a verified APK to a GitHub prerelease. It downloads a Windows-safe copy; no PAT or Electron is required.
+
+The [most recent hosted build](https://github.com/bufferclick/captest/actions/runs/50639009487/job/156254706119) passed the shader/import checks but failed in `ManagedStripped`: **Fatal error in Unity CIL Linker — System.NullReferenceException**. It produced a scene report and saved a Linux Library cache, **not an APK**. The desktop builder doesn't claim the linker issue is fixed.
+
 ## Build the diagnostic APK on GitHub Actions (no local Editor needed)
 
-**The latest [Unity player build](https://github.com/bufferclick/captest/actions/runs/50624320664/job/156208754702) failed. No APK or Unity `Library` was saved from it.** Its Editor checks passed for Menu (1,425 objects), Scene (9,065) and EndScene (347), with zero missing scripts and all 55 drop children. The failure occurred later: Unity reported 11 compute shaders “not imported correctly.” The [archived log and input audit](https://github.com/bufferclick/captest/actions/runs/50637476055/job/156249892299) shows the first unsupported-platform assertion during compute shader stripping. These were serialized Windows shader objects, not importable source for Android.
+**The earlier [Unity player build](https://github.com/bufferclick/captest/actions/runs/50624320664/job/156208754702) failed. No APK or Unity `Library` was saved from it.** Its Editor checks passed for Menu (1,425 objects), Scene (9,065) and EndScene (347), with zero missing scripts and all 55 drop children. The failure occurred later: Unity reported 11 compute shaders “not imported correctly.” The [archived log and input audit](https://github.com/bufferclick/captest/actions/runs/50637476055/job/156249892299) shows the first unsupported-platform assertion during compute shader stripping. These were serialized Windows shader objects, not importable source for Android.
 
 The [shader repair check](https://github.com/bufferclick/captest/actions/runs/50638435882/job/156252865304) passed on the exact saved project, **without Unity, IL2CPP or Gradle**. It checked 11 shader GUIDs, 11 serialized references and 47 compute kernel names; DXC independently compiled all 47 entry points to Vulkan SPIR-V. This checks the replacement inputs, not Unity's Android player pipeline, rendering or gameplay.
 

@@ -4,6 +4,8 @@
 
 The [read-only archive check](https://github.com/bufferclick/captest/actions/runs/50556882145) verified the pinned ZIP and inventoried all 41 files. It contains Windows IL2CPP game code (`GameAssembly.dll` and `global-metadata.dat`), `UnityPlayer.dll`, and the native Windows plug-in `granny_seed_graph.dll`. The [complete file inventory](https://github.com/bufferclick/captest/actions/runs/50556882145/artifacts/17337736697) found no Unity project, C# game assemblies or source files, Rust crate, or nested source archive. The recovered declarations and selected decompiler output under `docs/pc-reference/gameplay/` are not the original buildable source tree. A Windows DLL cannot simply be packaged as an Android native library.
 
+**Build on Windows:** [buffers mobile port builder — download & setup](pc-builder/README.md). The native desktop builder uses your licensed Unity Editor, keeps the local build cache, and publishes only a verified APK. No Electron or pasted PAT.
+
 **Original v1.0.3 recovery:** [Android development project, source overlay, native library and original control art](original-port/README.md). The restored Unity scripts now include the controller, seeded item pickup on touch-down, and world drops. They have been exercised in host fixtures, **not in a playable Android game**. [Build the original-code diagnostic APK on GitHub Actions](original-port/README.md#build-the-diagnostic-apk-on-github-actions-no-local-editor-needed) or [repair the saved Unity project without building](original-port/README.md#apply-the-two-repairs-without-unity-optional-local-copy).
 
 ## Earlier Rust prototype (separate implementation)
