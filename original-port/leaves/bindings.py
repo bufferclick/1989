@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pefile
 from capstone import CS_ARCH_X86, CS_MODE_64, Cs
-from capstone.x86 import X86_OP_IMM, X86_OP_MEM, X86_REG_RIP
+from capstone.x86 import X86_OP_MEM, X86_REG_RIP
 
 MODULE = b"granny_seed_graph"
 
@@ -42,6 +42,47 @@ def link(text, decl, cls, name):
     return text[: m.start()] + attr + m["sig"] + text[m.end() :]
 
 
+def descriptor(body, read, refs, base, exports):
+    """Check the two adjacent pointer/length pairs passed to this build's resolver.
+
+    The Windows module name is an Il2CppNativeChar view (UTF-16); EntryPoint is
+    a narrow view. Don't identify a binding just because its text occurs nearby.
+    Unrecognized compiler layouts are left alone.
+    """
+    ptrs = {
+        int(slot, 16): int(va, 16) - base
+        for slot, va in re.findall(
+            r"\b\w*Stack_([0-9a-f]+) = &(?:UNK|DAT)_([0-9a-f]+);", body
+        )
+    }
+    lengths = {
+        int(slot, 16): int(n, 0)
+        for slot, n in re.findall(
+            r"\b\w*Stack_([0-9a-f]+) = (0x[0-9a-f]+|[0-9]+);", body
+        )
+    }
+    calls = re.findall(r"FUN_1801f6bd0\(&\w*Stack_([0-9a-f]+)\)", body)
+    if len(calls) != 1:
+        return None
+    slot = int(calls[0], 16)
+    module, entry = ptrs.get(slot), ptrs.get(slot - 16)
+    length = lengths.get(slot - 24, 0)
+    if (
+        module not in refs
+        or entry not in refs
+        or lengths.get(slot - 8) != len(MODULE)
+        or not 0 < length <= 120
+    ):
+        return None
+    wide = MODULE.decode("ascii").encode("utf-16-le")
+    if read(module, len(wide)) != wide and read(module, len(MODULE)) != MODULE:
+        return None
+    name = read(entry, length)
+    if name not in exports:
+        return None
+    return name.decode("ascii"), module, entry
+
+
 def run(pc, ref, project, report):
     idx = json.loads(gzip.decompress((ref / "index.json.gz").read_bytes()))
     binary = pc / "GameAssembly.dll"
@@ -62,16 +103,15 @@ def run(pc, ref, project, report):
     rows = []
     seen = set()
     changed = {}
-    spans = {}
+    bodies = {}
     for i in range(4):
         with gzip.open(ref / (str(i) + ".c.gz"), "rt") as stream:
-            for line in stream:
-                m = re.match(
-                    r"^/\* PC RVA 0x([\da-f]+) \| .* \| analysis window: (\d+) \*/",
-                    line,
-                )
-                if m:
-                    spans[int(m[1], 16)] = int(m[2])
+            for match in re.finditer(
+                r"^/\* PC RVA 0x([0-9a-f]+) \| [^\n]* \| analysis window: (\d+) \*/(.*?)(?=^/\* PC RVA |\Z)",
+                stream.read(),
+                re.MULTILINE | re.DOTALL,
+            ):
+                bodies[int(match[1], 16)] = int(match[2]), match[3]
     for p in (project / "Assets").rglob("*.cs"):
         sources.setdefault(p.stem, []).append(p)
     for method in idx["methods"]:
@@ -84,8 +124,6 @@ def run(pc, ref, project, report):
             "Assembly-CSharp-firstpass.dll",
         ):
             continue
-        dests = {}
-        sizes = set()
         row = {
             "class": cls,
             "managed": decl,
@@ -93,43 +131,28 @@ def run(pc, ref, project, report):
             "status": "no-verified-seed-binding",
         }
         rows.append(row)
-        if a not in spans:
+        if a not in bodies:
             continue
-        for ins in dis.disasm(pe.get_data(a, spans[a]), a):
-            for op in ins.operands:
-                if (
-                    op.type == X86_OP_IMM
-                    and ins.mnemonic == "mov"
-                    and ins.operands[0].type == X86_OP_MEM
-                ):
-                    sizes.add(op.imm)
-                if (
-                    op.type != X86_OP_MEM
-                    or op.mem.base != X86_REG_RIP
-                    or ins.mnemonic != "lea"
-                ):
-                    continue
-                r = ins.address + ins.size + op.mem.disp
-                raw = pe.get_data(r, 128)
-                if raw.startswith(MODULE):
-                    dests[MODULE] = r
-                elif raw.startswith(b"granny_"):
-                    for name in exports:
-                        if raw.startswith(name):
-                            dests[name] = r
-        if MODULE not in dests or len(MODULE) not in sizes:
+        bound, body = bodies[a]
+        refs = {
+            ins.address + ins.size + op.mem.disp
+            for ins in dis.disasm(pe.get_data(a, bound), a)
+            if ins.mnemonic == "lea"
+            for op in ins.operands
+            if op.type == X86_OP_MEM and op.mem.base == X86_REG_RIP
+        }
+        matched = descriptor(
+            body, pe.get_data, refs, pe.OPTIONAL_HEADER.ImageBase, exports
+        )
+        if matched is None:
             continue
-        choices = [k for k in dests if k != MODULE and len(k) in sizes]
-        if len(choices) != 1:
-            continue
-        symbol = choices[0]
-        name = symbol.decode("ascii")
+        name, module, entry = matched
         seen.add(name)
         row.update(
             module=MODULE.decode("ascii"),
             entry_point=name,
-            module_literal=hex(dests[MODULE]),
-            entry_literal=hex(dests[symbol]),
+            module_literal=hex(module),
+            entry_literal=hex(entry),
             status="verified-name-only",
         )
         paths = sources.get(cls, [])

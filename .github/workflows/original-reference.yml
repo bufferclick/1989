@@ -6,7 +6,7 @@ on:
       project_run: {description: 'Successful original-project run on this branch', default: '50610106475', required: true}
   push:
     branches: [arena/8537d727-captest]
-    paths: ['original-port/reference-tools/**', 'original-port/leaves/**', '.github/workflows/original-reference.yml']
+    paths: ['original-port/reference-tools/**', 'original-port/leaves/**', 'original-port/unity/apply.py', 'original-port/unity/source/**', 'original-port/install_overlay.py', 'original-port/recovery/scene_operands.py', '.github/workflows/original-reference.yml']
 permissions: {contents: read, actions: read}
 jobs:
   stage:
@@ -40,13 +40,24 @@ jobs:
           gh release download v1.0.3 -R "$GITHUB_REPOSITORY" -p 'granny-legacy-rust-v1.0.3.zip' -O original.zip
           python3 "$tool/recovery/extract.py" original.zip pc --mode code
           python3 "$tool/reference-tools/package.py" "$proj" base.json
+          cp -a "$proj" reinstallation
           python3 "$tool/unity/apply.py" "$proj"
           python3 -m venv py; py/bin/pip -q install 'pefile==2024.8.26' 'capstone==5.0.6'
           py/bin/python -m unittest discover -s "$tool/leaves"
-          py/bin/python "$tool/leaves/bindings.py" pc ref/native "$proj" bindings.json
+          # Resolve the original engine API names and scalar operands used by first-person input/raycast code.
+          mkdir dumper map
+          gh release download v6.7.46 -R Perfare/Il2CppDumper -p 'Il2CppDumper-net6-v6.7.46.zip' -O dumper.zip; unzip -q dumper.zip -d dumper
+          jq '.RequireAnyKey=false | .DumpAttribute=false | .GenerateDummyDll=false' dumper/config.json > config; cp config dumper/config.json
+          DOTNET_ROLL_FORWARD=Major dotnet dumper/Il2CppDumper.dll pc/GameAssembly.dll 'pc/Granny Legacy_Data/il2cpp_data/Metadata/global-metadata.dat' map > map.log
+          py/bin/python "$tool/recovery/scene_operands.py" pc ref/native map/script.json ref/native/player-operands.json.gz
+          py/bin/python "$tool/leaves/bindings.py" pc ref/native "$proj" bindings.json 2>&1 | tee link.log || { echo "::error::$(tail -4 link.log | tr '\n' ' ')"; exit 1; }
           py/bin/python "$tool/leaves/restore.py" pc ref/native "$proj" leaves.json
           python3 "$tool/reference-tools/package.py" "$proj" base.json overlay
           cp bindings.json leaves.json overlay/; gzip -n -c bindings.json > ref/native/seed-interop.json.gz; gzip -n -c leaves.json > ref/native/verified-leaves.json.gz
+          python3 -m unittest discover -s "$tool/tests"
+          python3 "$tool/install_overlay.py" reinstallation overlay --dry-run
+          python3 "$tool/install_overlay.py" reinstallation overlay
+          diff -qr "$proj" reinstallation
           test "$(du -sb overlay | cut -f1)" -lt 6291456
       - uses: actions/upload-artifact@v4
         with: {name: partial-original-unity-source-overlay, path: '${{ runner.temp }}/overlay/', if-no-files-found: error, retention-days: 30}
