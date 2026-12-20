@@ -16,19 +16,6 @@ import pefile
 from capstone import CS_ARCH_X86, CS_MODE_64, Cs
 from capstone.x86 import X86_OP_IMM, X86_OP_MEM, X86_REG_RIP
 
-TYPES = {
-    "MobileFPS",
-    "PickRay",
-    "DoorRay",
-    "PlayerViewSettings",
-    "ItemSeedData",
-    "CrouchHolder",
-    "FallingHolder",
-    "Inventory",
-    "ItemSpawn",
-    "ItemDefs",
-    "RayRemoveTraps",
-}
 HEADER = re.compile(
     r"^/\* PC RVA 0x([a-f0-9]+) \| [^\n]* \| analysis window: (\d+) \*/", re.MULTILINE
 )
@@ -44,8 +31,15 @@ def run(pc, ref, mapping, dest):
     ty = {
         t["id"]: t["type"]
         for t in idx["types"]
-        if t["image"] == "Assembly-CSharp.dll" and t["type"].partition(".")[0] in TYPES
+        if t["image"]
+        in {
+            "Assembly-CSharp.dll",
+            "Assembly-CSharp-firstpass.dll",
+            "BakeryRuntimeAssembly.dll",
+            "ootii.dll",
+        }
     }
+    # Keep project-wide code and literal xrefs, not just a manually selected gameplay slice.
     methods = {
         m["rva"]: ty[m["type_id"]] + "." + m["declaration"]
         for m in idx["methods"]
