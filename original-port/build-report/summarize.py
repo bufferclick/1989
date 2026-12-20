@@ -1,14 +1,16 @@
 """Summarize a failed Unity player job. Never upload its raw log or activation output."""
 
 import argparse
+import io
 import json
 import re
 import sys
+import zipfile
 from pathlib import Path
 
 SCENES = [f"Assets/1_Scenes/{s}.unity" for s in ("Menu", "Scene", "EndScene")]
 ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
-TIMESTAMP = re.compile(r"^\S*T\d\d:\d\d:\d\d\.\d+Z\s+")
+TIMESTAMP = re.compile(r"^(?:[^\t]+\t[^\t]+\t)?\S*T\d\d:\d\d:\d\d\.\d+Z\s+")
 SENSITIVE = re.compile(
     r"(?:licen[sc]|activat(?:e|ion)|secret|credential|passwor?d|passwd|serial(?:\s+number|[-=:])|"
     r"\btoken\b|authorization|authenticate|bearer|cookie|machine.?id|access.?key|keyalias|keystorepass|"
@@ -74,12 +76,15 @@ def report_scene(path):
 def player_errors(lines):
     errors = []
     in_player = False
+    line_count = 0
+    seen_player = False
     for line in lines:
+        line_count += 1
         if re.search(
             r'Using (?:project path|build method) "|ORIGINAL_PORT_IMPORT_OK: three scenes',
             line,
         ):
-            in_player = True
+            in_player = seen_player = True
         if re.search(
             r"Returning (?:the )?(?:personal license seat|floating license|professional license)|##\[group\]Post ",
             line,
@@ -90,6 +95,7 @@ def player_errors(lines):
             text = accepted(line)
             if text and text not in errors and len(errors) < 18:
                 errors.append(text)
+    print(f"Read {line_count} lines; recognized Unity player section: {seen_player}")
     if not errors:
         errors.append(
             "No matching player error in the job log. See the failed step for full details."
@@ -107,10 +113,30 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("scene_report", type=Path)
     p.add_argument("summary", type=Path)
+    p.add_argument("--archive", type=Path)
     a = p.parse_args()
+    if a.archive:
+        with zipfile.ZipFile(a.archive) as archive:
+            # The archive normally has one combined build.txt plus a folder with each step.
+            files = [name for name in archive.namelist() if name.endswith(".txt")]
+            step = next(
+                (name for name in files if "Import all three scenes" in name), None
+            )
+            name = step or next(
+                (name for name in files if Path(name).name == "build.txt"), None
+            )
+            if not name:
+                raise ValueError("No Unity build job in the attempt archive")
+            with (
+                archive.open(name) as raw,
+                io.TextIOWrapper(raw, encoding="utf-8-sig", errors="replace") as log,
+            ):
+                findings = player_errors(log)
+    else:
+        findings = player_errors(sys.stdin)
     for title, rows in [
         ("Unity scene report", report_scene(a.scene_report)),
-        ("Unity player build", player_errors(sys.stdin)),
+        ("Unity player build", findings),
     ]:
         for row in rows:
             notice(title, row)

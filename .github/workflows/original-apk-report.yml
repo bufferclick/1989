@@ -28,9 +28,20 @@ jobs:
           attempt=$(jq -r '.run_attempt' <<< "$meta")
           job=$(gh api "$api/runs/$RUN/attempts/$attempt/jobs" --jq '.jobs[]|select(.name=="build" and .conclusion=="failure")|.id'); [[ "$job" =~ ^[0-9]+$ ]]
           echo "[Failed Unity job]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$RUN/job/$job) (attempt $attempt)" >> "$GITHUB_STEP_SUMMARY"
+          umask 077
           dir=$(mktemp -d)
+          trap 'rm -rf -- "$dir"' EXIT
           if gh api "$api/runs/$RUN/artifacts" | jq -e 'any(.artifacts[]; .name == "original-port-editor-check" and .expired == false)' >/dev/null; then
             gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n original-port-editor-check -D "$dir"
           fi
-          # No Unity credentials in this job. Stream the log to the allowlist; don't save or upload it.
-          gh api "$api/jobs/$job/logs" | python3 original-port/build-report/summarize.py "$dir/editor-import.json" "$GITHUB_STEP_SUMMARY"
+          # A rerun can lack an individual job-log download. Use the attempt-scoped archive
+          # before falling back to the CLI failed-step view. Never echo errors containing signed URLs.
+          if gh api "$api/runs/$RUN/attempts/$attempt/logs" >"$dir/attempt.zip" 2>"$dir/error" && unzip -tqq "$dir/attempt.zip" >/dev/null; then
+            python3 original-port/build-report/summarize.py "$dir/editor-import.json" "$GITHUB_STEP_SUMMARY" --archive "$dir/attempt.zip"
+          elif gh run view "$RUN" -R "$GITHUB_REPOSITORY" --attempt "$attempt" --job "$job" --log-failed >"$dir/failed" 2>>"$dir/error"; then
+            python3 original-port/build-report/summarize.py "$dir/editor-import.json" "$GITHUB_STEP_SUMMARY" <"$dir/failed"
+          else
+            python3 original-port/build-report/summarize.py "$dir/editor-import.json" "$GITHUB_STEP_SUMMARY" </dev/null
+            code=$(grep -Eo 'HTTP [0-9]{3}' "$dir/error" | sort -u | paste -sd ',' || true)
+            echo "::error::GitHub did not return the failed attempt log (${code:-no HTTP status})."; exit 1
+          fi
