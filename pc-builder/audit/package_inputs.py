@@ -6,7 +6,7 @@ import re
 import sys
 import zipfile
 
-PLUGINS = ("UnityEngine.UI", "Unity.TextMeshPro")
+PLUGINS = ("UnityEngine.UI", "Unity.TextMeshPro", "Unity.AI.Navigation")
 
 
 def inventory(path):
@@ -21,6 +21,7 @@ def inventory(path):
             rb"\{fileID: (-?\d+), guid: (" + b"|".join(guids) + rb"), type: (\d+)\}"
         )
         files = []
+        surfaces = []
         for n in names:
             if not n.startswith(("Assets/", "ProjectSettings/")) or n.endswith(
                 (".meta", "/")
@@ -31,10 +32,16 @@ def inventory(path):
                 if b"%YAML" not in head:
                     continue
                 data = head + f.read()
-            if any(g in data for g in guids):
+            if guids[2] in data:
+                surfaces.append(n)
+            if any(g in data for g in guids[:2]):
                 files.append(n)
             for match in pat.finditer(data):
                 refs[match[2]][match[1].decode()] += 1
+        print(
+            "::notice title=Assets with navigation script references::"
+            + json.dumps(surfaces)
+        )
         print("::notice title=Assets with UI script references::" + json.dumps(files))
         for name in ("Menu", "Scene"):
             data = (
