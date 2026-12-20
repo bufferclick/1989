@@ -1,0 +1,65 @@
+name: Check the original Android startup in Unity Play Mode (no APK)
+on:
+  workflow_dispatch:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['.github/workflows/pc-startup-check.yml', 'pc-builder/startup_repair.py', 'pc-builder/startup/**', 'pc-builder/fixtures/startup/**']
+permissions: {contents: read, actions: read}
+jobs:
+  startup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with: {persist-credentials: false}
+      - name: Restore the existing Android import database (never run cold or replace it)
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: PreparedProject/Library
+          key: original-lib-v1-Linux-X64-android-il2cpp-b706ea504e9e289db91b0d0d33807fd84223f44cafef4218469f1ff1e0017490-e1f0ed9b75ca7a7b47d0d10d731a0ae321dcded37d8861738af80082bcbcdf41-25c05b98c101333af03df27e75112d971092fb51
+          fail-on-cache-miss: true
+      - name: Prepare a test copy of the PC input, not a game build
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -euo pipefail
+          test -s PreparedProject/Library/ArtifactDB && test -d PreparedProject/Library/Artifacts
+          sudo rm -rf /usr/local/.ghcup /opt/ghc /opt/hostedtoolcache/CodeQL "$ANDROID_HOME/ndk" "$ANDROID_HOME/system-images"
+          (cd "$RUNNER_TEMP"; gh api repos/bufferclick/captest/actions/artifacts/17377173386/zip >input.zip; echo 'e3c424428e1ccaf11e0b500c8bcbe30b6687ae09c8b7f14ea41cea12cb035f28  input.zip' | sha256sum -c -; unzip -qo input.zip -d "$GITHUB_WORKSPACE/PreparedProject"; rm input.zip)
+          PYTHONPATH=pc-builder python3 - <<'PY'
+          import json
+          from pathlib import Path
+          import android_settings, linker_inputs, startup_repair
+          p=Path('PreparedProject'); linker_inputs.repair(p,pins=startup_repair.RETAINED); android_settings.repair(p); print(startup_repair.repair(p)); assert not startup_repair.repair(p)['changedFiles']
+          f=p/'Packages/manifest.json'; d=json.loads(f.read_bytes()); d['dependencies']['com.unity.test-framework']='1.1.33';f.write_text(json.dumps(d))
+          PY
+          cp -r pc-builder/fixtures/startup PreparedProject/Assets/BuffersStartupTests
+      - name: Exercise the original title hit target and Play transition in the Editor
+        uses: game-ci/unity-test-runner@bc6f9fd0366fedf9f18b938c5e7a8e9d9714269a # v4
+        env:
+          UNITY_EMAIL: '${{ secrets.UNITY_EMAIL }}'
+          UNITY_PASSWORD: '${{ secrets.UNITY_PASSWORD }}'
+          UNITY_SERIAL: '${{ secrets.UNITY_SERIAL }}'
+          UNITY_LICENSE: '${{ secrets.UNITY_LICENSE }}'
+        with:
+          unityLicensingServer: '${{ secrets.UNITY_LICENSING_SERVER }}'
+          projectPath: PreparedProject
+          unityVersion: 2022.3.62f2
+          customImage: 'unityci/editor@sha256:b706ea504e9e289db91b0d0d33807fd84223f44cafef4218469f1ff1e0017490'
+          cliVersion: v0.1.83
+          testMode: PlayMode
+          customParameters: '-buildTarget Android -screen-width 1280 -screen-height 720 -testFilter BuffersStartupTests'
+          coverageEnabled: false
+          githubToken: ''
+      - name: Require the actual startup test result (not a zero-test success)
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import pathlib, xml.etree.ElementTree as ET
+          rows=[]
+          for p in pathlib.Path('artifacts').rglob('*.xml'):
+              rows += [x for x in ET.parse(p).iter('test-case') if x.get('name')=='OriginalPlayOpensHouse']
+          if len(rows)!=1 or rows[0].get('result')!='Passed':
+              if rows: print('::error title=Startup test::'+(rows[0].findtext('failure/message') or 'Failed').splitlines()[0][:400])
+              raise SystemExit('Missing or failing original title/house Play Mode test')
+          print('::notice title=Original title to house::Play Mode: uploaded project assets, title sprite, actual raycast/click, house camera/player/HUD and Granny icon configuration passed. Not an Android device test.')
+          PY

@@ -1,0 +1,114 @@
+{
+  "d3e719b59ab71ba3f6b398058c866280": {
+    "-619905303": [
+      "UnityEngine.EventSystems.EventSystem",
+      "76c392e42b5098c458856cdf6ecaaaa1"
+    ],
+    "1077351063": [
+      "UnityEngine.EventSystems.StandaloneInputModule",
+      "4f231c4fb786f3946a6b90b886c48677"
+    ],
+    "-765806418": [
+      "UnityEngine.UI.Image",
+      "fe87c0e1cc204ed48ad3b37840f39efc"
+    ],
+    "1301386320": [
+      "UnityEngine.UI.GraphicRaycaster",
+      "dc42784cf147c0c48a680349fa168899"
+    ],
+    "1980459831": [
+      "UnityEngine.UI.CanvasScaler",
+      "0cd44c1031e13a943bb63640046fad76"
+    ],
+    "2109663825": [
+      "UnityEngine.UI.Toggle",
+      "9085046f02f69544eb97fd06b6048fe2"
+    ],
+    "-900027084": [
+      "UnityEngine.UI.Outline",
+      "e19747de3f5aca642ab2be37e372fb86"
+    ],
+    "1392445389": [
+      "UnityEngine.UI.Button",
+      "4e29b1a8efbd4b44bb3f3716e73f07ff"
+    ],
+    "-146154839": [
+      "UnityEngine.UI.RectMask2D",
+      "3312d7739989d2b4e91e6319e9a96d76"
+    ],
+    "-113659843": [
+      "UnityEngine.UI.Slider",
+      "67db9e8f0e2ae9c40bc1e2b64352a6b4"
+    ],
+    "708705254": [
+      "UnityEngine.UI.Text",
+      "5f7201a12d95ffc409449d95f23cf332"
+    ],
+    "1573420865": [
+      "UnityEngine.UI.Shadow",
+      "cfabb0440166ab443bba8876756fdfa9"
+    ],
+    "1741964061": [
+      "UnityEngine.UI.ContentSizeFitter",
+      "3245ec927659c4140ac4f8d17403cc18"
+    ],
+    "575553740": [
+      "UnityEngine.UI.InputField",
+      "d199490a83bb2b844b9695cbf13b01ef"
+    ],
+    "1297475563": [
+      "UnityEngine.UI.VerticalLayoutGroup",
+      "59f8146938fff824cb5fd77236b75775"
+    ],
+    "1367256648": [
+      "UnityEngine.UI.ScrollRect",
+      "1aa08ab6e0800fa44ae55d278d1423e3"
+    ],
+    "-1200242548": [
+      "UnityEngine.UI.Mask",
+      "31a19414c41e5ae4aae2af33fee712f6"
+    ],
+    "-405508275": [
+      "UnityEngine.UI.HorizontalLayoutGroup",
+      "30649d3a9faa99c48a7b1166b86bf2a0"
+    ],
+    "1679637790": [
+      "UnityEngine.UI.LayoutElement",
+      "306cc8c2b49d7114eaa3623786fc2126"
+    ],
+    "-1184210157": [
+      "UnityEngine.UI.ToggleGroup",
+      "2fafe2cfe61f6974895a912c3755e8f1"
+    ]
+  },
+  "67dfb1fdfb2b407222eda8e23ac8b724": {
+    "1453722849": [
+      "TMPro.TextMeshProUGUI",
+      "f4688fdb7df04437aeb418b961361dc5"
+    ],
+    "-1620774994": [
+      "TMPro.TMP_InputField",
+      "2da0c512f12947e489f739169773d7ca"
+    ],
+    "-395462249": [
+      "TMPro.TMP_Settings",
+      "2705215ac5b84b70bacc50632be6e391"
+    ],
+    "2108210716": [
+      "TMPro.TMP_ColorGradient",
+      "54d21f6ece3b46479f0c328f8c6007e0"
+    ],
+    "-667331979": [
+      "TMPro.TMP_FontAsset",
+      "71c1514a6bd24e1e882cebbe1904ce04"
+    ],
+    "2019389346": [
+      "TMPro.TMP_SpriteAsset",
+      "84a92b25f83d49b9bc132d206b370281"
+    ],
+    "-1936749209": [
+      "TMPro.TMP_StyleSheet",
+      "ab2114bdc8544297b417dfefe9f1e410"
+    ]
+  }
+}
