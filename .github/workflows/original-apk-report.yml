@@ -1,0 +1,36 @@
+name: Diagnose a failed original Unity APK build
+on:
+  workflow_dispatch:
+    inputs:
+      run: {description: 'Failed original-apk run ID on this branch', required: true, default: '50616776605'}
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['.github/workflows/original-apk-report.yml', 'original-port/build-report/**']
+permissions: {actions: read, contents: read}
+jobs:
+  summarize:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with: {persist-credentials: false}
+      - name: Read the failed job and report only scene counts and player errors
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.run || '50616776605' }}
+        run: |
+          set -euo pipefail
+          [[ "$RUN" =~ ^[0-9]+$ ]]
+          api="repos/$GITHUB_REPOSITORY/actions"
+          meta=$(gh api "$api/runs/$RUN")
+          jq -e --arg branch "$GITHUB_REF_NAME" --arg repo "$GITHUB_REPOSITORY" \
+            '.path == ".github/workflows/original-apk.yml" and .conclusion == "failure" and .head_branch == $branch and .head_repository.full_name == $repo' <<< "$meta" >/dev/null
+          attempt=$(jq -r '.run_attempt' <<< "$meta")
+          job=$(gh api "$api/runs/$RUN/attempts/$attempt/jobs" --jq '.jobs[]|select(.name=="build" and .conclusion=="failure")|.id'); [[ "$job" =~ ^[0-9]+$ ]]
+          echo "[Failed Unity job]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$RUN/job/$job) (attempt $attempt)" >> "$GITHUB_STEP_SUMMARY"
+          dir=$(mktemp -d)
+          if gh api "$api/runs/$RUN/artifacts" | jq -e 'any(.artifacts[]; .name == "original-port-editor-check" and .expired == false)' >/dev/null; then
+            gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n original-port-editor-check -D "$dir"
+          fi
+          # No Unity credentials in this job. Stream the log to the allowlist; don't save or upload it.
+          gh api "$api/jobs/$job/logs" | python3 original-port/build-report/summarize.py "$dir/editor-import.json" "$GITHUB_STEP_SUMMARY"
