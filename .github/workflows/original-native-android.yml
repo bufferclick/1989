@@ -50,16 +50,26 @@ jobs:
           done
           "$ndk/x86_64-linux-android24-clang" -O0 recovered/check.c -Lpartial/x86_64 -lgranny_seed_graph -o check-decisions
           cp recovered/{methods.json,original-decisions.c,original-decisions.h} partial/
+          # Cross-check the full Windows oracle even if emulator startup fails.
+          cc -O2 recovered/check.c recovered/original-decisions.c -o host-check; ./host-check
+      - uses: actions/upload-artifact@v4
+        with: {name: partial-original-ndk-build, path: '${{ runner.temp }}/partial/', if-no-files-found: error, retention-days: 30}
       - name: Enable emulator acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm; sudo udevadm settle
+          test -r /dev/kvm && test -w /dev/kvm || { echo "::error::KVM unavailable for Android runtime test"; exit 1; }
       - name: Run the x86_64 Android library against the Windows oracle
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          # The native ABI test needs bionic, not Play services or a large display.
+          # The initial API 34 Google APIs guest timed out before the test started.
+          api-level: 30
           arch: x86_64
-          target: google_apis
+          target: default
+          ram-size: 1536M
+          emulator-boot-timeout: 360
+          emulator-options: -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -feature -Vulkan -camera-back none -camera-front none -skin 480x800
           disable-animations: true
           script: |
             adb push "$RUNNER_TEMP/partial/x86_64/libgranny_seed_graph.so" "$RUNNER_TEMP/check-decisions" /data/local/tmp/
