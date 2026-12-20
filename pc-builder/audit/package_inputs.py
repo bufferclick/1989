@@ -20,6 +20,7 @@ def inventory(path):
         pat = re.compile(
             rb"\{fileID: (-?\d+), guid: (" + b"|".join(guids) + rb"), type: (\d+)\}"
         )
+        files = []
         for n in names:
             if not n.startswith(("Assets/", "ProjectSettings/")) or n.endswith(
                 (".meta", "/")
@@ -30,8 +31,70 @@ def inventory(path):
                 if b"%YAML" not in head:
                     continue
                 data = head + f.read()
+            if any(g in data for g in guids):
+                files.append(n)
             for match in pat.finditer(data):
                 refs[match[2]][match[1].decode()] += 1
+        print("::notice title=Assets with UI script references::" + json.dumps(files))
+        for name in ("Menu", "Scene"):
+            data = (
+                z.read(f"Assets/1_Scenes/{name}.unity")
+                .decode("utf-8-sig")
+                .replace("\r", "")
+            )
+            docs = re.split(r"^--- !u!(\d+) &(-?\d+)\s*$", data, flags=re.MULTILINE)
+            r = {int(i): b for i, b in zip(docs[2::3], docs[3::3])}
+
+            def name_of(i, r=r):
+                owner = re.search(
+                    r"^  m_GameObject: \{fileID: (\d+)", r[i], re.MULTILINE
+                )
+                b = r[int(owner[1])] if owner else r[i]
+                return re.search(r"^  m_Name: ([^\n]+)", b, re.MULTILINE)[1]
+
+            if name == "Scene":
+                print(
+                    "::notice title=House bed camera and fade::",
+                    [(i, name_of(i)) for i in (24227, 17951, 17961, 29007)],
+                )
+            else:
+                print(
+                    "::notice title=Menu button and camera components::",
+                    [
+                        (
+                            i,
+                            name_of(i),
+                            re.findall(
+                                r"^  m_(?:Script|Sprite|Material|CullingMask|Bits|Color|Interactable|TargetGraphic|ReferenceResolution|ScreenMatchMode|MatchWidthOrHeight): ([^\n]*)",
+                                b,
+                                re.MULTILINE,
+                            ),
+                        )
+                        for i, b in r.items()
+                        if re.search(
+                            r"^  m_GameObject: \{fileID: (113|931|160)\}",
+                            b,
+                            re.MULTILINE,
+                        )
+                    ],
+                )
+        print(
+            "::notice title=Custom intro sprite assets::"
+            + str(
+                [
+                    n[:-5]
+                    for n in names
+                    if n.endswith(".meta")
+                    and any(
+                        g in z.read(n)[:160]
+                        for g in (
+                            b"263622d8ffa332b40a4349833330ac16",
+                            b"36bc7040cca59a148814d2e11fdd32b1",
+                        )
+                    )
+                ]
+            )
+        )
         for n, g in zip(PLUGINS, guids):
             print("::notice title=UI PPtrs::", n, g.decode(), json.dumps(refs[g]))
         for needle in (
