@@ -12,6 +12,17 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with: {persist-credentials: false}
+      - name: Make room for the pinned Editor on the disposable hosted runner
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          # This job uses the SDK/NDK, compiler and managed runtime INSIDE the Editor
+          # image. Reclaim host-only tools before Docker's layer extraction peak,
+          # not the project's Library or anything on a user's PC.
+          sudo rm -rf /usr/local/.ghcup /opt/ghc /usr/share/dotnet /opt/hostedtoolcache/CodeQL /opt/az /usr/share/swift /usr/local/lib/android/sdk
+          docker image prune -af >/dev/null
+          df -h "$GITHUB_WORKSPACE"
+          docker pull unityci/editor@sha256:b706ea504e9e289db91b0d0d33807fd84223f44cafef4218469f1ff1e0017490
       - name: Restore the existing Android import database (never run cold or replace it)
         uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
@@ -23,7 +34,6 @@ jobs:
         run: |
           set -euo pipefail
           test -s PreparedProject/Library/ArtifactDB && test -d PreparedProject/Library/Artifacts
-          sudo rm -rf /usr/local/.ghcup /opt/ghc /opt/hostedtoolcache/CodeQL "$ANDROID_HOME/ndk" "$ANDROID_HOME/system-images"
           (cd "$RUNNER_TEMP"; gh api repos/bufferclick/captest/actions/artifacts/17377173386/zip >input.zip; echo 'e3c424428e1ccaf11e0b500c8bcbe30b6687ae09c8b7f14ea41cea12cb035f28  input.zip' | sha256sum -c -; unzip -qo input.zip -d "$GITHUB_WORKSPACE/PreparedProject"; rm input.zip)
           PYTHONPATH=pc-builder python3 - <<'PY'
           import json
