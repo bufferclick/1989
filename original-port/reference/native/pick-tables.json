@@ -1,0 +1,697 @@
+{
+ "dll_sha256": "c8d1686d946bef2b5250a6a474568e023aaf5bae62e0f5d79206eb57abd1b4d7",
+ "classifier_rva": "0xa3e0",
+ "scene_buckets": [
+  [
+   0,
+   0
+  ],
+  [
+   0,
+   0
+  ],
+  [
+   0,
+   0
+  ],
+  [
+   0,
+   2
+  ],
+  [
+   2,
+   3
+  ],
+  [
+   3,
+   5
+  ],
+  [
+   5,
+   6
+  ],
+  [
+   6,
+   12
+  ],
+  [
+   12,
+   15
+  ],
+  [
+   15,
+   20
+  ],
+  [
+   20,
+   23
+  ],
+  [
+   23,
+   29
+  ],
+  [
+   29,
+   33
+  ],
+  [
+   33,
+   46
+  ],
+  [
+   46,
+   47
+  ],
+  [
+   47,
+   55
+  ],
+  [
+   55,
+   58
+  ],
+  [
+   58,
+   65
+  ],
+  [
+   65,
+   68
+  ],
+  [
+   68,
+   70
+  ],
+  [
+   70,
+   71
+  ],
+  [
+   71,
+   73
+  ],
+  [
+   73,
+   75
+  ],
+  [
+   75,
+   75
+  ],
+  [
+   75,
+   77
+  ],
+  [
+   77,
+   77
+  ],
+  [
+   77,
+   78
+  ],
+  [
+   78,
+   78
+  ],
+  [
+   78,
+   78
+  ],
+  [
+   78,
+   78
+  ],
+  [
+   78,
+   78
+  ],
+  [
+   78,
+   78
+  ]
+ ],
+ "scene": [
+  {
+   "rva": "0x2e830",
+   "text_rva": "0x2e3e8",
+   "text": "Rat1",
+   "target": 13
+  },
+  {
+   "rva": "0x2e848",
+   "text_rva": "0x2e3ec",
+   "text": "Rat2",
+   "target": 14
+  },
+  {
+   "rva": "0x2e860",
+   "text_rva": "0x2e3f0",
+   "text": "Cable",
+   "target": 26
+  },
+  {
+   "rva": "0x2e878",
+   "text_rva": "0x2e3f5",
+   "text": "Cowleg",
+   "target": 5
+  },
+  {
+   "rva": "0x2e890",
+   "text_rva": "0x2e3fb",
+   "text": "Cable2",
+   "target": 27
+  },
+  {
+   "rva": "0x2e8a8",
+   "text_rva": "0x2e401",
+   "text": "CrowEat",
+   "target": 16
+  },
+  {
+   "rva": "0x2e8c0",
+   "text_rva": "0x2e408",
+   "text": "PlankaOH",
+   "target": 10
+  },
+  {
+   "rva": "0x2e8d8",
+   "text_rva": "0x2e410",
+   "text": "CrowNest",
+   "target": 15
+  },
+  {
+   "rva": "0x2e8f0",
+   "text_rva": "0x2e418",
+   "text": "CableFan",
+   "target": 28
+  },
+  {
+   "rva": "0x2e908",
+   "text_rva": "0x2e420",
+   "text": "HangLock",
+   "target": 33
+  },
+  {
+   "rva": "0x2e920",
+   "text_rva": "0x2e428",
+   "text": "SafeDoor",
+   "target": 63
+  },
+  {
+   "rva": "0x2e938",
+   "text_rva": "0x2e1d0",
+   "text": "HoleGrid",
+   "target": 71
+  },
+  {
+   "rva": "0x2e950",
+   "text_rva": "0x2e430",
+   "text": "BookPlace",
+   "target": 30
+  },
+  {
+   "rva": "0x2e968",
+   "text_rva": "0x2e439",
+   "text": "MeatPlate",
+   "target": 31
+  },
+  {
+   "rva": "0x2e980",
+   "text_rva": "0x2e442",
+   "text": "BirdPlate",
+   "target": 78
+  },
+  {
+   "rva": "0x2e998",
+   "text_rva": "0x2e44b",
+   "text": "PlankAttic",
+   "target": 9
+  },
+  {
+   "rva": "0x2e9b0",
+   "text_rva": "0x2e455",
+   "text": "CameraBase",
+   "target": 12
+  },
+  {
+   "rva": "0x2e9c8",
+   "text_rva": "0x2e45f",
+   "text": "SpiderWall",
+   "target": 20
+  },
+  {
+   "rva": "0x2e9e0",
+   "text_rva": "0x2e469",
+   "text": "LockActive",
+   "target": 64
+  },
+  {
+   "rva": "0x2e9f8",
+   "text_rva": "0x2e473",
+   "text": "ShotgunBed",
+   "target": 75
+  },
+  {
+   "rva": "0x2ea10",
+   "text_rva": "0x2e47d",
+   "text": "CandleStick",
+   "target": 1
+  },
+  {
+   "rva": "0x2ea28",
+   "text_rva": "0x2e488",
+   "text": "Screwdriver",
+   "target": 17
+  },
+  {
+   "rva": "0x2ea40",
+   "text_rva": "0x2e493",
+   "text": "LockedLucka",
+   "target": 52
+  },
+  {
+   "rva": "0x2ea58",
+   "text_rva": "0x2e49e",
+   "text": "CandleStick2",
+   "target": 2
+  },
+  {
+   "rva": "0x2ea70",
+   "text_rva": "0x2e4aa",
+   "text": "RobotProtect",
+   "target": 8
+  },
+  {
+   "rva": "0x2ea88",
+   "text_rva": "0x2e4b6",
+   "text": "ironDoorLock",
+   "target": 23
+  },
+  {
+   "rva": "0x2eaa0",
+   "text_rva": "0x2e4c2",
+   "text": "1_IronDoor_L",
+   "target": 65
+  },
+  {
+   "rva": "0x2eab8",
+   "text_rva": "0x2e4ce",
+   "text": "1_IronDoor_R",
+   "target": 66
+  },
+  {
+   "rva": "0x2ead0",
+   "text_rva": "0x2e4da",
+   "text": "SkruvSpakBox",
+   "target": 70
+  },
+  {
+   "rva": "0x2eae8",
+   "text_rva": "0x2e4e6",
+   "text": "CollPlaceData",
+   "target": 49
+  },
+  {
+   "rva": "0x2eb00",
+   "text_rva": "0x2e4f3",
+   "text": "SwitchExtreme",
+   "target": 57
+  },
+  {
+   "rva": "0x2eb18",
+   "text_rva": "0x2e500",
+   "text": "CollEnterBody",
+   "target": 61
+  },
+  {
+   "rva": "0x2eb30",
+   "text_rva": "0x2e50d",
+   "text": "ScrewOldHouse",
+   "target": 68
+  },
+  {
+   "rva": "0x2eb48",
+   "text_rva": "0x2e51a",
+   "text": "CanScrewDriver",
+   "target": 18
+  },
+  {
+   "rva": "0x2eb60",
+   "text_rva": "0x2e528",
+   "text": "HangLockGarage",
+   "target": 34
+  },
+  {
+   "rva": "0x2eb78",
+   "text_rva": "0x2e536",
+   "text": "GarageportOpen",
+   "target": 35
+  },
+  {
+   "rva": "0x2eb90",
+   "text_rva": "0x2e544",
+   "text": "RechargingBulb",
+   "target": 37
+  },
+  {
+   "rva": "0x2eba8",
+   "text_rva": "0x2e552",
+   "text": "GrandpaHitBody",
+   "target": 39
+  },
+  {
+   "rva": "0x2ebc0",
+   "text_rva": "0x2e560",
+   "text": "BakluckaLocked",
+   "target": 40
+  },
+  {
+   "rva": "0x2ebd8",
+   "text_rva": "0x2e56e",
+   "text": "SpecialKeyLock",
+   "target": 43
+  },
+  {
+   "rva": "0x2ebf0",
+   "text_rva": "0x2e57c",
+   "text": "SparkplugCable",
+   "target": 46
+  },
+  {
+   "rva": "0x2ec08",
+   "text_rva": "0x2e58a",
+   "text": "DigitalPadlock",
+   "target": 56
+  },
+  {
+   "rva": "0x2ec20",
+   "text_rva": "0x2e598",
+   "text": "MomPlaceSwitch",
+   "target": 58
+  },
+  {
+   "rva": "0x2ec38",
+   "text_rva": "0x2e5a6",
+   "text": "PlankFrontDoor",
+   "target": 59
+  },
+  {
+   "rva": "0x2ec50",
+   "text_rva": "0x2e5b4",
+   "text": "ScrewOldHouse2",
+   "target": 69
+  },
+  {
+   "rva": "0x2ec68",
+   "text_rva": "0x2e5c2",
+   "text": "ShotgunParentG",
+   "target": 74
+  },
+  {
+   "rva": "0x2ec80",
+   "text_rva": "0x2e5d0",
+   "text": "PictureOfGranny",
+   "target": 50
+  },
+  {
+   "rva": "0x2ec98",
+   "text_rva": "0x2e5df",
+   "text": "RemoteControlRat",
+   "target": 19
+  },
+  {
+   "rva": "0x2ecb0",
+   "text_rva": "0x2e5ef",
+   "text": "WeaponLockerDoor",
+   "target": 29
+  },
+  {
+   "rva": "0x2ecc8",
+   "text_rva": "0x2e5ff",
+   "text": "ElectricCoilDoor",
+   "target": 36
+  },
+  {
+   "rva": "0x2ece0",
+   "text_rva": "0x2e60f",
+   "text": "_Highlight-Plank",
+   "target": 42
+  },
+  {
+   "rva": "0x2ecf8",
+   "text_rva": "0x2e61f",
+   "text": "EngineScrewPoint",
+   "target": 48
+  },
+  {
+   "rva": "0x2ed10",
+   "text_rva": "0x2e62f",
+   "text": "PlayHousePadlock",
+   "target": 55
+  },
+  {
+   "rva": "0x2ed28",
+   "text_rva": "0x2e63f",
+   "text": "ChainCutCollider",
+   "target": 62
+  },
+  {
+   "rva": "0x2ed40",
+   "text_rva": "0x2e64f",
+   "text": "FuelTankCollider",
+   "target": 77
+  },
+  {
+   "rva": "0x2ed58",
+   "text_rva": "0x2e65f",
+   "text": "CandleStickCellar",
+   "target": 3
+  },
+  {
+   "rva": "0x2ed70",
+   "text_rva": "0x2e670",
+   "text": "WaterWheelMovable",
+   "target": 4
+  },
+  {
+   "rva": "0x2ed88",
+   "text_rva": "0x2e681",
+   "text": "SpiderAtticParent",
+   "target": 7
+  },
+  {
+   "rva": "0x2eda0",
+   "text_rva": "0x2e692",
+   "text": "WheelCrankCollider",
+   "target": 22
+  },
+  {
+   "rva": "0x2edb8",
+   "text_rva": "0x2e6a4",
+   "text": "CutAreaTriggerText",
+   "target": 41
+  },
+  {
+   "rva": "0x2edd0",
+   "text_rva": "0x2e6b6",
+   "text": "CarBatteryCollider",
+   "target": 44
+  },
+  {
+   "rva": "0x2ede8",
+   "text_rva": "0x2e6c8",
+   "text": "EnginePartCollider",
+   "target": 45
+  },
+  {
+   "rva": "0x2ee00",
+   "text_rva": "0x2e6da",
+   "text": "ButtonRoboSparking",
+   "target": 51
+  },
+  {
+   "rva": "0x2ee18",
+   "text_rva": "0x2e6ec",
+   "text": "ExitDoorCollEscape",
+   "target": 60
+  },
+  {
+   "rva": "0x2ee30",
+   "text_rva": "0x2e6fe",
+   "text": "ScrewsSpiderCellar",
+   "target": 67
+  },
+  {
+   "rva": "0x2ee48",
+   "text_rva": "0x2e710",
+   "text": "PadlockSpiderCellar",
+   "target": 24
+  },
+  {
+   "rva": "0x2ee60",
+   "text_rva": "0x2e723",
+   "text": "ColliderChargeBaton",
+   "target": 38
+  },
+  {
+   "rva": "0x2ee78",
+   "text_rva": "0x2e736",
+   "text": "WinchHandleRotating",
+   "target": 76
+  },
+  {
+   "rva": "0x2ee90",
+   "text_rva": "0x2e749",
+   "text": "PlaceWinchHandleColl",
+   "target": 25
+  },
+  {
+   "rva": "0x2eea8",
+   "text_rva": "0x2e75d",
+   "text": "BatteryLockFrontDoor",
+   "target": 32
+  },
+  {
+   "rva": "0x2eec0",
+   "text_rva": "0x2e771",
+   "text": "ColliderShotgunPieces",
+   "target": 54
+  },
+  {
+   "rva": "0x2eed8",
+   "text_rva": "0x2e786",
+   "text": "SpiderAtticButtonClose",
+   "target": 11
+  },
+  {
+   "rva": "0x2eef0",
+   "text_rva": "0x2e79c",
+   "text": "CrossbowGrannyWPActive",
+   "target": 72
+  },
+  {
+   "rva": "0x2ef08",
+   "text_rva": "0x2e7b2",
+   "text": "ShootableTargetCollider",
+   "target": 6
+  },
+  {
+   "rva": "0x2ef20",
+   "text_rva": "0x2e7c9",
+   "text": "HatchSpiderCellarClosed",
+   "target": 21
+  },
+  {
+   "rva": "0x2ef38",
+   "text_rva": "0x2e7e0",
+   "text": "ColliderCogwheelPlacement",
+   "target": 53
+  },
+  {
+   "rva": "0x2ef50",
+   "text_rva": "0x2e7f9",
+   "text": "PepperSprayGrannyWPActive",
+   "target": 73
+  },
+  {
+   "rva": "0x2ef68",
+   "text_rva": "0x2e812",
+   "text": "PlaceStabilizerFuseCollider",
+   "target": 47
+  }
+ ],
+ "tag": [
+  {
+   "rva": "0x2efc8",
+   "text_rva": "0x2ef80",
+   "text": "BearTrapActivated",
+   "target": 79
+  },
+  {
+   "rva": "0x2efe0",
+   "text_rva": "0x2ef91",
+   "text": "mom",
+   "target": 80
+  },
+  {
+   "rva": "0x2eff8",
+   "text_rva": "0x2ef94",
+   "text": "bloodshootable",
+   "target": 81
+  },
+  {
+   "rva": "0x2f010",
+   "text_rva": "0x2efa2",
+   "text": "spiderMom",
+   "target": 82
+  },
+  {
+   "rva": "0x2f028",
+   "text_rva": "0x2efab",
+   "text": "granpa",
+   "target": 83
+  },
+  {
+   "rva": "0x2f040",
+   "text_rva": "0x2efb1",
+   "text": "granpasoffa",
+   "target": 84
+  },
+  {
+   "rva": "0x2f058",
+   "text_rva": "0x2efbc",
+   "text": "granny",
+   "target": 85
+  },
+  {
+   "rva": "0x2f070",
+   "text_rva": "0x2efc2",
+   "text": "Santa",
+   "target": 86
+  }
+ ],
+ "item": [
+  {
+   "rva": "0x2f0b8",
+   "text_rva": "0x2f088",
+   "text": "Crossbow",
+   "target": 87
+  },
+  {
+   "rva": "0x2f0d0",
+   "text_rva": "0x2f090",
+   "text": "FreezeTrap",
+   "target": 88
+  },
+  {
+   "rva": "0x2f0e8",
+   "text_rva": "0x2f09a",
+   "text": "PoisonTrap",
+   "target": 89
+  },
+  {
+   "rva": "0x2f100",
+   "text_rva": "0x2f0a4",
+   "text": "RegShotgun",
+   "target": 90
+  },
+  {
+   "rva": "0x2f118",
+   "text_rva": "0x2f0ae",
+   "text": "Gas",
+   "target": 91
+  },
+  {
+   "rva": "0x2f130",
+   "text_rva": "0x2f0b1",
+   "text": "Melon",
+   "target": 92
+  }
+ ],
+ "hint_counts": [
+  4.0,
+  3.0,
+  5.0
+ ]
+}
