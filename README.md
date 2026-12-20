@@ -1,10 +1,14 @@
-# Granny: Legacy — Buffer's Mobile Rust Port
+# Granny: Legacy on Android
 
-Android 7.0+ landscape native port of the [PC v1.0.3 release](https://github.com/bufferclick/captest/releases/tag/v1.0.3). Install `RustLegacy<version>.apk` from [Releases](https://github.com/bufferclick/captest/releases). The mobile release tag is separate from the PC game.
+**Original-code port: not yet built.** The requested Android version must use the game's code from [`granny-legacy-rust-v1.0.3.zip`](https://github.com/bufferclick/captest/releases/tag/v1.0.3). The Android app in `native/` is a **separate Rust reimplementation** that uses original assets and recovered behavior. Its APKs and test results below are prototype results, **not** an Android build of the original game code.
 
-**Looking for the playable house?** The public 1.2.0 APK is menu-only. See [Play the verified front-door route](docs/android-front-door.md) for the signed development APK, settings, optional puzzle spoilers and the Day 1 Android replay.
+The [read-only archive check](https://github.com/bufferclick/captest/actions/runs/50556882145) verified the pinned ZIP and inventoried all 41 files. It contains Windows IL2CPP game code (`GameAssembly.dll` and `global-metadata.dat`), `UnityPlayer.dll`, and the native Windows plug-in `granny_seed_graph.dll`. The [complete file inventory](https://github.com/bufferclick/captest/actions/runs/50556882145/artifacts/17337736697) found no Unity project, C# game assemblies or source files, Rust crate, or nested source archive. The recovered declarations and selected decompiler output under `docs/pc-reference/gameplay/` are not the original buildable source tree. A Windows DLL cannot simply be packaged as an Android native library.
 
-### What runs on the phone
+## Earlier Rust prototype (separate implementation)
+
+The public 1.2.0 APK is menu-only. The [prototype walkthrough](docs/android-front-door.md) documents which development build plays the house and what was actually tested.
+
+### What runs in the prototype
 
 All application code is Rust (`native/src`), loaded directly by Android's built-in `android.app.NativeActivity`. No application Java/Kotlin, DEX, JavaScript, HTML, WebView, Unity player or video player. Rust uses the installed Android display, audio, HTTPS and browser APIs. Gradle, shell and Python are packaging, tests and **offline** asset tools, not app runtime code.
 

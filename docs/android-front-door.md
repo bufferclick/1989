@@ -1,4 +1,6 @@
-# Play the verified front-door route
+# Play the front-door route in the Rust prototype
+
+This walkthrough is for the separate Rust implementation, not an Android build of the original Windows game code.
 
 Use the [signed format-7 gameplay candidate](https://github.com/bufferclick/captest/actions/runs/50550351923/artifacts/17334419079), not the public `mobile-1.2.0` menu release. The Actions download is a ZIP; the installable file inside is `RustLegacy1.4.0-dev.apk`. This build is 34,053,375 bytes; its SHA-256 is `69fa883ea69924cfba5ef7ae5dcb6a9bef30bb7de2a944d19852c01876f09cdd`. Preview builds can have different signers. If Android requires an uninstall, that deletes the old build’s private profile.
 
