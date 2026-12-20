@@ -1,3 +1,5 @@
 
 *.rtex binary
 *.pkm binary
+# The post-processing repair validates exact upstream source bytes on every OS.
+original-port/shaders/upstream/** -text

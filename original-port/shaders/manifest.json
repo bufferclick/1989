@@ -1,0 +1,164 @@
+{
+  "upstream": {
+    "repository": "Unity-Technologies/Graphics",
+    "commit": "54427d2529ad1a9e8f31c693d751c6371f914e40",
+    "package": "com.unity.postprocessing",
+    "version": "3.4.0",
+    "directory": "com.unity.postprocessing/PostProcessing/Shaders/"
+  },
+  "inputs": {
+    "AutoExposure": {
+      "guid": "b74612421eaa8f846b61aaec33e27a5c",
+      "export_sha256": "6194f6df71010cb26ec99794a85828d10cf6e6c0c002b55d2472853d7e39b265",
+      "kernels": [
+        "KAutoExposureAvgLuminance_fixed",
+        "KAutoExposureAvgLuminance_progressive"
+      ],
+      "source": "Builtins/AutoExposure.compute"
+    },
+    "ExposureHistogram": {
+      "guid": "5bbe11cd7450b8c4c83b441022eb9d10",
+      "export_sha256": "0809975293fc05bfc5531c5453bd0664a8907e21a72336d9d08d41b08cf41cdb",
+      "kernels": [
+        "KEyeHistogram",
+        "KEyeHistogramClear"
+      ],
+      "source": "Builtins/ExposureHistogram.compute"
+    },
+    "GaussianDownsample": {
+      "guid": "b80c196b97766924fb6287163d231710",
+      "export_sha256": "21a02e007732146c9da33ba0e63ba522e4f79bc36c283a4338417accee791d11",
+      "kernels": [
+        "KMain"
+      ],
+      "source": "Builtins/GaussianDownsample.compute"
+    },
+    "Lut3DBaker": {
+      "guid": "0e77638798d47a149813d0779dcdd295",
+      "export_sha256": "33c678e31b153529252238d0f516ce5e4f920b4ca1cb06a6476bc8665351e427",
+      "kernels": [
+        "KGenLut3D_AcesTonemap",
+        "KGenLut3D_CustomTonemap",
+        "KGenLut3D_NeutralTonemap",
+        "KGenLut3D_NoTonemap"
+      ],
+      "source": "Builtins/Lut3DBaker.compute"
+    },
+    "MultiScaleVODownsample1": {
+      "guid": "533eeebf2dd06fd44af87f655114f121",
+      "export_sha256": "1b3eab3e5abbd68c6d090cb65bf29c7c6e591ab30d5bf0f886f4efc41dea120a",
+      "kernels": [
+        "MultiScaleVODownsample1",
+        "MultiScaleVODownsample1_MSAA"
+      ],
+      "source": "Builtins/MultiScaleVODownsample1.compute"
+    },
+    "MultiScaleVODownsample2": {
+      "guid": "ef7772ad623d1d94ea85123f16cc13cf",
+      "export_sha256": "085881d5a5bfc952420cfc9931111da952c65a44b3a39aa79dba47ea640bea17",
+      "kernels": [
+        "MultiScaleVODownsample2",
+        "MultiScaleVODownsample2_MSAA"
+      ],
+      "source": "Builtins/MultiScaleVODownsample2.compute"
+    },
+    "MultiScaleVORender": {
+      "guid": "6852ba2dfa2cbaf4f92090405494694c",
+      "export_sha256": "a536d447d712ff84254fef625b820884950be6a68abeeb86ff51f581cbe4e7ff",
+      "kernels": [
+        "MultiScaleVORender",
+        "MultiScaleVORender_Float4",
+        "MultiScaleVORender_MSAA",
+        "MultiScaleVORender_MSAA_Float4",
+        "MultiScaleVORender_MSAA_interleaved",
+        "MultiScaleVORender_MSAA_interleaved_Float4",
+        "MultiScaleVORender_interleaved",
+        "MultiScaleVORender_interleaved_Float4"
+      ],
+      "source": "Builtins/MultiScaleVORender.compute"
+    },
+    "MultiScaleVOUpsample": {
+      "guid": "97508fc42f3a4764e83f9b665f2e2317",
+      "export_sha256": "7d89a9ffcd796615d646baa5b7a90df3729fd827126a09adede920d8010cfa8d",
+      "kernels": [
+        "MultiScaleVOUpSample",
+        "MultiScaleVOUpSample_Float4",
+        "MultiScaleVOUpSample_MSAA",
+        "MultiScaleVOUpSample_MSAA_Float4",
+        "MultiScaleVOUpSample_MSAA_blendout",
+        "MultiScaleVOUpSample_MSAA_blendout_Float4",
+        "MultiScaleVOUpSample_MSAA_invert",
+        "MultiScaleVOUpSample_MSAA_invert_Float4",
+        "MultiScaleVOUpSample_MSAA_premin",
+        "MultiScaleVOUpSample_MSAA_premin_Float4",
+        "MultiScaleVOUpSample_MSAA_premin_blendout",
+        "MultiScaleVOUpSample_MSAA_premin_blendout_Float4",
+        "MultiScaleVOUpSample_blendout",
+        "MultiScaleVOUpSample_blendout_Float4",
+        "MultiScaleVOUpSample_invert",
+        "MultiScaleVOUpSample_invert_Float4",
+        "MultiScaleVOUpSample_premin",
+        "MultiScaleVOUpSample_premin_Float4",
+        "MultiScaleVOUpSample_premin_blendout",
+        "MultiScaleVOUpSample_premin_blendout_Float4"
+      ],
+      "source": "Builtins/MultiScaleVOUpsample.compute"
+    },
+    "Texture3DLerp": {
+      "guid": "e4b0392424405eb47ad6b29368d9b72f",
+      "export_sha256": "672479b237fd9c4491fd8e0793363e665d8065d0956a5379d03b3f9737de365d",
+      "kernels": [
+        "KTexture3DLerp",
+        "KTexture3DLerpToColor"
+      ],
+      "source": "Builtins/Texture3DLerp.compute"
+    },
+    "Vectorscope": {
+      "guid": "6637d948be9dbef4d97308935192072c",
+      "export_sha256": "7d8241150406306debc11225a87ecb68f95e494173d0db2652ecd5f75f30d474",
+      "kernels": [
+        "KVectorscopeClear",
+        "KVectorscopeGather"
+      ],
+      "source": "Debug/Vectorscope.compute"
+    },
+    "Waveform": {
+      "guid": "056976d0f38ec3d418d5fca7b0eb46d7",
+      "export_sha256": "96f7a4a3e335cfa8adbf379fa3db910b0f2802313b06d3ff05beecf3b7847035",
+      "kernels": [
+        "KWaveformClear",
+        "KWaveformGather"
+      ],
+      "source": "Debug/Waveform.compute"
+    }
+  },
+  "source_sha256": {
+    "ACES.hlsl": "e94e3f98e7be7d27102c6958556ddba59a615bd6f1f16ef7fd2185c7a1fbd7c3",
+    "API/D3D11.hlsl": "8a373b0fe2b066d10b3f0ad924b5e6ebbc27e9e12b8147e7190659cd1551ae49",
+    "API/D3D12.hlsl": "8a373b0fe2b066d10b3f0ad924b5e6ebbc27e9e12b8147e7190659cd1551ae49",
+    "API/D3D9.hlsl": "78084c40bf35a9da7f0e368619999d5999e2a90a07f043f5d2633e80702d9420",
+    "API/Metal.hlsl": "768c23d53af006c9fbe1700b195d41a31c9ca31148e89ee86fbbc6d1bd558257",
+    "API/OpenGL.hlsl": "64dabcb90c5a830c5dee3dfa22844b050138323060516862391ec038aae1f8ac",
+    "API/PSP2.hlsl": "3733cb1ac6538ac7c751d6a82a422be26d5d62eebd5a2ab5579bd44894ba1f8a",
+    "API/PSSL.hlsl": "8a373b0fe2b066d10b3f0ad924b5e6ebbc27e9e12b8147e7190659cd1551ae49",
+    "API/Switch.hlsl": "14e3dd554a1870a3a082767fd155bcbd9b07495a728fe34e9e480425d94b0693",
+    "API/Vulkan.hlsl": "8a373b0fe2b066d10b3f0ad924b5e6ebbc27e9e12b8147e7190659cd1551ae49",
+    "API/WebGPU.hlsl": "8a373b0fe2b066d10b3f0ad924b5e6ebbc27e9e12b8147e7190659cd1551ae49",
+    "API/XboxOne.hlsl": "8a373b0fe2b066d10b3f0ad924b5e6ebbc27e9e12b8147e7190659cd1551ae49",
+    "Builtins/AutoExposure.compute": "a19bc19b0e1b5da2ce4c0307f26800d97c723a4a6f401a43b76c2dcb297e43ea",
+    "Builtins/ExposureHistogram.compute": "178e61b765a414061d51926bde40bc4a81384457eaaf623e7512a4395ef62720",
+    "Builtins/ExposureHistogram.hlsl": "0fa441376886453747fde2ea98745ad98b0a848fb2fef8805db27d16767684ca",
+    "Builtins/GaussianDownsample.compute": "106b531c178101a1b9022c3dd326390846db630bec42e279f9238c3180f188f5",
+    "Builtins/Lut3DBaker.compute": "cdb39d56a19819b727278bd69db96411275dcedce89ff4615f497debc82b93b3",
+    "Builtins/MultiScaleVODownsample1.compute": "a0564bf43f21317365796742340cc20de0eadd3bb24191702e82596bb1cefb18",
+    "Builtins/MultiScaleVODownsample2.compute": "1cd38c522b94c4d040bf29898b005b88c2531d4c1b3d35a2649acaaaed0ee4c8",
+    "Builtins/MultiScaleVORender.compute": "a31a3b23c593ba163b7fed94699217575ec570d5274c00a4233280d0a85e352a",
+    "Builtins/MultiScaleVOUpsample.compute": "4d630ff1840e87d1abe99dfd19d3858ff4078e8cc3764f90abc8bba42a3226da",
+    "Builtins/Texture3DLerp.compute": "1b52db91e29a523d76c4d65953cf34fcd7a4cd36bbb58b938b7d675dad5753d5",
+    "Colors.hlsl": "437eef19a08ddff337e65df433c7bd1b98c15c4a428ae4ad5a7e1056473ab78f",
+    "Debug/Vectorscope.compute": "c666e155d6f90e05e357e23bf6fdb649cc08312b6cb13229d6c67a151fb482ce",
+    "Debug/Waveform.compute": "5cf242459b06ef636645481c30978a7be4c0dc81059bf1c013d8701be934ffdb",
+    "StdLib.hlsl": "7da56d944ffed654f170632e1f122f60cb76cc2e75b90c9cff24c1a4cf76e9cd",
+    "xRLib.hlsl": "533fbd21290ca53b84967f4cceae7a7affca8e68ef2167e252c25dd11153ec8b"
+  }
+}
