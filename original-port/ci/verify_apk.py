@@ -5,12 +5,37 @@ of these package checks is a gameplay or device test.
 
 import argparse
 import json
+import re
 import struct
 import zipfile
 from pathlib import Path
 
 SCENES = [f"Assets/1_Scenes/{name}.unity" for name in ("Menu", "Scene", "EndScene")]
 LIBRARIES = ("libil2cpp.so", "libunity.so", "libgranny_seed_graph.so")
+
+
+def check_badging(text):
+    """Read Android's *packaged* version from the package row of aapt dump badging."""
+    lines = text.splitlines()
+    packages = [s for s in lines if s.startswith("package: ")]
+    code = (
+        re.match(
+            r"package: name='org\.grannylegacy\.portdiagnostic' versionCode='([0-9]{1,10})'(?= |$)",
+            packages[0],
+        )
+        if len(packages) == 1
+        else None
+    )
+    if (
+        not code
+        or not 1 <= int(code[1]) <= 2**31 - 1
+        or "sdkVersion:'24'" not in lines
+        or "application-debuggable" not in lines
+    ):
+        raise ValueError(
+            "Expected diagnostic package ID, a positive Android versionCode, minimum SDK 24 and a debuggable APK."
+        )
+    return int(code[1])
 
 
 def check(apk, report):
@@ -51,5 +76,15 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("apk", type=Path)
     p.add_argument("report", type=Path)
+    p.add_argument(
+        "--badging",
+        type=Path,
+        help="Output of Android SDK aapt dump badging for this same APK",
+    )
     a = p.parse_args()
+    if a.badging:
+        print(
+            "Verified packaged Android versionCode:",
+            check_badging(a.badging.read_text(encoding="utf-8")),
+        )
     check(a.apk, a.report)

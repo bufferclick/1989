@@ -7,7 +7,7 @@ import unittest
 import zipfile
 from pathlib import Path
 
-from verify_apk import LIBRARIES, SCENES, check
+from verify_apk import LIBRARIES, SCENES, check, check_badging
 
 
 class ApkGuardTest(unittest.TestCase):
@@ -39,6 +39,16 @@ class ApkGuardTest(unittest.TestCase):
         with zipfile.ZipFile(self.apk, "w") as z:
             for name, data in self.members.items():
                 z.writestr(name, data)
+
+    def test_packaged_version_code(self):
+        base = "package: name='org.grannylegacy.portdiagnostic' versionCode='{}' versionName='diagnostic'\r\nsdkVersion:'24'\r\napplication-debuggable"
+        self.assertEqual(check_badging(base.format(47)), 47)
+        for value in ("0", "-1", "", "1.2", "2147483648"):
+            with (
+                self.subTest(value=value),
+                self.assertRaisesRegex(ValueError, "versionCode"),
+            ):
+                check_badging(base.format(value) + "\nother: versionCode='1'")
 
     def test_expected_members(self):
         self.make_zip()

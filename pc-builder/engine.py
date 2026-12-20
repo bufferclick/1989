@@ -18,6 +18,7 @@ import uuid
 from collections import deque
 from pathlib import Path
 
+from android_settings import repair as repair_android_settings
 from linker_inputs import repair as repair_linker_inputs
 from project import digest, exclusive, has_import_cache, open_project
 from support import APK, REPO, UNITY, Report, linker_responses
@@ -25,6 +26,7 @@ from support import APK, REPO, UNITY, Report, linker_responses
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "original-port" / "ci"))
 from verify_apk import check as check_payload
+from verify_apk import check_badging
 
 RUN_ID = re.compile(r"[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}")
 TAG_PREFIX = "android-diagnostic-pc-"
@@ -145,6 +147,8 @@ class Executor:
         lines = deque(maxlen=4000 if capture else 12)
         stream = proc.stdout if output is None else proc.stderr
         stream_errors = []
+        pipe_line = self.report.stream()
+        editor_line = self.report.stream()
 
         def drain():
             try:
@@ -153,7 +157,7 @@ class Executor:
                         s = b.decode("utf-8", errors="replace").rstrip()
                         lines.append(s[:24000])
                         if loud:
-                            self.report.line(s)
+                            pipe_line(s)
             except (OSError, ValueError) as e:
                 stream_errors.append(e)
 
@@ -176,13 +180,13 @@ class Executor:
                         rows = s.split("\n")
                         pending = rows.pop()
                         for row in rows:
-                            self.report.line(row.rstrip("\r"))
+                            editor_line(row.rstrip("\r"))
                         if len(pending) > 128000:
                             pending = "[long Unity log record omitted]"
                         if not final:
                             break
                 if final and pending:
-                    self.report.line(pending + decoder.decode(b"", final=True))
+                    editor_line(pending + decoder.decode(b"", final=True))
             except PermissionError:
                 if final:
                     self.report.line(
@@ -289,16 +293,8 @@ def verify(apk, scenes, toolset, execute):
         capture=True,
         loud=False,
     )
-    if (
-        not re.search(
-            r"(?m)^package: name='org\.grannylegacy\.portdiagnostic'(?: |$)", badging
-        )
-        or "sdkVersion:'24'" not in badging.splitlines()
-        or "application-debuggable" not in badging.splitlines()
-    ):
-        raise ValueError(
-            "Expected diagnostic package ID, minimum SDK 24 and a debuggable APK."
-        )
+    code = check_badging(badging)
+    execute.report.line(f"Verified packaged Android versionCode: {code}")
     check_payload(apk, scenes)
     execute.report.line(
         "Scene/import report, Unity data, original package and both ARM64/x86_64 ELF payloads verified."
@@ -474,6 +470,11 @@ def build(work, editor, archive, spec, commit, r, ex, gh, *, allow_cold=False):
     r.line(
         f"Verified DLL module kind for ten exported plug-ins: {len(repair['corrected'])} corrected, {len(repair['alreadyLibrary'])} previously corrected. Project ZIP and Library/Bee unchanged."
     )
+    settings = repair_android_settings(p)
+    r.data["androidSettings"] = settings
+    r.line(
+        f"Android versionCode: {settings['previousVersionCode']} -> {settings['versionCode']}; cursor import: {settings['cursorImport']}. Library/Bee kept."
+    )
     for name in (
         APK,
         "editor-import.json",
@@ -598,5 +599,5 @@ def run(work, editor, archive, event, emit, upload_only=False, *, allow_cold=Fal
     finally:
         z = r.finish(result)
         emit("bundle", str(z))
-        emit("done", r.clean(result))
+        emit("done", r.clean_text(result))
     return url

@@ -14,6 +14,7 @@ import webbrowser
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
+from android_settings import repair as repair_android_settings
 from engine import Executor, gh_exe, kit, login, run
 from linker_inputs import repair as repair_linker_inputs
 from project import has_import_cache, open_project, project_path
@@ -506,12 +507,29 @@ def smoke(dest):
         assert open_project(dest, spec, None, no_download, r, ex.check) == p
         second = repair_linker_inputs(p)
         assert not second["corrected"] and len(second["alreadyLibrary"]) == 10
+        # Model a 1.0.1 workspace with its ten DLLs already corrected. Upgrade this
+        # exact old project in place; the second repair must not dirty inputs again.
+        changes = repair_android_settings(p)
+        assert changes == {
+            "previousVersionCode": 0,
+            "versionCode": 1,
+            "cursorImport": "corrected",
+        }, changes
+        assert (
+            open_project(dest, spec, None, no_download, r, ex.check, reuse_only=True)
+            == p
+        )
+        assert repair_android_settings(p) == {
+            "previousVersionCode": 1,
+            "versionCode": 1,
+            "cursorImport": "already configured",
+        }
         assert sentinel.read_bytes() == b"unchanged"
         r.finish(
-            "Windows GUI, project extraction, ten linker header repairs, cache sentinel and reuse passed"
+            "Windows GUI, project extraction, ten linker header repairs, positive Android version code, cursor import, cache sentinel and reuse passed"
         )
         (dest / "smoke.txt").write_text(
-            "Verified GUI, CLI, pinned Windows project, ten linker-header repairs and cache-preserving second open. Builder revision "
+            "Verified GUI, CLI, pinned Windows project, ten repaired libraries, versionCode 0 to 1, cursor settings and cache-preserving reuse. Builder revision "
             + commit
         )
         return 0

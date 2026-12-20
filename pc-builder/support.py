@@ -9,12 +9,13 @@ import threading
 import time
 import zipfile
 from collections import deque
+from functools import partial
 from pathlib import Path
 
 from linker_inputs import PINS
 
 APP = "buffers mobile port builder"
-VERSION = "1.0.1"
+VERSION = "1.0.2"
 REPO = "bufferclick/captest"
 UNITY = "2022.3.62f2"
 APK = "OriginalPort-Diagnostic.apk"
@@ -23,7 +24,7 @@ ERROR = re.compile(
     re.IGNORECASE,
 )
 SENSITIVE = re.compile(
-    r"authorization|bearer\s+|\bcookie\b|passw(?:or)?d|passwd|secret|credential|keyalias|storepass|keypass|licen[sc]|entitlement|activation|machine.?id|serial number|device code|user code|access.?key|api.?key|refresh.?token|\btoken\b|(?:GH|GITHUB|UNITY)_TOKEN|signature=|sig=|x-amz-|--serial\b|BEGIN.*PRIVATE KEY",
+    r"authorization|bearer\s+|\bcookie\b|passw(?:or)?d|passwd|secret|credential|keyalias|storepass|keypass|licen[sc]|entitlement|activation|machine.?id|serial number|device code|user code|access.?key|api.?key|refresh.?token|\btoken\b|(?:GH|GITHUB|UNITY)_TOKEN|signature=|sig=|x-amz-|--serial\b|BEGIN.*PRIVATE KEY|\b(?:session|correlation)\s*id\s*:|^\s*Player connection\s*\[\d+\]",
     re.IGNORECASE,
 )
 TOKEN = re.compile(
@@ -36,6 +37,43 @@ USER_PATH = re.compile(
 )
 EMAIL = re.compile(r"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}")
 ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
+
+
+ENV_HEADER = re.compile(r"\benvironment variables\s*:", re.IGNORECASE)
+ENV_END = re.compile(
+    r"\s*(?:(?:stderr|stdout)\s*\[|exit code:\s*-?\d+)\s*", re.IGNORECASE
+)
+
+
+class PrivateBlocks:
+    """State for one log source. Never end an environment dump at a blank line:
+    variables (including unknown names) can hold multiline values. Unity's Gradle
+    exception delimits the useful output explicitly with stderr[ / stdout[.
+    """
+
+    def __init__(self):
+        self.environment = False
+        self.pem = False
+
+    def lines(self, text):
+        for raw in str(text).splitlines():
+            raw = ANSI.sub("", raw).replace("\x00", "")
+            if self.environment:
+                if not ENV_END.fullmatch(raw):
+                    continue
+                self.environment = False
+            if self.pem:
+                if "-----END " in raw:
+                    self.pem = False
+                continue
+            if ENV_HEADER.search(raw):
+                self.environment = True
+                yield "[environment dump omitted]"
+            elif "-----BEGIN " in raw:
+                self.pem = "-----END " not in raw
+                yield "[private block omitted]"
+            else:
+                yield raw
 
 
 # Only consult the numeric Bee response file actually named by a UnityLinker invocation.
@@ -133,7 +171,7 @@ class Report:
         )
         self.stage_name = "Start"
         self.started = time.monotonic()
-        self.private_block = False
+        self._default_blocks = PrivateBlocks()
         self.data = {
             "app": APP,
             "version": VERSION,
@@ -155,9 +193,14 @@ class Report:
             )
         return EMAIL.sub("<email>", USER_PATH.sub(r"\1<user>", line))[:16000]
 
-    def line(self, message):
+    def stream(self):
+        # stdout and Editor.log can interleave. A delimiter in one stream must not
+        # expose a value from (or swallow a failure in) the other stream.
+        return partial(self.line, blocks=PrivateBlocks())
+
+    def line(self, message, *, blocks=None):
         with self.lock:
-            for raw in str(message).splitlines():
+            for raw in (blocks or self._default_blocks).lines(message):
                 if (
                     self.stage_name == "Unity"
                     and "unitylinker" in raw.lower()
@@ -169,11 +212,14 @@ class Report:
                     and "Fatal error in Unity CIL Linker" in raw
                 ):
                     self.data["unityFailure"] = "Fatal error in Unity CIL Linker"
-                if "-----BEGIN " in raw:
-                    self.private_block = True
-                s = "[private block omitted]" if self.private_block else self.clean(raw)
-                if "-----END " in raw:
-                    self.private_block = False
+                if (
+                    self.stage_name == "Unity"
+                    and "android.defaultConfig.versionCode is set to 0" in raw
+                ):
+                    self.data["unityFailure"] = (
+                        "Gradle rejected launcher versionCode 0 (must be positive)"
+                    )
+                s = self.clean(raw)
                 row = f"{now()} [{self.stage_name}] {s}"
                 if self.log.tell() >= 12 * 1024 * 1024:
                     self.log.close()
@@ -206,15 +252,8 @@ class Report:
         self.line("--- " + name + " ---")
 
     def clean_text(self, text):
-        # Structured Unity messages can contain newlines, including a whole private block.
-        hidden = False
-        rows = []
-        for line in str(text).splitlines():
-            hidden = hidden or "-----BEGIN " in line
-            rows.append("[private block omitted]" if hidden else self.clean(line))
-            if "-----END " in line:
-                hidden = False
-        return "\n".join(rows)
+        # Independent state for each complete BuildReport message, including truncated ones.
+        return "\n".join(self.clean(line) for line in PrivateBlocks().lines(text))
 
     def linker_inventory(self, project):
         # An assembly inventory is not a list of linker roots. Keep the evidence separate.
@@ -283,7 +322,7 @@ class Report:
 
     def finish(self, result):
         self.data.update(
-            result=self.clean(result),
+            result=self.clean_text(result),
             endedUtc=now(),
             seconds=round(time.monotonic() - self.started, 2),
         )

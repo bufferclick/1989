@@ -114,6 +114,8 @@ jobs:
         run: python3 original-port/shaders/repair_compute.py PreparedProject
       - name: Repair the audited managed plug-in headers without clearing the Library
         run: python3 pc-builder/linker_inputs.py PreparedProject
+      - name: Set a positive launcher version code and correct the reported cursor importer
+        run: python3 pc-builder/android_settings.py PreparedProject
       - name: Restore the matching Android Editor Library
         id: library
         uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
@@ -154,10 +156,7 @@ jobs:
           sdk_tools=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
           "$sdk_tools" verify --verbose "$apk"
           "$(dirname "$sdk_tools")/aapt" dump badging "$apk" > "$RUNNER_TEMP/badging.txt"
-          grep -q "^package: name='org[.]grannylegacy[.]portdiagnostic'" "$RUNNER_TEMP/badging.txt"
-          grep -Fx "sdkVersion:'24'" "$RUNNER_TEMP/badging.txt"
-          grep -Fx 'application-debuggable' "$RUNNER_TEMP/badging.txt"
-          python3 original-port/ci/verify_apk.py "$apk" PreparedProject/Diagnostics/editor-import.json
+          python3 original-port/ci/verify_apk.py "$apk" PreparedProject/Diagnostics/editor-import.json --badging "$RUNNER_TEMP/badging.txt"
           sha256sum "$apk"
       - name: Upload the APK itself (no project or outer ZIP)
         id: upload

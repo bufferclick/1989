@@ -81,7 +81,8 @@ class FakeExecutor:
         if "signature" in label and self.fault == "signature":
             raise RuntimeError("Signature failed")
         if "manifest check" in label:
-            return "package: name='org.grannylegacy.portdiagnostic' versionCode='1'\nsdkVersion:'24'\napplication-debuggable"
+            code = 0 if self.fault == "zero-code" else 1
+            return f"package: name='org.grannylegacy.portdiagnostic' versionCode='{code}'\nsdkVersion:'24'\napplication-debuggable"
         if label.startswith("Create release"):
             assert (
                 "--prerelease" in args
@@ -146,6 +147,15 @@ class BuilderTests(unittest.TestCase):
                 engine,
                 "repair_linker_inputs",
                 return_value={"corrected": [], "alreadyLibrary": []},
+            ),
+            patch.object(
+                engine,
+                "repair_android_settings",
+                return_value={
+                    "previousVersionCode": 0,
+                    "versionCode": 1,
+                    "cursorImport": "corrected",
+                },
             ),
             patch.object(
                 shutil,
@@ -243,6 +253,13 @@ class BuilderTests(unittest.TestCase):
                 self.assertFalse(any("release" in s for s in x.calls))
                 self.assertFalse((self.w / "last-verified.json").exists())
 
+    def test_no_release_or_receipt_for_packaged_version_zero(self):
+        x = FakeExecutor(self.r, "zero-code")
+        with self.assertRaisesRegex(ValueError, "positive Android versionCode"):
+            self.do_build(x)
+        self.assertFalse(any("release" in s for s in x.calls))
+        self.assertFalse((self.w / "last-verified.json").exists())
+
     def test_success_requires_remote_digest_and_prerelease(self):
         x = FakeExecutor(self.r)
         url = self.do_build(x)
@@ -317,6 +334,48 @@ class BuilderTests(unittest.TestCase):
             ]:
                 self.assertNotIn(value.encode(), text)
             self.assertIn(b"Mono.Linker.Steps.MarkStep()", text)
+
+    def test_env_dumps_never_enter_live_or_shared_output_but_gradle_error_survives(
+        self,
+    ):
+        live = []
+        self.r.emit = lambda kind, value: live.append(value) if kind == "line" else None
+        self.r.stage("Unity")
+        editor, pipe = self.r.stream(), self.r.stream()
+        failure = "android.defaultConfig.versionCode is set to 0, but it should be a positive integer."
+        env = "Environment Variables:\r\nUSERNAME = private-user\r\nPROGRAMFILES(X86) = private-programs\r\n\r\nPRIVATE-UNKNOWN = private-line\r\nprivate-continuation"
+        editor(env)
+        # A delimiter on the other stream must not disclose more of the Editor's dump.
+        pipe("stderr[\nOther output")
+        editor("COMPUTERNAME = private-host")
+        editor("stderr[\nFAILURE: Gradle build failed\n" + failure + "\n]")
+        editor("Session Id: private-session\nPlayer connection [5] [Id] private-device")
+        self.assertIn("versionCode 0", self.r.data["unityFailure"])
+        for n, msg in [
+            ("ci-player-errors.json", env + "\nstdout[\n" + failure),
+            ("pc-build-report.json", env),
+        ]:
+            (self.d / n).write_text(
+                json.dumps({"errors": [{"step": "Gradle", "message": msg}]})
+            )
+        self.r.collect(self.p)
+        with zipfile.ZipFile(self.r.finish("Failed")) as z:
+            payload = b"\n".join(z.read(n) for n in z.namelist()).decode()
+            for text in (payload, "\n".join(live)):
+                for v in (
+                    "private-user",
+                    "private-programs",
+                    "private-line",
+                    "private-continuation",
+                    "private-host",
+                    "private-device",
+                    "private-session",
+                ):
+                    self.assertNotIn(v, text)
+                self.assertIn("[environment dump omitted]", text)
+                self.assertIn(failure, text)
+            self.assertIn(failure.encode(), z.read("errors-and-context.txt"))
+            self.assertIn(failure.encode(), z.read("ci-player-errors.json"))
 
     def test_rejects_unsafe_or_aliasing_project_members(self):
         for names in [
