@@ -128,10 +128,21 @@ def run(pc, ref, mapping, dest):
                         continue
                 refs[h] = {"kind": kind, "value": v, "instruction": hex(ins.address)}
         table[hex(a)] = {"method": method, "refs": refs, "direct": calls}
+    # The view settings call an unlabelled numeric rounding helper. Keep the short
+    # listing so the handling of half values can be checked rather than guessed.
+    helper = []
+    for address, _, op, args in dis.disasm_lite(pe.get_data(0x54F0, 192), 0x54F0):
+        helper.append([hex(address), op, args])
+        if op == "ret":
+            break
     dest.write_bytes(
         gzip.compress(
             json.dumps(
-                {"sha256": idx["binaries"][binary.name], "methods": table},
+                {
+                    "sha256": idx["binaries"][binary.name],
+                    "methods": table,
+                    "sensitivity_rounding_helper": helper,
+                },
                 ensure_ascii=False,
                 separators=(",", ":"),
             ).encode(),

@@ -8,6 +8,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REFERENCE = HERE.parent / "reference/project"
 SRC = HERE / "source"
+GAME_SCRIPTS = ("PickRay", "DoorRay", "Inventory", "MobileFPS", "PlayerViewSettings")
+ADAPTERS = ("LegacyGameplayTouch", "LegacyPlayerPad")
 
 
 def once(text, old, new):
@@ -17,8 +19,8 @@ def once(text, old, new):
 
 
 def patched(name):
-    if name == "Inventory":
-        return (SRC / "Inventory.cs").read_text()
+    if name in ("Inventory", "MobileFPS", "PlayerViewSettings"):
+        return (SRC / (name + ".cs")).read_text()
     text = (REFERENCE / (name + ".cs.txt")).read_text()
     if name == "PickRay":
         end = text.index("\n\tpublic GameObject Button;")
@@ -60,7 +62,7 @@ def apply(project):
     if not (project / "Assets/1_Scenes/Scene.unity").is_file():
         raise ValueError("Missing original exported game scene")
     updates = {}
-    for name in ["PickRay", "DoorRay", "Inventory"]:
+    for name in GAME_SCRIPTS:
         paths = list((project / "Assets").rglob(name + ".cs"))
         if len(paths) != 1:
             raise ValueError(f"Expected exactly one {name}.cs")
@@ -73,11 +75,12 @@ def apply(project):
             raise ValueError(f"Refusing to overwrite a changed {name}.cs")
         updates[path] = new
         if name == "PickRay":
-            hook = path.with_name("LegacyGameplayTouch.cs")
-    adapter = (SRC / "LegacyGameplayTouch.cs").read_text()
-    if hook.exists() and hook.read_text() != adapter:
-        raise ValueError(f"Refusing to overwrite {hook}")
-    updates[hook] = adapter
+            for name in ADAPTERS:
+                hook = path.with_name(name + ".cs")
+                adapter = (SRC / hook.name).read_text()
+                if hook.exists() and hook.read_text() != adapter:
+                    raise ValueError(f"Refusing to overwrite {hook}")
+                updates[hook] = adapter
     # Validate the entire patch before touching the project. Leave all original .meta files intact.
     for path, content in updates.items():
         if not path.exists() or path.read_text() != content:
@@ -89,5 +92,5 @@ if __name__ == "__main__":
     p.add_argument("project", type=Path)
     apply(p.parse_args().project)
     print(
-        "Applied recovered Inventory and touch input to the original scripts. Remaining stubs are not a playable game."
+        "Applied recovered Inventory, first-person controller and touch input to the original scripts. Remaining stubs are not a playable game."
     )

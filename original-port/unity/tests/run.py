@@ -10,7 +10,7 @@ from pathlib import Path
 
 TESTS = Path(__file__).resolve().parent
 sys.path.insert(0, str(TESTS.parent))
-from apply import REFERENCE, apply
+from apply import GAME_SCRIPTS, REFERENCE, apply
 
 sys.path.insert(0, str(TESTS.parents[1] / "native"))
 from emit import emit
@@ -20,7 +20,7 @@ def run(tmp):
     project = tmp / "ExportedProject"
     scripts = project / "Assets/Scripts/Assembly-CSharp"
     scripts.mkdir(parents=True)
-    for n in ["PickRay", "DoorRay", "Inventory"]:
+    for n in GAME_SCRIPTS:
         p = scripts / (n + ".cs")
         shutil.copyfile(REFERENCE / (n + ".cs.txt"), p)
         p.with_suffix(".cs.meta").write_text("test-guid-" + n)
@@ -44,7 +44,7 @@ def run(tmp):
         shutil.copyfile(scripts / f, host / f)
     for f in ["EngineDoubles.cs", "Contract.cs"]:
         shutil.copyfile(TESTS / f, host / f)
-    for n in ["PickRay", "DoorRay", "Inventory"]:
+    for n in GAME_SCRIPTS:
         assert (scripts / (n + ".cs.meta")).read_text() == "test-guid-" + n
     (host / "Contract.csproj").write_text(
         '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net8.0</TargetFramework><OutputType>Exe</OutputType><TreatWarningsAsErrors>true</TreatWarningsAsErrors></PropertyGroup></Project>'

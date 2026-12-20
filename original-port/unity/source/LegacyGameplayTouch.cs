@@ -63,8 +63,15 @@ public sealed class LegacyGameplayTouch : MonoBehaviour, IPointerDownHandler, IP
         // The original context logic still controls which individual actions are shown.
         // Do not force-show hidden items or replace the target graphics / TMP labels.
         ui.transform.Find("Mobile_Port").gameObject.SetActive(true);
+        Transform padParent = ui.transform.Find("Mobile_Port/JoystickParent");
+        // The PC scene stores a zero root scale. Keep the original ring/knob child transforms.
+        if (padParent.localScale == Vector3.zero) padParent.localScale = Vector3.one;
+        Transform ring = padParent.Find("JoystickRing");
+        LegacyPlayerPad pad = ring.GetComponent<LegacyPlayerPad>();
+        if (!pad) pad = ring.gameObject.AddComponent<LegacyPlayerPad>();
         foreach (GameObject root in roots)
         {
+            foreach (MobileFPS fps in root.GetComponentsInChildren<MobileFPS>(true)) fps.mobilePad = pad;
             foreach (PickRay ray in root.GetComponentsInChildren<PickRay>(true))
             {
                 Bind(ray.Button.GetComponent<Button>(), ray.MobilePrimaryDown);

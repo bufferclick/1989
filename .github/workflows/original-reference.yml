@@ -6,7 +6,7 @@ on:
       project_run: {description: 'Successful original-project run on this branch', default: '50610106475', required: true}
   push:
     branches: [arena/8537d727-captest]
-    paths: ['original-port/reference-tools/**', 'original-port/leaves/**', 'original-port/unity/apply.py', 'original-port/unity/source/**', 'original-port/install_overlay.py', 'original-port/recovery/scene_operands.py', '.github/workflows/original-reference.yml']
+    paths: ['original-port/reference-tools/**', 'original-port/project/check_csharp.py', 'original-port/leaves/**', 'original-port/unity/apply.py', 'original-port/unity/source/**', 'original-port/install_overlay.py', 'original-port/recovery/scene_operands.py', '.github/workflows/original-reference.yml']
 permissions: {contents: read, actions: read}
 jobs:
   stage:
@@ -63,9 +63,14 @@ jobs:
           cp bindings.json leaves.json overlay/; gzip -n -c bindings.json > ref/native/seed-interop.json.gz; gzip -n -c leaves.json > ref/native/verified-leaves.json.gz
           phase="reinstall overlay into original tree"
           python3 -m unittest discover -s "$tool/tests"
+          phase="diagnose script API compatibility on pristine and patched sources"
+          python3 "$tool/project/check_csharp.py" reinstallation "$proj" map/DummyDll ref/project/csharp-diagnostics.json
+          cp ref/project/csharp-diagnostics.json overlay/
+          phase="reinstall overlay into original tree"
           python3 "$tool/install_overlay.py" reinstallation overlay --dry-run
           python3 "$tool/install_overlay.py" reinstallation overlay
           diff -qr "$proj" reinstallation
+          test "$(du -sb ref | cut -f1)" -lt 8388608
           test "$(du -sb overlay | cut -f1)" -lt 6291456
       - name: Expose the diagnostic for a failed staging step
         if: failure()
