@@ -1,0 +1,1505 @@
+{
+ "asset": "Assets/GameObject/Item.prefab",
+ "sha256": "55b4c7cd0cf4b60c4b92610c3a418509e0fc1165bcbf2f24038b2ba765058b4c",
+ "inventory_scene_component": "27098",
+ "prefab_reference": {
+  "fileID": 1709254077376921,
+  "external_guid": "09224bffa2d724e4cb892fe2c7d4fa46"
+ },
+ "raw_prefab_reference": {
+  "m_FileID": 2,
+  "m_PathID": 2632
+ },
+ "slot_switch_rva": "0x393960",
+ "rows": [
+  {
+   "slot": 1,
+   "field": "crossbow",
+   "field_offset": "0x28",
+   "fileID": 1274303670636188,
+   "child": "Crossbow",
+   "initially_active": false,
+   "rigidbodies": 1,
+   "seed_names": [
+    "Crossbow"
+   ]
+  },
+  {
+   "slot": 2,
+   "field": "plier",
+   "field_offset": "0x30",
+   "fileID": 1955215445487071,
+   "child": "Pliers",
+   "initially_active": false,
+   "rigidbodies": 1,
+   "seed_names": [
+    "Pliers"
+   ],
+   "inventory": {
+    "itemName": "Pliers",
+    "textHighlighted": "Cutting pliers",
+    "handObject": {
+     "m_FileID": 0,
+     "m_PathID": 1261
+    },
+    "dropPoint": {
+     "m_FileID": 0,
+     "m_PathID": 9148
+    },
+    "pickAudioClip": {
+     "m_FileID": 2,
+     "m_PathID": 1955
+    }
+   }
+  },
+  {
+   "slot": 3,
+   "field": "battery",
+   "field_offset": "0x38",
+   "fileID": 1320592835458227,
+   "child": "Battery",
+   "initially_active": false,
+   "rigidbodies": 1,
+   "seed_names": [
+    "Battery"
+   ],
+   "inventory": {
+    "itemName": "Battery",
+    "textHighlighted": "Battery",
+    "handObject": {
+     "m_FileID": 0,
+     "m_PathID": 485
+    },
+    "dropPoint": {
+     "m_FileID": 0,
+     "m_PathID": 9148
+    },
+    "pickAudioClip": {
+     "m_FileID": 2,
+     "m_PathID": 1955
+    }
+   }
+  },
+  {
+   "slot": 4,
+   "field": "gas",
+   "field_offset": "0x40",
+   "fileID": 1294885792020211,
+   "child": "GasolineCan",
+   "initially_active": false,
+   "rigidbodies": 1,
+   "seed_names": [
+    "Gas"
+   ],
+   "inventory": {
+    "itemName": "Gas",
+    "textHighlighted": "Gasoline can",
+    "handObject": {
+     "m_FileID": 0,
+     "m_PathID": 975
+    },
+    "dropPoint": {
+     "m_FileID": 0,
+     "m_PathID": 9148
+    },
+    "pickAudioClip": {
+     "m_FileID": 2,
+     "m_PathID": 1770
+    }
+   }
+  },
+  {
+   "slot": 5,
+   "field": "seed",
+   "field_offset": "0x48",
+   "fileID": 1831874417830518,
+   "child": "BirdSeedBox",
+   "initially_active": false,
+   "rigidbodies": 1,
+   "seed_names": [
+    "BirdSeed"
+   ],
+   "inventory": {
+    "itemName": "BirdSeed",
+    "textHighlighted": "Bird seed",
+    "handObject": {
+     "m_FileID": 0,
+     "m_PathID": 821
+    },
+    "dropPoint": {
+     "m_FileID": 0,
+     "m_PathID": 9148
+    },
+    "pickAudioClip": {
+     "m_FileID": 2,
+     "m_PathID": 1955
+    }
+   }
+  },
+  {
+   "slot": 6,
+   "field": "book",
+   "field_offset": "0x50",
+   "fileID": 1220697728379336,
+   "child": "Book",
+   "initially_active": false,
+   "rigidbodies": 1,
+   "seed_names": [
+    "Book"
+   ],
+   "inventory": {
+    "itemName": "Book",
+    "textHighlighted": "Book",
+    "handObject": {
+     "m_FileID": 0,
+     "m_PathID": 1094
+    },
+    "dropPoint": {
+     "m_FileID": 0,
+     "m_PathID": 9148
+    },
+    "pickAudioClip": {
+     "m_FileID": 2,
+     "m_PathID": 1803
+    }
+   }
+  },
+  {
+   "slot": 7,
+   "field": "winch",
+   "field_offset": "0x58",
+   "fileID": 1709890794832471,
+   "child": "WinchHandle",
+   "initially_active": false,
+   "rigidbodies": 1,
+   "seed_names": [
+    "Winch"
+   ],
+   "inventory": {
+    "itemName": "Winch",
+    "textHighlighted": "Winch handle",
+    "handObject": {
+     "m_FileID": 0,
+     "m_PathID": 987
+    },
+    "dropPoint": {
+     "m_FileID": 0,
+     "m_PathID": 9148
+    },
+    "pickAudioClip": {
+     "m_FileID": 2,
+     "m_PathID": 1955
+    }
+   }
+  },
+  {
+   "slot": 8,
+   "field": "carbattery",
+   "field_offset": "0x60",
+   "fileID": 1168775426067361,
+   "child": "CarBattery",
+   "initially_active": false,
+   "rigidbodies": 1,
+   "seed_names": [
+    "CarBattery"
+   ],
+   "inventory": {
+    "itemName": "CarBattery",
+    "textHighlighted": "Car battery",
+    "handObject": {
+     "m_FileID": 0,
+     "m_PathID": 482
+    },
+    "dropPoint": {
+     "m_FileID": 0,
+     "m_PathID": 9148
+    },
+    "pickAudioClip": {
+     "m_FileID": 2,
+     "m_PathID": 1955
+    }
+   }
+  },
+  {
+   "slot": 9,
+   "field": "carkey",
+   "field_offset": "0x68",
+   "fileID": 1649986673806370,
+   "child": "CarActivator",
+   "initially_active": false,
+   "rigidbodies": 1,
+   "seed_names": [
+    "CarKey"
+   ],
+   "inventory": {
+    "itemName": "CarKey",
+    "textHighlighted": "Car key",
+    "handObject": {
+     "m_FileID": 0,
+     "m_PathID": 898
+    },
+    "dropPoint": {
+     "m_FileID": 0,
+     "m_PathID": 9148
+    },
+    "pickAudioClip": {
+     "m_FileID": 2,
+     "m_PathID": 1837
+    }
+   }
+  },
+  {
+   "slot": 10,
+   "field": "cutter",
+   "field_offset": "0x70",
+   "fileID": 1695600491528212,
+   "child": "ChainCutter",
+   "initially_active": false,
+   "rigidbodies": 1,
+   "seed_names": [
+    "ChainCutter"
+   ],
+   "inventory": {
+    "itemName": "ChainCutter",
+    "textHighlighted": "Chain cutter",
+    "handObject": {
+     "m_FileID": 0,
+     "m_PathID": 1236
+    },
+    "dropPoint": {
+     "m_FileID": 0,
+     "m_PathID": 9148
+    },
+    "pickAudioClip": {
+     "m_FileID": 2,
+     "m_PathID": 1955
+    }
+   }
+  },
+  {
+   "slot": 11,
+   "field": "code",
+   "field_offset": "0x78",
+   "fileID": 1570723408815475,
+   "child": "Passcode",
+   "initially_active": false,
+   "rigidbodies": 1,
+   "seed_names": [
+    "Code"
+   ],
+   "inventory": {
+    "itemName": "Code",
+    "textHighlighted": "Padlock code",
+    "handObject": {
+     "m_FileID": 0,
+     "m_PathID": 211
+    },
+    "dropPoint": {
+     "m_FileID": 0,
+     "m_PathID": 9148
+    },
+    "pickAudioClip": {
+     "m_FileID": 2,
+     "m_PathID": 1955
+    }
+   }
+  },
+  {
+   "slot": 12,
+   "field": "baton",
+   "field_offset": "0x80",
+   "fileID": 1091882994760266,
+   "child": "ElectricBaton",
+   "initially_active": false,
+   "rigidbodies": 1,
+   "seed_names": [
+    "ElectricBaton"
+   ],
+   "inventory": {
+    "itemName": "ElectricBaton",
+    "textHighlighted": "Electric baton",
+    "handObject": {
+     "m_FileID": 0,
+     "m_PathID": 8270
+    },
+    "dropPoint": {
+     "m_FileID": 0,
+     "m_PathID": 9148
+    },
+    "pickAudioClip": {
+     "m_FileID": 2,
+     "m_PathID": 1955
+    }
+   }
+  },
+  {
+   "slot": 13,
+   "field": "eckey",
+   "field_offset": "0x88",
+   "fileID": 1561126880652180,
+   "child": "ElectricKey",
+   "initially_active": false,
+   "rigidbodies": 1,
+   "seed_names": [
+    "CabinetKey"
+   ],
+   "inventory": {
+    "itemName": "CabinetKey",
+    "textHighlighted": "Cabinet key",
+    "handObject": {
+     "m_FileID": 0,
+     "m_PathID": 3556
+    },
+    "dropPoint": {
+     "m_FileID": 0,
+     "m_PathID": 9148
+    },
+    "pickAudioClip": {
+     "m_FileID": 2,
+     "m_PathID": 1837
+    }
+   }
+  },
+  {
+   "slot": 14,
+   "field": "hammer",
+   "field_offset": "0x90",
+   "fileID": 1633296557590524,
+   "child": "Hammer",
+   "initially_active": false,
+   "rigidbodies": 1,
+   "seed_names": [
+    "Hammer"
+   ],
+   "inventory": {
+    "itemName": "Hammer",
+    "textHighlighted": "Hammer",
+    "handObject": {
+     "m_FileID": 0,
+     "m_PathID": 246
+    },
+    "dropPoint": {
+     "m_FileID": 0,
+     "m_PathID": 9148
+    },
+    "pickAudioClip": {
+     "m_FileID": 2,
+     "m_PathID": 1955
+    }
+   }
+  },
+  {
+   "slot": 15,
+   "field": "padlock",
+   "field_offset": "0x98",
+   "fileID": 1998874197659892,
+   "child": "PadlockKey",
+   "initially_active": false,
+   "rigidbodies": 1,
+   "seed_names": [
+    "PDKey"
+   ],
+   "inventory": {
+    "itemName": "PDKey",
+    "textHighlighted": "Padlock key",
+    "handObject": {
+     "m_FileID": 0,
+     "m_PathID": 396
+    },
+    "dropPoint": {
+     "m_FileID": 0,
+     "m_PathID": 9148
+    },
+    "pickAudioClip": {
+     "m_FileID": 2,
+     "m_PathID": 1837
+    }
+   }
+  },
+  {
+   "slot": 16,
+   "field": "mas",
+   "field_offset": "0xa0",
+   "fileID": 1969505138979683,
+   "child": "ExitKey",
+   "initially_active": false,
+   "rigidbodies": 1,
+   "seed_names": [
+    "MasterKey"
+   ],
+   "inventory": {
+    "itemName": "MasterKey",
+    "textHighlighted": "Master key",
+    "handObject": {
+     "m_FileID": 0,
+     "m_PathID": 432
+    },
+    "dropPoint": {
+     "m_FileID": 0,
+     "m_PathID": 9148
+    },
+    "pickAudioClip": {
+     "m_FileID": 2,
+     "m_PathID": 1837
+    }
+   }
+  },
+  {
+   "slot": 17,
+   "field": "kugg1",
+   "field_offset": "0xa8",
+   "fileID": 1601984538237284,
+   "child": "Cogwheel1",
+   "initially_active": false,
+   "rigidbodies": 1,
+   "seed_names": [
+    "RedCog"
+   ],
+   "inventory": {
+    "itemName": "RedCog",
+    "textHighlighted": "Red cogwheel",
+    "handObject": {
+     "m_FileID": 0,
+     "m_PathID": 1057
+    },
+    "dropPoint": {
+     "m_FileID": 0,
+     "m_PathID": 9148
+    },
+    "pickAudioClip": {
+     "m_FileID": 2,
+     "m_PathID": 1955
+    }
+   }
+  },
+  {
+   "slot": 18,
+   "field": "kugg2",
+   "field_offset": "0xb0",
+   "fileID": 1880619614767448,
+   "child": "Cogwheel2",
+   "initially_active": false,
+   "rigidbodies": 1,
+   "seed_names": [
+    "OrangeCog"
+   ],
+   "inventory": {
+    "itemName": "OrangeCog",
+    "textHighlighted": "Orange cogwheel",
+    "handObject": {
+     "m_FileID": 0,
+     "m_PathID": 1150
+    },
+    "dropPoint": {
+     "m_FileID": 0,
+     "m_PathID": 9148
+    },
+    "pickAudioClip": {
+     "m_FileID": 2,
+     "m_PathID": 1955
+    }
+   }
+  },
+  {
+   "slot": 19,
+   "field": "meat",
+   "field_offset": "0xb8",
+   "fileID": 1123703392571528,
+   "child": "PieceOfMeat",
+   "initially_active": false,
+   "rigidbodies": 1,
+   "seed_names": [
+    "Meat"
+   ],
+   "inventory": {
+    "itemName": "Meat",
+    "textHighlighted": "Dirty meat",
+    "handObject": {
+     "m_FileID": 0,
+     "m_PathID": 874
+    },
+    "dropPoint": {
+     "m_FileID": 0,
+     "m_PathID": 9148
+    },
+    "pickAudioClip": {
+     "m_FileID": 2,
+     "m_PathID": 1955
+    }
+   }
+  },
+  {
+   "slot": 20,
+   "field": "melon",
+   "field_offset": "0xc0",
+   "fileID": 1354824845356902,
+   "child": "Watermelon",
+   "initially_active": false,
+   "rigidbodies": 1,
+   "seed_names": [
+    "Melon"
+   ],
+   "inventory": {
+    "itemName": "Melon",
+    "textHighlighted": "Watermelon",
+    "handObject": {
+     "m_FileID": 0,
+     "m_PathID": 1335
+    },
+    "dropPoint": {
+     "m_FileID": 0,
+     "m_PathID": 9148
+    },
+    "pickAudioClip": {
+     "m_FileID": 2,
+     "m_PathID": 1955
+    }
+   }
+  },
+  {
+   "slot": 21,
+   "field": "spray",
+   "field_offset": "0xc8",
+   "fileID": 1704330047573733,
+   "child": "PepperSpray",
+   "initially_active": false,
+   "rigidbodies": 1,
+   "seed_names": [
+    "Spray"
+   ],
+   "inventory": {
+    "itemName": "Spray",
+    "textHighlighted": "Pepper spray",
+    "handObject": {
+     "m_FileID": 0,
+     "m_PathID": 244
+    },
+    "dropPoint": {
+     "m_FileID": 0,
+     "m_PathID": 9148
+    },
+    "pickAudioClip": {
+     "m_FileID": 2,
+     "m_PathID": 1955
+    }
+   }
+  },
+  {
+   "slot": 22,
+   "field": "plank",
+   "field_offset": "0xd0",
+   "fileID": 1121005239445321,
+   "child": "UsefulPlank",
+   "initially_active": false,
+   "rigidbodies": 1,
+   "seed_names": [
+    "Plank"
+   ],
+   "inventory": {
+    "itemName": "Plank",
+    "textHighlighted": "Plank",
+    "handObject": {
+     "m_FileID": 0,
+     "m_PathID": 961
+    },
+    "dropPoint": {
+     "m_FileID": 0,
+     "m_PathID": 10158
+    },
+    "pickAudioClip": {
+     "m_FileID": 2,
+     "m_PathID": 1955
+    }
+   }
+  },
+  {
+   "slot": 23,
+   "field": "playh",
+   "field_offset": "0xd8",
+   "fileID": 1264357844037074,
+   "child": "ToyKey",
+   "initially_active": false,
+   "rigidbodies": 1,
+   "seed_names": [
+    "PlayKey"
+   ],
+   "inventory": {
+    "itemName": "PlayKey",
+    "textHighlighted": "Playhouse key",
+    "handObject": {
+     "m_FileID": 0,
+     "m_PathID": 910
+    },
+    "dropPoint": {
+     "m_FileID": 0,
+     "m_PathID": 9148
+    },
+    "pickAudioClip": {
+     "m_FileID": 2,
+     "m_PathID": 1837
+    }
+   }
+  },
+  {
+   "slot": 24,
+   "field": "remote",
+   "field_offset": "0xe0",
+   "fileID": 1431740505123533,
+   "child": "RemoteControl",
+   "initially_active": false,
+   "rigidbodies": 1,
+   "seed_names": [
+    "Remote"
+   ],
+   "inventory": {
+    "itemName": "Remote",
+    "textHighlighted": "Remote control",
+    "handObject": {
+     "m_FileID": 0,
+     "m_PathID": 986
+    },
+    "dropPoint": {
+     "m_FileID": 0,
+     "m_PathID": 9148
+    },
+    "pickAudioClip": {
+     "m_FileID": 2,
+     "m_PathID": 1955
+    }
+   }
+  },
+  {
+   "slot": 25,
+   "field": "data",
+   "field_offset": "0xe8",
+   "fileID": 1534704304255049,
+   "child": "RoboDataC",
+   "initially_active": false,
+   "rigidbodies": 1,
+   "seed_names": [
+    "RoboData"
+   ],
+   "inventory": {
+    "itemName": "RoboData",
+    "textHighlighted": "Robot data container",
+    "handObject": {
+     "m_FileID": 0,
+     "m_PathID": 8988
+    },
+    "dropPoint": {
+     "m_FileID": 0,
+     "m_PathID": 9148
+    },
+    "pickAudioClip": {
+     "m_FileID": 2,
+     "m_PathID": 1955
+    }
+   }
+  },
+  {
+   "slot": 26,
+   "field": "rusty",
+   "field_offset": "0xf0",
+   "fileID": 1829625606037309,
+   "child": "RustyPadlockKey",
+   "initially_active": false,
+   "rigidbodies": 1,
+   "seed_names": [
+    "RustyKey"
+   ],
+   "inventory": {
+    "itemName": "RustyKey",
+    "textHighlighted": "Rusty padlock key",
+    "handObject": {
+     "m_FileID": 0,
+     "m_PathID": 486
+    },
+    "dropPoint": {
+     "m_FileID": 0,
+     "m_PathID": 9148
+    },
+    "pickAudioClip": {
+     "m_FileID": 2,
+     "m_PathID": 1837
+    }
+   }
+  },
+  {
+   "slot": 27,
+   "field": "safe",
+   "field_offset": "0xf8",
+   "fileID": 1574304967836189,
+   "child": "SafeKey",
+   "initially_active": false,
+   "rigidbodies": 1,
+   "seed_names": [
+    "SafeKey"
+   ],
+   "inventory": {
+    "itemName": "SafeKey",
+    "textHighlighted": "Safe key",
+    "handObject": {
+     "m_FileID": 0,
+     "m_PathID": 277
+    },
+    "dropPoint": {
+     "m_FileID": 0,
+     "m_PathID": 9148
+    },
+    "pickAudioClip": {
+     "m_FileID": 2,
+     "m_PathID": 1837
+    }
+   }
+  },
+  {
+   "slot": 28,
+   "field": "screw",
+   "field_offset": "0x100",
+   "fileID": 1292246286975720,
+   "child": "Screwdriver",
+   "initially_active": false,
+   "rigidbodies": 1,
+   "seed_names": [
+    "Screwdriver"
+   ],
+   "inventory": {
+    "itemName": "Screwdriver",
+    "textHighlighted": "Screwdriver",
+    "handObject": {
+     "m_FileID": 0,
+     "m_PathID": 1212
+    },
+    "dropPoint": {
+     "m_FileID": 0,
+     "m_PathID": 9148
+    },
+    "pickAudioClip": {
+     "m_FileID": 2,
+     "m_PathID": 1955
+    }
+   }
+  },
+  {
+   "slot": 29,
+   "field": "shotgun",
+   "field_offset": "0x108",
+   "fileID": 1043919389829319,
+   "child": "ShotgunDrop_Prefab",
+   "initially_active": false,
+   "rigidbodies": 1,
+   "seed_names": [
+    "RegShotgun"
+   ],
+   "inventory": {
+    "itemName": "RegShotgun",
+    "textHighlighted": "Single barrel shotgun",
+    "handObject": {
+     "m_FileID": 0,
+     "m_PathID": 1465
+    },
+    "dropPoint": {
+     "m_FileID": 0,
+     "m_PathID": 9148
+    },
+    "pickAudioClip": {
+     "m_FileID": 0,
+     "m_PathID": 0
+    }
+   }
+  },
+  {
+   "slot": 30,
+   "field": "shotgun2",
+   "field_offset": "0x128",
+   "fileID": 1572839542275309,
+   "child": "Shotgun",
+   "initially_active": false,
+   "rigidbodies": 1,
+   "seed_names": []
+  },
+  {
+   "slot": 31,
+   "field": "sp1",
+   "field_offset": "0x110",
+   "fileID": 1722951815217645,
+   "child": "ShotgunP1",
+   "initially_active": false,
+   "rigidbodies": 1,
+   "seed_names": [
+    "Shotgun_Trigger"
+   ],
+   "inventory": {
+    "itemName": "Shotgun_Trigger",
+    "textHighlighted": "Shotgun part",
+    "handObject": {
+     "m_FileID": 0,
+     "m_PathID": 1374
+    },
+    "dropPoint": {
+     "m_FileID": 0,
+     "m_PathID": 9148
+    },
+    "pickAudioClip": {
+     "m_FileID": 2,
+     "m_PathID": 1955
+    }
+   }
+  },
+  {
+   "slot": 32,
+   "field": "sp2",
+   "field_offset": "0x118",
+   "fileID": 1571718729274231,
+   "child": "ShotgunP2",
+   "initially_active": false,
+   "rigidbodies": 1,
+   "seed_names": [
+    "Shotgun_Buttstock"
+   ],
+   "inventory": {
+    "itemName": "Shotgun_Buttstock",
+    "textHighlighted": "Shotgun part",
+    "handObject": {
+     "m_FileID": 0,
+     "m_PathID": 1430
+    },
+    "dropPoint": {
+     "m_FileID": 0,
+     "m_PathID": 9148
+    },
+    "pickAudioClip": {
+     "m_FileID": 2,
+     "m_PathID": 1955
+    }
+   }
+  },
+  {
+   "slot": 33,
+   "field": "sp3",
+   "field_offset": "0x120",
+   "fileID": 1693329660128220,
+   "child": "ShotgunP3",
+   "initially_active": false,
+   "rigidbodies": 1,
+   "seed_names": [
+    "Shotgun_Barrel"
+   ],
+   "inventory": {
+    "itemName": "Shotgun_Barrel",
+    "textHighlighted": "Shotgun part",
+    "handObject": {
+     "m_FileID": 0,
+     "m_PathID": 1395
+    },
+    "dropPoint": {
+     "m_FileID": 0,
+     "m_PathID": 9148
+    },
+    "pickAudioClip": {
+     "m_FileID": 2,
+     "m_PathID": 1955
+    }
+   }
+  },
+  {
+   "slot": 34,
+   "field": "spark",
+   "field_offset": "0x130",
+   "fileID": 1632746491512912,
+   "child": "SparkPlug",
+   "initially_active": false,
+   "rigidbodies": 1,
+   "seed_names": [
+    "SparkPlug"
+   ],
+   "inventory": {
+    "itemName": "SparkPlug",
+    "textHighlighted": "Spark plug",
+    "handObject": {
+     "m_FileID": 0,
+     "m_PathID": 306
+    },
+    "dropPoint": {
+     "m_FileID": 0,
+     "m_PathID": 9148
+    },
+    "pickAudioClip": {
+     "m_FileID": 2,
+     "m_PathID": 1955
+    }
+   }
+  },
+  {
+   "slot": 35,
+   "field": "special",
+   "field_offset": "0x138",
+   "fileID": 1344419225485095,
+   "child": "SpecialKey",
+   "initially_active": false,
+   "rigidbodies": 1,
+   "seed_names": [
+    "SPKey"
+   ],
+   "inventory": {
+    "itemName": "SPKey",
+    "textHighlighted": "Special key",
+    "handObject": {
+     "m_FileID": 0,
+     "m_PathID": 1207
+    },
+    "dropPoint": {
+     "m_FileID": 0,
+     "m_PathID": 9148
+    },
+    "pickAudioClip": {
+     "m_FileID": 2,
+     "m_PathID": 1955
+    }
+   }
+  },
+  {
+   "slot": 36,
+   "field": "spider",
+   "field_offset": "0x140",
+   "fileID": 1220653531496868,
+   "child": "SpiderKey",
+   "initially_active": false,
+   "rigidbodies": 1,
+   "seed_names": [
+    "SpiderKey"
+   ],
+   "inventory": {
+    "itemName": "SpiderKey",
+    "textHighlighted": "Spider key",
+    "handObject": {
+     "m_FileID": 0,
+     "m_PathID": 152
+    },
+    "dropPoint": {
+     "m_FileID": 0,
+     "m_PathID": 9148
+    },
+    "pickAudioClip": {
+     "m_FileID": 2,
+     "m_PathID": 1837
+    }
+   }
+  },
+  {
+   "slot": 37,
+   "field": "syringe",
+   "field_offset": "0x148",
+   "fileID": 1060945828524476,
+   "child": "LethalSyringeDart",
+   "initially_active": false,
+   "rigidbodies": 1,
+   "seed_names": []
+  },
+  {
+   "slot": 38,
+   "field": "t1",
+   "field_offset": "0x150",
+   "fileID": 1672306508523268,
+   "child": "TB1",
+   "initially_active": false,
+   "rigidbodies": 1,
+   "seed_names": [
+    "Piece1"
+   ],
+   "inventory": {
+    "itemName": "Piece1",
+    "textHighlighted": "Piece of painting",
+    "handObject": {
+     "m_FileID": 0,
+     "m_PathID": 77
+    },
+    "dropPoint": {
+     "m_FileID": 0,
+     "m_PathID": 9148
+    },
+    "pickAudioClip": {
+     "m_FileID": 2,
+     "m_PathID": 1955
+    }
+   }
+  },
+  {
+   "slot": 39,
+   "field": "t2",
+   "field_offset": "0x158",
+   "fileID": 1217368724061974,
+   "child": "TB2",
+   "initially_active": false,
+   "rigidbodies": 1,
+   "seed_names": [
+    "Piece2"
+   ],
+   "inventory": {
+    "itemName": "Piece2",
+    "textHighlighted": "Piece of painting",
+    "handObject": {
+     "m_FileID": 0,
+     "m_PathID": 402
+    },
+    "dropPoint": {
+     "m_FileID": 0,
+     "m_PathID": 9148
+    },
+    "pickAudioClip": {
+     "m_FileID": 2,
+     "m_PathID": 1955
+    }
+   }
+  },
+  {
+   "slot": 40,
+   "field": "t3",
+   "field_offset": "0x160",
+   "fileID": 1017697238300914,
+   "child": "TB3",
+   "initially_active": false,
+   "rigidbodies": 1,
+   "seed_names": [
+    "Piece3"
+   ],
+   "inventory": {
+    "itemName": "Piece3",
+    "textHighlighted": "Piece of painting",
+    "handObject": {
+     "m_FileID": 0,
+     "m_PathID": 517
+    },
+    "dropPoint": {
+     "m_FileID": 0,
+     "m_PathID": 9148
+    },
+    "pickAudioClip": {
+     "m_FileID": 2,
+     "m_PathID": 1955
+    }
+   }
+  },
+  {
+   "slot": 41,
+   "field": "t4",
+   "field_offset": "0x168",
+   "fileID": 1694121525821480,
+   "child": "TB4",
+   "initially_active": false,
+   "rigidbodies": 1,
+   "seed_names": [
+    "Piece4"
+   ],
+   "inventory": {
+    "itemName": "Piece4",
+    "textHighlighted": "Piece of painting",
+    "handObject": {
+     "m_FileID": 0,
+     "m_PathID": 634
+    },
+    "dropPoint": {
+     "m_FileID": 0,
+     "m_PathID": 9148
+    },
+    "pickAudioClip": {
+     "m_FileID": 2,
+     "m_PathID": 1955
+    }
+   }
+  },
+  {
+   "slot": 42,
+   "field": "teddy",
+   "field_offset": "0x170",
+   "fileID": 1642988549198181,
+   "child": "CuteTeddy",
+   "initially_active": false,
+   "rigidbodies": 1,
+   "seed_names": [
+    "Teddy"
+   ],
+   "inventory": {
+    "itemName": "Teddy",
+    "textHighlighted": "Slendrina's teddy",
+    "handObject": {
+     "m_FileID": 0,
+     "m_PathID": 1093
+    },
+    "dropPoint": {
+     "m_FileID": 0,
+     "m_PathID": 9148
+    },
+    "pickAudioClip": {
+     "m_FileID": 2,
+     "m_PathID": 1803
+    }
+   }
+  },
+  {
+   "slot": 43,
+   "field": "text",
+   "field_offset": "0x178",
+   "fileID": 1302127217294661,
+   "child": "TextMessage",
+   "initially_active": false,
+   "rigidbodies": 1,
+   "seed_names": [
+    "Message"
+   ],
+   "inventory": {
+    "itemName": "Message",
+    "textHighlighted": "Victim's message",
+    "handObject": {
+     "m_FileID": 0,
+     "m_PathID": 295
+    },
+    "dropPoint": {
+     "m_FileID": 0,
+     "m_PathID": 9148
+    },
+    "pickAudioClip": {
+     "m_FileID": 2,
+     "m_PathID": 1955
+    }
+   }
+  },
+  {
+   "slot": 44,
+   "field": "topp",
+   "field_offset": "0x180",
+   "fileID": 1313026266067498,
+   "child": "EnginePart",
+   "initially_active": false,
+   "rigidbodies": 1,
+   "seed_names": [
+    "Engine"
+   ],
+   "inventory": {
+    "itemName": "Engine",
+    "textHighlighted": "Engine part",
+    "handObject": {
+     "m_FileID": 0,
+     "m_PathID": 1324
+    },
+    "dropPoint": {
+     "m_FileID": 0,
+     "m_PathID": 9148
+    },
+    "pickAudioClip": {
+     "m_FileID": 2,
+     "m_PathID": 1955
+    }
+   }
+  },
+  {
+   "slot": 45,
+   "field": "wp",
+   "field_offset": "0x188",
+   "fileID": 1256069497284392,
+   "child": "Weaponkey",
+   "initially_active": false,
+   "rigidbodies": 1,
+   "seed_names": [
+    "WPKey"
+   ],
+   "inventory": {
+    "itemName": "WPKey",
+    "textHighlighted": "Weapon key",
+    "handObject": {
+     "m_FileID": 0,
+     "m_PathID": 493
+    },
+    "dropPoint": {
+     "m_FileID": 0,
+     "m_PathID": 9148
+    },
+    "pickAudioClip": {
+     "m_FileID": 2,
+     "m_PathID": 1837
+    }
+   }
+  },
+  {
+   "slot": 46,
+   "field": "vas",
+   "field_offset": "0x190",
+   "fileID": 1977153420339851,
+   "child": "GrannyVase",
+   "initially_active": false,
+   "rigidbodies": 1,
+   "seed_names": [
+    "Vase"
+   ],
+   "inventory": {
+    "itemName": "Vase",
+    "textHighlighted": "Granny's vase",
+    "handObject": {
+     "m_FileID": 0,
+     "m_PathID": 850
+    },
+    "dropPoint": {
+     "m_FileID": 0,
+     "m_PathID": 9148
+    },
+    "pickAudioClip": {
+     "m_FileID": 2,
+     "m_PathID": 1955
+    }
+   }
+  },
+  {
+   "slot": 47,
+   "field": "vas2",
+   "field_offset": "0x198",
+   "fileID": 1985305603660343,
+   "child": "RegularVase",
+   "initially_active": false,
+   "rigidbodies": 1,
+   "seed_names": [
+    "Vase2"
+   ],
+   "inventory": {
+    "itemName": "Vase2",
+    "textHighlighted": "Vase",
+    "handObject": {
+     "m_FileID": 0,
+     "m_PathID": 556
+    },
+    "dropPoint": {
+     "m_FileID": 0,
+     "m_PathID": 9148
+    },
+    "pickAudioClip": {
+     "m_FileID": 2,
+     "m_PathID": 1955
+    }
+   }
+  },
+  {
+   "slot": 48,
+   "field": "vas3",
+   "field_offset": "0x1a0",
+   "fileID": 1372920208702427,
+   "child": "GrandpaVase",
+   "initially_active": false,
+   "rigidbodies": 1,
+   "seed_names": [
+    "GRVase"
+   ],
+   "inventory": {
+    "itemName": "GRVase",
+    "textHighlighted": "Grandpa's vase",
+    "handObject": {
+     "m_FileID": 0,
+     "m_PathID": 8611
+    },
+    "dropPoint": {
+     "m_FileID": 0,
+     "m_PathID": 9148
+    },
+    "pickAudioClip": {
+     "m_FileID": 2,
+     "m_PathID": 1955
+    }
+   }
+  },
+  {
+   "slot": 49,
+   "field": "wheel",
+   "field_offset": "0x1a8",
+   "fileID": 1587765826080250,
+   "child": "WheelCrank",
+   "initially_active": false,
+   "rigidbodies": 1,
+   "seed_names": [
+    "WheelCrank"
+   ],
+   "inventory": {
+    "itemName": "WheelCrank",
+    "textHighlighted": "Wheel crank",
+    "handObject": {
+     "m_FileID": 0,
+     "m_PathID": 1306
+    },
+    "dropPoint": {
+     "m_FileID": 0,
+     "m_PathID": 9148
+    },
+    "pickAudioClip": {
+     "m_FileID": 2,
+     "m_PathID": 1955
+    }
+   }
+  },
+  {
+   "slot": 50,
+   "field": "stick",
+   "field_offset": "0x1b0",
+   "fileID": 1884547391421755,
+   "child": "WoodenStick",
+   "initially_active": false,
+   "rigidbodies": 1,
+   "seed_names": [
+    "WoodenStick"
+   ],
+   "inventory": {
+    "itemName": "WoodenStick",
+    "textHighlighted": "Wooden stick",
+    "handObject": {
+     "m_FileID": 0,
+     "m_PathID": 1224
+    },
+    "dropPoint": {
+     "m_FileID": 0,
+     "m_PathID": 9148
+    },
+    "pickAudioClip": {
+     "m_FileID": 2,
+     "m_PathID": 1955
+    }
+   }
+  },
+  {
+   "slot": 51,
+   "field": "wrench",
+   "field_offset": "0x1b8",
+   "fileID": 1730242686860875,
+   "child": "Wrench",
+   "initially_active": false,
+   "rigidbodies": 1,
+   "seed_names": [
+    "Wrench"
+   ],
+   "inventory": {
+    "itemName": "Wrench",
+    "textHighlighted": "Wrench",
+    "handObject": {
+     "m_FileID": 0,
+     "m_PathID": 263
+    },
+    "dropPoint": {
+     "m_FileID": 0,
+     "m_PathID": 9148
+    },
+    "pickAudioClip": {
+     "m_FileID": 2,
+     "m_PathID": 1955
+    }
+   }
+  },
+  {
+   "slot": 52,
+   "field": "rat",
+   "field_offset": "0x1c0",
+   "fileID": 1095816830470745,
+   "child": "InjuredRat",
+   "initially_active": false,
+   "rigidbodies": 1,
+   "seed_names": [
+    "Rat"
+   ],
+   "inventory": {
+    "itemName": "Rat",
+    "textHighlighted": "Injured rat",
+    "handObject": {
+     "m_FileID": 0,
+     "m_PathID": 7234
+    },
+    "dropPoint": {
+     "m_FileID": 0,
+     "m_PathID": 9148
+    },
+    "pickAudioClip": {
+     "m_FileID": 2,
+     "m_PathID": 1955
+    }
+   }
+  },
+  {
+   "slot": 53,
+   "field": "ornamentfreeze",
+   "field_offset": "0x1d0",
+   "fileID": 1689224686120706,
+   "child": "ChristmasOrnamentFreeze",
+   "initially_active": false,
+   "rigidbodies": 1,
+   "seed_names": [
+    "OrnamentFreeze"
+   ],
+   "inventory": {
+    "itemName": "OrnamentFreeze",
+    "textHighlighted": "Ornament",
+    "handObject": {
+     "m_FileID": 0,
+     "m_PathID": 8508
+    },
+    "dropPoint": {
+     "m_FileID": 0,
+     "m_PathID": 9148
+    },
+    "pickAudioClip": {
+     "m_FileID": 2,
+     "m_PathID": 1955
+    }
+   }
+  },
+  {
+   "slot": 54,
+   "field": "ornamentbomb",
+   "field_offset": "0x1c8",
+   "fileID": 1719897623072781,
+   "child": "ChristmasOrnamentBomb",
+   "initially_active": false,
+   "rigidbodies": 1,
+   "seed_names": [
+    "OrnamentBomb"
+   ],
+   "inventory": {
+    "itemName": "OrnamentBomb",
+    "textHighlighted": "Ornament",
+    "handObject": {
+     "m_FileID": 0,
+     "m_PathID": 4453
+    },
+    "dropPoint": {
+     "m_FileID": 0,
+     "m_PathID": 9148
+    },
+    "pickAudioClip": {
+     "m_FileID": 2,
+     "m_PathID": 1955
+    }
+   }
+  },
+  {
+   "slot": 55,
+   "field": "fuse",
+   "field_offset": "0x1d8",
+   "fileID": 1696919880513765,
+   "child": "StabilizerFuse",
+   "initially_active": false,
+   "rigidbodies": 1,
+   "seed_names": [
+    "Fuse"
+   ],
+   "inventory": {
+    "itemName": "Fuse",
+    "textHighlighted": "Stabilizer fuse",
+    "handObject": {
+     "m_FileID": 0,
+     "m_PathID": 5081
+    },
+    "dropPoint": {
+     "m_FileID": 0,
+     "m_PathID": 9148
+    },
+    "pickAudioClip": {
+     "m_FileID": 2,
+     "m_PathID": 1955
+    }
+   }
+  }
+ ],
+ "unresolved": []
+}

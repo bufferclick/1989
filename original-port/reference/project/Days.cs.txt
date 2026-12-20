@@ -1,0 +1,619 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using UnityEngine;
+using UnityEngine.AI;
+using UnityEngine.UI;
+
+public class Days : MonoBehaviour
+{
+	private sealed class BedStageWait : CustomYieldInstruction
+	{
+		private readonly Days owner;
+
+		internal double Deadline;
+
+		public override bool keepWaiting => false;
+
+		internal BedStageWait(Days owner)
+		{
+		}
+	}
+
+	private struct DayPlan
+	{
+		public int Day;
+
+		public int BedClip;
+
+		public int BedBlood;
+
+		public int DayFourBlood;
+
+		public float PreTitle;
+
+		public float ShowTitle;
+
+		public float WakeUp;
+
+		public float FadeToRoom;
+	}
+
+	private struct NextDay
+	{
+		public float Day;
+
+		public int GameOver;
+	}
+
+	private enum SetupTarget
+	{
+		End = 0,
+		NormalLock = 1,
+		NormalFeature = 2,
+		ExtremeFeature = 3,
+		ImpossibleFeature = 4,
+		ExtremeLock = 5,
+		HardLock = 6,
+		Codes = 7,
+		EasyFeature = 8,
+		Batteries = 9,
+		NoiseTRN = 10,
+		Fog = 11,
+		HollowFeature = 12,
+		PepperSpray = 13,
+		ClosetDoor2 = 14,
+		ClosetDoor1 = 15,
+		BathroomFallHatch = 16,
+		BathroomNoise = 17,
+		BackyardBoxDoor = 18,
+		CoffinBackyard = 19,
+		Bed1HideTrigger = 20,
+		Bed2HideTrigger = 21,
+		Bed3HideTrigger = 22,
+		AmmoSetSh2 = 23,
+		Dart1 = 24,
+		Dart2 = 25,
+		GridExtreme = 26,
+		GridImpossible = 27,
+		NumberPads = 28
+	}
+
+	private enum FogMode
+	{
+		Keep = 0,
+		Disable = 1,
+		Enable = 2
+	}
+
+	private enum SkyboxMode
+	{
+		None = 0,
+		Normal = 1,
+		Nightmare = 2
+	}
+
+	private enum HuntClip
+	{
+		Keep = 0,
+		Default = 1,
+		Classic = 2,
+		G2 = 3,
+		G3 = 4,
+		DefaultNightmare = 5,
+		G2Nightmare = 6,
+		G3Nightmare = 7
+	}
+
+	private enum EnemyRule
+	{
+		GrannySpawn = 0,
+		GrannyCleanup = 1,
+		GrandpaSpawn = 2
+	}
+
+	private struct SetupAction
+	{
+		public SetupTarget Target;
+
+		public int Enabled;
+
+		public float Value;
+	}
+
+	private struct AtmospherePlan
+	{
+		public FogMode Fog;
+
+		public SkyboxMode Skybox;
+
+		public HuntClip Clip;
+
+		public int Nightmare;
+
+		public int ClassicPitch;
+	}
+
+	[CompilerGenerated]
+	private sealed class _003CStartDays_003Ed__191 : IEnumerator<object>, IEnumerator, IDisposable
+	{
+		private int _003C_003E1__state;
+
+		private object _003C_003E2__current;
+
+		public Days _003C_003E4__this;
+
+		private DayPlan _003Cplan_003E5__2;
+
+		object IEnumerator<object>.Current
+		{
+			[DebuggerHidden]
+			get
+			{
+				return null;
+			}
+		}
+
+		object IEnumerator.Current
+		{
+			[DebuggerHidden]
+			get
+			{
+				return null;
+			}
+		}
+
+		[DebuggerHidden]
+		public _003CStartDays_003Ed__191(int _003C_003E1__state)
+		{
+		}
+
+		[DebuggerHidden]
+		void IDisposable.Dispose()
+		{
+		}
+
+		private bool MoveNext()
+		{
+			return false;
+		}
+
+		bool IEnumerator.MoveNext()
+		{
+			//ILSpy generated this explicit interface implementation from .override directive in MoveNext
+			return this.MoveNext();
+		}
+
+		[DebuggerHidden]
+		void IEnumerator.Reset()
+		{
+		}
+	}
+
+	public GameObject ShakeCam;
+
+	public GameObject GroundC;
+
+	public GameObject Player;
+
+	public GameObject CamN;
+
+	public Transform PositionPlayerBack;
+
+	public float CurrentDay;
+
+	public bool ExtraDay;
+
+	public float FadeSpeedText;
+
+	public Image BlackScreen;
+
+	public AudioSource AudioHold;
+
+	public AudioClip DayTextPopup;
+
+	public Animation PlayerBedAnim;
+
+	public GameObject BedNoise;
+
+	public GameObject UIElements;
+
+	public Image Text_Day1;
+
+	public Image Text_Day2;
+
+	public Image Text_Day3;
+
+	public Image Text_Day4;
+
+	public Image Text_Day5;
+
+	public Image Text_Day5Final;
+
+	public Image Text_Day6;
+
+	public bool BeganDay;
+
+	public GameObject Day4Blood;
+
+	public GameObject BedBlood;
+
+	public AudioClip HuntClassic;
+
+	public AudioClip HuntDefault;
+
+	public AudioClip HuntG2;
+
+	public AudioClip HuntG3;
+
+	public AudioClip HuntDefaultNM;
+
+	public AudioClip HuntG2NM;
+
+	public AudioClip HuntG3NM;
+
+	public AudioClip OutNM;
+
+	public AudioClip SeeNM;
+
+	public AudioSource SeeEnemy;
+
+	public AudioSource HuntSource;
+
+	public AudioSource IGSource;
+
+	public AudioSource OutSource;
+
+	public GameObject SpiderAtticSpray;
+
+	public GameObject SpiderMomSpray;
+
+	public SkinnedMeshRenderer SpiderAtticSMR;
+
+	public SkinnedMeshRenderer SpiderMomSMR;
+
+	public GameObject SpiderWall;
+
+	public GameObject SpiderWebs;
+
+	public AudioClip BGNM;
+
+	public GameObject PauseManager;
+
+	public GameObject OldWater;
+
+	public GameObject NMStuff;
+
+	public Material Normal;
+
+	public Material NM;
+
+	public GameObject BatteryMain;
+
+	public GameObject CodeMain;
+
+	public GameObject Codes;
+
+	public GameObject Batteries;
+
+	public GameObject NormalLock;
+
+	public GameObject ExtremeLock;
+
+	public GameObject HardLock;
+
+	public GameObject EasyFeature;
+
+	public GameObject NormalFeature;
+
+	public GameObject ExtremeFeature;
+
+	public GameObject ImpossibleFeature;
+
+	public GameObject HollowFeature;
+
+	public GameObject Texts;
+
+	public BGManager BGManager;
+
+	public ScreenEffects ScreenEffects;
+
+	public Exit_SC Exit_SC;
+
+	public PickRay RayPick;
+
+	public AnimatedStuff Drawer1;
+
+	public AnimatedStuff Drawer2;
+
+	public AnimatedStuff Drawer3;
+
+	public AnimatedStuff Drawer4;
+
+	public AnimatedStuff Drawer5;
+
+	public AnimatedStuff Drawer6;
+
+	public AnimatedStuff Drawer7;
+
+	public AnimatedStuff Drawer8;
+
+	public AnimatedStuff Closet1;
+
+	public AnimatedStuff Closet2;
+
+	public AnimatedStuff Closet3;
+
+	public AnimatedStuff Door1;
+
+	public AnimatedStuff Door2;
+
+	public AnimatedStuff Door3;
+
+	public AnimatedStuff Door4;
+
+	public AnimatedStuff Door5;
+
+	public AnimatedStuff Door6;
+
+	public AnimatedStuff Door7;
+
+	public AnimatedStuff Door8;
+
+	public AnimatedStuff Door9;
+
+	public AnimatedStuff Door10;
+
+	public AnimatedStuff Door11;
+
+	public AnimatedStuff Door12;
+
+	public AnimatedStuff Fridge;
+
+	public AnimatedStuff Cabinet1;
+
+	public AnimatedStuff Cabinet2;
+
+	public AnimatedStuff Cabinet3;
+
+	public AnimatedStuff Cabinet4;
+
+	public AnimatedStuff Cabinet5;
+
+	public AnimatedStuff Cabinet6;
+
+	public AnimatedStuff Dulap1;
+
+	public AnimatedStuff Dulap2;
+
+	public AnimatedStuff Dulap3;
+
+	public AnimatedStuff Dulap4;
+
+	public AnimatedStuff Locker;
+
+	public AnimatedStuff Playhouse;
+
+	public AnimatedStuff OldCabinet;
+
+	public EnemyController EC;
+
+	public Furniture Furni;
+
+	public RayRemoveTraps RemoveRay;
+
+	public float ValueFade;
+
+	public GameObject BCam1;
+
+	public GameObject BCam2;
+
+	public GameObject BCam3;
+
+	public ParticleSystem PepperEffect;
+
+	public ParticleSystem PepperEffectGranny;
+
+	public NavMeshObstacle ObstacleSauna;
+
+	public Gameovers GOvers;
+
+	public GameObject NMStuff2;
+
+	public GameObject NoiseTRN;
+
+	public GameObject FlashActiv;
+
+	public ftLightmapsStorage ftLS;
+
+	public GameObject NumberPads;
+
+	public GameObject PepperSpray;
+
+	public GameObject ClosetDoor1;
+
+	public GameObject ClosetDoor2;
+
+	public TriggerFall BathroomFallHatch;
+
+	public GameObject BackyardBoxDoor;
+
+	public GameObject CoffinBackyard;
+
+	public BackdoorManage BackdoorManag;
+
+	public GameObject LightBulbs;
+
+	public GameObject AmmoSetSh2;
+
+	public GameObject Bed1HideTrigger;
+
+	public GameObject Bed2HideTrigger;
+
+	public GameObject Bed3HideTrigger;
+
+	public GameObject Dart1;
+
+	public GameObject Dart2;
+
+	public GameObject Webs;
+
+	public GameObject[] SpidersHallo;
+
+	public GameObject GridExtreme;
+
+	public GameObject[] GridImpossible;
+
+	private float _lastValueFade;
+
+	private GameObject _bedParent;
+
+	private BedStageWait bedWait;
+
+	private AnimationState bedAnimationState;
+
+	private float originalBedAnimationSpeed;
+
+	private float bedPlaybackSpeed;
+
+	private double bedClockTime;
+
+	private double bedClockOrigin;
+
+	private double bedFadeEnd;
+
+	private int bedFastForwardFrame;
+
+	private bool bedSequenceRunning;
+
+	private const float LegacyBedSkipTimeScale = 15f;
+
+	private double BedClock => 0.0;
+
+	private float BedTitleDeltaTime => 0f;
+
+	[PreserveSig]
+	private static extern float StartWait(float day);
+
+	[PreserveSig]
+	private static extern DayPlan PlanDay(float day);
+
+	[PreserveSig]
+	private static extern int SelectTitle(int day, int extraDay);
+
+	[PreserveSig]
+	private static extern NextDay AdvanceDay(float day, int extraDay);
+
+	[PreserveSig]
+	private static extern float StepDayTitle(float value, float delta, int began);
+
+	[PreserveSig]
+	private static extern SetupAction GetSetupAction(int extraLocks, int version, int difficulty, uint index);
+
+	[PreserveSig]
+	private static extern AtmospherePlan GetAtmosphere(int difficulty, int dark, int textures, int chase);
+
+	[PreserveSig]
+	private static extern int GetEnemyPlan(EnemyRule rule, int firstDay, int difficulty, int granny, int grandpa);
+
+	[PreserveSig]
+	private static extern float GetBedSkipSpeed(int pressed, float timeScale);
+
+	private Image DayTitle(int title)
+	{
+		return null;
+	}
+
+	private static string WakeUpClip(int clip)
+	{
+		return null;
+	}
+
+	private void Awake()
+	{
+	}
+
+	private BedStageWait WaitForBedStage(float seconds)
+	{
+		return null;
+	}
+
+	private void PlayBedWakeUp(DayPlan plan)
+	{
+	}
+
+	private void FinishBedWakeUp()
+	{
+	}
+
+	private bool IsBedVisible()
+	{
+		return false;
+	}
+
+	private bool TryFastForwardBed()
+	{
+		return false;
+	}
+
+	private void SetBedPlaybackSpeed(float speed)
+	{
+	}
+
+	private void LateUpdate()
+	{
+	}
+
+	private void CamFOVReset()
+	{
+	}
+
+	public void DisableCaught()
+	{
+	}
+
+	public void DoorsClose()
+	{
+	}
+
+	public void KillRagdolls()
+	{
+	}
+
+	public void NoiseObjectsKilled()
+	{
+	}
+
+	private void Start()
+	{
+	}
+
+	private void ApplySetupAction(SetupAction action)
+	{
+	}
+
+	private void ApplyGrannyWeapon()
+	{
+	}
+
+	private void SpawnGrandpaForDay()
+	{
+	}
+
+	[IteratorStateMachine(typeof(_003CStartDays_003Ed__191))]
+	public IEnumerator StartDays()
+	{
+		return null;
+	}
+
+	public void StartNew()
+	{
+	}
+
+	private void Update()
+	{
+	}
+}

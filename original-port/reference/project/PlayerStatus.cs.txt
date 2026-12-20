@@ -1,0 +1,496 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+public class PlayerStatus : MonoBehaviour
+{
+	private struct RunTimerStep
+	{
+		public float Timer;
+
+		public float Minutes;
+
+		public float Seconds;
+
+		public float Milliseconds;
+	}
+
+	[Flags]
+	private enum CaptureTarget : uint
+	{
+		Grandpa = 1u,
+		Granny = 2u,
+		Spider = 4u
+	}
+
+	private enum DeathKind
+	{
+		Regular = 0,
+		GrannyBed = 1,
+		GrandpaBed = 2,
+		Mom = 3
+	}
+
+	private enum DeathAction
+	{
+		Begin = 0,
+		StopGranny = 1,
+		StopGrandpa = 2,
+		DisableFlashlight = 3
+	}
+
+	private enum TimerAction
+	{
+		None = 0,
+		Tick = 1,
+		MarkStopped = 2
+	}
+
+	private struct CaptureLookStep
+	{
+		public CaptureTarget Targets;
+
+		public float HouseTurn;
+
+		public float SpiderTurn;
+	}
+
+	private struct DeathSchedule
+	{
+		public float BeforeFade;
+
+		public float FadeDuration;
+
+		public float AfterFade;
+
+		public float ItemDrop;
+
+		public float AfterDrop;
+	}
+
+	[CompilerGenerated]
+	private sealed class _003CDeathCount_003Ed__101 : IEnumerator<object>, IEnumerator, IDisposable
+	{
+		private int _003C_003E1__state;
+
+		private object _003C_003E2__current;
+
+		public PlayerStatus _003C_003E4__this;
+
+		private DeathSchedule _003Cschedule_003E5__2;
+
+		object IEnumerator<object>.Current
+		{
+			[DebuggerHidden]
+			get
+			{
+				return null;
+			}
+		}
+
+		object IEnumerator.Current
+		{
+			[DebuggerHidden]
+			get
+			{
+				return null;
+			}
+		}
+
+		[DebuggerHidden]
+		public _003CDeathCount_003Ed__101(int _003C_003E1__state)
+		{
+		}
+
+		[DebuggerHidden]
+		void IDisposable.Dispose()
+		{
+		}
+
+		private bool MoveNext()
+		{
+			return false;
+		}
+
+		bool IEnumerator.MoveNext()
+		{
+			//ILSpy generated this explicit interface implementation from .override directive in MoveNext
+			return this.MoveNext();
+		}
+
+		[DebuggerHidden]
+		void IEnumerator.Reset()
+		{
+		}
+	}
+
+	[CompilerGenerated]
+	private sealed class _003CDeathCountBed_003Ed__102 : IEnumerator<object>, IEnumerator, IDisposable
+	{
+		private int _003C_003E1__state;
+
+		private object _003C_003E2__current;
+
+		public PlayerStatus _003C_003E4__this;
+
+		public DeathKind kind;
+
+		private DeathSchedule _003Cschedule_003E5__2;
+
+		object IEnumerator<object>.Current
+		{
+			[DebuggerHidden]
+			get
+			{
+				return null;
+			}
+		}
+
+		object IEnumerator.Current
+		{
+			[DebuggerHidden]
+			get
+			{
+				return null;
+			}
+		}
+
+		[DebuggerHidden]
+		public _003CDeathCountBed_003Ed__102(int _003C_003E1__state)
+		{
+		}
+
+		[DebuggerHidden]
+		void IDisposable.Dispose()
+		{
+		}
+
+		private bool MoveNext()
+		{
+			return false;
+		}
+
+		bool IEnumerator.MoveNext()
+		{
+			//ILSpy generated this explicit interface implementation from .override directive in MoveNext
+			return this.MoveNext();
+		}
+
+		[DebuggerHidden]
+		void IEnumerator.Reset()
+		{
+		}
+	}
+
+	[CompilerGenerated]
+	private sealed class _003CMomDeathCount_003Ed__109 : IEnumerator<object>, IEnumerator, IDisposable
+	{
+		private int _003C_003E1__state;
+
+		private object _003C_003E2__current;
+
+		public PlayerStatus _003C_003E4__this;
+
+		private DeathSchedule _003Cschedule_003E5__2;
+
+		object IEnumerator<object>.Current
+		{
+			[DebuggerHidden]
+			get
+			{
+				return null;
+			}
+		}
+
+		object IEnumerator.Current
+		{
+			[DebuggerHidden]
+			get
+			{
+				return null;
+			}
+		}
+
+		[DebuggerHidden]
+		public _003CMomDeathCount_003Ed__109(int _003C_003E1__state)
+		{
+		}
+
+		[DebuggerHidden]
+		void IDisposable.Dispose()
+		{
+		}
+
+		private bool MoveNext()
+		{
+			return false;
+		}
+
+		bool IEnumerator.MoveNext()
+		{
+			//ILSpy generated this explicit interface implementation from .override directive in MoveNext
+			return this.MoveNext();
+		}
+
+		[DebuggerHidden]
+		void IEnumerator.Reset()
+		{
+		}
+	}
+
+	public GameObject Player;
+
+	public PickRay PickRay;
+
+	public Days Days;
+
+	public GameObject TimerUI;
+
+	public float TimerCurrentRun;
+
+	public TMP_Text TimerText;
+
+	public GameObject BedAwakenBody;
+
+	public GameObject UIMain;
+
+	public GameObject TextUI;
+
+	public Image BlackScreen;
+
+	public GameObject RagdollPlayer;
+
+	public Transform SpawnRagdollPos;
+
+	public Transform SpawnRagdollPos2;
+
+	public GameObject BloodSpatterHit;
+
+	public bool CanBloodSpatter;
+
+	public ScreenEffects ScreenEffects;
+
+	public FlashLightManager FLM;
+
+	public bool IsJumpscared;
+
+	public bool Killed;
+
+	public AudioClip SoundHurt;
+
+	public bool LookAtSpider;
+
+	public bool LookAtGranny;
+
+	public bool LookAtGrandpa;
+
+	public float LookSpeed;
+
+	public GameObject PauseSet;
+
+	public GameObject GrannyPLook;
+
+	public GameObject GrandpaPLook;
+
+	public GameObject SpiderPLook;
+
+	public GameObject Camera;
+
+	public GameObject CameraPivot;
+
+	public Vector3 FinalLookDirection;
+
+	public GameObject MomPlayer;
+
+	public float MaxFOV;
+
+	public float SpeedFOVFade;
+
+	public Camera PlayerCam;
+
+	public bool HidingFromMom;
+
+	public bool HidingUnderThings;
+
+	public bool HidingInClosets;
+
+	public bool HidingFromHouseEnemy;
+
+	public GameObject TeddyHand;
+
+	public bool HasTeddy;
+
+	public bool InCoffinBackyard;
+
+	public bool InCoffinAttic;
+
+	public bool InBed1;
+
+	public bool InBed2;
+
+	public bool InBed3;
+
+	public bool InCar;
+
+	public CoffinHide CoffinHide1;
+
+	public CoffinHide CoffinHide2;
+
+	public CarHide CarHide;
+
+	public BedHide BedHide1;
+
+	public BedHide BedHide2;
+
+	public BedHide BedHide3;
+
+	public Transform BedCam1;
+
+	public Transform BedCam2;
+
+	public Transform BedCam3;
+
+	public GameObject Granny;
+
+	public GameObject Grandpa;
+
+	public TeddyHunt TH;
+
+	public EnemyController EC;
+
+	public GameObject E1;
+
+	public GameObject E2;
+
+	public Escapes Escapedo;
+
+	public ClosetUnhid CUnh1;
+
+	public ClosetUnhid CUnh2;
+
+	public ClosetUnhid CUnh3;
+
+	public ClosetUnhid CUnh4;
+
+	public bool TimerStopped;
+
+	public HideVision HV;
+
+	public Animation ShakeAnim;
+
+	public Eyes_Granny EyesGranny;
+
+	public Eyes_Grandpa EyesGrandpa;
+
+	public PlayerVsEnemyCollisionTrigger PVE;
+
+	private bool _showGameTimer;
+
+	private bool _timerColorSetRed;
+
+	private char[] _timerCharacters;
+
+	internal HideCloset OccupiedCloset { get; set; }
+
+	internal bool BehindClosetDoor => false;
+
+	internal bool InBed => false;
+
+	[PreserveSig]
+	private static extern RunTimerStep StepRunTimer(float timer, float delta, int show);
+
+	[PreserveSig]
+	private static extern float StepCaptureFov(float fov, float minimum, float speed, float delta);
+
+	[PreserveSig]
+	private static extern CaptureLookStep StepCaptureLook(CaptureTarget targets, float delta);
+
+	[PreserveSig]
+	private static extern TimerAction GetTimerAction(int bedActive, int stopped, int timerIsRed);
+
+	[PreserveSig]
+	private static extern DeathSchedule GetDeathSchedule(DeathKind kind);
+
+	[PreserveSig]
+	private static extern int AllowsDeathAction(DeathAction action, int value);
+
+	private void ShowRunTimer(RunTimerStep step)
+	{
+	}
+
+	private void Awake()
+	{
+	}
+
+	public void DamageFeet()
+	{
+	}
+
+	public void DamageSpider()
+	{
+	}
+
+	[IteratorStateMachine(typeof(_003CDeathCount_003Ed__101))]
+	private IEnumerator DeathCount()
+	{
+		return null;
+	}
+
+	[IteratorStateMachine(typeof(_003CDeathCountBed_003Ed__102))]
+	private IEnumerator DeathCountBed(DeathKind kind)
+	{
+		return null;
+	}
+
+	public void GrandpaCaughtYou()
+	{
+	}
+
+	public void GrandpaCaughtYouBed()
+	{
+	}
+
+	public void GrannyCaughtYou()
+	{
+	}
+
+	public void GrannyCaughtYouBed()
+	{
+	}
+
+	public void KnockDeath()
+	{
+	}
+
+	public void MomDeath()
+	{
+	}
+
+	[IteratorStateMachine(typeof(_003CMomDeathCount_003Ed__109))]
+	private IEnumerator MomDeathCount()
+	{
+		return null;
+	}
+
+	public void NormalDeath()
+	{
+	}
+
+	public void PlayerGettingStopped()
+	{
+	}
+
+	public void SpawnRagdoll()
+	{
+	}
+
+	private void Update()
+	{
+	}
+}
