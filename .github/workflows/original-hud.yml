@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['.github/workflows/original-hud.yml', 'original-port/hud/**']
+    paths: ['.github/workflows/original-hud.yml', 'original-port/hud/**', 'original-port/assets/**']
 permissions: {contents: read}
 jobs:
   trace:
@@ -27,8 +27,12 @@ jobs:
           tools/bin/python -u "$tool/hud/export_hud.py" pc mapping/DummyDll hud 2>&1 | tee hud.log || { echo "::error::$(tail -10 hud.log | tr '\n' ' ' | cut -c1-2300)"; exit 1; }
           tools/bin/python "$tool/hud/banks.py" "pc/Granny Legacy_Data" hud
           python3 "$tool/hud/audit.py" hud --all-images
+          tools/bin/python "$tool/assets/catalog.py" "pc/Granny Legacy_Data" objects
+          python3 "$tool/assets/raw_object.py" original.zip objects sharedassets1.assets 2190 original-PushHand.sprite
       - uses: actions/upload-artifact@v4
         with: {name: original-level1-ui, path: '${{ runner.temp }}/hud/', if-no-files-found: error, retention-days: 30}
+      - uses: actions/upload-artifact@v4
+        with: {name: original-serialized-object-index, path: '${{ runner.temp }}/objects/', if-no-files-found: error, retention-days: 30}
   preserve:
     needs: trace
     if: github.ref_name == 'arena/8537d727-captest'
@@ -39,6 +43,8 @@ jobs:
         with: {ref: '${{ github.ref_name }}'}
       - uses: actions/download-artifact@v4
         with: {name: original-level1-ui, path: '${{ runner.temp }}/hud'}
+      - uses: actions/download-artifact@v4
+        with: {name: original-serialized-object-index, path: '${{ runner.temp }}/objects'}
       - name: Keep traced gameplay sprites and bindings on this working branch
         run: |
           set -euo pipefail
@@ -51,4 +57,5 @@ jobs:
           done < "$RUNNER_TEMP/names"
           test "$(du -sb "$dst" | cut -f1)" -lt 12582912 || { echo '::error::Keep large exports in the downloadable artifact only'; exit 1; }
           git config user.name 'github-actions[bot]'; git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- "$dst"; if ! git diff --cached --quiet; then git commit -m 'Record original level1 HUD bindings and gameplay sprite pixels'; git push origin "HEAD:$GITHUB_REF_NAME"; fi
+          mkdir -p original-port/reference/asset-index; cp "$RUNNER_TEMP/objects/summary.json" original-port/reference/asset-index/
+          git add -- "$dst" original-port/reference/asset-index; if ! git diff --cached --quiet; then git commit -m 'Record original level1 HUD bindings and gameplay sprite pixels'; git push origin "HEAD:$GITHUB_REF_NAME"; fi
