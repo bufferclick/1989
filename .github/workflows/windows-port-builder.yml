@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['.github/workflows/windows-port-builder.yml', 'pc-builder/*.py', 'pc-builder/*.ico', 'pc-builder/*.lock', 'pc-builder/audit/headers.ps1', 'pc-builder/input.json', 'pc-builder/windows-version.txt', 'original-port/ci/verify_apk.py']
+    paths: ['.github/workflows/windows-port-builder.yml', 'pc-builder/*.py', 'pc-builder/fixtures/LockHolder.cs', 'pc-builder/*.ico', 'pc-builder/*.lock', 'pc-builder/audit/headers.ps1', 'pc-builder/input.json', 'pc-builder/windows-version.txt', 'original-port/ci/verify_apk.py']
 permissions: {contents: read, actions: read}
 jobs:
   windows:
@@ -16,7 +16,7 @@ jobs:
         with: {persist-credentials: false}
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with: {python-version: '3.12', architecture: x64}
-      - name: Test build, diagnostic and release gates (no real publish)
+      - name: Test real Windows lock owners, build, diagnostic and release gates (no real publish)
         run: python -m unittest discover -v
       - name: Pin packaging tools and embed the official GitHub CLI
         env: {GH_TOKEN: '${{ github.token }}'}
@@ -50,6 +50,7 @@ jobs:
           ./audit/headers.ps1 -Project $project -ExpectCorrected
           if (!(Select-String -LiteralPath (Join-Path $project 'ProjectSettings/ProjectSettings.asset') -Pattern '^  AndroidBundleVersionCode: 1$' -Quiet)) { throw 'Positive Android launcher version code not installed' }
           Write-Output '::notice title=Verified warm settings upgrade::Exact PC project upgraded from versionCode 0 to 1, cursor importer corrected, already-repaired DLLs retained; second open was idempotent.'
+          Write-Output '::notice title=Verified Windows lock recovery::Packaged EXE refused a held NTFS lock, recovered the same marker after release and kept the warm project and Bee sentinel. No Unity player was launched.'
           $sha = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLowerInvariant()
           Write-Output "::notice title=Verified Windows builder::PE x64 app launched; bundled CLI downloaded the pinned project; in-place linker repair and workspace reuse checked. EXE SHA-256 $sha. No APK was built."
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

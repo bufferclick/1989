@@ -15,9 +15,10 @@ from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
 from android_settings import repair as repair_android_settings
+from editor_lock import ProjectBusy, recover_editor_lock
 from engine import Executor, gh_exe, kit, login, run
 from linker_inputs import repair as repair_linker_inputs
-from project import has_import_cache, open_project, project_path
+from project import exclusive, has_import_cache, open_project, project_path
 from support import APP, REPO, UNITY, VERSION, Report
 
 BASE = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "BuffersMobilePortBuilder"
@@ -359,7 +360,16 @@ class Window:
 
         def worker():
             try:
-                run(w, e, a, self.event, self.post, retry, allow_cold=allow_cold)
+                run(
+                    w,
+                    e,
+                    a,
+                    self.event,
+                    self.post,
+                    retry,
+                    allow_cold=allow_cold,
+                    confirm_close=self.confirm_background_close,
+                )
             except Exception as exc:  # noqa: BLE001 - last-resort UI error when reporting itself failed
                 self.post(
                     "done",
@@ -367,6 +377,17 @@ class Window:
                 )
 
         threading.Thread(target=worker, daemon=True).start()
+
+    def confirm_background_close(self):
+        # Worker thread. Show the dialog on the Tk thread, never under a UI callback lock.
+        answer = queue.Queue(maxsize=1)
+        self.post("confirm-close", answer)
+        while not self.event.is_set():
+            try:
+                return answer.get(timeout=0.2)
+            except queue.Empty:
+                pass
+        return False
 
     def stop(self):
         if self.active and messagebox.askyesno(
@@ -414,6 +435,21 @@ class Window:
                         bg=TEAL if name == v else "#e4eaef",
                         fg=WHITE if name == v else MUTED,
                     )
+            elif k == "confirm-close":
+                approved = False
+                try:
+                    if self.active and not self.event.is_set():
+                        approved = messagebox.askyesno(
+                            APP,
+                            "A previous background Unity build is still using this exact project.\n\n"
+                            "Ask that build to close normally and continue here? Its unfinished work may need to run again. "
+                            "No other Unity project or Unity Hub will be closed.\n\n"
+                            "Choose No to leave it running.",
+                            default="no",
+                            parent=self.root,
+                        )
+                finally:
+                    v.put(approved)
             elif k == "apk":
                 self.apk = v
             elif k == "release":
@@ -464,7 +500,12 @@ class Window:
 def smoke(dest):
     # Exercise the shipped GUI, bundled CLI, ZIP, real Windows extraction and warm reuse.
     # This path has NO code to run Unity or create a release.
-    dest.mkdir(parents=True, exist_ok=True)
+    # Fixtures below include a simulated database and a lock holder. Never run
+    # them in an existing directory (especially a user's real warm workspace).
+    try:
+        dest.mkdir(parents=True, exist_ok=False)
+    except OSError:
+        return 2
     try:
         root = tk.Tk()
         root.withdraw()
@@ -502,6 +543,39 @@ def smoke(dest):
         sentinel = p / "Library/Bee/smoke-cache-marker"
         sentinel.parent.mkdir(parents=True, exist_ok=True)
         sentinel.write_bytes(b"unchanged")
+        # Reproduce the user's warm retry (including the separate builder.lock) on
+        # the real extracted input. First a genuine Windows sharing violation,
+        # then the very same marker after its owner has gone. Never start Unity.
+        with (p / "Library/ArtifactDB").open("xb") as db:
+            db.write(b"import cache test sentinel")
+        (p / "Library/Artifacts").mkdir(exist_ok=True)
+        lock = p / "Temp/UnityLockfile"
+        lock.parent.mkdir(exist_ok=True)
+        with lock.open("xb") as marker:
+            marker.write(b"test marker")
+
+        def no_close():
+            raise AssertionError("Cannot close an unknown file user")
+
+        with exclusive(dest):
+            assert has_import_cache(dest, spec)
+            assert (
+                open_project(
+                    dest, spec, None, no_download, r, ex.check, reuse_only=True
+                )
+                == p
+            )
+            with lock.open("rb") as held:
+                try:
+                    recover_editor_lock(p, DEFAULT_EDITOR, r, ex.check, no_close)
+                except ProjectBusy as exc:
+                    assert "still reports the project lock in use" in str(exc), str(exc)
+                else:
+                    raise AssertionError("Cleared a live lock")
+                assert held.read() == b"test marker" and lock.exists()
+            recover_editor_lock(p, DEFAULT_EDITOR, r, ex.check, no_close)
+            assert not lock.exists() and has_import_cache(dest, spec)
+            assert sentinel.read_bytes() == b"unchanged"
         first = repair_linker_inputs(p)
         assert len(first["corrected"]) == 10 and not first["alreadyLibrary"]
         assert open_project(dest, spec, None, no_download, r, ex.check) == p
@@ -526,10 +600,10 @@ def smoke(dest):
         }
         assert sentinel.read_bytes() == b"unchanged"
         r.finish(
-            "Windows GUI, project extraction, ten linker header repairs, positive Android version code, cursor import, cache sentinel and reuse passed"
+            "Windows GUI, live/stale project lock checks, project extraction, ten linker header repairs, positive Android version code, cursor import, cache sentinel and reuse passed"
         )
         (dest / "smoke.txt").write_text(
-            "Verified GUI, CLI, pinned Windows project, ten repaired libraries, versionCode 0 to 1, cursor settings and cache-preserving reuse. Builder revision "
+            "Verified GUI, CLI, held marker preserved, stale marker recovered in the same warm workspace, pinned Windows project, ten repaired libraries, versionCode 0 to 1, cursor settings and cache-preserving reuse. Builder revision "
             + commit
         )
         return 0

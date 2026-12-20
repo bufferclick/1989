@@ -15,7 +15,7 @@ from pathlib import Path
 from linker_inputs import PINS
 
 APP = "buffers mobile port builder"
-VERSION = "1.0.2"
+VERSION = "1.0.3"
 REPO = "bufferclick/captest"
 UNITY = "2022.3.62f2"
 APK = "OriginalPort-Diagnostic.apk"

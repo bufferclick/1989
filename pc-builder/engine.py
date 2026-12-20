@@ -19,6 +19,7 @@ from collections import deque
 from pathlib import Path
 
 from android_settings import repair as repair_android_settings
+from editor_lock import ProjectBusy, marker_present, recover_editor_lock, unity_command
 from linker_inputs import repair as repair_linker_inputs
 from project import digest, exclusive, has_import_cache, open_project
 from support import APK, REPO, UNITY, Report, linker_responses
@@ -412,7 +413,19 @@ def private_editor_log(report):
             )
 
 
-def build(work, editor, archive, spec, commit, r, ex, gh, *, allow_cold=False):
+def build(
+    work,
+    editor,
+    archive,
+    spec,
+    commit,
+    r,
+    ex,
+    gh,
+    *,
+    allow_cold=False,
+    confirm_close=None,
+):
     r.stage("Preflight")
     cold = not has_import_cache(work, spec)
     if cold and not allow_cold:
@@ -457,10 +470,7 @@ def build(work, editor, archive, spec, commit, r, ex, gh, *, allow_cold=False):
     )
     d = p / "Diagnostics"
     out = d / APK
-    if (p / "Temp/UnityLockfile").exists():
-        raise RuntimeError(
-            "Close the Unity Editor using this workspace before building. Do not delete Library."
-        )
+    recover_editor_lock(p, editor, r, ex.check, confirm_close)
     # A warm retry may be the only chance to inspect the actual failed command before Bee replaces it.
     previous = linker_responses(p)
     if previous:
@@ -475,6 +485,15 @@ def build(work, editor, archive, spec, commit, r, ex, gh, *, allow_cold=False):
     r.line(
         f"Android versionCode: {settings['previousVersionCode']} -> {settings['versionCode']}; cursor import: {settings['cursorImport']}. Library/Bee kept."
     )
+
+    def still_closed():
+        ex.check()
+        if marker_present(p):
+            raise ProjectBusy(
+                "A Unity lock appeared after preflight. Stopped before launching another Editor. Keep this workspace and click Build to check again."
+            )
+
+    still_closed()
     for name in (
         APK,
         "editor-import.json",
@@ -492,22 +511,10 @@ def build(work, editor, archive, spec, commit, r, ex, gh, *, allow_cold=False):
     )
     try:
         with private_editor_log(r) as log:
+            still_closed()
             ex.cmd(
                 "Unity Editor / Bee / linker / IL2CPP / Gradle",
-                [
-                    editor,
-                    "-batchmode",
-                    "-nographics",
-                    "-quit",
-                    "-projectPath",
-                    p,
-                    "-buildTarget",
-                    "Android",
-                    "-executeMethod",
-                    "BuffersPcBuild.Run",
-                    "-logFile",
-                    log,
-                ],
+                unity_command(editor, p, log),
                 logfile=log,
             )
     finally:
@@ -562,7 +569,17 @@ def retry(work, editor, spec, commit, r, ex, gh):
     return publish(v, apk, gh, ex)
 
 
-def run(work, editor, archive, event, emit, upload_only=False, *, allow_cold=False):
+def run(
+    work,
+    editor,
+    archive,
+    event,
+    emit,
+    upload_only=False,
+    *,
+    allow_cold=False,
+    confirm_close=None,
+):
     attempt = new_id()
     folder = work / "runs" / attempt
     folder.mkdir(parents=True)
@@ -587,6 +604,7 @@ def run(work, editor, archive, event, emit, upload_only=False, *, allow_cold=Fal
                     ex,
                     gh,
                     allow_cold=allow_cold,
+                    confirm_close=confirm_close,
                 )
         result = "Published"
         r.emit("release", url)

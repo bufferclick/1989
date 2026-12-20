@@ -198,6 +198,20 @@ class BuilderTests(unittest.TestCase):
         self.assertFalse(has_import_cache(self.w, dict(self.spec, artifact=99)))
         self.assertEqual((p / "Library/ArtifactDB").read_bytes(), b"cached")
 
+    def test_busy_lock_stops_in_project_before_moving_outputs_or_launching_unity(self):
+        lock = self.p / "Temp/UnityLockfile"
+        lock.parent.mkdir()
+        lock.write_bytes(b"marker")
+        (self.d / APK).write_bytes(b"prior")
+        x = FakeExecutor(self.r)
+        with lock.open("rb"), self.assertRaises(engine.ProjectBusy):
+            self.do_build(x)
+        self.assertEqual(self.r.stage_name, "Project")
+        self.assertEqual(x.calls, ["GitHub repository write-access check"])
+        self.assertEqual((self.d / APK).read_bytes(), b"prior")
+        self.assertEqual(lock.read_bytes(), b"marker")
+        self.assertFalse((self.w / "last-verified.json").exists())
+
     def test_locked_private_log_does_not_mask_unity_exit(self):
         owned = self.w / "private-temp"
         owned.mkdir()
