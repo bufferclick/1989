@@ -397,19 +397,22 @@
    "target": 24
   },
   {
-   "text": "ToiletNoisyFlushCollider",
-   "target": 33,
-   "source": "inlined UTF-16, length 24"
-  },
-  {
    "text": "FlashLightOnTable",
    "target": 34,
    "source": "inlined UTF-16, length 17"
+  },
+  {
+   "text": "BellNoisyInteractive",
+   "target": 32,
+   "source": "inlined UTF-16, length 20"
+  },
+  {
+   "text": "ToiletNoisyFlushCollider",
+   "target": 33,
+   "source": "inlined UTF-16, length 24"
   }
  ],
- "door_targets_without_name_record": [
-  32
- ],
+ "door_targets_without_name_record": [],
  "door_ready_masks": [
   4294967294,
   4294967294,
