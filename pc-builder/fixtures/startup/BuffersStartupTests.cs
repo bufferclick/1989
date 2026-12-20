@@ -84,6 +84,7 @@ public sealed class BuffersStartupTests : IPrebuildSetup
         Assert.IsTrue(GameObject.Find("PlayerStuff/Player").GetComponent<CharacterController>().enabled);
         var cam = GameObject.Find("PlayerStuff/Player/CameraShakeAnim/CameraPivot/Main Camera").GetComponent<Camera>();
         Assert.IsTrue(cam.isActiveAndEnabled && !cam.targetTexture);
+        Assert.Greater(UnityEngine.AI.NavMesh.CalculateTriangulation().vertices.Length, 0, "Original house navigation data did not register");
         CheckCamera(cam, "bedroom");
         Assert.IsNull(GameObject.Find("PlayerStuff/PlayerInBed/PlayerCamInBed"));
         Assert.IsNotNull(GameObject.Find("UI_Elements/MainUIElements"));

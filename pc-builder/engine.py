@@ -508,7 +508,7 @@ def build(
     repair = repair_linker_inputs(p, pins=RETAINED)
     r.data["linkerInputRepair"] = repair
     r.line(
-        f"Verified DLL module kind for eight retained exported plug-ins: {len(repair['corrected'])} corrected, {len(repair['alreadyLibrary'])} previously corrected. Project ZIP and Library/Bee unchanged."
+        f"Verified DLL module kind for {len(RETAINED)} retained exported plug-ins: {len(repair['corrected'])} corrected, {len(repair['alreadyLibrary'])} previously corrected. Project ZIP and Library/Bee unchanged."
     )
     settings = repair_android_settings(p, minimum_code=2)
     r.data["androidSettings"] = settings
@@ -519,7 +519,7 @@ def build(
     startup = repair_startup(p, ex.check)
     r.data["startupRepair"] = startup
     r.line(
-        f"Original Android startup: {startup['verifiedAssets']} UI assets checked; {startup['reboundAssets']} rebound to live Unity packages. Menu, Play, house handoff and launcher art installed. Keeping Library/Bee."
+        f"Original Android startup: {startup['verifiedAssets']} UI assets checked; {startup['reboundAssets']} rebound to live Unity UI, text and navigation packages. Menu, Play, house handoff and launcher art installed. Keeping Library/Bee."
     )
 
     def still_closed():

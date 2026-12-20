@@ -110,5 +110,15 @@
       "TMPro.TMP_StyleSheet",
       "ab2114bdc8544297b417dfefe9f1e410"
     ]
+  },
+  "2fa277733cf6e1533c5b7283121f7261": {
+    "-91948227": [
+      "Unity.AI.Navigation.NavMeshSurface",
+      "7a5ac11cc976e418e8d13136b07e1f52"
+    ],
+    "1722866121": [
+      "Unity.AI.Navigation.NavMeshModifierVolume",
+      "35e95dc5ff2b64380880dd7ac5922847"
+    ]
   }
 }

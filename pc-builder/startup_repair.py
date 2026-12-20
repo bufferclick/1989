@@ -1,6 +1,6 @@
 """Upgrade the pinned Unity project in place, *before* opening the Editor.
 
-Rebind only the 27 audited DLL-local MonoScript IDs to the corresponding official
+Rebind only the 29 audited DLL-local MonoScript IDs to the corresponding official
 package MonoScripts. Serialized GameObjects, sprites, events, component IDs and
 unrelated bytes stay in place. Keep old DLLs/metas outside the AssetDatabase;
 Unity sees exactly one copy of each assembly. Never patch Library or the ZIP.
@@ -18,11 +18,16 @@ from linker_inputs import PINS
 
 PAYLOAD = Path(__file__).resolve().parent / "startup"
 STUBS = {
+    "Unity.AI.Navigation.dll": "2fa277733cf6e1533c5b7283121f7261",
     "UnityEngine.UI.dll": "d3e719b59ab71ba3f6b398058c866280",
     "Unity.TextMeshPro.dll": "67dfb1fdfb2b407222eda8e23ac8b724",
 }
 RETAINED = {name: pin for name, pin in PINS.items() if name not in STUBS}
-PACKAGES = {"com.unity.ugui": "1.0.0", "com.unity.textmeshpro": "3.0.9"}
+PACKAGES = {
+    "com.unity.ai.navigation": "1.1.7",
+    "com.unity.ugui": "1.0.0",
+    "com.unity.textmeshpro": "3.0.9",
+}
 ICON_SHA = "874ac9f2c0ffd2009298fcdc92c4d9f10f6c0785347cf62dc730ccce9c73d5f0"
 GAME = "Assets/Scripts/Assembly-CSharp/"
 HOOKS = {
