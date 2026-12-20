@@ -36,7 +36,15 @@ static class MotionContract
         fps.AbleToMove=false;MotionEngine.Trap.Trapped=true;Frame(pad,fps,Finger(9,TouchPhase.Began,1200));Frame(pad,fps,Finger(9,TouchPhase.Moved,1200,0,5000));Check(Near(fps.rotationX,fps.minXRotation),"trapped player may look, clamped to original bound");
         int count=controller.steps.Count;Paused.IsPaused=true;Frame(pad,fps);Check(count==controller.steps.Count && Near(pad.Move.y,0f),"paused motion or stuck finger");
         Paused.IsPaused=false;pad.OnPointerDown(contact);pad.OnPointerUp(contact);Check(Near(pad.Move.y,0) && Near(((RectTransform)ring.child).anchoredPosition.y,0),"stick did not recenter");
+        var stance=new CrouchHolder{controller=controller,transform=fps.transform,HolderF=fps.FallingHolder,FPS2=fps,Anim=new Animation(),Hold=new AudioSource(),StepsHold=new FootStep(),checkGround=new Transform(),UpCheck=new Transform(),mobileCrouch=new GameObject(),mobileStand=new GameObject()};
+        Call(stance,"Start");fps.FallingHolder.isFalling=false;stance.MobilePostureDown(true);
+        Check(stance.IsCrouched && fps.IsCrouched && stance.Hold.sounds==1 && stance.Anim.last=="PlayerHukarSig" && stance.mobileStand.activeSelf,"crouch not applied at DOWN");
+        stance.MobilePostureDown(true);stance.MobilePostureDown(false);Check(stance.IsCrouched && stance.Hold.sounds==1,"duplicated crouch or interrupted clip gate");
+        stance.routine.MoveNext();Physics.blocked=true;stance.MobilePostureDown(false);Check(stance.IsCrouched && Physics.capsuleCalls==1,"stood through ceiling");
+        Physics.blocked=false;stance.MobilePostureDown(false);Check(!stance.IsCrouched && !fps.IsCrouched && stance.Hold.sounds==2 && stance.mobileCrouch.activeSelf,"clear stand input at DOWN");
+        stance.routine.MoveNext();Call(stance,"Update");Check(Physics.sphereCalls==2,"lost second obstacle sphere");
+        stance.WhichFloor(false,false,true);Check(stance.StepsHold.Water && !stance.StepsHold.Outside && !stance.StepsHold.House,"footstep surface flags");
         Call(fps,"OnDisable"); PlayerViewSettings.SetSensitivity(4);Check(Near(fps.cameraRotationSpeed,2f),"disabled controller still subscribed");
-        Console.WriteLine("ORIGINAL_CONTROLLER_CONTRACT_OK: compiled Android input + MobileFPS; simultaneous walk/look, action finger exclusion, web/crouch/fall/lift and release. Host engine-call fixture, not Unity physics or a device.");return 0;
+        Console.WriteLine("ORIGINAL_CONTROLLER_CONTRACT_OK: compiled Android input + MobileFPS; simultaneous walk/look, action finger exclusion, web/fall/lift, crouch/stand on down, animation/ceiling gates and release. Host engine-call fixture, not Unity physics or a device.");return 0;
     }
 }

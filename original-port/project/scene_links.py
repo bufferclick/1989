@@ -10,7 +10,7 @@ from pathlib import Path
 
 HEADER = re.compile(r"^--- !u!(\d+) &(-?\d+)")
 LINK = re.compile(r"^  (\w+): \{fileID: (-?\d+)(?:, guid: ([a-f0-9]+), type: \d+)?\}$")
-CLASSES = ("PickRay", "DoorRay", "MobileFPS", "Inventory")
+CLASSES = ("PickRay", "DoorRay", "MobileFPS", "Inventory", "CrouchHolder")
 
 
 def trace(project):

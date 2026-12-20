@@ -135,8 +135,10 @@ def check(original, patched, dummy, report):
         + "\n"
     )
     print("::notice title=Original C# type diagnostics::" + "; ".join(notes))
-    if not any(a["scripts"] for a in data["patched"].values()):
-        raise ValueError("No exported game scripts were checked")
+    if any(not a["compiled"] for label in data.values() for a in label.values()):
+        raise ValueError(
+            "C# type check failed; inspect the pristine/patched diagnostics before staging"
+        )
 
 
 if __name__ == "__main__":

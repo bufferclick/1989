@@ -17,6 +17,7 @@ GAME_SCRIPTS = (
     "MobileFPS",
     "PlayerViewSettings",
     "AnimatedStuff",
+    "CrouchHolder",
 )
 ADAPTERS = ("LegacyGameplayTouch", "LegacyPlayerPad")
 
@@ -57,7 +58,7 @@ def replace_methods(text, filename):
 
 
 def patched(name):
-    if name in ("Inventory", "MobileFPS", "PlayerViewSettings"):
+    if name in ("Inventory", "MobileFPS", "PlayerViewSettings", "CrouchHolder"):
         return (SRC / (name + ".cs")).read_text()
     text = (REFERENCE / (name + ".cs.txt")).read_text()
     if name == "AnimatedStuff":

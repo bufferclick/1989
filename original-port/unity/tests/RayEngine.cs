@@ -76,7 +76,7 @@ public class ItemSeedData:Component{public string itemName;}
 public class HandlePuzzles:Component{public bool RotatingWinch,FillingTank;}
 public class WindowJumping:Component{public bool IsJumping;} public class PlayerStatus:Component{public bool IsJumpscared;}
 public class FallingHolder:Component{public bool isFalling,isLanding;}public class TextManager:Component{public void Stop(){}}
-public class ChargingAnimHold:Component{} public class CrouchHolder:Component{} public class CrowManage:Component{} public class AtticSpider:Component{}
+public class ChargingAnimHold:Component{} public class CrouchHolder:Component{public GameObject mobileCrouch,mobileStand;public void MobilePostureDown(bool b){}} public class CrowManage:Component{} public class AtticSpider:Component{}
 public class WeightController:Component{} public class Escapes:Component{} public class ObjectsManager:Component{} public class ScreenEffects:Component{}
 public class Elevator:Component{} public class GuillotineAnim:Component{} public class Sauna:Component{} public class PrisonCaptureTrigger:Component{}
 public class FlashLightManager:Component{} public class EnemyController:Component{}public class LittleFucker:Component{}public class Present:Component{}

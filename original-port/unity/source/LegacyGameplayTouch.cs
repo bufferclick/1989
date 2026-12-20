@@ -69,11 +69,22 @@ public sealed class LegacyGameplayTouch : MonoBehaviour, IPointerDownHandler, IP
         Transform padParent = ui.transform.Find("Mobile_Port/JoystickParent");
         // The PC scene stores a zero root scale. Keep the original ring/knob child transforms.
         if (padParent.localScale == Vector3.zero) padParent.localScale = Vector3.one;
+        Transform posture = ui.transform.Find("Mobile_Port/CrouchButtonParent");
+        if (posture.localScale == Vector3.zero) posture.localScale = Vector3.one;
+        Button crouch = posture.Find("ButtonActionCrouch").GetComponent<Button>();
+        Button stand = posture.Find("ButtonActionStand").GetComponent<Button>();
         Transform ring = padParent.Find("JoystickRing");
         LegacyPlayerPad pad = ring.GetComponent<LegacyPlayerPad>();
         if (!pad) pad = ring.gameObject.AddComponent<LegacyPlayerPad>();
         foreach (GameObject root in roots)
         {
+            foreach (CrouchHolder holder in root.GetComponentsInChildren<CrouchHolder>(true))
+            {
+                holder.mobileCrouch = crouch.gameObject;
+                holder.mobileStand = stand.gameObject;
+                Bind(crouch, () => holder.MobilePostureDown(true));
+                Bind(stand, () => holder.MobilePostureDown(false));
+            }
             foreach (MobileFPS fps in root.GetComponentsInChildren<MobileFPS>(true)) fps.mobilePad = pad;
             foreach (PickRay ray in root.GetComponentsInChildren<PickRay>(true))
             {

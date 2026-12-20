@@ -78,7 +78,12 @@ def run(tmp):
 
     motion = tmp / "motion"
     motion.mkdir()
-    for name in ("LegacyPlayerPad.cs", "MobileFPS.cs", "PlayerViewSettings.cs"):
+    for name in (
+        "LegacyPlayerPad.cs",
+        "MobileFPS.cs",
+        "PlayerViewSettings.cs",
+        "CrouchHolder.cs",
+    ):
         shutil.copyfile(scripts / name, motion / name)
     for name in ("MotionContract.cs", "MotionEngine.cs"):
         shutil.copyfile(TESTS / name, motion / name)
