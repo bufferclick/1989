@@ -12,22 +12,42 @@ function Read-Header([System.IO.FileInfo]$File) {
         if (!$md.IsAssembly) { return }
         $ad = $md.GetAssemblyDefinition()
         $bits = [int]$h.CoffHeader.Characteristics
+        $strong = $h.CorHeader.StrongNameSignatureDirectory
+        $sigNonzero = $false
+        if ($strong.Size -gt 0) {
+            $sig = $reader.GetSectionData($strong.RelativeVirtualAddress).GetContent(0, $strong.Size)
+            foreach ($b in $sig) { if ($b -ne 0) { $sigNonzero = $true; break } }
+        }
+        $after = $null
+        # Predict the one-bit correction only on an unsigned, IL-only export. Do not
+        # alter a signed image, managed entry point, public key, signature or metadata.
+        if ($bits -eq 0x22 -and $h.CorHeader.EntryPointTokenOrRelativeVirtualAddress -eq 0 -and
+            [int]$h.CorHeader.Flags -eq 1 -and !$sigNonzero -and $h.PEHeader.CertificateTableDirectory.Size -eq 0) {
+            $copy = $bytes.Clone()
+            $byteOffset = $h.CoffHeaderStartOffset + 19
+            $copy[$byteOffset] = $copy[$byteOffset] -bor 0x20
+            $after = ([Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($copy))).ToLowerInvariant()
+        }
         [PSCustomObject]@{
             name=$File.Name; assembly=$md.GetString($ad.Name); sha=([Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes))).ToLowerInvariant();
             bits=$bits; offset=$h.CoffHeaderStartOffset+18; entry=$h.CorHeader.EntryPointTokenOrRelativeVirtualAddress;
             dll=[bool]($bits -band 0x2000); flags=[int]$h.CorHeader.Flags; strong=$h.CorHeader.StrongNameSignatureDirectory.Size;
-            cert=$h.PEHeader.CertificateTableDirectory.Size; publicKeyLength=$md.GetBlobBytes($ad.PublicKey).Length
+            cert=$h.PEHeader.CertificateTableDirectory.Size; publicKeyLength=$md.GetBlobBytes($ad.PublicKey).Length; signaturePresent=$sigNonzero; candidate=$after
         }
     } finally { $reader.Dispose(); $stream.Dispose() }
 }
 $originals = @(Get-ChildItem (Join-Path $Project Assets) -Recurse -File -Filter '*.dll' | Sort-Object Name | ForEach-Object { Read-Header $_ })
-foreach ($r in $originals) { Write-Output "::notice title=Source assembly header::$(ConvertTo-Json $r -Compress)" }
+$exportRows = $originals | ForEach-Object { "$($_.name) sha=$($_.sha) coff=$($_.bits) offset=$($_.offset) entry=$($_.entry) clr=$($_.flags) cert=$($_.cert) strong=$($_.strong) sigPresent=$($_.signaturePresent) pk=$($_.publicKeyLength) candidate=$($_.candidate)" }
+Write-Output "::notice title=All managed input headers::$($exportRows -join '%0A')"
 if ($Cache -and (Test-Path $Cache)) {
     $dlls = @(Get-ChildItem $Cache -Recurse -Filter '*.dll' -File)
     $roots = @(Get-ChildItem $Cache -Recurse -Filter '*.rsp' -File | Where-Object { $_.Length -lt 10MB -and (Select-String -LiteralPath $_.FullName -Pattern 'include-root-assembly|include-unity-root-assembly|/ManagedStripped' -Quiet) })
     $nonLibs = @($dlls | ForEach-Object { Read-Header $_ } | Where-Object { !$_.dll -and !$_.entry } | Sort-Object sha -Unique)
     Write-Output "::notice title=Cached linker evidence::$($dlls.Count) DLLs scanned; $($nonLibs.Count) distinct executable-kind managed DLLs with no entry point; $($roots.Count) linker response files."
-    foreach ($r in $nonLibs) { Write-Output "::notice title=Cached executable-kind input::$($r.name) $($r.sha)" }
+    if ($nonLibs.Count) {
+        $badRows = $nonLibs | ForEach-Object { "$($_.name) $($_.sha)" }
+        Write-Output "::notice title=Cached executable-kind inputs::$($badRows -join '%0A')"
+    }
     foreach ($rsp in $roots) {
         $text = [IO.File]::ReadAllText($rsp.FullName)
         $names = @($originals | Where-Object { $text.Contains($_.name, [StringComparison]::OrdinalIgnoreCase) } | ForEach-Object { $_.name })
