@@ -59,7 +59,7 @@ def session_kind(image, args, editor, project):
             and log.is_absolute()
             and log.name == "Editor.local.log"
             and re.fullmatch(r"buffers-editor-[a-z0-9_]{8}", log.parent.name)
-            and log.parent.parent == Path(tempfile.gettempdir()).resolve()
+            and log.parent.parent.samefile(tempfile.gettempdir())
             and list(args[1:]) == unity_command(image, str(p), str(log))[1:]
         ):
             return "builder"
@@ -178,6 +178,15 @@ def recover_editor_lock(project, editor, report, check, confirm=None):
     owners = api.file_users(lock)
     if _clear_if_idle(api, project, editor, report, check):
         return  # a slow exit, not something to close
+    # Share classifications, never another application's arguments, PID or paths.
+    report.line(
+        "Windows lock probe: "
+        + ", ".join(
+            f"{k}={sum(kind == k for _, kind in sessions)}"
+            for k in ("builder", "local", "unknown", "other")
+        )
+        + f"; file users identified={len(owners)}."
+    )
     pid = _candidate(sessions)
     if not pid or len(owners) != 1 or owners[0][0] != pid:
         raise ProjectBusy(
@@ -199,10 +208,9 @@ def recover_editor_lock(project, editor, report, check, confirm=None):
                     + KEEP
                 )
             if not api.wait_exit(handle, 0, check):
-                if (
-                    api.file_users(lock) != [owner]
-                    or _candidate(api.sessions(editor, project)) != pid
-                ):
+                if _candidate(api.sessions(editor, project)) != pid or api.file_users(
+                    lock
+                ) != [owner]:
                     raise ProjectBusy(
                         "Lock ownership changed during confirmation. No close request was sent. Click Build to check again."
                         + KEEP

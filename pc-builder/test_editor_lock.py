@@ -179,6 +179,20 @@ class WindowsLockTests(unittest.TestCase):
 
     def test_previous_background_build_decline_then_confirm_normal_close(self):
         child, cwd = self.holder(self.args)
+        self.assertEqual(
+            [
+                kind
+                for pid, kind in self.api.sessions(self.editor, self.project)
+                if pid == child.pid
+            ],
+            ["builder"],
+            "Windows did not identify the exact old invocation",
+        )
+        self.assertEqual(
+            [pid for pid, _ in self.api.file_users(self.lock)],
+            [child.pid],
+            "Windows did not identify the lock fixture as its sole file user",
+        )
         no = Mock(return_value=False)
         with self.assertRaisesRegex(ProjectBusy, "Left the previous"):
             self.recover(no)

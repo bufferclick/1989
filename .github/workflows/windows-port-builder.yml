@@ -17,7 +17,25 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with: {python-version: '3.12', architecture: x64}
       - name: Test real Windows lock owners, build, diagnostic and release gates (no real publish)
-        run: python -m unittest discover -v
+        run: |
+          # Surface the failing synthetic check in the Checks UI too. No user logs,
+          # credentials, full commands or downloaded project files are involved.
+          @'
+          import sys, unittest
+          class Checks(unittest.TextTestResult):
+              def annotate(self, test, err):
+                  reason = (type(err[1]).__name__ + ': ' + str(err[1])).splitlines()[0][:1200]
+                  print('::error title=Windows test::' + test.id() + ' - ' + reason.replace('%', '%25'), flush=True)
+              def addFailure(self, test, err):
+                  super().addFailure(test, err)
+                  self.annotate(test, err)
+              def addError(self, test, err):
+                  super().addError(test, err)
+                  self.annotate(test, err)
+          tests = unittest.defaultTestLoader.discover('.')
+          sys.exit(not unittest.TextTestRunner(verbosity=2, resultclass=Checks).run(tests).wasSuccessful())
+          '@ | python -
+          exit $LASTEXITCODE
       - name: Pin packaging tools and embed the official GitHub CLI
         env: {GH_TOKEN: '${{ github.token }}'}
         run: |
