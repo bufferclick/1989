@@ -29,7 +29,7 @@ jobs:
           done
           gh run download "$CODE_RUN" -R "$GITHUB_REPOSITORY" -n original-native-recovery -D native
           gh run download "$PROJECT_RUN" -R "$GITHUB_REPOSITORY" -n original-project-data-not-a-game-build -D project
-          cd project; tar --zstd -xf original-project-data.tar.zst --wildcards 'ExportedProject/Assets/*.cs' 'ExportedProject/Assets/*.cs.meta' 'ExportedProject/Assets/1_Scenes/Scene.unity' 'ExportedProject/ProjectSettings/ProjectVersion.txt'; cd ..
+          cd project; tar --zstd -xf original-project-data.tar.zst --wildcards 'ExportedProject/Assets/*.cs' 'ExportedProject/Assets/*.cs.meta' 'ExportedProject/Assets/1_Scenes/Scene.unity' 'ExportedProject/ProjectSettings/ProjectVersion.txt' 'ExportedProject/ProjectSettings/InputManager.asset'; cd ..
           python3 "$GITHUB_WORKSPACE/original-port/reference-tools/stage.py" native project ref
           test "$(du -sb ref | cut -f1)" -lt 8388608
       - name: Restore input, inventory and byte-verified scalar methods in the exported project
@@ -37,28 +37,42 @@ jobs:
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP"; tool="$GITHUB_WORKSPACE/original-port"; proj=project/ExportedProject
+          exec > >(tee -a "$RUNNER_TEMP/restoration.log") 2>&1
+          trap 'echo "::error title=Source staging::Failed at line $LINENO in phase $phase"' ERR
+          phase="extract the pinned game code"
           gh release download v1.0.3 -R "$GITHUB_REPOSITORY" -p 'granny-legacy-rust-v1.0.3.zip' -O original.zip
           python3 "$tool/recovery/extract.py" original.zip pc --mode code
+          phase="apply source overlay"
           python3 "$tool/reference-tools/package.py" "$proj" base.json
           cp -a "$proj" reinstallation
           python3 "$tool/unity/apply.py" "$proj"
+          phase="install and check typed recovery tools"
           python3 -m venv py; py/bin/pip -q install 'pefile==2024.8.26' 'capstone==5.0.6'
           py/bin/python -m unittest discover -s "$tool/leaves"
           # Resolve the original engine API names and scalar operands used by first-person input/raycast code.
+          phase="export player operand map"
           mkdir dumper map
           gh release download v6.7.46 -R Perfare/Il2CppDumper -p 'Il2CppDumper-net6-v6.7.46.zip' -O dumper.zip; unzip -q dumper.zip -d dumper
-          jq '.RequireAnyKey=false | .DumpAttribute=false | .GenerateDummyDll=false' dumper/config.json > config; cp config dumper/config.json
+          jq '.RequireAnyKey=false | .DumpAttribute=false | .GenerateDummyDll=true' dumper/config.json > config; cp config dumper/config.json
           DOTNET_ROLL_FORWARD=Major dotnet dumper/Il2CppDumper.dll pc/GameAssembly.dll 'pc/Granny Legacy_Data/il2cpp_data/Metadata/global-metadata.dat' map > map.log
           py/bin/python "$tool/recovery/scene_operands.py" pc ref/native map/script.json ref/native/player-operands.json.gz
+          phase="link original import descriptors"
           py/bin/python "$tool/leaves/bindings.py" pc ref/native "$proj" bindings.json 2>&1 | tee link.log || { echo "::error::$(tail -4 link.log | tr '\n' ' ')"; exit 1; }
           py/bin/python "$tool/leaves/restore.py" pc ref/native "$proj" leaves.json
           python3 "$tool/reference-tools/package.py" "$proj" base.json overlay
           cp bindings.json leaves.json overlay/; gzip -n -c bindings.json > ref/native/seed-interop.json.gz; gzip -n -c leaves.json > ref/native/verified-leaves.json.gz
+          phase="reinstall overlay into original tree"
           python3 -m unittest discover -s "$tool/tests"
           python3 "$tool/install_overlay.py" reinstallation overlay --dry-run
           python3 "$tool/install_overlay.py" reinstallation overlay
           diff -qr "$proj" reinstallation
           test "$(du -sb overlay | cut -f1)" -lt 6291456
+      - name: Expose the diagnostic for a failed staging step
+        if: failure()
+        run: |
+          if [[ -s "$RUNNER_TEMP/restoration.log" ]]; then
+            echo "::error title=Restoration diagnostic::$(tail -15 "$RUNNER_TEMP/restoration.log" | tr '\n' ' ' | cut -c1-1800)"
+          fi
       - uses: actions/upload-artifact@v4
         with: {name: partial-original-unity-source-overlay, path: '${{ runner.temp }}/overlay/', if-no-files-found: error, retention-days: 30}
       - uses: actions/upload-artifact@v4

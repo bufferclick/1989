@@ -93,6 +93,9 @@ def run(pc, ref, mapping, dest):
                     kind = "metadata"
                     v = meta[target]
                 else:
+                    # Some RIP displacements can point to zero-filled virtual storage.
+                    if not pe.get_section_by_rva(target):
+                        continue
                     raw = pe.get_data(target, 240)
                     name = raw.split(b"\0", 1)[0]
                     if ins.mnemonic == "lea" and ICALL.fullmatch(name):
@@ -109,6 +112,18 @@ def run(pc, ref, mapping, dest):
                         )[0]
                         if not math.isfinite(v):
                             continue
+                    elif (
+                        method.startswith("MobileFPS.")
+                        and ins.mnemonic == "mov"
+                        and op.size == 4
+                        and len(raw) >= 4
+                        and not (
+                            pe.get_section_by_rva(target).Characteristics & 0x80000000
+                        )
+                    ):
+                        # A GP register may carry IEEE-754 bits. Keep bits, not an inferred type.
+                        kind = "read-only-dword"
+                        v = raw[:4].hex()
                     else:
                         continue
                 refs[h] = {"kind": kind, "value": v, "instruction": hex(ins.address)}

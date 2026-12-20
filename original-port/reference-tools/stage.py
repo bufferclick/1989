@@ -53,6 +53,22 @@ def main(native, export, dest):
         if len(paths) != 1:
             raise ValueError(f"Expected one exported {fname}, got {len(paths)}")
         shutil.copyfile(paths[0], p / (fname + ".txt"))
+    # Preserve the exact input manager and selected original script skeletons for the next port stage.
+    for name in [
+        "PlayerViewSettings",
+        "CrouchHolder",
+        "FallingHolder",
+        "RayRemoveTraps",
+        "ItemSpawn",
+        "ItemSeedData",
+        "AnimatedStuff",
+    ]:
+        paths = list((export / "ExportedProject/Assets").rglob(name + ".cs"))
+        if len(paths) == 1:
+            shutil.copyfile(paths[0], p / (name + ".cs.txt"))
+    settings = export / "ExportedProject/ProjectSettings/InputManager.asset"
+    if settings.is_file():
+        shutil.copyfile(settings, p / "InputManager.asset.txt")
     print(
         "Kept assembly declarations, per-RVA outcomes, emitted pseudocode and unmodified AssetRipper script structure; no DLLs, APK or editor project in Git."
     )
