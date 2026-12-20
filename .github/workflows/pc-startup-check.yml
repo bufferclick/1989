@@ -69,7 +69,7 @@ jobs:
               evidence=[]
               for line in p.open(encoding='utf-8',errors='replace'):
                   t=safe_text(line)
-                  if t and (ERROR.search(t) or re.search(r'BUFFERS_(STARTUP|PRESENTATION)|^.*?Exception:|unresolved dependencies|invalid dependencies',t)) and t not in evidence:
+                  if t and (ERROR.search(t) or re.search(r'BUFFERS_(STARTUP|PRESENTATION|PLAYCHECK)|^.*?Exception:|unresolved dependencies|invalid dependencies',t)) and t not in evidence:
                       evidence.append(t)
               for i in range(0,min(24,len(evidence)),6):notice('Scoped Editor checks', ' | '.join(evidence[i:i+6]))
           rows=[]
@@ -80,3 +80,6 @@ jobs:
               raise SystemExit('Missing or failing original title/house Play Mode test')
           print('::notice title=Original title to house::Play Mode: uploaded project assets, title sprite, actual raycast/click, house camera/player/HUD and Granny icon configuration passed. Not an Android device test.')
           PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with: {name: original-camera-views-editor, path: 'PreparedProject/Diagnostics/startup-views/*.png', if-no-files-found: ignore, retention-days: 7}
