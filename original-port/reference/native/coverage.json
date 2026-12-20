@@ -1,22 +1,39 @@
 {
   "game": {
-    "distinct_entries": 2310,
+    "distinct_entries": 2326,
     "outcomes": {
-      "pseudocode-warning": 2052,
-      "pseudocode": 257,
-      "no-pseudocode": 1
+      "pseudocode-warning": 2044,
+      "pseudocode": 282
     }
   },
   "plugin": {
     "distinct_entries": 867,
     "outcomes": {
-      "pseudocode-warning": 392,
-      "pseudocode": 475
+      "pseudocode-warning": 295,
+      "pseudocode": 572
     }
   },
-  "game_types": 813,
-  "game_declarations": 3236,
-  "no_mapped_body": 0,
+  "game_types": 937,
+  "game_declarations": 4055,
+  "no_mapped_body": 26,
   "plugin_export_names": 286,
-  "input_zip_sha256": "b1e05088f85beab1eb65afa9cef7d27172cc9860d17fbdf9de8f29d437088b99"
+  "input_zip_sha256": "b1e05088f85beab1eb65afa9cef7d27172cc9860d17fbdf9de8f29d437088b99",
+  "by_assembly": {
+    "Assembly-CSharp.dll": {
+      "types": 797,
+      "declarations": 3190
+    },
+    "ootii.dll": {
+      "types": 92,
+      "declarations": 770
+    },
+    "BakeryRuntimeAssembly.dll": {
+      "types": 32,
+      "declarations": 49
+    },
+    "Assembly-CSharp-firstpass.dll": {
+      "types": 16,
+      "declarations": 46
+    }
+  }
 }
