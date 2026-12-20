@@ -83,6 +83,24 @@ def run(pc, ref, mapping, dest):
                 if target in literals:
                     kind = "string"
                     v = literals[target]
+                    # Outside the inspected gameplay classes retain literal RVAs,
+                    # not potentially private SDK/configuration string contents.
+                    if method.partition(".")[0] not in {
+                        "MobileFPS",
+                        "PickRay",
+                        "DoorRay",
+                        "PlayerViewSettings",
+                        "ItemSeedData",
+                        "CrouchHolder",
+                        "FallingHolder",
+                        "Inventory",
+                        "ItemSpawn",
+                        "ItemDefs",
+                        "RayRemoveTraps",
+                        "AnimatedStuff",
+                    }:
+                        kind = "string-location"
+                        v = {"length": len(v)}
                 elif target in meta:
                     kind = "metadata"
                     v = meta[target]

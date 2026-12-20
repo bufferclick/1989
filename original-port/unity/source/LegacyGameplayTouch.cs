@@ -63,6 +63,9 @@ public sealed class LegacyGameplayTouch : MonoBehaviour, IPointerDownHandler, IP
         // The original context logic still controls which individual actions are shown.
         // Do not force-show hidden items or replace the target graphics / TMP labels.
         ui.transform.Find("Mobile_Port").gameObject.SetActive(true);
+        // Scene.unity ships both parents disabled for the PC build. The rays
+        // manage their individual action buttons; never force every child on.
+        ui.transform.Find("MainUIElements").gameObject.SetActive(true);
         Transform padParent = ui.transform.Find("Mobile_Port/JoystickParent");
         // The PC scene stores a zero root scale. Keep the original ring/knob child transforms.
         if (padParent.localScale == Vector3.zero) padParent.localScale = Vector3.one;

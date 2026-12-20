@@ -8,7 +8,7 @@ from collections import defaultdict
 from pathlib import Path
 
 REF = Path(__file__).resolve().parents[1] / "reference/native"
-HEADER = re.compile(r"^/\* PC RVA (0x[0-9a-f]+) \| [^\n]+? \*/\n", re.M)
+HEADER = re.compile(r"^/\* PC RVA (0x[0-9a-f]+) \| [^\n]+? \*/\n", re.MULTILINE)
 
 
 def lookup(query, ref=REF):
@@ -42,7 +42,8 @@ def lookup(query, ref=REF):
         gzip.decompress((ref / "player-operands.json.gz").read_bytes())
     )["methods"]
     for i in range(4):
-        text = gzip.open(ref / f"{i}.c.gz", "rt").read()
+        with gzip.open(ref / f"{i}.c.gz", "rt") as f:
+            text = f.read()
         headers = list(HEADER.finditer(text))
         for k, h in enumerate(headers):
             a = int(h[1], 16)

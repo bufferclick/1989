@@ -46,12 +46,18 @@ def tables(body, read, record):
             },
         ]
     )
-    if len({r["text"] for r in rows}) != len(rows) or {
-        r["target"] for r in rows
-    } != set(range(1, 35)):
-        raise ValueError("Unexpected door target coverage")
+    # An enum member is not evidence of a name in this switch. Preserve only
+    # operands the code reads. An alias is fine; contradicting targets are not.
+    seen = {}
+    for row in rows:
+        target = row["target"]
+        if not 1 <= target <= 34 or seen.setdefault(row["text"], target) != target:
+            raise ValueError(f"Conflicting DoorRay record: {row}")
     return {
         "door": rows,
+        "door_targets_without_name_record": sorted(
+            set(range(1, 35)) - set(seen.values())
+        ),
         "door_ready_masks": struct.unpack("<31I", read(0x2F164, 31 * 4)),
     }
 

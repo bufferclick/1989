@@ -3,12 +3,21 @@ This is a partial recovery, not an APK builder. Never replace different user scr
 """
 
 import argparse
+import re
+import textwrap
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REFERENCE = HERE.parent / "reference/project"
 SRC = HERE / "source"
-GAME_SCRIPTS = ("PickRay", "DoorRay", "Inventory", "MobileFPS", "PlayerViewSettings")
+GAME_SCRIPTS = (
+    "PickRay",
+    "DoorRay",
+    "Inventory",
+    "MobileFPS",
+    "PlayerViewSettings",
+    "AnimatedStuff",
+)
 ADAPTERS = ("LegacyGameplayTouch", "LegacyPlayerPad")
 
 
@@ -18,11 +27,77 @@ def once(text, old, new):
     return text.replace(old, new, 1)
 
 
+def replace_methods(text, filename):
+    # Each snippet contains complete original-signature methods, flush left at the
+    # outer brace only. Refuse to replace non-stubs or an unmatched/extra fragment.
+    src = (SRC / filename).read_text()
+    block = re.compile(
+        r"^((?:private|internal|public) [^\n]+\))\n\{\n.*?^\}", re.MULTILINE | re.DOTALL
+    )
+    last = 0
+    for m in block.finditer(src):
+        if src[last : m.start()].strip():
+            raise ValueError("Unexpected fragment in " + filename)
+        last = m.end()
+        sig = m[1]
+        stub = re.compile(
+            r"^\t"
+            + re.escape(sig)
+            + r"\n\t\{\n(?:\t\t(?:return [^;]+;|(?:hit|isDoor) = default;)\n)*\t\}",
+            re.MULTILINE,
+        )
+        fragment = textwrap.indent(m[0], "\t")
+        replaced, n = stub.subn(lambda _, value=fragment: value, text)
+        if n != 1:
+            raise ValueError("Missing expected original stub: " + sig)
+        text = replaced
+    if not last or src[last:].strip():
+        raise ValueError("Unmatched code in " + filename)
+    return text
+
+
 def patched(name):
     if name in ("Inventory", "MobileFPS", "PlayerViewSettings"):
         return (SRC / (name + ".cs")).read_text()
     text = (REFERENCE / (name + ".cs.txt")).read_text()
+    if name == "AnimatedStuff":
+        # Its serialized fields and all unrelated methods are untouched.
+        text = once(
+            text,
+            "internal string InteractionName => null;",
+            "internal string InteractionName => interactionName ?? (interactionName = gameObject.name); // 0x2b7990",
+        )
+        text = once(
+            text,
+            "internal bool IsInteractionBusy => false;",
+            'internal bool IsInteractionBusy => InteractionName == "ProcessState" || (!IsPassageDoor && (IsPlayingDoorClip(OpenAnimation) || IsPlayingDoorClip(CloseAnimation))); // 0x2b7f90',
+        )
+        return replace_methods(text, "AnimatedStuff.interaction.cs.inc")
+    if name == "DoorRay":
+        text = replace_methods(text, "DoorRay.aim.cs.inc")
     if name == "PickRay":
+        # Initializers lost by the exporter: PC PickRay::.ctor. Unity still
+        # deserializes the original scene values over serialized public fields.
+        for field, value in {
+            "RaycastDis": "5f",
+            "RaycastCheckItemDis": "1f",
+            "CanDropDis": "true",
+            "DropForceItem": "5f",
+            "ImpactS1": "15f",
+            "Gun1RayDistance": "25f",
+            "ImpactS2": "25f",
+            "Gun2RayDistance": "25f",
+            "AmmoAmount": "1f",
+            "SprayLeft": "6f",
+            "lastPromptPixelLimit": "-1f",
+            "nearbyHits": "new RaycastHit[16]",
+            "aimFrame": "-1",
+            "pickupParts": "new List<Renderer>(8)",
+            "pickupHits": "new RaycastHit[48]",
+        }.items():
+            text = once(text, " " + field + ";\n", " " + field + " = " + value + ";\n")
+        for part in ("aim", "prompts", "items"):
+            text = replace_methods(text, f"PickRay.{part}.cs.inc")
         end = text.index("\n\tpublic GameObject Button;")
         start = text.index("\tinternal struct InteractionPress\n")
         text = text[:start] + (SRC / "InteractionPress.cs.inc").read_text() + text[end:]

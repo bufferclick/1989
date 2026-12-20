@@ -6,7 +6,7 @@ on:
       project_run: {description: 'Successful original-project run on this branch', default: '50610106475', required: true}
   push:
     branches: [arena/8537d727-captest]
-    paths: ['original-port/reference-tools/**', 'original-port/project/check_csharp.py', 'original-port/leaves/**', 'original-port/unity/apply.py', 'original-port/unity/source/**', 'original-port/install_overlay.py', 'original-port/recovery/scene_operands.py', 'original-port/native/doorray.py', 'original-port/native/pickray.py', '.github/workflows/original-reference.yml']
+    paths: ['original-port/reference-tools/**', 'original-port/project/check_csharp.py', 'original-port/project/scene_links.py', 'original-port/leaves/**', 'original-port/unity/apply.py', 'original-port/unity/source/**', 'original-port/install_overlay.py', 'original-port/recovery/scene_operands.py', 'original-port/native/doorray.py', 'original-port/native/pickray.py', '.github/workflows/original-reference.yml']
 permissions: {contents: read, actions: read}
 jobs:
   stage:
@@ -42,6 +42,8 @@ jobs:
           phase="extract the pinned game code"
           gh release download v1.0.3 -R "$GITHUB_REPOSITORY" -p 'granny-legacy-rust-v1.0.3.zip' -O original.zip
           python3 "$tool/recovery/extract.py" original.zip pc --mode code
+          phase="read scene component links"
+          python3 "$tool/project/scene_links.py" "$proj" ref/project/scene-links.json
           phase="apply source overlay"
           python3 "$tool/reference-tools/package.py" "$proj" base.json
           cp -a "$proj" reinstallation
