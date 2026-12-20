@@ -3,7 +3,8 @@ on:
   workflow_dispatch:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['.github/workflows/original-project.yml', 'original-port/project/**']
+    # Do not re-export two gigabytes for source-only compiler/overlay checks.
+    paths: ['original-port/project/export.sh', 'original-port/project/export_report.py', 'original-port/recovery/extract.py']
 permissions: {contents: read}
 jobs:
   project:
@@ -21,6 +22,7 @@ jobs:
           python3 "$GITHUB_WORKSPACE/original-port/recovery/extract.py" original.zip pc --mode project
           rm original.zip
           gh release download 2.0.0 -R AssetRipper/AssetRipper -p 'AssetRipper_linux_x64.tar.xz' -O ripper.tar.xz
+          echo '6f5d4352d36795b944243eb3ec790ec37dbca6d6756e52605bc8616e042d384e  ripper.tar.xz' | sha256sum -c -
           sha256sum ripper.tar.xz > tool.sha256; tar -xJf ripper.tar.xz -C ripper
       - name: Export entire player using AssetRipper's local headless API
         run: |
