@@ -82,7 +82,6 @@ def scene(z, name, guids):
             "CamBackyard",
             "Cam",
             "BlackFade",
-            "Came",
             "GINPUT",
             "Trophy",
             "Player",
@@ -112,6 +111,7 @@ def scene(z, name, guids):
         r"splash|logo|intro|credits|dvloper|black.?screen|black.?fade|^(?:UI|PlayB|FirstPart|LoadItUpPart|EventSystem|MenuCamera)$",
         re.IGNORECASE,
     )
+    rows = []
     for i, (n, _) in nodes.items():
         if not matches.search(n):
             continue
@@ -139,7 +139,8 @@ def scene(z, name, guids):
             if calls:
                 s += " calls=" + ",".join(calls)
             cs.append(s)
-        emit(name + " node", [i, hier(i), *cs])
+        rows.append(" ".join(map(str, [i, hier(i), *cs])))
+    emit(name + " matching nodes", rows)
     if name == "Menu":
         emit(
             "Menu UI children",
@@ -166,6 +167,30 @@ def scene(z, name, guids):
 
 def audit(path):
     with zipfile.ZipFile(path) as z:
+        import json
+
+        manifest = "Packages/manifest.json"
+        deps = (
+            json.loads(z.read(manifest)).get("dependencies", {})
+            if manifest in z.namelist()
+            else {}
+        )
+        emit(
+            "UI package and presentation inputs",
+            [
+                k + "=" + str(deps.get(k, "not declared"))
+                for k in (
+                    "com.unity.ugui",
+                    "com.unity.textmeshpro",
+                    "com.unity.modules.imgui",
+                )
+            ]
+            + [
+                p
+                for p in z.namelist()
+                if p.endswith(("/PlayButton1.png", "/GrannyText.png", "/QuitText.png"))
+            ],
+        )
         src = (
             z.read("ProjectSettings/ProjectSettings.asset")
             .decode("utf-8-sig")
@@ -212,8 +237,7 @@ def audit(path):
                 g = re.search(rb"^guid: ([a-f0-9]{32})", z.read(p), re.MULTILINE)
                 if g:
                     guids[g[1].decode()] = PurePosixPath(p).name[:-8]
-        for n in ["Menu", "Scene"]:
-            scene(z, n, guids)
+
         for p in [
             "Assets/Scripts/Assembly-CSharp/MainMenu.cs",
             "Assets/Scripts/Assembly-CSharp/Days.cs",
@@ -234,6 +258,9 @@ def audit(path):
                     ),
                 ],
             )
+
+        for n in ["Menu", "Scene"]:
+            scene(z, n, guids)
 
 
 if __name__ == "__main__":
