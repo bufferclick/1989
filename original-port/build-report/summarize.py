@@ -92,10 +92,13 @@ def player_errors(lines):
     context = deque(maxlen=24)
     last_messages = deque(maxlen=12)
     failure_context = []
+    traced = []
+    codes = set()
+    last_import_errors = deque(maxlen=8)
     building = False
     in_player = False
     line_count = 0
-    seen_player = False
+    seen_player = seen_pass = False
     for line in lines:
         line_count += 1
         if re.search(
@@ -112,11 +115,44 @@ def player_errors(lines):
         if not in_player:
             continue
         if "ORIGINAL_PORT_IMPORT_OK: three scenes" in line:
-            building = True
+            building = seen_pass = True
         text = safe_text(line)
+        codes.update(
+            re.findall(r"\berror ((?:CS|IL|NETSDK)[0-9]{4,5})\b", line, re.IGNORECASE)
+        )
+        if (
+            text
+            and not building
+            and not seen_pass
+            and PLAYER_PROBLEM.search(text)
+            and text not in last_import_errors
+        ):
+            last_import_errors.append(text)
         if text and ERROR.search(text) and text not in errors and len(errors) < 18:
             errors.append(text)
         if building:
+            if (
+                re.search(r"UnityEditor.BuildPipeline:BuildPlayer\s*\(", line)
+                and last_messages
+            ):
+                last = last_messages[-1]
+                if (
+                    last not in traced
+                    and len(traced) < 30
+                    and not last.startswith(
+                        (
+                            "ORIGINAL_PORT_",
+                            "Total",
+                            "Unloading",
+                            "Loaded scene",
+                            "Thread Wait",
+                            "Memory consumption",
+                            "Integration",
+                            "Deserialize",
+                        )
+                    )
+                ):
+                    traced.append(last)
             if re.search(r"UnityEngine.Debug:LogError(?:Format)?\s*\(", line):
                 for prior in last_messages:
                     if prior not in context:
@@ -147,6 +183,13 @@ def player_errors(lines):
         for x in failure_context
         if x not in errors and not x.startswith("ORIGINAL_PORT_IMPORT_OK")
     )
+    if seen_pass:
+        errors.extend("Player callback: " + t for t in traced if t not in errors)
+        errors.extend(
+            "During Editor import: " + t for t in last_import_errors if t not in errors
+        )
+    if codes:
+        errors.append("Compiler error codes: " + ", ".join(sorted(codes)))
     print(f"Read {line_count} lines; recognized Unity player section: {seen_player}")
     if not errors:
         errors.append(

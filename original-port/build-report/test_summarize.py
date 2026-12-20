@@ -21,6 +21,7 @@ class SummaryTest(unittest.TestCase):
             player_errors(lines),
             [
                 "error CS1234: compiler detail",
+                "Compiler error codes: CS1234",
                 "Error building Player: 3 errors",
                 "Player Settings: This option is not supported on Android",
             ],
