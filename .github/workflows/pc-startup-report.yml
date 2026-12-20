@@ -27,7 +27,7 @@ jobs:
           with zipfile.ZipFile(os.environ['RUNNER_TEMP']+'/result.zip') as z:
               names=[n for n in z.namelist() if 'Exercise the original title' in n]
               if not names:names=[n for n in z.namelist() if n.endswith('_startup.txt')]
-              errors=[]; markers={}; after=[]; play=False; timeline=[]
+              errors=[]; markers={}; after=[]; play=False; timeline=[]; assertion=[]
               tests={'Editor version':r'Initialize engine version|Built from .* branch', 'package registration':r'Registered [0-9]+ packages', 'live UI package':r'com\.unity\.ugui@1\.0\.0', 'live text package':r'com\.unity\.textmeshpro@3\.0\.9','compiled scripts':r'Script compilation time:|ScriptCompilation: rebuilding', 'running tests':r'Starting test run|Starting tests', 'Editor startup checks':r'BUFFERS_PRESENTATION:', 'title rendered and hittable':r'BUFFERS_STARTUP MENU [0-9]', 'Play callback':r'BUFFERS_STARTUP PLAY', 'house handoff':r'BUFFERS_STARTUP HOUSE(?:\s|$)', 'importing assets':r'Start importing Assets/'}
               for n in names:
                   for line in z.read(n).decode(errors='replace').splitlines():
@@ -37,11 +37,16 @@ jobs:
                       for label,pattern in tests.items():
                           if re.search(pattern,line): markers[label]=markers.get(label,0)+1
                       text=safe_text(ANSI.sub('',line))
+                      src=re.search(r'BuffersStartupTests\.cs:(?:line )?(\d+)',line)
+                      if src and 'fixture line '+src[1] not in assertion: assertion.append('fixture line '+src[1])
+                      if text and re.search(r'Expected:|But was:|Unhandled log message|Failed to create agent|DllNotFoundException|EntryPointNotFoundException|NullReferenceException',text) and text not in assertion:
+                          assertion.append(text)
                       if text and 'BUFFERS_STARTUP PLAY' in text: play=True
                       if play and text and re.search(r'BUFFERS_|[Ss]cene|unload|loading|[Pp]rogress|exception|[Tt]imeout|assertion|failed|^Error|^Shader|complete|^Aborting',text) and text not in after:
                           after.append(text)
                       if text and re.search(r'error|exception|invalid|unknown|not found|not recognized|could not|not permitted|not supported|unsupported|failed|missing|must be|unrecognized|cannot|requires|read properties',text,re.I) and text not in errors:
                           errors.append(text)
+              print('::notice title=Test assertion::'+' | '.join(assertion[:12])[:3600].replace('%','%25'))
               print('::notice title=Scene test timeline::'+' | '.join(timeline[:35]))
               print('::notice title=After original Play callback::'+' | '.join(dict.fromkeys(after[:10]+after[-12:]))[:3800].replace('%','%25'))
               print('::notice title=Reached startup stages::'+str(markers))
