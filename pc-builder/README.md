@@ -2,9 +2,16 @@
 
 A standalone Windows x64 desktop app for **building the original-code Unity diagnostic APK on your own PC**. It uses Tk/Win32, not Electron. GitHub Actions packages the EXE, not the game. Python, Git, Docker, Node, and a separate GitHub CLI installation are **not** required on the PC.
 
-**[Download buffers mobile port builder.exe (Windows x64, 26.7 MB)](https://github.com/bufferclick/captest/actions/runs/50654722468/artifacts/17377476884)** · [Successful Windows packaging and smoke test](https://github.com/bufferclick/captest/actions/runs/50654722468/job/156303929453). The executable was launched on Windows and fetched and extracted the real project on NTFS. No player build or release was run in this test.
+**[Download buffers mobile port builder.exe · 1.0.1 (Windows x64, 26.7 MB)](https://github.com/bufferclick/captest/actions/runs/50674208691/artifacts/17385074848)** · [Windows packaging and test results](https://github.com/bufferclick/captest/actions/runs/50674208691/job/156364923608). The packaged app opened the real project on NTFS, corrected the ten plug-ins and reused the same project without downloading again. An independent reader verified their DLL headers. This test did **not** build or publish an APK.
 
-EXE SHA-256: `78a5039a329f709330312ca0e20324eb21177458e6c1f26ea0b29c6bec46e251`.
+EXE SHA-256: `4150465e6128200c125d352cc138f1c311dd59127b1ff35eee8524c8ba084fe3`.
+
+## Retry after the Windows linker failure
+
+1. Close the previous **builder** and any **Unity Editor** window using this project. You do **not** need to reinstall Unity, recreate the project in Hub, or change your GitHub login.
+2. Open the **1.0.1** EXE (version at the top right). Keep the same **SSD workspace** shown last time. It is the folder **containing** `Project-e3c424428e1c` and `runs`, not the `Project-…` folder itself. The default is `%LOCALAPPDATA%\BuffersMobilePortBuilder\workspace`. Keep at least **8 GiB free** for the retry. Leave the ZIP field blank; don't delete the ZIP, project, or `Library/Bee`.
+3. Press **Build**, not **Retry APK upload**. Look for **“Reusing the local project”** in the debugger. The builder checks ten plug-in files, corrects their headers in place if needed, and leaves the import database alone. **If it asks to start a first / uncached build, choose No** and recheck the workspace. The previous process ended; Unity starts a new build using the cache, not a continuation at the failed instruction. It may reimport changed files and rebuild dependent steps.
+4. If it fails, save the **new** diagnostic ZIP. A locked temporary log can now produce a cleanup warning without hiding Unity's actual exit. Upload retry only applies when a verified APK already exists.
 
 ## First run
 
@@ -25,9 +32,13 @@ The first run downloads the [Windows-ready project](https://github.com/buffercli
 
 ## What failed previously?
 
-The [last hosted player build](https://github.com/bufferclick/captest/actions/runs/50639009487/job/156254706119) passed the source repairs and produced its scene check. `Library/Bee/artifacts/Android/ManagedStripped` then failed with `Fatal error in Unity CIL Linker` / `System.NullReferenceException`. No APK was uploaded. Moving to Windows and collecting better diagnostics **is not a proven fix** for that linker exception.
+The Windows attempt passed GitHub access, the project download and all three scene checks. Unity exited 1 during `ManagedStripped` with `Fatal error in Unity CIL Linker` → `System.NullReferenceException` in `ResolveFromAssemblyStep.ProcessExecutable`. The `[WinError 32]` on `Editor.local.log` was **later**, during temp-file cleanup. The [last hosted player build](https://github.com/bufferclick/captest/actions/runs/50639009487/job/156254706119) had also failed during managed stripping. Neither attempt produced a verified APK.
+
+The [metadata audit of the identical input](https://github.com/bufferclick/captest/actions/runs/50673574109/job/156362914089) found the ten exported `Assets/Plugins` assemblies have COFF characteristics `0x0022` (executable, missing the DLL bit) and no CLR entry point. The hashes match the Windows inventory and all ten names appear in Unity's build dependency list. In [Unity's linker source](https://github.com/Unity-Technologies/linker/blob/53421cf231d18a102238b2efc253afe1aab2c6b3/src/linker/Linker.Steps/ResolveFromAssemblyStep.cs), a DLL goes through `ProcessLibrary`; the executable path expects a non-null entry point. The old report didn't name the first failing root, and the retained Linux Bee cache didn't contain the linker response file.
+
+The [repair](linker_inputs.py) validates every original/already-corrected hash before writing; it sets **one bit per file** (`0x0022` → `0x2022`). It doesn't change IL, `.meta` files, public keys, strip settings, the project ZIP or its `.buffers-input.json` stamp. None of the ten has a signature; the separate signed WebView2 DLL already has the right kind and is untouched. On a retry, diagnostics distinguish the asset inventory from any explicit root names read from the actual command's retained `.rsp`; no raw response file is shared. This addresses a concrete input defect matching the stack, not proof that Unity will finish linking or produce a working player.
 
 ## Maintenance
 
 - `.github/workflows/windows-builder-input.yml` packages the pinned prepared input on a case-sensitive runner without starting Unity. When that input changes, update `input.json` to the successful immutable artifact ID, run and archive digest. Do not relax the digest or case checks.
-- `.github/workflows/windows-port-builder.yml` packages the GUI and pinned official `gh` with hash-locked dependencies and the builder commit. It runs synthetic failure/success/retry tests, then launches the **actual packaged EXE** on Windows to check Tk, CLI download, NTFS extraction and workspace reuse. Its token is read-only; it neither invokes Unity nor publishes a test APK. Run offline tests with `python -m unittest discover -s pc-builder -v` (Python 3.11+).
+- `.github/workflows/windows-port-builder.yml` packages the GUI and pinned official `gh` with hash-locked dependencies and the builder commit. It runs synthetic failure/success/retry tests, then launches the **actual packaged EXE** on Windows to check Tk, CLI download, NTFS extraction, all ten real repairs, idempotent workspace reuse and a preserved cache marker. A separate .NET metadata reader checks the corrected files. Its token is read-only; it neither invokes Unity nor publishes a test APK. Run offline tests with `python -m unittest discover -s pc-builder -v` (Python 3.11+).

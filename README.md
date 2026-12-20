@@ -6,7 +6,7 @@ The [read-only archive check](https://github.com/bufferclick/captest/actions/run
 
 **Build on Windows:** [buffers mobile port builder — download & setup](pc-builder/README.md). The native desktop builder uses your licensed Unity Editor, keeps the local build cache, and publishes only a verified APK. No Electron or pasted PAT.
 
-**Original v1.0.3 recovery:** [Android development project, source overlay, native library and original control art](original-port/README.md). The restored Unity scripts now include the controller, seeded item pickup on touch-down, and world drops. They have been exercised in host fixtures, **not in a playable Android game**. [Build the original-code diagnostic APK on GitHub Actions](original-port/README.md#build-the-diagnostic-apk-on-github-actions-no-local-editor-needed) or [repair the saved Unity project without building](original-port/README.md#apply-the-two-repairs-without-unity-optional-local-copy).
+**Original v1.0.3 recovery:** [Android development project, source overlay, native library and original control art](original-port/README.md). The restored Unity scripts now include the controller, seeded item pickup on touch-down, and world drops. They have been exercised in host fixtures, **not in a playable Android game**. [Build the original-code diagnostic APK on GitHub Actions](original-port/README.md#build-the-diagnostic-apk-on-github-actions-no-local-editor-needed) or [repair the saved Unity project without building](original-port/README.md#apply-the-repairs-without-unity-optional-local-copy).
 
 ## Earlier Rust prototype (separate implementation)
 
