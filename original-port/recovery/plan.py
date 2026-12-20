@@ -14,7 +14,9 @@ from pathlib import Path
 
 from extract import PLUGIN, ZIP_SHA
 
-IMAGES = {"Assembly-CSharp.dll", "Assembly-CSharp-firstpass.dll"}
+GAME_IMAGES = {"Assembly-CSharp.dll", "Assembly-CSharp-firstpass.dll"}
+# Vendor code used by authored scene components; engine and online SDKs remain dependencies.
+IMAGES = GAME_IMAGES | {"BakeryRuntimeAssembly.dll", "ootii.dll"}
 SHARDS = 4
 IMAGE = re.compile(r"^// Image \d+: (.+?) - (\d+)\s*$", re.MULTILINE)
 TYPE = re.compile(r"^([^\n]+?) // TypeDefIndex: (\d+)\s*\n\{", re.MULTILINE)
@@ -33,7 +35,7 @@ def digest(p):
 
 def declarations(text):
     images = sorted((int(start), name) for name, start in IMAGE.findall(text))
-    if not IMAGES.issubset({n for _, n in images}):
+    if not GAME_IMAGES.issubset({n for _, n in images}):
         raise ValueError("Both original game images must be present")
     starts = [i for i, _ in images]
     methods, types, blocks = [], [], []
@@ -129,6 +131,7 @@ def stage(pe, symbols, spans, aliases, folders):
 
 def run(pc, mapping, work, public):
     import pefile
+    from input_operands import trace
 
     public.mkdir(parents=True)
     work.mkdir(parents=True)
@@ -158,6 +161,7 @@ def run(pc, mapping, work, public):
             if g["rva"] > 0:
                 names_for[g["rva"]].extend(g["names"])
     game = windows(pe, names_for, set(names) | set(j["Addresses"] or []))
+    trace(pe, j, game, public)
     exports = defaultdict(list)
     for s in dll.DIRECTORY_ENTRY_EXPORT.symbols:
         if not s.name or s.forwarder:

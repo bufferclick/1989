@@ -23,6 +23,11 @@ public class RecoverAssembly extends GhidraScript {
             createLabel(addr(v[0]), label(v[1], v[0]), true);
         }
         DecompInterface dc = new DecompInterface();
+        dc.toggleSyntaxTree(false); // only the C representation and the outcome ledger are used
+        DecompileOptions options = new DecompileOptions();
+        options.setMaxInstructions(300000);
+        options.setMaxPayloadMBytes(128);
+        dc.setOptions(options);
         if (!dc.openProgram(currentProgram)) throw new IOException(dc.getLastMessage());
         int ok = 0, count = 0;
         try (BufferedWriter body = new BufferedWriter(new OutputStreamWriter(new GZIPOutputStream(
@@ -41,7 +46,9 @@ public class RecoverAssembly extends GhidraScript {
                     if (f == null) status = "no-function";
                     else {
                         f.setName(label(v[2], v[0]), SourceType.USER_DEFINED);
-                        DecompileResults r = dc.decompileFunction(f, span > 16384 ? 120 : 25, monitor);
+                        // MainMenu.Start exceeded the normal 120-second budget on the first full pass.
+                        int seconds = v[2].equals("MainMenu$$Start") ? 490 : span > 16384 ? 120 : 25;
+                        DecompileResults r = dc.decompileFunction(f, seconds, monitor);
                         if (r.decompileCompleted() && r.getDecompiledFunction() != null) {
                             String text = r.getDecompiledFunction().getC();
                             status = text.contains("WARNING:") ? "pseudocode-warning" : "pseudocode";

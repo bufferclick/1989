@@ -7,6 +7,7 @@ on:
       - '.github/workflows/original-code.yml'
       - 'original-port/recovery/extract.py'
       - 'original-port/recovery/plan.py'
+      - 'original-port/recovery/input_operands.py'
       - 'original-port/recovery/RecoverAssembly.java'
       - 'original-port/recovery/coverage_report.py'
 permissions: {contents: read}

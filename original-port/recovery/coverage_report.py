@@ -65,6 +65,14 @@ def report(folder):
         plugin_export_names=sum(len(x) for x in index["plugin_exports"].values()),
         input_zip_sha256=index["input_zip_sha256"],
     )
+    by_image = {}
+    for im in (i["name"] for i in index["images"] if i["target"]):
+        ids = {t["id"] for t in index["types"] if t["image"] == im}
+        by_image[im] = {
+            "types": len(ids),
+            "declarations": sum(m["type_id"] in ids for m in methods),
+        }
+    summaries["by_assembly"] = by_image
     (folder / "coverage.json").write_text(json.dumps(summaries, indent=2) + "\n")
     print(
         f"::notice title=Method declarations::{len(methods)} total; {unmapped} have no mapped body or mapped instantiation."
