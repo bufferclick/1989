@@ -1,0 +1,30 @@
+name: Audit original linker's managed inputs (no Unity)
+on:
+  workflow_dispatch:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['.github/workflows/pc-linker-audit.yml', 'pc-builder/audit/headers.ps1']
+permissions: {contents: read, actions: read}
+jobs:
+  headers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with: {persist-credentials: false}
+      - name: Read the original managed plug-ins from the identical PC input
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17377173386/zip" >input.zip
+          echo 'e3c424428e1ccaf11e0b500c8bcbe30b6687ae09c8b7f14ea41cea12cb035f28  input.zip' | sha256sum -c -
+          unzip -q input.zip 'Assets/*.dll' -d pc-input
+      - name: Restore the failed Linux job's Library read-only if retained (never save it)
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: PreparedProject/Library
+          key: original-lib-v1-Linux-X64-android-il2cpp-b706ea504e9e289db91b0d0d33807fd84223f44cafef4218469f1ff1e0017490-e1f0ed9b75ca7a7b47d0d10d731a0ae321dcded37d8861738af80082bcbcdf41-25c05b98c101333af03df27e75112d971092fb51
+      - name: Identify module kind, entry point and signing metadata with PEReader; no game code execution
+        shell: pwsh
+        run: ./pc-builder/audit/headers.ps1 -Project "$env:RUNNER_TEMP/pc-input" -Cache 'PreparedProject/Library/Bee'
