@@ -45,3 +45,15 @@ jobs:
             code=$(grep -Eo 'HTTP [0-9]{3}' "$dir/error" | sort -u | paste -sd ',' || true)
             echo "::error::GitHub did not return the failed attempt log (${code:-no HTTP status})."; exit 1
           fi
+      - name: Locate filename conflicts in the pinned attempt-2 input
+        if: ${{ (inputs.run || '50616776605') == '50616776605' }}
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -euo pipefail
+          if ! grep -Fiq 'Case sensitive file systems' "$GITHUB_STEP_SUMMARY"; then exit 0; fi
+          dir=$(mktemp -d); trap 'rm -rf -- "$dir"' EXIT
+          gh run download 50615273973 -R "$GITHUB_REPOSITORY" -n original-android-development-project-not-apk -D "$dir"
+          cd "$dir"
+          echo 'e1f0ed9b75ca7a7b47d0d10d731a0ae321dcded37d8861738af80082bcbcdf41  original-android-development-project.tar.zst' | sha256sum -c -
+          tar --zstd --no-same-owner -xf original-android-development-project.tar.zst PreparedProject/Assets
+          python3 "$GITHUB_WORKSPACE/original-port/build-report/case_paths.py" PreparedProject
