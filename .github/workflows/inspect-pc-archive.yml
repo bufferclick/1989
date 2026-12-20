@@ -1,0 +1,24 @@
+name: Inspect original PC archive
+on:
+  workflow_dispatch:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['.github/workflows/inspect-pc-archive.yml', 'tools/inspect_pc_archive.py']
+permissions: {contents: read}
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: Check the supplied release for original project inputs
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          gh release download v1.0.3 -R "$GITHUB_REPOSITORY" -p 'granny-legacy-rust-v1.0.3.zip' -O original.zip
+          echo 'b1e05088f85beab1eb65afa9cef7d27172cc9860d17fbdf9de8f29d437088b99  original.zip' | sha256sum -c -
+          python3 "$GITHUB_WORKSPACE/tools/inspect_pc_archive.py" original.zip inventory.json
+      - uses: actions/upload-artifact@v4
+        with: {name: original-zip-inventory, path: '${{ runner.temp }}/inventory.json', if-no-files-found: error}
