@@ -1,0 +1,93 @@
+"""Apply the audited inventory and touch changes to a fresh v1.0.3 AssetRipper export.
+This is a partial recovery, not an APK builder. Never replace different user scripts.
+"""
+
+import argparse
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+REFERENCE = HERE.parent / "reference/project"
+SRC = HERE / "source"
+
+
+def once(text, old, new):
+    if text.count(old) != 1:
+        raise ValueError("Unrecognized exported script structure")
+    return text.replace(old, new, 1)
+
+
+def patched(name):
+    if name == "Inventory":
+        return (SRC / "Inventory.cs").read_text()
+    text = (REFERENCE / (name + ".cs.txt")).read_text()
+    if name == "PickRay":
+        end = text.index("\n\tpublic GameObject Button;")
+        start = text.index("\tinternal struct InteractionPress\n")
+        text = text[:start] + (SRC / "InteractionPress.cs.inc").read_text() + text[end:]
+        text = once(
+            text,
+            "\tprivate void HandleButtonClick1()\n\t{\n\t}",
+            """\t// Original DropKey callback (PC 0x3d0880), not the pickup path.
+\tprivate void HandleButtonClick1() { buttonClicked2 = true; }
+\tinternal void MobileDropDown() { if (isActiveAndEnabled) HandleButtonClick1(); }""",
+        )
+        text = once(
+            text,
+            "\tprivate void ClearInteractionInput()\n\t{\n\t}",
+            """\tprivate void ClearInteractionInput() // PC 0x3d0890
+\t{
+\t\tpress = default;
+\t\tbuttonClicked = buttonClicked2 = false;
+\t}""",
+        )
+    # Both ray types own the original InteractionPress value, not a shared global.
+    return once(
+        text,
+        "\tprivate "
+        + ("PickRay." if name == "DoorRay" else "")
+        + "InteractionPress press;",
+        "\tprivate "
+        + ("PickRay." if name == "DoorRay" else "")
+        + "InteractionPress press;\n\tinternal void MobilePrimaryDown() { if (isActiveAndEnabled) press.TouchDown(); }",
+    )
+
+
+def apply(project):
+    if (project / "ProjectSettings/ProjectVersion.txt").read_text().splitlines()[
+        0
+    ].strip() != "m_EditorVersion: 2022.3.62f2":
+        raise ValueError("Expected the pinned Unity version")
+    if not (project / "Assets/1_Scenes/Scene.unity").is_file():
+        raise ValueError("Missing original exported game scene")
+    updates = {}
+    for name in ["PickRay", "DoorRay", "Inventory"]:
+        paths = list((project / "Assets").rglob(name + ".cs"))
+        if len(paths) != 1:
+            raise ValueError(f"Expected exactly one {name}.cs")
+        path = paths[0]
+        new = patched(name)
+        current = path.read_text()
+        if not path.with_suffix(".cs.meta").is_file():
+            raise ValueError(f"Missing script GUID: {name}")
+        if current not in [new, (REFERENCE / (name + ".cs.txt")).read_text()]:
+            raise ValueError(f"Refusing to overwrite a changed {name}.cs")
+        updates[path] = new
+        if name == "PickRay":
+            hook = path.with_name("LegacyGameplayTouch.cs")
+    adapter = (SRC / "LegacyGameplayTouch.cs").read_text()
+    if hook.exists() and hook.read_text() != adapter:
+        raise ValueError(f"Refusing to overwrite {hook}")
+    updates[hook] = adapter
+    # Validate the entire patch before touching the project. Leave all original .meta files intact.
+    for path, content in updates.items():
+        if not path.exists() or path.read_text() != content:
+            path.write_text(content)
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("project", type=Path)
+    apply(p.parse_args().project)
+    print(
+        "Applied recovered Inventory and touch input to the original scripts. Remaining stubs are not a playable game."
+    )

@@ -1,0 +1,21 @@
+name: Test held contact against recovered inventory and input methods
+on:
+  workflow_dispatch:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['.github/workflows/original-touch.yml','original-port/unity/**']
+permissions: {contents: read}
+jobs:
+  component:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-dotnet@v4
+        with: {dotnet-version: '8.0.x'}
+      - name: Apply overlay to exported scripts and run compiled method contract
+        run: |
+          set -euo pipefail
+          python3 original-port/unity/tests/run.py 2>&1 | tee "$RUNNER_TEMP/fixture.log" || { echo "::error::$(tail -16 "$RUNNER_TEMP/fixture.log" | tr '\n' ' ' | cut -c1-1900)"; exit 1; }
+          echo "::notice title=Component result::$(grep '^HELD_PICKUP_CONTRACT_OK:' "$RUNNER_TEMP/fixture.log")"
