@@ -30,7 +30,8 @@ def main(native, export, dest):
         packed(native / f, g / (f + ".gz"))
     for s in ["0", "1", "2", "3", "plugin"]:
         shutil.copyfile(native / s / "bodies.c.gz", g / (s + ".c.gz"))
-    shutil.copyfile(native / "coverage.json", g / "coverage.json")
+    for name in ["coverage.json", "input-operands.json"]:
+        shutil.copyfile(native / name, g / name)
     outcomes = json.loads((native / "game-outcomes.json").read_text())
     types = {t["id"]: t["type"] for t in idx["types"]}
     for k, v in outcomes.items():

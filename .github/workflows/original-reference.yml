@@ -2,23 +2,23 @@ name: Stage compact original-code recovery references
 on:
   workflow_dispatch:
     inputs:
-      code_run: {description: 'Successful original-code run on this branch', default: '50610045633', required: true}
+      code_run: {description: 'Successful original-code run on this branch', default: '50610752823', required: true}
       project_run: {description: 'Successful original-project run on this branch', default: '50610106475', required: true}
   push:
     branches: [arena/8537d727-captest]
-    paths: ['original-port/reference-tools/**', '.github/workflows/original-reference.yml']
+    paths: ['original-port/reference-tools/**', 'original-port/leaves/**', '.github/workflows/original-reference.yml']
 permissions: {contents: read, actions: read}
 jobs:
   stage:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
       - name: Check the provenance of both successful exports
         env:
           GH_TOKEN: ${{ github.token }}
-          CODE_RUN: ${{ inputs.code_run || '50610045633' }}
+          CODE_RUN: ${{ inputs.code_run || '50610752823' }}
           PROJECT_RUN: ${{ inputs.project_run || '50610106475' }}
         run: |
           set -euo pipefail
@@ -29,9 +29,26 @@ jobs:
           done
           gh run download "$CODE_RUN" -R "$GITHUB_REPOSITORY" -n original-native-recovery -D native
           gh run download "$PROJECT_RUN" -R "$GITHUB_REPOSITORY" -n original-project-data-not-a-game-build -D project
-          cd project; tar --zstd -xf original-project-data.tar.zst --wildcards 'ExportedProject/Assets/*/PickRay.cs' 'ExportedProject/Assets/*/MobileFPS.cs' 'ExportedProject/Assets/*/Inventory.cs' 'ExportedProject/Assets/*/DoorRay.cs'; cd ..
+          cd project; tar --zstd -xf original-project-data.tar.zst --wildcards 'ExportedProject/Assets/*.cs' 'ExportedProject/Assets/*.cs.meta' 'ExportedProject/Assets/1_Scenes/Scene.unity' 'ExportedProject/ProjectSettings/ProjectVersion.txt'; cd ..
           python3 "$GITHUB_WORKSPACE/original-port/reference-tools/stage.py" native project ref
           test "$(du -sb ref | cut -f1)" -lt 8388608
+      - name: Restore input, inventory and byte-verified scalar methods in the exported project
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"; tool="$GITHUB_WORKSPACE/original-port"; proj=project/ExportedProject
+          gh release download v1.0.3 -R "$GITHUB_REPOSITORY" -p 'granny-legacy-rust-v1.0.3.zip' -O original.zip
+          python3 "$tool/recovery/extract.py" original.zip pc --mode code
+          python3 "$tool/reference-tools/package.py" "$proj" base.json
+          python3 "$tool/unity/apply.py" "$proj"
+          python3 -m venv py; py/bin/pip -q install 'pefile==2024.8.26' 'capstone==5.0.6'
+          py/bin/python -m unittest discover -s "$tool/leaves"
+          py/bin/python "$tool/leaves/restore.py" pc ref/native "$proj" leaves.json
+          python3 "$tool/reference-tools/package.py" "$proj" base.json overlay
+          cp leaves.json overlay/; gzip -n -c leaves.json > ref/native/verified-leaves.json.gz
+          test "$(du -sb overlay | cut -f1)" -lt 6291456
+      - uses: actions/upload-artifact@v4
+        with: {name: partial-original-unity-source-overlay, path: '${{ runner.temp }}/overlay/', if-no-files-found: error, retention-days: 30}
       - uses: actions/upload-artifact@v4
         with: {name: compact-original-reference, path: '${{ runner.temp }}/ref/', if-no-files-found: error}
   preserve:
