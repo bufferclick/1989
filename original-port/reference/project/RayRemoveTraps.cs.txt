@@ -1,0 +1,72 @@
+using System.Runtime.InteropServices;
+using UnityEngine;
+using UnityEngine.UI;
+
+public class RayRemoveTraps : MonoBehaviour
+{
+	private enum Target
+	{
+		None = 0,
+		Bear = 1,
+		Web = 2
+	}
+
+	private enum Action
+	{
+		None = 0,
+		RemoveBear = 1,
+		RemoveWeb = 2
+	}
+
+	private struct TrapStep
+	{
+		public float Clock;
+
+		public int Visible;
+
+		public Action Action;
+	}
+
+	public float RaycastDis;
+
+	public GameObject TrapRemoval;
+
+	public AudioClip KillTrap;
+
+	public AudioClip KillTrapNM;
+
+	public bool Trapped;
+
+	public float ValueClock;
+
+	public float SpeedRev;
+
+	public Image FillBar;
+
+	public ScreenEffects ScreenEffects;
+
+	public GameObject Player;
+
+	public PlayerStatus PlayerStatus;
+
+	public LayerMask LS;
+
+	public KeyCode KeyInteract;
+
+	[PreserveSig]
+	private static extern Target GetTarget(int validRay, int bear, int holdsPlayer, int holdsItem, int playerTrapped, int web, int webBusy);
+
+	[PreserveSig]
+	private static extern TrapStep Advance(Target target, int held, float clock, float delta, float speed);
+
+	private Target ReadTarget(Collider collider, out BearTrapLogic bear, out WebLogic web)
+	{
+		bear = null;
+		web = null;
+		return Target.None;
+	}
+
+	private void Update()
+	{
+	}
+}
