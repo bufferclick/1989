@@ -1,0 +1,331 @@
+{
+ "input_zip_sha256": "b1e05088f85beab1eb65afa9cef7d27172cc9860d17fbdf9de8f29d437088b99",
+ "banks": {
+  "Resources/unity default resources": {
+   "unity_version": "2022.3.54f1",
+   "sha256": "a11e3e24520676183b3750564b4d9f5a90e8f41fd3523cbfb0c49f3989453da2",
+   "bytes": 1564240,
+   "objects": 85,
+   "by_type": {
+    "Texture2D": 40,
+    "MonoScript": 16,
+    "Mesh": 13,
+    "Shader": 6,
+    "ComputeShader": 6,
+    "Material": 2,
+    "Font": 1,
+    "MonoBehaviour": 1
+   }
+  },
+  "Resources/unity_builtin_extra": {
+   "unity_version": "2022.3.62f2",
+   "sha256": "ca0e7255eb69aa871f4ca83e1b164c4c1605e183a82f75e8f7349bfdb0ef7c92",
+   "bytes": 977808,
+   "objects": 49,
+   "by_type": {
+    "Shader": 49
+   }
+  },
+  "globalgamemanagers": {
+   "unity_version": "2022.3.62f2",
+   "sha256": "1d08e4154beb785978a07342ee18b91077f12bede7c1eaea65697c82ee32efd0",
+   "bytes": 55836,
+   "objects": 19,
+   "by_type": {
+    "PlayerSettings": 1,
+    "InputManager": 1,
+    "TagManager": 1,
+    "AudioManager": 1,
+    "ScriptMapper": 1,
+    "MonoManager": 1,
+    "GraphicsSettings": 1,
+    "TimeManager": 1,
+    "DelayedCallManager": 1,
+    "PhysicsManager": 1,
+    "BuildSettings": 1,
+    "QualitySettings": 1,
+    "ResourceManager": 1,
+    "NavMeshProjectSettings": 1,
+    "Physics2DSettings": 1,
+    "RuntimeInitializeOnLoadManager": 1,
+    "UnityConnectSettings": 1,
+    "StreamingManager": 1,
+    "VFXManager": 1
+   }
+  },
+  "globalgamemanagers.assets": {
+   "unity_version": "2022.3.62f2",
+   "sha256": "fb57b92db07e5fa30d3c6086c116072b96e5ded4e66572dfe8e64100976088dd",
+   "bytes": 89376,
+   "objects": 495,
+   "by_type": {
+    "MonoScript": 485,
+    "Texture2D": 4,
+    "Sprite": 3,
+    "PreloadData": 1,
+    "Material": 1,
+    "Shader": 1
+   }
+  },
+  "level0": {
+   "unity_version": "2022.3.62f2",
+   "sha256": "a661965502236bf32471a480972bf0f5fe047984cb280fed82dd269563b32e85",
+   "bytes": 945632,
+   "objects": 5387,
+   "by_type": {
+    "GameObject": 1425,
+    "MonoBehaviour": 1207,
+    "RectTransform": 976,
+    "CanvasRenderer": 741,
+    "Transform": 449,
+    "MeshRenderer": 165,
+    "MeshFilter": 165,
+    "Rigidbody": 59,
+    "SphereCollider": 48,
+    "CapsuleCollider": 24,
+    "ParticleSystem": 22,
+    "ParticleSystemRenderer": 22,
+    "AudioSource": 14,
+    "CanvasGroup": 14,
+    "Animation": 13,
+    "BoxCollider": 11,
+    "MeshCollider": 8,
+    "SkinnedMeshRenderer": 7,
+    "Camera": 4,
+    "AudioListener": 4,
+    "Light": 2,
+    "Canvas": 2,
+    "Animator": 1,
+    "RenderSettings": 1,
+    "LightmapSettings": 1,
+    "NavMeshSettings": 1,
+    "NavMeshObstacle": 1
+   }
+  },
+  "level1": {
+   "unity_version": "2022.3.62f2",
+   "sha256": "6fe3c0bc9c368fddc158b96a6921b75af68d02f9375f95bbad5c7d4f5b09c2d9",
+   "bytes": 4733808,
+   "objects": 29332,
+   "by_type": {
+    "GameObject": 9065,
+    "Transform": 8882,
+    "MonoBehaviour": 3437,
+    "MeshFilter": 1774,
+    "MeshRenderer": 1723,
+    "BoxCollider": 1396,
+    "Rigidbody": 595,
+    "AudioSource": 466,
+    "CapsuleCollider": 317,
+    "CharacterJoint": 218,
+    "Animation": 191,
+    "MeshCollider": 189,
+    "RectTransform": 183,
+    "ParticleSystem": 173,
+    "ParticleSystemRenderer": 173,
+    "CanvasRenderer": 158,
+    "SkinnedMeshRenderer": 64,
+    "NavMeshObstacle": 61,
+    "ParentConstraint": 52,
+    "SphereCollider": 44,
+    "Light": 35,
+    "NavMeshAgent": 32,
+    "Camera": 27,
+    "AudioListener": 24,
+    "FlareLayer": 17,
+    "Canvas": 14,
+    "Animator": 10,
+    "HingeJoint": 2,
+    "CharacterController": 2,
+    "LODGroup": 2,
+    "Mesh": 1,
+    "OcclusionCullingSettings": 1,
+    "RenderSettings": 1,
+    "LightmapSettings": 1,
+    "NavMeshSettings": 1,
+    "VideoPlayer": 1
+   }
+  },
+  "level2": {
+   "unity_version": "2022.3.62f2",
+   "sha256": "457ea6fb006236d71121e2f631a6e53540e88e4ae3e8cba00b9144ca5ed253fe",
+   "bytes": 186628,
+   "objects": 1030,
+   "by_type": {
+    "GameObject": 347,
+    "Transform": 345,
+    "MeshRenderer": 102,
+    "MeshFilter": 102,
+    "MonoBehaviour": 40,
+    "CapsuleCollider": 15,
+    "Rigidbody": 14,
+    "ParticleSystem": 10,
+    "ParticleSystemRenderer": 10,
+    "AudioSource": 7,
+    "Animation": 7,
+    "SkinnedMeshRenderer": 6,
+    "BoxCollider": 5,
+    "MeshCollider": 4,
+    "Camera": 2,
+    "AudioListener": 2,
+    "FlareLayer": 2,
+    "RectTransform": 2,
+    "OcclusionCullingSettings": 1,
+    "Animator": 1,
+    "RenderSettings": 1,
+    "SphereCollider": 1,
+    "LightmapSettings": 1,
+    "NavMeshSettings": 1,
+    "CanvasRenderer": 1,
+    "Canvas": 1
+   }
+  },
+  "resources.assets": {
+   "unity_version": "2022.3.62f2",
+   "sha256": "e76de63b2d07b382a7a7cc63700b28d61f46471cf3603c89ba7803a34e62907c",
+   "bytes": 1730368,
+   "objects": 160,
+   "by_type": {
+    "Texture2D": 55,
+    "Material": 47,
+    "Shader": 21,
+    "TextAsset": 14,
+    "MonoBehaviour": 14,
+    "Font": 9
+   }
+  },
+  "sharedassets0.assets": {
+   "unity_version": "2022.3.62f2",
+   "sha256": "ebb26d9236a89651d715102c64eedae857d532e778e545c379fd3f2b267ab245",
+   "bytes": 16572332,
+   "objects": 895,
+   "by_type": {
+    "Texture2D": 416,
+    "Material": 132,
+    "Sprite": 94,
+    "Mesh": 80,
+    "MonoBehaviour": 41,
+    "Shader": 38,
+    "AnimationClip": 25,
+    "AudioClip": 16,
+    "ComputeShader": 11,
+    "GameObject": 11,
+    "CanvasRenderer": 9,
+    "RectTransform": 9,
+    "Cubemap": 3,
+    "Font": 2,
+    "Transform": 2,
+    "Light": 2,
+    "CanvasGroup": 2,
+    "PreloadData": 1,
+    "LightingSettings": 1
+   }
+  },
+  "sharedassets1.assets": {
+   "unity_version": "2022.3.62f2",
+   "sha256": "eedd131f39f1e774a636b85011adf4910a6f69b9b15ced52a6730ec53cfe0e49",
+   "bytes": 31289040,
+   "objects": 4963,
+   "by_type": {
+    "GameObject": 631,
+    "Transform": 631,
+    "Texture2D": 569,
+    "Mesh": 507,
+    "MonoBehaviour": 445,
+    "AudioClip": 407,
+    "Material": 376,
+    "AnimationClip": 271,
+    "MeshRenderer": 188,
+    "MeshFilter": 188,
+    "BoxCollider": 148,
+    "Rigidbody": 137,
+    "AudioSource": 92,
+    "ParticleSystem": 80,
+    "ParticleSystemRenderer": 80,
+    "Sprite": 47,
+    "CapsuleCollider": 37,
+    "MeshCollider": 35,
+    "CharacterJoint": 30,
+    "SphereCollider": 8,
+    "SkinnedMeshRenderer": 8,
+    "Animation": 7,
+    "Shader": 6,
+    "Avatar": 6,
+    "AnimatorController": 6,
+    "ParentConstraint": 5,
+    "Light": 4,
+    "RenderTexture": 3,
+    "Cubemap": 2,
+    "NavMeshData": 2,
+    "PreloadData": 1,
+    "VideoClip": 1,
+    "OcclusionCullingData": 1,
+    "Camera": 1,
+    "AudioListener": 1,
+    "Animator": 1,
+    "LightingSettings": 1
+   }
+  },
+  "sharedassets2.assets": {
+   "unity_version": "2022.3.62f2",
+   "sha256": "d246cc4542450775b30a46452ee6d41a91df96717449b80571bf1c84fcbe5208",
+   "bytes": 556908,
+   "objects": 32,
+   "by_type": {
+    "Texture2D": 9,
+    "Material": 6,
+    "Mesh": 6,
+    "AnimationClip": 5,
+    "AudioClip": 3,
+    "PreloadData": 1,
+    "OcclusionCullingData": 1,
+    "LightingSettings": 1
+   }
+  }
+ },
+ "streams": {
+  "globalgamemanagers.assets.resS": {
+   "bytes": 4254416,
+   "sha256": "9733e1a8fe62b89474d79b5fa15731fc7845e6b5d61288003ca7d0ccc2925c07"
+  },
+  "level1.resS": {
+   "bytes": 11616,
+   "sha256": "31073be0e5db71058958cdc79c2be3aa411d102c7f60b2bf1fb9f54a786127c5"
+  },
+  "resources.assets.resS": {
+   "bytes": 4163184,
+   "sha256": "9869948bdc1484cc826365339bc6c9acbe026a71678015a2e73142229849d35b"
+  },
+  "sharedassets0.assets.resS": {
+   "bytes": 666480480,
+   "sha256": "167a58b868bd17a6ec5ece76fdaecb54ba1e61c0c08f04da4881e34eb5998842"
+  },
+  "sharedassets0.resource": {
+   "bytes": 2009152,
+   "sha256": "39658fa1f7615f935214f73a8c0cc0d963b8a61dec11de99b2c7042a79ba9ef2"
+  },
+  "sharedassets1.assets.resS": {
+   "bytes": 1290730336,
+   "sha256": "4c6daa6bff41249794167f0f8d90943949f6a4dab5088c596aa7fce7c5d8e5d6"
+  },
+  "sharedassets1.resource": {
+   "bytes": 19563025,
+   "sha256": "599e2cb9416967b523f1cd66d11183b51cb62941d2ee833597fa274ab79c7c33"
+  },
+  "sharedassets2.assets.resS": {
+   "bytes": 42183408,
+   "sha256": "0d191b9c8c9f270ef3e75a23d35ca4a26651ea95f7aea4dce3b9b1b63f541213"
+  },
+  "sharedassets2.resource": {
+   "bytes": 272672,
+   "sha256": "1ea17223a0967358a934a040585e3df5ca4ddfbff57f3f1b953a3b96820f603f"
+  }
+ },
+ "total_objects": 42447,
+ "columns": [
+  "type",
+  "offset",
+  "length",
+  "serialized_object_sha256"
+ ]
+}
