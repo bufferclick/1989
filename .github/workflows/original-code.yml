@@ -1,0 +1,80 @@
+name: Recover original script assemblies and native plug-in
+on:
+  workflow_dispatch:
+  push:
+    branches: [arena/8537d727-captest]
+    paths:
+      - '.github/workflows/original-code.yml'
+      - 'original-port/recovery/extract.py'
+      - 'original-port/recovery/plan.py'
+      - 'original-port/recovery/RecoverAssembly.java'
+      - 'original-port/recovery/coverage_report.py'
+permissions: {contents: read}
+jobs:
+  map:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: Index declarations, folded entry points and generic instantiations
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"; tool="$GITHUB_WORKSPACE/original-port/recovery"; mkdir dumper mapping
+          gh release download v1.0.3 -R "$GITHUB_REPOSITORY" -p 'granny-legacy-rust-v1.0.3.zip' -O original.zip
+          python3 "$tool/extract.py" original.zip pc --mode code
+          gh release download v6.7.46 -R Perfare/Il2CppDumper -p 'Il2CppDumper-net6-v6.7.46.zip' -O dumper.zip
+          unzip -q dumper.zip -d dumper
+          jq '.RequireAnyKey=false | .DumpAttribute=false | .GenerateDummyDll=false' dumper/config.json > config; cp config dumper/config.json
+          DOTNET_ROLL_FORWARD=Major dotnet dumper/Il2CppDumper.dll pc/GameAssembly.dll 'pc/Granny Legacy_Data/il2cpp_data/Metadata/global-metadata.dat' mapping > map.log
+          python3 -m venv tools; tools/bin/pip -q install 'pefile==2024.8.26' 'capstone==5.0.6'
+          tools/bin/python "$tool/plan.py" pc mapping work ref 2>&1 | tee plan.log || { echo "::error::$(tail -6 plan.log | tr '\n' ' ')"; exit 1; }
+      - uses: actions/upload-artifact@v4
+        with: {name: original-map-work, path: '${{ runner.temp }}/work/', if-no-files-found: error, retention-days: 1}
+      - uses: actions/upload-artifact@v4
+        with: {name: original-declarations, path: '${{ runner.temp }}/ref/', if-no-files-found: error, retention-days: 7}
+  decompile:
+    needs: map
+    strategy:
+      fail-fast: false
+      matrix: {shard: ['0', '1', '2', '3', 'plugin']}
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {name: original-map-work, path: '${{ runner.temp }}/work'}
+      - uses: actions/setup-java@v5
+        with: {distribution: temurin, java-version: '21'}
+      - name: Decompile each distinct entry and record warnings and failures
+        env: {GH_TOKEN: '${{ github.token }}', SHARD: '${{ matrix.shard }}'}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"; tool="$GITHUB_WORKSPACE/original-port/recovery"; mkdir db result
+          gh release download Ghidra_11.4.2_build -R NationalSecurityAgency/ghidra -p 'ghidra_11.4.2_PUBLIC_20250826.zip' -O ghidra.zip
+          echo '795a02076af16257bd6f3f4736c4fc152ce9ff1f95df35cd47e2adc086e037a6  ghidra.zip' | sha256sum -c -
+          unzip -q ghidra.zip
+          dll=GameAssembly.dll; if [[ "$SHARD" == plugin ]]; then dll=granny_seed_graph.dll; fi
+          ghidra_11.4.2_PUBLIC/support/analyzeHeadless db original -import "work/$dll" -noanalysis -scriptPath "$tool" -postScript RecoverAssembly.java "$PWD/work/$SHARD" "$PWD/result" -deleteProject > decompile.log 2>&1
+          grep -oE 'ORIGINAL_ENTRIES=[0-9]+/[1-9][0-9]*' decompile.log | tail -1 || { echo "::error::$(tail -16 decompile.log | tr '\n' ' ')"; exit 1; }
+      - uses: actions/upload-artifact@v4
+        with: {name: 'original-bodies-${{ matrix.shard }}', path: '${{ runner.temp }}/result/', if-no-files-found: error, retention-days: 7}
+  coverage:
+    needs: decompile
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {name: original-declarations, path: '${{ runner.temp }}/all'}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'original-bodies-*', path: '${{ runner.temp }}/parts'}
+      - name: Reconcile declarations, distinct RVAs and emitted bodies
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"; for s in 0 1 2 3 plugin; do mv "parts/original-bodies-$s" "all/$s"; done
+          python3 "$GITHUB_WORKSPACE/original-port/recovery/coverage_report.py" all
+      - uses: actions/upload-artifact@v4
+        with: {name: original-native-recovery, path: '${{ runner.temp }}/all/', if-no-files-found: error, retention-days: 30}
