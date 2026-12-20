@@ -25,6 +25,8 @@ jobs:
           DOTNET_ROLL_FORWARD=Major dotnet dumper/Il2CppDumper.dll pc/GameAssembly.dll 'pc/Granny Legacy_Data/il2cpp_data/Metadata/global-metadata.dat' mapping > map.log
           python3 -m venv tools; tools/bin/pip -q install 'UnityPy==1.25.4' 'TypeTreeGeneratorAPI==0.0.10' 'numpy==2.3.5'
           tools/bin/python -u "$tool/hud/export_hud.py" pc mapping/DummyDll hud 2>&1 | tee hud.log || { echo "::error::$(tail -10 hud.log | tr '\n' ' ' | cut -c1-2300)"; exit 1; }
+          tools/bin/python "$tool/hud/banks.py" "pc/Granny Legacy_Data" hud
+          python3 "$tool/hud/audit.py" hud --all-images
       - uses: actions/upload-artifact@v4
         with: {name: original-level1-ui, path: '${{ runner.temp }}/hud/', if-no-files-found: error, retention-days: 30}
   preserve:
@@ -41,7 +43,7 @@ jobs:
         run: |
           set -euo pipefail
           src="$RUNNER_TEMP/hud"; dst=original-port/reference/hud; mkdir -p "$dst/sprites"
-          cp "$src/hud.json" "$dst/"; test "$(stat -c %s "$dst/hud.json")" -lt 4194304
+          cp "$src/"{hud.json,Controls.md,image-banks.json.gz,art-search.json} "$dst/"; test "$(stat -c %s "$dst/hud.json")" -lt 4194304
           jq -er '.sprites | to_entries[] | select(.value.gameplay) | .key' "$src/hud.json" > "$RUNNER_TEMP/names"
           while IFS= read -r png; do
             [[ "$png" =~ ^[[:alnum:]_.\ -]+--[0-9]+\.png$ ]]
