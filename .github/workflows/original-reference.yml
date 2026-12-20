@@ -1,0 +1,51 @@
+name: Stage compact original-code recovery references
+on:
+  workflow_dispatch:
+    inputs:
+      code_run: {description: 'Successful original-code run on this branch', default: '50610045633', required: true}
+      project_run: {description: 'Successful original-project run on this branch', default: '50610106475', required: true}
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['original-port/reference-tools/**', '.github/workflows/original-reference.yml']
+permissions: {contents: read, actions: read}
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: Check the provenance of both successful exports
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CODE_RUN: ${{ inputs.code_run || '50610045633' }}
+          PROJECT_RUN: ${{ inputs.project_run || '50610106475' }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          for spec in "$CODE_RUN:original-code" "$PROJECT_RUN:original-project"; do
+            run=${spec%:*}; job=${spec#*:}; [[ "$run" =~ ^[0-9]+$ ]]
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" | jq -e --arg branch "$GITHUB_REF_NAME" --arg path ".github/workflows/$job.yml" '.head_branch == $branch and .path == $path and .conclusion == "success"' > /dev/null
+          done
+          gh run download "$CODE_RUN" -R "$GITHUB_REPOSITORY" -n original-native-recovery -D native
+          gh run download "$PROJECT_RUN" -R "$GITHUB_REPOSITORY" -n original-project-data-not-a-game-build -D project
+          cd project; tar --zstd -xf original-project-data.tar.zst --wildcards 'ExportedProject/Assets/*/PickRay.cs' 'ExportedProject/Assets/*/MobileFPS.cs' 'ExportedProject/Assets/*/Inventory.cs' 'ExportedProject/Assets/*/DoorRay.cs'; cd ..
+          python3 "$GITHUB_WORKSPACE/original-port/reference-tools/stage.py" native project ref
+          test "$(du -sb ref | cut -f1)" -lt 8388608
+      - uses: actions/upload-artifact@v4
+        with: {name: compact-original-reference, path: '${{ runner.temp }}/ref/', if-no-files-found: error}
+  preserve:
+    needs: stage
+    if: github.ref_name == 'arena/8537d727-captest'
+    runs-on: ubuntu-latest
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: '${{ github.ref_name }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: compact-original-reference, path: original-port/reference}
+      - name: Keep compact inputs for the port, not the multi-gigabyte generated project
+        run: |
+          set -eu
+          git config user.name 'github-actions[bot]'; git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- original-port/reference/{native,project}; if ! git diff --cached --quiet; then git commit -m 'Keep original script and plug-in pseudocode, method coverage and exported scene evidence'; git push origin "HEAD:$GITHUB_REF_NAME"; fi
