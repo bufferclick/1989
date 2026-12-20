@@ -70,6 +70,17 @@ def run(tmp):
     )
     subprocess.run(["dotnet", str(lib.parent / "Contract.dll")], check=True)
 
+    motion = tmp / "motion"
+    motion.mkdir()
+    for name in ("LegacyPlayerPad.cs", "MobileFPS.cs", "PlayerViewSettings.cs"):
+        shutil.copyfile(scripts / name, motion / name)
+    for name in ("MotionContract.cs", "MotionEngine.cs"):
+        shutil.copyfile(TESTS / name, motion / name)
+    (motion / "Motion.csproj").write_text(
+        '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net8.0</TargetFramework><OutputType>Exe</OutputType><DefineConstants>UNITY_ANDROID</DefineConstants></PropertyGroup></Project>'
+    )
+    subprocess.run(["dotnet", "run", "-c", "Release"], cwd=motion, check=True)
+
 
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as tmp:

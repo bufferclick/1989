@@ -19,3 +19,4 @@ jobs:
           set -euo pipefail
           python3 original-port/unity/tests/run.py 2>&1 | tee "$RUNNER_TEMP/fixture.log" || { echo "::error::$(tail -16 "$RUNNER_TEMP/fixture.log" | tr '\n' ' ' | cut -c1-1900)"; exit 1; }
           echo "::notice title=Component result::$(grep '^HELD_PICKUP_CONTRACT_OK:' "$RUNNER_TEMP/fixture.log")"
+          echo "::notice title=Controller result::$(grep '^ORIGINAL_CONTROLLER_CONTRACT_OK:' "$RUNNER_TEMP/fixture.log")"
