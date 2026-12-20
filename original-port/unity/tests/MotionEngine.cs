@@ -41,7 +41,7 @@ namespace UnityEngine
         public static Quaternion Euler(float x,float y,float z) => new Quaternion{q=System.Numerics.Quaternion.CreateFromYawPitchRoll(y*MathF.PI/180f,x*MathF.PI/180f,z*MathF.PI/180f)};
         public static Quaternion operator *(Quaternion a,Quaternion b)=>new Quaternion{q=a.q*b.q};
     }
-    public static class Mathf { public static float Min(float a,float b)=>Math.Min(a,b); public static int Max(int a,int b)=>Math.Max(a,b);
+    public static class Mathf { public static float Sqrt(float x)=>MathF.Sqrt(x); public static float Min(float a,float b)=>Math.Min(a,b); public static int Max(int a,int b)=>Math.Max(a,b);
         public static float Clamp(float x,float a,float b)=>Math.Clamp(x,a,b); public static int Clamp(int x,int a,int b)=>Math.Clamp(x,a,b);
         public static float Lerp(float a,float b,float t)=>a+(b-a)*Math.Clamp(t,0,1); public static float Round(float x)=>MathF.Round(x); }
     public struct Rect {public float width,height; public Vector2 center;}

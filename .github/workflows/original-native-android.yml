@@ -1,6 +1,8 @@
 name: Verify recovered game decisions on Android
 on:
   workflow_dispatch:
+    inputs:
+      boot_avd: {description: 'Also load the dynamic library inside an Android AVD', type: boolean, default: false}
   push:
     branches: [arena/8537d727-captest]
     paths: ['original-port/native/**', '.github/workflows/original-native-android.yml']
@@ -22,9 +24,14 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python original-port/recovery/extract.py "$env:RUNNER_TEMP/pc.zip" "$env:RUNNER_TEMP/pc" --mode code
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python original-port/native/cases.py record "$env:RUNNER_TEMP/pc/Granny Legacy_Data/Plugins/x86_64/granny_seed_graph.dll" "$env:RUNNER_TEMP/oracle.json"
+          python -m pip -q install 'pefile==2024.8.26'
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/oracle"
+          python original-port/native/pickray.py record "$env:RUNNER_TEMP/pc/Granny Legacy_Data/Plugins/x86_64/granny_seed_graph.dll" "$env:RUNNER_TEMP/oracle"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python original-port/native/cases.py record "$env:RUNNER_TEMP/pc/Granny Legacy_Data/Plugins/x86_64/granny_seed_graph.dll" "$env:RUNNER_TEMP/oracle/oracle.json"
       - uses: actions/upload-artifact@v4
-        with: {name: original-decision-oracle, path: '${{ runner.temp }}/oracle.json', if-no-files-found: error}
+        with: {name: original-decision-oracle, path: '${{ runner.temp }}/oracle/', if-no-files-found: error}
   android:
     needs: oracle
     runs-on: ubuntu-latest
@@ -43,23 +50,45 @@ jobs:
           set -euo pipefail
           cd "$RUNNER_TEMP"; tools="$GITHUB_WORKSPACE/original-port/native"; ndk="$ANDROID_HOME/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin"
           python3 "$tools/emit.py" recovered; python3 "$tools/cases.py" driver cases/oracle.json recovered/check.c
+          python3 "$tools/pickray.py" emit cases/pick-tables.json recovered; python3 "$tools/pickray.py" driver cases/pick-cases.json recovered
           for spec in arm64-v8a:aarch64-linux-android x86_64:x86_64-linux-android; do
             arch=${spec%:*}; cc="$ndk/${spec#*:}24-clang"; dir="partial/$arch"; mkdir -p "$dir"
-            "$cc" -std=c11 -O2 -Wall -Werror -fvisibility=hidden -fPIC -shared -Wl,-z,defs,-soname,libgranny_seed_graph.so recovered/original-decisions.c -o "$dir/libgranny_seed_graph.so"
+            "$cc" -std=c11 -O2 -Wall -Werror -fPIC -fvisibility=hidden -c recovered/original-decisions.c -o "$arch.o"
+            "$cc" -shared -Wl,-z,defs,-z,max-page-size=16384,-soname,libgranny_seed_graph.so "$arch.o" -o "$dir/libgranny_seed_graph.so"
             "$ndk/llvm-nm" -D --defined-only "$dir/libgranny_seed_graph.so" | awk '{print $3}' | sort > "$dir/exports.txt"; diff -u <(jq -r 'keys[]' recovered/methods.json | sort) "$dir/exports.txt"
+            # Run this exact object code without requiring Android's system UI to boot.
+            for probe in check pick-check; do
+              "$cc" -static -O1 "recovered/$probe.c" "$arch.o" -o "$arch-$probe"
+            done
           done
           "$ndk/x86_64-linux-android24-clang" -O0 recovered/check.c -Lpartial/x86_64 -lgranny_seed_graph -o check-decisions
-          cp recovered/{methods.json,original-decisions.c,original-decisions.h} partial/
+          "$ndk/x86_64-linux-android24-clang" -O1 recovered/pick-check.c -Lpartial/x86_64 -lgranny_seed_graph -o check-targets
+          cp recovered/{methods.json,original-decisions.c,original-decisions.h,pick-ray.h,pick-ray.c.inc,pick-tables.json} partial/
+          python3 "$tools/aar.py" partial
           # Cross-check the full Windows oracle even if emulator startup fails.
-          cc -O2 recovered/check.c recovered/original-decisions.c -o host-check; ./host-check
+          for probe in check pick-check; do cc -O1 "recovered/$probe.c" recovered/original-decisions.c -o host-check; ./host-check; done
       - uses: actions/upload-artifact@v4
         with: {name: partial-original-ndk-build, path: '${{ runner.temp }}/partial/', if-no-files-found: error, retention-days: 30}
+      - name: Execute both Android NDK objects against the Windows results (CPU test, not an AVD)
+        run: |
+          set -euo pipefail
+          sudo apt-get -qq update; sudo apt-get -qq install -y qemu-user
+          cd "$RUNNER_TEMP"
+          for probe in check pick-check; do
+            "./x86_64-$probe" | tee -a partial/x86_64-cpu.txt
+            qemu-aarch64 "./arm64-v8a-$probe" | tee -a partial/arm64-cpu.txt
+          done
+          echo "::notice title=NDK CPU comparison::$(tr '\n' ' ' <partial/arm64-cpu.txt) on ARM64 (QEMU-user) and x86_64 (native Linux CPU). Static NDK/bionic harness with the same object as the AAR; not a device or Unity test."
+      - uses: actions/upload-artifact@v4
+        with: {name: partial-original-plugin-cpu-checked, path: '${{ runner.temp }}/partial/', if-no-files-found: error, retention-days: 30}
       - name: Enable emulator acceleration
+        if: inputs.boot_avd == true
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm; sudo udevadm settle
           test -r /dev/kvm && test -w /dev/kvm || { echo "::error::KVM unavailable for Android runtime test"; exit 1; }
       - name: Run the x86_64 Android library against the Windows oracle
+        if: inputs.boot_avd == true
         uses: reactivecircus/android-emulator-runner@v2
         with:
           # The native ABI test needs bionic, not Play services or a large display.
@@ -72,13 +101,16 @@ jobs:
           emulator-options: -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -feature -Vulkan -camera-back none -camera-front none -skin 480x800
           disable-animations: true
           script: |
-            adb push "$RUNNER_TEMP/partial/x86_64/libgranny_seed_graph.so" "$RUNNER_TEMP/check-decisions" /data/local/tmp/
-            adb shell chmod 755 /data/local/tmp/check-decisions
+            adb push "$RUNNER_TEMP/partial/x86_64/libgranny_seed_graph.so" "$RUNNER_TEMP/check-decisions" "$RUNNER_TEMP/check-targets" /data/local/tmp/
+            adb shell chmod 755 /data/local/tmp/check-decisions /data/local/tmp/check-targets
             adb shell 'LD_LIBRARY_PATH=/data/local/tmp /data/local/tmp/check-decisions' > "$RUNNER_TEMP/result.txt"
+            adb shell 'LD_LIBRARY_PATH=/data/local/tmp /data/local/tmp/check-targets' >> "$RUNNER_TEMP/result.txt"
             grep -E '^ORIGINAL_DECISIONS_MATCH=[1-9][0-9]*' "$RUNNER_TEMP/result.txt"
       - name: Record the result without presenting a partial plug-in as a game
+        if: inputs.boot_avd == true
         run: |
           cp "$RUNNER_TEMP/result.txt" "$RUNNER_TEMP/partial/"
-          echo "::notice title=Partial original Android plug-in::$(cat "$RUNNER_TEMP/result.txt"); six actual ported exports. ARM64 cross-compiled; x86_64 tested. Not a full plug-in or APK."
+          echo "::notice title=Partial original Android plug-in::$(cat "$RUNNER_TEMP/result.txt"); Partial ABI. ARM64 and x86_64 CPU checks; x86_64 also tested inside Android. Not a full plug-in or APK."
       - uses: actions/upload-artifact@v4
+        if: inputs.boot_avd == true
         with: {name: partial-original-android-plugin, path: '${{ runner.temp }}/partial/', if-no-files-found: error, retention-days: 30}

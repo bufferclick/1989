@@ -25,6 +25,7 @@ def normalized(sig, cls):
         .replace("unsafe ", "")
         .replace(cls + ".", "")
     )
+    sig = re.sub(r"(\bfloat \w+\s*=\s*0)[fF](?=\s*[,\)])", r"\1", sig)
     return re.sub(r"\s+", "", sig)
 
 

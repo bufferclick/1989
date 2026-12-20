@@ -56,6 +56,7 @@ jobs:
           jq '.RequireAnyKey=false | .DumpAttribute=false | .GenerateDummyDll=true' dumper/config.json > config; cp config dumper/config.json
           DOTNET_ROLL_FORWARD=Major dotnet dumper/Il2CppDumper.dll pc/GameAssembly.dll 'pc/Granny Legacy_Data/il2cpp_data/Metadata/global-metadata.dat' map > map.log
           py/bin/python "$tool/recovery/scene_operands.py" pc ref/native map/script.json ref/native/player-operands.json.gz
+          py/bin/python "$tool/native/pickray.py" tables 'pc/Granny Legacy_Data/Plugins/x86_64/granny_seed_graph.dll' ref/native/pick-tables.json
           phase="link original import descriptors"
           py/bin/python "$tool/leaves/bindings.py" pc ref/native "$proj" bindings.json 2>&1 | tee link.log || { echo "::error::$(tail -4 link.log | tr '\n' ' ')"; exit 1; }
           py/bin/python "$tool/leaves/restore.py" pc ref/native "$proj" leaves.json

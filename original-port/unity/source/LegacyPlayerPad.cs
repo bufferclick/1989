@@ -42,7 +42,9 @@ public sealed class LegacyPlayerPad : MonoBehaviour, IPointerDownHandler, IPoint
         if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(ring, data.position, data.pressEventCamera, out Vector2 local)) return;
         float radius = Mathf.Min(ring.rect.width, ring.rect.height) * 0.5f;
         if (radius <= 0f) { ReleaseStick(); return; }
-        Move = Vector2.ClampMagnitude((local - ring.rect.center) / radius, 1f);
+        Vector2 v = (local - ring.rect.center) / radius;
+        float sq = v.x * v.x + v.y * v.y;
+        Move = sq > 1f ? v / Mathf.Sqrt(sq) : v;
         knob.anchoredPosition = rest + Move * radius;
     }
 

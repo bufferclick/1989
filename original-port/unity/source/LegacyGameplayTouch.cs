@@ -50,7 +50,7 @@ public sealed class LegacyGameplayTouch : MonoBehaviour, IPointerDownHandler, IP
 
     private static void Attach(Scene scene, LoadSceneMode mode)
     {
-        if (scene.path != "Assets/1_Scenes/Scene.unity") return;
+        if (scene.name != "Scene") return;
         GameObject[] roots = scene.GetRootGameObjects();
         GameObject ui = Array.Find(roots, o => o.name == "UI_Elements");
         if (!ui) throw new InvalidOperationException("Original Scene.unity has no UI_Elements root.");
