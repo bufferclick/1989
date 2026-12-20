@@ -6,6 +6,7 @@ import json
 import re
 import sys
 import zipfile
+from collections import deque
 from pathlib import Path
 
 SCENES = [f"Assets/1_Scenes/{s}.unity" for s in ("Menu", "Scene", "EndScene")]
@@ -36,15 +37,28 @@ ERROR = re.compile(
 )
 
 
-def accepted(line):
+# StrictMode may count Unity console errors without MSBuild/Gradle-style codes. Limit
+# additional context to messages between our scene-pass marker and BuildPlayer's result.
+PLAYER_PROBLEM = re.compile(
+    r"\b(?:errors?|exception|failed|failure|fatal|invalid|unexpected|unsupported|cannot|couldn.t|missing|duplicate|incompatible|exceeds|deprecated|mismatch|stripping|aborting)\b|\b(?:can not|not found|not (?:supported|allowed|installed|valid|available|compatible)|must be|unable to|requires? .{0,70}(?:or higher|and above))\b|\w+Exception:",
+    re.IGNORECASE,
+)
+STACK = re.compile(
+    r"^(?:\(Filename:|\(at |at |0x[0-9a-f]+|#\d+|(?:[\w.\x60<>+:/-]+):[.\w<>]+ ?\(|MonoBehaviour:|\[Stacktrace\])",
+    re.IGNORECASE,
+)
+
+
+def safe_text(line):
     text = TIMESTAMP.sub("", ANSI.sub("", line)).strip()
+    text = re.sub(r"https?://\S+", "<link>", text)
     if (
-        len(text) > 700
+        len(text) > 2000
         or SENSITIVE.search(text)
         or text.startswith(("::", "##[group]", "at "))
         or "GITHUB_" in text
         or " --" in text
-        or not ERROR.search(text)
+        or STACK.search(text)
     ):
         return None
     return " ".join(text.split())[:350]
@@ -75,6 +89,9 @@ def report_scene(path):
 
 def player_errors(lines):
     errors = []
+    context = deque(maxlen=24)
+    last_messages = deque(maxlen=3)
+    building = False
     in_player = False
     line_count = 0
     seen_player = False
@@ -91,10 +108,31 @@ def player_errors(lines):
             re.IGNORECASE,
         ):
             in_player = False
-        if in_player:
-            text = accepted(line)
-            if text and text not in errors and len(errors) < 18:
-                errors.append(text)
+        if not in_player:
+            continue
+        if "ORIGINAL_PORT_IMPORT_OK: three scenes" in line:
+            building = True
+        text = safe_text(line)
+        if text and ERROR.search(text) and text not in errors and len(errors) < 18:
+            errors.append(text)
+        if building:
+            if re.search(r"UnityEngine.Debug:LogError(?:Format)?\s*\(", line):
+                for prior in last_messages:
+                    if prior not in context:
+                        context.append(prior)
+            if text:
+                if PLAYER_PROBLEM.search(text) and text not in context:
+                    context.append(text)
+                if not text.startswith(
+                    ("##", "UnityEngine.", "UnityEditor.", "[Licensing")
+                ):
+                    last_messages.append(text)
+            if (
+                "Error building Player:" in line
+                or "ORIGINAL_PORT_DIAGNOSTIC_BUILT:" in line
+            ):
+                building = False
+    errors.extend(text for text in context if text not in errors)
     print(f"Read {line_count} lines; recognized Unity player section: {seen_player}")
     if not errors:
         errors.append(
@@ -138,8 +176,8 @@ if __name__ == "__main__":
         ("Unity scene report", report_scene(a.scene_report)),
         ("Unity player build", findings),
     ]:
-        for row in rows:
-            notice(title, row)
+        for start in range(0, len(rows), 6):
+            notice(title, "\n".join(rows[start : start + 6]))
         with a.summary.open("a") as f:
             print(f"### {title}\n\n", file=f)
             for row in rows:
