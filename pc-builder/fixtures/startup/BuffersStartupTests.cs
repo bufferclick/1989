@@ -89,14 +89,40 @@ public sealed class BuffersStartupTests : IPrebuildSetup
         }
         Assert.AreEqual("Assets/1_Scenes/Scene.unity", SceneManager.GetActiveScene().path);
         yield return null; yield return null;
-        Assert.IsTrue(GameObject.Find("PlayerStuff/Player").GetComponent<CharacterController>().enabled);
-        var cam = GameObject.Find("PlayerStuff/Player/CameraShakeAnim/CameraPivot/Main Camera").GetComponent<Camera>();
-        Assert.IsTrue(cam.isActiveAndEnabled && !cam.targetTexture);
+        var day = GameObject.Find("GameManager/Days").GetComponent("Days");
+        object DayField(string name) => day.GetType().GetField(name).GetValue(day);
+        var player = (GameObject)DayField("Player");
+        var cam = ((GameObject)DayField("CamN")).GetComponent<Camera>();
+        var bed = ((Animation)DayField("PlayerBedAnim")).GetComponent<Camera>();
+        var fade = (Image)DayField("BlackScreen");
+        var hud = (GameObject)DayField("UIElements");
+        var pad = (Behaviour)GameObject.Find("UI_Elements/Mobile_Port/JoystickParent/JoystickRing").GetComponent("LegacyPlayerPad");
+        // The bed camera object must still EXIST in the original scene. Its live
+        // state and membership in the display camera list determine whether it draws.
+        var screenCams = Camera.allCameras.Where(c => c.targetDisplay == 0 && !c.targetTexture).ToArray();
+        string display = string.Join(",", screenCams.Select(c => c.name));
+        Debug.Log("BUFFERS_PLAYCHECK display cameras="+display+" bedActive="+bed.gameObject.activeInHierarchy+" fadeActive="+fade.gameObject.activeInHierarchy+" hudActive="+hud.activeInHierarchy);
+        Assert.IsTrue((bool)DayField("BeganDay") && (float)DayField("CurrentDay") == 1f, "Original Days did not enter day one");
+        Assert.IsTrue(player.activeInHierarchy && player.GetComponent<CharacterController>().enabled, "Player controller not live");
+        Assert.IsTrue(cam.isActiveAndEnabled && cam.transform.IsChildOf(player.transform), "Player camera not live");
         Assert.Greater(UnityEngine.AI.NavMesh.CalculateTriangulation().vertices.Length, 0, "Original house navigation data did not register");
         CheckCamera(cam, "bedroom");
-        Assert.IsNull(GameObject.Find("PlayerStuff/PlayerInBed/PlayerCamInBed"));
-        Assert.IsNotNull(GameObject.Find("UI_Elements/MainUIElements"));
-        Assert.IsNotNull(GameObject.Find("UI_Elements/Mobile_Port/JoystickParent/JoystickRing").GetComponent("LegacyPlayerPad"));
+        Assert.IsFalse(bed.gameObject.activeInHierarchy || bed.isActiveAndEnabled, "Bed camera still live after the handoff");
+        CollectionAssert.AreEquivalent(new[]{cam}, screenCams, "Unexpected cameras rendering to display 0: "+display);
+        Assert.IsFalse(fade.gameObject.activeInHierarchy, "Opaque first-day fade still active");
+        Assert.IsTrue(hud.activeInHierarchy && pad && pad.isActiveAndEnabled, "House HUD or mobile stick not live");
+        Canvas.ForceUpdateCanvases();
+        var ring = pad.GetComponent<Image>();
+        Assert.IsTrue(ring.isActiveAndEnabled && ring.sprite && ring.canvasRenderer.GetMesh().vertexCount >= 3, "Joystick ring has no drawable sprite");
+        var canvas = ring.canvas.rootCanvas;
+        xy = RectTransformUtility.WorldToScreenPoint(canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera,
+            ring.rectTransform.TransformPoint(ring.rectTransform.rect.center));
+        Assert.IsTrue(Screen.safeArea.Contains(xy), "Joystick centre is off screen");
+        pointer = new PointerEventData(EventSystem.current) { position = xy, button = PointerEventData.InputButton.Left };
+        hits.Clear(); EventSystem.current.RaycastAll(pointer, hits);
+        Assert.IsNotEmpty(hits, "No HUD hit at the original joystick");
+        Assert.AreEqual(pad.gameObject, ExecuteEvents.GetEventHandler<IPointerDownHandler>(hits[0].gameObject), "Another object covers the joystick");
+        Debug.Log("BUFFERS_PLAYCHECK original house display camera, day one, player, navigation, HUD and joystick hit passed");
     }
 }
 #endif

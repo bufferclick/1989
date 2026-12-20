@@ -76,7 +76,9 @@ jobs:
           for p in pathlib.Path('artifacts').rglob('*.xml'):
               rows += [x for x in ET.parse(p).iter('test-case') if x.get('name')=='OriginalPlayOpensHouse']
           if len(rows)!=1 or rows[0].get('result')!='Passed':
-              if rows: print('::error title=Startup test::'+(rows[0].findtext('failure/message') or 'Failed').splitlines()[0][:400])
+              if rows:
+                  detail=[t for line in (rows[0].findtext('failure/message') or 'Failed').splitlines() if (t:=safe_text(line))]
+                  print('::error title=Startup test::'+' | '.join(detail[:4])[:900].replace('%','%25'))
               raise SystemExit('Missing or failing original title/house Play Mode test')
           print('::notice title=Original title to house::Play Mode: uploaded project assets, title sprite, actual raycast/click, house camera/player/HUD and Granny icon configuration passed. Not an Android device test.')
           PY
