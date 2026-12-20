@@ -1,0 +1,67 @@
+{
+ "banks": {
+  "Resources/unity default resources": 40,
+  "Resources/unity_builtin_extra": 0,
+  "globalgamemanagers": 0,
+  "globalgamemanagers.assets": 7,
+  "level0": 0,
+  "level1": 0,
+  "level2": 0,
+  "resources.assets": 55,
+  "sharedassets0.assets": 510,
+  "sharedassets1.assets": 616,
+  "sharedassets2.assets": 9
+ },
+ "image_objects": 1237,
+ "text_button_name_candidates": [
+  {
+   "file": "sharedassets0.assets",
+   "id": 238,
+   "type": "Texture2D",
+   "name": "HouseTexture_NM"
+  },
+  {
+   "file": "sharedassets0.assets",
+   "id": 432,
+   "type": "Texture2D",
+   "name": "GJAPIUserIcon"
+  },
+  {
+   "file": "sharedassets0.assets",
+   "id": 448,
+   "type": "Texture2D",
+   "name": "HouseBakedTexture2Test6_2_Christmas"
+  },
+  {
+   "file": "sharedassets0.assets",
+   "id": 471,
+   "type": "Texture2D",
+   "name": "HouseBakedTexture2Test6_3"
+  },
+  {
+   "file": "sharedassets0.assets",
+   "id": 786,
+   "type": "Sprite",
+   "name": "GJAPIUserIcon"
+  },
+  {
+   "file": "sharedassets1.assets",
+   "id": 585,
+   "type": "Texture2D",
+   "name": "LeaveHouseText"
+  },
+  {
+   "file": "sharedassets1.assets",
+   "id": 927,
+   "type": "Texture2D",
+   "name": "TextureAtlas_OldHouse3"
+  },
+  {
+   "file": "sharedassets1.assets",
+   "id": 928,
+   "type": "Texture2D",
+   "name": "TextureAtlas_OldHouse3Normal"
+  }
+ ],
+ "assigned_visuals": "See hud.json targetGraphic, not filename search results."
+}
