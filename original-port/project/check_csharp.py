@@ -28,6 +28,12 @@ def check(original, patched, dummy, report):
         raise ValueError(
             "Missing C# compiler or matching original declaration assemblies"
         )
+    # Dummy mscorlib describes a *linked player*, not a compiler SDK. Using it as
+    # the framework creates thousands of spurious missing-predefined-type errors.
+    pack = sdkroot.parents[1] / "packs/NETStandard.Library.Ref"
+    bcl = {p.name: p for p in sorted(pack.glob("*/ref/netstandard2.1/*.dll"))}
+    if not {"netstandard.dll", "mscorlib.dll"}.issubset(bcl):
+        raise ValueError("Need the .NET Standard 2.1 reference pack for Unity 2022.3")
     data = {}
     assemblies = ["Assembly-CSharp-firstpass", "Assembly-CSharp"]
     notes = []
@@ -48,10 +54,12 @@ def check(original, patched, dummy, report):
                         "reason": "no exported source directory for this image",
                     }
                     continue
-                refs = [
+                refs = list(bcl.values()) + [
                     built.get(p.stem, p)
                     for p in sorted(dummy.glob("*.dll"))
                     if p.stem != image
+                    and p.name not in bcl
+                    and p.stem not in ("System.Private.CoreLib", "Il2CppDummyDll")
                 ]
                 target = Path(tmp) / (image + ".dll")
                 args = [
@@ -95,12 +103,23 @@ def check(original, patched, dummy, report):
                 ok = proc.returncode == 0
                 if ok:
                     built[image] = target
+                codes = Counter(e["code"] for e in errors)
+                samples = [
+                    row
+                    for code in sorted(codes)
+                    for row in [e for e in errors if e["code"] == code][:8]
+                ]
                 results[image] = {
                     "scripts": len(selected),
                     "compiled": ok,
-                    "errors": errors,
-                    "codes": dict(Counter(e["code"] for e in errors)),
+                    "error_count": len(errors),
+                    "examples": samples,
+                    "codes": dict(codes),
                 }
+                if errors:
+                    print(
+                        f"::notice title=Script diagnostic ({label}, {image})::{dict(codes.most_common(5))}; {errors[0]['message'][:320]}"
+                    )
                 notes.append(
                     f"{label} {image}: {len(selected)} scripts, {len(errors)} errors"
                 )
