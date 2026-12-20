@@ -14,7 +14,7 @@ import pefile
 from capstone import CS_ARCH_X86, CS_MODE_64, Cs
 
 TYPE = re.compile(
-    r"^(?:public|internal|private|protected) [^\n]*?\bclass (\w+)(?:\s+:[^\n]*)? // TypeDefIndex: (\d+)\n\{(.*?)^\}",
+    r"^(?:public|internal|private|protected) [^\n]*?\bclass (\w+)(?:\s+:[^\n]*)? // TypeDefIndex: (\d+)\n\{\n(.*?)^\}",
     re.MULTILINE | re.DOTALL,
 )
 # Don't interpret pointers, backing fields, struct layouts or packed writes here.

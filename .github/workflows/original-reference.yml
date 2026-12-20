@@ -43,9 +43,10 @@ jobs:
           python3 "$tool/unity/apply.py" "$proj"
           python3 -m venv py; py/bin/pip -q install 'pefile==2024.8.26' 'capstone==5.0.6'
           py/bin/python -m unittest discover -s "$tool/leaves"
+          py/bin/python "$tool/leaves/bindings.py" pc ref/native "$proj" bindings.json
           py/bin/python "$tool/leaves/restore.py" pc ref/native "$proj" leaves.json
           python3 "$tool/reference-tools/package.py" "$proj" base.json overlay
-          cp leaves.json overlay/; gzip -n -c leaves.json > ref/native/verified-leaves.json.gz
+          cp bindings.json leaves.json overlay/; gzip -n -c bindings.json > ref/native/seed-interop.json.gz; gzip -n -c leaves.json > ref/native/verified-leaves.json.gz
           test "$(du -sb overlay | cut -f1)" -lt 6291456
       - uses: actions/upload-artifact@v4
         with: {name: partial-original-unity-source-overlay, path: '${{ runner.temp }}/overlay/', if-no-files-found: error, retention-days: 30}
