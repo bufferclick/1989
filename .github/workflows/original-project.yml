@@ -1,0 +1,41 @@
+name: Export original Unity scenes and project data
+on:
+  workflow_dispatch:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['.github/workflows/original-project.yml', 'original-port/project/**']
+permissions: {contents: read}
+jobs:
+  project:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: Unpack verified Windows release and obtain upstream AssetRipper
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"; mkdir ripper
+          gh release download v1.0.3 -R "$GITHUB_REPOSITORY" -p 'granny-legacy-rust-v1.0.3.zip' -O original.zip
+          python3 "$GITHUB_WORKSPACE/original-port/recovery/extract.py" original.zip pc --mode project
+          rm original.zip
+          gh release download 2.0.0 -R AssetRipper/AssetRipper -p 'AssetRipper_linux_x64.tar.xz' -O ripper.tar.xz
+          sha256sum ripper.tar.xz > tool.sha256; tar -xJf ripper.tar.xz -C ripper
+      - name: Export entire player using AssetRipper's local headless API
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"; bin=$(find ripper -type f -name 'AssetRipper.GUI.Free' -print -quit); test -n "$bin"; chmod +x "$bin"
+          "$GITHUB_WORKSPACE/original-port/project/export.sh" "$bin" pc project || { echo "::error::$(tail -18 project/export.log | tr '\n' ' ' | cut -c1-3200)"; exit 1; }
+          cp tool.sha256 project/
+          cd project; tar -I 'zstd -2 -T2' -cf original-project-data.tar.zst -C reconstruction ExportedProject
+      - uses: actions/upload-artifact@v4
+        with:
+          name: original-project-data-not-a-game-build
+          path: |
+            ${{ runner.temp }}/project/original-project-data.tar.zst
+            ${{ runner.temp }}/project/tool.sha256
+            ${{ runner.temp }}/project/export-report.json
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
