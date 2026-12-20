@@ -7,6 +7,7 @@ using System.IO;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
+using UnityEditor.Rendering;
 using UnityEngine;
 
 public static class OriginalPortCIBuild
@@ -15,6 +16,25 @@ public static class OriginalPortCIBuild
     [Serializable] private class Entries { public Entry[] assets; }
     [Serializable] private class Issue { public string step, message; }
     [Serializable] private class Issues { public List<Issue> errors = new List<Issue>(); }
+
+    // Importer and local ID checks don't require a GPU on the headless runner.
+    private static void CheckComputeImports()
+    {
+        var guids = AssetDatabase.FindAssets("t:ComputeShader", new[] { "Assets/OriginalPostFXShaders" });
+        if (guids.Length != 11)
+            throw new BuildFailedException("Expected all 11 restored post-processing compute shader imports.");
+        foreach (string guid in guids) {
+            string path = AssetDatabase.GUIDToAssetPath(guid);
+            var shader = AssetDatabase.LoadAssetAtPath<ComputeShader>(path);
+            if (!shader || !(AssetImporter.GetAtPath(path) is ComputeShaderImporter) ||
+                !AssetDatabase.TryGetGUIDAndLocalFileIdentifier(shader, out string actualGuid, out long localID) ||
+                actualGuid != guid || localID != 7200000L)
+                throw new BuildFailedException("Invalid compute shader importer or object ID: " + path);
+            foreach (var message in ShaderUtil.GetComputeShaderMessages(shader))
+                if (message.severity == ShaderCompilerMessageSeverity.Error)
+                    throw new BuildFailedException(path + ": " + message.message);
+        }
+    }
 
     public static void Run()
     {
@@ -27,6 +47,7 @@ public static class OriginalPortCIBuild
             if (AssetDatabase.GUIDToAssetPath(a.guid) != a.path || !(obj is AnimationClip || obj is Mesh))
                 throw new BuildFailedException("Original asset did not resolve after path relocation: " + a.path);
         }
+        CheckComputeImports();
         try { OriginalPortDiagnostics.BuildDevelopment(); }
         catch {
             // Only build-step errors, not Editor/activation logs or account information.

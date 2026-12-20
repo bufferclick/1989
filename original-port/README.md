@@ -4,28 +4,42 @@
 
 ## Build the diagnostic APK on GitHub Actions (no local Editor needed)
 
-Use **Build original-code Android APK**, not the Rust “Build & Release APK” workflow. It downloads the verified project on the hosted runner, activates Unity 2022.3.62f2 using GameCI, and calls `OriginalPortDiagnostics.BuildDevelopment`. Only a debug-signed APK with the diagnostic application ID, a passing Editor scene check, and both Unity/IL2CPP/native library architectures is uploaded. A successful build still does not mean the game is playable.
+**The latest [Unity player build](https://github.com/bufferclick/captest/actions/runs/50624320664/job/156208754702) failed. No APK or Unity `Library` was saved from it.** Its Editor checks passed for Menu (1,425 objects), Scene (9,065) and EndScene (347), with zero missing scripts and all 55 drop children. The failure occurred later: Unity reported 11 compute shaders “not imported correctly.” The [archived log and input audit](https://github.com/bufferclick/captest/actions/runs/50637476055/job/156249892299) shows the first unsupported-platform assertion during compute shader stripping. These were serialized Windows shader objects, not importable source for Android.
+
+The [shader repair check](https://github.com/bufferclick/captest/actions/runs/50638435882/job/156252865304) passed on the exact saved project, **without Unity, IL2CPP or Gradle**. It checked 11 shader GUIDs, 11 serialized references and 47 compute kernel names; DXC independently compiled all 47 entry points to Vulkan SPIR-V. This checks the replacement inputs, not Unity's Android player pipeline, rendering or gameplay.
+
+**Builds are manual only.** Use **Build original-code Android APK**, not the Rust “Build & Release APK” workflow. Do not re-run the failed historical job; it uses the old commit. A new manual dispatch on this branch applies both repairs below before opening Unity. The default stops before Unity if there is no matching `Library` cache. Only enable **Allow a full Unity import/build** if you actually want to pay the cost of a cold build. On future completed Editor attempts the workflow tries to save `Library` even if `BuildPlayer` fails. Caches can expire or be evicted, and Unity can recompile changed inputs; a cache is not a resumable APK.
 
 A repository administrator can configure [Actions secrets](https://github.com/bufferclick/captest/settings/secrets/actions) for an authorized Unity seat. With the [pinned GameCI CLI](https://github.com/game-ci/cli/blob/v0.1.83/dist/platforms/ubuntu/steps/activate.sh), a Personal account with an available entitlement can use `UNITY_EMAIL` and `UNITY_PASSWORD`; no `.ulf` upload is required for account activation. For serial activation, also set `UNITY_SERIAL`. A runner-valid `UNITY_LICENSE` file (contents) or a reachable floating `UNITY_LICENSING_SERVER` is also supported. Keep all values out of chat, Git and build logs.
 
-[Run 50616776605, attempt 2](https://github.com/bufferclick/captest/actions/runs/50616776605/attempts/2) got past Unity activation. The [real Editor report](https://github.com/bufferclick/captest/actions/runs/50616776605/artifacts/17365016707) found no missing scripts in Menu (1,425 objects), Scene (9,065) or EndScene (347), resolved 55/55 drop children and reported zero import-check issues. `BuildPlayer` then failed; **no APK from that attempt**. The [case audit](https://github.com/bufferclick/captest/actions/runs/50623909605) found three distinct content/GUID pairs whose paths collided: `Run/run.anim`, `Shoot/shoot.anim` and `BackYard/Backyard.asset`.
+On a successful build, open the run on your phone and tap **OriginalPort-Diagnostic.apk** under *Artifacts*. Upload requires the debug signature, diagnostic package ID, scene report and both Unity/IL2CPP/native library architectures to pass verification. A signed APK still isn't evidence of a playable game.
 
-The APK workflow now separates those pairs **in its disposable copy, before import**. It rejects unexpected asset hashes, GUIDs, case collisions or literal path uses; it keeps the asset filenames, payloads and `.meta` files, and verifies the six GUIDs in the Editor. Do not extract the older project tar directly onto a case-insensitive filesystem, where one member of each pair can be lost. To prepare a local build copy, extract on a case-sensitive volume and run `python3 original-port/ci/portable_paths.py /path/to/PreparedProject` before opening or copying it. The archived input itself is unchanged.
+## Apply the two repairs without Unity (optional local copy)
 
-On mobile, open the APK build run in your signed-in GitHub browser. On success, tap **OriginalPort-Diagnostic.apk** under *Artifacts*; no project download is needed. If the prepared input expires, reassemble it first and use its new run ID and tar SHA-256.
+You do not need a PC for the GitHub fix. If working locally, keep the verified tar unchanged. Extract **onto a case-sensitive volume**: the [case audit](https://github.com/bufferclick/captest/actions/runs/50623909605) found three pairs of different assets that would overwrite one another (`Run/run.anim`, `Shoot/shoot.anim`, `BackYard/Backyard.asset`). Run these from this checkout using Python 3.10+ on a disposable, closed project copy:
+
+```sh
+# For a newly extracted copy only, before opening it or copying it to Windows:
+python3 original-port/ci/portable_paths.py /path/to/PreparedProject
+# If using an already case-repaired copy, start here. Do not delete Library.
+python3 original-port/shaders/repair_compute.py /path/to/PreparedProject
+python3 original-port/shaders/repair_compute.py --verify /path/to/PreparedProject
+```
+
+The second repair validates the original 11 `.asset` hashes, GUIDs, class/local file IDs and kernel sets before installing real `.compute` sources with `ComputeShaderImporter`. Serialized references keep each GUID and file ID `7200000`, using the imported-source reference type. The shader code and transitive HLSL headers come from [Unity Post Processing 3.4.0 at a fixed revision](https://github.com/Unity-Technologies/Graphics/tree/54427d2529ad1a9e8f31c693d751c6371f914e40/com.unity.postprocessing). The export has no fixed package version; 3.4.0 matches the kernel set, including the `_Float4` MSVO variants absent from 3.2.2. The [manifest](shaders/manifest.json) pins the inputs and upstream bytes; only package-absolute includes are relocated in the installed sources. The [upstream license](shaders/upstream/LICENSE.md) and in-file notices are retained. The repair adds no runtime assembly, leaves upstream renderer guards intact, and does not turn off post-processing or change the project-wide graphics tiers.
 
 ## Unity project for Android development
 
 **[Download the prepared Unity project (1.68 GB Actions ZIP)](https://github.com/bufferclick/captest/actions/runs/50615273973/artifacts/17361846210).** It contains the three original scenes and their assets, the installed source overlay, and the CPU-checked native AAR. The [assembly run](https://github.com/bufferclick/captest/actions/runs/50615273973) excluded two Windows executable/native assets from the import tree and retained 11 CLR DLLs for dependency review. The original export was not modified.
 
-After unzipping into a new directory:
+After unzipping into a **new case-sensitive directory**:
 
 ```sh
 sha256sum -c project.sha256
 tar --zstd -xf original-android-development-project.tar.zst
 ```
 
-The `.tar.zst` SHA-256 is `e1f0ed9b75ca7a7b47d0d10d731a0ae321dcded37d8861738af80082bcbcdf41`. The artifact is scheduled to expire **27 December 2026 10:49 UTC**; the assembly recipe is in Git. Follow [`OPEN-PROJECT.md`](android/OPEN-PROJECT.md) in the package. The first check uses a licensed Unity **2022.3.62f2** Editor with Android Build Support to load the three scenes and check the actual house references. The optional build command targets a *development diagnostic*, not a release. Neither Editor step ran during packaging.
+The `.tar.zst` SHA-256 is `e1f0ed9b75ca7a7b47d0d10d731a0ae321dcded37d8861738af80082bcbcdf41`. The artifact is scheduled to expire **27 December 2026 10:49 UTC**; the assembly recipe is in Git. Apply [both repairs](#apply-the-two-repairs-without-unity-optional-local-copy) **before** following the older [`OPEN-PROJECT.md`](android/OPEN-PROJECT.md) in the package. The first check uses a licensed Unity **2022.3.62f2** Editor with Android Build Support to load the three scenes and check the actual house references. The optional build command targets a *development diagnostic*, not a release. Neither Editor step ran during packaging.
 
 | Component download | What was checked |
 |---|---|
