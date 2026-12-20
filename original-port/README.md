@@ -8,7 +8,9 @@ Use **Build original-code Android APK**, not the Rust “Build & Release APK” 
 
 A repository administrator can configure [Actions secrets](https://github.com/bufferclick/captest/settings/secrets/actions) for an authorized Unity seat. With the [pinned GameCI CLI](https://github.com/game-ci/cli/blob/v0.1.83/dist/platforms/ubuntu/steps/activate.sh), a Personal account with an available entitlement can use `UNITY_EMAIL` and `UNITY_PASSWORD`; no `.ulf` upload is required for account activation. For serial activation, also set `UNITY_SERIAL`. A runner-valid `UNITY_LICENSE` file (contents) or a reachable floating `UNITY_LICENSING_SERVER` is also supported. Keep all values out of chat, Git and build logs.
 
-On mobile, open the run in your signed-in GitHub browser. If activation settings were missing, add them and tap **Re-run failed jobs** on that run. On success, tap **OriginalPort-Diagnostic.apk** under *Artifacts*; no 1.68 GB project download or outer ZIP is needed. If the prepared input expires, reassemble it first and supply its successful run ID and published tar SHA-256 to the APK workflow.
+[First APK build attempt](https://github.com/bufferclick/captest/actions/runs/50616776605) (attempt 1): the prepared project and the matching 2022.3.62f2 Android Editor image were available, but the job had no Unity activation configured. It stopped **before** importing or compiling the project and uploaded no APK.
+
+On mobile, open that run in your signed-in GitHub browser. If activation settings were missing, add them and tap **Re-run failed jobs** on that run. On success, tap **OriginalPort-Diagnostic.apk** under *Artifacts*; no 1.68 GB project download or outer ZIP is needed. If the prepared input expires, reassemble it first and supply its successful run ID and published tar SHA-256 to the APK workflow.
 
 ## Unity project for Android development
 
