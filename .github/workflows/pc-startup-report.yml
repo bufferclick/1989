@@ -29,8 +29,22 @@ jobs:
               if not names:names=[n for n in z.namelist() if n.endswith('_startup.txt')]
               errors=[]; markers={}; after=[]; play=False; timeline=[]; assertion=[]
               tests={'Editor version':r'Initialize engine version|Built from .* branch', 'package registration':r'Registered [0-9]+ packages', 'live UI package':r'com\.unity\.ugui@1\.0\.0', 'live text package':r'com\.unity\.textmeshpro@3\.0\.9','compiled scripts':r'Script compilation time:|ScriptCompilation: rebuilding', 'running tests':r'Starting test run|Starting tests', 'Editor startup checks':r'BUFFERS_PRESENTATION:', 'title rendered and hittable':r'BUFFERS_STARTUP MENU [0-9]', 'Play callback':r'BUFFERS_STARTUP PLAY', 'house handoff':r'BUFFERS_STARTUP HOUSE(?:\s|$)', 'importing assets':r'Start importing Assets/'}
+              # Classify launcher failures using fixed labels only. Never copy a
+              # line from licensing/authentication or print account/host identifiers.
+              launch={
+                'activation attempted': r'(?:activating|requesting) (?:a |the )?(?:unity )?license|manualLicenseFile',
+                'activation rejected': r'activation.{0,100}(?:fail|error|unsuccessful|denied|reject)|(?:fail|unable|error).{0,100}(?:activate|activating)',
+                'no usable license': r'no valid (?:unity editor |unity |editor )?licen[cs]e|licen[cs]e.{0,50}(?:invalid|expir|not active|not found)|entitlement.{0,65}(?:not found|unavailable|expired)',
+                'seat unavailable': r'seat.{0,50}(?:not available|unavailable|already|in use|limit|exceed)|(?:no|exceeded|maximum).{0,45}(?:available seats|activations|number of seats)',
+                'service connection failed': r'(?:network|connect|request).{0,100}(?:timed out|refused|reset)|curl: \(\d+\)|could not resolve host|(?:unable|failed) to connect',
+                'permission denied': r'permission denied|read-only file system',
+                'insufficient host space': r'no space left on device|disk quota exceeded',
+                'tmp callback passed': r'BUFFERS_TMP_PREBUILD_OK:',
+              }
+              flags=set()
               for n in names:
                   for line in z.read(n).decode(errors='replace').splitlines():
+                      flags.update(k for k,pattern in launch.items() if re.search(pattern,line,re.I))
                       m=re.search(r"BUFFERS_(?:STARTUP|PLAYCHECK) (?:PLAY|test started|original title|hallway camera|bedroom camera|HOUSE)|Loaded scene 'Assets/(?:1_Scenes|InitTestScene)[^']*'|Original Play click did not load the house|Running tests completed|Saving results to:|Exiting batchmode",line)
                       if m and re.match(r'\d{4}-\d.\-\d.T',line):
                           timeline.append(line[11:19]+' '+m[0])
@@ -46,6 +60,7 @@ jobs:
                           after.append(text)
                       if text and re.search(r'error|exception|invalid|unknown|not found|not recognized|could not|not permitted|not supported|unsupported|failed|missing|must be|unrecognized|cannot|requires|read properties',text,re.I) and text not in errors:
                           errors.append(text)
+              print('::notice title=Launcher and TMP markers::'+(', '.join(sorted(flags)) or 'none'))
               print('::notice title=Test assertion::'+' | '.join(assertion[:12])[:3600].replace('%','%25'))
               print('::notice title=Scene test timeline::'+' | '.join(timeline[:35]))
               print('::notice title=After original Play callback::'+' | '.join(dict.fromkeys(after[:10]+after[-12:]))[:3800].replace('%','%25'))
