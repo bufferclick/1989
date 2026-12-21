@@ -1,6 +1,8 @@
 # Granny Legacy v1.0.3 — original-code Android port
 
-**Partial recovery / diagnostic only.** The [latest Windows-built diagnostic APK](https://github.com/bufferclick/captest/releases/tag/android-diagnostic-pc-20261221T161946Z-72162b1a) is not the unchanged game. Its [startup hook](../pc-builder/startup/BuffersAndroidStartup.cs) replaces the original Play listeners and bypasses difficulty selection. That is a diagnostic shortcut, not a valid mobile control. The user reports black text and about 10 FPS. The [Editor test](https://github.com/bufferclick/captest/actions/runs/50826687282/job/156870876323) exercised TMP preprocessing and the shortcut, not original menu parity, phone text rendering or handset performance.
+**For the A56, [download the self-contained compatibility APK](https://github.com/bufferclick/captest/releases/download/android-a56-compat-67abeece/Granny-Legacy-A56.apk)** ([details](compat/android/README.md)). It runs the release executable through Wine/Box64 and does not use this recovered Unity project.
+
+**Native Unity recovery: partial / diagnostic only.** The [latest Windows-built diagnostic APK](https://github.com/bufferclick/captest/releases/tag/android-diagnostic-pc-20261221T161946Z-72162b1a) is not the unchanged game. Its [startup hook](../pc-builder/startup/BuffersAndroidStartup.cs) replaces the original Play listeners and bypasses difficulty selection. That is a diagnostic shortcut, not a valid mobile control. The user reports black text and about 10 FPS. The [Editor test](https://github.com/bufferclick/captest/actions/runs/50826687282/job/156870876323) exercised TMP preprocessing and the shortcut, not original menu parity, phone text rendering or handset performance.
 
 For the unchanged game, [start with the actual v1.0.3 player](RECOVERY.md#preserve-the-unchanged-player). Do not use the partial source overlay, the Rust prototype, or the direct-to-house builder as the base for a source-identical port.
 

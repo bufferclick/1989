@@ -1,6 +1,6 @@
 # buffers mobile port builder
 
-**Diagnostic only — not the requested unchanged port.** The [1.1.2 APK](https://github.com/bufferclick/captest/releases/tag/android-diagnostic-pc-20261221T161946Z-72162b1a) is published. Its Play button deliberately goes straight to the house instead of opening the original difficulty screen; the handset report is black text and ~10 FPS. Do not rerun this builder to address those differences. [Original player / source intake](../original-port/RECOVERY.md#preserve-the-unchanged-player).
+**Diagnostic only — not the requested unchanged port.** The [1.1.2 APK](https://github.com/bufferclick/captest/releases/tag/android-diagnostic-pc-20261221T161946Z-72162b1a) is published. Its Play button deliberately goes straight to the house instead of opening the original difficulty screen; the handset report is black text and ~10 FPS. For the [self-contained A56 compatibility APK](../original-port/compat/android/README.md), install the APK directly; do not rerun this diagnostic builder. [Original player / source intake](../original-port/RECOVERY.md#preserve-the-unchanged-player).
 
 A standalone Windows x64 desktop app for **building the original-code Unity diagnostic APK on your own PC**. It uses Tk/Win32, not Electron. GitHub Actions packages the EXE, not the game. Python, Git, Docker, Node, and a separate GitHub CLI installation are **not** required on the PC.
 
