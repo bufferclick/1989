@@ -1,0 +1,114 @@
+name: Build A56 original-player APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [arena/8537d727-captest]
+    paths:
+      - '.github/workflows/a56-compat-apk.yml'
+      - 'original-port/compat/android/**'
+      - '!original-port/compat/android/**/*.md'
+      - 'original-port/compat/a56/shortcuts/*.desktop'
+permissions: {contents: read}
+concurrency: {group: 'a56-apk-${{ github.ref }}', cancel-in-progress: false}
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      WINLATOR_PIN: d8a1a25084afa1530e76cf2739b8aa730624b7f3
+      KIT: ${{ github.workspace }}/original-port/compat/android
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with: {persist-credentials: false}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: android-actions/setup-android@v3
+        with: {packages: 'platforms;android-35 build-tools;35.0.0 ndk;24.0.8215888 cmake;3.22.1'}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {gradle-version: '8.9'}
+      - name: Prepare isolated runtime checkout, launcher, controls and Granny art
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"; mkdir runtime deliver
+          curl -fsSL --retry 3 "https://codeload.github.com/brunodev85/winlator-app/tar.gz/$WINLATOR_PIN" -o winlator.tgz
+          echo 'a0426b7787ce400329e4aad7032f28620867140ee648e08d9fe782afcfd23560  winlator.tgz' | sha256sum -c
+          tar -xzf winlator.tgz --strip-components=1 -C runtime; rm winlator.tgz
+          python3 -m venv py; py/bin/pip -q install 'zstandard==0.25.0' 'pillow==11.3.0' 'UnityPy==1.25.4'
+          python3 -m unittest discover -s "$GITHUB_WORKSPACE/original-port/compat/a56" -v
+          py/bin/python "$KIT/configure_runtime.py" runtime
+          # Complete configured upstream checkout including runtime assets and notices, no game or keys.
+          tar -czf deliver/Winlator-A56-runtime-source.tar.gz runtime
+      - name: Build arm64 Android launcher, Wine host and native renderers
+        run: |
+          set -eu
+          cd "$RUNNER_TEMP/runtime"
+          gradle :app:assembleRelease --no-daemon --console=plain > "$RUNNER_TEMP/compile.log" 2>&1 || {
+            tail -100 "$RUNNER_TEMP/compile.log"
+            echo "::error title=Runtime compilation::$(grep -Ei 'fatal error|error:|error |What went wrong|Execution failed|could not|failed to|not found|2 files found|duplicate|cannot find' "$RUNNER_TEMP/compile.log" | tail -18 | tr '\n' ' ' | cut -c1-3900)"; exit 1;
+          }
+      - name: Verify original release and prepare presentation overlay
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -eu
+          cd "$RUNNER_TEMP"
+          gh release download v1.0.3 -R "$GITHUB_REPOSITORY" -p 'granny-legacy-rust-v1.0.3.zip' -O player.zip
+          py/bin/python "$KIT/prepare_player.py" player.zip work
+          rm -rf work/original
+          apk=runtime/app/build/outputs/apk/release/app-release-unsigned.apk
+          py/bin/python "$KIT/apk_payload.py" embed "$apk" player.zip work/legacy; rm player.zip
+      - name: Sign APK and verify Android package, alignment, ABI and launcher
+        id: signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -eu
+          cd "$RUNNER_TEMP"
+          unsigned=runtime/app/build/outputs/apk/release/app-release-unsigned.apk
+          bash "$KIT/sign.sh" "$unsigned" aligned.apk deliver/Granny-Legacy-A56.apk
+          rm "$unsigned" aligned.apk
+      - name: Test first install and reuse directly from signed APK (host, not handset FPS)
+        run: |
+          set -eu
+          cd "$RUNNER_TEMP"
+          apk=deliver/Granny-Legacy-A56.apk
+          py/bin/python "$KIT/apk_payload.py" verify "$apk"
+          javac -d classes "$KIT/java/com/winlator/legacy/PlayerFiles.java" "$KIT/InstallerCheck.java"
+          java -cp classes com.winlator.legacy.InstallerCheck "$apk" test-private-files
+          rm -rf test-private-files
+          cp work/player-check.json deliver/
+          cd deliver; sha256sum Granny-Legacy-A56.apk > SHA256SUMS.txt
+          echo "::notice title=Verified APK::$(stat -c %s Granny-Legacy-A56.apk) bytes; $(cat SHA256SUMS.txt)"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with: {name: signed-a56-build, path: '${{ runner.temp }}/deliver/', retention-days: 1, compression-level: 0, if-no-files-found: error}
+    outputs:
+      signer: ${{ steps.signing.outputs.signer }}
+  publish:
+    needs: apk
+    if: github.ref == 'refs/heads/arena/8537d727-captest'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions: {contents: write}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: signed-a56-build, path: deliver}
+      - name: Publish a separate prerelease (never replace the PC release)
+        env: {GH_TOKEN: '${{ github.token }}', SIGNER: '${{ needs.apk.outputs.signer }}'}
+        run: |
+          set -eu
+          cd deliver
+          sha256sum --check SHA256SUMS.txt
+          tag="android-a56-compat-${GITHUB_SHA::8}"
+          cat > "$RUNNER_TEMP/notes" <<EOF
+          **Install Granny-Legacy-A56.apk, open Granny Legacy and tap Start game.** No second APK, ZIP import, internet download, root or stock Winlator required. Use the primary Android profile. Allow roughly 6 GB free before downloading. Start with Balanced 60; this is a ceiling, not a benchmark.
+
+          Runs the original v1.0.3 Windows x64 executable using a private ARM64 Winlator 11.3/Wine/Box64 runtime. The original ZIP is embedded and verified on extraction. The only playback data override removes the two requested custom splash entries. Menu touch taps the original Windows UI. Tap **Show pad** in the house for movement/look and actions, **Menu touch** to switch back. One persistent private Wine profile is reused across presets. Uninstalling/clearing this app deletes its private saves; it doesn't import saves from other apps.
+
+          APK signature, package, ABI, launch target, embedded archive and installer output verified. No physical Galaxy A56 gameplay, sustained FPS, heat or text-legibility result is claimed. Signing: $SIGNER
+
+          Package: org.grannypc. SHA-256: $(cut -d' ' -f1 SHA256SUMS.txt).
+          [Build and device checks](https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) · [Launcher and reproducible integration](https://github.com/$GITHUB_REPOSITORY/tree/$GITHUB_SHA/original-port/compat/android) · [Upstream runtime](https://github.com/brunodev85/winlator-app/tree/d8a1a25084afa1530e76cf2739b8aa730624b7f3). The optional runtime-source archive includes our changes and the upstream license and credits; you don't need it to play.
+          EOF
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false --title 'Granny Legacy v1.0.3 · Galaxy A56 compatibility APK' --notes-file "$RUNNER_TEMP/notes" Granny-Legacy-A56.apk Winlator-A56-runtime-source.tar.gz SHA256SUMS.txt player-check.json
