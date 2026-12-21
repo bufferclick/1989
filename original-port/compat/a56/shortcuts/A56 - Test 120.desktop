@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=A56 - Test 120
+Exec=wine D:\\\\granny-legacy-rust-v1.0.3\\\\Granny\ Legacy.exe
+
+[Extra Data]
+screenSize=960x540
+graphicsDriver=vortek,gladio
+graphicsDriverConfig=
+dxwrapper=dxvk
+dxwrapperConfig=framerate=120
+execArgs=-force-d3d11 -screen-width 960 -screen-height 540 -screen-fullscreen 1

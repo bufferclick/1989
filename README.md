@@ -6,6 +6,8 @@
 
 **Acceptance:** keep the original menu, difficulty selection, progression, assets, saves and gameplay. Add mobile input to the existing actions, use the Granny Android launcher art, and omit only the two specified custom credit splashes. A real Android comparison must follow the original Play → difficulty/options → start flow, show readable text, and measure displayed frame times on the handset. An Editor scene-load test is not that comparison.
 
+**ZIP-only performance experiment:** [A56 Winlator profiles and setup](original-port/compat/a56/README.md) use the unchanged Windows executable. The 30/60/120 values are caps, not measured phone FPS.
+
 [Historical diagnostic builder](pc-builder/README.md) · [partial recovery results](original-port/README.md). These are reference material, not a substitute for the authored project.
 
 ## Earlier Rust prototype (separate implementation)
