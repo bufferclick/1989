@@ -36,17 +36,26 @@ jobs:
         env: {GH_TOKEN: '${{ github.token }}', TAG: '${{ needs.release.outputs.tag }}', SHA: '${{ needs.release.outputs.sha }}'}
         run: |
           set -eu
+          # This is the disposable, prebuilt-APK test host, not a user's phone
+          # or the build machine. Leave the SDK, JDK, emulator and KVM intact.
+          test "$RUNNER_ENVIRONMENT" = github-hosted; test -d "$ANDROID_HOME/platform-tools"
+          sudo rm -rf "$ANDROID_HOME/ndk" /usr/local/.ghcup /opt/ghc /usr/share/dotnet
+          free_mb=$(df -Pm "$HOME" | awk 'END {print $4}')
+          echo "::notice title=AVD host storage::$free_mb MiB before downloading the APK and boot image"
+          test "$free_mb" -ge 16000
           gh release download "$TAG" -p Granny-Legacy-A56.apk
           echo "$SHA  Granny-Legacy-A56.apk" | sha256sum -c
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm; sudo udevadm settle
+          test -w /dev/kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
           target: google_apis
           arch: x86_64
           ram-size: 3072M
-          disk-size: 8192M
+          disk-size: 6144M
+          emulator-boot-timeout: 330
           disable-animations: true
           emulator-options: -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -skin 540x960
           script: python3 original-port/device/compat/android_install.py
