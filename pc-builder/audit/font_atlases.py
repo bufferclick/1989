@@ -7,7 +7,9 @@ import sys
 import zipfile
 from pathlib import PurePosixPath
 
-REF = re.compile(r"\{fileID: (-?\d+)(?:, guid: ([a-f0-9]{32}), type: (\d+))?\}")
+REF = re.compile(
+    r"\{fileID:\s*(-?\d+)(?:,\s*guid:\s*([a-f0-9]{32}),\s*type:\s*(\d+))?\s*\}"
+)
 
 
 def value(text, key):
@@ -43,13 +45,21 @@ def audit(path):
             image = target(atlas)
             mat = target(value(text, "material"))
             mt = z.read(mat).decode("utf-8-sig").replace("\r", "") if mat else ""
-            main_tex = re.search(r"- _MainTex:\n +m_Texture: (\{[^}]+\})", mt)
+            # The export does not require a particular YAML spelling for map entries.
+            # Report the matching texture PPtr in the resolved material; a text scan
+            # does not establish a live shader property or rendered appearance.
+            pointer = REF.fullmatch(atlas)
+            shared = (
+                sum(ref.groups() == pointer.groups() for ref in REF.finditer(mt))
+                if pointer
+                else 0
+            )
             wh = None
             if image and image.endswith(".png"):
                 with z.open(image) as f:
                     wh = struct.unpack(">II", f.read(24)[16:])
-            if not image and REF.fullmatch(atlas):
-                missing.add(REF.fullmatch(atlas)[2].encode())
+            if not image and pointer and pointer[2]:
+                missing.add(pointer[2].encode())
             rows.append(
                 " ".join(
                     str(v)
@@ -67,8 +77,8 @@ def audit(path):
                         wh,
                         "material",
                         mat,
-                        "mainTex",
-                        main_tex[1] if main_tex else "absent",
+                        "matching atlas PPtrs in material",
+                        shared,
                         "source",
                         target(value(text, "m_SourceFontFile")),
                     )
