@@ -26,6 +26,17 @@ def configure(upstream):
     main = app / "src/main"
     assets = main / "assets"
     java = main / "java/com/winlator"
+    # AGP otherwise tries to deflate already compressed rootfs/driver archives
+    # concurrently with a default 512 MB heap. Keep them seekable and bound workers.
+    with (upstream / "gradle.properties").open("a") as props:
+        props.write(
+            "\norg.gradle.jvmargs=-Xmx3072m -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8\norg.gradle.workers.max=2\n"
+        )
+    replace(
+        app / "build.gradle",
+        "    lintOptions {",
+        "    aaptOptions { noCompress 'tzst' }\n\n    lintOptions {",
+    )
     # Namespace is kept for R, Java and JNI. Framework identity is separate.
     replace(
         app / "build.gradle",

@@ -44,7 +44,8 @@ jobs:
           cd "$RUNNER_TEMP/runtime"
           gradle :app:assembleRelease --no-daemon --console=plain > "$RUNNER_TEMP/compile.log" 2>&1 || {
             tail -100 "$RUNNER_TEMP/compile.log"
-            echo "::error title=Runtime compilation::$(grep -Ei 'fatal error|error:|error |What went wrong|Execution failed|could not|failed to|not found|2 files found|duplicate|cannot find' "$RUNNER_TEMP/compile.log" | tail -18 | tr '\n' ' ' | cut -c1-3900)"; exit 1;
+            echo "::error title=Runtime compilation::$(sed -n '/^\* What went wrong:/,/^\* Try:/p' "$RUNNER_TEMP/compile.log" | head -c 2400 | tr '\n' ' ')"
+            echo "::error title=Compiler diagnostics::$(grep -Ei 'fatal error|error:|unresolved reference|outofmemory|heap space|failed to link|undefined symbol|cannot find symbol|duplicate class|no space left' "$RUNNER_TEMP/compile.log" | tail -15 | tr '\n' ' ' | cut -c1-3500)"; exit 1;
           }
       - name: Verify original release and prepare presentation overlay
         env: {GH_TOKEN: '${{ github.token }}'}
