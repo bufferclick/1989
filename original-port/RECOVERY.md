@@ -4,7 +4,26 @@
 
 The sole [release input](https://github.com/bufferclick/captest/releases/tag/v1.0.3) is `granny-legacy-rust-v1.0.3.zip`, SHA-256 `b1e05088f85beab1eb65afa9cef7d27172cc9860d17fbdf9de8f29d437088b99`. This is a Unity **2022.3.62f2 Windows x86-64 IL2CPP player**, not a Unity 4/5 Mono game. The [completed ZIP inventory](https://github.com/bufferclick/captest/actions/runs/50556882145) contains 41 files, no buildable Unity project and no shipped managed `Assembly-CSharp.dll`. Do not import scripts from a different Granny release, substitute a recreation, or pass `GameAssembly.dll` to a C# decompiler as though it contained IL.
 
-## Reproduce the work
+## Preserve the unchanged player
+
+From the repository root (Python 3.11+), using a **new** report path and output directory:
+
+```sh
+python tools/inspect_pc_archive.py granny-legacy-rust-v1.0.3.zip inventory.json --preserve-player original-pc
+```
+
+The scanner verifies the published archive digest before copying. It preserves all files — not just recognized DLLs — then reads back each file and compares its SHA-256 to the ZIP member. The JSON lists original relative paths, sizes, hashes and the formats of the game DLL, native plug-in and metadata. No game is run. No script, material, frame cap, menu listener or scene is changed. Leave out `--preserve-player` for a filename inventory only. The existing `recovery/extract.py --mode code` is for just the three game-code analysis inputs; those alone are **not** a runnable player.
+
+[Verified against the real release](https://github.com/bufferclick/captest/actions/runs/50852016862/job/156951276754): all 41 files matched. The [per-file JSON manifest](https://github.com/bufferclick/captest/actions/runs/50852016862/artifacts/17459748947) is the output, not another APK. `GameAssembly.dll` is a 35,265,024-byte Windows x86-64 PE (`0f71e5b138dd1592d8bf0006a064842d765f0327f46fcb8fbf6f26a90f4dc7de`); the game plug-in is also a Windows x86-64 PE.
+
+What the bytes establish:
+
+- `GameAssembly.dll` holds compiled gameplay; `Granny Legacy_Data/Plugins/x86_64/granny_seed_graph.dll` holds the Windows native plug-in. `global-metadata.dat` describes IL2CPP types and methods; it isn't their editable source. Preserve `UnityPlayer.dll`, the executable and the entire matching data tree with them.
+- The [Git tree at the release tag](https://github.com/bufferclick/captest/tree/v1.0.3) contains only `README.md` and `hi.txt`. GitHub's automatic **Source code (zip)** download for that tag isn't the missing developer project either.
+- For a **native Android build without recreating gameplay**, obtain the matching authored `Assets/` (including scripts, shaders and `.meta` files), `Packages/`, `ProjectSettings/`, and the plug-in's source or matching Android library. A different source archive can be inspected, but the AssetRipper export and decompiler output below must not be mistaken for those originals.
+- If only the Windows release is available, a separate option is to test that **unchanged executable** under a Windows compatibility runtime on Android, with touch mapped outside the game. This is not a native rebuild. Device support, frame times and whether the requested splash changes are possible without editing the player would need to be tested; no such build is claimed here.
+
+## Reproduce the historical recovery work
 
 The `original-*.yml` workflows operate on the original release. They do not call the Rust game's build, tests or release workflow. Linux examples below use a **new** working directory and `repo` pointing to the checkout. Use Python 3.11+ for the digest check.
 

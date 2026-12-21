@@ -15,7 +15,7 @@ from pathlib import Path, PurePosixPath
 # Reuse the extraction code's release pin, root name and path checks. Its
 # historical mode name "project" means *all player files*, not a source project.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "original-port/recovery"))
-import extract as release  # noqa: E402
+import extract as release
 
 
 def inventory(archive):
@@ -24,7 +24,7 @@ def inventory(archive):
     groups = {
         "Unity project markers": [],
         "Source and build inputs": [],
-        "Managed assemblies": [],
+        "Managed directory or Assembly-CSharp DLLs": [],
         "Compiled game and Unity runtime": [],
         "Debug symbols": [],
         "Nested archives": [],
@@ -64,7 +64,7 @@ def inventory(archive):
             or path.name.startswith("assembly-csharp")
             and path.suffix == ".dll"
         ):
-            groups["Managed assemblies"].append(name)
+            groups["Managed directory or Assembly-CSharp DLLs"].append(name)
         if path.name in {
             "gameassembly.dll",
             "unityplayer.dll",

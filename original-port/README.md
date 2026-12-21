@@ -1,16 +1,12 @@
 # Granny Legacy v1.0.3 — original-code Android port
 
-**The port is incomplete. A [verified PC-built Android diagnostic](https://github.com/bufferclick/captest/releases/tag/android-diagnostic-pc-20261220T210038Z-7dcda185) exists; its first handset test reported credits then black, not a playable menu.** This work is based on the [shipped PC player](https://github.com/bufferclick/captest/releases/tag/v1.0.3), not the Rust prototype. The release has Unity scene data and Windows IL2CPP binaries, but no original C# project. The methods below are restorations from those binaries; the many untouched exported method shells are not working game code.
+**Partial recovery / diagnostic only.** The [latest Windows-built diagnostic APK](https://github.com/bufferclick/captest/releases/tag/android-diagnostic-pc-20261221T161946Z-72162b1a) is not the unchanged game. Its [startup hook](../pc-builder/startup/BuffersAndroidStartup.cs) replaces the original Play listeners and bypasses difficulty selection. That is a diagnostic shortcut, not a valid mobile control. The user reports black text and about 10 FPS. The [Editor test](https://github.com/bufferclick/captest/actions/runs/50826687282/job/156870876323) exercised TMP preprocessing and the shortcut, not original menu parity, phone text rendering or handset performance.
 
-## Build on your Windows PC
+For the unchanged game, [start with the actual v1.0.3 player](RECOVERY.md#preserve-the-unchanged-player). Do not use the partial source overlay, the Rust prototype, or the direct-to-house builder as the base for a source-identical port.
 
-Use [**buffers mobile port builder**](../pc-builder/README.md) for a native Windows GUI, persistent local Unity cache, shareable linker diagnostics and automatic upload of a verified APK to a GitHub prerelease. It downloads a Windows-safe copy; no PAT or Electron is required.
+## Historical diagnostic builds
 
-The **1.0.3 Windows build** is the published diagnostic. The earlier [hosted player build](https://github.com/bufferclick/captest/actions/runs/50639009487/job/156254706119) stopped in the linker, not at the same failure as the latest PC run. See the [Windows build history](../pc-builder/README.md#what-failed-previously) for the intervening linker, Gradle and lock fixes.
-
-The **1.1.1 Windows attempt** reused the project and passed the scene, logo and launcher checks, but stopped in TextMesh Pro's player preprocessor. [Four dynamic font textures were missing](https://github.com/bufferclick/captest/actions/runs/50825892556/job/156860228106); no updated APK was produced. [Builder 1.1.2 restores those atlases in the same workspace](../pc-builder/README.md#retry-using-the-existing-windows-workspace), keeping the source fonts and `Library/Bee`.
-
-The [1.1.2 Unity test](https://github.com/bufferclick/captest/actions/runs/50826687282/job/156870876323) resolved all ten font atlases, rasterized from the four restored dynamic fonts and passed the actual TMP player preprocessor. It also exercised the original Play button through house activation: the player camera drew the bedroom, the bed camera and fade were off, the baked navigation loaded and the original mobile joystick received the hit. Its [two camera renders](https://github.com/bufferclick/captest/actions/runs/50826687282/artifacts/17452170637) are from the Editor, not an installed Android APK. The manual hosted player workflow below is separate and does not install the PC builder's startup update.
+The [Windows builder](../pc-builder/README.md) packages the recovered **diagnostic project**, not the Windows release ZIP itself. The first published diagnostic showed credits then black. Builder 1.1.2 repaired four missing TMP font atlases so Android packaging could proceed. See the [diagnostic build history](../pc-builder/README.md#what-failed-previously) for the older linker, Gradle, lock and TMP failures.
 
 ## Build the diagnostic APK on GitHub Actions (no local Editor needed)
 
