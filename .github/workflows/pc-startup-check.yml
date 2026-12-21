@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['.github/workflows/pc-startup-check.yml', 'pc-builder/startup_repair.py', 'pc-builder/startup/**', 'pc-builder/fixtures/startup/**']
+    paths: ['.github/workflows/pc-startup-check.yml', 'pc-builder/startup_repair.py', 'pc-builder/font_atlases.py', 'pc-builder/startup/**', 'pc-builder/fixtures/startup/**']
 permissions: {contents: read, actions: read}
 jobs:
   startup:
@@ -38,8 +38,10 @@ jobs:
           PYTHONPATH=pc-builder python3 - <<'PY'
           import json
           from pathlib import Path
-          import android_settings, linker_inputs, startup_repair
+          import android_settings, font_atlases, linker_inputs, startup_repair
           p=Path('PreparedProject'); linker_inputs.repair(p,pins=startup_repair.RETAINED); android_settings.repair(p); print(startup_repair.repair(p)); assert not startup_repair.repair(p)['changedFiles']
+          assert font_atlases.repair(p) == {'installed': 4, 'referencesChecked': 17, 'changedFiles': 25}
+          assert font_atlases.repair(p)['changedFiles'] == 0 and startup_repair.repair(p)['changedFiles'] == 0
           f=p/'Packages/manifest.json'; d=json.loads(f.read_bytes()); d['dependencies']['com.unity.test-framework']='1.1.33';f.write_text(json.dumps(d))
           PY
           cp -r pc-builder/fixtures/startup PreparedProject/Assets/BuffersStartupTests
@@ -65,11 +67,13 @@ jobs:
           PYTHONPATH=original-port/build-report python3 - <<'PY'
           import pathlib, re, xml.etree.ElementTree as ET
           from summarize import ERROR, safe_text, notice
+          tmp_pass=False
           for p in pathlib.Path('artifacts').glob('*.log'):
               evidence=[]
               for line in p.open(encoding='utf-8',errors='replace'):
+                  tmp_pass |= line.strip().startswith("BUFFERS_TMP_PREBUILD_OK:")
                   t=safe_text(line)
-                  if t and (ERROR.search(t) or re.search(r'BUFFERS_(STARTUP|PRESENTATION|PLAYCHECK)|^.*?Exception:|unresolved dependencies|invalid dependencies',t)) and t not in evidence:
+                  if t and (ERROR.search(t) or re.search(r'BUFFERS_(STARTUP|PRESENTATION|PLAYCHECK|TMP_PREBUILD_OK)|^.*?Exception:|unresolved dependencies|invalid dependencies',t)) and t not in evidence:
                       evidence.append(t)
               for i in range(0,min(24,len(evidence)),6):notice('Scoped Editor checks', ' | '.join(evidence[i:i+6]))
           rows=[]
@@ -80,6 +84,7 @@ jobs:
                   detail=[t for line in (rows[0].findtext('failure/message') or 'Failed').splitlines() if (t:=safe_text(line))]
                   print('::error title=Startup test::'+' | '.join(detail[:4])[:900].replace('%','%25'))
               raise SystemExit('Missing or failing original title/house Play Mode test')
+          if not tmp_pass: raise SystemExit('Missing actual TMP font pre-build check')
           print('::notice title=Original title to house::Play Mode: uploaded project assets, title sprite, actual raycast/click, house camera/player/HUD and Granny icon configuration passed. Not an Android device test.')
           PY
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

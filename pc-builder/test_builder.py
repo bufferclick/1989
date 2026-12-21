@@ -177,6 +177,11 @@ class BuilderTests(unittest.TestCase):
             ),
             patch.object(
                 engine,
+                "repair_font_atlases",
+                return_value={"installed": 4, "referencesChecked": 17},
+            ),
+            patch.object(
+                engine,
                 "repair_startup",
                 return_value={"verifiedAssets": 26, "reboundAssets": 26},
             ),

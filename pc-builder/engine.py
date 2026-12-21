@@ -21,6 +21,7 @@ from pathlib import Path
 
 from android_settings import repair as repair_android_settings
 from editor_lock import ProjectBusy, marker_present, recover_editor_lock, unity_command
+from font_atlases import repair as repair_font_atlases
 from linker_inputs import repair as repair_linker_inputs
 from project import digest, exclusive, has_import_cache, open_project
 from startup_repair import RETAINED
@@ -520,6 +521,12 @@ def build(
     r.data["startupRepair"] = startup
     r.line(
         f"Original Android startup: {startup['verifiedAssets']} UI assets checked; {startup['reboundAssets']} rebound to live Unity UI, text and navigation packages. Menu, Play, house handoff and launcher art installed. Keeping Library/Bee."
+    )
+
+    fonts = repair_font_atlases(p, ex.check)
+    r.data["fontAtlasRepair"] = fonts
+    r.line(
+        f"Dynamic TMP font atlases: {fonts['installed']} installed; {fonts['referencesChecked']} original font/material references checked. Source fonts and Library/Bee retained."
     )
 
     def still_closed():

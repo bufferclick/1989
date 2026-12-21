@@ -67,7 +67,7 @@ jobs:
           $project = Join-Path $dest ('Project-'+$source.sha256.Substring(0,12))
           ./audit/headers.ps1 -Project $project -ExpectCorrected
           if (!(Select-String -LiteralPath (Join-Path $project 'ProjectSettings/ProjectSettings.asset') -Pattern '^  AndroidBundleVersionCode: 2$' -Quiet)) { throw 'Positive Android launcher version code not installed' }
-          Write-Output '::notice title=Verified warm settings upgrade::Exact PC project upgraded from versionCode 0 to 1 to 2; cursor corrected, 26 assets rebound, reference-only UI, TMP and navigation DLLs retired, original menu/house startup and icon payload installed. Second upgrade wrote nothing.'
+          Write-Output '::notice title=Verified warm settings upgrade::Exact PC project upgraded from versionCode 0 to 1 to 2; cursor corrected, 26 assets rebound, reference-only UI, TMP and navigation DLLs retired, original menu/house startup and icon payload installed. Four missing dynamic TMP atlases restored on that 1.1.1 project with 17 font/material references; second upgrade wrote nothing.'
           Write-Output '::notice title=Verified Windows lock recovery::Packaged EXE refused a held NTFS lock, recovered the same marker after release and kept the warm project and Bee sentinel. No Unity player was launched.'
           $sha = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLowerInvariant()
           Write-Output "::notice title=Verified Windows builder::PE x64 app launched; bundled CLI downloaded the pinned project; in-place linker repair and workspace reuse checked. EXE SHA-256 $sha. No APK was built."

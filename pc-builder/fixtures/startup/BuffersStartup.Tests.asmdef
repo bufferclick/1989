@@ -1,1 +1,1 @@
-{"name":"BuffersStartup.Tests","references":["UnityEngine.UI"],"optionalUnityReferences":["TestAssemblies"],"autoReferenced":false}
+{"name":"BuffersStartup.Tests","references":["UnityEngine.UI","Unity.TextMeshPro"],"optionalUnityReferences":["TestAssemblies"],"autoReferenced":false}

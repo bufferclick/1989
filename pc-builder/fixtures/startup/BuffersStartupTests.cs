@@ -18,6 +18,7 @@ public sealed class BuffersStartupTests : IPrebuildSetup
     public void Setup()
     {
         Assert.AreEqual(BuildTarget.Android, EditorUserBuildSettings.activeBuildTarget);
+        BuffersTmpBuildCheck.Run();
         // The test runner has already created its controller scene here. Opening
         // Menu/Scene with OpenSceneMode.Single destroys that controller and the
         // framework never runs a test. Configure only player settings in this hook.
