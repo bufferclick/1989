@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['pc-builder/audit/launcher_inputs.py', 'pc-builder/audit/startup_inputs.py', 'pc-builder/audit/ui_methods.ps1', 'pc-builder/audit/package_inputs.py']
+    paths: ['pc-builder/audit/launcher_inputs.py', 'pc-builder/audit/startup_inputs.py', 'pc-builder/audit/ui_methods.ps1', 'pc-builder/audit/package_inputs.py', 'pc-builder/audit/font_atlases.py']
 permissions: {contents: read, actions: read}
 jobs:
   headers:
@@ -25,6 +25,8 @@ jobs:
         run: python3 pc-builder/audit/startup_inputs.py "$RUNNER_TEMP/input.zip"
       - name: Inventory serialized UI types and original font resources
         run: python3 pc-builder/audit/package_inputs.py "$RUNNER_TEMP/input.zip"
+      - name: Inspect original TextMesh Pro font atlas references
+        run: python3 pc-builder/audit/font_atlases.py "$RUNNER_TEMP/input.zip"
       - name: Check whether the exported UI and post effects contain working engine callbacks
         shell: pwsh
         run: ./pc-builder/audit/ui_methods.ps1 -Project "$env:RUNNER_TEMP/pc-input"
