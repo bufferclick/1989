@@ -152,4 +152,12 @@ def run():
 
 
 if __name__ == "__main__":
-    run()
+    try:
+        run()
+    except Exception as e:
+        print(
+            "::error title=Android install/launcher::"
+            + str(e)[:700].replace("%", "%25").replace("\n", " ").replace("\r", " "),
+            flush=True,
+        )
+        raise

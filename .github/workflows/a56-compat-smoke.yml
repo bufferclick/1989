@@ -88,9 +88,17 @@ jobs:
           root=/data/data/org.grannypc/files/rootfs
           sudo mkdir -p "$root"; sudo chown "$USER" "$root"
           for a in rootfs.tzst box64/box64-0.4.4.tzst; do unzip -p Granny-Legacy-A56.apk "assets/$a" | tar --zstd -xf - -C "$root"; done
+          # Upstream's tar stores Box64 as 0644. TarCompressorUtils explicitly
+          # chmods extracted files to 0771 on Android; GNU tar does not.
+          chmod 0771 "$root/usr/local/bin/box64"
           args=(-E "LD_LIBRARY_PATH=$root/usr/lib" -E "BOX64_LD_LIBRARY_PATH=$root/lib/x86_64-linux-gnu" -E HOME="$RUNNER_TEMP" "$root/usr/local/bin/box64")
-          qemu-aarch64 "${args[@]}" --version 2>&1 | tee box-version.txt
-          grep -Ei 'Box64.*0\.4\.4' box-version.txt
-          qemu-aarch64 "${args[@]}" "$root/opt/wine/bin/wine" --version 2>&1 | tee wine-version.txt
-          grep -Ei 'wine-10\.10' wine-version.txt
+          probe() {
+            local name=$1 pattern=$2; shift 2
+            if ! timeout 40 qemu-aarch64 "${args[@]}" "$@" > "$name.txt" 2>&1 || ! grep -Eiq "$pattern" "$name.txt"; then
+              echo "::error title=$name probe::$(tail -6 "$name.txt" | tr '\n' ' ' | cut -c1-1600)"; return 1
+            fi
+            grep -Ei "$pattern" "$name.txt"
+          }
+          probe Box64 'Box64.*0\.4\.4' --version
+          probe Wine 'wine-10\.10' "$root/opt/wine/bin/wine" --version
           echo '::notice title=Guest smoke::Relocated Box64 and x64 Wine from the signed APK executed version probes. Linux/QEMU, not Android gameplay.'
