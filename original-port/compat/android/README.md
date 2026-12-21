@@ -19,6 +19,17 @@ The private installer verifies each original file while streaming. **Only** the 
 
 `prepare_player.py` enforces the release pin with the existing scanner. `apk_payload.py` adds the untouched ZIP as a **stored** APK asset before alignment and signing. CI verifies the signature, ARM64 ABI, package and launch activity; it reads the final APK back through the **same Java installer** the app uses, compares all 41 installed files, and checks relaunch without unpacking the payload again. The downloadable `SHA256SUMS.txt` applies to the signed APK. The runtime-source archive contains the configured upstream checkout with upstream license and credits, not the game. There is no Unity Editor/license, game source reconstruction or game-specific shader replacement in this pipeline.
 
+### What was tested on the published file
+
+[Signed build and installer readback](https://github.com/bufferclick/captest/actions/runs/50873610977) · [independent release checks](https://github.com/bufferclick/captest/actions/runs/50877390003). APK: **1,202,446,772 bytes**; SHA-256 `5f7ad81faf0827a4d9799d589a7edaef5ececb0c3eee71e64f51c86147658f6c`.
+
+| Environment | Result on that APK |
+|---|---|
+| Android 14 x86-64 emulator | Installed and displayed **Balanced 60 / Start game**. The emulator could not execute the ARM64 Box64 child process. This is not a successful Android gameplay run. |
+| Windows | Launched the bundled player with its splash override. Clicking **Play** produced the original **Options**, **Difficulty: Normal** and **Continue** lettering. [Captured title and difficulty screens](https://github.com/bufferclick/captest/actions/runs/50877390003/artifacts/17469773829). |
+| Linux with AArch64 user-mode emulation | The actual relocated Box64 0.4.4 and x64 Wine 10.10 from the APK executed version probes; no rendering test. |
+| Physical Galaxy A56 | Not tested. No claim about sustained FPS, heat or on-phone rendering. |
+
 ### Galaxy A56 acceptance (not an emulator score)
 
 Check the original title → **Play** → difficulty/options → start, readable labels and house movement. Exit/relaunch and check progression. To measure displayed frame times, use `python tests/display_rate.py --package org.grannypc --list` while actually in the house. Select the **active game buffer** and use `--package org.grannypc --layer 'EXACT LAYER' --target-fps 60 --seconds 600 --out a56-balanced.json`. Use the same route for comparisons. Android buffer presents are not necessarily unique game frames. Neither an APK signature, Windows screenshot nor a launcher test establishes on-phone readability, sustained FPS or heat.
