@@ -5,7 +5,6 @@ Requires adb, the manager APK, the original game APK, and a person operating the
 Never patches APKs, reads private data or judges a Unity menu using accessibility text alone.
 """
 import argparse
-import hashlib
 import json
 import re
 import shutil
@@ -15,27 +14,9 @@ import struct
 import time
 from pathlib import Path
 
-MANAGER = 'app.buffer.n1989'
+from stock_info import MANAGER, GAME_PAGE, OFFICIAL_FILE, LISTED_BYTES, sha256, inspect
+
 MOD = Path(__file__).resolve().parents[1] / 'mods/Legacy-Granny.roto'
-GAME_PAGE = 'https://gamejolt.com/games/grannylegacy/1011593'
-OFFICIAL_FILE = 'granny-legacy-v1.3.3.apk'
-LISTED_BYTES = 301250979
-
-def sha256(file):
-    h = hashlib.sha256()
-    with file.open('rb') as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b''): h.update(chunk)
-    return h.hexdigest()
-
-def inspect(aapt, tool, file):
-    subprocess.run([tool,'verify',str(file)], check=True, stdout=subprocess.DEVNULL)
-    text = subprocess.check_output([aapt, 'dump', 'badging', str(file)], text=True, errors='replace')
-    fields = re.search(r"^package: name='([^']+)' versionCode='(\d+)' versionName='([^']*)'",text,re.M)
-    if not fields or not re.fullmatch(r'[A-Za-z][\w]*(?:\.[A-Za-z][\w]*)+',fields[1]): raise ValueError('No valid Android package record')
-    abi = re.search(r'^native-code:\s*(.*)$',text,re.M)
-    tree = subprocess.check_output([aapt, 'dump', 'xmltree', str(file), 'AndroidManifest.xml'], text=True, errors='replace')
-    return dict(package=fields[1],versionCode=int(fields[2]),versionName=fields[3],bytes=file.stat().st_size,sha256=sha256(file),
-                packagedAbis=re.findall(r"'([^']+)'",abi[1]) if abi else [],rotoMetadataNamePresent='"app.buffer.n1989.ROTO_API"' in tree)
 
 def run(args):
     data = {k:inspect(args.aapt,args.apksigner,f) for k,f in [('game',args.game),('manager',args.manager)]}

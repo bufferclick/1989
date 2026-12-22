@@ -1,0 +1,92 @@
+name: Observe released Granny Legacy Mobile with 1989
+on:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['1989/checks/released_menu.py', '1989/checks/stock_info.py', '.github/workflows/1989-stock-menu.yml']
+permissions: {contents: read}
+jobs:
+  observe:
+    if: github.ref == 'refs/heads/arena/8537d727-captest'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 29
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: android-actions/setup-android@v3
+        with: {packages: 'platforms;android-35 build-tools;35.0.0'}
+      - name: Fetch immutable release inputs into temporary storage and verify SDK identities
+        id: inspect
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/input" "$RUNNER_TEMP/evidence"
+          gh release download v1.3.3 -p granny-legacy-v1.3.3.apk -D "$RUNNER_TEMP/input"
+          gh release download v26.5 -p 1989.26.5.apk -p Legacy-Granny.roto -D "$RUNNER_TEMP/input"
+          python3 1989/checks/released_menu.py prepare "$RUNNER_TEMP/input" "$RUNNER_TEMP/evidence"
+          jq -c '{pkg:.game.package,version:.game.versionName,abis:.game.packagedAbis,rotoDeclared:.game.rotoMetadataNamePresent,subtitleDeclared:.game.menuSubtitleMetadataNamePresent}' "$RUNNER_TEMP/evidence/session.json" | sed 's/^/::notice title=Verified stock manifest::/'
+      - name: Prepare KVM on the disposable hosted runner
+        run: |
+          set -eu; test "$RUNNER_ENVIRONMENT" = github-hosted
+          sudo rm -rf "$ANDROID_HOME/ndk" /opt/ghc /usr/local/.ghcup /usr/share/dotnet
+          test "$(df -Pm "$HOME" | awk 'END{print $4}')" -ge 15000
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm; sudo udevadm settle; test -w /dev/kvm
+      - name: Pair in signed manager, import using Android Files and observe three cold launches
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ steps.inspect.outputs.api }}
+          arch: x86_64
+          target: google_apis
+          ram-size: 4096M
+          heap-size: 512M
+          disk-size: 7168M
+          disable-linux-hw-accel: false
+          disable-animations: true
+          emulator-boot-timeout: 540
+          emulator-options: -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -skin 720x1440
+          script: python3 1989/checks/released_menu.py observe "$RUNNER_TEMP/input" "$RUNNER_TEMP/evidence"
+      - name: Publish capture artifact only; APKs never leave the input directory
+        if: always()
+        id: evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: stock-menu-observation
+          path: ${{ runner.temp }}/evidence/
+          if-no-files-found: warn
+          retention-days: 14
+  review-copy:
+    needs: observe
+    if: always() && !cancelled() && github.ref == 'refs/heads/arena/8537d727-captest'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {contents: write}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: stock-menu-observation, path: '${{ runner.temp }}/review'}
+      - name: Provide checksummed review copies through the repository API (no game assets)
+        working-directory: ${{ runner.temp }}/review
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,re,zipfile,json,base64,subprocess,os
+          root=Path.cwd();parts=[]; total=0
+          with zipfile.ZipFile(root.parent/'stock-menu-observation.zip','w',compression=zipfile.ZIP_DEFLATED,compresslevel=3) as z:
+            for f in sorted(root.iterdir()):
+              if not f.is_file() or f.is_symlink() or not re.fullmatch(r'compatibility\.txt|session\.json|(?:01-control|02-enabled|03-disabled)(?:-(?:library|receipt|[0-9]{3})\.png|\.mp4)',f.name):raise ValueError('Unexpected output file')
+              if f.stat().st_size>26*1024**2:raise ValueError('Capture too large')
+              total+=f.stat().st_size
+              if total>85*1024**2:raise ValueError('Review limit exceeded')
+              z.write(f,f.name)
+          data=(root.parent/'stock-menu-observation.zip').read_bytes()
+          for i in range(0,len(data),4*1024**2):
+            chunk=data[i:i+4*1024**2]; req=json.dumps({'encoding':'base64','content':base64.b64encode(chunk).decode()}).encode()
+            oid=subprocess.check_output(['gh','api','repos/'+os.environ['GITHUB_REPOSITORY']+'/git/blobs','--input','-','--jq','.sha'],input=req,text=False).decode().strip()
+            assert oid==hashlib.sha1(b'blob '+str(len(chunk)).encode()+b'\0'+chunk).hexdigest();parts.append(oid)
+          print('::notice title=Capture review archive::'+json.dumps(dict(bytes=len(data),sha256=hashlib.sha256(data).hexdigest(),parts=parts),separators=(',',':')))
+          j=json.loads((root/'session.json').read_text())
+          print('::notice title=Capture state::'+json.dumps(dict(pkg=j['game']['package'],abi=j['game']['packagedAbis'],conditions=[r['condition'] for r in j['conditions']],interruption=j.get('interruption'))).replace('%','%25'))
+          PY

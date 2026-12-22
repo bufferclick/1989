@@ -1,0 +1,190 @@
+"""Bounded, non-interactive observation of the two *released*, unmodified APKs on a clean AVD.
+
+Record the real manager states and game frames. A foreground activity, OCR result or changed
+pixel hash is NOT a subtitle verdict. A person must compare visible menus across conditions.
+"""
+import argparse
+import contextlib
+import json
+import os
+from pathlib import Path
+import re
+import struct
+import subprocess
+import sys
+import time
+
+from stock_info import GAME_PAGE, MANAGER, OFFICIAL_FILE, LISTED_BYTES, inspect, sha256
+
+HERE = Path(__file__).resolve().parent
+# Reuse only the existing Android Files/UI navigation helpers; never install the proof host.
+sys.path.insert(0, str(HERE.parent / 'ci'))
+import preview as ui
+
+GAME_HASH = '1ae4c210feedbbb12aab7341bc8b3f5a5ad73f887d2d60e97409346c4160844c'
+APP = '1989.26.5.apk'
+APP_HASH = 'c6a0b8c4e5245fc70ce89ed720a009eb6c7653372ccf6721edef69f6f7dfbb4d'
+MOD = 'Legacy-Granny.roto'
+MOD_HASH = '828f4d82e60c96d6617f10b2dbce904761fc91791812db885967b256d62c5c1f'
+TITLE = 'Legacy: Granny'
+
+
+def log(report, out):
+    (out/'session.json').write_text(json.dumps(report, indent=2)+'\n')
+    game = report['game']
+    lines = ['1989 stock-game compatibility observation', '',
+             f"Game: {OFFICIAL_FILE} · {game['bytes']} bytes · release v1.3.3",
+             'Game APK SHA-256: '+game['sha256'], 'Verified APK signer SHA-256: '+', '.join(game['signerSha256']),
+             f"Android package: {game['package']} · version {game['versionName']} ({game['versionCode']})",
+             f"Min/target SDK: {game['minSdk']} / {game['targetSdk']}; launcher: {game['launcher']}",
+             'APK ABIs: '+', '.join(game['packagedAbis']), f"Unity / IL2CPP libraries: {game['unityLibrary']} / {game['il2cppLibrary']}",
+             f"Manifest ROTO_API name / MENU_SUBTITLE name: {game['rotoMetadataNamePresent']} / {game['menuSubtitleMetadataNamePresent']}",
+             'Source: user-provided GitHub release. Filename and size match the Game Jolt mobile listing; no independent developer checksum was supplied.',
+             '', 'Manager: '+APP+' · SHA-256 '+report['manager']['sha256'], MOD+' · SHA-256 '+report['modSha256']]
+    if 'device' in report: lines += [f"Disposable AVD API {report['device']['api']}; advertised ABIs: {report['device']['abis']}"]
+    if report.get('pairing'): lines += ['Pairing: '+report['pairing']]
+    for row in report['conditions']:
+        lines += ['', row['condition']+' — '+row['stack'], f"Foreground package at sample times: {[(f['sec'], f['foreground']) for f in row['frames']]}",
+                  '1989 receipt: '+row.get('receipt','not collected')]
+    if 'interruption' in report: lines += ['', 'Observation stopped: '+report['interruption']]
+    lines += ['', 'Visual verdict: pending review of actual game frames. Do not count a splash screen, blank frame or launch receipt as a menu change.']
+    (out/'compatibility.txt').write_text('\n'.join(lines)+'\n')
+
+
+def prepare(inputs, out):
+    out.mkdir(parents=True, exist_ok=True)
+    for name, digest in [(APP,APP_HASH),(MOD,MOD_HASH),(OFFICIAL_FILE,GAME_HASH)]:
+        if sha256(inputs/name)!=digest: raise ValueError('Release checksum mismatch: '+name)
+    if (inputs/OFFICIAL_FILE).stat().st_size != LISTED_BYTES: raise ValueError('Wrong game file size')
+    tools=Path(os.environ['ANDROID_HOME'])/'build-tools/35.0.0'
+    def apk(name): return inspect(tools/'aapt',tools/'apksigner',inputs/name)
+    game, manager = apk(OFFICIAL_FILE), apk(APP)
+    if manager['package']!=MANAGER or game['package']==MANAGER or game['package'].startswith(MANAGER+'.'):
+        raise ValueError('Wrong game or manager package; refusing fixture')
+    report=dict(game=game, manager=manager, modSha256=MOD_HASH, listing=GAME_PAGE,
+                source='https://github.com/bufferclick/1989/releases/tag/v1.3.3', conditions=[])
+    log(report,out); print((out/'compatibility.txt').read_text())
+    min_sdk=int(game['minSdk'] or 1)
+    # Android 11's Google APIs x86_64 image supports translated ARM apps. Use a newer
+    # Google image if the manifest requires it, and record the ABIs actually advertised.
+    api=next((x for x in (30,34,35) if x>=min_sdk),None)
+    if api is None: raise ValueError('The APK requires a newer Android API than the test images')
+    if 'GITHUB_OUTPUT' in os.environ:
+        with open(os.environ['GITHUB_OUTPUT'],'a') as f: print(f'api={api}',file=f)
+
+
+def shell(*args): return ui.adb('shell',*args,timeout=25).decode(errors='replace').strip()
+
+
+def foreground():
+    # Never mistake an old process in the background for a displayed game.
+    info=shell('dumpsys','window','windows')
+    match=re.search(r'mCurrentFocus=Window\{[^\n}]*? ([\w.]+)/',info)
+    if not match: match=re.search(r'(?:topResumedActivity|mResumedActivity)[^\n}]*? ([\w.]+)/',shell('dumpsys','activity','activities'))
+    return match[1] if match else None
+
+
+def screenshot(out, name):
+    data=ui.adb('exec-out','screencap','-p',timeout=12)
+    if not data.startswith(b'\x89PNG\r\n\x1a\n') or min(struct.unpack('>II',data[16:24]))<240:
+        raise ValueError('Screen capture was not a device PNG')
+    (out/name).write_bytes(data)
+
+
+def open_manager():
+    shell('am','start','-W','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER','-f','0x10200000','-n',MANAGER+'/.Desk')
+    ui.wait('Library tab')
+
+
+def android_file(path):
+    remote='/sdcard/Download/'+path.name
+    ui.adb('push',str(path),remote,timeout=150)
+    shell('am','broadcast','-a','android.intent.action.MEDIA_SCANNER_SCAN_FILE','-d','file://'+remote)
+
+
+def index_file(name):
+    for _ in range(7):
+        nodes=ui.tree(); target=ui.find(nodes,name,'files')
+        if target is not None: ui.touch(target); return
+        folder=ui.find(nodes,'Downloads','files')
+        if folder is None: folder=next((n for n in nodes if ui.in_pkg(n,'files') and n.get('content-desc') in ('Show roots','Open navigation drawer','Show locations')),None)
+        if folder is not None: ui.touch(folder)
+    raise RuntimeError('Android Files did not list '+name)
+
+
+def pair_and_import(inputs, pkg):
+    open_manager(); ui.tap('Setup tab')
+    if ui.find(ui.tree(),'Confirm game',MANAGER) is not None:
+        ui.tap('Confirm game');ui.tap(pkg); method='Installed launcher; package confirmed'
+    else:
+        android_file(inputs/OFFICIAL_FILE);ui.tap('Identify from APK');index_file(OFFICIAL_FILE);method='Original APK matched to installed signer'
+    ui.tap('Pair');ui.wait('Library tab');android_file(inputs/MOD);ui.tap('import .roto(s)');index_file(MOD);ui.wait(TITLE)
+    return method
+
+
+def checked_control(on):
+    desired=f'Buffer · v1.0 · {"Enabled" if on else "Disabled"}'
+    if ui.find(ui.tree(),desired,MANAGER) is None:
+        ui.tap('Manage overlay, '+TITLE);ui.tap('Enable' if on else 'Disable')
+    ui.wait(desired);ui.wait('1 file');return desired
+
+
+@contextlib.contextmanager
+def record(out,prefix):
+    remote='/sdcard/1989-'+prefix+'.mp4'
+    proc=subprocess.Popen(['adb','shell','screenrecord','--bit-rate','1000000','--time-limit','155',remote],stdout=subprocess.DEVNULL)
+    try: yield
+    finally:
+        if proc.poll() is None:
+            running=subprocess.run(['adb','shell','pidof','screenrecord'],capture_output=True,timeout=10).stdout.split()
+            for pid in running:
+                if pid.isdigit():shell('kill','-2',pid.decode())
+            try:proc.wait(timeout=15)
+            except subprocess.TimeoutExpired:proc.terminate();proc.wait(timeout=6)
+        pulled=subprocess.run(['adb','pull',remote,str(out/(prefix+'.mp4'))],capture_output=True,timeout=45)
+        if pulled.returncode==0:shell('rm','-f',remote)
+
+
+def run(inputs,out):
+    report=json.loads((out/'session.json').read_text()); pkg=report['game']['package']
+    try:
+        if shell('getprop','ro.kernel.qemu')!='1':raise RuntimeError('Only run unattended on a disposable emulator')
+        report['device']=dict(api=shell('getprop','ro.build.version.sdk'),abis=shell('getprop','ro.product.cpu.abilist'))
+        log(report,out)
+        installed=set(shell('pm','list','packages').splitlines());
+        if any('package:'+p in installed for p in (pkg,MANAGER,ui.FIXTURE)):raise ValueError('Not a clean standard/stock comparison')
+        shell('wm','size','720x1440');shell('wm','density','288');shell('input','keyevent','KEYCODE_WAKEUP');shell('wm','dismiss-keyguard')
+        # Suppress only Android's first-time navigation tutorial. No changes to either APK, its data, permissions or any account checks.
+        shell('settings','put','secure','immersive_mode_confirmations','confirmed');shell('mkdir','-p','/sdcard/Download')
+        for name in (OFFICIAL_FILE,APP):
+            r=subprocess.run(['adb','install',str(inputs/name)],capture_output=True,text=True,timeout=180)
+            if r.returncode or 'Success' not in r.stdout: raise RuntimeError('Install failed for '+name+': '+(r.stdout+r.stderr)[-420:])
+        report['pairing']=pair_and_import(inputs,pkg);log(report,out)
+        for prefix,on in [('01-control',False),('02-enabled',True),('03-disabled',False)]:
+            shell('am','force-stop',pkg);open_manager();ui.tap('Library tab')
+            row=dict(condition=prefix,stack=checked_control(on),frames=[]);report['conditions'].append(row);log(report,out)
+            screenshot(out,prefix+'-library.png');launch=ui.wait('Launch with mods');ui.touch(launch);start=time.monotonic()
+            # Wait for the launch transition. Record in the game's orientation, not the manager's portrait canvas.
+            for _ in range(16):
+                if foreground()==pkg:break
+                time.sleep(.5)
+            time.sleep(2)
+            with record(out,prefix):
+                for sec in [8,30,65,108]:
+                    time.sleep(max(0,start+sec-time.monotonic()));fg=foreground();name=f'{prefix}-{sec:03}.png';sample=dict(sec=round(time.monotonic()-start,1),foreground=fg)
+                    if fg==pkg:
+                        screenshot(out,name)
+                        if foreground()==pkg:sample['image']=name
+                        else:(out/name).unlink()
+                    row['frames'].append(sample);log(report,out)
+            open_manager();ui.tap('Library tab');nodes=ui.tree()
+            row['receipt']=next((n.get('text') for n in nodes if ui.in_pkg(n,MANAGER) and n.get('text','').startswith(('Launch requested','Game confirmed:','The game ','Android could not','No launch recorded'))),'not visible')
+            screenshot(out,prefix+'-receipt.png');log(report,out)
+        print((out/'compatibility.txt').read_text())
+    except Exception as e:
+        report['interruption']=str(e)[:550].replace('\n',' ');log(report,out);raise
+
+
+if __name__=='__main__':
+    cmd=argparse.ArgumentParser(description=__doc__);cmd.add_argument('mode',choices=['prepare','observe']);cmd.add_argument('inputs',type=Path);cmd.add_argument('out',type=Path)
+    a=cmd.parse_args();(prepare if a.mode=='prepare' else run)(a.inputs,a.out)
