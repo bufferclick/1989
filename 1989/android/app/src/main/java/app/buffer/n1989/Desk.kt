@@ -142,7 +142,7 @@ class Desk : Activity() {
             }
         }
         ui.rule(game.content)
-        ui.entry(game.content, if (h.pkg == null) "Identify from APK" else "Change game APK", "Select an APK matching an installed, signed copy.", R.drawable.ic_folder_open) { pick(APK) }
+        ui.entry(game.content, if (h.pkg == null) "Identify from APK" else "Change game APK", "Identify an installed game by package and signer. Its APK stays unchanged.", R.drawable.ic_folder_open) { pick(APK) }
         if (h.pkg != null && h.matches.any { it != h.pkg }) ui.entry(game.content, "Choose installed game", "Select another detected installation.", R.drawable.ic_sports_esports) { chooseGame(h.matches) }
         ui.gap(body, 12); val diagnostics = ui.section(body, "Compatibility report")
         ui.entry(diagnostics.content, "Inspect an APK", "Check the manifest, signer and engine layout without installing or changing your selection.", R.drawable.ic_folder_open) { pick(INSPECT) }
@@ -229,7 +229,7 @@ class Desk : Activity() {
         sheet.option("Remove",R.drawable.ic_delete_outline){ActionWindow(ui,"Remove overlay?","This removes the copy in 1989. Your original .roto stays on your phone.").option("Remove from stack",R.drawable.ic_delete_outline){apply("remove")}.show()};sheet.show()
     }
     private fun confirm(pkg: String) {
-        ActionWindow(ui,"Pair this installation?","$pkg\n1989 will remember the package and its signer on this phone.")
+        ActionWindow(ui,"Pair this installation?","$pkg\n1989 will remember the installed package and its signer. Pairing does not change or re-sign its APK.")
             .option("Pair",R.drawable.ic_check){runCatching{Game.bind(this,pkg)}.onSuccess{installation=readHost();switchTo(Page.LIBRARY);session.report("Installation paired.")}.onFailure{session.report("Could not verify this installation.")}}.show()
     }
     private fun offerResult() {
@@ -264,7 +264,7 @@ class Desk : Activity() {
         val s=session;val ctx=applicationContext;val remote=if(s.shiz&&code==ROTO)s.bridge.stager else null
         if(s.shiz&&code==ROTO&&remote==null){session.report("Shizuku disconnected. Switch to Standard or reconnect.");return}
         s.done=0;s.total=uris.size;s.busy=true;s.report("Checking selected files…");s.worker.execute {
-            var target: String?=null;var diagnostic: String?=null;val results=mutableListOf<String>()
+            var target: String?=null;var diagnostic: String?=null;var added=0;val results=mutableListOf<String>()
             for((i,u) in uris.withIndex()){var tmp: File?=null
                 try {
                     require(u.scheme=="content"){"Choose a document from Android Files."}
@@ -277,9 +277,19 @@ class Desk : Activity() {
                     };when(code){
                         APK -> target=Game.fromApk(ctx,f)
                         INSPECT -> {diagnostic=CompatibilityReport.archive(ctx,f); results+="Compatibility check complete."}
-                        else -> results+="Imported: ${s.library.install(f)}"
+                        else -> { results+="Imported: ${s.library.install(f)}"; added++ }
                     }
                 }catch(e:Exception){results+="Not imported: ${e.localizedMessage ?: "invalid selection"}"}finally{tmp?.delete();if(i<uris.lastIndex)android.os.Handler(android.os.Looper.getMainLooper()).post{s.done=i+1;s.report("Checked ${i+1} of ${uris.size} files…")}}
+            }
+            // A successful copy is not a game-side effect. Put the verdict first so it
+            // stays visible in the two-line notice; tapping it still lists each result.
+            if (added > 0) {
+                val pkg = Game.selected(ctx)
+                results.add(0, when {
+                    pkg == null -> "Saved in Library. Pair a game to use these files."
+                    !Game.supports(ctx, pkg) -> "Library only. No ROTO support; game unchanged."
+                    else -> "Saved in Library. Launch to let the game read enabled files."
+                })
             }
             val imported=s.library.items().toList()
             android.os.Handler(android.os.Looper.getMainLooper()).post{s.rows=imported;s.done=s.total;s.busy=false;s.proposed=target;if(diagnostic!=null){s.reportText=diagnostic;s.reportReady=true};s.report(results.joinToString("\n"))}

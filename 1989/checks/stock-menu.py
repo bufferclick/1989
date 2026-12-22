@@ -63,7 +63,7 @@ def run(args):
         if running.stdout.strip():raise ValueError('Another screen recording is already running')
         proc=subprocess.Popen([*adb,'shell','screenrecord','--time-limit','180',clip],stdout=subprocess.DEVNULL)
         try:
-            input('Recording. Tap Launch with mods. Navigate to the actual main menu, dismiss pop-ups, then press Enter here.')
+            input('Recording. Tap Open game (Launch with mods in older managers). Navigate to the actual main menu, dismiss pop-ups, then press Enter here.')
             if proc.poll() is not None:raise ValueError('Recording ended before reaching the menu')
             if current()!=pkg:raise ValueError('The original game package is not in front; not counting this capture')
             screenshot('menu')

@@ -91,7 +91,9 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$RUNNER_TEMP/published/$name"
           echo "Verified $name: $sha and both real device captures." >> "$GITHUB_STEP_SUMMARY"
           # Address verified bytes through the GitHub API too (the app repository is private).
-          # Only the public signed APK, never the keystore, is in this unreferenced delivery blob.
-          oid=$(base64 -w0 "deliver/$name" | jq -Rs '{content:.,encoding:"base64"}' | gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input - --jq .sha)
-          test "$oid" = "$(git hash-object "deliver/$name")"
-          echo "::notice title=Verified APK delivery blob::$oid"
+          # Only released bytes, never signing credentials or game assets.
+          for f in "$name" latest.json 1989-library.png; do
+            oid=$(base64 -w0 "deliver/$f" | jq -Rs '{content:.,encoding:"base64"}' | gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input - --jq .sha)
+            test "$oid" = "$(git hash-object "deliver/$f")"
+            echo "::notice title=Verified release file::$f $oid"
+          done

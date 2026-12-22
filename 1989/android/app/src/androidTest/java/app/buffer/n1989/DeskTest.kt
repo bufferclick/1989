@@ -97,7 +97,9 @@ class DeskTest {
             ActivityScenario.launch(Desk::class.java).use { scenario ->
                 onView(withText("import .roto(s)")).perform(click());val lib=Library(ctx);val end=System.currentTimeMillis()+7000
                 while(lib.items().size<2 && System.currentTimeMillis()<end)android.os.SystemClock.sleep(80)
-                assertEquals(listOf("buffer.layout-test","buffer.field-clock"),lib.items().map{it.id});scenario.recreate()
+                assertEquals(listOf("buffer.layout-test","buffer.field-clock"),lib.items().map{it.id})
+                assertTrue(UiDevice.getInstance(inst).wait(Until.hasObject(By.descStartsWith("Library only. No ROTO support; game unchanged.")),5000))
+                scenario.recreate()
                 onView(withContentDescription("Manage overlay, Field Clock")).perform(scrollTo(),click());onView(withText("Move up")).perform(click());assertEquals("buffer.field-clock",lib.items().first().id)
                 onView(withText("Field Clock")).perform(scrollTo()).check(matches(isDisplayed()));onView(withContentDescription("Manage overlay, Field Clock")).perform(scrollTo(),click());onView(withText("Disable")).perform(click());assertFalse(lib.items().first().on)
                 onView(withContentDescription("Manage overlay, Layout Test")).perform(scrollTo(),click());onView(withText("Remove")).perform(click());onView(withText("Remove from stack")).perform(click());assertEquals("buffer.field-clock",lib.items().single().id)
