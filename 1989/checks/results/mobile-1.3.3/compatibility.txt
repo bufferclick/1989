@@ -1,0 +1,51 @@
+1989 / Granny: Legacy Mobile — stock menu test
+
+RESULT: The “Legacy: Granny” example mod did not add its subtitle to the menu
+of the supplied Granny: Legacy Mobile 1.3.3 APK with 1989 preview 26.5.
+
+With only Legacy-Granny.roto in the library, 1989 launched the game from a
+stopped state three times on a clean Android 14 (API 34) emulator:
+
+  01 · Disabled         Main menu reached; no extra line.
+  02 · Enabled          Main menu reached; no extra line.
+  03 · Disabled again   Main menu reached; no extra line.
+
+All three menus show the existing GRANNY title, its script “legacy”, and the
+Play and Quit buttons. That existing “legacy” is not the requested subtitle.
+The enabled run still had no additional “Legacy: Granny” line at 30, 65 and
+108 seconds. The game was foreground at each sample. The 1989 return receipt
+for the enabled run reads: “Launch requested. The game has not declared ROTO
+support; no mod application confirmed.” Both controls report no enabled mods.
+
+Why: The released manager only supplies overlay files to a paired app that
+opts in to ROTO API 1. The game manifest contains neither the ROTO_API nor the
+MENU_SUBTITLE metadata name. Importing or toggling a .roto does not change
+that manifest or make this game render its text. The separate cooperating
+test host is a positive control, not evidence of stock-game compatibility.
+
+Inputs (SHA-256 verified against the GitHub release assets):
+  Game: granny-legacy-v1.3.3.apk (301,250,979 bytes)
+    1ae4c210feedbbb12aab7341bc8b3f5a5ad73f887d2d60e97409346c4160844c
+  Manager: 1989.26.5.apk (5,228,505 bytes)
+    c6a0b8c4e5245fc70ce89ed720a009eb6c7653372ccf6721edef69f6f7dfbb4d
+  Mod: Legacy-Granny.roto v1.0 (468 bytes)
+    828f4d82e60c96d6617f10b2dbce904761fc91791812db885967b256d62c5c1f
+
+Package: com.OmegaMegaGigalIntel.GrannyLegacy · 1.3.3 (code 1)
+Launcher: com.unity3d.player.UnityPlayerActivity
+APK signer certificate SHA-256 (verified by Android SDK apksigner):
+  d3c47cabef7a88f5f80298d37e3579acc91aeb7b96755263cc21602e70d12211
+Min SDK: 22; target SDK: 36. APK contains arm64-v8a and armeabi-v7a Unity and
+IL2CPP libraries. Test AVD: Google APIs x86_64, advertising arm64-v8a support.
+Not a physical handset test. The game and manager were installed unmodified.
+
+Game input was the copy in bufferclick/1989 release v1.3.3, not a download
+independently obtained from Game Jolt. Its filename, byte count and version
+match OmGi's mobile listing; no separate developer fingerprint was supplied.
+
+Capture run: https://github.com/bufferclick/1989/actions/runs/51113807639
+Full three screen recordings, PNGs and machine report (time-limited artifact):
+https://github.com/bufferclick/1989/actions/runs/51113807639/artifacts/17571151807
+The short comparison consists of equally timed, full-frame excerpts in real
+time, plus a still of the actual enabled-run receipt. Captions are outside the
+game image. No game APK, game saves or private app data are in these results.

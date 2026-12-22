@@ -1,6 +1,22 @@
 # Stock-game compatibility test
 
-**Status: listing identified; game APK not obtained; stock menu untested.** OmGi's [game page](https://gamejolt.com/games/grannylegacy/1011593) lists a distinct third package, **Granny: Legacy Mobile**. Its [public release metadata](https://gamejolt.com/site-api/web/discover/games/overview/1011593) maps package 1100558 → release 1529546 (1.3.3) → build 2039902 → `granny-legacy-v1.3.3.apk` (301,250,979 bytes). Use the [official download screen](https://gamejolt.com/get/build?game=1011593&build=2039902). This is not the PC or Granny Plus ZIP. These are **listing facts**, not a computed checksum, Android package ID, signer, engine report or evidence that it supports ROTO.
+**Tested: the example mod did not add “Legacy: Granny” to the stock 1.3.3 menu.** The [recorded comparison](results/mobile-1.3.3/comparison.mp4?raw=1) uses the game APK supplied in [release v1.3.3](https://github.com/bufferclick/1989/releases/tag/v1.3.3), the [signed 1989 v26.5 preview](https://github.com/bufferclick/1989/releases/tag/v26.5) and `Legacy-Granny.roto` v1.0. All three came from the releases; none was rebuilt, patched or re-signed. This test did not install the proof host.
+
+| Cold launch from 1989 | Stock main menu | 1989 on return |
+| --- | --- | --- |
+| Mod disabled | Existing **GRANNY** and script *legacy*, no added line | No enabled mods |
+| Mod enabled, only file in the library | Same title and no **Legacy: Granny** subtitle | No declared ROTO support; no application confirmed |
+| Mod disabled again | Same title and no added line | No enabled mods |
+
+The API 34 emulator ran the ARM game to its actual, animated main menu. The enabled-run frames at ~30, 65 and 108 seconds show Play, Quit and the original title; the 108-second frames from both controls show the same menu. The game’s manifest does not declare `app.buffer.n1989.ROTO_API` or `app.buffer.n1989.MENU_SUBTITLE`. The current manager checks the opt-in before offering its files. A successful import is not game integration. These findings apply to the tested APK/manager pair, not to every game or mod format.
+
+[Game frame with the mod enabled](results/mobile-1.3.3/enabled-menu.png) · [Manager’s launch receipt](results/mobile-1.3.3/enabled-receipt.png) · [Reviewed `.txt` report](results/mobile-1.3.3/compatibility.txt) · [Machine report](results/mobile-1.3.3/session.json) · [Full CI recordings and original PNGs](https://github.com/bufferclick/1989/actions/runs/51113807639/artifacts/17571151807) (artifact retention: 14 days). The short video uses six-second excerpts starting 40 seconds into each original recording at normal speed. Its labels are outside the game image.
+
+**Provenance.** OmGi's [game page](https://gamejolt.com/games/grannylegacy/1011593) lists **Granny: Legacy Mobile** separately from the PC packages. [Public release metadata](https://gamejolt.com/site-api/web/discover/games/overview/1011593) maps package 1100558 → release 1529546 (1.3.3) → build 2039902 → `granny-legacy-v1.3.3.apk` (301,250,979 bytes). The supplied asset matches this filename, size and Android version, as well as the SHA-256 published on its GitHub release. The report includes its verified signing certificate digest; no independent OmGi signer pin or Game Jolt checksum was available for comparison.
+
+## Repeat the check
+
+The [hosted capture job](https://github.com/bufferclick/1989/actions/runs/51113807639) checks the pinned APKs, pairs the game through the normal UI, imports via Android Files and samples the foreground game after each launch. It records both positive and negative observations rather than failing CI for an unsupported mod. A completed CI run by itself is not a visual verdict. Only reports and captures leave the disposable runner.
 
 For a quick phone check use **1989 → Setup → Inspect an APK → Save .txt**. This does not change the pairing. To test: pair the installation in Setup, import `Legacy-Granny.roto`, and keep other mods off. Compare the actual game menu after a fresh launch with the mod disabled, then enabled, then disabled again. An existing title that looks similar is not the extra subtitle. Lack of a receipt is not proof of what appeared on screen. No patching, root, injected code or APK redistribution is needed.
 
