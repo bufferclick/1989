@@ -1,55 +1,51 @@
 # 1989
 
-**By Buffer · V26.2 · Android 9 and later**
+**By Buffer · V26.3 · Android 9 or later**
 
-1989 manages a stack of `.roto` data overlays alongside an **installed Android copy of Granny: Legacy**. It is a native Kotlin app, not a Windows port, emulator or replacement game.
+1989 keeps an ordered library of `.roto` overlays for an **installed Android copy of Granny: Legacy**. It does not bundle or replace the game.
 
-[Download 1989.26.2.apk](https://github.com/bufferclick/1989/releases/download/v26.2/1989.26.2.apk) · [Release notes](https://github.com/bufferclick/1989/releases/tag/v26.2) · [Companion catalogue and compiler](https://github.com/bufferclick/1989roto)
+[Download the APK](https://github.com/bufferclick/1989/releases/download/v26.3/1989.26.3.apk) · [Watch the interface](https://github.com/bufferclick/1989/releases/download/v26.3/1989-motion.mp4) · [Library screenshot](https://github.com/bufferclick/1989/releases/download/v26.3/1989-library.png) · [Release notes](https://github.com/bufferclick/1989/releases/tag/v26.3)
 
-| V26.2 release | Value |
-| --- | --- |
-| Android package | `app.buffer.n1989` |
-| Version | `26.2` (`26002`) |
-| APK SHA-256 | `56e7ff37b438f3439c8de169553caa4661f5814c0631da35d65e294d777ad6f5` |
-| Build verification | [GitHub Actions](https://github.com/bufferclick/1989/actions/runs/51062167792) passed the format tests and three Android UI tests, then signed, re-downloaded and verified the published APK. The UI tests use a paired test package, not Granny gameplay. |
+## This edition
 
-**Upgrading from V26.1:** both editions used one-build signing keys. Keep your original `.roto` files, uninstall V26.1, then install V26.2 and re-import. Android will not install a differently signed update in place. Uninstalling removes the manager’s private stack, not the original files.
+The white 1989 wordmark sits above a black-and-white Library. A light index card shows the number of overlays, free slots and game connection. The numbered rows beneath it are the actual load order. **Import .roto(s)** and **1989 Mods** stay at the bottom, outside the scrolling list. **Links** opens the catalogue and both GitHub projects.
 
-## V26.2 · Monochrome library
+Tabs slide between pages while the selection moves along the bottom bar. Buttons press in and release; newly imported rows enter the stack, existing rows move to their new positions, and the counter changes with the import. Tap a row’s **•••** button for its action sheet. Turn animations off in Android’s accessibility settings for immediate state changes.
 
-The interface uses the existing white 1989 outline without its black backing. The app icon retains a black launcher tile. Download the transparent wordmark as [SVG](1989/art/1989-transparent.svg) or [PNG](1989/art/1989-transparent.png).
+[Transparent wordmark: SVG](1989/art/1989-transparent.svg) · [PNG](1989/art/1989-transparent.png) · [Font and icon credits](1989/notices/README.md)
 
-- **Library** shows the paired game, enabled/imported counts and the stack in priority order. The bottom **import .roto(s)** button opens **Android Files**. Tap a file, or long-press and select several. Returning without choosing a document does not change the stack.
-- **Setup** pairs the game by launcher title plus confirmation, or by the signer of a selected original APK. Standard and optional Shizuku imports use the same document picker. Neither mode edits the game's APK or writes into its private storage.
-- **Links** provides separate outlined, underlined buttons for [1989 Mods](https://1989.ro.to/), [1989 ROTO on GitHub](https://github.com/bufferclick/1989roto) and [1989 on GitHub](https://github.com/bufferclick/1989). The catalogue is also a bottom action on the Library screen. The three navigation buttons stay outside the scrolling content and clear the system navigation bar.
+## Install and import
 
-The [V26.2 files release](https://github.com/bufferclick/1989/releases/tag/roto-v26.2) holds the site ZIP, publisher HTML and text source, Android publishing kit, logo and author tools. Sign in to GitHub with access to this private repository; the downloads do not depend on a workspace preview. To publish from a 64-bit ARM phone, use the Termux instructions included with the helper, not the legacy Windows publishing executable.
+1. **Upgrading from V26.1 or V26.2:** keep your original `.roto` files, uninstall the old 1989 app, then install V26.3 and re-import. These builds have different one-build signers; Android cannot update them in place. Uninstalling clears the manager’s private stack, not the source documents.
+2. Install the mobile edition of [Granny: Legacy](https://gamejolt.com/games/grannylegacy/1011593) separately. Install the 1989 APK, open **Setup**, and confirm the detected package. A matching launcher title alone does not prove the official signer. If the launcher title differs, use **Identify from APK**; the selected APK and the installed game must have the same signer.
+3. In **Library**, tap **import .roto(s)** to open **Android Files**. Tap one package or long-press to select several. Canceling leaves the stack unchanged. Standard mode needs no service. For Shizuku, start the service, choose **Setup → Import engine → Use Shizuku**, grant permission and wait for the connection.
+4. Use the row menu to move, disable or remove a package. The highest enabled row containing a path wins. Select up to 16 packages per import and keep up to 32 in the stack. Remove the previous copy of an ID before importing its replacement.
 
-## Installation and imports
+## What the game can read
 
-1. Install Granny: Legacy separately from the [developer's Game Jolt page](https://gamejolt.com/games/grannylegacy/1011593); choose the mobile edition. Install `1989.26.2.apk` and open **1989**.
-2. Confirm the installed game when its launcher title matches. If its title differs, choose **Identify from APK** and select your original APK. The installed package and signer must match. Title discovery and user confirmation are not proof of an official game signer.
-3. Choose **import .roto(s)**. The Standard picker needs no Shizuku. To use the optional mode, start Shizuku, choose **Use Shizuku**, grant permission and wait for the connection. Both modes stage only the files you select into **1989's own storage**.
-4. Use **Manage overlay** to enable, disable, move or remove entries. The first enabled package containing a path takes precedence. Import up to 16 packages at once and keep up to 32 in the stack. Remove an old ID before importing a replacement.
+“Enabled” means **available in the local stack**, not “running in Granny.” Both engines stage only selected documents into 1989’s own storage. Neither modifies the game APK or writes into its private directory. The stock game has not been verified to consume ROTO data. No DLL execution, intro skip, gameplay mod or launch-time improvement is claimed.
 
-The link **1989 Mods** points to [1989.ro.to](https://1989.ro.to/). Compiler downloads, publishing tools, database setup and the format manual belong in the [1989roto companion repository](https://github.com/bufferclick/1989roto), not in the Android build.
+A cooperating host must declare integer application metadata `app.buffer.n1989.ROTO_API=1` and read the data. Once paired, query `content://app.buffer.n1989.overlays/v1/stack` for enabled `id`, `version`, `title` in priority order. Open resources at `content://app.buffer.n1989.overlays/v1/files/overlay/…`. The read-only provider checks the caller’s UID and paired signer; the host chooses the paths it supports.
 
-## What reaches the game?
+## Verification
 
-An enabled entry means **available in the local stack**, not “running in Granny.” A cooperating host must explicitly declare ROTO API 1 **and read the data**. The Game Jolt listing identifies a mobile edition; it does not document this API or supply a verified package/signer here. No gameplay effect, DLL execution, speedrun menu, intro removal or launch-time improvement is claimed for the stock APK. No handset gameplay test is claimed by the APK build checks.
+- Package: `app.buffer.n1989`, version `26.3` (`26003`).
+- APK SHA-256: `9abaf73bf50cc2f4b797a625b89ea2d0f30867b997809f1f286362e4d042d2c2`.
+- [Android build, tests and capture](https://github.com/bufferclick/1989/actions/runs/51071577929): package-format tests and three interaction tests on Android 14, including external link destinations, the system picker and cancel, multi-import, recreation, reordering, disabling and removal. The preview uses the **signed release APK**, two real test documents, and a paired fixture package, not a copy of the game. It records Android’s screen with motion enabled; it is not a mockup or gameplay footage.
+- The release job re-downloads the APK, PNG and MP4 and compares them with the runner’s originals.
 
-For host developers: declare integer application metadata `app.buffer.n1989.ROTO_API=1`. After the user pairs your installation, query `content://app.buffer.n1989.overlays/v1/stack` for enabled `id`, `version`, `title` in priority order. Open named resources read-only at `content://app.buffer.n1989.overlays/v1/files/overlay/…`. The provider restricts access to the paired package UID and stored signer. The host decides which data paths it supports; there is no executable entry point.
+## Companion files
 
-## Build and release
+The catalogue link in the app is [1989 Mods](https://1989.ro.to/). The website, ROTO authoring manual and compiler belong to [bufferclick/1989roto](https://github.com/bufferclick/1989roto); they are not part of the APK. The [companion files release](https://github.com/bufferclick/1989/releases/tag/roto-v26.2) remains available separately.
 
-Use the independent project under `1989/android/`, **not** the old Gradle project at the repository root. Install JDK 17, Gradle 8.9, Android platform 35 and build-tools 35.0.0.
+## Build
+
+Use `1989/android/`, **not** the historical Gradle project at the repository root. Install JDK 17, Gradle 8.9, Android platform 35 and build-tools 35.0.0:
 
 ```sh
 gradle -p 1989/android :app:testReleaseUnitTest :app:assembleRelease
 ```
 
-The release workflow is `.github/workflows/1989-apk.yml`. Use repository Actions secrets for a retained signing key: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. Never commit the keystore. The workflow publishes from the signing runner, without requiring GitHub Actions artifact quota.
+[The Android release workflow](.github/workflows/1989-apk.yml) signs, tests, records and publishes the APK. Set the repository Actions secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` for a retained signer. Otherwise the workflow uses a one-build key. Never commit a keystore.
 
-Versions use the two-digit year and an integer update counter: `26.1`, `26.2`, …, `27.1` for the first release in 2027. Android version code is `year × 1000 + counter`. Set `1989/android/version.txt` for a new edition; Gradle, the in-app header, signer verification, workflow asset and release tag use that value. Update the changelog alongside it. Never replace an existing published APK under the same version.
-
-Older port experiments remain in source history; they are not inputs to 1989. The superseded release objects were removed after V26.1 verification. Their Git tags were retained.
+`1989/android/version.txt` holds the two-digit year and update number (`26.3`, then `26.4`; first release of 2027: `27.1`). Android version code is `year × 1000 + update`. Never replace a published APK under the same version.
