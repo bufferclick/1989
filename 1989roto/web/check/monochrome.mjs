@@ -1,4 +1,8 @@
 import assert from 'node:assert/strict';
+import {chromium} from 'playwright-core';
+// Keep both pixel tests on the same display profile and font rasterizer. LCD
+// subpixel text is monitor-dependent and isn't part of the site's palette.
+export const pixelBrowser = () => chromium.launch({headless:true,executablePath:process.env.CHROME_BIN,args:['--disable-lcd-text','--force-color-profile=srgb']});
 
 // Check the rendered browser frame, including artwork, focus rings and native form
 // controls. Browser fixtures block remote images; creators' own artwork is not UI chrome.

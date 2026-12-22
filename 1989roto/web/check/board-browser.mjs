@@ -1,13 +1,10 @@
-import {checkFrame} from './monochrome.mjs';
-import { chromium } from 'playwright-core';
+import {checkFrame,pixelBrowser} from './monochrome.mjs';
 import assert from 'node:assert/strict';import fs from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 const base='http://127.0.0.1:4173',repo=fileURLToPath(new URL('../../',import.meta.url));
 const fixture={'abcdefghijklmnopqrst':{title:'Reference file',creator:'tester',github:'bufferclick',category:'Utilities',publishedAt:1700000000000,description:'A test listing for search and filtering.',download:'https://karnlinks.pages.dev/example',thumbnail:''}};
 const capture=process.argv.includes('--capture'),release=process.argv.includes('--release');
-// Force a known display profile and grayscale font rasterization for pixel comparisons;
-// LCD subpixel text is monitor-dependent and isn't part of the site's color palette.
-const browser=await chromium.launch({args:['--disable-lcd-text','--force-color-profile=srgb'],executablePath:process.env.CHROME_BIN||undefined,headless:true});
+const browser=await pixelBrowser();
 try{
  for(const width of [320,390,768,1280]){
   const page=await browser.newPage({viewport:{width,height:850}});const errors=[];page.on('pageerror',e=>errors.push(e.message));let offline=true;

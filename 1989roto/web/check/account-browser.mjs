@@ -1,7 +1,7 @@
 // Isolated UI contract test. Bundle the real account adapter against test-only Firebase drivers.
 // Every request is local/intercepted. This tests forms/session/profile flow, NOT a Firebase deployment.
-import {checkFrame} from './monochrome.mjs';
-import {build} from 'esbuild';import {chromium} from 'playwright-core';import assert from 'node:assert/strict';
+import {checkFrame,pixelBrowser} from './monochrome.mjs';
+import {build} from 'esbuild';import assert from 'node:assert/strict';
 const mock={
  'firebase/app':`export const initializeApp=cfg=>cfg;`,
  'firebase/auth':`
@@ -18,7 +18,7 @@ const mock={
  const h=localStorage.getItem('session');if(!h)throw Error('No session');const profiles=s.profiles();profiles['fixture-'+h]??={username:h,joinedAt:1700000000000};s.save(profiles);return {data:{username:h}};};`,
  'firebase/database':`export const serverTimestamp=()=>1700000000000,set=async (path,data)=>{const s=window.__accounts;const [area,id]=path.split('/'); if(area!=='profiles'||id!=='fixture-'+localStorage.getItem('session'))throw Error('Not owner');const profiles=s.profiles(); if(id in profiles)throw Error('Immutable');profiles[id]=data;s.save(profiles);s.seen(path,Object.keys(data));},getDatabase=()=>({}),ref=(_,path)=>path,get=async path=>{const s=window.__accounts;s.seen(path,[]);const [area,uid]=path.split('/');if(uid!=='fixture-'+localStorage.getItem('session'))throw Error('Permission denied');return {val:()=>area==='profiles'?s.profiles()[uid]:null};};`};
 const {outputFiles}=await build({entryPoints:[new URL('../src/account.js',import.meta.url).pathname],bundle:true,format:'esm',write:false,plugins:[{name:'isolated-account-drivers',setup(b){b.onResolve({filter:/^firebase\//},x=>({path:x.path,namespace:'fixture'}));b.onLoad({filter:/.*/,namespace:'fixture'},x=>({contents:mock[x.path],loader:'js'}));}}]});
-const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN});try{
+const browser=await pixelBrowser();try{
  const page=await browser.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.addInitScript(()=>{const json=(k,f)=>JSON.parse(localStorage.getItem(k)||f),put=(k,v)=>localStorage.setItem(k,JSON.stringify(v));window.__accounts={names:()=>json('names','[]'),setNames:v=>put('names',v),profiles:()=>json('records','{}'),save:v=>put('records',v),seen:(path,keys)=>put('events',[...json('events','[]'),{path,keys}])};});
  await page.route('https://**/*',r=>r.abort());await page.route('**/public-config.js',r=>r.fulfill({contentType:'text/javascript',body:"window.ROTO_CONFIG={apiKey:'test-web-key',appId:'test-web-app',region:'europe-west1'};"}));
