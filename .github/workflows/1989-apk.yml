@@ -19,10 +19,27 @@ jobs:
       - uses: android-actions/setup-android@v3
         with: {packages: 'platforms;android-35 build-tools;35.0.0'}
       - uses: gradle/actions/setup-gradle@v4
-        with: {gradle-version: '8.9'}
+        with: {gradle-version: '8.9', cache-read-only: false}
       - name: Test package format and compile Android UI, test APK and release
         run: |
-          gradle -p 1989/android :app:testReleaseUnitTest :app:assembleRelease :app:assembleDebug :app:signingReport :proof-host:assembleDebug --no-daemon --console plain > "$RUNNER_TEMP/compile" 2>&1 || { tail -90 "$RUNNER_TEMP/compile"; echo "::error title=Android build::$(grep -E '^e: |error:|^> |FAILED|failed for task' "$RUNNER_TEMP/compile" | tail -15 | tr '\n' ' ' | cut -c1-3300)"; exit 1; }
+          set -euo pipefail
+          log="$RUNNER_TEMP/compile"
+          build() { gradle -p 1989/android :app:testReleaseUnitTest :app:assembleRelease :app:assembleDebug :app:signingReport :proof-host:assembleDebug --no-daemon --console plain > "$log" 2>&1; }
+          if build; then exit 0; fi
+          if grep -Eqi 'status code (429|5[0-9]{2})|timed out|connection (reset|closed)' "$log"; then
+            echo '::warning title=Dependency service interrupted::Retrying the same pinned build once.'
+            if build; then exit 0; fi
+          fi
+          tail -90 "$log"
+          # Keep the actual nested compiler/transport error in Checks, not just Gradle's last line.
+          python3 - "$log" <<'PY'
+          import re,sys
+          lines=open(sys.argv[1]).read().splitlines()
+          relevant=[s.strip() for s in lines if re.search(r'(^e: |error:|Could not (?:GET|HEAD|find|download)|status code|timed out|handshake|UnknownHost|Failed to transform)',s,re.I)]
+          msg=' | '.join(dict.fromkeys(relevant or lines[-15:]))[:3500]
+          print('::error title=Android build::'+msg.replace('%','%25').replace('\r','%0D'))
+          PY
+          exit 1
       - name: Prepare update verification inputs and assemble the instrumentation APK
         run: |
           set -eu
