@@ -6,6 +6,8 @@
 
 [Download the APK](https://github.com/bufferclick/1989/releases/download/v26.3/1989.26.3.apk) · [Watch the interface](https://github.com/bufferclick/1989/releases/download/v26.3/1989-motion.mp4) · [Library screenshot](https://github.com/bufferclick/1989/releases/download/v26.3/1989-library.png) · [Release notes](https://github.com/bufferclick/1989/releases/tag/v26.3)
 
+<a href="https://github.com/bufferclick/1989/releases/download/v26.3/1989-motion.mp4"><img src="1989/art/library.png" width="228" alt="1989 Library on Android with two sample overlays. Open the motion recording."></a>
+
 ## This edition
 
 The white 1989 wordmark sits above a black-and-white Library. A light index card shows the number of overlays, free slots and game connection. The numbered rows beneath it are the actual load order. **Import .roto(s)** and **1989 Mods** stay at the bottom, outside the scrolling list. **Links** opens the catalogue and both GitHub projects.

@@ -1,0 +1,32 @@
+name: Refresh the Android README screenshot
+on:
+  workflow_dispatch:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['README.md', '.github/workflows/1989-readme-preview.yml']
+permissions: {contents: read}
+jobs:
+  screenshot:
+    if: github.ref == 'refs/heads/arena/8537d727-captest'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: 'arena/8537d727-captest'}
+      - name: Put the recorded Library in the README without committing APK or video binaries
+        env: {GH_TOKEN: '${{ github.token }}'}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]] || exit 0
+          version=$(cat 1989/android/version.txt); [[ "$version" =~ ^[0-9]{2}\.[1-9][0-9]{0,2}$ ]]
+          digest=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$version" --jq 'select(.draft == false) | .assets[] | select(.name == "1989-library.png" and .state == "uploaded" and .size < 1048576) | .digest')
+          [[ "$digest" =~ ^sha256:([a-f0-9]{64})$ ]]; sha=${BASH_REMATCH[1]}
+          gh release download "v$version" --repo "$GITHUB_REPOSITORY" --pattern 1989-library.png --dir "$RUNNER_TEMP"
+          printf '%s  %s\n' "$sha" "$RUNNER_TEMP/1989-library.png" | sha256sum --check --strict
+          cp "$RUNNER_TEMP/1989-library.png" 1989/art/library.png
+          git add -- 1989/art/library.png
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Show the verified V$version Android screen in the README"
+          git push origin arena/8537d727-captest
