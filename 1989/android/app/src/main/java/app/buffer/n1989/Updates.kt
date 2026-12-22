@@ -12,59 +12,30 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
 import androidx.core.content.FileProvider
-import org.json.JSONObject
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.InputStream
-import java.net.URL
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 import java.util.concurrent.Executors
-import java.util.concurrent.Future
-import javax.net.ssl.HttpsURLConnection
 
-/** Only the HTTPS site feed can point to a versioned APK on the same origin. The OS package signer,
- * not the website hash, is the identity check. No token, remote code loading or silent install. */
+/** Release discovery, private staging, signer verification, and user-controlled Android installation. */
 internal object Updates {
     const val STORE = "1989.updates"
-    private const val SITE = "https://1989.ro.to/"
     private const val JOB = 198926
     private const val INTERVAL = 12 * 60 * 60 * 1000L
-    private const val MAX_APK = 32L * 1024 * 1024
     private val worker = Executors.newSingleThreadExecutor()
-    data class Offer(val version: String, val code: Int, val bytes: Long, val digest: String, val stable: Boolean) {
-        val path get() = "downloads/1989.$version.apk"
-    }
-    fun parse(text: String): Offer {
-        val j = JSONObject(text); val v = j.getString("version")
-        require(Regex("[0-9]{2}\\.[1-9][0-9]{0,2}").matches(v))
-        val (year, seq) = v.split('.').map(String::toInt); val code = year * 1000 + seq
-        require(j.get("schema") == 1 && j.getString("package") == "app.buffer.n1989" && j.get("versionCode") == code)
-        val channel = j.getString("channel"); require(channel in setOf("stable", "preview"))
-        val size = j.get("bytes"); require(size is Number && size.toLong() in 1..MAX_APK && size.toDouble() == size.toLong().toDouble())
-        val offer = Offer(v, code, size.toLong(), j.getString("sha256"), channel == "stable")
-        require(Regex("[0-9a-f]{64}").matches(offer.digest) && j.getString("apk") == offer.path)
-        return offer
-    }
+    private val checking = java.util.concurrent.atomic.AtomicBoolean(false)
     private fun prefs(c: Context) = c.getSharedPreferences(STORE, 0)
     private fun dir(c: Context) = File(c.filesDir, "verified-update").also { it.mkdirs() }
-    private fun file(c: Context, o: Offer) = File(dir(c), "${o.code}-${o.digest}.apk")
+    private fun file(c: Context, o: ManagerOffer) = File(dir(c), "${o.code}-${o.digest}.apk")
     fun automatic(c: Context) = prefs(c).getBoolean("auto", true)
     fun message(c: Context) = prefs(c).getString("status", null) ?: "No update check yet."
     private fun status(c: Context, text: String) { prefs(c).edit().putString("status", text).apply() }
-    fun pending(c: Context): Offer? = runCatching { parse(prefs(c).getString("offer", null) ?: return null) }.getOrNull()?.takeIf {
+    fun pending(c: Context): ManagerOffer? = runCatching { ManagerOffer.parse(prefs(c).getString("offer", null) ?: return null) }.getOrNull()?.takeIf {
         it.stable && it.code > BuildConfig.VERSION_CODE && file(c, it).length() == it.bytes
     }
-    private fun <T> get(path: String, read: (InputStream) -> T): T {
-        val conn = URL(SITE + path).openConnection() as HttpsURLConnection
-        try {
-            conn.instanceFollowRedirects = false; conn.connectTimeout = 8500; conn.readTimeout = 15000; conn.useCaches = false
-            require(conn.responseCode == 200) { "Update site unavailable (HTTP ${conn.responseCode})." }
-            return conn.inputStream.use(read)
-        } finally { conn.disconnect() }
-    }
-    private fun verify(c: Context, f: File, offer: Offer) {
+    private fun verify(c: Context, f: File, offer: ManagerOffer) {
         val pm = c.packageManager; val flags = PackageManager.GET_SIGNING_CERTIFICATES
         require(offer.stable && offer.code > BuildConfig.VERSION_CODE && f.length() == offer.bytes) { "Not a newer stable APK." }
         val sha = MessageDigest.getInstance("SHA-256"); val buf = ByteArray(32768)
@@ -76,39 +47,61 @@ internal object Updates {
         val current = signatures(pm.getPackageInfo(c.packageName, flags))
         require(current.isNotEmpty() && current == signatures(archive)) { "Different signing key. Update rejected; your installed app was not changed." }
     }
-    @Synchronized fun stage(c: Context, text: String, body: InputStream): Offer {
-        val o = parse(text); require(o.stable && o.code > BuildConfig.VERSION_CODE)
+    @Synchronized fun stage(c: Context, text: String, body: InputStream, active: () -> Boolean = { true }): ManagerOffer {
+        val o = ManagerOffer.parse(text); require(o.stable && o.code > BuildConfig.VERSION_CODE)
         val dir = dir(c); val tmp = File.createTempFile("fetch-", ".apk", dir)
         try {
             tmp.outputStream().use { out -> require(PackageFormat.transfer(body, out, o.bytes) == o.bytes) { "Incomplete update." } }
             verify(c, tmp, o)
+            check(active()) { "Update check stopped." }
             Files.move(tmp.toPath(), file(c,o).toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
             check(prefs(c).edit().putString("offer",text).commit())
             dir.listFiles()?.filter { it != file(c,o) }?.forEach { it.delete() }
             return o
         } finally { tmp.delete() }
     }
-    private fun check(c: Context, manual: Boolean) {
-        val p = prefs(c); val now = System.currentTimeMillis()
-        if (!manual && (!automatic(c) || now - p.getLong("checked", 0) in 0L until INTERVAL)) return
-        p.edit().putLong("checked", now).apply(); status(c, "Checking for updates…")
-        try {
-            val text = get("updates/latest.json") { input -> ByteArrayOutputStream().use { out -> PackageFormat.transfer(input, out, 8192); out.toString("UTF-8") } }
-            val offer = parse(text)
-            when {
-                !offer.stable -> status(c, "The site has a preview, not a stable update.")
-                offer.code <= BuildConfig.VERSION_CODE -> status(c, "No newer stable version on the site.")
-                pending(c) == offer -> status(c, "Verified v${offer.version} is ready to install.")
-                else -> { status(c, "Downloading v${offer.version}…"); get(offer.path) { stage(c, text, it) }; status(c, "Verified v${offer.version} is ready to install.") }
-            }
-        } catch (e: Exception) { status(c, when (e) {
-            is IllegalArgumentException, is IllegalStateException -> e.message?.take(130) ?: "Update rejected."
-            else -> "Could not check or download the update. Try again from Setup."
-        }) }
+    @Synchronized private fun discard(c: Context) {
+        prefs(c).edit().remove("offer").apply()
+        dir(c).listFiles()?.forEach { it.delete() }
     }
-    fun enqueue(c: Context, manual: Boolean, finished: () -> Unit = {}): Future<*> {
+
+    private fun check(c: Context, manual: Boolean, cancelled: () -> Boolean) {
+        fun active() = !cancelled() && (manual || automatic(c))
+        if (!active()) return
+        status(c, "Checking for a newer 1989…")
+        try {
+            val channel = managerSource.channel(BuildConfig.VERSION_CODE)
+            if (!active()) return
+            val latest = channel.newest; val upgrade = channel.upgrade
+            if (upgrade == null) {
+                discard(c)
+                status(c, when {
+                    latest.code == BuildConfig.VERSION_CODE -> "Up to date · v${latest.version}" + if (latest.stable) "" else " (preview)"
+                    latest.code < BuildConfig.VERSION_CODE -> "Installed v${BuildConfig.VERSION_NAME} · latest published v${latest.version}"
+                    else -> "Preview v${latest.version} is newer. No compatible stable update is published."
+                })
+                return
+            }
+            require(upgrade.stable && upgrade.code > BuildConfig.VERSION_CODE)
+            // Do not present a superseded or corrupt staged file as today's update.
+            val cached = pending(c) == upgrade && runCatching { verify(c, file(c, upgrade), upgrade) }.isSuccess
+            if (!cached) {
+                discard(c); status(c, "Downloading 1989 v${upgrade.version}…")
+                managerSource.download(upgrade) { body -> stage(c, upgrade.record(), body, ::active) }
+            }
+            if (active()) status(c, "Verified v${upgrade.version} is ready to install.")
+        } catch (e: Exception) {
+            if (active()) status(c, when (e) {
+                is IllegalArgumentException, is IllegalStateException -> e.message?.take(130) ?: "Update rejected."
+                else -> "Update check unavailable. Try again in Setup."
+            })
+        }
+    }
+    fun enqueue(c: Context, manual: Boolean, cancelled: () -> Boolean = { false }, finished: () -> Unit = {}): Boolean {
+        if ((!manual && !automatic(c)) || !checking.compareAndSet(false, true)) return false
         val app = c.applicationContext
-        return worker.submit { try { check(app, manual) } finally { finished() } }
+        worker.execute { try { check(app, manual, cancelled) } finally { checking.set(false); finished() } }
+        return true
     }
     fun schedule(c: Context) {
         val jobs = c.getSystemService(JobScheduler::class.java) ?: return
@@ -116,11 +109,15 @@ internal object Updates {
         if (jobs.getPendingJob(JOB) == null) jobs.schedule(JobInfo.Builder(JOB, ComponentName(c, UpdateJob::class.java))
             .setRequiredNetworkType(JobInfo.NETWORK_TYPE_UNMETERED).setPeriodic(INTERVAL).setPersisted(true).build())
     }
-    fun toggle(c: Context) { prefs(c).edit().putBoolean("auto", !automatic(c)).apply(); schedule(c) }
+    fun toggle(c: Context) {
+        val enabled = !automatic(c)
+        prefs(c).edit().putBoolean("auto", enabled).apply(); schedule(c)
+        if (enabled) enqueue(c, false) else status(c, "Automatic checks off. Use Check for update in Setup.")
+    }
     fun checkOnOpen(c: Context) {
         schedule(c)
-        val network = c.getSystemService(android.net.ConnectivityManager::class.java) ?: return
-        if (automatic(c) && !network.isActiveNetworkMetered) enqueue(c, false)
+        // Foreground is deliberate: check on entry, not just once per 12-hour background interval.
+        if (automatic(c)) enqueue(c, false)
     }
     fun install(a: Activity, report: (String) -> Unit) {
         val o = pending(a) ?: return report("No verified update is ready.")
@@ -144,9 +141,14 @@ internal object Updates {
 }
 
 class UpdateJob : JobService() {
-    private var task: Future<*>? = null
+    @Volatile private var current: JobParameters? = null
     override fun onStartJob(params: JobParameters): Boolean {
-        task = Updates.enqueue(this, false) { android.os.Handler(mainLooper).post { if (task != null) { task = null; jobFinished(params, false) } } }; return true
+        current = params
+        val started = Updates.enqueue(this, false, { current !== params }) {
+            android.os.Handler(mainLooper).post { if (current === params) { current = null; jobFinished(params, false) } }
+        }
+        if (!started) current = null
+        return started
     }
-    override fun onStopJob(params: JobParameters): Boolean { task?.cancel(true); task = null; return false }
+    override fun onStopJob(params: JobParameters): Boolean { current = null; return Updates.automatic(this) }
 }

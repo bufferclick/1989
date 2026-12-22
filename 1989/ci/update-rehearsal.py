@@ -1,0 +1,91 @@
+"""Observe launch/current/download/Android-confirmation/update/current on a disposable Android 14 AVD.
+
+Only the separate CI-debug-signed .updatecheck package has the local source. The transport is real
+HTTP via adb reverse; refs, releases, and the higher-version APK come from this runner, not GitHub.
+"""
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+import hashlib
+import json
+import os
+import re
+import subprocess
+import threading
+import time
+
+import preview as ui
+
+APP = 'app.buffer.n1989.updatecheck'
+INSTALLERS = {'com.google.android.packageinstaller', 'com.android.packageinstaller', 'com.android.permissioncontroller', 'com.google.android.permissioncontroller'}
+OUT = Path('deliver/update-check'); INPUT = Path(os.environ['RUNNER_TEMP'])/'manager-rehearsal'
+
+def wait_node(test, seconds=35):
+    limit=time.monotonic()+seconds; nodes=[]
+    while time.monotonic()<limit:
+        nodes=ui.tree(); found=next((n for n in nodes if test(n)),None)
+        if found is not None:return found
+    raise RuntimeError('Expected Android UI not reached: '+str(ui.labels(nodes))[:1300])
+
+def has(n, package, label):
+    return n.get('package')==package and label in [n.get('text'), n.get('content-desc')]
+
+def see(label):return wait_node(lambda n:has(n,APP,label))
+def touch(label):ui.touch(see(label))
+def start():ui.adb('shell','am','start','-W','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER','-f','0x10200000','-n',APP+'/app.buffer.n1989.Desk')
+def reopen():ui.adb('shell','input','keyevent','KEYCODE_HOME');start()
+def shot(name):
+    b=ui.adb('exec-out','screencap','-p');assert b.startswith(b'\x89PNG\r\n\x1a\n');(OUT/name).write_bytes(b)
+
+def run():
+    assert ui.adb('shell','getprop','ro.kernel.qemu').strip()==b'1'
+    assert 'package:'+APP not in ui.adb('shell','pm','list','packages').decode().splitlines()
+    old=(INPUT/'old-edition').read_text().strip(); new=Path('1989/android/version.txt').read_text().strip()
+    apks={v:(INPUT/f'1989.{v}.apk').read_bytes() for v in (old,new)}
+    state={'latest':old, 'gets':0, 'refs':0}; lock=threading.Lock(); records={}
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self,*_):pass
+        def do_GET(self):
+            with lock:
+                v=state['latest'];name=f'1989.{v}.apk'; data=apks[v]
+                if self.path=='/refs': state['refs']+=1; body=json.dumps([{'ref':'refs/tags/v'+v},{'ref':'refs/tags/v1.3.3'}]).encode()
+                elif self.path=='/releases/v'+v:
+                    body=json.dumps({'tag_name':'v'+v,'draft':False,'prerelease':False,'assets':[{'name':name,'state':'uploaded','size':len(data),'digest':'sha256:'+hashlib.sha256(data).hexdigest(),'browser_download_url':f'https://github.com/bufferclick/1989/releases/download/v{v}/{name}'}]}).encode()
+                elif self.path=='/'+name: state['gets']+=1;body=data
+                else:self.send_error(404);return
+            self.send_response(200);self.send_header('Content-Length',str(len(body)));self.end_headers();self.wfile.write(body)
+    server=ThreadingHTTPServer(('127.0.0.1',18789),Handler); threading.Thread(target=server.serve_forever,daemon=True).start()
+    OUT.mkdir(exist_ok=True,parents=True); ui.adb('reverse','tcp:18789','tcp:18789')
+    try:
+        ui.adb('install',str(INPUT/f'1989.{old}.apk'));start();see('Up to date · v'+old);assert state['gets']==0
+        # Persist a real piece of user data in the old test installation. Do not use run-as or edit app files.
+        touch('Setup tab');touch('Confirm game');touch(ui.FIXTURE);touch('Pair');see('Paired · ROTO API 1')
+        shot('01-current.png');records['initial']={'version':old,'apkGETs':state['gets']}
+        with lock:state['latest']=new
+        reopen();banner='Install verified update · v'+new;see(banner);see(f'Verified v{new} is ready to install.')
+        assert state['gets']==1;shot('02-downloaded.png');records['newerOnEntry']={'version':new,'apkGETs':state['gets'],'bytes':len(apks[new]),'sha256':hashlib.sha256(apks[new]).hexdigest()}
+        before=state['refs']; reopen();limit=time.monotonic()+12
+        while state['refs']==before and time.monotonic()<limit:time.sleep(.15)
+        assert state['refs']>before;see(banner);assert state['gets']==1
+        touch(banner)
+        # Use Android's visible consent screens. Never suppress verification or confirm a security warning.
+        target=lambda n:n.get('package') in INSTALLERS and n.get('text','').lower()=='update' and n.get('enabled')=='true'
+        consent=wait_node(lambda n:target(n) or has(n,'com.android.settings','Allow from this source'))
+        if consent.get('package')=='com.android.settings':
+            ui.touch(consent);ui.adb('shell','input','keyevent','KEYCODE_BACK');touch(banner)
+        update=wait_node(target);shot('03-android-confirmation.png');ui.touch(update)
+        year,seq=map(int,new.split('.'));code=year*1000+seq;end=time.monotonic()+50
+        while time.monotonic()<end:
+            if re.search(rf'\bversionCode={code}\b',ui.adb('shell','dumpsys','package',APP).decode()):break
+            time.sleep(.5)
+        else:raise RuntimeError('OS did not install the consented same-key update')
+        start();see('Up to date · v'+new);see('Paired · ROTO API 1');assert state['gets']==1
+        assert not any(has(n,APP,banner) for n in ui.tree());shot('04-current-after-upgrade.png')
+        records['installed']={'package':APP,'version':new,'versionCode':code,'apkGETs':state['gets'],'pairingPreserved':True,'installerConfirmation':True}
+        (OUT/'rehearsal.json').write_text(json.dumps(records,indent=2)+'\n');print('::notice title=On-entry update rehearsal::'+json.dumps(records,separators=(',',':')))
+    finally:
+        ui.adb('reverse','--remove','tcp:18789');server.shutdown();server.server_close()
+
+if __name__=='__main__':
+    try:run()
+    except Exception as e:
+        print('::error title=On-entry update rehearsal::'+str(e).replace('%','%25').replace('\n',' ')[:2200]);raise

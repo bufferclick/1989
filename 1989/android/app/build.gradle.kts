@@ -1,5 +1,8 @@
 plugins { id("com.android.application"); id("org.jetbrains.kotlin.android") }
-val edition = rootProject.file("version.txt").readText().trim()
+// An older build used only in the non-shipping in-place update rehearsal. Never override release metadata.
+val checkEdition = providers.gradleProperty("rehearsalEdition").orNull
+require(checkEdition == null || gradle.startParameter.taskNames == listOf(":app:assembleRehearsal"))
+val edition = checkEdition ?: rootProject.file("version.txt").readText().trim()
 require(edition.matches(Regex("[0-9]{2}\\.[1-9][0-9]{0,2}")))
 val (year, update) = edition.split('.').map(String::toInt)
 android {
@@ -9,6 +12,12 @@ android {
         versionCode = year * 1000 + update; versionName = edition
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
+    buildTypes.create("rehearsal") {
+        initWith(buildTypes.getByName("debug")); applicationIdSuffix = ".updatecheck"
+        matchingFallbacks += "debug"
+    }
+    sourceSets["release"].java.srcDir("src/distribution/java")
+    sourceSets["debug"].java.srcDir("src/distribution/java")
     buildFeatures { aidl = true; buildConfig = true }
     sourceSets["androidTest"].assets.srcDir("src/test/resources")
     sourceSets["androidTest"].assets.srcDir(layout.buildDirectory.dir("generated/update-checks"))

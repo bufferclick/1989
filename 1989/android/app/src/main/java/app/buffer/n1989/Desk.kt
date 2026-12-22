@@ -28,6 +28,7 @@ class Desk : Activity() {
     private lateinit var nav:SectionTabs
     private lateinit var actionArea:LinearLayout
     private lateinit var notice:TextView
+    private lateinit var updateStatus:TextView
     private lateinit var updateBanner:Button
     private val preferencesChanged = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> if (::session.isInitialized && !isDestroyed) refresh() }
     private lateinit var session:Session
@@ -72,6 +73,9 @@ class Desk : Activity() {
         head.addView(ui.text("v${BuildConfig.VERSION_NAME}", 14, ui.white))
         head.contentDescription = "1989 Mod Manager by Buffer, version ${BuildConfig.VERSION_NAME}"
         nav = SectionTabs(ui, page, ::switchTo).apply { id = R.id.section_tabs }; shell.addView(nav)
+        updateStatus = ui.text("", 13, ui.ink).apply {
+            setBackgroundColor(ui.white); ui.pad(this, gutter + 4, 4); accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        }; shell.addView(updateStatus)
         updateBanner = ui.button(shell, "Install verified update", primary = true) { Updates.install(this, session::report) }
         updateBanner.visibility = View.GONE
         stage = FrameLayout(this).apply { id = R.id.page_viewport; setBackgroundColor(ui.pageColor) }; shell.addView(stage, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
@@ -80,11 +84,11 @@ class Desk : Activity() {
             visibility = View.GONE; setBackgroundColor(ui.black); ui.pad(this, gutter + 4, 10); accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }; dock.addView(notice)
         actionArea = ui.col(); dock.addView(actionArea)
-        setContentView(shell); if (saved == null) Updates.checkOnOpen(this)
+        setContentView(shell)
         session.onChange={if(!isDestroyed&&!isFinishing){refresh();if(hasWindowFocus())offerResult()}}
     }
     override fun onResume(){super.onResume();installation=readHost();if(stage.childCount==0)buildPage(initial=true) else refresh();offerResult()}
-    override fun onStart(){super.onStart(); for (name in listOf(Updates.STORE, LaunchReceipt.STORE)) getSharedPreferences(name,0).registerOnSharedPreferenceChangeListener(preferencesChanged)}
+    override fun onStart(){super.onStart(); for (name in listOf(Updates.STORE, LaunchReceipt.STORE)) getSharedPreferences(name,0).registerOnSharedPreferenceChangeListener(preferencesChanged); Updates.checkOnOpen(this)}
     override fun onStop(){for(name in listOf(Updates.STORE, LaunchReceipt.STORE)) getSharedPreferences(name,0).unregisterOnSharedPreferenceChangeListener(preferencesChanged);super.onStop()}
     override fun onSaveInstanceState(out:Bundle){if(::scroll.isInitialized)positions[page.ordinal]=scroll.scrollY;out.putString("diagnostic",session.reportText);out.putInt("tab",page.ordinal);out.putIntArray("scroll",positions);super.onSaveInstanceState(out)}
     override fun onDestroy(){session.onChange=null;if(!isChangingConfigurations)session.close();super.onDestroy()}
@@ -148,9 +152,9 @@ class Desk : Activity() {
         ui.entry(diagnostics.content, "Inspect an APK", "Check the manifest, signer and engine layout without installing or changing your selection.", R.drawable.ic_folder_open) { pick(INSPECT) }
         if (h.pkg != null) ui.entry(diagnostics.content, "Inspect paired installation", "Include installed splits and the last launch result. Save as a text file.", R.drawable.ic_code) { inspectInstalled(h.pkg) }
         ui.gap(body, 12); val updates = ui.section(body, "Manager updates")
-        ui.entry(updates.content, "Automatic updates: ${if (Updates.automatic(this)) "on" else "off"}", "Download verified releases on unmetered networks. Android asks before installing.", R.drawable.ic_tune) { Updates.toggle(this); if (Updates.automatic(this)) Updates.checkOnOpen(this) }
+        ui.entry(updates.content, "Automatic updates: ${if (Updates.automatic(this)) "on" else "off"}", "Check on entry and download newer stable managers on your current network. Android asks before installing.", R.drawable.ic_tune) { Updates.toggle(this) }
         ui.entry(updates.content, "Check for update", Updates.message(this), R.drawable.ic_file_download) {
-            Updates.enqueue(this, true); session.report("Checking the download site…")
+            Updates.enqueue(this, true); session.report("Checking manager releases…")
         }
         ui.gap(body, 12); val mode = ui.section(body, "Import settings")
         ui.entry(mode.content, if (session.shiz) "Shizuku" else "Standard",
@@ -167,6 +171,7 @@ class Desk : Activity() {
         return listOf(directory.outer)
     }
     private fun updateDock(h:HostState){
+        updateStatus.text = Updates.message(this)
         val pending = Updates.pending(this)
         updateBanner.visibility = if (pending != null) View.VISIBLE else View.GONE
         if (pending != null) updateBanner.text = "Install verified update · v${pending.version}"
