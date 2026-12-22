@@ -18,7 +18,7 @@ public final class Readout extends Activity {
         final String id = RotoSubtitle.launchId(this), text = RotoSubtitle.read(this, id);
         TextView value = new TextView(this); value.setText(text == null ? "No subtitle" : text); panel.addView(value);
         if (text != null) {
-            Button confirm = new Button(this); confirm.setText("Confirm displayed text"); panel.addView(confirm);
+            Button confirm = new Button(this); confirm.setAllCaps(false); confirm.setText("Confirm displayed text"); panel.addView(confirm);
             confirm.setOnClickListener(v -> confirm.setText(RotoSubtitle.confirm(this, id) ? "Confirmed" : "Rejected"));
         }
     }
