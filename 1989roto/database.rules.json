@@ -1,0 +1,41 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "catalog": {
+      ".read": true,
+      ".indexOn": [
+        "publishedAt",
+        "ownerUid"
+      ]
+    },
+    "announcements": {
+      ".read": true,
+      ".indexOn": [
+        "createdAt"
+      ]
+    },
+    "submissions": {
+      ".read": "auth != null && auth.token.bufferAdmin === true && auth.token.email === 'buffer@users.1989.invalid' && auth.token.firebase.sign_in_provider === 'password' && !root.child('bans').child(auth.uid).exists()",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid && !root.child('bans').child(auth.uid).exists()"
+      }
+    },
+    "profiles": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid && !root.child('bans').child(auth.uid).exists()",
+        ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider === 'password' && !root.child('bans').child($uid).exists() && !data.exists() && newData.exists() && newData.child('username').isString() && auth.token.email === newData.child('username').val() + '@users.1989.invalid' && (newData.child('username').val() !== 'buffer' || auth.token.bufferAdmin === true)",
+        ".validate": "newData.hasChildren(['username', 'joinedAt'])",
+        "username": {
+          ".validate": "newData.isString() && newData.val().matches(/^[a-z][a-z0-9_]{3,14}$/)"
+        },
+        "joinedAt": {
+          ".validate": "newData.isNumber() && newData.val() === now"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    }
+  }
+}

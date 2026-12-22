@@ -1,0 +1,48 @@
+import { build } from 'esbuild';
+import { cp, readFile, writeFile, mkdir, rm, readdir, stat } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+import { createHash } from 'node:crypto';
+import assert from 'node:assert/strict';
+import { verifyRoot } from './check/root.mjs';
+process.chdir(fileURLToPath(new URL('.', import.meta.url)));
+const publishing = process.argv.includes('--release');
+const edition = JSON.parse(await readFile('package.json','utf8')).version.split('.').slice(0,2).join('.');
+let version = edition, offer, apk;
+const hasFeed = await stat('../updates/latest.json').then(s=>s.isFile(),()=>false);
+if (hasFeed) {
+  offer = JSON.parse(await readFile('../updates/latest.json','utf8')); version = offer.version;
+  if (publishing) assert.equal(version, edition, 'Use the signed APK and feed for this edition');
+  assert.match(version,/^\d{2}\.[1-9]\d{0,2}$/); const [year, seq]=version.split('.').map(Number);
+  assert(offer.schema === 1 && offer.package === 'app.buffer.n1989' && offer.versionCode === year*1000+seq && ['stable','preview'].includes(offer.channel));
+  assert.equal(offer.apk, `downloads/1989.${version}.apk`); apk = await readFile('../'+offer.apk);
+  assert(apk.length === offer.bytes && apk.length > 0 && apk.length <= 32*1024*1024);
+  assert.equal(createHash('sha256').update(apk).digest('hex'),offer.sha256);
+} else if (publishing) throw Error('Release packaging requires the verified APK and its release feed in downloads/ and updates/.');
+await rm('dist',{force:true,recursive:true});
+for(const dir of ['admin','account','mods','art','downloads']) await mkdir('dist/'+dir,{recursive:true});
+if (offer) { await mkdir('dist/updates'); await cp('../updates/latest.json','dist/updates/latest.json'); await writeFile('dist/'+offer.apk,apk); }
+for (const asset of ['archive.css','public-config.js','art/sigil.svg','art/1989-transparent.svg','art/load-order.svg']) await cp('public/'+asset,'dist/'+asset);
+await cp('../downloads/roto-mod-compiler.exe','dist/downloads/roto-mod-compiler.exe');
+await cp('../downloads/Legacy-Granny.roto','dist/downloads/Legacy-Granny.roto');
+await writeFile('dist/.nojekyll',''); await writeFile('dist/CNAME','1989.ro.to\n');
+const template = await readFile('page.html','utf8');
+const homepage = (await readFile('home.html','utf8')).replaceAll('$VERSION',version)
+  .replace('$APK_INFO',offer ? `v${version} · ${(offer.bytes/1048576).toFixed(1)} MiB · ${offer.channel==='stable'?'Release':'Manager preview · fresh install if the previous manager signer differs'}` : 'The signed APK is not in this preview yet.')
+  .replace('$APK_ACTION',offer ? `<a class="button primary" href="$BASE${offer.apk}" download>Download APK</a>` : `<a class="button ghost" href="https://github.com/bufferclick/1989/releases">Release history</a>`);
+const pages={home:{title:'Downloads',hero:'1989 Mod Manager',intro:'Import and arrange .roto files on Android. Games with ROTO support can read your load order without changing their APK.'},
+  mods:{title:'Mods',intro:'Browse, filter and download .roto files.'},account:{title:'Account',intro:'Your creator profile and submissions.'},admin:{title:'Staff access',intro:'Review submitted mods and announcements.'}};
+for (const [page, spec] of Object.entries(pages)) {
+  const home=page==='home', base=home?'./':'../';
+  const hero=`<section class="hero ${home?'':'smallhero'}"><div class="wrap hero-inner"><div><p class="eyeline">${home?'Buffer Software &nbsp; / &nbsp; Android tools':'1989 &nbsp; / &nbsp; Mod Manager'}</p><h1 id="location">${spec.hero||spec.title}</h1><p id="page-intro">${spec.intro}</p></div>${home?'<img src="$BASEart/load-order.svg" width="308" height="162" alt="">':''}</div></section>`;
+  const guest = page === 'mods' ? `<div class="pane"><h2>Legacy: Granny</h2><p>A subtitle for compatible hosts. It did not appear in the stock 1.3.3 menu with 1989 v26.5.</p><a href="$BASEdownloads/Legacy-Granny.roto" download>Download .roto</a></div>` : `<div class="pane">${page==='account'?'Sign-in':'Staff access'} requires JavaScript and the configured account service.</div>`;
+  const side = page === 'mods' ? `<aside class="paper pane side"><h2>Creators</h2><p>Have a mod to share? Sign in to submit it for review.</p><div class="actions"><button id="submit" class="button primary" type="button">Submit a mod</button><a class="arrow" href="$BASEaccount/">My submissions</a></div></aside>` : '';
+  const html = template.replace('$HERO',hero).replace('$CONTENT', home?homepage:`<div class="${side?'catalog-layout':'maincol'}"><section class="board" id="view" aria-label="${spec.title}">${guest}</section>${side}</div>`)
+    .replaceAll('$TITLE',spec.title).replaceAll('$BASE',base).replace('$ROUTE',page).replace(`data-nav="${page==='mods'?'catalog':page}"`,`data-nav="${page==='mods'?'catalog':page}" aria-current="page"`);
+  await writeFile(`dist/${home?'':page+'/'}index.html`, html);
+}
+await build({absWorkingDir:process.cwd(),entryPoints:['src/app.js'],outdir:'dist',format:'esm',bundle:true,splitting:true,minify:true,target:'es2022',chunkNames:'assets/[name]-[hash]',legalComments:'eof'});
+// The dist tree is an allowlist, never a copy of the source/ops directory. Mirror only these files into the local Pages root.
+async function mirror(dir='') {for(const e of await readdir(path.join('dist',dir),{withFileTypes:true})) {const name=path.join(dir,e.name);if(name==='.nojekyll')continue; if(e.isDirectory()) {await mkdir('../'+name,{recursive:true});await mirror(name);}else await cp(path.join('dist',name),path.join('..',name));}}
+await verifyRoot('dist'); await mirror(); await verifyRoot('..');
+console.log(`Built root Downloads, /mods/, /account/ and restricted moderation. ${offer?'Verified local '+offer.apk:'No APK advertised in development build.'}`);

@@ -1,0 +1,15 @@
+# Pages builds main:/; keep the working source in Git but ship only the site.
+# Standalone web/dist exports contain no source and can still use .nojekyll.
+exclude:
+  - README.md
+  - web
+  - functions
+  - compiler
+  - tools
+  - ops
+  - docs
+  - examples
+  - mods-src
+  - firebase.json
+  - database.rules.json
+  - roto-mod-instructions.readme

@@ -1,0 +1,20 @@
+{
+  "name": "1989-mod-archive",
+  "version": "26.6.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test/*.test.mjs",
+    "serve": "node serve.mjs",
+    "check:browser": "node check/board-browser.mjs"
+  },
+  "dependencies": {
+    "firebase": "12.5.0"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "5.0.0",
+    "esbuild": "0.28.2",
+    "playwright-core": "1.55.0"
+  }
+}
