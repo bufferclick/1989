@@ -103,13 +103,27 @@ def android_file(path):
 
 
 def index_file(name):
-    for _ in range(7):
-        nodes=ui.tree(); target=ui.find(nodes,name,'files')
-        if target is not None: ui.touch(target); return
-        folder=ui.find(nodes,'Downloads','files')
-        if folder is None: folder=next((n for n in nodes if ui.in_pkg(n,'files') and n.get('content-desc') in ('Show roots','Open navigation drawer','Show locations')),None)
+    # Some DocumentsUI versions keep the picker open with an explicit OPEN/SELECT action
+    # (especially EXTRA_ALLOW_MULTIPLE). Click the actual row, then its confirmation if shown.
+    clicked = False
+    for attempt in range(14):
+        nodes=ui.tree(); files=[n for n in nodes if ui.in_pkg(n,'files')]
+        if not files:
+            if clicked and any(ui.in_pkg(n,MANAGER) for n in nodes):return
+            time.sleep(.4);continue
+        if clicked:
+            choices=[n for n in files if n.get('enabled')=='true' and
+                     (n.get('resource-id','').rsplit('/',1)[-1] in ('action_menu_select','button_select') or
+                      (n.get('text','') or n.get('content-desc','')).strip().lower() in ('open','select','done'))]
+            if choices:ui.touch(choices[-1]);time.sleep(.5);continue
+        target=ui.find(files,name,'files')
+        if target is not None:
+            ui.touch(target);clicked=True;time.sleep(.65);continue
+        folder=ui.find(files,'Downloads','files')
+        if folder is None: folder=next((n for n in files if n.get('content-desc') in ('Show roots','Open navigation drawer','Show locations')),None)
         if folder is not None: ui.touch(folder)
-    raise RuntimeError('Android Files did not list '+name)
+    desc=[(n.get('text') or n.get('content-desc'),n.get('resource-id','').rsplit('/',1)[-1]) for n in files if n.get('text') or n.get('content-desc')]
+    raise RuntimeError(f'Picker did not return {name}: {desc[-14:]}')
 
 
 def pair_and_import(inputs, pkg):
@@ -182,7 +196,13 @@ def run(inputs,out):
             screenshot(out,prefix+'-receipt.png');log(report,out)
         print((out/'compatibility.txt').read_text())
     except Exception as e:
-        report['interruption']=str(e)[:550].replace('\n',' ');log(report,out);raise
+        report['interruption']=str(e)[:1800].replace('\n',' ')
+        # Only capture expected first-party UI / system file picker on this clean emulator.
+        try:
+            at=foreground()
+            if at in (MANAGER,pkg) or (at and at.endswith('.documentsui')):screenshot(out,'interrupted-screen.png')
+        finally:log(report,out)
+        raise
 
 
 if __name__=='__main__':

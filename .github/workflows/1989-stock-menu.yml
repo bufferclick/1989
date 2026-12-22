@@ -76,7 +76,7 @@ jobs:
           root=Path.cwd();parts=[]; total=0
           with zipfile.ZipFile(root.parent/'stock-menu-observation.zip','w',compression=zipfile.ZIP_DEFLATED,compresslevel=3) as z:
             for f in sorted(root.iterdir()):
-              if not f.is_file() or f.is_symlink() or not re.fullmatch(r'compatibility\.txt|session\.json|(?:01-control|02-enabled|03-disabled)(?:-(?:library|receipt|[0-9]{3})\.png|\.mp4)',f.name):raise ValueError('Unexpected output file')
+              if not f.is_file() or f.is_symlink() or not re.fullmatch(r'compatibility\.txt|session\.json|interrupted-screen\.png|(?:01-control|02-enabled|03-disabled)(?:-(?:library|receipt|[0-9]{3})\.png|\.mp4)',f.name):raise ValueError('Unexpected output file')
               if f.stat().st_size>26*1024**2:raise ValueError('Capture too large')
               total+=f.stat().st_size
               if total>85*1024**2:raise ValueError('Review limit exceeded')
