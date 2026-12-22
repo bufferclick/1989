@@ -24,10 +24,10 @@ jobs:
           node web/build.mjs --release; python3 ops/test_pack.py
       - name: Exercise the website and security rules with a disposable demo project
         working-directory: 1989roto
-        env: {CI: 'true', NO_PROXY: 'localhost,127.0.0.1', no_proxy: 'localhost,127.0.0.1'}
+        env: {CI: 'true', NO_PROXY: 'localhost,127.0.0.1'}
         run: |
           set -euo pipefail
-          export CHROME_BIN=$(command -v google-chrome)
+          export CHROME_BIN=$(command -v google-chrome) no_proxy="$NO_PROXY"
           node web/serve.mjs & server=$!; trap 'kill "$server" || true' EXIT
           node web/check/board-browser.mjs --release; node web/check/account-browser.mjs
           # Do not supply Google credentials or connect to a real Firebase project.
