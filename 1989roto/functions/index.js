@@ -22,7 +22,8 @@ import {
 
 const region = "europe-west1",
   instance = "modsfor1989-default-rtdb";
-initializeApp({
+// Use the CLI-provided demo namespace with emulators, the intended regional instance in production.
+initializeApp(process.env.FIREBASE_DATABASE_EMULATOR_HOST ? undefined : {
   databaseURL: `https://${instance}.${region}.firebasedatabase.app`,
 });
 const db = getDatabase(),
@@ -57,7 +58,7 @@ async function actor(req, admin = false) {
   if (!a || (admin && !a.admin) || (await db.ref(`bans/${u}`).get()).exists())
     fail('permission-denied', 'This account cannot perform that action.');
   const previous = (await db.ref(`profiles/${u}`).get()).val();
-  if (previous && previous.githubId !== a.githubId) fail('failed-precondition', 'Account migration requires operator review.');
+  if (previous?.githubId !== a.githubId) fail('failed-precondition', 'A matching saved creator profile is required.');
   return {uid:u, ...a};
 }
 // Fixed windows, bounded key per UID and operation. Protects mutations, not guest browsing.
@@ -72,7 +73,10 @@ async function quota(u, op, limit, ms = 3600000) {
     fail("resource-exhausted", "Rate limit reached. Try again later.");
 }
 async function writeProfile(u, id, name) {
-  const result = await db.ref(`profiles/${u}`).transaction(old => profileValue(old,id,name,Date.now()));
+  const profile = db.ref(`profiles/${u}`);
+  // Older versions could have drafts without a profile. Never attach them to a new GitHub identity implicitly.
+  if (!(await profile.get()).exists() && (await db.ref(`submissions/${u}`).limitToFirst(1).get()).exists()) return null;
+  const result = await profile.transaction(old => profileValue(old,id,name,Date.now()));
   return result.committed ? result.snapshot.val() : null;
 }
 async function verifiedProfile(a) {

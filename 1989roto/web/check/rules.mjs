@@ -7,9 +7,11 @@ const read=(db,path)=>db.ref(path).once('value');
 const record=id=>({githubId:id,joinedAt:{'.sv':'timestamp'}});
 const owner=who('owner','12'),other=who('other','13'),staff=who('staff','266074872',true),guest=env.unauthenticatedContext().database();
 try {
-  await env.withSecurityRulesDisabled(c=>c.database().ref().set({catalog:{a:{title:'Live'}},announcements:{a:{body:'News'}},profiles:{old:{username:'buffer',joinedAt:1}},submissions:{owner:{mod:{status:'pending'}}}}));
+  await env.withSecurityRulesDisabled(c=>c.database().ref().set({catalog:{a:{title:'Live'}},announcements:{a:{body:'News'}},profiles:{old:{username:'buffer',joinedAt:1}},submissions:{legacy:{mod:{status:'pending'}}}}));
   await assertSucceeds(read(guest,'catalog'));await assertSucceeds(read(guest,'announcements'));
   await assertSucceeds(owner.ref('profiles/owner').set(record('12')));await assertSucceeds(staff.ref('profiles/staff').set(record('266074872')));
+  await assertFails(who('legacy','15').ref('profiles/legacy').set(record('15')));await assertFails(read(who('legacy','15'),'submissions/legacy'));
+  await env.withSecurityRulesDisabled(c=>c.database().ref('submissions/owner/mod').set({status:'pending'}));
   await assertSucceeds(read(owner,'profiles/owner'));await assertSucceeds(read(owner,'submissions/owner'));await assertSucceeds(read(staff,'submissions'));
   await assertFails(read(other,'profiles/owner'));await assertFails(read(other,'submissions/owner'));await assertFails(read(guest,'submissions'));
   for(const bad of [who('owner','12',true),who('owner','12',true,'password'),who('staff','266074872'),who('staff','13',true)]) await assertFails(read(bad,'submissions'));

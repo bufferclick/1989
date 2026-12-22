@@ -56,7 +56,10 @@ async function session(user) {
   } catch { /* Auth succeeded; do not pretend the creator profile or permissions are ready. */ }
   finally { clearTimeout(timer); }
   const popupName = () => hint?.uid === user.uid && hint.githubId === githubId ? hint.login : null;
-  const handle = popupName() || (validGitHub(profile?.username) ? profile.username : await publicLogin(githubId)) || popupName();
+  const verifiedLogin = token.claims.rotoGithubId === githubId && validGitHub(token.claims.rotoGithubLogin)
+    ? token.claims.rotoGithubLogin : null;
+  const lookup = popupName() || verifiedLogin ? null : await publicLogin(githubId);
+  const handle = popupName() || verifiedLogin || lookup || (validGitHub(profile?.username) ? profile.username : null);
   return {uid:user.uid, githubId, handle, label:handle ? '@'+handle : 'GitHub #'+githubId,
     ready:!!profile, joinedAt:profile?.joinedAt, admin:!!profile && githubId === ownerId && token.claims.bufferAdmin === true};
 }

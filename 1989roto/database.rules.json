@@ -24,7 +24,7 @@
     "profiles": {
       "$uid": {
         ".read": "auth != null && auth.token.firebase.sign_in_provider === 'github.com' && auth.token.firebase.identities['github.com'][0].matches(/^[0-9]{1,40}$/) && !root.child('bans').child(auth.uid).exists() && auth.uid === $uid && (!data.exists() || data.child('githubId').val() === auth.token.firebase.identities['github.com'][0])",
-        ".write": "auth != null && auth.token.firebase.sign_in_provider === 'github.com' && auth.token.firebase.identities['github.com'][0].matches(/^[0-9]{1,40}$/) && !root.child('bans').child(auth.uid).exists() && auth.uid === $uid && !data.exists() && newData.exists()",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider === 'github.com' && auth.token.firebase.identities['github.com'][0].matches(/^[0-9]{1,40}$/) && !root.child('bans').child(auth.uid).exists() && auth.uid === $uid && !data.exists() && !root.child('submissions').child(auth.uid).exists() && newData.exists()",
         ".validate": "newData.hasChildren(['githubId','joinedAt'])",
         "githubId": {
           ".validate": "newData.isString() && newData.val() === auth.token.firebase.identities['github.com'][0]"

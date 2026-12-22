@@ -1,0 +1,68 @@
+// Exercise the production handler bodies with demo Auth/RTDB. The event envelopes below
+// stand in for Functions/Identity Platform transport; this never registers a live trigger.
+import assert from 'node:assert/strict';
+import { deleteApp, getApp } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
+import { getDatabase } from 'firebase-admin/database';
+import { BUFFER_GITHUB_ID, PROVIDER } from '../policy.js';
+
+const demo = 'demo-1989';
+assert.equal(process.env.GCLOUD_PROJECT, demo, 'Use firebase emulators:exec --project demo-1989');
+assert.match(process.env.FIREBASE_DATABASE_EMULATOR_HOST ?? '', /^(127\.0\.0\.1|localhost):9000$/);
+assert.match(process.env.FIREBASE_AUTH_EMULATOR_HOST ?? '', /^(127\.0\.0\.1|localhost):9099$/);
+process.env.FIREBASE_CONFIG = JSON.stringify({projectId:demo, databaseURL:`https://${demo}.firebaseio.com`});
+process.env.ROTO_NETWORK_KEY = 'local-demo-only';
+const handlers = await import('../index.js');
+const auth = getAuth(), db = getDatabase();
+
+async function addUser(uid, githubId, staff = false) {
+  const imported = await auth.importUsers([{uid, customClaims:{bufferAdmin:staff}, providerData:[{providerId:PROVIDER,uid:githubId}]}]);
+  assert.equal(imported.successCount, 1);
+  return auth.getUser(uid);
+}
+function event(data, login, ip = '192.0.2.1') {
+  return {data, additionalUserInfo:{providerId:PROVIDER, profile:{id:data.providerData[0].uid, login}}, ipAddress:ip};
+}
+async function signIn(e) {
+  const {sessionClaims} = await handlers.checkLogin.run(e);
+  return {uid:e.data.uid, token:{...e.data.customClaims, ...sessionClaims,
+    firebase:{sign_in_provider:PROVIDER, identities:{[PROVIDER]:[e.data.providerData[0].uid]}}}};
+}
+try {
+  const creator = await addUser('handler-creator','314159');
+  const staff = await addUser('handler-staff',BUFFER_GITHUB_ID,true);
+  const old = await addUser('handler-legacy','314160');
+  const get = async path => (await db.ref(path).get()).val();
+  await db.ref(`submissions/${old.uid}/old-draft`).set({status:'pending'});
+  await assert.rejects(signIn(event(old,'Old-Name')), {code:'permission-denied'});
+  assert.equal(await get(`profiles/${old.uid}`), null);
+
+  const e = event(creator,'First-Creator');
+  await handlers.checkRegistration.run(e);
+  const principal = await signIn(e), start = await get(`profiles/${creator.uid}`);
+  assert.equal(start.githubId,'314159');assert.equal(start.username,'First-Creator');
+  const data = {title:'Mod title', description:'Test submission', category:'Visuals',
+    download:'https://karnlinks.pages.dev/example', thumbnail:'https://images.example.org/mod.png'};
+  const {id} = await handlers.submitOverlay.run({auth:principal,data});
+  const submission = `submissions/${creator.uid}/${id}`;
+  assert.equal((await get(submission)).draft.github,'First-Creator');assert.equal(await get(`catalog/${id}`),null);
+  const decision = {ownerUid:creator.uid,id,revision:1,decision:'accept'};
+  await assert.rejects(handlers.reviewOverlay.run({auth:principal,data:decision}), {code:'permission-denied'});
+
+  const renamed = await signIn(event(creator,'Renamed-Creator'));
+  const record = await get(`profiles/${creator.uid}`);
+  assert.deepEqual(record,{...start,username:'Renamed-Creator'});
+  await handlers.submitOverlay.run({auth:renamed,data:{...data,id,revision:1}});
+  const admin = await signIn(event(staff,'Staff-Account','192.0.2.2'));
+  await handlers.reviewOverlay.run({auth:admin,data:{...decision,revision:2}});
+  await handlers.publishRevision.run({params:{id,uid:creator.uid}, data:{after:await db.ref(`${submission}/live`).get()}});
+  const live = await get(`catalog/${id}`);
+  assert.equal(live.ownerUid,creator.uid);assert.equal(live.creator,'Renamed-Creator');assert.equal(live.github,live.creator);
+
+  await handlers.banCreator.run({auth:admin, data:{ownerUid:creator.uid,id,network:true}});
+  assert((await auth.getUser(creator.uid)).disabled);
+  await assert.rejects(handlers.syncProfile.run({auth:renamed,data:{}}), {code:'permission-denied'});
+  await assert.rejects(signIn(e), {code:'permission-denied'});
+  await assert.rejects(handlers.checkRegistration.run(event(old,'Other')), {code:'permission-denied'});
+  console.log('PASS: handler integration with demo Auth/RTDB: provider-bound profile, legacy isolation, rename/edit under same UID, review/publication and account/network bans.');
+} finally { await deleteApp(getApp()); }

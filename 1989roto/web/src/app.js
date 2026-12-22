@@ -166,7 +166,7 @@ function locked(admin) {
         ? "Checking your session…"
         : user
           ? "This account does not have access."
-          : "Sign in to continue.",
+          : canSignIn() ? "Sign in with GitHub to continue." : connectMessage(),
     ),
     !user && canSignIn() ? githubButton() : null,
   );
