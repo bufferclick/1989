@@ -63,7 +63,7 @@ jobs:
           cat > "$notes" <<NOTES
           1989 by Buffer · Android 9+
 
-          V$VERSION uses a high-contrast index card, condensed display type, keyed overlay rows, a sliding bottom navigation indicator and animated action sheets. Import and priority changes animate in place. Motion respects Android's animator settings. The picker and Shizuku modes remain native.
+          V$VERSION uses a classic download-board layout: a dark wordmark masthead, silver toolbars, striped file rows, underlined directory links and captioned action windows. Tab, press, import and reorder motion respect Android’s animation settings. The system picker and optional Shizuku mode remain native.
 
           **See it before installing:** [motion recording](https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/1989-motion.mp4) · [Library screenshot](https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/1989-library.png). Both captured from the signed APK on Android 14. The recording shows the system picker, two sample overlays, a priority change and tab motion. The paired package is a test fixture, not the game.
 

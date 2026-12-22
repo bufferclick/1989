@@ -24,7 +24,7 @@ internal object Motion {
             duration=ms;interpolator=settle
         }
         view.stateListAnimator = StateListAnimator().apply {
-            addState(intArrayOf(android.R.attr.state_enabled,android.R.attr.state_pressed),scale(.956f,85))
+            addState(intArrayOf(android.R.attr.state_enabled,android.R.attr.state_pressed),scale(.977f,85))
             addState(intArrayOf(),scale(1f,180))
         }
     }

@@ -1,1 +1,4 @@
-<set xmlns:android="http://schemas.android.com/apk/res/android" android:interpolator="@android:interpolator/fast_out_slow_in"><translate android:fromYDelta="38%p" android:toYDelta="0" android:duration="290"/><alpha android:fromAlpha="0.2" android:toAlpha="1" android:duration="210"/></set>
+<set xmlns:android="http://schemas.android.com/apk/res/android" android:interpolator="@android:interpolator/fast_out_slow_in">
+    <scale android:fromXScale="0.96" android:fromYScale="0.96" android:toXScale="1" android:toYScale="1" android:pivotX="50%" android:pivotY="50%" android:duration="180" />
+    <alpha android:fromAlpha="0" android:toAlpha="1" android:duration="150" />
+</set>
