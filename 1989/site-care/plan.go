@@ -161,7 +161,7 @@ func (k *kit) compare(s snapshot, configJS string) plan {
 		e, exists := s.Files[n]
 		base := k.audit.Files[n]
 		mode := "100644"
-		if n == "ops/bufferclick-role.sh" {
+		if n == "ops/bufferclick-role.sh" || n == "ops/profile-setup.sh" {
 			mode = "100755"
 		} // Preserve the known entry point when adding it.
 		kind := "add"

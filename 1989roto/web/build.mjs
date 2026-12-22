@@ -7,7 +7,9 @@ import assert from 'node:assert/strict';
 import { verifyRoot } from './check/root.mjs';
 process.chdir(fileURLToPath(new URL('.', import.meta.url)));
 const publishing = process.argv.includes('--release');
-const edition = JSON.parse(await readFile('package.json','utf8')).version.split('.').slice(0,2).join('.');
+const {version: siteVersion, sitePullRequest} = JSON.parse(await readFile('package.json','utf8'));
+assert(Number.isSafeInteger(sitePullRequest) && sitePullRequest >= 4, 'Set the reviewed site PR number');
+const edition = siteVersion.split('.').slice(0,2).join('.');
 let version = edition, offer, apk;
 const hasFeed = await stat('../updates/latest.json').then(s=>s.isFile(),()=>false);
 if (hasFeed) {
@@ -38,11 +40,11 @@ for (const [page, spec] of Object.entries(pages)) {
   const guest = page === 'mods' ? `<div class="pane"><h2>Legacy: Granny</h2><p>A subtitle for compatible hosts. It did not appear in the stock 1.3.3 menu with 1989 v26.5.</p><a href="$BASEdownloads/Legacy-Granny.roto" download>Download .roto</a></div>` : `<div class="pane">${page==='account'?'Sign-in':'Staff access'} requires JavaScript and the configured account service.</div>`;
   const side = page === 'mods' ? `<aside class="paper pane side"><h2>Creators</h2><p>Have a mod to share? Sign in to submit it for review.</p><div class="actions"><button id="submit" class="button primary" type="button">Submit a mod</button><a class="arrow" href="$BASEaccount/">My submissions</a></div></aside>` : '';
   const html = template.replace('$HERO',hero).replace('$CONTENT', home?homepage:`<div class="${side?'catalog-layout':'maincol'}"><section class="board" id="view" aria-label="${spec.title}">${guest}</section>${side}</div>`)
-    .replaceAll('$TITLE',spec.title).replaceAll('$BASE',base).replace('$ROUTE',page).replace(`data-nav="${page==='mods'?'catalog':page}"`,`data-nav="${page==='mods'?'catalog':page}" aria-current="page"`);
+    .replace('$SITE_PR',String(sitePullRequest)).replaceAll('$TITLE',spec.title).replaceAll('$BASE',base).replace('$ROUTE',page).replace(`data-nav="${page==='mods'?'catalog':page}"`,`data-nav="${page==='mods'?'catalog':page}" aria-current="page"`);
   await writeFile(`dist/${home?'':page+'/'}index.html`, html);
 }
 await build({absWorkingDir:process.cwd(),entryPoints:['src/app.js'],outdir:'dist',format:'esm',bundle:true,splitting:true,minify:true,target:'es2022',chunkNames:'assets/[name]-[hash]',legalComments:'eof'});
 // The dist tree is an allowlist, never a copy of the source/ops directory. Mirror only these files into the local Pages root.
 async function mirror(dir='') {for(const e of await readdir(path.join('dist',dir),{withFileTypes:true})) {const name=path.join(dir,e.name);if(name==='.nojekyll')continue; if(e.isDirectory()) {await mkdir('../'+name,{recursive:true});await mirror(name);}else await cp(path.join('dist',name),path.join('..',name));}}
-await verifyRoot('dist'); await mirror(); await verifyRoot('..');
+await verifyRoot('dist', sitePullRequest); await mirror(); await verifyRoot('..', sitePullRequest);
 console.log(`Built root Downloads, /mods/, /account/ and restricted moderation. ${offer?'Verified local '+offer.apk:'No APK advertised in development build.'}`);

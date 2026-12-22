@@ -45,6 +45,23 @@ try {
   await assert.rejects(signIn(event(old,'Old-Name')), {code:'permission-denied'});
   assert.equal(await get(`profiles/${old.uid}`), null);
 
+  // No blocking hook / no client create: the signed caller can bootstrap only their own
+  // new profile. Other callables still need a saved matching record.
+  const tokenFor = u => ({uid:u.uid,token:{firebase:{sign_in_provider:PROVIDER, identities:{[PROVIDER]:[u.providerData[0].uid]}}}});
+  await assert.rejects(handlers.syncProfile.run({auth:tokenFor(old),data:{}}), {code:'failed-precondition'});
+  assert.equal(await get(`profiles/${old.uid}`),null);
+  const fresh = await addUser('handler-bootstrap','314161'), who = tokenFor(fresh);
+  const path = `profiles/${fresh.uid}`;
+  await assert.rejects(handlers.submitOverlay.run({auth:who,data:{}}), {code:'failed-precondition'});
+  await assert.rejects(handlers.syncProfile.run({data:{}}), {code:'unauthenticated'});
+  await assert.rejects(handlers.syncProfile.run({auth:{uid:fresh.uid,token:tokenFor(old).token},data:{}}), {code:'permission-denied'});
+  const first = await handlers.syncProfile.run({auth:who,data:{}});
+  assert.equal(first.githubId,'314161');assert(first.joinedAt>0);assert.deepEqual(await get(path),first);
+  assert.deepEqual(await handlers.syncProfile.run({auth:who,data:{}}),first);
+  await db.ref(path).set({username:'legacy',joinedAt:1});
+  await assert.rejects(handlers.syncProfile.run({auth:who,data:{}}),{code:'failed-precondition'});
+  assert.deepEqual(await get(path),{username:'legacy',joinedAt:1});
+  console.log('PASS: server profile bootstrap without a blocking hook or client write, repeat no-op, and legacy/orphan/identity denials.');
   const e = event(creator,'First-Creator');
   await handlers.checkRegistration.run(e);
   const principal = await signIn(e), start = await get(`profiles/${creator.uid}`);

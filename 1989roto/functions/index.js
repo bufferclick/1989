@@ -12,7 +12,7 @@ import { defineSecret } from "firebase-functions/params";
 import { createHmac } from "node:crypto";
 import { isIP } from "node:net";
 import {
-  PROVIDER, githubPrincipal, eventIdentity, resolveLogin, profileValue,
+  PROVIDER, githubPrincipal, eventIdentity, resolveLogin, profileValue, matchesProfile,
   fields,
   text,
   SLOT,
@@ -50,16 +50,21 @@ function uid(v) {
     fail("invalid-argument", "Unknown creator.");
   return v;
 }
-async function actor(req, admin = false) {
+async function signedGitHub(req, admin = false) {
   if (!req.auth) fail("unauthenticated", "Sign in first.");
   const u = uid(req.auth.uid);
   const user = await auth.getUser(u);
   const a = githubPrincipal(req.auth.token, user);
   if (!a || (admin && !a.admin) || (await db.ref(`bans/${u}`).get()).exists())
     fail('permission-denied', 'This account cannot perform that action.');
-  const previous = (await db.ref(`profiles/${u}`).get()).val();
-  if (previous?.githubId !== a.githubId) fail('failed-precondition', 'A matching saved creator profile is required.');
   return {uid:u, ...a};
+}
+async function actor(req, admin = false) {
+  const a = await signedGitHub(req, admin);
+  const previous = (await db.ref(`profiles/${a.uid}`).get()).val();
+  if (!matchesProfile(previous, a.githubId))
+    fail('failed-precondition', 'A matching saved creator profile is required.');
+  return a;
 }
 // Fixed windows, bounded key per UID and operation. Protects mutations, not guest browsing.
 async function quota(u, op, limit, ms = 3600000) {
@@ -72,12 +77,13 @@ async function quota(u, op, limit, ms = 3600000) {
   if (!r.committed)
     fail("resource-exhausted", "Rate limit reached. Try again later.");
 }
-async function writeProfile(u, id, name) {
+async function writeProfile(u, id, name, {createOnly = false} = {}) {
   const profile = db.ref(`profiles/${u}`);
   // Older versions could have drafts without a profile. Never attach them to a new GitHub identity implicitly.
   if (!(await profile.get()).exists() && (await db.ref(`submissions/${u}`).limitToFirst(1).get()).exists()) return null;
-  const result = await profile.transaction(old => profileValue(old,id,name,Date.now()));
-  return result.committed ? result.snapshot.val() : null;
+  const result = await profile.transaction(old => createOnly && old !== null ? undefined : profileValue(old,id,name,Date.now()));
+  const saved = result.snapshot.val();
+  return result.committed || (createOnly && matchesProfile(saved,id)) ? saved : null;
 }
 async function verifiedProfile(a) {
   let login;
@@ -87,8 +93,13 @@ async function verifiedProfile(a) {
   return saved;
 }
 export const syncProfile = call(async req => {
-  const a = await actor(req); await quota(a.uid,'sync',10);
-  return verifiedProfile(a);
+  // Bootstrap cannot require the very profile it is meant to create. Only here (not
+  // submissions/moderation) is a missing record OK. Never accept a UID, name or role from req.data.
+  const a = await signedGitHub(req);
+  await quota(a.uid,'sync',10);
+  const saved = await writeProfile(a.uid,a.githubId,a.login,{createOnly:true});
+  if (!saved) fail('failed-precondition','This account needs operator review.');
+  return {githubId:saved.githubId, joinedAt:saved.joinedAt};
 });
 export const submitOverlay = call(async (req) => {
   const a = await actor(req);

@@ -36,6 +36,12 @@ try {
   const users=await fetch(`http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/projects/${projectId}/accounts:batchGet`,{headers:{Authorization:'Bearer owner'}});assert.equal(users.status,200);
   const u=(await users.json()).users.find(u=>u.localId===uid);assert(u.providerUserInfo.some(p=>p.providerId==='github.com'&&p.rawId===record.githubId));
   display='renamed-creator';await page.reload();await ready(display);await btn('Sign out').click();win=await chooser();await win.locator('.js-reuse-account').first().click();await ready(display);assert.deepEqual((await inspect())[uid],record);
+  // A real denied read must not become a fabricated profile or a fresh GitHub login.
+  await env.withSecurityRulesDisabled(c=>c.database().ref(`bans/${uid}`).set({at:1}));
+  await page.reload();await page.getByText('The database denied access to your private profile.',{exact:false}).waitFor();
+  await btn('Sign out').waitFor();assert.equal(await btn('Submit a mod').count(),0);assert.equal(await page.getByText('Member since',{exact:true}).count(),0);
+  await env.withSecurityRulesDisabled(c=>c.database().ref(`bans/${uid}`).remove());
+  await btn('Retry profile').click();await ready(display);assert.deepEqual((await inspect())[uid],record);
   await page.goto(base+'/admin/');await page.getByText('This account does not have access.',{exact:false}).waitFor();assert.equal(await btn('Post announcement').count(),0);assert.deepEqual(failures,[]);
-  console.log('PASS: actual GitHub-provider popup against demo Auth, first-time private UID/ID record, persistent session, repeat GitHub identity and unchanged join date, rename display and non-staff denial. No production OAuth.');
+  console.log('PASS: actual GitHub-provider popup against demo Auth, first-time private UID/ID record, persistent session, repeat GitHub identity and unchanged join date, rename display, denied profile read/recovery without new OAuth, and non-staff denial. No production OAuth.');
 }finally{await browser.close();await env.cleanup();}

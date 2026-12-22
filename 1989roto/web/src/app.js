@@ -54,6 +54,7 @@ function githubButton(next = 'account') {
     signingIn = true; b.disabled = true; b.textContent = 'Waiting for GitHub…';
     try {
       const signed = await api.enter();
+      if (!signed) return; // The user signed out or switched sessions during the profile check.
       if (sheet.open) sheet.close();
       if (next === 'submit' && signed?.ready) submitDialog();
       else if (!adminPage && entry !== 'account') goto('account');
@@ -68,6 +69,15 @@ function connectMessage() {
 }
 function canSignIn() { return ready && api && !authError && !loadingAuth; }
 $('#submit')?.addEventListener('click', () => submitDialog());
+const profileMessages = {
+  checking: 'Checking your saved creator profile…',
+  slow: 'Still waiting for the profile database. You can leave this page open; your tools will appear when your profile is confirmed.',
+  'read-denied': 'The database denied access to your private profile. Ask the site owner to check the published Realtime Database rules and your account access, then retry.',
+  'create-denied': 'The database has no profile for this account, and profile creation was not confirmed. Ask the site owner to check the profile rules and setup, then retry.',
+  conflict: 'The saved account needs review. Contact the site owner; existing profiles and submissions will not be reassigned.',
+  offline: 'The profile database could not be reached. Check your connection, then retry. You don’t need to sign in again.',
+  unconfirmed: 'The database did not confirm a saved creator profile. Please retry or contact the site owner.'
+};
 function profile(key) {
   if (!user) {
     const pane = el('section',{class:'profile'},el('h2',{},'Creator account'),
@@ -79,8 +89,15 @@ function profile(key) {
     btn('Sign out',async()=>{try { await api.leave(); toast('Signed out.'); } catch(e) { toast(issue(e)); }},'button ghost'));
   const pane = el('section',{class:'profile'},el('h2',{},user.label),el('p',{},'Signed in with GitHub.'));
   if (user.ready) pane.append(el('dl',{},el('dt',{},'Member since'),el('dd',{},date(user.joinedAt))));
-  else pane.append(el('p',{role:'status'},'Your GitHub sign-in succeeded, but 1989 could not confirm your saved creator profile. Creator tools are unavailable.'),
-    btn('Retry profile',async()=>{try { await api.refresh(); } catch(e) { toast(issue(e)); }}));
+  else {
+    pane.append(el('p',{role:'status'},profileMessages[user.profileStatus] || profileMessages.unconfirmed));
+    if (user.profileStatus !== 'checking') pane.append(btn('Retry profile', async e => {
+      const b = e.currentTarget; b.disabled = true;
+      try { await api.refresh(); } catch (err) { toast(issue(err)); } finally { b.disabled = false; }
+    }));
+    if (['read-denied','create-denied','conflict'].includes(user.profileStatus))
+      pane.append(el('p',{},ext('Profile setup for the site owner','https://github.com/bufferclick/1989roto/blob/main/ops/FIREBASE.md#profile-recovery')));
+  }
   pane.append(controls); view.append(pane); if (user.ready) desk(false,key);
 }
 function submitDialog(row) {

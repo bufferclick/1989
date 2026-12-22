@@ -10,6 +10,8 @@
 
 The code binds approval to the full companion base commit and the exact sorted operations, modes, paths and file contents. A rerun is **not** a new approval. A retry must match the untouched ticket, full target base and change bytes; GitHub must confirm both a prior failed publish on the owner’s separate ticket commit and that the owner requested the current rerun. Normal source pushes, other users' reruns, forks, PR events, combined approval/source edits, stale plans, conflicts and empty diffs cannot use the PAT. Website builds/tests run on a separate unprivileged runner. Its static output is allowlisted as data; the clean review runner builds the standard-library publisher from the trusted source commit. The PAT is passed only as `GH_TOKEN` to the final approved PR step; it is never put in the website, a Git URL, artifact or approval code. Restrict who can change trusted workflows in the source repository. A GitHub PAT **does not** deploy Firebase rules/Functions or grant 1989 staff roles.
 
+The last line of the public footer is the site revision (starting with `PR #4`), rendered into every route by the shared template. For later updates set `sitePullRequest` in `1989roto/web/package.json` to the companion PR intended to ship that build. This is build metadata, not a live lookup of unrelated or unmerged PRs. If the number changes during review, preview and approve the corrected build before merging.
+
 ## Previous Windows delivery · 26.6.2
 
 [Windows x64 EXE](https://github.com/bufferclick/1989/releases/download/site-care-v26.6.2/1989-Site-Care.exe) · [checksums](https://github.com/bufferclick/1989/releases/download/site-care-v26.6.2/SHA256SUMS.txt) · [START HERE](START-HERE.txt)

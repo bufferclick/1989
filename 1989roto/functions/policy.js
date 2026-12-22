@@ -24,9 +24,11 @@ export function eventIdentity(e) {
   const login = e.additionalUserInfo.username ?? raw?.login;
   return {githubId:id, login:validLogin(login) ? login : null};
 }
+export const matchesProfile = (p, githubId) => p?.githubId === githubId && validGithubId(githubId) &&
+  Number.isSafeInteger(p.joinedAt) && p.joinedAt > 0 && p.joinedAt <= 8.64e15;
 export function profileValue(old, githubId, login, now) {
   // In particular, do not claim or replace an old password user's profile.
-  if (!validGithubId(githubId) || (old != null && (old.githubId !== githubId || !Number.isSafeInteger(old.joinedAt) || old.joinedAt <= 0))) return undefined;
+  if (!validGithubId(githubId) || (old != null && !matchesProfile(old, githubId))) return undefined;
   const username = validLogin(login) ? login : old?.username;
   return {githubId, joinedAt:old?.joinedAt ?? now, ...(validLogin(username) ? {username} : {})};
 }

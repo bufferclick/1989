@@ -10,12 +10,24 @@ Visitors click **Continue with GitHub** once. The first successful OAuth sign-in
 4. [The GitHub sign-in PR is merged](https://github.com/bufferclick/1989roto/pull/2). Both `public-config.js` and `web/public/public-config.js` already include the project's public Web SDK config. No `SETUP` step, admin key or other credential belongs in the browser. GitHub Pages serves `main:/` over HTTPS; merging a PR does **not** deploy any Firebase rules or functions.
 5. Open `/account/` in a fresh browser window. Click **Continue with GitHub**, approve the app on GitHub, and return. Check that your GitHub identity appears under Firebase Authentication and your private profile under `profiles/{uid}`. Reload, sign out and sign back in: same UID, ID and join date. If the browser blocks the popup, allow it for this site and retry. If consent succeeds but the page says the creator profile wasn't confirmed, check the live rules/ban state, then click **Retry profile**. Do not register a duplicate account.
 
-## “Signed in with GitHub” but creator tools are unavailable
+## Profile recovery
 
-Authentication succeeded. The page could not confirm the private `profiles/{Firebase UID}` record in Realtime Database. This message alone doesn't distinguish a denied read/write, a timeout, or an incompatible existing record. It does not mean you need to re-enable GitHub, authorize the domain again or create another account.
+**Signed in with GitHub** confirms Authentication worked. Do not register again, change OAuth providers, or make `profiles` public. **Member since** and **My submissions** appear only after the site reads a matching private record at `profiles/{Firebase UID}`.
 
-- Click **Retry profile**. If it persists, open [Realtime Database → Rules](https://console.firebase.google.com/project/modsfor1989/database/modsfor1989-default-rtdb/rules) in `modsfor1989`. Check the instance is `modsfor1989-default-rtdb` in `europe-west1` (not Firestore). A repo file is **not** a published policy. Review and publish the [site rules from the deployed companion revision](https://github.com/bufferclick/1989roto/blob/5d87e96d6fcbe274b097b5a7f18b330e4d80d6b3/database.rules.json). If this instance also serves other apps, review/merge their rules; don't blindly replace them or enable public writes.
-- Click **Retry profile** again. **Member since** and **My submissions** confirm the page read back the record. If the right rules are already live, also check connectivity, account bans, or a legacy profile/drafts at that UID. Do not delete or reassign data just to clear this message.
+- **Still waiting**: the database check continues. A late success opens the desk automatically. If the connection failed, reconnect and click **Retry profile**; this refreshes the Firebase session token, not the GitHub consent screen.
+- **Database denied access**: check the actual [Realtime Database Rules](https://console.firebase.google.com/project/modsfor1989/database/modsfor1989-default-rtdb/rules), not Firestore or the Authentication providers. A Pages update does not publish rules. Also check account bans and legacy data; a denied read is *not* proof the profile is missing. The app will not try another path to read it.
+- **No profile / creation not confirmed**: the site normally creates the record under the supplied create-once rules. If the read is permitted but the first write is denied, it rechecks for another tab's creation, then can ask the deployed `syncProfile` callable to initialize only that verified caller. It still requires a normal private read-back. A deployment using the [supplied rules](../database.rules.json) doesn't need Functions for this step. A server-managed installation needs the updated callable, not one that requires an existing profile to create one.
+- **Saved account needs review**: check the UID, linked numeric GitHub ID, join date, and any pre-existing profile/submissions as an authorized operator. Do not delete data, relink by handle/email, lift bans or grant staff to fix a profile.
+
+### If the database was never set up
+
+Use a Google account authorized for `modsfor1989`. Verify the `modsfor1989-default-rtdb` instance exists in `europe-west1` (create it in **locked mode** if this is a new, dedicated installation). [Open this source branch in Cloud Shell](https://shell.cloud.google.com/cloudshell/editor?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fbufferclick%2F1989.git&cloudshell_git_branch=arena%2F8537d727-captest&project=modsfor1989&show=terminal). Review the [site policy](../database.rules.json): catalog/announcements are public; profiles and submissions are private. From the root of the `1989` checkout:
+
+```sh
+bash 1989roto/ops/profile-setup.sh --install-if-empty
+```
+
+`--check` only compares rules. `--install-if-empty` is for first-time setup when no one else is writing data or editing rules: it checks for an empty, locked database, installs the reviewed policy and reads it back. If the policy is already current it does nothing. It refuses to replace custom rules or install over existing data. For a shared or nonempty instance, back up your data, review the differences in the Rules editor and publish the appropriate policy yourself. The helper doesn't edit user data, grant roles, deploy Functions or use a GitHub PAT. After verification, click **Retry profile**.
 
 ## Give @bufferclick the 1989 moderation role
 

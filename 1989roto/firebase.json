@@ -12,6 +12,7 @@
         ".git",
         "test",
         "grant-buffer.js",
+        "profile-setup.js",
         "*.log"
       ]
     }

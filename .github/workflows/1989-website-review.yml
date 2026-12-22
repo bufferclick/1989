@@ -59,6 +59,11 @@ jobs:
         run: |
           set -euo pipefail
           "$RUNNER_TEMP/site-care" --plan | tee "$RUNNER_TEMP/plan"
+          # Expose only the public preview identifier as a check annotation, so the operator
+          # can retrieve that exact hosted plan without copying from a rendered summary.
+          if ticket=$(grep -Ex '^OPEN WEBSITE PR [0-9a-f]{64}$' "$RUNNER_TEMP/plan"); then
+            echo "::notice title=Website review plan::$ticket"
+          fi
           {
             echo '## 1989.ro.to · review only'
             echo '```text'; cat "$RUNNER_TEMP/plan"; echo '```'

@@ -131,6 +131,7 @@ textarea{resize:vertical;min-height:84px}
 .skip:focus{top:4px}
 footer{background:var(--secondary);color:var(--sub);border-top:1px solid var(--line)}
 .footer-inner{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:16px 0;font-size:13px}
+.site-revision{padding-bottom:16px;color:var(--sub);font-size:13px}
 .footer-inner b{font-size:16px;color:var(--ink)}
 .footer-inner a{margin-left:auto}
 .dialog-head{display:flex;align-items:center;justify-content:space-between;color:var(--sub);padding:7px 14px;border-bottom:1px solid var(--line)}
