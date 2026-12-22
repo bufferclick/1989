@@ -1,0 +1,7 @@
+plugins { id 'com.android.application' version '8.7.3' }
+android {
+    namespace 'app.buffer.readercheck'
+    compileSdk 35
+    defaultConfig { applicationId 'app.buffer.readercheck'; minSdk 28; targetSdk 35 }
+    sourceSets.main.java.srcDir '../Assets/Plugins/Android'
+}

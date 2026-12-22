@@ -1,0 +1,44 @@
+name: Test the author-side subtitle reader (no APK release)
+on:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['1989/host/unity/Assets/**','1989/host/unity/check/**','.github/workflows/1989-unity-reader.yml']
+permissions: {contents: read}
+jobs:
+  reader:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: android-actions/setup-android@v3
+        with: {packages: 'platforms;android-35 build-tools;35.0.0'}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {gradle-version: '8.9'}
+      - name: Verify inputs, test text decoding and compile the disposable API client
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/inputs"; mkdir "$d"; p=1989/host/unity
+          gh release download v26.6 -p 1989.26.6.apk -p Legacy-Granny.roto -D "$d"
+          (cd "$d"; echo '9e277d7a52458a97b19e100a5a7efd811fa86ea6f3e1f930fea7761c3b14d614  1989.26.6.apk' | sha256sum -c -; echo '828f4d82e60c96d6617f10b2dbce904761fc91791812db885967b256d62c5c1f  Legacy-Granny.roto' | sha256sum -c -)
+          javac -d "$RUNNER_TEMP/classes" "$p/Assets/Plugins/Android/SubtitleLine.java" "$p/check/LineChecks.java"; java -cp "$RUNNER_TEMP/classes" app.buffer.roto.LineChecks "$d/Legacy-Granny.roto"
+          gradle -p "$p/check" assembleDebug --no-daemon --console plain; cp "$p"/check/build/outputs/apk/debug/*.apk "$d/Reader.apk"
+      - name: Enable KVM on hosted runner
+        run: |
+          set -eu; test "$RUNNER_ENVIRONMENT" = github-hosted
+          sudo rm -rf "$ANDROID_HOME/ndk" /opt/ghc /usr/local/.ghcup /usr/share/dotnet
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm; sudo udevadm settle; test -w /dev/kvm
+      - name: Read from the actual manager and distinguish a file open from an acknowledgement
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-boot-timeout: 480
+          emulator-options: -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -skin 720x1440
+          script: python3 1989/host/unity/check/device.py "$RUNNER_TEMP/inputs"
