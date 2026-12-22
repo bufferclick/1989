@@ -10,6 +10,10 @@ This is an **installable test candidate** with a disposable signer. No `v26.8` s
 | --- | --- | ---: | --- |
 | `1989.26.8.apk` | 26.8 / 26008 | 5,253,081 | `04766f6628ee07238787e2cba18426f60ee34f7ba84d3f837ecbec9839e7825d` |
 
+## What happens to the released 26.7 on a phone?
+
+The [original-APK replacement test](https://github.com/bufferclick/1989/actions/runs/51202178005) installed the actual released 26.7 on a clean API 34 emulator and attempted an ordinary in-place replacement with the exact candidate above. Android returned **`INSTALL_FAILED_UPDATE_INCOMPATIBLE` — signatures do not match**. The installed package was still 26.7/code 26007 and its public APK had the **same SHA-256 before and after**. No uninstall, game, or signature override was involved. [Both verified certificate fingerprints and the device result](migration-26.7.json).
+
 ## What happened when a newer release appeared
 
 These are **original Android screenshots**, not UI mock-ups. For this comparison only, the two full test managers shared a signing key and used the **separate** package `app.buffer.n1989.updatecheck`. Both used the new updater; the lower build was numbered 26.7 to exercise the transition. Its release service was a runner-owned fixture. Neither test APK is distributed. This is **not** a recording of upgrading the previously released 26.7 APK.

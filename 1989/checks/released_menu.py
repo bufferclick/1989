@@ -112,9 +112,29 @@ def screenshot(out, name):
     (out/name).write_bytes(data)
 
 
+def await_app(test, name, resume):
+    # A slow first-boot Pixel Launcher may briefly block the screen during package indexing or a
+    # density change. Choose Wait for that launcher only, at most once. Never dismiss warnings,
+    # game/manager ANRs, install prompts, or consent screens. All captures still require a foreground app.
+    end=time.monotonic()+55; waited=False; nodes=[]
+    while time.monotonic()<end:
+        nodes=ui.tree()
+        if any(test(n) for n in nodes):return
+        is_launcher_dialog=any(n.get('package')=='android' and n.get('text','').replace('’',"'")=="Pixel Launcher isn't responding" for n in nodes)
+        wait_button=ui.find(nodes,'Wait','android')
+        if is_launcher_dialog and not waited and wait_button is not None:
+            ui.touch(wait_button); waited=True;print('First-boot Pixel Launcher: selected Wait before recording.',flush=True);resume()
+    raise RuntimeError(f'{name} not in foreground: {ui.labels(nodes)}')
+
+
 def open_manager():
-    shell('am','start','-W','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER','-f','0x10200000','-n',MANAGER+'/.Desk')
-    ui.wait('Library tab')
+    def start():shell('am','start','-W','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER','-f','0x10200000','-n',MANAGER+'/.Desk')
+    start();await_app(lambda n:n.get('package')==MANAGER and 'Library tab' in (n.get('content-desc'),n.get('text')), 'Manager Library',start)
+
+
+def ready_home():
+    def home():shell('am','start','-W','-a','android.intent.action.MAIN','-c','android.intent.category.HOME')
+    home();await_app(lambda n:'launcher' in n.get('package','').lower(),'Android Home',home)
 
 
 def android_file(path):
@@ -248,6 +268,7 @@ def run(inputs,out):
         # Suppress only Android's first-time navigation tutorial. No changes to either APK, its data, permissions or any account checks.
         shell('settings','put','secure','immersive_mode_confirmations','confirmed');shell('mkdir','-p','/sdcard/Download')
         shell('svc','power','stayon','true');shell('settings','put','system','screen_off_timeout','600000')
+        ready_home()
         _, app, _ = manager_release()
         for name in (OFFICIAL_FILE,app):
             r=subprocess.run(['adb','install',str(inputs/name)],capture_output=True,text=True,timeout=180)
