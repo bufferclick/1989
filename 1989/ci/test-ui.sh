@@ -7,7 +7,7 @@ adb shell wm density 420
 result=$(adb shell am instrument -w app.buffer.n1989.test/androidx.test.runner.AndroidJUnitRunner | tr -d '\r')
 printf '%s\n' "$result"
 if ! grep -Eq '^OK \(3 tests\)' <<<"$result"; then
-  echo "::error title=1989 Android interaction tests::$(grep -E 'Error|Exception|Assertion|Failure|FAILURES|INSTRUMENTATION_FAILED|not found' <<<"$result" | head -10 | tr '\n' ' ' | cut -c1-2600)"
+  echo "::error title=1989 Android interaction tests::$(grep -E '^Error in |^Caused by:|^FAILURES|^INSTRUMENTATION_FAILED|AssertionFailedError:|AssertionError:' <<<"$result" | head -10 | tr '\n' ' ' | cut -c1-2600)"
   exit 1
 fi
 

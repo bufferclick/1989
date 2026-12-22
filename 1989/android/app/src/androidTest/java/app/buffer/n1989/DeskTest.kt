@@ -43,6 +43,8 @@ class DeskTest {
     @Test fun linksAreNativeButtonsAndGoToExactProjects(){
         intending(hasAction(Intent.ACTION_VIEW)).respondWith(ActivityResult(Activity.RESULT_CANCELED,null))
         ActivityScenario.launch(Desk::class.java).use {
+            // Fixed actions must leave a visible scroll viewport, not consume the window.
+            onView(withText("Overlay stack")).check(matches(isCompletelyDisplayed()))
             onView(withText("import .roto(s)")).check(matches(org.hamcrest.Matchers.not(isEnabled())))
             onView(withContentDescription("Links tab")).perform(click())
             for((label,url) in listOf("1989 Mods" to Game.SITE,"1989 ROTO on GitHub" to Game.ROTO_REPO,"1989 on GitHub" to Game.APP_REPO)){

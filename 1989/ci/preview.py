@@ -150,4 +150,9 @@ def capture():
 
 
 if __name__ == '__main__':
-    capture()
+    try:
+        capture()
+    except Exception as error:
+        msg = str(error).replace('%', '%25').replace('\n', '%0A').replace('\r', '%0D')
+        print(f'::error title=Android screen capture::{msg[:3500]}', flush=True)
+        raise
