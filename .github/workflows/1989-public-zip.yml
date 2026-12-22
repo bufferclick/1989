@@ -12,19 +12,25 @@ jobs:
     permissions: {contents: write}
     steps:
       - uses: actions/checkout@v4
-        with: {persist-credentials: false}
-      - name: Match the root-ready ZIP to its pinned digest and the Android release
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Rebuild the web release from tested sources; verify it against the separate Android release
         env: {GH_TOKEN: '${{ github.token }}'}
         run: |
           set -euo pipefail
           handoff=.github/release-files/website-handoff.json
-          v=$(jq -er .version "$handoff"); [[ "$v" =~ ^[0-9]{2}\.[1-9][0-9]{0,2}$ && "$v" == "$(cat 1989/android/version.txt)" ]]
-          oid=$(jq -er .blob "$handoff"); [[ "$oid" =~ ^[a-f0-9]{40}$ ]]; sha=$(jq -er .sha256 "$handoff"); [[ "$sha" =~ ^[a-f0-9]{64}$ ]]
+          v=$(jq -er .version "$handoff"); [[ "$v" =~ ^[0-9]{2}\.[1-9][0-9]{0,2}\.[0-9]+$ && "$v" == "$(jq -r .version 1989roto/web/package.json)" ]]
+          edition=$(jq -er .managerEdition "$handoff"); [[ "${v%.*}" == "$edition" && "$edition" == "$(cat 1989/android/version.txt)" ]]
+          sha=$(jq -er .sha256 "$handoff"); [[ "$sha" =~ ^[a-f0-9]{64}$ ]]
+          run=$(jq -er .testedAccountRun "$handoff"); [[ "$run" =~ ^[0-9]+$ ]]
+          tested=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq 'select(.conclusion=="success" and .path==".github/workflows/1989-companion-accounts.yml" and .head_branch=="arena/8537d727-captest")|.head_sha'); [[ "$tested" =~ ^[a-f0-9]{40}$ ]]
+          git merge-base --is-ancestor "$tested" HEAD; git diff --exit-code "$tested" HEAD -- 1989roto/web 1989roto/functions 1989roto/database.rules.json 1989roto/firebase.json 1989roto/ops/pack.py
           tag="roto-v$v"; name="1989roto-$v.zip"; d=".github/release-files/$tag"; out="$RUNNER_TEMP/public"; mkdir -p "$out"
-          gh api "repos/$GITHUB_REPOSITORY/git/blobs/$oid" --jq .content | base64 -d > "$out/$name"
-          printf '%s  %s\n' "$sha" "$name" > "$out/SHA256SUMS.txt"; cmp "$d/SHA256SUMS.txt" "$out/SHA256SUMS.txt"; (cd "$out" && sha256sum --check --strict SHA256SUMS.txt)
-          gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$v" > "$RUNNER_TEMP/android.json"
-          python3 - "$out/$name" "$RUNNER_TEMP/android.json" "$v" <<'PY'
+          python3 1989/site-care/build_inputs.py; npm ci --prefix 1989roto/web; node 1989roto/web/build.mjs --release; python3 1989roto/ops/pack.py "$out"
+          printf '%s  %s\n' "$sha" "$name" | cmp - "$d/SHA256SUMS.txt"; cmp "$d/SHA256SUMS.txt" "$out/SHA256SUMS.txt"; (cd "$out" && sha256sum --check --strict SHA256SUMS.txt)
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$edition" > "$RUNNER_TEMP/android.json"
+          python3 - "$out/$name" "$RUNNER_TEMP/android.json" "$edition" <<'PY'
           from pathlib import Path
           import hashlib,json,re,sys,zipfile
           path,release,v=sys.argv[1:]; app=f'1989.{v}.apk'; info=json.loads(Path(release).read_bytes())
