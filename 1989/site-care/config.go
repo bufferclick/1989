@@ -6,10 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net/http"
 	"os"
 	"regexp"
-	"time"
 )
 
 const project = "modsfor1989"
@@ -49,16 +47,4 @@ func fromFile(name string) (string, error) {
 	}
 	defer f.Close()
 	return publicConfig(f)
-}
-func discover() (string, error) {
-	client := &http.Client{Timeout: 6 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	r, e := client.Get("https://" + authDomain + "/__/firebase/init.json")
-	if e != nil {
-		return "", errors.New("Public Hosting config unavailable")
-	}
-	defer r.Body.Close()
-	if r.StatusCode != http.StatusOK {
-		return "", errors.New("Hosting did not publish a public web config")
-	}
-	return publicConfig(r.Body)
 }

@@ -10,21 +10,17 @@ SRC=HERE.parents[1]/'1989roto'
 def prepare():
     inventory=json.loads((HERE/'inventory.json').read_text())['files']
     before=set(inventory)
-    delete={n for n in before if n.startswith('publisher/') or n in {
-      '.nojekyll', '1989-publisher-android-arm64.zip','downloads.html','publisher.html','field-clock.roto','roto-mod-compiler.exe',
-      'web/build-publisher.mjs','web/downloads.template.html','web/public/downloads.html','art/1989-transparent.png'}}
-    # A duplicate is retired only while its retained counterpart still has the audited bytes.
+    # The previous cleanup was merged. Retire only the two audited chunks replaced by this build.
     guards={n:inventory[n] for n in ['downloads/roto-mod-compiler.exe','downloads/1989.26.6.apk','downloads/Legacy-Granny.roto','updates/latest.json','CNAME','web/public/art/1989-transparent.png']}
-    assert inventory['roto-mod-compiler.exe']==guards['downloads/roto-mod-compiler.exe'] and inventory['art/1989-transparent.png']==guards['web/public/art/1989-transparent.png']
     files={}
     def add(n,p):
         assert not p.is_symlink() and p.is_file(); b=p.read_bytes();b.decode('utf-8');assert len(b)<600000 and b'\0' not in b and n not in files;files[n]=b
-    for n in ['README.md','_config.yml','database.rules.json','firebase.json','ops/FIREBASE.md','ops/pack.py','ops/test_pack.py','functions/index.js','functions/policy.js','functions/test/policy.test.js','mods-src/legacy-granny/roto.json','mods-src/legacy-granny/overlay/menu/subtitle.txt']:
+    for n in ['README.md','_config.yml','database.rules.json','firebase.json','ops/FIREBASE.md','ops/pack.py','ops/test_pack.py','functions/index.js','functions/grant-buffer.js','functions/policy.js','functions/test/policy.test.js','functions/test/handlers-emulators.mjs','mods-src/legacy-granny/roto.json','mods-src/legacy-granny/overlay/menu/subtitle.txt']:
         add(n,SRC/n)
-    for pattern in ('web/*.mjs','web/package*.json','web/home.html','web/page.html','web/src/*.js','web/public/*.css','web/public/public-config.js','web/public/art/*.svg','web/test/*.mjs','web/check/*.mjs'):
+    for pattern in ('web/build.mjs','web/serve.mjs','web/package*.json','web/home.html','web/page.html','web/src/*.js','web/public/*.css','web/public/public-config.js','web/public/art/*.svg','web/test/*.mjs','web/check/*.mjs'):
         for p in sorted(SRC.glob(pattern)):
             n=p.relative_to(SRC).as_posix()
-            if n not in delete:add(n,p)
+            if n in before:add(n,p)
     dist=SRC/'web/dist'; chunks=set()
     for p in sorted(dist.rglob('*')):
         if not p.is_file():continue
@@ -34,9 +30,17 @@ def prepare():
         add(n,p)
         if n.startswith('assets/'):chunks.add(n)
     assert len(chunks)==2 and 'index.html' in files and 'app.js' in files
-    delete|={n for n in before if re.fullmatch(r'assets/(?:account|chunk)-[A-Z0-9]+\.js',n) and n not in chunks}
+    delete={n for n in before if re.fullmatch(r'assets/(?:account|chunk)-[A-Z0-9]+\.js',n) and n not in chunks}
     assert not (set(files)&delete or set(guards)&delete)
-    assert b'apiKey: ""' in files['public-config.js'] and files['public-config.js']==files['web/public/public-config.js'], 'Ship only the blank public config template'
+    # The operator supplied Web SDK identifiers. Accept only the bounded public config literal, never OAuth secrets or arbitrary JS.
+    assert files['public-config.js']==files['web/public/public-config.js']
+    js=files['public-config.js'].decode();literal=re.fullmatch(r'/\*[^*]*\*/\s*window\.ROTO_CONFIG = Object\.freeze\(\{(.*?)\}\);\s*',js,re.S)
+    assert literal, 'Expected a literal public web config'
+    cfg=json.loads('{'+re.sub(r'(?m)^(\s*)([a-zA-Z]+):',r'\1"\2":',literal[1])+'}')
+    assert set(cfg)=={'apiKey','authDomain','databaseURL','projectId','storageBucket','messagingSenderId','appId','region'}
+    assert cfg['projectId']=='modsfor1989' and cfg['authDomain']=='modsfor1989.firebaseapp.com' and cfg['region']=='europe-west1'
+    assert cfg['databaseURL']=='https://modsfor1989-default-rtdb.europe-west1.firebasedatabase.app' and cfg['storageBucket']=='modsfor1989.firebasestorage.app'
+    assert re.fullmatch(r'AIza[\w-]{35}',cfg['apiKey']) and re.fullmatch(r'\d+',cfg['messagingSenderId']) and re.fullmatch(r'1:'+cfg['messagingSenderId']+r':web:[0-9a-f]+',cfg['appId'])
     info={'retire':sorted(delete),'guard':guards,'files':{n:hashlib.sha256(files[n]).hexdigest() for n in sorted(files)}}
     with zipfile.ZipFile(HERE/'payload.zip','w') as z:
         for n,b in sorted(dict(files,**{'manifest.json':json.dumps(info,sort_keys=True).encode()}).items()):

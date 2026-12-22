@@ -168,7 +168,7 @@ type service interface {
 }
 
 func (g ghClient) openPR(branch, body string) (string, error) {
-	b, e := g.cmd([]string{"pr", "create", "--repo", "github.com/" + repo, "--base", "main", "--head", branch, "--title", "Clean up 1989 ROTO and add Firebase signup", "--body", body}, nil)
+	b, e := g.cmd([]string{"pr", "create", "--repo", "github.com/" + repo, "--base", "main", "--head", branch, "--title", "Sign in to 1989 with GitHub", "--body", body}, nil)
 	if e != nil {
 		return "", fmt.Errorf("review branch %s is available; open its PR on GitHub. %w", branch, e)
 	}
@@ -262,7 +262,7 @@ func propose(g service, s snapshot, p plan) (string, error) {
 	}
 	if !found {
 		var c commit
-		if e := g.api("POST", "/git/commits", map[string]any{"message": "Clean retired publisher files and ship Firebase signup", "tree": t.SHA, "parents": []string{p.Head}}, &c); e != nil {
+		if e := g.api("POST", "/git/commits", map[string]any{"message": "Use GitHub as the only Firebase sign-in provider on the site", "tree": t.SHA, "parents": []string{p.Head}}, &c); e != nil {
 			return "", e
 		}
 		if !oidRE.MatchString(c.SHA) {
@@ -278,5 +278,5 @@ func propose(g service, s snapshot, p plan) (string, error) {
 	if e := unchanged(); e != nil {
 		return "", e
 	}
-	return g.openPR(branch, "Reviewed against `"+p.Head+"`: "+p.summary()+".\n\nKeeps the canonical downloads and author/backend sources. Pages still serves main:/; retired publisher artifacts and duplicate chunks are removed. Signup uses Firebase Auth and private UID-keyed profiles. Review the diff and deploy the rules/provider configuration in `ops/FIREBASE.md` before enabling public signup. This tool does not merge, deploy Firebase, or change any game APK.")
+	return g.openPR(branch, "Reviewed against `"+p.Head+"`: "+p.summary()+".\n\nKeeps the canonical downloads and author/backend sources. Pages still serves main:/; only superseded JS chunks are retired. GitHub sign-in replaces the username/password form. The public web config is included, not the OAuth secret. Follow `ops/FIREBASE.md`: authorize the domain, check the OAuth callback and publish the private profile rules. Deploy the new Functions for submission/moderation and replace any old Auth hooks before testing. This tool does not merge, deploy Firebase, or change any game APK.")
 }

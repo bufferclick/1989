@@ -2,7 +2,6 @@ package main
 
 import (
 	"bufio"
-	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -85,53 +84,12 @@ func run(reader *bufio.Reader) error {
 	if e != nil {
 		return e
 	}
-	if cfg == "" && !*readonly && s.Files["public-config.js"].SHA == k.audit.Files["public-config.js"] {
-		fmt.Println("The inspected site has no Firebase web config. Enter a path to public Web SDK JSON, SETUP to enter the two public app values, DISCOVER to try the project's public Hosting config, or Enter for cleanup only.")
-		for {
-			answer, err := line(reader)
-			if err != nil {
-				return err
-			}
-			if answer == "" {
-				break
-			}
-			switch strings.ToUpper(answer) {
-			case "DISCOVER":
-				cfg, e = discover()
-			case "SETUP":
-				fmt.Println("Firebase Console > modsfor1989 > Project settings > Your apps > Web. These values are public. Never enter a password, GitHub token or private key.")
-				fmt.Print("Web apiKey (AIza...): ")
-				key, err := line(reader)
-				if err != nil {
-					return err
-				}
-				fmt.Print("Web appId (1:...:web:...): ")
-				id, err := line(reader)
-				if err != nil {
-					return err
-				}
-				b, _ := json.Marshal(map[string]string{"apiKey": key, "appId": id, "projectId": project})
-				cfg, e = publicConfig(strings.NewReader(string(b)))
-			default:
-				cfg, e = fromFile(strings.Trim(answer, "\""))
-			}
-			if e == nil {
-				break
-			}
-			fmt.Fprintln(os.Stderr, e)
-			fmt.Println("Try SETUP, a public JSON path, or Enter to skip. Nothing has been written.")
-		}
-	}
 	p := k.compare(s, cfg)
 	p.show(os.Stdout)
 	if len(p.Conflicts) > 0 {
 		return errors.New("Plan blocked. No repository changes made. Review the changed files rather than forcing this update")
 	}
-	if cfg == "" && !p.PreservedConfig {
-		fmt.Println("No public Firebase config supplied: signup will remain unavailable until the owner configures it.")
-	} else {
-		fmt.Println("Firebase config present. Enable Email/Password, authorize 1989.ro.to and deploy the rules/hooks for modsfor1989. No deployment is performed here.")
-	}
+	fmt.Println("GitHub sign-in update. Public Firebase web config is included; no keys to type. Publish the database rules; this tool does not deploy Firebase.")
 	if len(p.Changes) == 0 {
 		fmt.Println("Already up to date. Nothing to publish.")
 		return nil

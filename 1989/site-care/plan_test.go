@@ -35,8 +35,15 @@ func TestConservativePlan(t *testing.T) {
 			t.Fatal(n)
 		}
 	}
-	if _, ok := after.Files["publisher.html"]; ok {
-		t.Fatal("old publisher survived")
+	for _, n := range k.manifest.Retire {
+		if _, ok := after.Files[n]; ok || !strings.HasPrefix(n, "assets/") {
+			t.Fatal("expected only retired site chunks", n)
+		}
+	}
+	for _, n := range []string{"public-config.js", "web/public/public-config.js", "functions/grant-buffer.js", "database.rules.json"} {
+		if k.files[n] == "" || after.Files[n].SHA != object(k.files[n]) || after.Files[n].SHA == s.Files[n].SHA {
+			t.Fatal("GitHub account update missing", n)
+		}
 	}
 	if _, ok := after.Files["compiler/main.go"]; !ok {
 		t.Fatal("compiler source lost")
@@ -47,8 +54,9 @@ func TestConservativePlan(t *testing.T) {
 	}
 }
 func TestRefuseChangedOrSpecialPaths(t *testing.T) {
-	for _, n := range []string{"publisher.html", "web/src/app.js", "downloads/roto-mod-compiler.exe", "index.html"} {
-		k, s := fixture(t)
+	k, _ := fixture(t)
+	for _, n := range append([]string{"web/src/app.js", "downloads/roto-mod-compiler.exe", "index.html"}, k.manifest.Retire...) {
+		_, s := fixture(t)
 		x := s.Files[n]
 		x.SHA = object("new upstream work")
 		s.Files[n] = x

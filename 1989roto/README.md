@@ -18,9 +18,9 @@ Pages serves `main:/`. `_config.yml` excludes development and operator directori
 
 ## Accounts
 
-Sign up with a **4–15 character username** (letter first, then letters, digits or underscores; case-insensitive). Next choose a password of at least ten characters. Show/Hide is off by default. Firebase **Authentication** owns the login; **Realtime Database** stores the private `{username, joinedAt}` profile at `profiles/{uid}`. Passwords never belong in that record. Registration succeeds in the UI only after the profile is saved and read back. Existing 3–24 character handles remain valid for sign-in.
+Click **Continue with GitHub**. The first sign-in creates a Firebase Authentication account; returning users get the same account. No 1989 username or password to choose. The private Firebase RTDB profile at `profiles/{uid}` binds the verified numeric GitHub ID to the server join time. Creator credit comes from GitHub, not a typed profile link. The admin role also requires a trusted custom claim. Existing password data is not claimed by matching a name or email.
 
-[Firebase setup and deployment checklist](ops/FIREBASE.md). The database URL alone cannot enable signup. Updating this repository does not enable Auth providers, publish database rules or deploy Functions.
+[Firebase activation and testing](ops/FIREBASE.md). The public web configuration is included. Authorize `1989.ro.to`, verify the GitHub OAuth callback and publish the GitHub-aware database rules. Update any deployed password-only Auth hooks. A Pages merge does not deploy Firebase.
 
 ## Build and verify
 

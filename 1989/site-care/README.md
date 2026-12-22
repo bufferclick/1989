@@ -1,22 +1,24 @@
-# 1989 Site Care
+# 1989 Site Care · GitHub account update (26.6.2)
 
-**[Download 1989-Site-Care.exe (Windows x64)](https://github.com/bufferclick/1989/releases/download/site-care-v26.6.1/1989-Site-Care.exe)** · [SHA256SUMS.txt](https://github.com/bufferclick/1989/releases/download/site-care-v26.6.1/SHA256SUMS.txt) · [Windows test and release verification](https://github.com/bufferclick/1989/actions/runs/51128706835).
+[Windows x64 EXE](https://github.com/bufferclick/1989/releases/download/site-care-v26.6.2/1989-Site-Care.exe) · [checksums](https://github.com/bufferclick/1989/releases/download/site-care-v26.6.2/SHA256SUMS.txt) · [START HERE](START-HERE.txt)
 
-The released EXE is 6,816,768 bytes; SHA-256 `e92a2ec7c4cf87672a55857969a1f9c698a21f15ba08c33e12015de2ed01375b`. It ran on Windows Server 2022; an independent local cross-build matched the published file. The live, read-only plan against companion `main@6cd4ea6`, without a web config override, returned **12 add, 25 update, 26 remove, 32 untouched; 0 conflicts**. No companion review branch or PR was created during verification. Replaying this exact plan against the inspected tree and applying the declared Pages exclusions left the same 17 public paths and Git blob IDs as the [26.6.1 standalone export](https://github.com/bufferclick/1989/releases/tag/roto-v26.6.1), excluding only the export’s extra `.nojekyll`. This checks the intended output, not a live Pages deployment.
+This edition proposes the GitHub-only site in **bufferclick/1989roto**. The public Firebase web configuration is already included; there is no config prompt and no OAuth secret to enter. [Firebase instructions](../../1989roto/ops/FIREBASE.md) cover the authorized domain, GitHub callback, private database rules and Functions. A Pages PR cannot make those changes in Firebase.
 
-A Windows x64 console utility for **bufferclick/1989roto only**. See [START-HERE.txt](START-HERE.txt) for user instructions. Run `--plan` with GitHub CLI to inspect the live tree, or `--inventory` for an offline preview. Neither writes. The [inspected snapshot](inventory.json) contains names and Git object IDs, not credentials or GitHub user data.
+1. Run the EXE with GitHub CLI already signed in on your PC. `--plan` reads the live repo without changing it. `--inventory` and `--self-test` work offline.
+2. In interactive mode, review the plan and type the displayed `OPEN PR …` confirmation to propose **exactly that update**. Enter cancels. Open the returned PR and review it; the tool never writes to `main` or merges.
+3. After configuring the backend and merging the PR, wait for Pages and test `/account/`. The 26.6.1 cleanup [was already merged](https://github.com/bufferclick/1989roto/pull/1); do not use its EXE for this account update.
 
-## Design
+## Scope and verification
 
-`prepare.py` creates a small, text-only embedded patch from the maintained companion sources and release build. It does not download/execute an updater, bundle a game/APK/compiler/other EXE, or accept arbitrary repository ZIPs. Runtime files and maintained sources are matched to the inspected tree. Retirements use exact paths **and** original blob IDs. The compiler download, stock manager download, feed, mod, CNAME and retained PNG are protected. The old publisher and stale source/build copies are retired, not all development files. Unrelated work stays in place. In a mixed source+Pages repo the new `_config.yml` replaces the empty `.nojekyll` bypass; a pure `web/dist` export still has `.nojekyll`.
+[Audited baseline](inventory.json): companion `main@920dd2cb271b938c167c347463232ea884eb2562`, 69 files. The 26.6.2 read-only plan on that tree: **3 add, 23 update, 2 remove, 44 untouched, no conflicts**. The two removals are superseded generated JS chunks. The default plan updates both copies of the public config, the built site, maintained source, rules, handlers, staff-grant helper, tests and operator instructions. Replaying it under the existing Pages exclusions gives all 17 public files, byte-for-byte, of the [standalone web ZIP](https://github.com/bufferclick/1989/releases/tag/roto-v26.6.2), excluding the ZIP's extra `.nojekyll`. Neither that check nor the EXE is a live deployment.
 
-After typed confirmation on the operator's PC, the GitHub CLI creates a tree based on the reviewed `main` commit, a commit with that parent and a **new review ref**. It checks the base again, won't update any existing ref, and opens (or reports) a PR. Closed/changed branches, foreign repos, unexpected Pages settings or conflicts are not overridden. No merge, force push, delete-ref or Firebase deploy operation is implemented. Normal review/branch protection stays in force. If the PR request is interrupted after branch creation, rerunning on the same base can open it from the same unchanged review ref.
+The payload is a small embedded text-only overlay; it does not download or execute remote code or ship another EXE/APK. Git object IDs guard the release feed, binaries, mod, domain and retained artwork. Unknown work is preserved, and edits to managed files or changed guarded inputs block the plan. Identical upstream config edits in both copies of the config are preserved when no override is supplied. Optional `--firebase-config FILE.json` accepts only bounded public Web SDK fields for this project, never operator credentials.
 
-`--firebase-config` accepts a bounded JSON object containing only public Web SDK fields, pins the project/origins, and writes only the required public fields. `DISCOVER` is optional, uses the single fixed project HTTPS endpoint, has a timeout, does not follow redirects, and never uses GitHub credentials. Signup on an unconfigured installation stays explicitly unavailable; neither a URL nor a simulated test provisions Firebase.
+On confirmation the tool uses GitHub CLI to create a tree on the previewed `main`, a commit and a **new review ref**. It checks the base again and never overwrites an existing ref. If PR creation was interrupted after creating the ref, rerun it against the same base. GitHub permissions and branch protection remain in effect. No auto-merge, direct push to main, Firebase deployment or APK patch is implemented.
 
-## Rebuild and test (from the manager repository root)
+## Rebuild
 
-Use Node 22, Go 1.25.5 and Python 3. With the companion downloads already present, `build_inputs.py` verifies them; on a clean CI checkout it obtains just the four pinned public inputs using GitHub CLI.
+Node 22, Go 1.25.5 and Python 3. `build_inputs.py` verifies the four public build inputs and fetches only those pinned Git blobs if absent. No production Firebase credentials are needed.
 
 ```sh
 python 1989/site-care/build_inputs.py
@@ -24,8 +26,8 @@ npm ci --prefix 1989roto/web
 node 1989roto/web/build.mjs --release
 python 1989/site-care/prepare.py
 cd 1989/site-care
-go test ./... && go vet ./...
+go test ./... && go vet ./... && go run . --self-test
 CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags='-s -w -buildid=' -o 1989-Site-Care.exe .
 ```
 
-Tests cover the scoped plan, unknown files, edited blobs, preserved downloads/config, special file types, repeated runs, stale heads, permissions and PR-only mutations (in-memory GitHub). The release workflow executes the compiled EXE on Windows without credentials; it never applies this tool to the live companion repo.
+The release workflow runs the EXE on Windows before publication and checks the source against a successful Firebase emulator/browser run. Its tests do not open a PR in the companion repository.

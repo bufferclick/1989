@@ -19,7 +19,7 @@ import (
 )
 
 const repo = "bufferclick/1989roto"
-const edition = "26.6.1"
+const edition = "26.6.2"
 
 //go:embed inventory.json
 var audited []byte

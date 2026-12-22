@@ -4,7 +4,7 @@
 
 1989 manages `.roto` overlays on Android. **Enabled** sets a file’s place in the local load order. It does **not** mean the game displayed it. Stock Granny: Legacy Mobile 1.3.3 can be paired and opened, but did not show the example subtitle. Games that implement the ROTO interface can read and acknowledge the files.
 
-**This update:** [Windows Site Care EXE](https://github.com/bufferclick/1989/releases/download/site-care-v26.6.1/1989-Site-Care.exe) ([instructions](1989/site-care/START-HERE.txt)) · [Website 26.6.1 / Firebase signup](https://github.com/bufferclick/1989/releases/tag/roto-v26.6.1) · [Stock 1.3.3 diagnosis and real game captures](1989/checks/results/mobile-1.3.3/v26.6/README.md). **No new Android APK**: the game menu still does not show “Legacy: Granny”.
+**This update:** [Windows Site Care EXE](https://github.com/bufferclick/1989/releases/download/site-care-v26.6.2/1989-Site-Care.exe) ([instructions](1989/site-care/START-HERE.txt)) · [Website 26.6.2 / GitHub sign-in](https://github.com/bufferclick/1989/releases/tag/roto-v26.6.2) · [Stock 1.3.3 diagnosis and real game captures](1989/checks/results/mobile-1.3.3/v26.6/README.md). **No new Android APK**: the game menu still does not show “Legacy: Granny”.
 
 [Download 1989.26.6.apk](https://github.com/bufferclick/1989/releases/download/v26.6/1989.26.6.apk) · [Manager recording (opt-in host)](https://github.com/bufferclick/1989/releases/download/v26.6/1989-motion.mp4) · [Download Legacy-Granny.roto](1989/mods/Legacy-Granny.roto?raw=1) · [Release notes](https://github.com/bufferclick/1989/releases/tag/v26.6)
 
@@ -42,14 +42,14 @@ For a cooperating Android host: declare integer `app.buffer.n1989.ROTO_API=1` in
 
 - `app.buffer.n1989`, version `26.6` (`26006`). APK SHA-256 `9e277d7a52458a97b19e100a5a7efd811fa86ea6f3e1f930fea7761c3b14d614`.
 - [Android 14 CI run](https://github.com/bufferclick/1989/actions/runs/51119227575): format tests, seven instrumented tests, raw monochrome checks on Library/Setup/Links and the edit dialog, signed-manager recording with on/off test-host subtitle comparison, and re-download/byte verification for all six release assets. Checks include the system picker, re-pairing, report export, stale receipt rejection and acceptance/rejection of same-/different-signer test update APKs. These tests do not contact a production Firebase account or run the stock game.
-- [Companion V26.6 public ZIP](https://github.com/bufferclick/1989/releases/tag/roto-v26.6): root `index.html` (Android, Windows future, compiler and Mods), `/mods/`, `/account/`, local downloads and the update feed. No publisher or operator kit. It targets [bufferclick/1989roto](https://github.com/bufferclick/1989roto); publishing a ZIP does **not** update the live site or enable Firebase Auth. Profiles are stored by UID in RTDB, never passwords.
+- [Companion V26.6.2 public ZIP](https://github.com/bufferclick/1989/releases/tag/roto-v26.6.2): root `index.html` (Android, Windows future, compiler and Mods), `/mods/`, `/account/`, local downloads and the update feed. No publisher or operator kit. It targets [bufferclick/1989roto](https://github.com/bufferclick/1989roto); publishing a ZIP does **not** update the live site or enable Firebase Auth. Profiles are stored by UID in RTDB, never passwords.
 - [Wordmark SVG](1989/art/1989-transparent.svg) · [PNG](1989/art/1989-transparent.png) · [Interface credits](1989/notices/README.md).
 
-### Website accounts and repository cleanup (26.6.1)
+### Website accounts (26.6.2)
 
-The [Windows Site Care tool](1989/site-care/README.md) previews a fixed-repo cleanup and proposes it in a PR **only on the operator's confirmation**. It does not merge into `bufferclick/1989roto`, deploy Pages/Firebase or change game files. Use the **separate** [18-file public site ZIP](https://github.com/bufferclick/1989/releases/tag/roto-v26.6.1) for a clean standalone web export, not to replace the companion repository's backend and author sources.
+Click **Continue with GitHub**. No separate 1989 username or password. Firebase Auth identifies the GitHub account; its numeric ID and the server join date are in the private `profiles/{uid}` record. A GitHub rename doesn't create another account or transfer submissions or staff access. [Browser, Auth/RTDB and handler checks](https://github.com/bufferclick/1989/actions/runs/51139564762) ran in `demo-1989`, not against live accounts.
 
-Signup uses a 4–15 character username, a password step with Show/Hide, Firebase Auth persistence and a private, immutable `{username, joinedAt}` profile in Realtime Database. [Real Auth + RTDB emulator/browser check](https://github.com/bufferclick/1989/actions/runs/51128651659). **Not activated on the live website by this release.** The operator must configure the public Web app identifiers, authorized domain, Email/Password provider, rules and Functions. [Setup checklist](1989roto/ops/FIREBASE.md).
+The earlier cleanup [has merged](https://github.com/bufferclick/1989roto/pull/1). Use [Site Care 26.6.2](1989/site-care/README.md) for a **new review PR** for the GitHub sign-in change. The public SDK config is included. Check the authorized domain and OAuth callback, publish the database rules and update the backend for moderation or previously registered blocking hooks. [Deployment instructions](1989roto/ops/FIREBASE.md). Releasing the EXE or ZIP does **not** publish the companion site or deploy Firebase.
 
 ## Build
 

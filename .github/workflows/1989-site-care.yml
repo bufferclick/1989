@@ -59,11 +59,11 @@ jobs:
         run: |
           set -euo pipefail
           read -r tag tested < 1989/site-care/release.txt
-          [[ "$tag" == site-care-v26.6.1 && "$tested" =~ ^[0-9]+$ ]]
+          [[ "$tag" == site-care-v26.6.2 && "$tested" =~ ^[0-9]+$ ]]
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$tested" > "$RUNNER_TEMP/test.json"
           sha=$(jq -er 'select(.conclusion=="success" and .path==".github/workflows/1989-companion-accounts.yml" and .head_branch=="arena/8537d727-captest")|.head_sha' "$RUNNER_TEMP/test.json"); [[ "$sha" =~ ^[a-f0-9]{40}$ ]]
           git merge-base --is-ancestor "$sha" HEAD; git diff --exit-code "$sha" HEAD -- 1989roto/web 1989roto/database.rules.json 1989roto/firebase.json 1989roto/functions .github/workflows/1989-companion-accounts.yml
           out="$RUNNER_TEMP/delivery"; (cd "$out" && sha256sum --check --strict SHA256SUMS.txt)
-          gh release create "$tag" --target "$GITHUB_SHA" --latest=false --title '1989 Site Care · Windows x64' --notes 'Preview cleanup of bufferclick/1989roto, then open a PR only after confirmation on your PC. Includes the Firebase signup update. Requires GitHub CLI for live operations. Read START-HERE.txt. Does not merge, deploy Firebase, or patch the game.' "$out/1989-Site-Care.exe" "$out/START-HERE.txt" "$out/SHA256SUMS.txt"
+          gh release create "$tag" --target "$GITHUB_SHA" --latest=false --title '1989 Site Care 26.6.2 · GitHub sign-in (Windows x64)' --notes 'Propose the GitHub-only sign-in update for bufferclick/1989roto. The public Web SDK config is included: no SETUP or password form. The tool previews the plan and opens a review PR only after your confirmation. Requires GitHub CLI for live operations. Read START-HERE.txt for the Firebase rules, authorized domain and callback steps. Does not auto-merge, deploy Firebase, or change any APK.' "$out/1989-Site-Care.exe" "$out/START-HERE.txt" "$out/SHA256SUMS.txt"
           gh release download "$tag" --dir "$RUNNER_TEMP/hosted"
           for f in 1989-Site-Care.exe START-HERE.txt SHA256SUMS.txt; do cmp "$out/$f" "$RUNNER_TEMP/hosted/$f"; done
