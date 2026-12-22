@@ -1,0 +1,69 @@
+name: Build and test the Windows Site Care utility
+on:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['1989/site-care/release.txt', '.github/workflows/1989-site-care.yml']
+permissions: {contents: read}
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/setup-go@v5
+        with: {go-version: '1.25.5', cache: false}
+      - name: Embed reviewed site changes and build the Windows binary
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -euo pipefail
+          python3 1989/site-care/build_inputs.py; npm ci --prefix 1989roto/web; node 1989roto/web/build.mjs --release
+          python3 1989/site-care/prepare.py; sha256sum 1989/site-care/payload.zip > "$RUNNER_TEMP/embedded.sha256"
+          python3 1989/site-care/prepare.py; sha256sum -c "$RUNNER_TEMP/embedded.sha256"; mkdir "$RUNNER_TEMP/delivery"
+          cd 1989/site-care; go test ./...; go vet ./...; go run . --self-test
+          CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -buildvcs=false -ldflags='-s -w -buildid=' -o "$RUNNER_TEMP/delivery/1989-Site-Care.exe" .
+          cp START-HERE.txt "$RUNNER_TEMP/delivery"; cd "$RUNNER_TEMP/delivery"; sha256sum 1989-Site-Care.exe START-HERE.txt > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with: {name: site-care-windows-x64, path: '${{ runner.temp }}/delivery/', if-no-files-found: error, retention-days: 14}
+  windows:
+    needs: build
+    runs-on: windows-2022
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: site-care-windows-x64}
+      - name: Execute the actual binary offline; do not authenticate or open a PR
+        shell: pwsh
+        run: |
+          $expected = ((Get-Content SHA256SUMS.txt)[0] -split '\s+')[0]
+          if ((Get-FileHash .\1989-Site-Care.exe -Algorithm SHA256).Hash -ne $expected) { throw 'Hash mismatch' }
+          .\1989-Site-Care.exe --self-test
+          if ($LASTEXITCODE -ne 0) { throw 'Self-test failed' }
+          .\1989-Site-Care.exe --inventory
+          if ($LASTEXITCODE -ne 0) { throw 'Offline plan failed' }
+  # Release only when the exact account source has passed its real emulator run.
+  publish:
+    needs: windows
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {contents: write, actions: read}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/download-artifact@v4
+        with: {name: site-care-windows-x64, path: '${{ runner.temp }}/delivery'}
+      - name: Verify account test provenance and immutable release downloads
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -euo pipefail
+          read -r tag tested < 1989/site-care/release.txt
+          [[ "$tag" == site-care-v26.6.1 && "$tested" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$tested" > "$RUNNER_TEMP/test.json"
+          sha=$(jq -er 'select(.conclusion=="success" and .path==".github/workflows/1989-companion-accounts.yml" and .head_branch=="arena/8537d727-captest")|.head_sha' "$RUNNER_TEMP/test.json"); [[ "$sha" =~ ^[a-f0-9]{40}$ ]]
+          git merge-base --is-ancestor "$sha" HEAD; git diff --exit-code "$sha" HEAD -- 1989roto/web 1989roto/database.rules.json 1989roto/firebase.json 1989roto/functions .github/workflows/1989-companion-accounts.yml
+          out="$RUNNER_TEMP/delivery"; (cd "$out" && sha256sum --check --strict SHA256SUMS.txt)
+          gh release create "$tag" --target "$GITHUB_SHA" --latest=false --title '1989 Site Care · Windows x64' --notes 'Preview cleanup of bufferclick/1989roto, then open a PR only after confirmation on your PC. Includes the Firebase signup update. Requires GitHub CLI for live operations. Read START-HERE.txt. Does not merge, deploy Firebase, or patch the game.' "$out/1989-Site-Care.exe" "$out/START-HERE.txt" "$out/SHA256SUMS.txt"
+          gh release download "$tag" --dir "$RUNNER_TEMP/hosted"
+          for f in 1989-Site-Care.exe START-HERE.txt SHA256SUMS.txt; do cmp "$out/$f" "$RUNNER_TEMP/hosted/$f"; done
