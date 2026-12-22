@@ -17,12 +17,16 @@ try {
   for(const bad of [who('owner','12',true),who('owner','12',true,'password'),who('staff','266074872'),who('staff','13',true)]) await assertFails(read(bad,'submissions'));
   await assertFails(read(who('owner','13'),'profiles/owner'));await assertFails(read(who('owner','13'),'submissions/owner'));
   for(const key of ['username','email','accessToken','bufferAdmin']) await assertFails(other.ref('profiles/other').set({...record('13'),[key]:'not allowed'}));
+  for(const invalid of [{githubId:'13'},{joinedAt:{'.sv':'timestamp'}},{...record('13'),githubId:13}]) await assertFails(other.ref('profiles/other').set(invalid));
+  await assertFails(who('malformed','invalid-id').ref('profiles/malformed').set(record('invalid-id')));
+  await assertFails(env.authenticatedContext('missing-id',{firebase:{sign_in_provider:'github.com',identities:{}}}).database().ref('profiles/missing-id').set(record('13')));
   await assertFails(other.ref('profiles/other').set(record('12')));await assertFails(other.ref('profiles/else').set(record('13')));
   await assertFails(other.ref('profiles/other').set({...record('13'),joinedAt:10}));await assertFails(who('other','13',false,'password').ref('profiles/other').set(record('13')));
   await assertFails(guest.ref('profiles/other').set(record('13')));await assertFails(who('old','15').ref('profiles/old').set(record('15')));
   await assertFails(owner.ref('profiles/owner').remove());await assertFails(owner.ref('profiles/owner').update({joinedAt:5}));
   await assertFails(owner.ref('submissions/owner/mod').update({status:'approved'})); await assertFails(staff.ref('catalog').set({}));await assertFails(read(staff,'private'));
-  await env.withSecurityRulesDisabled(c=>c.database().ref('bans').set({owner:true,staff:true}));
+  await env.withSecurityRulesDisabled(c=>c.database().ref('bans').set({owner:true,staff:true,blocked:true}));
+  await assertFails(who('blocked','17').ref('profiles/blocked').set(record('17')));
   await assertFails(read(owner,'profiles/owner'));await assertFails(read(owner,'submissions/owner'));await assertFails(read(staff,'submissions'));
   console.log('RTDB emulator: provider-bound creation and ownership, immutable ID/date, no arbitrary attribution/credentials, legacy profile isolation, staff and ban checks passed.');
 }finally{await env.cleanup();}

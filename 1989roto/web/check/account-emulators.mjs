@@ -3,11 +3,15 @@
 import {build} from 'esbuild';
 import {chromium} from 'playwright-core';
 import {initializeTestEnvironment} from '@firebase/rules-unit-testing';
+import {upgradeEmulatorRules} from '../../functions/test/upgrade-emulator-rules.mjs';
 import assert from 'node:assert/strict';
 import {fileURLToPath} from 'node:url';
 import {readFile} from 'node:fs/promises';
 const projectId='demo-1989',base='http://127.0.0.1:4173';
-const env=await initializeTestEnvironment({projectId,database:{host:'127.0.0.1',port:9000,rules:await readFile(new URL('../../database.rules.json',import.meta.url),'utf8')}});
+// Start with the exact read-only/password rules reported on the live site. Publishing
+// the replacement below changes only the emulator's policy, not its Auth users or data.
+const env=await initializeTestEnvironment({projectId,database:{host:'127.0.0.1',port:9000,
+  rules:await readFile(new URL('../../ops/rule-history/password-read-only.snapshot.json',import.meta.url),'utf8')}});
 const config={apiKey:'demo-only',appId:'1:123:web:abcd',projectId,authDomain:projectId+'.firebaseapp.com',databaseURL:`https://${projectId}.firebaseio.com`,region:'europe-west1'};
 const {outputFiles}=await build({stdin:{resolveDir:fileURLToPath(new URL('../',import.meta.url)),contents:`
 import {initializeApp} from 'firebase/app';import {getAuth,connectAuthEmulator} from 'firebase/auth';import {getDatabase,connectDatabaseEmulator} from 'firebase/database';import {connect as realConnect} from './src/account.js';export {enter,leave,refresh,mine,queue,call} from './src/account.js';
@@ -28,13 +32,21 @@ try {
   await page.goto(base+'/account/');const btn=name=>page.getByRole('button',{name,exact:true});
   const chooser=async()=>{const [win]=await Promise.all([ctx.waitForEvent('page'),btn('Continue with GitHub').click()]);await win.waitForURL('http://127.0.0.1:9099/emulator/auth/handler**');return win;};
   let win=await chooser();await win.locator('#add-account-button').click();await win.locator('#email-input').fill('demo-creator@example.test');await win.locator('#display-name-input').fill('Test display, not a login');await win.locator('#screen-name-input').fill(display);await win.locator('#sign-in').click();
-  const ready=async(label)=>{await page.getByRole('heading',{name:'@'+label,exact:true}).waitFor();await page.getByText('Member since',{exact:true}).waitFor()};await ready(display);
+  const ready=async(label)=>{await page.getByRole('heading',{name:'@'+label,exact:true}).waitFor();await page.getByText('Member since',{exact:true}).waitFor()};
+  await page.getByText('The database has no profile for this account,',{exact:false}).waitFor();
+  await btn('Sign out').waitFor();assert.equal(await btn('Submit a mod').count(),0);
+  const users=await fetch(`http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/projects/${projectId}/accounts:batchGet`,{headers:{Authorization:'Bearer owner'}});assert.equal(users.status,200);
+  const linked=(await users.json()).users.filter(u=>u.providerUserInfo?.some(p=>p.providerId==='github.com' && /^\d{40}$/.test(p.rawId)));
+  assert.equal(linked.length,1);const [u]=linked;assert(u.localId);
+  await env.withSecurityRulesDisabled(async c=>assert.equal((await c.database().ref('profiles/'+u.localId).once('value')).exists(),false));
+  await upgradeEmulatorRules();
+  await btn('Retry profile').click();await ready(display);
+  console.log('PASS: previously denied GitHub profile transaction recovered by changing only the RTDB rules, then Retry profile in the same browser session.');
   async function inspect(){let data;await env.withSecurityRulesDisabled(async c=>{data=(await c.database().ref('profiles').once('value')).val()});return data;}
   const all=await inspect();const fresh=Object.entries(all).filter(([uid,p])=>!['owner','staff','old'].includes(uid)&&/^\d{40}$/.test(p.githubId));assert.equal(fresh.length,1);
   const [uid,record]=fresh[0];assert.deepEqual(Object.keys(record).sort(),['githubId','joinedAt']);assert(Number.isSafeInteger(record.joinedAt)&&record.joinedAt>0);
   // The user's actual Firebase UID and provider identity must agree with the private record.
-  const users=await fetch(`http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/projects/${projectId}/accounts:batchGet`,{headers:{Authorization:'Bearer owner'}});assert.equal(users.status,200);
-  const u=(await users.json()).users.find(u=>u.localId===uid);assert(u.providerUserInfo.some(p=>p.providerId==='github.com'&&p.rawId===record.githubId));
+  assert.equal(uid,u.localId);assert(u.providerUserInfo.some(p=>p.providerId==='github.com'&&p.rawId===record.githubId));
   display='renamed-creator';await page.reload();await ready(display);await btn('Sign out').click();win=await chooser();await win.locator('.js-reuse-account').first().click();await ready(display);assert.deepEqual((await inspect())[uid],record);
   // A real denied read must not become a fabricated profile or a fresh GitHub login.
   await env.withSecurityRulesDisabled(c=>c.database().ref(`bans/${uid}`).set({at:1}));

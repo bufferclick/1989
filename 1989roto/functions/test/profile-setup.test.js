@@ -1,31 +1,66 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { checkRules } from '../profile-setup.js';
+import { checkRules, ownerProfileStatus } from '../profile-setup.js';
+import { BUFFER_GITHUB_ID, PROVIDER } from '../policy.js';
 
-const expected = JSON.parse(await readFile(new URL('../../database.rules.json',import.meta.url)));
+const load = async path => JSON.parse(await readFile(new URL(path,import.meta.url)));
+const expected = await load('../../database.rules.json');
+const history = {password:await load('../../ops/rule-history/password-read-only.snapshot.json'),
+  pr4:await load('../../ops/rule-history/pr4.snapshot.json')};
 const locked = {rules:{'.read':false,'.write':false}};
-const custom = {rules:{...locked.rules, other:{'.read':'auth != null'}}};
+const custom = {rules:{...history.password.rules, other:{'.read':'auth != null'}}};
+const check='--check', install='--install-if-empty', upgrade='--upgrade-profile-rules';
 function fixture(states, empty = true) {
   const calls = [];
-  return {calls, db:{async getRulesJSON() { calls.push('read rules'); assert(states.length); return states.shift(); },
-    async setRules(rules) { assert.deepEqual(rules,expected); calls.push('install'); }},
-    isEmpty:async () => { calls.push('check empty'); return empty; }};
+  const db = {async getRulesJSON() { calls.push('read rules'); assert(states.length); return states.shift(); },
+    async setRules(rules) { assert.deepEqual(rules,expected); calls.push('install'); }};
+  const isEmpty = async path => { assert.equal(path,''); calls.push('check empty'); return empty; };
+  return {calls, run:(action,desired=expected) => checkRules(db,desired,isEmpty,action,history)};
 }
-test('no-op for live rules, never replace custom or shared policy; check does not write', async () => {
-  for (const [live,install,want] of [[expected,true,'current'],[custom,true,'custom'],[locked,false,'locked']]) {
-    const f = fixture([live]); assert.equal(await checkRules(f.db,expected,f.isEmpty,install),want);
-    assert.deepEqual(f.calls,['read rules']);
+test('current policy is a no-op; unknown/shared rules are never overwritten', async () => {
+  for (const action of [check,install,upgrade]) {
+    for (const [live,want] of [[expected,'current'],[custom,'custom']]) {
+      const f = fixture([live]); assert.equal(await f.run(action),want); assert.deepEqual(f.calls,['read rules']);
+    }
   }
 });
-test('initial setup refuses a populated database or an intervening rules change', async () => {
-  const f = fixture([locked],false); assert.equal(await checkRules(f.db,expected,f.isEmpty,true),'populated');
-  assert(!f.calls.includes('install'));
-  const g = fixture([locked,custom]); assert.equal(await checkRules(g.db,expected,g.isEmpty,true),'changed'); assert(!g.calls.includes('install'));
-});
-test('install only on an empty locked instance and verify rules after the write', async () => {
+test('initial setup still requires an empty locked database; upgrade cannot use this path', async () => {
+  for (const action of [check,upgrade]) { const f=fixture([locked]); assert.equal(await f.run(action),'locked'); assert.deepEqual(f.calls,['read rules']); }
+  const f = fixture([locked],false); assert.equal(await f.run(install),'populated'); assert(!f.calls.includes('install'));
+  const g = fixture([locked,custom]); assert.equal(await g.run(install),'changed'); assert(!g.calls.includes('install'));
   for (const [after,want] of [[expected,'installed'],[locked,'unconfirmed']]) {
-    const f = fixture([locked,locked,after]); assert.equal(await checkRules(f.db,expected,f.isEmpty,true),want);
-    assert.deepEqual(f.calls,['read rules','check empty','read rules','install','read rules']);
+    const h=fixture([locked,locked,after]); assert.equal(await h.run(install),want);
+    assert.deepEqual(h.calls,['read rules','check empty','read rules','install','read rules']);
+  }
+});
+test('upgrade recognizes the whole site policy and verifies the write, even on a populated site', async () => {
+  for (const [name,live] of Object.entries(history)) {
+    for (const action of [check,install]) {
+      const f=fixture([live]); assert.equal(await f.run(action),name); assert.deepEqual(f.calls,['read rules']);
+    }
+    const f=fixture([live,live,expected],false); assert.equal(await f.run(upgrade),'upgraded-'+name);
+    assert.deepEqual(f.calls,['read rules','read rules','install','read rules']);
+    const g=fixture([live,custom]); assert.equal(await g.run(upgrade),'changed'); assert(!g.calls.includes('install'));
+    const h=fixture([live,live,custom]); assert.equal(await h.run(upgrade),'unconfirmed');
+  }
+});
+test('refuse a future migration with public access changes even from a recognized policy',async () => {
+  const f=fixture([history.password]); assert.equal(await f.run(upgrade,{rules:{...expected.rules,'.read':true}}),'scope');
+  assert.deepEqual(f.calls,['read rules']);
+});
+
+test('owner diagnosis is read-only and scoped to the UID returned for the linked numeric provider ID', async () => {
+  const uid='test-uid', linked={uid,providerData:[{providerId:PROVIDER,uid:BUFFER_GITHUB_ID}]};
+  const saved={githubId:BUFFER_GITHUB_ID,joinedAt:123};
+  for (const [user,banned,profile,drafts,want] of [[null,false,null,false,'not-linked'],[{...linked,providerData:[]},false,null,false,'not-linked'],
+    [{...linked,disabled:true},false,null,false,'disabled'],[linked,true,null,false,'banned'],[linked,false,saved,false,'saved'],
+    [linked,false,{username:'buffer'},false,'legacy-profile'],[linked,false,null,true,'orphan-drafts'],[linked,false,null,false,'can-create']]) {
+    const auth={async getUserByProviderUid(provider,id) { assert.equal(provider,PROVIDER); assert.equal(id,BUFFER_GITHUB_ID);
+      if (!user) throw Object.assign(Error(),{code:'auth/user-not-found'}); return user; }};
+    const db={ref(path) { assert.equal(path,'profiles/'+uid); assert(!banned && user===linked); return {get:async()=>({val:()=>profile})}; }};
+    const isEmpty=async path=>{assert(user===linked); if(path==='bans/'+uid) return !banned;
+      assert.equal(path,'submissions/'+uid); assert(!banned && profile===null); return !drafts;};
+    assert.equal(await ownerProfileStatus(auth,db,isEmpty),want);
   }
 });

@@ -19,6 +19,20 @@ Visitors click **Continue with GitHub** once. The first successful OAuth sign-in
 - **No profile / creation not confirmed**: the site normally creates the record under the supplied create-once rules. If the read is permitted but the first write is denied, it rechecks for another tab's creation, then can ask the deployed `syncProfile` callable to initialize only that verified caller. It still requires a normal private read-back. A deployment using the [supplied rules](../database.rules.json) doesn't need Functions for this step. A server-managed installation needs the updated callable, not one that requires an existing profile to create one.
 - **Saved account needs review**: check the UID, linked numeric GitHub ID, join date, and any pre-existing profile/submissions as an authorized operator. Do not delete data, relink by handle/email, lift bans or grant staff to fix a profile.
 
+### Upgrade the old 1989 rules (no website redeploy)
+
+If `/account/` shows **PR #4** and **no profile / creation not confirmed**, the page read an empty private profile, the transaction was denied, and the callable did not confirm creation. That message does not identify the published policy. The old password policy with only `.read` at `profiles/$uid` produces this exact result. Prove which rules are actually live rather than changing Auth or repeatedly editing the site.
+
+As the Firebase project operator, [open the source checkout in Cloud Shell](https://shell.cloud.google.com/cloudshell/editor?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fbufferclick%2F1989.git&cloudshell_git_branch=arena%2F8537d727-captest&project=modsfor1989&show=terminal). From its root run:
+
+```sh
+bash 1989roto/ops/profile-setup.sh --upgrade-profile-rules
+```
+
+Use an up-to-date checkout; authorize Google's own prompt if asked. On `modsfor1989-default-rtdb` in `europe-west1`, this compares the **whole** published policy. It replaces only the exact old read-only/password policy or the previous PR #4 policy with the [current rules](../database.rules.json), then reads them back. It does not publish from `ops/rule-history/`; those are comparison fixtures. Unknown/shared rules are left alone. As with a console publish, schedule an exclusive rules edit: the API does not provide an atomic rules lock. Only private `profiles`/`submissions` policy changes; public catalog/announcement access is unchanged. Legacy password sessions no longer read those private paths.
+
+It then checks the Auth provider binding for @bufferclick and reports a short status (missing/valid profile, blocked account, or legacy data) if the operator also has read access. It **does not** create, delete, transfer or unban an account, grant roles, or touch any drafts. If the recorded status allows a first profile, click **Retry profile**; **Member since** confirms the normal client creation and read-back. If using the Rules editor instead, publish the **whole root `database.rules.json`**, never a history snapshot; rerunning the command with already-current rules only verifies and diagnoses them.
+
 ### If the database was never set up
 
 Use a Google account authorized for `modsfor1989`. Verify the `modsfor1989-default-rtdb` instance exists in `europe-west1` (create it in **locked mode** if this is a new, dedicated installation). [Open this source branch in Cloud Shell](https://shell.cloud.google.com/cloudshell/editor?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fbufferclick%2F1989.git&cloudshell_git_branch=arena%2F8537d727-captest&project=modsfor1989&show=terminal). Review the [site policy](../database.rules.json): catalog/announcements are public; profiles and submissions are private. From the root of the `1989` checkout:

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # For the project's Google Cloud operator only. No secrets to copy to GitHub.
 set -euo pipefail
-if [[ $# != 1 || ( "$1" != --check && "$1" != --install-if-empty ) ]]; then
-  echo 'Use --check (read only) or --install-if-empty (initial setup on a dedicated locked database).' >&2
+if [[ $# != 1 || ( "$1" != --check && "$1" != --install-if-empty && "$1" != --upgrade-profile-rules ) ]]; then
+  echo 'Use --check (read only), --upgrade-profile-rules (recognized 1989 policy), or --install-if-empty (initial setup).' >&2
   exit 2
 fi
 functions=$(cd -- "$(dirname -- "$0")/../functions" && pwd)
