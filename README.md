@@ -4,6 +4,8 @@
 
 1989 manages `.roto` overlays on Android. **Enabled** sets a file’s place in the local load order. It does **not** mean the game displayed it. Stock Granny: Legacy Mobile 1.3.3 can be paired and opened, but did not show the example subtitle. Games that implement the ROTO interface can read and acknowledge the files.
 
+**This update:** [Windows Site Care EXE](https://github.com/bufferclick/1989/releases/download/site-care-v26.6.1/1989-Site-Care.exe) ([instructions](1989/site-care/START-HERE.txt)) · [Website 26.6.1 / Firebase signup](https://github.com/bufferclick/1989/releases/tag/roto-v26.6.1) · [Stock 1.3.3 diagnosis and real game captures](1989/checks/results/mobile-1.3.3/v26.6/README.md). **No new Android APK**: the game menu still does not show “Legacy: Granny”.
+
 [Download 1989.26.6.apk](https://github.com/bufferclick/1989/releases/download/v26.6/1989.26.6.apk) · [Manager recording (opt-in host)](https://github.com/bufferclick/1989/releases/download/v26.6/1989-motion.mp4) · [Download Legacy-Granny.roto](1989/mods/Legacy-Granny.roto?raw=1) · [Release notes](https://github.com/bufferclick/1989/releases/tag/v26.6)
 
 <a href="1989/art/stock-paired-library.png"><img src="1989/art/stock-paired-library.png" width="248" alt="Black-and-white 1989 Library: Legacy: Granny enabled, stock game has no ROTO support, Open game."></a>
@@ -26,6 +28,8 @@
 
 **Stock result: `Legacy-Granny.roto` imported, but did not add a subtitle to Granny: Legacy Mobile 1.3.3.** We paired the user-supplied release APK in signed 1989 v26.5 and launched it on Android 14 with the mod off, on and off again. Every main menu showed the original **GRANNY** / *legacy*. The game does not declare 1989’s ROTO interface. [Watch the 23-second comparison](1989/checks/results/mobile-1.3.3/comparison.mp4?raw=1) · [Report, full captures and package identity](1989/checks/README.md).
 
+V26.6 was then paired by selecting the original APK, and the mod was recompiled from source. A direct cold launch and a manager cold launch both reached the real menu at 75 s; **neither added the line**. See the [15 diagnostic checks](1989/checks/results/mobile-1.3.3/v26.6/README.md), including Android import handlers, resource-overlay declarations and package identity. For maintainers there is now a [Unity scene component](1989/host/unity/README.md) that reads this path into an actual menu label. It needs an author-built game; it is not installed in the stock APK.
+
 [The mod](1989/mods/Legacy-Granny.roto) supplies the text at `overlay/menu/subtitle.txt`. A separate [labelled test host](https://github.com/bufferclick/1989/releases/download/v26.6/1989-test-host.png) renders and acknowledges it. That confirms the file and the opt-in integration, not stock-game compatibility. Neither APK was modified for the stock comparison.
 
 For a cooperating Android host: declare integer `app.buffer.n1989.ROTO_API=1` in the application manifest. Query `content://app.buffer.n1989.overlays/v1/stack` for the enabled `id`, `version`, `title` in priority order. Open `content://app.buffer.n1989.overlays/v1/files/overlay/…` read-only. For a launch receipt, take the `app.buffer.n1989.LAUNCH_ID` intent extra, pass it as `?launch=…` on the file URI, then call `ContentResolver.call` on the provider with method `applied`, launch ID as `arg`, and `path` in the extras **after** applying that resource. Only an open for the same launch, winning mod and stack is accepted; sessions expire after ten minutes. The provider checks the caller UID and currently paired package signer. A receipt reports what the game says, not independent proof of a rendered frame.
@@ -40,6 +44,12 @@ For a cooperating Android host: declare integer `app.buffer.n1989.ROTO_API=1` in
 - [Android 14 CI run](https://github.com/bufferclick/1989/actions/runs/51119227575): format tests, seven instrumented tests, raw monochrome checks on Library/Setup/Links and the edit dialog, signed-manager recording with on/off test-host subtitle comparison, and re-download/byte verification for all six release assets. Checks include the system picker, re-pairing, report export, stale receipt rejection and acceptance/rejection of same-/different-signer test update APKs. These tests do not contact a production Firebase account or run the stock game.
 - [Companion V26.6 public ZIP](https://github.com/bufferclick/1989/releases/tag/roto-v26.6): root `index.html` (Android, Windows future, compiler and Mods), `/mods/`, `/account/`, local downloads and the update feed. No publisher or operator kit. It targets [bufferclick/1989roto](https://github.com/bufferclick/1989roto); publishing a ZIP does **not** update the live site or enable Firebase Auth. Profiles are stored by UID in RTDB, never passwords.
 - [Wordmark SVG](1989/art/1989-transparent.svg) · [PNG](1989/art/1989-transparent.png) · [Interface credits](1989/notices/README.md).
+
+### Website accounts and repository cleanup (26.6.1)
+
+The [Windows Site Care tool](1989/site-care/README.md) previews a fixed-repo cleanup and proposes it in a PR **only on the operator's confirmation**. It does not merge into `bufferclick/1989roto`, deploy Pages/Firebase or change game files. Use the **separate** [18-file public site ZIP](https://github.com/bufferclick/1989/releases/tag/roto-v26.6.1) for a clean standalone web export, not to replace the companion repository's backend and author sources.
+
+Signup uses a 4–15 character username, a password step with Show/Hide, Firebase Auth persistence and a private, immutable `{username, joinedAt}` profile in Realtime Database. [Real Auth + RTDB emulator/browser check](https://github.com/bufferclick/1989/actions/runs/51128651659). **Not activated on the live website by this release.** The operator must configure the public Web app identifiers, authorized domain, Email/Password provider, rules and Functions. [Setup checklist](1989roto/ops/FIREBASE.md).
 
 ## Build
 

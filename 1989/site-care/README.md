@@ -1,5 +1,9 @@
 # 1989 Site Care
 
+**[Download 1989-Site-Care.exe (Windows x64)](https://github.com/bufferclick/1989/releases/download/site-care-v26.6.1/1989-Site-Care.exe)** · [SHA256SUMS.txt](https://github.com/bufferclick/1989/releases/download/site-care-v26.6.1/SHA256SUMS.txt) · [Windows test and release verification](https://github.com/bufferclick/1989/actions/runs/51128706835).
+
+The released EXE is 6,816,768 bytes; SHA-256 `e92a2ec7c4cf87672a55857969a1f9c698a21f15ba08c33e12015de2ed01375b`. It ran on Windows Server 2022; an independent local cross-build matched the published file. The live, read-only plan against companion `main@6cd4ea6`, without a web config override, returned **12 add, 25 update, 26 remove, 32 untouched; 0 conflicts**. No companion review branch or PR was created during verification.
+
 A Windows x64 console utility for **bufferclick/1989roto only**. See [START-HERE.txt](START-HERE.txt) for user instructions. Run `--plan` with GitHub CLI to inspect the live tree, or `--inventory` for an offline preview. Neither writes. The [inspected snapshot](inventory.json) contains names and Git object IDs, not credentials or GitHub user data.
 
 ## Design

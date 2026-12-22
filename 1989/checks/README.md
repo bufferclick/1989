@@ -1,5 +1,7 @@
 # Stock-game compatibility test
 
+**V26.6 follow-up:** [15 diagnostic checks and two actual stock menus](results/mobile-1.3.3/v26.6/README.md). The subtitle still did not appear. A [Unity source integration for game authors](../host/unity/README.md) is separate from that stock result.
+
 **Tested: the example mod did not add “Legacy: Granny” to the stock 1.3.3 menu.** The [recorded comparison](results/mobile-1.3.3/comparison.mp4?raw=1) uses the game APK supplied in [release v1.3.3](https://github.com/bufferclick/1989/releases/tag/v1.3.3), the [signed 1989 v26.5 preview](https://github.com/bufferclick/1989/releases/tag/v26.5) and `Legacy-Granny.roto` v1.0. All three came from the releases; none was rebuilt, patched or re-signed. This test did not install the proof host.
 
 | Cold launch from 1989 | Stock main menu | 1989 on return |
