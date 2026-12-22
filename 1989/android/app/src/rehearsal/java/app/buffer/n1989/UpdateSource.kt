@@ -9,7 +9,7 @@ internal val managerSource: ManagerSource = object : ManagerSource {
     private fun <T> get(path: String, read: (InputStream) -> T): T {
         val c = URL("http://127.0.0.1:18789/$path").openConnection() as HttpURLConnection
         try {
-            c.instanceFollowRedirects = false; c.connectTimeout = 3000; c.readTimeout = 5000
+            c.useCaches = false; c.instanceFollowRedirects = false; c.connectTimeout = 3000; c.readTimeout = 5000
             check(c.responseCode == 200); return c.inputStream.use(read)
         } finally { c.disconnect() }
     }

@@ -104,6 +104,7 @@ jobs:
           d=Path('deliver'); v=os.environ['VERSION']; app=f'1989.{v}.apk'; allowed=['01-current.png','02-downloaded.png','03-android-confirmation.png','04-current-after-upgrade.png','signed-manager.png','rehearsal.json','live.json']
           with zipfile.ZipFile(d/'update-check.zip','w',zipfile.ZIP_DEFLATED) as z:
             for name in allowed:z.write(d/'update-check'/name,name)
+            for name in ('1989-test-host.png','1989-test-host-disabled.png'):z.write(d/name,name)
           for name in (app,'latest.json','update-check.zip','1989-library.png'):
             b=(d/name).read_bytes(); assert 0<len(b)<=32*1024**2
             req=json.dumps({'encoding':'base64','content':base64.b64encode(b).decode()}).encode()

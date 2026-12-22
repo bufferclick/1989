@@ -32,7 +32,12 @@ def has(n, package, label):
 def see(label):return wait_node(lambda n:has(n,APP,label))
 def touch(label):ui.touch(see(label))
 def start():ui.adb('shell','am','start','-W','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER','-f','0x10200000','-n',APP+'/app.buffer.n1989.Desk')
-def reopen():ui.adb('shell','input','keyevent','KEYCODE_HOME');start()
+def reopen():
+    # Wait until Android has actually foregrounded Home before bringing back the warm task.
+    # Sending HOME and MAIN back-to-back can leave the original activity continuously visible.
+    ui.adb('shell','am','start','-W','-a','android.intent.action.MAIN','-c','android.intent.category.HOME')
+    wait_node(lambda n: 'launcher' in n.get('package','').lower() or n.get('package')=='com.google.android.apps.nexuslauncher')
+    start()
 def shot(name):
     b=ui.adb('exec-out','screencap','-p');assert b.startswith(b'\x89PNG\r\n\x1a\n');(OUT/name).write_bytes(b)
 
@@ -52,7 +57,7 @@ def run():
                     body=json.dumps({'tag_name':'v'+v,'draft':False,'prerelease':False,'assets':[{'name':name,'state':'uploaded','size':len(data),'digest':'sha256:'+hashlib.sha256(data).hexdigest(),'browser_download_url':f'https://github.com/bufferclick/1989/releases/download/v{v}/{name}'}]}).encode()
                 elif self.path=='/'+name: state['gets']+=1;body=data
                 else:self.send_error(404);return
-            self.send_response(200);self.send_header('Content-Length',str(len(body)));self.end_headers();self.wfile.write(body)
+            self.send_response(200);self.send_header('Cache-Control','no-store');self.send_header('Content-Length',str(len(body)));self.end_headers();self.wfile.write(body)
     server=ThreadingHTTPServer(('127.0.0.1',18789),Handler); threading.Thread(target=server.serve_forever,daemon=True).start()
     OUT.mkdir(exist_ok=True,parents=True); ui.adb('reverse','tcp:18789','tcp:18789')
     try:
@@ -82,6 +87,8 @@ def run():
         assert not any(has(n,APP,banner) for n in ui.tree());shot('04-current-after-upgrade.png')
         records['installed']={'package':APP,'version':new,'versionCode':code,'apkGETs':state['gets'],'pairingPreserved':True,'installerConfirmation':True}
         (OUT/'rehearsal.json').write_text(json.dumps(records,indent=2)+'\n');print('::notice title=On-entry update rehearsal::'+json.dumps(records,separators=(',',':')))
+    except Exception:
+        print('Fixture source requests at interruption:',state,flush=True);raise
     finally:
         ui.adb('reverse','--remove','tcp:18789');server.shutdown();server.server_close()
 

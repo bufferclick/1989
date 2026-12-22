@@ -176,6 +176,7 @@ def capture():
         raise ValueError('Android did not finalize a valid MP4')
     tap('Manage overlay, Legacy: Granny'); tap('Disable'); tap('Launch with mods')
     wait('Granny Legacy', FIXTURE); assert find(tree(), 'Legacy: Granny', FIXTURE) is None, 'Disabled mod still rendered'
+    (OUT / '1989-test-host-disabled.png').write_bytes(adb('exec-out','screencap','-p'))
     adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); wait('Launch requested. Waiting for the game to read and confirm its mods.')
     print(f'Signed V{version}, standard Android Files, two imports, real stack and tab motion. '
           f'PNG: {len(png)} bytes; MP4: {len(clip)} bytes.')

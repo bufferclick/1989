@@ -87,8 +87,8 @@ class Desk : Activity() {
         setContentView(shell)
         session.onChange={if(!isDestroyed&&!isFinishing){refresh();if(hasWindowFocus())offerResult()}}
     }
-    override fun onResume(){super.onResume();installation=readHost();if(stage.childCount==0)buildPage(initial=true) else refresh();offerResult()}
-    override fun onStart(){super.onStart(); for (name in listOf(Updates.STORE, LaunchReceipt.STORE)) getSharedPreferences(name,0).registerOnSharedPreferenceChangeListener(preferencesChanged); Updates.checkOnOpen(this)}
+    override fun onResume(){super.onResume();installation=readHost();if(stage.childCount==0)buildPage(initial=true) else refresh();offerResult();Updates.checkOnOpen(this)}
+    override fun onStart(){super.onStart(); for (name in listOf(Updates.STORE, LaunchReceipt.STORE)) getSharedPreferences(name,0).registerOnSharedPreferenceChangeListener(preferencesChanged)}
     override fun onStop(){for(name in listOf(Updates.STORE, LaunchReceipt.STORE)) getSharedPreferences(name,0).unregisterOnSharedPreferenceChangeListener(preferencesChanged);super.onStop()}
     override fun onSaveInstanceState(out:Bundle){if(::scroll.isInitialized)positions[page.ordinal]=scroll.scrollY;out.putString("diagnostic",session.reportText);out.putInt("tab",page.ordinal);out.putIntArray("scroll",positions);super.onSaveInstanceState(out)}
     override fun onDestroy(){session.onChange=null;if(!isChangingConfigurations)session.close();super.onDestroy()}

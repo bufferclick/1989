@@ -25,7 +25,9 @@ internal object Updates {
     private const val JOB = 198926
     private const val INTERVAL = 12 * 60 * 60 * 1000L
     private val worker = Executors.newSingleThreadExecutor()
-    private val checking = java.util.concurrent.atomic.AtomicBoolean(false)
+    private var checking = false
+    private var checkAgain = false
+    private var manualAgain = false
     private fun prefs(c: Context) = c.getSharedPreferences(STORE, 0)
     private fun dir(c: Context) = File(c.filesDir, "verified-update").also { it.mkdirs() }
     private fun file(c: Context, o: ManagerOffer) = File(dir(c), "${o.code}-${o.digest}.apk")
@@ -51,7 +53,12 @@ internal object Updates {
         val o = ManagerOffer.parse(text); require(o.stable && o.code > BuildConfig.VERSION_CODE)
         val dir = dir(c); val tmp = File.createTempFile("fetch-", ".apk", dir)
         try {
-            tmp.outputStream().use { out -> require(PackageFormat.transfer(body, out, o.bytes) == o.bytes) { "Incomplete update." } }
+            val stream = object : java.io.FilterInputStream(body) {
+                override fun read(b: ByteArray, off: Int, len: Int): Int {
+                    check(active()) { "Update check stopped." }; return super.read(b, off, len)
+                }
+            }
+            tmp.outputStream().use { out -> require(PackageFormat.transfer(stream, out, o.bytes) == o.bytes) { "Incomplete update." } }
             verify(c, tmp, o)
             check(active()) { "Update check stopped." }
             Files.move(tmp.toPath(), file(c,o).toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
@@ -97,10 +104,26 @@ internal object Updates {
             })
         }
     }
-    fun enqueue(c: Context, manual: Boolean, cancelled: () -> Boolean = { false }, finished: () -> Unit = {}): Boolean {
-        if ((!manual && !automatic(c)) || !checking.compareAndSet(false, true)) return false
+    @Synchronized fun enqueue(c: Context, manual: Boolean, foreground: Boolean = true,
+                              cancelled: () -> Boolean = { false }, finished: () -> Unit = {}): Boolean {
+        if (!manual && !automatic(c)) return false
+        if (checking) {
+            // A foreground return during an older network request must not be lost. Queue at most one recheck.
+            if (foreground) { checkAgain = true; manualAgain = manualAgain || manual }
+            return false
+        }
+        checking = true
         val app = c.applicationContext
-        worker.execute { try { check(app, manual, cancelled) } finally { checking.set(false); finished() } }
+        worker.execute {
+            try { check(app, manual, cancelled) } finally {
+                synchronized(this) {
+                    checking = false
+                    val again = checkAgain; val force = manualAgain; checkAgain = false; manualAgain = false
+                    if (again) enqueue(app, force)
+                }
+                finished()
+            }
+        }
         return true
     }
     fun schedule(c: Context) {
@@ -144,7 +167,7 @@ class UpdateJob : JobService() {
     @Volatile private var current: JobParameters? = null
     override fun onStartJob(params: JobParameters): Boolean {
         current = params
-        val started = Updates.enqueue(this, false, { current !== params }) {
+        val started = Updates.enqueue(this, false, foreground = false, cancelled = { current !== params }) {
             android.os.Handler(mainLooper).post { if (current === params) { current = null; jobFinished(params, false) } }
         }
         if (!started) current = null
