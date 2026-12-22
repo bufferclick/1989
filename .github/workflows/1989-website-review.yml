@@ -13,6 +13,7 @@ concurrency: {group: 1989roto-review, cancel-in-progress: false}
 
 jobs:
   build:
+    outputs: {bundle_name: 'public-site-${{ github.run_attempt }}'}
     if: github.repository == 'bufferclick/1989' && github.ref == 'refs/heads/arena/8537d727-captest'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -32,19 +33,20 @@ jobs:
           npm test --prefix web; npm test --prefix functions
           node web/build.mjs --release; python3 ops/test_pack.py
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with: {name: public-site, path: 1989roto/web/dist/, if-no-files-found: error, retention-days: 1}
+        with: {name: 'public-site-${{ github.run_attempt }}', path: 1989roto/web/dist/, if-no-files-found: error, retention-days: 1}
 
   review:
+    permissions: {contents: read, actions: read} # read owner/attempt metadata; does not grant cross-repo write access
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with: {ref: '${{ github.sha }}', fetch-depth: 2, persist-credentials: false}
+        with: {ref: '${{ github.sha }}', fetch-depth: 0, persist-credentials: false}
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with: {go-version: '1.25.5', cache: false}
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with: {name: public-site, path: '${{ runner.temp }}/public-site'}
+        with: {name: '${{ needs.build.outputs.bundle_name }}', path: '${{ runner.temp }}/public-site'}
       - name: Assemble the allowlisted text overlay on a clean runner
         env: {GOTOOLCHAIN: local, GOPROXY: 'off'}
         run: |
@@ -61,13 +63,13 @@ jobs:
             echo '## 1989.ro.to · review only'
             echo '```text'; cat "$RUNNER_TEMP/plan"; echo '```'
             if grep -Eq '^OPEN WEBSITE PR [0-9a-f]{64}$' "$RUNNER_TEMP/plan"; then
-              echo 'To propose exactly these changes, **@bufferclick** can [edit the approval file](https://github.com/bufferclick/1989/edit/arena/8537d727-captest/.github/website-pr.txt). Replace its entire contents with the OPEN WEBSITE PR line and commit **only that file** to the same branch.'
+              echo 'For a **new** plan (not a retry), **@bufferclick** can [edit the approval file](https://github.com/bufferclick/1989/edit/arena/8537d727-captest/.github/website-pr.txt). Replace its entire contents with the OPEN WEBSITE PR line and commit **only that file** to the same branch.'
             fi
             echo 'A PR still needs review and merge. No direct write to main, Firebase deploy or admin grant.'
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Check for an explicit, fresh owner approval (no PAT)
         id: gate
-        env: {BEFORE: '${{ github.event.before }}'}
+        env: {BEFORE: '${{ github.event.before }}', GH_TOKEN: '${{ github.token }}'}
         run: python3 1989/site-care/action_gate.py "$RUNNER_TEMP/plan"
       - name: Reject a superseded source approval before requesting the publishing credential
         if: steps.gate.outputs.approved == 'true'
@@ -76,12 +78,12 @@ jobs:
           head=$(gh api repos/bufferclick/1989/git/ref/heads/arena/8537d727-captest --jq .object.sha)
           [[ "$head" == "$GITHUB_SHA" ]] || { echo 'The source advanced. Review a fresh preview.'; exit 1; }
       - name: Open or reuse a review PR in bufferclick/1989roto
-        if: github.event_name == 'push' && github.ref == 'refs/heads/arena/8537d727-captest' && github.actor_id == '266074872' && github.run_attempt == '1' && steps.gate.outputs.approved == 'true'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/arena/8537d727-captest' && steps.gate.outputs.approved == 'true'
         env:
           GH_TOKEN: ${{ secrets.NTENROTO_PAT }}
           APPROVAL: ${{ steps.gate.outputs.code }}
         run: |
           set -euo pipefail
-          [[ -n "${GH_TOKEN:-}" ]] || { echo '::error::NTENROTO_PAT is missing or unavailable in bufferclick/1989 Actions secrets.'; exit 1; }
+          [[ -n "${GH_TOKEN:-}" ]] || { echo '::error::NTENROTO_PAT is missing or unavailable. In bufferclick/1989 use Settings > Secrets and variables > Actions > Repository secrets (not Variables or an environment-only secret). Never paste a PAT into the approval file.'; exit 1; }
           "$RUNNER_TEMP/site-care" --approved-plan "$APPROVAL" | tee "$RUNNER_TEMP/result"
           grep -E '^Review on GitHub: https://github\.com/bufferclick/1989roto/pull/[1-9][0-9]*$' "$RUNNER_TEMP/result" >> "$GITHUB_STEP_SUMMARY"
