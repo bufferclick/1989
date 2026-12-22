@@ -161,6 +161,9 @@ func (k *kit) compare(s snapshot, configJS string) plan {
 		e, exists := s.Files[n]
 		base := k.audit.Files[n]
 		mode := "100644"
+		if n == "ops/bufferclick-role.sh" {
+			mode = "100755"
+		} // Preserve the known entry point when adding it.
 		kind := "add"
 		if exists {
 			if !regular(e) {
@@ -203,6 +206,24 @@ func (p plan) summary() string {
 	}
 	return fmt.Sprintf("%d add, %d update, %d remove, %d untouched; %d conflicts", counts["add"], counts["update"], counts["remove"], p.Kept, len(p.Conflicts))
 }
+
+// Bind an Actions approval to one destination, its full base commit and every sorted
+// path, operation, Git mode and byte of proposed content. This is a public plan ID,
+// not a password. The trusted owner-only push is the authorization.
+func (p plan) approval() string {
+	if !oidRE.MatchString(p.Head) || len(p.Conflicts) != 0 || len(p.Changes) == 0 {
+		return ""
+	}
+	b, err := json.Marshal(struct {
+		Repository, Branch, Head string
+		Changes                  []change
+	}{repo, "main", p.Head, p.Changes})
+	if err != nil {
+		return ""
+	}
+	return fmt.Sprintf("OPEN WEBSITE PR %x", sha256.Sum256(b))
+}
+
 func (p plan) show(w io.Writer) {
 	fmt.Fprintf(w, "\n%s:main @ %s\n", repo, p.Head)
 	for _, c := range p.Changes {

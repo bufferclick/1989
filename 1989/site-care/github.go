@@ -53,6 +53,9 @@ func (g ghClient) cmd(args []string, in []byte) ([]byte, error) {
 	if end != nil {
 		s := strings.ToLower(errout.String())
 		if strings.Contains(s, "auth login") || strings.Contains(s, "401") || strings.Contains(s, "bad credentials") {
+			if os.Getenv("GITHUB_ACTIONS") == "true" {
+				return nil, errors.New("GitHub rejected the workflow credential. Check token expiry and selected repository in Settings; do not paste the token into logs")
+			}
 			return nil, errors.New("GitHub CLI needs sign-in. On your PC use: gh auth login --hostname github.com --web")
 		}
 		if strings.Contains(s, "403") {
@@ -168,7 +171,7 @@ type service interface {
 }
 
 func (g ghClient) openPR(branch, body string) (string, error) {
-	b, e := g.cmd([]string{"pr", "create", "--repo", "github.com/" + repo, "--base", "main", "--head", branch, "--title", "Sign in to 1989 with GitHub", "--body", body}, nil)
+	b, e := g.cmd([]string{"pr", "create", "--repo", "github.com/" + repo, "--base", "main", "--head", branch, "--title", "Update the 1989.ro.to website repository", "--body", body}, nil)
 	if e != nil {
 		return "", fmt.Errorf("review branch %s is available; open its PR on GitHub. %w", branch, e)
 	}
@@ -178,6 +181,13 @@ func (g ghClient) openPR(branch, body string) (string, error) {
 	}
 	return url, nil
 }
+func proposeApproved(g service, s snapshot, p plan, approval string) (string, error) {
+	if approval == "" || approval != p.approval() {
+		return "", errors.New("The approved plan does not match the current base and changes. Review a fresh preview; nothing was written")
+	}
+	return propose(g, s, p)
+}
+
 func propose(g service, s snapshot, p plan) (string, error) {
 	if !s.CanPush || !oidRE.MatchString(p.Head) || !oidRE.MatchString(s.Tree) || s.Head != p.Head || len(p.Conflicts) != 0 || len(p.Changes) == 0 {
 		return "", errors.New("No eligible, reviewed changes")
@@ -262,7 +272,7 @@ func propose(g service, s snapshot, p plan) (string, error) {
 	}
 	if !found {
 		var c commit
-		if e := g.api("POST", "/git/commits", map[string]any{"message": "Use GitHub as the only Firebase sign-in provider on the site", "tree": t.SHA, "parents": []string{p.Head}}, &c); e != nil {
+		if e := g.api("POST", "/git/commits", map[string]any{"message": "Apply the reviewed 1989.ro.to repository update", "tree": t.SHA, "parents": []string{p.Head}}, &c); e != nil {
 			return "", e
 		}
 		if !oidRE.MatchString(c.SHA) {
@@ -278,5 +288,5 @@ func propose(g service, s snapshot, p plan) (string, error) {
 	if e := unchanged(); e != nil {
 		return "", e
 	}
-	return g.openPR(branch, "Reviewed against `"+p.Head+"`: "+p.summary()+".\n\nKeeps the canonical downloads and author/backend sources. Pages still serves main:/; only superseded JS chunks are retired. GitHub sign-in replaces the username/password form. The public web config is included, not the OAuth secret. Follow `ops/FIREBASE.md`: authorize the domain, check the OAuth callback and publish the private profile rules. Deploy the new Functions for submission/moderation and replace any old Auth hooks before testing. This tool does not merge, deploy Firebase, or change any game APK.")
+	return g.openPR(branch, "Reviewed against `"+p.Head+"`: "+p.summary()+".\n\nOnly the reviewed site files change; unrelated work and the existing downloads are retained. Review the diff before merging. GitHub Pages still serves main:/ at 1989.ro.to. No Firebase configuration, database rules, roles or Functions are deployed by opening or merging this PR.")
 }

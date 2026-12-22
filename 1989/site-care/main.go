@@ -41,11 +41,21 @@ func run(reader *bufio.Reader) error {
 	offline := flag.Bool("inventory", false, "show the inspected snapshot plan offline")
 	self := flag.Bool("self-test", false, "verify the embedded update and simulate applying it twice offline")
 	configPath := flag.String("firebase-config", "", "path to public Firebase Web SDK JSON, never service credentials")
+	approval := flag.String("approved-plan", "", "open a review PR only for the exact public plan code shown by --plan")
 	flag.Parse()
+	applying := false
+	flag.Visit(func(f *flag.Flag) {
+		if f.Name == "approved-plan" {
+			applying = true
+		}
+	})
+	if applying && (*readonly || *offline || *self || *configPath != "" || *approval == "") {
+		return errors.New("--approved-plan needs an exact approval and cannot be combined with preview, self-test or config overrides")
+	}
 	if flag.NArg() != 0 {
 		return errors.New("Unexpected arguments. Use -help")
 	}
-	fmt.Printf("1989 Site Care %s | %s | Windows x64 operator utility\n", edition, repo)
+	fmt.Printf("1989 Site Care %s | %s | website review\n", edition, repo)
 	fmt.Println("No direct write to main. No auto-merge. No Firebase admin access.")
 	k, e := loadKit()
 	if e != nil {
@@ -89,13 +99,20 @@ func run(reader *bufio.Reader) error {
 	if len(p.Conflicts) > 0 {
 		return errors.New("Plan blocked. No repository changes made. Review the changed files rather than forcing this update")
 	}
-	fmt.Println("GitHub sign-in update. Public Firebase web config is included; no keys to type. Publish the database rules; this tool does not deploy Firebase.")
+	if applying {
+		url, err := proposeApproved(g, s, p, *approval)
+		if err == nil {
+			fmt.Println("Review on GitHub:", url)
+		}
+		return err
+	}
 	if len(p.Changes) == 0 {
 		fmt.Println("Already up to date. Nothing to publish.")
 		return nil
 	}
 	if *readonly {
 		fmt.Println("Preview only. No GitHub writes.")
+		fmt.Println(p.approval())
 		return nil
 	}
 	if !s.CanPush {

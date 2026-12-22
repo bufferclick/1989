@@ -2,34 +2,37 @@
 No APK, other executable, Firebase secrets, arbitrary checkout, user profiles or remote code.
 """
 from pathlib import Path
-import hashlib,json,re,zipfile
+import argparse,hashlib,json,re,subprocess,zipfile
 
 HERE=Path(__file__).resolve().parent
 SRC=HERE.parents[1]/'1989roto'
 
-def prepare():
+def prepare(dist=SRC/'web/dist'):
     inventory=json.loads((HERE/'inventory.json').read_text())['files']
     before=set(inventory)
-    # The previous cleanup was merged. Retire only the two audited chunks replaced by this build.
+    # Retire only previously audited site chunks that this release replaced.
     guards={n:inventory[n] for n in ['downloads/roto-mod-compiler.exe','downloads/1989.26.6.apk','downloads/Legacy-Granny.roto','updates/latest.json','CNAME','web/public/art/1989-transparent.png']}
     files={}
     def add(n,p):
         assert not p.is_symlink() and p.is_file(); b=p.read_bytes();b.decode('utf-8');assert len(b)<600000 and b'\0' not in b and n not in files;files[n]=b
-    for n in ['README.md','_config.yml','database.rules.json','firebase.json','ops/FIREBASE.md','ops/pack.py','ops/test_pack.py','functions/index.js','functions/grant-buffer.js','functions/policy.js','functions/test/policy.test.js','functions/test/handlers-emulators.mjs','mods-src/legacy-granny/roto.json','mods-src/legacy-granny/overlay/menu/subtitle.txt']:
+    for n in ['README.md','.firebaserc','_config.yml','database.rules.json','firebase.json','ops/FIREBASE.md','ops/bufferclick-role.sh','ops/pack.py','ops/test_pack.py','functions/package.json','functions/package-lock.json','functions/index.js','functions/grant-buffer.js','functions/policy.js','functions/test/policy.test.js','functions/test/grant-buffer.test.js','functions/test/handlers-emulators.mjs','mods-src/legacy-granny/roto.json','mods-src/legacy-granny/overlay/menu/subtitle.txt']:
         add(n,SRC/n)
+    tracked=set(subprocess.check_output(['git','ls-files','-z','--','web'],cwd=SRC).decode().split('\0'))
     for pattern in ('web/build.mjs','web/serve.mjs','web/package*.json','web/home.html','web/page.html','web/src/*.js','web/public/*.css','web/public/public-config.js','web/public/art/*.svg','web/test/*.mjs','web/check/*.mjs'):
         for p in sorted(SRC.glob(pattern)):
             n=p.relative_to(SRC).as_posix()
-            if n in before:add(n,p)
-    dist=SRC/'web/dist'; chunks=set()
+            if n in tracked:add(n,p)
+    chunks=set()
     for p in sorted(dist.rglob('*')):
+        assert not p.is_symlink(), 'No symlinks in the public build'
         if not p.is_file():continue
         n=p.relative_to(dist).as_posix()
         if n in guards or n=='.nojekyll':continue
         assert re.fullmatch(r'(?:account/|admin/|mods/)?index\.html|archive\.css|app\.js|public-config\.js|art/[a-zA-Z0-9-]+\.svg|assets/(?:account|chunk)-[A-Z0-9]+\.js',n),n
         add(n,p)
         if n.startswith('assets/'):chunks.add(n)
-    assert len(chunks)==2 and 'index.html' in files and 'app.js' in files
+    required={'index.html','account/index.html','admin/index.html','mods/index.html','app.js','archive.css','public-config.js','art/sigil.svg','art/1989-transparent.svg','art/load-order.svg'}
+    assert len(chunks)==2 and required<=set(files), 'Incomplete public build'
     delete={n for n in before if re.fullmatch(r'assets/(?:account|chunk)-[A-Z0-9]+\.js',n) and n not in chunks}
     assert not (set(files)&delete or set(guards)&delete)
     # The operator supplied Web SDK identifiers. Accept only the bounded public config literal, never OAuth secrets or arbitrary JS.
@@ -47,4 +50,6 @@ def prepare():
             entry=zipfile.ZipInfo(n,(2000,1,1,0,0,0));entry.create_system=3;entry.external_attr=0o100644<<16;z.writestr(entry,b,zipfile.ZIP_DEFLATED,9)
     print(f'Packed {len(files)} reviewed source/runtime paths; {len(delete)} audited retirements, {len(guards)} protected inputs.')
 
-if __name__=='__main__':prepare()
+if __name__=='__main__':
+    parser=argparse.ArgumentParser(description=__doc__); parser.add_argument('--dist',type=Path,default=SRC/'web/dist')
+    prepare(parser.parse_args().dist)

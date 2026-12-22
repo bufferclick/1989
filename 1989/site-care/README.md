@@ -1,4 +1,16 @@
-# 1989 Site Care · GitHub account update (26.6.2)
+# 1989.ro.to repository updates
+
+## From GitHub Actions — no local EXE or GitHub CLI
+
+[Website review runs](https://github.com/bufferclick/1989/actions/workflows/1989-website-review.yml) build and **preview** changes to `bufferclick/1989roto`. Normal source pushes on `arena/8537d727-captest` never publish. The comparison starts from the [audited tree](inventory.json) after the [GitHub sign-in PR](https://github.com/bufferclick/1989roto/pull/2); unknown files stay in place, edits to managed inputs stop the plan, and only superseded, unchanged audited chunks are eligible for removal. A merged update is not permission to blindly rebaseline later edits: reconcile the inventory against the reviewed merge before overwriting newly published paths.
+
+1. In **bufferclick/1989 → Settings → Secrets and variables → Actions**, keep `NTENROTO_PAT` as a repository secret. Prefer an expiring **fine-grained** PAT for **bufferclick/1989roto only**: **Contents: read/write**, **Pull requests: read/write**, **Pages: read** (to verify the deployment), plus the standard metadata read permission. No workflow, admin or Firebase privileges are needed. Rotate any token previously pasted into chat or committed. Do not paste tokens into the approval file.
+2. Read the latest run's **Summary**. If it lists changes you want, **@bufferclick** can [edit `.github/website-pr.txt`](https://github.com/bufferclick/1989/edit/arena/8537d727-captest/.github/website-pr.txt), replace its entire contents with the **public `OPEN WEBSITE PR …` line** from that summary, and commit **only that file** to the same branch, not `main`. The file is not a secret. This separate owner commit works even when the Actions “Run workflow” button is unavailable because the workflow isn't on the default branch.
+3. The next run rechecks the plan and opens or reuses a review PR. Follow **Review on GitHub** in its Summary. **You decide whether to merge.** Only a later Pages build publishes the merged files. If stale or blocked, inspect the new plan rather than forcing it. To retry an unchanged approval after correcting permissions, commit `PREVIEW` alone and then approve the fresh preview.
+
+The code binds approval to the full companion base commit and the exact sorted operations, modes, paths and file contents. No proposal on forks, PR events, reruns, non-owner pushes, combined approval/source edits, conflicts or an empty diff. Website builds/tests run on a separate unprivileged runner. Its static output is allowlisted as data; the clean review runner builds the standard-library publisher from the trusted source commit. The PAT is passed only as `GH_TOKEN` to the final approved PR step; it is never put in the website, a Git URL, artifact or approval code. Restrict who can change trusted workflows in the source repository. A GitHub PAT **does not** deploy Firebase rules/Functions or grant 1989 staff roles.
+
+## Previous Windows delivery · 26.6.2
 
 [Windows x64 EXE](https://github.com/bufferclick/1989/releases/download/site-care-v26.6.2/1989-Site-Care.exe) · [checksums](https://github.com/bufferclick/1989/releases/download/site-care-v26.6.2/SHA256SUMS.txt) · [START HERE](START-HERE.txt)
 
@@ -10,7 +22,7 @@ This edition proposes the GitHub-only site in **bufferclick/1989roto**. The publ
 
 ## Scope and verification
 
-[Audited baseline](inventory.json): companion `main@920dd2cb271b938c167c347463232ea884eb2562`, 69 files. The 26.6.2 read-only plan on that tree: **3 add, 23 update, 2 remove, 44 untouched, no conflicts**. The two removals are superseded generated JS chunks. The default plan updates both copies of the public config, the built site, maintained source, rules, handlers, staff-grant helper, tests and operator instructions. Replaying it under the existing Pages exclusions gives all 17 public files, byte-for-byte, of the [standalone web ZIP](https://github.com/bufferclick/1989/releases/tag/roto-v26.6.2), excluding the ZIP's extra `.nojekyll`. Neither that check nor the EXE is a live deployment.
+[26.6.2 release baseline](https://github.com/bufferclick/1989/blob/site-care-v26.6.2/1989/site-care/inventory.json): companion `main@920dd2cb271b938c167c347463232ea884eb2562`, 69 files. The 26.6.2 read-only plan on that tree: **3 add, 23 update, 2 remove, 44 untouched, no conflicts**. The two removals are superseded generated JS chunks. The default plan updates both copies of the public config, the built site, maintained source, rules, handlers, staff-grant helper, tests and operator instructions. Replaying it under the existing Pages exclusions gives all 17 public files, byte-for-byte, of the [standalone web ZIP](https://github.com/bufferclick/1989/releases/tag/roto-v26.6.2), excluding the ZIP's extra `.nojekyll`. Neither that check nor the EXE is a live deployment.
 
 The payload is a small embedded text-only overlay; it does not download or execute remote code or ship another EXE/APK. Git object IDs guard the release feed, binaries, mod, domain and retained artwork. Unknown work is preserved, and edits to managed files or changed guarded inputs block the plan. Identical upstream config edits in both copies of the config are preserved when no override is supplied. Optional `--firebase-config FILE.json` accepts only bounded public Web SDK fields for this project, never operator credentials.
 
@@ -18,7 +30,7 @@ On confirmation the tool uses GitHub CLI to create a tree on the previewed `main
 
 ## Rebuild
 
-Node 22, Go 1.25.5 and Python 3. `build_inputs.py` verifies the four public build inputs and fetches only those pinned Git blobs if absent. No production Firebase credentials are needed.
+Use the `site-care-v26.6.2` source tag to reproduce the released EXE; current source also supports the Actions approval path. Node 22, Go 1.25.5 and Python 3. `build_inputs.py` verifies the four public build inputs and fetches only those pinned Git blobs if absent. No production Firebase credentials are needed.
 
 ```sh
 python 1989/site-care/build_inputs.py

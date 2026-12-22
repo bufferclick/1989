@@ -23,7 +23,7 @@ func TestConservativePlan(t *testing.T) {
 	unknown := "uploads/notes.txt"
 	s.Files[unknown] = entry{unknown, "blob", "100644", object("mine")}
 	p := k.compare(s, "")
-	if len(p.Conflicts) != 0 || len(p.Changes) < 8 {
+	if len(p.Conflicts) != 0 {
 		t.Fatal(p.summary())
 	}
 	after := simulate(s, p)
@@ -41,7 +41,7 @@ func TestConservativePlan(t *testing.T) {
 		}
 	}
 	for _, n := range []string{"public-config.js", "web/public/public-config.js", "functions/grant-buffer.js", "database.rules.json"} {
-		if k.files[n] == "" || after.Files[n].SHA != object(k.files[n]) || after.Files[n].SHA == s.Files[n].SHA {
+		if k.files[n] == "" || after.Files[n].SHA != object(k.files[n]) {
 			t.Fatal("GitHub account update missing", n)
 		}
 	}
@@ -69,6 +69,25 @@ func TestRefuseChangedOrSpecialPaths(t *testing.T) {
 	s.Files["web"] = entry{"web", "blob", "120000", object("link")}
 	if len(k.compare(s, "").Conflicts) == 0 {
 		t.Fatal("symlink parent")
+	}
+}
+func TestSupersededChunkMustStillMatchAudit(t *testing.T) {
+	k, s := fixture(t)
+	path := "assets/account-TESTONLY.js"
+	digest := object("old chunk fixture")
+	k.audit.Files[path] = digest
+	k.manifest.Retire = append(k.manifest.Retire, path)
+	s.Files[path] = entry{path, "blob", "100644", digest}
+	p := k.compare(s, "")
+	if len(p.Conflicts) != 0 {
+		t.Fatal(p.Conflicts)
+	}
+	if _, ok := simulate(s, p).Files[path]; ok {
+		t.Fatal("obsolete chunk not removed")
+	}
+	s.Files[path] = entry{path, "blob", "100644", object("user edit")}
+	if k.compare(s, "").approval() != "" || len(k.compare(s, "").Conflicts) == 0 {
+		t.Fatal("edited chunk eligible for removal")
 	}
 }
 func TestPublicConfig(t *testing.T) {
@@ -136,6 +155,7 @@ func (g *fakeHub) openPR(branch, body string) (string, error) {
 }
 func TestReviewOnlyAndRace(t *testing.T) {
 	k, s := fixture(t)
+	k.files["app.js"] += "\n// test fixture\n"
 	p := k.compare(s, "")
 	g := fakeHub{base: s.Head}
 	u, e := propose(&g, s, p)
@@ -156,5 +176,36 @@ func TestReviewOnlyAndRace(t *testing.T) {
 	_, e = propose(&g, s, p)
 	if e == nil {
 		t.Fatal("ignored permissions")
+	}
+}
+
+func TestExactActionsApproval(t *testing.T) {
+	k, s := fixture(t)
+	k.files["app.js"] += "\n// test fixture\n"
+	p := k.compare(s, "")
+	code := p.approval()
+	if !strings.HasPrefix(code, "OPEN WEBSITE PR ") || code != k.compare(s, "").approval() {
+		t.Fatal("missing/stability of approval")
+	}
+	for _, mutation := range []func(*plan){
+		func(q *plan) { q.Head = strings.Repeat("9", 40) },
+		func(q *plan) { q.Changes[0].Content += "!" },
+		func(q *plan) { q.Changes[0].Mode = "120000" },
+		func(q *plan) { q.Changes[0].Path += ".other" },
+		func(q *plan) { q.Changes[0].Kind = "remove" },
+		func(q *plan) { q.Changes = nil },
+		func(q *plan) { q.Conflicts = []string{"user edit"} },
+	} {
+		q := p
+		q.Changes = append([]change{}, p.Changes...)
+		mutation(&q)
+		g := &fakeHub{base: s.Head}
+		if _, err := proposeApproved(g, s, q, code); err == nil || g.writes != 0 || g.prs != 0 {
+			t.Fatal("changed plan accepted")
+		}
+	}
+	g := &fakeHub{base: s.Head}
+	if _, err := proposeApproved(g, s, p, code); err != nil || g.prs != 1 {
+		t.Fatal("exact plan was not proposed", err)
 	}
 }

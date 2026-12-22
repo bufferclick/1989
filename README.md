@@ -49,7 +49,7 @@ For a cooperating Android host: declare integer `app.buffer.n1989.ROTO_API=1` in
 
 Click **Continue with GitHub**. No separate 1989 username or password. Firebase Auth identifies the GitHub account; its numeric ID and the server join date are in the private `profiles/{uid}` record. A GitHub rename doesn't create another account or transfer submissions or staff access. [Browser, Auth/RTDB and handler checks](https://github.com/bufferclick/1989/actions/runs/51139564762) ran in `demo-1989`, not against live accounts.
 
-The earlier cleanup [has merged](https://github.com/bufferclick/1989roto/pull/1). Use [Site Care 26.6.2](1989/site-care/README.md) for a **new review PR** for the GitHub sign-in change. The public SDK config is included. Check the authorized domain and OAuth callback, publish the database rules and update the backend for moderation or previously registered blocking hooks. [Deployment instructions](1989roto/ops/FIREBASE.md). Releasing the EXE or ZIP does **not** publish the companion site or deploy Firebase.
+The [cleanup](https://github.com/bufferclick/1989roto/pull/1) and [GitHub sign-in](https://github.com/bufferclick/1989roto/pull/2) PRs are merged. For further website updates, use the [Actions preview and owner-approved PR](1989/site-care/README.md): no local Site Care install. The public SDK config is included. A GitHub repository update does **not** deploy Firebase rules/Functions or grant moderator access. [Firebase setup and owner role](1989roto/ops/FIREBASE.md).
 
 ## Build
 
