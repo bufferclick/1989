@@ -13,6 +13,7 @@ import struct
 import subprocess
 import sys
 import time
+import xml.etree.ElementTree as ET
 
 from stock_info import GAME_PAGE, MANAGER, OFFICIAL_FILE, LISTED_BYTES, inspect, sha256
 
@@ -65,9 +66,9 @@ def prepare(inputs, out):
                 source='https://github.com/bufferclick/1989/releases/tag/v1.3.3', conditions=[])
     log(report,out); print((out/'compatibility.txt').read_text())
     min_sdk=int(game['minSdk'] or 1)
-    # Android 11's Google APIs x86_64 image supports translated ARM apps. Use a newer
-    # Google image if the manifest requires it, and record the ABIs actually advertised.
-    api=next((x for x in (30,34,35) if x>=min_sdk),None)
+    # Match the manager's verified Android Files environment; verify actual ARM ABI
+    # translation/install on the image instead of assuming the host CPU equals the APK ABI.
+    api=next((x for x in (34,35) if x>=min_sdk),None)
     if api is None: raise ValueError('The APK requires a newer Android API than the test images')
     if 'GITHUB_OUTPUT' in os.environ:
         with open(os.environ['GITHUB_OUTPUT'],'a') as f: print(f'api={api}',file=f)
@@ -105,12 +106,15 @@ def android_file(path):
 def index_file(name):
     # Some DocumentsUI versions keep the picker open with an explicit OPEN/SELECT action
     # (especially EXTRA_ALLOW_MULTIPLE). Click the actual row, then its confirmation if shown.
-    clicked = False
+    clicked = False; presses = 0
     for attempt in range(14):
         nodes=ui.tree(); files=[n for n in nodes if ui.in_pkg(n,'files')]
         if not files:
             if clicked and any(ui.in_pkg(n,MANAGER) for n in nodes):return
             time.sleep(.4);continue
+        if not clicked:
+            list_mode = next((n for n in files if n.get('content-desc')=='List view' and n.get('enabled')=='true'),None)
+            if list_mode is not None:ui.touch(list_mode);continue
         if clicked:
             choices=[n for n in files if n.get('enabled')=='true' and
                      (n.get('resource-id','').rsplit('/',1)[-1] in ('action_menu_select','button_select') or
@@ -118,7 +122,19 @@ def index_file(name):
             if choices:ui.touch(choices[-1]);time.sleep(.5);continue
         target=ui.find(files,name,'files')
         if target is not None:
-            ui.touch(target);clicked=True;time.sleep(.65);continue
+            # Tap the row itself, not the caption/preview thumbnail in DocumentsUI's grid.
+            # A real long-press followed by Open also works on multi-selection-only layouts.
+            root=ET.fromstring(ui.adb('shell','cat','/data/local/tmp/1989-window.xml')); parents={c:p for p in root.iter() for c in p}
+            caption=next((n for n in root.iter('node') if ui.in_pkg(n,'files') and n.get('text')==name),None)
+            if caption is None:continue
+            hit=caption
+            while hit in parents and not(hit.get('clickable')=='true' or hit.get('resource-id','').endswith('/item_root')):
+                hit=parents[hit]
+            if not hit.get('bounds'):hit=caption
+            x,y,xx,yy=map(int,re.findall(r'-?\d+',hit.get('bounds')));x,y=str((x+xx)//2),str((y+yy)//2)
+            if presses==0:shell('input','tap',x,y)
+            else:shell('input','swipe',x,y,x,y,'900')
+            clicked=True;presses+=1;time.sleep(.65);continue
         folder=ui.find(files,'Downloads','files')
         if folder is None: folder=next((n for n in files if n.get('content-desc') in ('Show roots','Open navigation drawer','Show locations')),None)
         if folder is not None: ui.touch(folder)
