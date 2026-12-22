@@ -1,0 +1,49 @@
+name: 1989 Android release
+on:
+  workflow_dispatch:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['1989/android/**', '1989/ci/**', '.github/workflows/1989-apk.yml']
+permissions: {contents: read}
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    outputs: {signer: '${{ steps.sign.outputs.signer }}'}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: android-actions/setup-android@v3
+        with: {packages: 'platforms;android-35 build-tools;35.0.0'}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {gradle-version: '8.9'}
+      - name: Test compiler interoperability and build native Kotlin app
+        run: |
+          gradle -p 1989/android :app:testReleaseUnitTest :app:assembleRelease --no-daemon --console plain > "$RUNNER_TEMP/compile" 2>&1 || { tail -90 "$RUNNER_TEMP/compile"; echo "::error title=Android build::$(grep -E '^e: |error:|^> |FAILED|failed for task' "$RUNNER_TEMP/compile" | tail -15 | tr '\n' ' ' | cut -c1-3300)"; exit 1; }
+      - name: Sign, verify label, version and package
+        id: sign
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: bash 1989/ci/sign.sh
+      - uses: actions/upload-artifact@v4
+        with: {name: signed-1989, path: deliver/1989.26.1.apk, if-no-files-found: error}
+  release:
+    needs: android
+    if: github.ref == 'refs/heads/arena/8537d727-captest'
+    runs-on: ubuntu-24.04
+    permissions: {contents: write}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: signed-1989}
+      - name: Publish verified APK once; never replace a published signer
+        env: {GH_TOKEN: '${{ github.token }}', SIGNER: '${{ needs.android.outputs.signer }}'}
+        run: |
+          set -eu
+          sha=$(sha256sum 1989.26.1.apk | cut -d' ' -f1)
+          gh release create v26.1 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest --title '1989 · V26.1' --notes "1989 by Buffer. Native Android ROTO data-overlay stack. Standard and optional Shizuku imports. Local import does not add a mod API to an unmodified game. Requires Android 9+. Signing: $SIGNER SHA-256: $sha" 1989.26.1.apk
+          actual=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/v26.1" --jq '.assets[]|select(.name=="1989.26.1.apk" and .state=="uploaded")|.digest'); test "$actual" = "sha256:$sha"
