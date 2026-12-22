@@ -1,5 +1,9 @@
 # Stock-game compatibility test
 
+**Current: [v26.7 × untouched Mobile 1.3.3](results/mobile-1.3.3/v26.7/README.md).** The manager imported the custom `.roto` and chose the correct subtitle file. The opt-in host rendered it; stock did not. [12-second off/on/off recording](results/mobile-1.3.3/v26.7/comparison.mp4?raw=1) · [LemonLoader review](lemonloader.md). The [capture job](https://github.com/bufferclick/1989/actions/runs/51188003375) takes its signed manager identity from [stock-manager.json](stock-manager.json), not from a floating “latest” APK.
+
+## Earlier controls
+
 **V26.6 follow-up:** [15 diagnostic checks and two actual stock menus](results/mobile-1.3.3/v26.6/README.md). The subtitle still did not appear. A [Unity source integration for game authors](../host/unity/README.md) is separate from that stock result.
 
 **Tested: the example mod did not add “Legacy: Granny” to the stock 1.3.3 menu.** The [recorded comparison](results/mobile-1.3.3/comparison.mp4?raw=1) uses the game APK supplied in [release v1.3.3](https://github.com/bufferclick/1989/releases/tag/v1.3.3), the [signed 1989 v26.5 preview](https://github.com/bufferclick/1989/releases/tag/v26.5) and `Legacy-Granny.roto` v1.0. All three came from the releases; none was rebuilt, patched or re-signed. This test did not install the proof host.
