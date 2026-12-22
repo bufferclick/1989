@@ -5,6 +5,7 @@ import { deleteApp, getApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getDatabase } from 'firebase-admin/database';
 import { BUFFER_GITHUB_ID, PROVIDER } from '../policy.js';
+import { bufferRole } from '../grant-buffer.js';
 
 const demo = 'demo-1989';
 assert.equal(process.env.GCLOUD_PROJECT, demo, 'Use firebase emulators:exec --project demo-1989');
@@ -15,8 +16,8 @@ process.env.ROTO_NETWORK_KEY = 'local-demo-only';
 const handlers = await import('../index.js');
 const auth = getAuth(), db = getDatabase();
 
-async function addUser(uid, githubId, staff = false) {
-  const imported = await auth.importUsers([{uid, customClaims:{bufferAdmin:staff}, providerData:[{providerId:PROVIDER,uid:githubId}]}]);
+async function addUser(uid, githubId) {
+  const imported = await auth.importUsers([{uid, customClaims:{keepThisClaim:true}, providerData:[{providerId:PROVIDER,uid:githubId}]}]);
   assert.equal(imported.successCount, 1);
   return auth.getUser(uid);
 }
@@ -30,7 +31,14 @@ async function signIn(e) {
 }
 try {
   const creator = await addUser('handler-creator','314159');
-  const staff = await addUser('handler-staff',BUFFER_GITHUB_ID,true);
+  const candidate = await addUser('handler-staff',BUFFER_GITHUB_ID);
+  assert.equal(await bufferRole(auth), 'not granted');
+  assert.equal(await bufferRole(auth, {grant:true}), 'granted and verified');
+  assert.equal(await bufferRole(auth, {grant:true}), 'already granted');
+  const staff = await auth.getUser(candidate.uid);
+  assert.deepEqual(staff.customClaims, {keepThisClaim:true,bufferAdmin:true});
+  assert.notEqual((await auth.getUser(creator.uid)).customClaims?.bufferAdmin,true);
+  console.log('PASS: verified owner lookup and grant in the Auth emulator (other claims preserved; only the linked GitHub owner promoted).');
   const old = await addUser('handler-legacy','314160');
   const get = async path => (await db.ref(path).get()).val();
   await db.ref(`submissions/${old.uid}/old-draft`).set({status:'pending'});
