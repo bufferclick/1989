@@ -44,6 +44,11 @@ class DeskTest {
         intending(hasAction(Intent.ACTION_VIEW)).respondWith(ActivityResult(Activity.RESULT_CANCELED,null))
         ActivityScenario.launch(Desk::class.java).use {
             // Fixed actions must leave a visible scroll viewport, not consume the window.
+            it.onActivity { desk ->
+                val viewport = desk.findViewById<android.view.View>(R.id.page_viewport)
+                val dock = desk.findViewById<android.view.View>(R.id.bottom_tabs)
+                assertTrue("Viewport ${viewport.height}px, tabs ${dock.height}px", viewport.height > dock.height && dock.height > 0)
+            }
             onView(withText("Overlay stack")).check(matches(isCompletelyDisplayed()))
             onView(withText("import .roto(s)")).check(matches(org.hamcrest.Matchers.not(isEnabled())))
             onView(withContentDescription("Links tab")).perform(click())

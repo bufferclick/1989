@@ -66,11 +66,11 @@ class Desk : Activity() {
         head.addView(View(this).apply{setBackgroundColor(EditionUi.line)},ui.dp(1),ui.dp(18));ui.gap(head,10)
         head.addView(ui.micro("BUFFER",EditionUi.paper));ui.spring(head);ui.pill(head,"V${BuildConfig.VERSION_NAME}");ui.rule(shell)
         head.contentDescription="1989 by Buffer, version ${BuildConfig.VERSION_NAME}"
-        stage=FrameLayout(this);shell.addView(stage,LinearLayout.LayoutParams(MATCH_PARENT,0,1f))
+        stage=FrameLayout(this).apply{id=R.id.page_viewport};shell.addView(stage,LinearLayout.LayoutParams(MATCH_PARENT,0,1f))
         val dock=ui.col();shell.addView(dock,MATCH_PARENT,WRAP_CONTENT);ui.rule(dock)
         val inside=ui.col();ui.pad(inside,gutter,8,6);dock.addView(inside)
         notice=ui.text("",13,EditionUi.paper).apply{visibility=View.GONE;background=ui.shape(EditionUi.panel,EditionUi.line,7);ui.pad(this,10,7);accessibilityLiveRegion=View.ACCESSIBILITY_LIVE_REGION_POLITE};inside.addView(notice)
-        actionArea=ui.col();inside.addView(actionArea);nav=EditionNav(ui,page,::switchTo);inside.addView(nav)
+        actionArea=ui.col();inside.addView(actionArea);nav=EditionNav(ui,page,::switchTo).apply{id=R.id.bottom_tabs};inside.addView(nav)
         setContentView(shell);session.onChange={if(!isDestroyed&&!isFinishing){refresh();if(hasWindowFocus())offerPairing()}}
     }
     override fun onResume(){super.onResume();installation=readHost();if(stage.childCount==0)buildPage(initial=true) else refresh();offerPairing()}

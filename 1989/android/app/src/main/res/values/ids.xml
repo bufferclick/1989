@@ -1,0 +1,4 @@
+<resources>
+    <item name="page_viewport" type="id" />
+    <item name="bottom_tabs" type="id" />
+</resources>

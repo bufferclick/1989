@@ -41,7 +41,7 @@ jobs:
           test "$available" -ge 15000
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm; sudo udevadm settle; test -w /dev/kvm
-      - name: Test bottom navigation, system file picker and document import on Android
+      - name: Exercise the picker and stack, then record the signed APK on Android 14
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -71,6 +71,9 @@ jobs:
 
           [Website and author tools](https://github.com/$GITHUB_REPOSITORY/releases/tag/roto-v26.2). App SHA-256: $sha
           NOTES
+          # A slower run must never win the edition tag over a newer commit on the release branch.
+          tip=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_REF_NAME" --jq '.object.sha')
+          if [[ "$tip" != "$GITHUB_SHA" ]]; then echo "Superseded; tested but not published."; exit 0; fi
           gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest --title "1989 · V$VERSION" --notes-file "$notes" "deliver/$name" deliver/1989-motion.mp4 deliver/1989-library.png
           gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/published"
           for f in "$name" 1989-library.png 1989-motion.mp4; do
