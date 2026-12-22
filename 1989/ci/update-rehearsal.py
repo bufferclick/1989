@@ -30,12 +30,23 @@ def has(n, package, label):
 
 def see(label):return wait_node(lambda n:has(n,APP,label))
 def touch(label):ui.touch(see(label))
-def start():ui.adb('shell','am','start','-W','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER','-f','0x10200000','-n',APP+'/app.buffer.n1989.Desk')
+def start():
+    result=ui.adb('shell','am','start','-W','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER','-f','0x10200000','-n',APP+'/app.buffer.n1989.Desk').decode()
+    assert 'Status: ok' in result, result
+
+def launcher(n):return 'launcher' in n.get('package','').lower()
+
+def crash_report():
+    # Only the test package's crash on this disposable emulator, never other apps' logs.
+    lines=ui.adb('logcat','-b','crash','-d','-t','100','-v','brief').decode(errors='replace').splitlines()
+    for i,line in enumerate(lines):
+        if 'Process: '+APP+',' in line:return ' | '.join(lines[i:i+12])[:1600]
+    return ''
 def reopen():
     # Wait until Android has actually foregrounded Home before bringing back the warm task.
     # Sending HOME and MAIN back-to-back can leave the original activity continuously visible.
     ui.adb('shell','am','start','-W','-a','android.intent.action.MAIN','-c','android.intent.category.HOME')
-    wait_node(lambda n: 'launcher' in n.get('package','').lower() or n.get('package')=='com.google.android.apps.nexuslauncher')
+    wait_node(launcher)
     start()
 def shot(name):
     b=ui.adb('exec-out','screencap','-p');assert b.startswith(b'\x89PNG\r\n\x1a\n');(OUT/name).write_bytes(b)
@@ -98,12 +109,21 @@ def run():
         wait_node(lambda n:n.get('package') in INSTALLERS and n.get('text','').lower()=='app installed.')
         open_button=wait_node(lambda n:n.get('package') in INSTALLERS and n.get('text','').lower()=='open' and n.get('enabled')=='true')
         shot('03b-android-installed.png');ui.touch(open_button)
+        # A self-update kills the initiating task. Some Android 14 installers dismiss to Home even
+        # after Open. Enter through the normal launcher in that case; do not reinstall or edit state.
+        landing=wait_node(lambda n:n.get('package')==APP or launcher(n))
+        route='Android installer Open'
+        if launcher(landing):
+            crash=crash_report();assert not crash,crash
+            route='Home launcher after installer closed';start()
         see('Up to date · v'+new);see('Paired · ROTO API 1');see('Legacy: Granny');see(enabled);assert state['gets']==1
+        crash=crash_report();assert not crash,crash
         assert not any(has(n,APP,banner) for n in ui.tree());shot('04-current-after-upgrade.png')
-        records['installed']={'package':APP,'version':new,'versionCode':code,'apkGETs':state['gets'],'pairingPreserved':True,'enabledModPreserved':'buffer.legacy-granny','inFlightReentryRechecked':True,'installerConfirmation':True}
+        records['installed']={'package':APP,'version':new,'versionCode':code,'apkGETs':state['gets'],'pairingPreserved':True,'enabledModPreserved':'buffer.legacy-granny','inFlightReentryRechecked':True,'installerConfirmation':True,'reopenedFrom':route}
         (OUT/'rehearsal.json').write_text(json.dumps(records,indent=2)+'\n');print('::notice title=On-entry update rehearsal::'+json.dumps(records,separators=(',',':')))
     except Exception:
-        print('Fixture source requests at interruption:',state,flush=True);raise
+        crash=crash_report();diagnosis=crash or 'no test-manager crash in Android crash buffer'
+        print('::error title=Update rehearsal diagnostic::'+f'{state}; {diagnosis}'.replace('%','%25').replace('\n',' '),flush=True);raise
     finally:
         release.set();ui.adb('reverse','--remove','tcp:18789');server.shutdown();server.server_close()
 

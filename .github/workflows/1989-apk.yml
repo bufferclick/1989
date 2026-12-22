@@ -93,6 +93,16 @@ jobs:
           emulator-boot-timeout: 540
           emulator-options: -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -skin 540x960
           script: bash 1989/ci/run-emulator-checks.sh
+      - name: Keep incomplete screen evidence on a failed device run (no APKs)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: incomplete-update-evidence-${{ github.run_id }}
+          path: |
+            deliver/update-check/*.png
+            deliver/update-check/*.json
+          retention-days: 7
+          if-no-files-found: ignore
       - name: Collect tested manager and update comparison (no keys or fixture APKs)
         env: {GH_TOKEN: '${{ github.token }}', VERSION: '${{ steps.sign.outputs.version }}', CHANNEL: '${{ steps.sign.outputs.channel }}'}
         run: |
