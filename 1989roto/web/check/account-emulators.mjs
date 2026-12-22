@@ -41,10 +41,13 @@ try {
     throw Error('Real repeat sign-in did not restore the profile: '+message.slice(0,350));
   }
   await page.goto('http://127.0.0.1:4173/admin/');await page.getByText('This account does not have access.',{exact:false}).waitFor();
-  const authList=await fetch(`http://127.0.0.1:9099/emulator/v1/projects/${projectId}/accounts`);assert(authList.ok);
-  const authUser=(await authList.json()).users.find(u=>u.email===handle+'@users.1989.invalid');assert(authUser?.localId);
+  // Verify the UID through the public Auth API, not an emulator admin/export endpoint.
+  const identity=await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo-only',{
+    method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:handle+'@users.1989.invalid',password:secret,returnSecureToken:true})
+  });assert.equal(identity.status,200,'Local Auth verification failed');
+  const {localId:uid,email}=await identity.json();assert.equal(email,handle+'@users.1989.invalid');assert.match(uid,/^[A-Za-z0-9_-]{1,128}$/);
   await env.withSecurityRulesDisabled(async c=>{
-    const data=(await c.database().ref('profiles/'+authUser.localId).once('value')).val();assert.deepEqual(Object.keys(data).sort(),['joinedAt','username']);assert.equal(data.username,handle);assert(Number.isSafeInteger(data.joinedAt)&&data.joinedAt>0);
+    const data=(await c.database().ref('profiles/'+uid).once('value')).val();assert.deepEqual(Object.keys(data).sort(),['joinedAt','username']);assert.equal(data.username,handle);assert(Number.isSafeInteger(data.joinedAt)&&data.joinedAt>0);
   });
   assert.deepEqual(failures,[]);console.log('PASS: real Auth registration and duplicate rejection, wrong/correct password, show/hide/reset, session reload, private UID-keyed RTDB profile with server time and no password, non-staff denial. Demo project only.');
 } finally {await browser.close();await env.cleanup();}

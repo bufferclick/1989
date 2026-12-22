@@ -13,3 +13,6 @@ exclude:
   - firebase.json
   - database.rules.json
   - roto-mod-instructions.readme
+  - publisher
+  - mobile-downloads
+  - release

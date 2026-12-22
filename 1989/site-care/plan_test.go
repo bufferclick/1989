@@ -1,0 +1,152 @@
+package main
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"strings"
+	"testing"
+)
+
+func fixture(t *testing.T) (*kit, snapshot) {
+	t.Helper()
+	k, e := loadKit()
+	if e != nil {
+		t.Fatal(e)
+	}
+	s := k.offline()
+	s.CanPush = true
+	return k, s
+}
+func TestConservativePlan(t *testing.T) {
+	k, s := fixture(t)
+	unknown := "uploads/notes.txt"
+	s.Files[unknown] = entry{unknown, "blob", "100644", object("mine")}
+	p := k.compare(s, "")
+	if len(p.Conflicts) != 0 || len(p.Changes) < 8 {
+		t.Fatal(p.summary())
+	}
+	after := simulate(s, p)
+	if after.Files[unknown] != s.Files[unknown] {
+		t.Fatal("lost unrelated work")
+	}
+	for n := range k.manifest.Guard {
+		if s.Files[n] != after.Files[n] {
+			t.Fatal(n)
+		}
+	}
+	if _, ok := after.Files["publisher.html"]; ok {
+		t.Fatal("old publisher survived")
+	}
+	if _, ok := after.Files["compiler/main.go"]; !ok {
+		t.Fatal("compiler source lost")
+	}
+	again := k.compare(after, "")
+	if len(again.Changes)+len(again.Conflicts) != 0 {
+		t.Fatal(again.summary())
+	}
+}
+func TestRefuseChangedOrSpecialPaths(t *testing.T) {
+	for _, n := range []string{"publisher.html", "web/src/app.js", "downloads/roto-mod-compiler.exe", "index.html"} {
+		k, s := fixture(t)
+		x := s.Files[n]
+		x.SHA = object("new upstream work")
+		s.Files[n] = x
+		p := k.compare(s, "")
+		if len(p.Conflicts) == 0 {
+			t.Fatal(n)
+		}
+	}
+	k, s := fixture(t)
+	s.Files["web"] = entry{"web", "blob", "120000", object("link")}
+	if len(k.compare(s, "").Conflicts) == 0 {
+		t.Fatal("symlink parent")
+	}
+}
+func TestPublicConfig(t *testing.T) {
+	key := "AIza" + strings.Repeat("a", 35)
+	base := fmt.Sprintf(`{"projectId":"modsfor1989","apiKey":"%s","appId":"1:123:web:abcdef12"}`, key)
+	for _, bad := range []string{`{"type":"service_account","private_key":"unused"}`, strings.Replace(base, "modsfor1989", "other", 1), strings.Replace(base, "}", `,"authDomain":"elsewhere.example"}`, 1), strings.Replace(base, "}", `,"password":"unused"}`, 1)} {
+		if _, e := publicConfig(strings.NewReader(bad)); e == nil {
+			t.Fatal("should reject")
+		}
+	}
+	cfg, e := publicConfig(strings.NewReader(base))
+	if e != nil || !strings.Contains(cfg, databaseURL) {
+		t.Fatal(e)
+	}
+	k, s := fixture(t)
+	p := k.compare(s, cfg)
+	next := simulate(s, p)
+	if next.Files["public-config.js"].SHA != object(cfg) || next.Files["web/public/public-config.js"].SHA != object(cfg) {
+		t.Fatal("public config not synchronized")
+	}
+	again := k.compare(next, "")
+	if len(again.Changes)+len(again.Conflicts) > 0 || !again.PreservedConfig {
+		t.Fatal("custom config not preserved")
+	}
+}
+
+// No network, credentials or local Git mutations. Model just the GitHub endpoints used by the operator.
+type fakeHub struct {
+	base               string
+	heads, writes, prs int
+	raced              bool
+	requests           []string
+}
+
+func (g *fakeHub) head() (string, error) {
+	g.heads++
+	if g.raced && g.heads >= 2 {
+		return strings.Repeat("f", 40), nil
+	}
+	return g.base, nil
+}
+func (g *fakeHub) api(m, p string, in, out any) error {
+	g.requests = append(g.requests, m+" "+p)
+	if m == "GET" && (strings.HasPrefix(p, "/pulls?") || strings.HasPrefix(p, "/git/matching-refs/")) {
+		return json.Unmarshal([]byte(`[]`), out)
+	}
+	if m != "POST" {
+		return errors.New("unexpected method")
+	}
+	g.writes++
+	switch p {
+	case "/git/trees", "/git/commits":
+		return json.Unmarshal([]byte(`{"sha":"1234567890123456789012345678901234567890"}`), out)
+	case "/git/refs":
+		if !strings.HasPrefix(in.(map[string]string)["ref"], "refs/heads/site-care-") {
+			return errors.New("wrong destination")
+		}
+		return nil
+	}
+	return errors.New("unexpected path")
+}
+func (g *fakeHub) openPR(branch, body string) (string, error) {
+	g.prs++
+	return "https://github.com/" + repo + "/pull/1", nil
+}
+func TestReviewOnlyAndRace(t *testing.T) {
+	k, s := fixture(t)
+	p := k.compare(s, "")
+	g := fakeHub{base: s.Head}
+	u, e := propose(&g, s, p)
+	if e != nil || !prURL.MatchString(u) || g.writes != 3 || g.prs != 1 {
+		t.Fatal(u, e, g)
+	}
+	g = fakeHub{base: s.Head, raced: true}
+	_, e = propose(&g, s, p)
+	if e == nil || g.writes != 2 || g.prs != 0 {
+		t.Fatal("stale plan reached ref creation")
+	}
+	g = fakeHub{base: strings.Repeat("1", 40)}
+	_, e = propose(&g, s, p)
+	if e == nil || g.writes != 0 {
+		t.Fatal("ignored initial mismatch")
+	}
+	s.CanPush = false
+	_, e = propose(&g, s, p)
+	if e == nil {
+		t.Fatal("ignored permissions")
+	}
+}

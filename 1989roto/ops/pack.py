@@ -35,7 +35,9 @@ def pack(out):
     if len(apk) != meta['bytes'] or hashlib.sha256(apk).hexdigest() != meta['sha256']: raise ValueError('Wrong APK bytes')
     with zipfile.ZipFile(site / 'downloads/Legacy-Granny.roto') as mod:
         assert mod.testzip() is None and mod.read('overlay/menu/subtitle.txt') == b'Legacy: Granny'
-    out.mkdir(parents=True,exist_ok=True); target = out / f'1989roto-{v}.zip'; tmp = target.with_suffix('.part')
+    site_version = json.loads((ROOT/'web/package.json').read_text())['version']
+    if not re.fullmatch(re.escape(v) + r'\.\d+',site_version): raise ValueError('Site version does not match manager edition')
+    out.mkdir(parents=True,exist_ok=True); target = out / f'1989roto-{site_version}.zip'; tmp = target.with_suffix('.part')
     try:
         with zipfile.ZipFile(tmp,'w',allowZip64=False) as z:
             for name in sorted(files):

@@ -1,0 +1,40 @@
+1989 SITE CARE 26.6.1 — Windows x64, by Buffer
+Target: https://github.com/bufferclick/1989roto (main, Pages main:/ at 1989.ro.to)
+
+1. Get 1989-Site-Care.exe from this release. Compare the SHA-256 with
+   SHA256SUMS.txt using:  Get-FileHash .\1989-Site-Care.exe -Algorithm SHA256
+   This is an unsigned console tool. It requires no Administrator privileges.
+2. Install GitHub CLI from cli.github.com if needed. Sign in on YOUR PC:
+       gh auth login --hostname github.com --web
+   Use the account allowed to open a PR in bufferclick/1989roto. Site Care does
+   not read or ask you to paste a GitHub token, password, or recovery code.
+3. Double-click the EXE. If prompted, paste the path to your PUBLIC Firebase
+   Web SDK config JSON, type SETUP for the two public app values, DISCOVER
+   for the project’s public Hosting config, or Enter for cleanup only. For the JSON, use Firebase
+   Console > modsfor1989 > Project settings > Your apps > Web app. JSON keys
+   must be quoted; do not include a JS assignment. Never use an admin key.
+4. Review each add/update/remove. Changed upstream file? It stops. Otherwise
+   type the displayed OPEN PR phrase to create a review branch and pull request.
+   Press Enter instead to cancel without a write. Nothing is pushed to main,
+   auto-merged, deployed to Firebase, force-pushed, or removed from history.
+5. Review the PR on GitHub. Merge it yourself when satisfied. The main:/ Pages
+   build keeps index.html at the root, excludes source/operator files and keeps
+   the domain, APK, update feed, compiler and featured mod. Revert the PR on
+   GitHub to roll back. Unknown files, issues, releases and tags aren't touched.
+
+FOR LIVE ACCOUNTS: A GitHub merge alone is not enough. While signup is closed,
+set up Firebase Email/Password, authorize 1989.ro.to, deploy the supplied RTDB
+rules and configure the registration/moderation hooks as in ops/FIREBASE.md.
+Use the public web configuration only after those policies are installed. If
+no config was supplied, run Site Care again with the config to propose it.
+Auth owns passwords. The private profile contains username and server join
+time only. The app never writes a password to RTDB. No production account is
+created by this utility. Old accounts keep their sign-in.
+
+Read-only options (PowerShell):
+  .\1989-Site-Care.exe --plan        Reads today's GitHub inventory; no writes
+  .\1989-Site-Care.exe --inventory   Offline preview of the inspected revision
+  .\1989-Site-Care.exe --self-test   Offline payload and repeat-run check
+  .\1989-Site-Care.exe --firebase-config 'C:\path\to\public-web-config.json'
+
+This is a repository maintenance utility, not a new Android mod loader.
