@@ -27,9 +27,10 @@ jobs:
         env: {CI: 'true', NO_PROXY: 'localhost,127.0.0.1'}
         run: |
           set -euo pipefail
-          export CHROME_BIN=$(command -v google-chrome) no_proxy="$NO_PROXY"
+          export no_proxy="$NO_PROXY"
+          web/node_modules/.bin/playwright-core install --only-shell chromium
           node web/serve.mjs & server=$!; trap 'kill "$server" || true' EXIT
-          node web/check/board-browser.mjs --release; node web/check/account-browser.mjs
           # Do not supply Google credentials or connect to a real Firebase project.
           npm exec --yes --package=firebase-tools@14.25.1 -- firebase emulators:exec --project demo-1989 --only auth,database 'node web/check/rules.mjs && node web/check/account-emulators.mjs' > "$RUNNER_TEMP/emulators" 2>&1 || { tail -60 "$RUNNER_TEMP/emulators"; echo "::error title=Firebase emulator test::$(tail -32 "$RUNNER_TEMP/emulators" | tr '\n' ' ' | cut -c1-3500)"; exit 1; }
           grep -E 'RTDB emulator:|^PASS:|exited successfully' "$RUNNER_TEMP/emulators" >> "$GITHUB_STEP_SUMMARY"
+          { node web/check/board-browser.mjs --release && node web/check/account-browser.mjs; } > "$RUNNER_TEMP/browser-check" 2>&1 || { tail -40 "$RUNNER_TEMP/browser-check"; echo "::error title=Browser regression::$(tail -25 "$RUNNER_TEMP/browser-check" | tr '\n' ' ' | cut -c1-3000)"; exit 1; }
