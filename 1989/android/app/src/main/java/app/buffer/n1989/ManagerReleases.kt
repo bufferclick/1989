@@ -52,6 +52,39 @@ internal object ManagerIndex {
         return (0 until a.length()).map { a.getJSONObject(it).getString("ref") }
             .filter { it.startsWith(prefix) }.map { it.removePrefix(prefix) }.filter(ManagerOffer.edition::matches)
     }
+    const val REF_LIMIT = 256 * 1024
+    private val tagLine = Regex("(?:[0-9a-f]{40}|[0-9a-f]{64}) refs/tags/v(${ManagerOffer.edition.pattern})")
+
+    // Git smart HTTP v0's read-only ref advertisement. Read names only, not packs, trees or objects.
+    // Require the terminating flush before selecting the newest edition. Ignore branches and peeled tag refs.
+    fun advertisedVersions(bytes: ByteArray): List<String> {
+        require(bytes.size in 1..REF_LIMIT) { "Invalid manager tag list." }
+        var at = 0
+        fun packet(): String? {
+            require(at + 4 <= bytes.size) { "Incomplete manager tag list." }
+            val header = String(bytes, at, 4, Charsets.US_ASCII); at += 4
+            require(header.all { it in '0'..'9' || it in 'a'..'f' }) { "Invalid tag packet." }
+            val n = header.toInt(16)
+            if (n == 0) return null
+            require(n in 5..65520 && at + n - 4 <= bytes.size) { "Invalid tag packet length." }
+            return String(bytes, at, n - 4, Charsets.UTF_8).also { at += n - 4 }
+        }
+        require(packet() == "# service=git-upload-pack\n" && packet() == null) { "Unexpected tag service." }
+        val editions = mutableListOf<String>()
+        while (at < bytes.size) {
+            val row = packet()
+            if (row == null) {
+                require(at == bytes.size) { "Unexpected data after tag list." }
+                return editions
+            }
+            val name = row.substringBefore('\u0000').trimEnd('\n')
+            tagLine.matchEntire(name)?.let { editions.add(it.groupValues[1]) }
+        }
+        error("Incomplete manager tag list.")
+    }
+    fun publishedRecord(tag: String, text: String) = ManagerOffer.parse(text).also {
+        require(it.version == tag) { "Published update record does not match its release tag." }
+    }
     fun release(version: String, text: String): ManagerOffer? {
         val j = JSONObject(text); require(j.getString("tag_name") == "v$version")
         if (j.get("draft") == true) return null
@@ -103,7 +136,7 @@ internal object GitHubManager : ManagerSource {
             when (c.responseCode) {
                 304 -> return old ?: error("No cached release record.")
                 404 -> { cache.remove(path); return null }
-                403, 429 -> throw IOException("Release service busy. Try again later.")
+                403, 429 -> error("GitHub release requests limited. Try again later.")
                 200 -> Unit
                 else -> throw IOException("Release service unavailable (HTTP ${c.responseCode}).")
             }
@@ -115,30 +148,67 @@ internal object GitHubManager : ManagerSource {
             cache[path] = p; return p
         } finally { c.disconnect() }
     }
-    override fun channel(installedCode: Int): ManagerChannel {
+    private fun apiOffer(v: String) = page("releases/tags/v$v")?.let { ManagerIndex.release(v, it.text) }
+    private fun apiChannel(installedCode: Int): ManagerChannel {
         val tags = mutableListOf<String>()
         for (i in 1..5) {
             val p = page("git/matching-refs/tags/v?per_page=100&page=$i") ?: error("Manager release index unavailable.")
             tags += ManagerIndex.versions(p.text)
-            if (!p.next) return ManagerIndex.select(tags, installedCode) { v -> page("releases/tags/v$v")?.let { ManagerIndex.release(v, it.text) } }
+            if (!p.next) return ManagerIndex.select(tags, installedCode, ::apiOffer)
         }
         error("Manager release index incomplete.")
     }
-    override fun <T> download(o: ManagerOffer, read: (InputStream) -> T): T {
-        var url = URL(o.url)
+    private const val REPO = "https://github.com/bufferclick/1989"
+    private fun body(c: HttpsURLConnection, limit: Int) = c.inputStream.use { input ->
+        ByteArrayOutputStream().use { out -> PackageFormat.transfer(input, out, limit.toLong()); out.toByteArray() }
+    }
+    private fun publicTags(): List<String> {
+        val c = connection(URL("$REPO.git/info/refs?service=git-upload-pack"))
+        try {
+            c.setRequestProperty("Git-Protocol", "version=0")
+            c.setRequestProperty("Accept", "application/x-git-upload-pack-advertisement")
+            when (c.responseCode) {
+                200 -> Unit
+                403, 429 -> error("GitHub release requests limited. Try again later.")
+                else -> throw IOException("Tag service unavailable.")
+            }
+            if (c.contentType?.substringBefore(';') != "application/x-git-upload-pack-advertisement") throw IOException("Tag service unavailable.")
+            return ManagerIndex.advertisedVersions(body(c, ManagerIndex.REF_LIMIT))
+        } finally { c.disconnect() }
+    }
+    override fun channel(installedCode: Int): ManagerChannel {
+        // Anonymous phones normally need just public tag names and a tiny, versioned release asset.
+        // No account/token, repository-wide /latest, dependence on shared REST quota, or website deployment.
+        return try {
+            ManagerIndex.select(publicTags(), installedCode) { v ->
+                releaseFile(URL("$REPO/releases/download/v$v/latest.json"), missing = { null }) { c ->
+                    ManagerIndex.publishedRecord(v, String(body(c, 8192), Charsets.UTF_8))
+                } ?: apiOffer(v) // Tags older than versioned manifests, or non-manager releases.
+            }
+        } catch (_: IOException) {
+            // Independent public HTTPS path for transient transport failures. Never ignore invalid records or signatures.
+            apiChannel(installedCode)
+        }
+    }
+    private fun <T> releaseFile(origin: URL, missing: () -> T, consume: (HttpsURLConnection) -> T): T {
+        var url = origin
         repeat(3) {
             val c = connection(url)
             try {
                 when (c.responseCode) {
-                    200 -> {
-                        require(c.contentLengthLong == -1L || c.contentLengthLong == o.bytes) { "Unexpected APK length." }
-                        return c.inputStream.use(read)
-                    }
-                    301, 302, 303, 307, 308 -> url = ManagerIndex.assetRedirect(c.getHeaderField("Location") ?: error("Missing asset location."))
-                    else -> throw IOException("APK download unavailable (HTTP ${c.responseCode}).")
+                    200 -> return consume(c)
+                    404 -> return missing()
+                    403, 429 -> error("GitHub release requests limited. Try again later.")
+                    301, 302, 303, 307, 308 -> url = ManagerIndex.assetRedirect(c.getHeaderField("Location") ?: error("Missing release location."))
+                    else -> throw IOException("Release download unavailable (HTTP ${c.responseCode}).")
                 }
             } finally { c.disconnect() }
         }
         error("Too many release redirects.")
     }
+    override fun <T> download(o: ManagerOffer, read: (InputStream) -> T): T =
+        releaseFile(URL(o.url), missing = { error("This release APK is no longer available.") }) { c ->
+            require(c.contentLengthLong == -1L || c.contentLengthLong == o.bytes) { "Unexpected APK length." }
+            c.inputStream.use(read)
+        }
 }

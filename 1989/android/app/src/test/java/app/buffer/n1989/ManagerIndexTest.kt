@@ -20,6 +20,19 @@ class ManagerIndexTest {
         assertNull(ManagerIndex.select(tags, 26007) { offer(it, false) }.upgrade)
         assertEquals("26.9", ManagerIndex.select(tags, 26008) { if (it == "26.10") null else offer(it) }.newest.version)
     }
+    @Test fun readsOnlyCompletePublicTagAdvertisementsAndMatchingVersionedRecords() {
+        fun pkt(s: String) = "%04x".format(s.toByteArray().size + 4) + s
+        val head = pkt("# service=git-upload-pack\n") + "0000"
+        val oid = "a".repeat(40)
+        val rows = listOf("HEAD\u0000multi_ack agent=git", "refs/heads/v26.11", "refs/tags/v1.3.3", "refs/tags/v26.9", "refs/tags/v26.9^{}", "refs/tags/v26.10")
+        val text = head + rows.joinToString("") { pkt("$oid $it\n") } + "0000"
+        assertEquals(listOf("26.9", "26.10"), ManagerIndex.advertisedVersions(text.toByteArray()))
+        for (bad in listOf(text.dropLast(4), text + "0000", head + "ffffshort", "0000", head + "-004"))
+            assertThrows(Exception::class.java) { ManagerIndex.advertisedVersions(bad.toByteArray()) }
+        val preview = offer("26.7", false)
+        assertEquals(preview, ManagerIndex.publishedRecord("26.7", preview.record()))
+        assertThrows(Exception::class.java) { ManagerIndex.publishedRecord("26.8", preview.record()) }
+    }
     @Test fun usesOnlyTheExactPublishedManagerAsset() {
         val o = offer("26.8"); assertEquals(o, ManagerIndex.release(o.version, release(o).toString()))
         assertEquals(o, ManagerOffer.parse(o.record())); assertNull(ManagerIndex.release(o.version, release(o).put("draft", true).toString()))

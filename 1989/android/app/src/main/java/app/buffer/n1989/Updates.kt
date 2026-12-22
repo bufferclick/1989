@@ -102,6 +102,8 @@ internal object Updates {
         } catch (e: Exception) {
             if (active()) status(c, when (e) {
                 is IllegalArgumentException, is IllegalStateException -> e.message?.take(130) ?: "Update rejected."
+                is java.net.UnknownHostException -> "Release service unreachable. Check your connection, then reopen 1989."
+                is java.net.SocketTimeoutException -> "Release service timed out. Check again in Setup or on your next entry."
                 else -> "Update check unavailable. Try again in Setup."
             })
         }
