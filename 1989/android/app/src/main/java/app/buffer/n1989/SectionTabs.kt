@@ -10,25 +10,24 @@ import kotlin.math.roundToInt
 
 internal enum class Page(val label: String) { LIBRARY("Library"), SETUP("Setup"), LINKS("Links") }
 
-/** Three joined forum tabs. The selected rule slides without introducing a measured child. */
-internal class ForumNav(private val ui: ForumUi, selected: Page, choose: (Page) -> Unit) : LinearLayout(ui.ctx) {
-    private val pen = Paint().apply { color = ForumUi.black }
+/** Material tab strip. The selected rule slides without introducing a measured child. */
+internal class SectionTabs(private val ui: DeskUi, selected: Page, choose: (Page) -> Unit) : LinearLayout(ui.ctx) {
+    private val pen = Paint().apply { color = DeskUi.marker }
     private var current = selected
     private var offset = 0f
     private var previousWidth = -1
     private var glide: ValueAnimator? = null
 
     init {
-        setBackgroundColor(ForumUi.frame)
-        val px = ui.dp(1); setPadding(px, px, 0, px)
+        setBackgroundColor(DeskUi.black); elevation = ui.dp(3).toFloat()
         for (page in Page.values()) {
             val tab = Button(context).apply {
-                isAllCaps = false; text = page.label; typeface = ui.bold; textSize = 14f
+                text = page.label; isAllCaps = true; letterSpacing = .055f; stateListAnimator = null; typeface = ui.bold; textSize = 14f
                 minWidth = 0; minimumWidth = 0; minHeight = ui.dp(48); minimumHeight = minHeight
                 includeFontPadding = false; gravity = Gravity.CENTER; ui.pad(this, 3, 6)
                 contentDescription = "${page.label} tab"; setOnClickListener { choose(page) }; Motion.press(this)
             }
-            addView(tab, ui.stretch().apply { marginEnd = px })
+            addView(tab, ui.stretch())
         }
         select(selected, false)
     }
@@ -37,8 +36,8 @@ internal class ForumNav(private val ui: ForumUi, selected: Page, choose: (Page) 
         for (page in Page.values()) {
             val tab = getChildAt(page.ordinal) as Button
             tab.isSelected = page == next
-            tab.background = ui.face(dark = page != next)
-            tab.setTextColor(if (page == next) ForumUi.ink else ForumUi.white)
+            tab.background = ui.face(DeskUi.black, dark = true)
+            tab.setTextColor(if (page == next) DeskUi.white else 0xFFBCC7C8.toInt())
         }
         glide?.cancel()
         val x = getChildAt(next.ordinal).left.toFloat()

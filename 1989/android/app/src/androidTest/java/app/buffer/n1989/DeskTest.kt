@@ -46,7 +46,7 @@ class DeskTest {
             // Fixed actions must leave a visible scroll viewport, not consume the window.
             it.onActivity { desk ->
                 val viewport = desk.findViewById<android.view.View>(R.id.page_viewport)
-                val dock = desk.findViewById<android.view.View>(R.id.bottom_tabs)
+                val dock = desk.findViewById<android.view.View>(R.id.section_tabs)
                 assertTrue("Viewport ${viewport.height}px, tabs ${dock.height}px", viewport.height > dock.height && dock.height > 0)
             }
             onView(withText("Overlay stack")).check(matches(isCompletelyDisplayed()))

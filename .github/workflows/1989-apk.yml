@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['1989/android/**', '1989/ci/**', '.github/workflows/1989-apk.yml']
+    paths: ['1989/android/**', '1989/ci/**', '1989/mods/**', '.github/workflows/1989-apk.yml']
 permissions: {contents: read}
 jobs:
   android:
@@ -22,7 +22,7 @@ jobs:
         with: {gradle-version: '8.9'}
       - name: Test package format and compile Android UI, test APK and release
         run: |
-          gradle -p 1989/android :app:testReleaseUnitTest :app:assembleRelease :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon --console plain > "$RUNNER_TEMP/compile" 2>&1 || { tail -90 "$RUNNER_TEMP/compile"; echo "::error title=Android build::$(grep -E '^e: |error:|^> |FAILED|failed for task' "$RUNNER_TEMP/compile" | tail -15 | tr '\n' ' ' | cut -c1-3300)"; exit 1; }
+          gradle -p 1989/android :app:testReleaseUnitTest :app:assembleRelease :app:assembleDebug :app:assembleDebugAndroidTest :proof-host:assembleDebug --no-daemon --console plain > "$RUNNER_TEMP/compile" 2>&1 || { tail -90 "$RUNNER_TEMP/compile"; echo "::error title=Android build::$(grep -E '^e: |error:|^> |FAILED|failed for task' "$RUNNER_TEMP/compile" | tail -15 | tr '\n' ' ' | cut -c1-3300)"; exit 1; }
       - name: Sign and verify APK identity
         id: sign
         env:
@@ -55,7 +55,7 @@ jobs:
           emulator-options: -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -skin 540x960
           script: bash 1989/ci/test-ui.sh
       - name: Publish APK and verify the hosted download (never replace an existing release)
-        env: {GH_TOKEN: '${{ github.token }}', SIGNER: '${{ steps.sign.outputs.signer }}', VERSION: '${{ steps.sign.outputs.version }}'}
+        env: {GH_TOKEN: '${{ github.token }}', SIGNER: '${{ steps.sign.outputs.signer }}', VERSION: '${{ steps.sign.outputs.version }}', CHANNEL: '${{ steps.sign.outputs.channel }}'}
         run: |
           set -eu
           name="1989.$VERSION.apk"; tag="v$VERSION"; sha=$(sha256sum "deliver/$name" | cut -d' ' -f1)
@@ -63,9 +63,9 @@ jobs:
           cat > "$notes" <<NOTES
           1989 by Buffer · Android 9+
 
-          V$VERSION uses a classic download-board layout: a dark wordmark masthead, silver toolbars, striped file rows, underlined directory links and captioned action windows. Tab, press, import and reorder motion respect Android’s animation settings. The system picker and optional Shizuku mode remain native.
+          V$VERSION brings a Material-era library, changeable game pairing, local APK compatibility reports and verified update downloads. Android controls installation. The **$CHANNEL** feed never offers a one-build preview as an in-place upgrade.
 
-          **See it before installing:** [motion recording](https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/1989-motion.mp4) · [Library screenshot](https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/1989-library.png). Both captured from the signed APK on Android 14. The recording shows the system picker, two sample overlays, a priority change and tab motion. The paired package is a test fixture, not the game.
+          [Manager recording](https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/1989-motion.mp4) · [Library screenshot](https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/1989-library.png) · [Test-host menu](https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/1989-test-host.png). Captured on Android 14 using the signed manager and Android Files. Legacy-Granny.roto supplies the subtitle “Legacy: Granny”. The labelled test host opens, displays and acknowledges it; disabling it removes the subtitle. This is **not evidence of stock-game support**.
 
           **Installation:** $SIGNER Keep your original .roto files before uninstalling any differently signed build.
 
@@ -74,12 +74,19 @@ jobs:
           # A slower run must never win the edition tag over a newer commit on the release branch.
           tip=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_REF_NAME" --jq '.object.sha')
           if [[ "$tip" != "$GITHUB_SHA" ]]; then echo "Superseded; tested but not published."; exit 0; fi
-          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest --title "1989 · V$VERSION" --notes-file "$notes" "deliver/$name" deliver/1989-motion.mp4 deliver/1989-library.png
+          flags=(--latest); if [[ "$CHANNEL" == preview ]]; then flags=(--prerelease --latest=false); fi
+          cp 1989/mods/Legacy-Granny.roto deliver/
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" "${flags[@]}" --title "1989 · V$VERSION" --notes-file "$notes" "deliver/$name" deliver/1989-motion.mp4 deliver/1989-library.png deliver/1989-test-host.png deliver/Legacy-Granny.roto deliver/latest.json
           gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/published"
-          for f in "$name" 1989-library.png 1989-motion.mp4; do
+          for f in "$name" 1989-library.png 1989-motion.mp4 1989-test-host.png Legacy-Granny.roto latest.json; do
             actual=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" --jq ".assets[]|select(.name==\"$f\" and .state==\"uploaded\")|.digest")
             test "$actual" = "sha256:$(sha256sum "deliver/$f" | cut -d' ' -f1)"
             cmp "deliver/$f" "$RUNNER_TEMP/published/$f"
           done
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$RUNNER_TEMP/published/$name"
           echo "Verified $name: $sha and both real device captures." >> "$GITHUB_STEP_SUMMARY"
+          # Address verified bytes through the GitHub API too (the app repository is private).
+          # Only the public signed APK, never the keystore, is in this unreferenced delivery blob.
+          oid=$(base64 -w0 "deliver/$name" | jq -Rs '{content:.,encoding:"base64"}' | gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input - --jq .sha)
+          test "$oid" = "$(git hash-object "deliver/$name")"
+          echo "::notice title=Verified APK delivery blob::$oid"

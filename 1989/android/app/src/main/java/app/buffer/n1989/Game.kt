@@ -7,7 +7,7 @@ import java.io.File
 
 object Game {
     const val PAGE="https://gamejolt.com/games/grannylegacy/1011593"
-    const val SITE="https://1989.ro.to/"
+    const val SITE="https://1989.ro.to/mods/"
     const val APP_REPO="https://github.com/bufferclick/1989"
     const val ROTO_REPO="https://github.com/bufferclick/1989roto"
     const val META="app.buffer.n1989.ROTO_API"
@@ -18,7 +18,7 @@ object Game {
     fun signer(c:Context,pkg:String)=signatures(c.packageManager.getPackageInfo(pkg,PackageManager.GET_SIGNING_CERTIFICATES))
     fun selected(c:Context):String? { val prefs=c.getSharedPreferences("game",0);val pkg=prefs.getString("package",null) ?: return null
         return try { pkg.takeIf { signer(c,it)==prefs.getString("signer","") && it !in excluded } } catch(e:PackageManager.NameNotFoundException){null} }
-    fun bind(c:Context,pkg:String) { require(pkg !in excluded);val cert=signer(c,pkg);require(cert.isNotEmpty());check(c.getSharedPreferences("game",0).edit().putString("package",pkg).putString("signer",cert).commit()) }
-    fun fromApk(c:Context,apk:File):String { val info=c.packageManager.getPackageArchiveInfo(apk.path,PackageManager.GET_SIGNING_CERTIFICATES) ?: error("Not a readable Android APK.");val hash=signatures(info);require(info.packageName !in excluded && hash.isNotEmpty() && signer(c,info.packageName)==hash) { "The matching signed game must already be installed." };return info.packageName }
-    fun supports(c:Context,pkg:String)=c.packageManager.getApplicationInfo(pkg,PackageManager.GET_META_DATA).metaData?.getInt(META,0)==1
+    fun bind(c:Context,pkg:String) { require(pkg !in excluded && c.packageManager.getLaunchIntentForPackage(pkg) != null);val cert=signer(c,pkg);require(cert.isNotEmpty());check(c.getSharedPreferences("game",0).edit().putString("package",pkg).putString("signer",cert).commit()); LaunchReceipt.clear(c) }
+    fun fromApk(c:Context,apk:File):String { val info=c.packageManager.getPackageArchiveInfo(apk.path,PackageManager.GET_SIGNING_CERTIFICATES) ?: error("Not a readable Android APK.");val hash=signatures(info);require(info.packageName !in excluded && hash.isNotEmpty() && c.packageManager.getLaunchIntentForPackage(info.packageName)!=null && runCatching { signer(c,info.packageName) }.getOrNull()==hash) { "The matching signed game must already be installed." };return info.packageName }
+    fun supports(c:Context,pkg:String)=runCatching { c.packageManager.getApplicationInfo(pkg,PackageManager.GET_META_DATA).metaData?.getInt(META,0)==1 }.getOrDefault(false)
 }

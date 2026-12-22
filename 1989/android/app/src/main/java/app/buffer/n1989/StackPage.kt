@@ -12,17 +12,18 @@ internal data class HostState(val pkg: String?, val matches: List<String>, val s
 
 /** Keep file rows keyed by package id; reordering a file moves its existing row. */
 internal class StackPage(
-    private val ui: ForumUi, root: LinearLayout, setup: () -> Unit,
-    installGame: () -> Unit, private val manage: (String) -> Unit
+    private val ui: DeskUi, root: LinearLayout, setup: () -> Unit,
+    installGame: () -> Unit, launch: () -> Unit, private val manage: (String) -> Unit
 ) {
     private val table = ui.section(root, "Overlay stack")
     private val rows = ui.col()
-    private val summary = ui.text("", 12, ForumUi.muted)
-    private val status = ui.text("", 14, ForumUi.muted)
+    private val summary = ui.text("", 12, DeskUi.muted)
+    private val status = ui.text("", 14, DeskUi.muted)
     private val missing = ui.col()
     private val hostButton: Button
-    private val game: ForumUi.Section
-    private val tips: ForumUi.Section
+    private val game: DeskUi.Section
+    private val launchBlock = ui.col()
+    private val launchStatus = ui.text("", 14, DeskUi.muted)
     private data class Row(
         val view: LinearLayout, val rank: TextView, val name: TextView,
         val by: TextView, val action: Button, var enabled: Boolean? = null
@@ -31,30 +32,26 @@ internal class StackPage(
     private var previousOrder = emptyList<String>()
     private var empty: View? = null
     private var revision = 0
-    val entranceTargets get() = listOf(table.outer, game.outer, tips.outer)
+    val entranceTargets get() = listOf(table.outer, game.outer)
 
     init {
-        val columns = ui.row().apply { background = ui.silver(); ui.pad(this, 8, 5) }
-        table.content.addView(columns)
-        columns.addView(ui.text("#", 12, ForumUi.muted, ui.bold), ui.dp(31), WRAP_CONTENT)
-        columns.addView(ui.text("File / author", 12, ForumUi.ink, ui.bold), ui.stretch())
-        columns.addView(ui.text("Options", 12, ForumUi.muted))
-        ui.rule(table.content); table.content.addView(rows)
-        ui.pad(summary, 8, 5); summary.setBackgroundColor(ForumUi.stripe); table.content.addView(summary)
+        table.content.addView(rows)
+        ui.pad(summary, 16, 9); table.content.addView(summary)
 
         ui.gap(root, 12); game = ui.section(root, "Game installation")
-        val host = ui.row(); ui.pad(host, 9, 7); game.content.addView(host)
-        host.addView(ui.glyph(R.drawable.ic_sports_esports, ForumUi.muted), ui.dp(25), ui.dp(25)); ui.gap(host, 9)
-        val desc = ui.col(); host.addView(desc, ui.stretch()); desc.addView(ui.text("Granny: Legacy", 16, ForumUi.ink, ui.bold))
+        val host = ui.row(); ui.pad(host, 16, 12); game.content.addView(host)
+        host.addView(ui.glyph(R.drawable.ic_sports_esports, DeskUi.muted), ui.dp(25), ui.dp(25)); ui.gap(host, 9)
+        val desc = ui.col(); host.addView(desc, ui.stretch()); desc.addView(ui.text("Granny: Legacy", 16, DeskUi.ink, ui.bold))
         ui.gap(desc, 3); desc.addView(status); ui.gap(host, 6)
         hostButton = ui.button(host, "Set up", compact = true, onClick = setup)
         game.content.addView(missing); ui.rule(missing); val install = ui.col(); ui.pad(install, 9, 8); missing.addView(install)
-        ui.body(install, "granny legacy isn't installed, please install it at:"); ui.gap(install, 6)
+        ui.body(install, "No matching installation found. Get the game from the developer:"); ui.gap(install, 6)
         ui.button(install, "Granny: Legacy", primary = true, link = true, iconRes = R.drawable.ic_file_download, left = true, onClick = installGame)
 
-        ui.gap(root, 12); tips = ui.section(root, "Using the library")
-        val help = ui.col(); ui.pad(help, 10, 9); tips.content.addView(help)
-        ui.body(help, "Import one or more .roto files from Android Files. Use Edit beside a file to change its priority or turn it off.", 14, ForumUi.ink)
+        game.content.addView(launchBlock); ui.pad(launchBlock, 16, 0, 14)
+        ui.button(launchBlock, "Launch with mods", primary = true, iconRes = R.drawable.ic_sports_esports, left = true, onClick = launch)
+        ui.gap(launchBlock, 8); launchBlock.addView(launchStatus)
+
     }
 
     fun bind(host: HostState, items: List<Library.Item>, busy: Boolean, animate: Boolean) {
@@ -68,20 +65,23 @@ internal class StackPage(
         }
         hostButton.text = if (host.pkg == null) "Set up" else "Setup"
         missing.visibility = if (host.pkg == null && host.matches.isEmpty()) View.VISIBLE else View.GONE
+        launchBlock.visibility = if (host.pkg != null) View.VISIBLE else View.GONE
+        launchBlock.getChildAt(0).isEnabled = !busy
+        if (host.pkg != null) launchStatus.text = LaunchReceipt.describe(ui.ctx, host.pkg, items)
         syncRows(items, busy, animate)
     }
 
     private fun emptyView(): View = ui.col().apply {
-        ui.pad(this, 10, 15); addView(ui.text("No overlays yet", 16, ForumUi.ink, ui.bold))
-        ui.gap(this, 4); ui.body(this, "Files you import will be listed here."); ui.gap(this, 9); ui.rule(this)
+        ui.pad(this, 16, 20); addView(ui.text("No overlays yet", 16, DeskUi.ink, ui.bold))
+        ui.gap(this, 4); ui.body(this, "Choose .roto files from Android Files. The first enabled file has priority."); ui.gap(this, 9); ui.rule(this)
     }
 
     private fun makeRow(id: String): Row {
-        val outer = ui.col(); val row = ui.row(); ui.pad(row, 8, 6); outer.addView(row)
-        val rank = ui.text("", 14, ForumUi.muted); row.addView(rank, ui.dp(31), WRAP_CONTENT)
+        val outer = ui.col(); val row = ui.row(); ui.pad(row, 16, 9); outer.addView(row)
+        val rank = ui.text("", 16, DeskUi.accent, ui.bold); row.addView(rank, ui.dp(35), WRAP_CONTENT)
         val labels = ui.col(); row.addView(labels, ui.stretch())
-        val name = ui.text("", 16, ForumUi.ink, ui.bold); labels.addView(name); ui.gap(labels, 3)
-        val by = ui.text("", 13, ForumUi.muted); labels.addView(by); ui.gap(row, 6)
+        val name = ui.text("", 16, DeskUi.ink, ui.bold); labels.addView(name); ui.gap(labels, 3)
+        val by = ui.text("", 13, DeskUi.muted); labels.addView(by); ui.gap(row, 6)
         val edit = ui.button(row, "Edit", compact = true) { manage(id) }
         edit.minimumWidth = ui.dp(48); edit.tooltipText = "Manage overlay"; ui.rule(outer)
         return Row(outer, rank, name, by, edit)
@@ -105,8 +105,8 @@ internal class StackPage(
                 if (rows.indexOfChild(h.view) != index) {
                     (h.view.parent as? LinearLayout)?.removeView(h.view); rows.addView(h.view, index)
                 }
-                h.view.setBackgroundColor(if (index % 2 == 0) ForumUi.paper else ForumUi.stripe)
-                h.rank.text = (index + 1).toString(); h.name.text = item.manifest.getString("title")
+                h.view.setBackgroundColor(DeskUi.paper)
+                h.rank.text = (index + 1).toString().padStart(2, '0'); h.name.text = item.manifest.getString("title")
                 val author = item.manifest.getString("creator"); val ver = item.manifest.getString("version")
                 h.by.text = "$author · v$ver · ${if (item.on) "Enabled" else "Disabled"}"
                 h.action.isEnabled = !busy; h.action.contentDescription = "Manage overlay, ${h.name.text}"

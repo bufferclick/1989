@@ -99,7 +99,7 @@ def capture():
     adb('shell', 'mkdir', '-p', '/sdcard/Download')
     src = Path('1989/android/app/src')
     for path, name in [(src / 'test/resources/sample.roto', 'field-clock.roto'),
-                       (src / 'androidTest/assets/layout-test.roto', 'layout-test.roto')]:
+                       (Path('1989/mods/Legacy-Granny.roto'), 'legacy-granny.roto')]:
         adb('push', str(path), '/sdcard/Download/' + name)
         adb('shell', 'am', 'broadcast', '-a', 'android.intent.action.MEDIA_SCANNER_SCAN_FILE',
             '-d', 'file:///sdcard/Download/' + name)
@@ -117,11 +117,11 @@ def capture():
                              '2800000', '--time-limit', '110', remote])
     try:
         time.sleep(.8)
-        import_sample('layout-test.roto', 'Layout Test')
+        import_sample('legacy-granny.roto', 'Legacy: Granny')
         tap('Manage overlay, Field Clock')
         tap('Move up')
         nodes = tree()
-        entries = [find(nodes, s, PKG) for s in ('Field Clock', 'Layout Test')]
+        entries = [find(nodes, s, PKG) for s in ('Field Clock', 'Legacy: Granny')]
         assert all(e is not None for e in entries) and int(re.findall(r'\d+', entries[0].get('bounds'))[1]) < int(re.findall(r'\d+', entries[1].get('bounds'))[1]), 'Rows did not change order'
         tap('Links tab')
         tap('Setup tab')
@@ -130,6 +130,14 @@ def capture():
         png = adb('exec-out', 'screencap', '-p')
         assert png[:8] == b'\x89PNG\r\n\x1a\n' and min(struct.unpack('>II', png[16:24])) >= 320
         (OUT / '1989-library.png').write_bytes(png)
+        tap('Launch with mods')
+        wait('1989 TEST HOST • NOT THE STOCK GAME', FIXTURE)
+        title = wait('Granny Legacy', FIXTURE); subtitle = wait('Legacy: Granny', FIXTURE)
+        bounds = lambda n: list(map(int, re.findall(r'-?\d+',n.get('bounds'))))
+        assert bounds(subtitle)[1] >= bounds(title)[3], 'Subtitle is not below the title'
+        (OUT / '1989-test-host.png').write_bytes(adb('exec-out','screencap','-p'))
+        adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
+        wait('Game confirmed: Legacy: Granny (overlay/menu/subtitle.txt). 1 resource(s) acknowledged on the last launch.')
     finally:
         # Signal screenrecord on Android so the file gets its MP4 index before pulling it.
         pids = subprocess.run(['adb', 'shell', 'pidof', 'screenrecord'], capture_output=True).stdout.split()
@@ -145,6 +153,9 @@ def capture():
     clip = (OUT / '1989-motion.mp4').read_bytes()
     if len(clip) < 8192 or b'ftyp' not in clip[:64] or b'moov' not in clip:
         raise ValueError('Android did not finalize a valid MP4')
+    tap('Manage overlay, Legacy: Granny'); tap('Disable'); tap('Launch with mods')
+    wait('Granny Legacy', FIXTURE); assert find(tree(), 'Legacy: Granny', FIXTURE) is None, 'Disabled mod still rendered'
+    adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); wait('Launch requested. Waiting for the game to read and confirm its mods.')
     print(f'Signed V{version}, standard Android Files, two imports, real stack and tab motion. '
           f'PNG: {len(png)} bytes; MP4: {len(clip)} bytes.')
 

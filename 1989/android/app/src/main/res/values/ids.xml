@@ -1,4 +1,4 @@
 <resources>
     <item name="page_viewport" type="id" />
-    <item name="bottom_tabs" type="id" />
+    <item name="section_tabs" type="id" />
 </resources>

@@ -1,17 +1,12 @@
 <resources>
-    <style name="ArchiveTheme" parent="android:style/Theme.Material.NoActionBar">
+    <style name="ArchiveTheme" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:fontFamily">sans-serif</item>
-        <item name="android:windowBackground">#161616</item>
-        <item name="android:colorAccent">#FFFFFF</item>
-        <item name="android:colorButtonNormal">#262626</item>
-        <item name="android:colorControlHighlight">#55777777</item>
-        <item name="android:statusBarColor">#161616</item>
-        <item name="android:navigationBarColor">#161616</item>
+        <item name="android:windowBackground">#F2F5F4</item>
+        <item name="android:colorAccent">#006C62</item>
+        <item name="android:statusBarColor">#20282C</item>
+        <item name="android:navigationBarColor">#20282C</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowLightNavigationBar">false</item>
     </style>
-    <style name="ForumWindowMotion">
-        <item name="android:windowEnterAnimation">@anim/edition_sheet_in</item>
-        <item name="android:windowExitAnimation">@anim/edition_sheet_out</item>
-    </style>
+    <style name="DeskWindowMotion"><item name="android:windowEnterAnimation">@anim/edition_sheet_in</item><item name="android:windowExitAnimation">@anim/edition_sheet_out</item></style>
 </resources>
