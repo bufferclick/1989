@@ -14,7 +14,7 @@ class DescriptorStage:IStager.Stub() {
 class Bridge(private val c:Context,private val changed:(String)->Unit) {
     @Volatile var stager:IStager?=null; private set
     private var bound=false;private var requested=false
-    private val args=Shizuku.UserServiceArgs(ComponentName(c,DescriptorStage::class.java)).daemon(false).processNameSuffix("roto_stage").version(26001)
+    private val args=Shizuku.UserServiceArgs(ComponentName(c,DescriptorStage::class.java)).daemon(false).processNameSuffix("roto_stage").version(BuildConfig.VERSION_CODE)
     private val connection=object:ServiceConnection {
         override fun onServiceConnected(n:ComponentName?,b:IBinder?) {if(!bound)return;stager=IStager.Stub.asInterface(b);changed("Shizuku connected")}
         override fun onServiceDisconnected(n:ComponentName?) {stager=null;changed("Shizuku disconnected. Choose Standard or reconnect.")}

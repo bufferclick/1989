@@ -8,6 +8,8 @@ import java.io.File
 object Game {
     const val PAGE="https://gamejolt.com/games/grannylegacy/1011593"
     const val SITE="https://1989.ro.to/"
+    const val APP_REPO="https://github.com/bufferclick/1989"
+    const val ROTO_REPO="https://github.com/bufferclick/1989roto"
     const val META="app.buffer.n1989.ROTO_API"
     private val excluded=setOf("org.grannypc","org.grannylegacy.portdiagnostic","com.buffer.grannylegacyrm","app.buffer.n1989")
     private fun title(s:String)=s.lowercase(java.util.Locale.ROOT).filter { it in 'a'..'z' || it in '0'..'9' }=="grannylegacy"

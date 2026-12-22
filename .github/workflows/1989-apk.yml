@@ -8,7 +8,7 @@ permissions: {contents: read}
 jobs:
   android:
     runs-on: ubuntu-24.04
-    timeout-minutes: 22
+    timeout-minutes: 30
     if: github.ref == 'refs/heads/arena/8537d727-captest'
     permissions: {contents: write}
     steps:
@@ -20,10 +20,25 @@ jobs:
         with: {packages: 'platforms;android-35 build-tools;35.0.0'}
       - uses: gradle/actions/setup-gradle@v4
         with: {gradle-version: '8.9'}
-      - name: Test compiler interoperability and build native Kotlin app
+      - name: Test package format and compile Android UI, test APK and release
         run: |
-          gradle -p 1989/android :app:testReleaseUnitTest :app:assembleRelease --no-daemon --console plain > "$RUNNER_TEMP/compile" 2>&1 || { tail -90 "$RUNNER_TEMP/compile"; echo "::error title=Android build::$(grep -E '^e: |error:|^> |FAILED|failed for task' "$RUNNER_TEMP/compile" | tail -15 | tr '\n' ' ' | cut -c1-3300)"; exit 1; }
-      - name: Sign, verify label, version and package
+          gradle -p 1989/android :app:testReleaseUnitTest :app:assembleRelease :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon --console plain > "$RUNNER_TEMP/compile" 2>&1 || { tail -90 "$RUNNER_TEMP/compile"; echo "::error title=Android build::$(grep -E '^e: |error:|^> |FAILED|failed for task' "$RUNNER_TEMP/compile" | tail -15 | tr '\n' ' ' | cut -c1-3300)"; exit 1; }
+      - name: Enable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm; sudo udevadm settle
+      - name: Test bottom navigation, system file picker and document import on Android
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          ram-size: 2048M
+          disable-animations: true
+          emulator-boot-timeout: 330
+          emulator-options: -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none
+          script: bash 1989/ci/test-ui.sh
+      - name: Sign and verify APK identity
         id: sign
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -31,16 +46,13 @@ jobs:
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: bash 1989/ci/sign.sh
-      - name: Publish from the signing runner and verify the hosted download
-        env: {GH_TOKEN: '${{ github.token }}', SIGNER: '${{ steps.sign.outputs.signer }}'}
-        working-directory: deliver
+      - name: Publish APK and verify the hosted download (never replace an existing release)
+        env: {GH_TOKEN: '${{ github.token }}', SIGNER: '${{ steps.sign.outputs.signer }}', VERSION: '${{ steps.sign.outputs.version }}'}
         run: |
           set -eu
-          name=1989.26.1.apk
-          sha=$(sha256sum "$name" | cut -d' ' -f1)
-          gh release create v26.1 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest --title '1989 · V26.1' --notes "1989 by Buffer. Native Android ROTO data-overlay stack. Standard and optional Shizuku imports. Local import does not add a mod API to an unmodified game. Requires Android 9+. Signing: $SIGNER SHA-256: $sha" "$name"
-          actual=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/v26.1" --jq '.assets[]|select(.name=="1989.26.1.apk" and .state=="uploaded")|.digest'); test "$actual" = "sha256:$sha"
-          gh release download v26.1 --repo "$GITHUB_REPOSITORY" --pattern "$name" --dir "$RUNNER_TEMP/published"
-          cmp "$name" "$RUNNER_TEMP/published/$name"
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$RUNNER_TEMP/published/$name"
-          echo "Verified release download: $name (SHA-256 $sha)" >> "$GITHUB_STEP_SUMMARY"
+          name="1989.$VERSION.apk"; tag="v$VERSION"; sha=$(sha256sum "deliver/$name" | cut -d' ' -f1)
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest --title "1989 · V$VERSION" --notes "1989 by Buffer. Black-and-white Android overlay library with bottom navigation, system Files multi-import, and links to 1989 Mods and both GitHub projects. Data-only ROTO; a local stack does not add a game API. Android 9+. Signing: $SIGNER APK SHA-256: $sha" "deliver/$name"
+          actual=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" --jq ".assets[]|select(.name==\"$name\" and .state==\"uploaded\")|.digest"); test "$actual" = "sha256:$sha"
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "$name" --dir "$RUNNER_TEMP/published"
+          cmp "deliver/$name" "$RUNNER_TEMP/published/$name"; "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$RUNNER_TEMP/published/$name"
+          echo "Verified $name: $sha" >> "$GITHUB_STEP_SUMMARY"
