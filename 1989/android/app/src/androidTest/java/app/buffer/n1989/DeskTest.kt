@@ -19,6 +19,8 @@ import androidx.test.espresso.intent.Intents.intending
 import androidx.test.espresso.intent.matcher.IntentMatchers.*
 import androidx.test.espresso.matcher.ViewMatchers.*
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.Until
 import androidx.test.uiautomator.UiDevice
 import org.hamcrest.Matchers.allOf
 import org.junit.After
@@ -46,16 +48,16 @@ class DeskTest {
             for((label,url) in listOf("1989 Mods" to Game.SITE,"1989 ROTO on GitHub" to Game.ROTO_REPO,"1989 on GitHub" to Game.APP_REPO)){
                 val v=onView(withContentDescription("$label, opens in browser"));v.check(matches(isAssignableFrom(Button::class.java)));v.perform(scrollTo(),click());intended(allOf(hasAction(Intent.ACTION_VIEW),hasData(url)))
             }
-            it.recreate();onView(withText("Project links")).check(matches(isDisplayed()))
+            it.recreate();onView(withText("Project links")).perform(scrollTo()).check(matches(isDisplayed()))
         }
     }
     @Test fun importOpensSystemFilesAndCancelLeavesStackUnchanged(){
         pairedFixture();val device=UiDevice.getInstance(inst)
         ActivityScenario.launch(Desk::class.java).use {
-            onView(withText("import .roto(s)")).perform(click());device.waitForIdle()
+            onView(withText("import .roto(s)")).perform(click());device.wait(Until.hasObject(By.pkg(java.util.regex.Pattern.compile(".*documentsui"))),10_000)
             intended(allOf(hasAction(Intent.ACTION_OPEN_DOCUMENT),hasType("*/*"),hasExtra(Intent.EXTRA_ALLOW_MULTIPLE,true)))
             assertTrue("Android DocumentsUI should be foreground",device.currentPackageName.orEmpty().endsWith("documentsui"));device.pressBack();device.waitForIdle()
-            onView(withText("No overlays yet")).check(matches(isDisplayed()));assertTrue(Library(ctx).items().isEmpty())
+            onView(withText("No overlays yet")).perform(scrollTo()).check(matches(isDisplayed()));assertTrue(Library(ctx).items().isEmpty())
         }
     }
     @Test fun readsARealSelectedDocumentAndKeepsStackAfterRecreation(){
