@@ -1,4 +1,4 @@
-"""Bounded, non-interactive observation of the two *released*, unmodified APKs on a clean AVD.
+"""Bounded, non-interactive observation of the pinned, unmodified APKs on a clean AVD.
 
 Record the real manager states and game frames. A foreground activity, OCR result or changed
 pixel hash is NOT a subtitle verdict. A person must compare visible menus across conditions.
@@ -48,6 +48,10 @@ def log(report, out):
              f"Manifest ROTO_API name / MENU_SUBTITLE name: {game['rotoMetadataNamePresent']} / {game['menuSubtitleMetadataNamePresent']}",
              'Source: user-provided GitHub release. Filename and size match the Game Jolt mobile listing; no independent developer checksum was supplied.',
              '', f"Manager: 1989.{report['manager']['versionName']}.apk · SHA-256 {report['manager']['sha256']}", MOD+' · SHA-256 '+report['modSha256']]
+    if 'managerBuild' in report:
+        lines += ['Manager source: '+report['managerChannel']+' · '+report['managerBuild']]
+    elif 'managerRelease' in report:
+        lines += ['Manager source: '+report['managerRelease']]
     if 'device' in report: lines += [f"Disposable AVD API {report['device']['api']}; advertised ABIs: {report['device']['abis']}"]
     if report.get('pairing'): lines += ['Pairing: '+report['pairing']]
     for row in report['conditions']:
@@ -73,8 +77,13 @@ def prepare(inputs, out):
     if game['package'] != 'com.OmegaMegaGigalIntel.GrannyLegacy' or game['versionName'] != '1.3.3':
         raise ValueError('Not the stock Mobile 1.3.3 installation')
     report=dict(game=game, manager=manager, modSha256=MOD_HASH, listing=GAME_PAGE,
-                source='https://github.com/bufferclick/1989/releases/tag/v1.3.3',
-                managerRelease=f'https://github.com/bufferclick/1989/releases/tag/v{version}', conditions=[])
+                source='https://github.com/bufferclick/1989/releases/tag/v1.3.3', conditions=[])
+    pin = json.loads((HERE / 'stock-manager.json').read_text())
+    if 'candidateRun' in pin:
+        report['managerBuild'] = f"https://github.com/bufferclick/1989/actions/runs/{int(pin['candidateRun'])}"
+        report['managerChannel'] = 'tested candidate (not a stable release)'
+    else:
+        report['managerRelease'] = f'https://github.com/bufferclick/1989/releases/tag/v{version}'
     log(report,out); print((out/'compatibility.txt').read_text())
     min_sdk=int(game['minSdk'] or 1)
     # Match the manager's verified Android Files environment; verify actual ARM ABI
@@ -163,6 +172,20 @@ def pair_and_import(inputs, pkg):
     return method
 
 
+def reveal(label):
+    # The updater status takes an extra row above the scrollable Library on smaller displays.
+    # Bring the real button, support text or receipt into view instead of assuming one viewport height.
+    for _ in range(5):
+        nodes=ui.tree(); item=ui.find(nodes,label,MANAGER)
+        if item is not None:return item
+        area=next((n for n in nodes if ui.in_pkg(n,MANAGER) and n.get('scrollable')=='true'),None)
+        if area is None:break
+        left,top,right,bottom=map(int,re.findall(r'-?\d+',area.get('bounds')))
+        x=str((left+right)//2);dy=(bottom-top)//4
+        shell('input','swipe',x,str(bottom-dy),x,str(top+dy),'320')
+    return ui.wait(label)
+
+
 def checked_control(on):
     desired=f'Buffer · v1.0 · {"Enabled" if on else "Disabled"}'
     if ui.find(ui.tree(),desired,MANAGER) is None:
@@ -233,9 +256,9 @@ def run(inputs,out):
         for prefix,on in [('01-control',False),('02-enabled',True),('03-disabled',False)]:
             shell('am','force-stop',pkg);open_manager();ui.tap('Library tab')
             row=dict(condition=prefix,stack=checked_control(on),frames=[]);report['conditions'].append(row);log(report,out)
-            ui.wait('No ROTO support. Files stay in 1989.'); screenshot(out,prefix+'-library.png')
+            reveal('No ROTO support. Files stay in 1989.'); screenshot(out,prefix+'-library.png')
             row['launchButton'] = 'Open game'
-            ui.tap(row['launchButton']); start=time.monotonic()
+            ui.touch(reveal(row['launchButton'])); start=time.monotonic()
             # Wait for the launch transition. Record in the game's orientation, not the manager's portrait canvas.
             for _ in range(16):
                 if foreground()==pkg:break
@@ -254,7 +277,7 @@ def run(inputs,out):
             open_manager(); ui.tap('Library tab')
             expected = ('Launch requested. The game has not declared ROTO support; no mod application confirmed.'
                         if on else 'Launch requested with no enabled mods.')
-            row['receipt'] = ui.wait(expected).get('text')
+            row['receipt'] = reveal(expected).get('text')
             screenshot(out,prefix+'-receipt.png'); log(report,out)
             row['pairedInspection'] = inspect_subtitle_slot(on, expected)
             log(report,out)

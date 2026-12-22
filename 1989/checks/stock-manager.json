@@ -1,4 +1,6 @@
 {
-  "version": "26.7",
-  "sha256": "a2f6765018dec353641996322712d4c9b7b497d424de66ab2573f9fdcde7c828"
+  "version": "26.8",
+  "sha256": "04766f6628ee07238787e2cba18426f60ee34f7ba84d3f837ecbec9839e7825d",
+  "candidateRun": 51200344625,
+  "commit": "d76306e10e7a16e8bd4eb8d8dda96354a8360016"
 }
