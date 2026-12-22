@@ -1,11 +1,10 @@
 package app.buffer.n1989
 
 import android.app.Activity
-import android.app.AlertDialog
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.graphics.Color
+import android.content.res.ColorStateList
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -16,163 +15,165 @@ import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.WindowInsets
-import android.widget.ImageView
-import android.widget.LinearLayout
-import android.widget.ScrollView
-import android.widget.TextView
+import android.widget.*
 import java.io.File
 import java.util.concurrent.Executors
 import kotlin.math.max
 
 class Desk : Activity() {
-    private enum class Page(val label: String, val number: String) { LIBRARY("Library","01"), SETUP("Setup","02"), LINKS("Links","03") }
-    private val ui by lazy { Mono(this) }
-    private lateinit var scroll: ScrollView
-    private lateinit var body: LinearLayout
-    private lateinit var dock: LinearLayout
-    private lateinit var session: Session
+    private val ui by lazy { EditionUi(this) }
+    private lateinit var stage:FrameLayout
+    private lateinit var scroll:ScrollView
+    private lateinit var nav:EditionNav
+    private lateinit var actionArea:LinearLayout
+    private lateinit var notice:TextView
+    private lateinit var session:Session
+    private var stack:StackPage?=null
     private var page=Page.LIBRARY
+    private var gutter=20
     private val positions=IntArray(Page.values().size)
+    private var installation=HostState(null,emptyList())
+    private var detailKey=""
+    private var importKey=""
+    private var noticeEpoch=0
+    private var statusText=""
 
-    // Keep the import and its file descriptors alive across rotation, not tied to a destroyed Activity.
-    private class Session(c: Context) {
-        val library=Library(c); val worker=Executors.newSingleThreadExecutor()
-        var onChange: (() -> Unit)?=null; var busy=false; var shiz=false; var note=""; var proposed: String?=null
-        val bridge=Bridge(c) { msg -> android.os.Handler(android.os.Looper.getMainLooper()).post { report(msg) } }
-        fun report(msg: String) { note=msg; onChange?.invoke() }
-        fun close() { onChange=null; bridge.close(); worker.shutdown() }
+    // Retained state owns no Activity or page views. UI work is only dispatched to the current Activity.
+    private class Session(c:Context) {
+        val library=Library(c);val worker=Executors.newSingleThreadExecutor()
+        var onChange:(()->Unit)?=null;var busy=false;var shiz=false;var note="";var proposed:String?=null
+        var done=0;var total=0
+        var rows=library.items().toList()
+        val bridge=Bridge(c){msg->android.os.Handler(android.os.Looper.getMainLooper()).post{report(msg)}}
+        fun report(msg:String){note=msg;onChange?.invoke()}
+        fun close(){onChange=null;bridge.close();worker.shutdown()}
     }
-    @Deprecated("Activity retention for the in-flight document import")
-    override fun onRetainNonConfigurationInstance(): Any = session
+    @Deprecated("Retain in-flight file descriptors during configuration changes")
+    override fun onRetainNonConfigurationInstance():Any=session
 
     @Suppress("DEPRECATION")
-    override fun onCreate(saved: Bundle?) {
-        super.onCreate(saved)
-        session=(lastNonConfigurationInstance as? Session) ?: Session(applicationContext)
-        page=Page.values().getOrElse(saved?.getInt("tab",0) ?: 0) { Page.LIBRARY }
-        saved?.getIntArray("scroll")?.let { a -> a.copyInto(positions,endIndex=minOf(a.size,positions.size)) }
-        val shell=ui.column().apply { setBackgroundColor(Mono.ground) }
-        window.statusBarColor=Color.BLACK; window.navigationBarColor=Color.BLACK
-        if(Build.VERSION.SDK_INT>=30) window.setDecorFitsSystemWindows(false)
-        else window.decorView.systemUiVisibility=View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-        shell.setOnApplyWindowInsetsListener { v,i ->
-            if(Build.VERSION.SDK_INT>=30) {
-                val b=i.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout());v.setPadding(b.left,b.top,b.right,b.bottom)
-            } else v.setPadding(i.systemWindowInsetLeft,i.systemWindowInsetTop,i.systemWindowInsetRight,i.systemWindowInsetBottom)
-            i
-        }
-        scroll=ScrollView(this).apply { isFillViewport=true; isVerticalScrollBarEnabled=false }
-        body=ui.column(); scroll.addView(body); shell.addView(scroll,LinearLayout.LayoutParams(MATCH_PARENT,0,1f))
-        dock=ui.column(); shell.addView(dock, MATCH_PARENT, WRAP_CONTENT); setContentView(shell)
-        session.onChange={ if(!isDestroyed && !isFinishing) { redraw(); if(hasWindowFocus()) offerPairing() } }
+    override fun onCreate(saved:Bundle?){
+        super.onCreate(saved);session=(lastNonConfigurationInstance as? Session)?:Session(applicationContext)
+        page=Page.values().getOrElse(saved?.getInt("tab",0)?:0){Page.LIBRARY}
+        saved?.getIntArray("scroll")?.let{it.copyInto(positions,endIndex=minOf(it.size,positions.size))}
+        gutter=max(20,(resources.configuration.screenWidthDp-600)/2)
+        val shell=ui.col().apply{setBackgroundColor(EditionUi.ink)}
+        window.statusBarColor=EditionUi.ink;window.navigationBarColor=EditionUi.ink
+        if(Build.VERSION.SDK_INT>=30)window.setDecorFitsSystemWindows(false) else window.decorView.systemUiVisibility=View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+        shell.setOnApplyWindowInsetsListener{v,i->if(Build.VERSION.SDK_INT>=30){val b=i.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout());v.setPadding(b.left,b.top,b.right,b.bottom)}else v.setPadding(i.systemWindowInsetLeft,i.systemWindowInsetTop,i.systemWindowInsetRight,i.systemWindowInsetBottom);i}
+        val head=ui.row();ui.pad(head,gutter,7);shell.addView(head)
+        head.addView(ui.glyph(R.drawable.wordmark),ui.dp(57),ui.dp(37));ui.gap(head,10)
+        head.addView(View(this).apply{setBackgroundColor(EditionUi.line)},ui.dp(1),ui.dp(18));ui.gap(head,10)
+        head.addView(ui.micro("BUFFER",EditionUi.paper));ui.spring(head);ui.pill(head,"V${BuildConfig.VERSION_NAME}");ui.rule(shell)
+        head.contentDescription="1989 by Buffer, version ${BuildConfig.VERSION_NAME}"
+        stage=FrameLayout(this);shell.addView(stage,LinearLayout.LayoutParams(MATCH_PARENT,0,1f))
+        val dock=ui.col();shell.addView(dock,MATCH_PARENT,WRAP_CONTENT);ui.rule(dock)
+        val inside=ui.col();ui.pad(inside,gutter,8,6);dock.addView(inside)
+        notice=ui.text("",13,EditionUi.paper).apply{visibility=View.GONE;background=ui.shape(EditionUi.panel,EditionUi.line,7);ui.pad(this,10,7);accessibilityLiveRegion=View.ACCESSIBILITY_LIVE_REGION_POLITE};inside.addView(notice)
+        actionArea=ui.col();inside.addView(actionArea);nav=EditionNav(ui,page,::switchTo);inside.addView(nav)
+        setContentView(shell);session.onChange={if(!isDestroyed&&!isFinishing){refresh();if(hasWindowFocus())offerPairing()}}
     }
-    override fun onSaveInstanceState(out: Bundle) {
-        positions[page.ordinal]=scroll.scrollY; out.putInt("tab",page.ordinal);out.putIntArray("scroll",positions);super.onSaveInstanceState(out)
-    }
-    override fun onResume(){ super.onResume(); redraw(positions[page.ordinal]); offerPairing() }
+    override fun onResume(){super.onResume();installation=readHost();if(stage.childCount==0)buildPage(initial=true) else refresh();offerPairing()}
+    override fun onSaveInstanceState(out:Bundle){if(::scroll.isInitialized)positions[page.ordinal]=scroll.scrollY;out.putInt("tab",page.ordinal);out.putIntArray("scroll",positions);super.onSaveInstanceState(out)}
     override fun onDestroy(){session.onChange=null;if(!isChangingConfigurations)session.close();super.onDestroy()}
-    private fun switchTo(next: Page) {
-        if(page==next){scroll.smoothScrollTo(0,0);return};positions[page.ordinal]=scroll.scrollY;page=next
-        redraw(positions[next.ordinal]);ui.entrance(body)
+    private fun readHost():HostState {val p=Game.selected(this);return HostState(p,if(p==null)Game.candidates(this) else emptyList(),p!=null&&Game.supports(this,p))}
+    private fun key(h:HostState)="${h.pkg}/${h.matches}/${h.supports}/${session.shiz}/${session.bridge.stager!=null}/${session.busy}"
+    private fun switchTo(next:Page){
+        if(next==page){if(Motion.allowed())scroll.smoothScrollTo(0,0)else scroll.scrollTo(0,0);return};positions[page.ordinal]=scroll.scrollY
+        val direction=if(next.ordinal>page.ordinal)1 else -1;page=next;nav.select(page,true);buildPage(direction=direction)
     }
-    private fun redraw(offset: Int=scroll.scrollY) {
-        val pkg=Game.selected(this); val rows=session.library.items();body.removeAllViews();dock.removeAllViews()
-        // Centre the layout on tablets without changing phone touch targets.
-        val gutter=max(16,(resources.configuration.screenWidthDp-620)/2)
-        ui.pad(body,gutter,14,22);header()
-        when(page){Page.LIBRARY->library(pkg,rows);Page.SETUP->setup(pkg);Page.LINKS->links()}
-        if(session.note.isNotBlank() && page!=Page.LINKS){ ui.gap(body,12);ui.text(body,session.note,14,Mono.soft).accessibilityLiveRegion=View.ACCESSIBILITY_LIVE_REGION_POLITE }
-        controls(gutter,pkg);val drawnPage=page;scroll.post{if(page==drawnPage) scroll.scrollTo(0,offset)}
-    }
-    private fun header(){
-        val h=ui.row();body.addView(h)
-        h.addView(ImageView(this).apply {setImageResource(R.drawable.wordmark);scaleType=ImageView.ScaleType.FIT_START;contentDescription="1989 by Buffer"},ui.dp(74),ui.dp(46))
-        h.addView(View(this),LinearLayout.LayoutParams(0,1,1f));val details=ui.column().apply{gravity=Gravity.END};h.addView(details)
-        ui.tag(details,"BY BUFFER");ui.tag(details,"V${BuildConfig.VERSION_NAME}");ui.gap(body,12);ui.rule(body);ui.gap(body,17)
-        ui.tag(body,"${page.number}  /  ${page.label.uppercase(java.util.Locale.ROOT)}");ui.gap(body,3)
-    }
-    private fun library(pkg: String?, rows: List<Library.Item>) {
-        ui.title(body,"Overlay stack");ui.text(body,"${rows.count { it.on }} enabled  /  ${rows.size} imported",14,Mono.soft);ui.gap(body,16)
-        val game=ui.box(body);ui.tag(game,"GAME CONNECTION");ui.gap(game,4)
-        if(pkg==null){
-            val found=Game.candidates(this).isNotEmpty()
-            if(found){ui.title(game,"Granny: Legacy found",20);ui.text(game,"Confirm your installation before importing.",14,Mono.soft)}
-            else {ui.text(game,"granny legacy isn't installed, please install it at:",15);ui.gap(game,8);externalButton(game,"Granny: Legacy",Game.PAGE)}
-            ui.gap(game,8);ui.button(game,if(found) "Pair installed game" else "Game setup"){switchTo(Page.SETUP)}
-        } else {
-            ui.title(game,"Granny: Legacy",21)
-            ui.text(game,if(Game.supports(this,pkg)) "Paired · ROTO API 1 declared" else "Paired · local stack only",14,Mono.soft)
+    private fun buildPage(initial:Boolean=false,direction:Int=0,h:HostState=installation){
+        val old=stage.getChildAt(0);Motion.pageOut(stage,old)
+        scroll=ScrollView(this).apply{isFillViewport=true;isVerticalScrollBarEnabled=false}
+        val body=ui.col();ui.pad(body,gutter,17,21);scroll.addView(body);stage.removeAllViews();stage.addView(scroll)
+        val lead=ui.row();body.addView(lead);ui.tag(lead,when(page){Page.LIBRARY->"COLLECTION";Page.SETUP->"DEVICE";Page.LINKS->"DIRECTORY"});ui.spring(lead);ui.tag(lead,"${ui.fmt(page.ordinal+1)}  /  03");ui.gap(body,4)
+        val heading=ui.title(body,when(page){Page.LIBRARY->"Library";Page.SETUP->"Game setup";Page.LINKS->"Project links"},54)
+        ui.gap(body,14);stack=null;detailKey=key(h)
+        val segments=when(page){
+            Page.LIBRARY->{val p=StackPage(ui,body,{switchTo(Page.SETUP)},{external(Game.PAGE)},::manage);stack=p;p.bind(h,session.rows,session.busy,false);p.entranceTargets}
+            Page.SETUP->buildSetup(body,h)
+            Page.LINKS->buildLinks(body)
         }
-        ui.gap(body,19);ui.tag(body,"STACK ORDER  /  TOP FIRST");ui.gap(body,8)
-        if(rows.isEmpty()){
-            val empty=ui.box(body);ui.title(empty,"No overlays yet",21)
-            ui.text(empty,if(pkg==null) "Pair the game in Setup, then import .roto files from your phone." else "Tap import .roto(s) below. In Files, select a package or long-press to choose several.",15,Mono.soft)
-            ui.gap(empty,6);ui.text(empty,"don't have any mods? Visit: 1989 Mods below.",13,Mono.soft)
-        } else {
-            for((i,item) in rows.withIndex()) {
-                val card=ui.box(body);ui.tag(card,"%02d  /  %s".format(java.util.Locale.ROOT,i+1,if(item.on)"ENABLED" else "DISABLED"))
-                ui.title(card,item.manifest.getString("title"),21);ui.text(card,"${item.manifest.getString("creator")}  /  v${item.manifest.getString("version")}",14,Mono.soft)
-                ui.gap(card,8);ui.button(card,"Manage overlay",enabled=!session.busy){manage(item,i,rows.size)};ui.gap(body,8)
-            };ui.text(body,"The highest enabled overlay wins when paths overlap.",13,Mono.soft)
-        }
+        updateDock(h);updateNotice();val thisScroll=scroll;val y=positions[page.ordinal];thisScroll.post{thisScroll.scrollTo(0,y)}
+        if(direction!=0)Motion.enter(scroll,ui.dp(22).toFloat()*direction,horizontal=true)
+        if(initial||direction!=0){Motion.enter(heading,ui.dp(13).toFloat());segments.forEachIndexed{i,v->Motion.enter(v,ui.dp(17).toFloat(),(i.coerceAtMost(3)*36+35).toLong())};if(initial)Motion.enter(nav,ui.dp(12).toFloat(),85)}
     }
-    private fun setup(pkg: String?) {
-        ui.title(body,"Game setup");ui.text(body,"Pair your copy and choose how to import files.",15,Mono.soft);ui.gap(body,15)
-        val game=ui.box(body);ui.tag(game,"INSTALLED GAME");ui.gap(game,5)
-        if(pkg!=null){
-            ui.title(game,"Granny: Legacy",21);ui.text(game,pkg,14,Mono.soft)
-            ui.text(game,if(Game.supports(this,pkg))"The game declares ROTO API 1." else "This game has not declared ROTO support. Imports stay in your local stack.",14,Mono.soft)
-            ui.gap(game,10);ui.button(game,"Open game"){val i=packageManager.getLaunchIntentForPackage(pkg);if(i==null)session.report("No launch activity found.") else open(i)}
-        } else {
-            val matches=Game.candidates(this)
-            if(matches.isNotEmpty()){
-                ui.title(game,"Granny: Legacy found",20);ui.gap(game,8)
-                ui.button(game,"Confirm game",filled=true){AlertDialog.Builder(this).setTitle("Choose your installation").setItems(matches.toTypedArray()){_,i->confirm(matches[i])}.setNegativeButton("Cancel",null).show()}
-            } else { ui.text(game,"granny legacy isn't installed, please install it at:",15);ui.gap(game,8);externalButton(game,"Granny: Legacy",Game.PAGE) }
-            ui.gap(game,9);ui.text(game,"Different launcher title? Select the original APK of an installed copy.",14,Mono.soft);ui.gap(game,7)
-            ui.button(game,"Identify from APK",enabled=!session.busy){pick(APK)}
-        }
-        ui.gap(body,13);val mode=ui.box(body);ui.tag(mode,"IMPORT ENGINE");ui.title(mode,if(session.shiz)"Shizuku" else "Standard",22)
-        ui.text(mode,"Both modes open Android Files and import into 1989. Standard needs no extra service.",14,Mono.soft)
-        ui.gap(mode,9);ui.button(mode,if(session.shiz)"Use Standard" else "Use Shizuku",enabled=!session.busy){
-            session.shiz=!session.shiz;if(session.shiz){session.bridge.connect();redraw()}else{session.bridge.standard();session.report("Standard file picker ready.")}
-        };if(session.shiz && session.bridge.stager==null){ui.gap(mode,6);ui.button(mode,"Connect Shizuku",enabled=!session.busy){session.bridge.connect()}}
+    private fun refresh(){
+        if(stage.childCount==0)return
+        val h=installation;if(page==Page.SETUP&&detailKey!=key(h)){positions[page.ordinal]=scroll.scrollY;buildPage(h=h);return}
+        stack?.bind(h,session.rows,session.busy,true);updateDock(h);updateNotice()
     }
-    private fun links() {
-        ui.title(body,"Project links");ui.text(body,"Open the catalogue or visit the source projects.",15,Mono.soft);ui.gap(body,18)
-        fun entry(label: String, domain: String, url: String) {ui.tag(body,domain);ui.gap(body,6);externalButton(body,label,url);ui.gap(body,17)}
-        entry("1989 Mods","1989.ro.to",Game.SITE);entry("1989 ROTO on GitHub","github.com/bufferclick/1989roto",Game.ROTO_REPO)
-        entry("1989 on GitHub","github.com/bufferclick/1989",Game.APP_REPO)
-    }
-    private fun controls(gutter: Int,pkg: String?) {
-        ui.rule(dock);val inner=ui.column();dock.addView(inner);ui.pad(inner,gutter,9,7)
-        if(page==Page.LIBRARY){
-            val two=resources.configuration.screenWidthDp>=320 && resources.configuration.fontScale<=1.4f
-            val actions=if(two)ui.row() else ui.column();inner.addView(actions)
-            ui.button(actions,if(session.busy)"Importing…" else "import .roto(s)",filled=true,enabled=!session.busy&&pkg!=null,weight=two){
-                if(session.shiz && session.bridge.stager==null){switchTo(Page.SETUP);session.report("Connect Shizuku, or select Standard.")}else pick(ROTO)
-            };ui.gap(actions,7);externalButton(actions,"1989 Mods",Game.SITE,two);ui.gap(inner,7)
+    private fun buildSetup(body:LinearLayout,h:HostState):List<View>{
+        val record=ui.col();record.background=ui.shape(EditionUi.paper,r=15);ui.pad(record,18,16);body.addView(record)
+        val line=ui.row();record.addView(line);ui.tag(line,"GAME RECORD",EditionUi.graphite);ui.spring(line);ui.pill(line,if(h.pkg!=null)"PAIRED" else if(h.matches.isEmpty())"NOT PAIRED" else "FOUND",true)
+        ui.gap(record,12);ui.title(record,"Granny: Legacy",36,EditionUi.ink)
+        if(h.pkg==null&&h.matches.isEmpty()){
+            ui.gap(record,5);ui.body(record,"granny legacy isn't installed, please install it at:",14,EditionUi.graphite);ui.gap(record,10)
+            ui.button(record,"Granny: Legacy",link=true,left=true){external(Game.PAGE)}
+        }else if(h.pkg==null){
+            ui.body(record,"Confirm the installed package to pair your copy.",14,EditionUi.graphite);ui.gap(record,10)
+            ui.button(record,"Confirm game",left=true,iconRes=R.drawable.ic_check){chooseGame(h.matches)}
+        }else{
+            ui.body(record,h.pkg,14,EditionUi.graphite);ui.gap(record,4);ui.body(record,if(h.supports)"This installation declares ROTO API 1." else "Local stack only. This game hasn't declared ROTO support.",14,EditionUi.graphite);ui.gap(record,11)
+            ui.button(record,"Open game",left=true,iconRes=R.drawable.ic_arrow_forward){val i=packageManager.getLaunchIntentForPackage(h.pkg);if(i!=null)open(i)else session.report("No launch activity found.")}
         }
-        val nav=ui.row();inner.addView(nav)
-        Page.values().forEachIndexed { i, dest -> if(i!=0)ui.gap(nav,5)
-            ui.button(nav,dest.label,filled=page==dest,weight=true){switchTo(dest)}.apply{isSelected=dest==page;contentDescription="${dest.label} tab"}
-        }
+        if(h.pkg==null){ui.gap(body,5);ui.entry(body,"Identify from APK","Match the original APK to an installed copy",R.drawable.ic_folder_open){if(!session.busy)pick(APK)}}
+        ui.gap(body,19);val modes=ui.col();body.addView(modes);ui.tag(modes,"IMPORT ENGINE");ui.gap(modes,7);ui.rule(modes)
+        ui.entry(modes,if(session.shiz)"Shizuku" else "Standard",if(session.shiz&&session.bridge.stager==null)"Disconnected · choose an engine" else "Tap to change the import engine",R.drawable.ic_tune){engineSheet()}
+        ui.gap(modes,9);ui.body(modes,"Both engines use Android Files. Packages are stored in 1989, not the game’s private storage.",14)
+        return listOf(record,modes)
     }
-    private fun externalButton(p: LinearLayout, label: String, url: String, weight: Boolean=false) =
-        ui.button(p,label,link=true,weight=weight){ open(Intent(Intent.ACTION_VIEW,Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE)) }
-    private fun open(intent: Intent){try{startActivity(intent)}catch(e:ActivityNotFoundException){session.report("No application can open this link.");android.widget.Toast.makeText(this,"No application can open this link.",android.widget.Toast.LENGTH_SHORT).show()}}
-    private fun manage(item: Library.Item,index: Int,total: Int) {
-        val options=linkedMapOf((if(item.on) "Disable" else "Enable") to "toggle")
-        if(index>0)options["Move up"]="up";if(index<total-1)options["Move down"]="down";options["Remove"]="remove"
-        fun apply(op: String) {session.library.edit(item.id,op);redraw()}
-        AlertDialog.Builder(this).setTitle(item.manifest.getString("title")).setItems(options.keys.toTypedArray()){_,i->
-            val op=options.values.elementAt(i);if(op!="remove")apply(op)else AlertDialog.Builder(this).setMessage("Remove this copy from 1989? Your original .roto is unchanged.").setPositiveButton("Remove"){_,_->apply(op)}.setNegativeButton("Cancel",null).show()
-        }.setNegativeButton("Cancel",null).show()
+    private fun buildLinks(body:LinearLayout):List<View>{
+        val featured=ui.col();featured.background=ui.shape(EditionUi.paper,r=15);ui.pad(featured,18,16);body.addView(featured)
+        ui.tag(featured,"MOD CATALOGUE",EditionUi.graphite);ui.gap(featured,8);ui.title(featured,"1989 Mods",39,EditionUi.ink);ui.body(featured,"Browse creator overlays for Granny: Legacy.",14,EditionUi.graphite);ui.gap(featured,12)
+        ui.button(featured,"1989 Mods",link=true,left=true,iconRes=R.drawable.ic_public){external(Game.SITE)}
+        ui.gap(body,20);val list=ui.col();body.addView(list);ui.tag(list,"SOURCE REPOSITORIES");ui.gap(list,7);ui.rule(list)
+        val one=ui.entry(list,"1989 ROTO on GitHub","bufferclick / 1989roto",R.drawable.ic_layers,true){external(Game.ROTO_REPO)}
+        val two=ui.entry(list,"1989 on GitHub","bufferclick / 1989",R.drawable.ic_code,true){external(Game.APP_REPO)}
+        return listOf(featured,one,two)
+    }
+    private fun updateDock(h:HostState){
+        val k="${page==Page.LIBRARY}/${h.pkg!=null}/${session.busy}/${session.done}/${session.total}"
+        if(k==importKey)return;importKey=k;actionArea.removeAllViews();if(page!=Page.LIBRARY)return
+        if(session.busy){val p=ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);p.max=max(session.total,1);p.progress=session.done;p.isIndeterminate=session.total<=1;p.progressTintList=ColorStateList.valueOf(EditionUi.white);p.contentDescription="Import progress";actionArea.addView(p,MATCH_PARENT,ui.dp(3));ui.gap(actionArea,4)}
+        val hint=ui.text("don't have any mods? Visit:",12,EditionUi.ash);hint.gravity=Gravity.END;actionArea.addView(hint);ui.gap(actionArea,4)
+        val actions=ui.row();actionArea.addView(actions)
+        // Stack actions vertically at large text settings; the scroll area takes the remaining height.
+        val two=resources.configuration.screenWidthDp>=345 && resources.configuration.fontScale<=1.3f
+        if(!two)actions.orientation=LinearLayout.VERTICAL
+        ui.button(actions,if(session.busy)"Checking files…" else "import .roto(s)",primary=true,enabled=!session.busy&&h.pkg!=null,iconRes=R.drawable.ic_add,left=true,weight=two){
+            if(session.shiz&&session.bridge.stager==null){switchTo(Page.SETUP);session.report("Connect Shizuku or use Standard.")}else pick(ROTO)
+        };ui.gap(actions,6);ui.button(actions,"1989 Mods",link=true,weight=two,left=true){external(Game.SITE)};ui.gap(actionArea,7)
+    }
+    private fun updateNotice(){
+        val s=session.note;if(s==statusText)return;statusText=s;val token=++noticeEpoch;notice.animate().cancel()
+        if(s.isBlank()){notice.visibility=View.GONE;return}
+        notice.alpha=1f;notice.translationY=0f;notice.text=s.take(300);notice.maxLines=2;notice.ellipsize=android.text.TextUtils.TruncateAt.END;notice.contentDescription=s
+        notice.setOnClickListener {ActionSheet(ui,"Import log",s,"ACTIVITY").show()};notice.visibility=View.VISIBLE;Motion.enter(notice,ui.dp(7).toFloat())
+        if(!session.busy)notice.postDelayed({if(token==noticeEpoch&&!isDestroyed){if(!Motion.allowed())notice.visibility=View.GONE else notice.animate().alpha(0f).setStartDelay(0).setDuration(160).withEndAction{if(token==noticeEpoch)notice.visibility=View.GONE}.start()}},6000)
+    }
+    private fun engineSheet(){
+        if(session.busy){session.report("Wait for the import to finish.");return}
+        ActionSheet(ui,"Import engine","Standard needs no service. Shizuku needs a running service and your permission.","SETUP")
+            .option("Use Standard",R.drawable.ic_folder_open){session.shiz=false;session.bridge.standard();session.report("Standard file picker ready.")}
+            .option(if(session.shiz)"Reconnect Shizuku" else "Use Shizuku",R.drawable.ic_tune){session.shiz=true;session.bridge.connect();refresh()}.show()
+    }
+    private fun chooseGame(matches:List<String>){val sheet=ActionSheet(ui,"Choose your game","Confirm the package you installed.","PAIR INSTALLATION");matches.forEach{p->sheet.option(p,R.drawable.ic_sports_esports){confirm(p)}};sheet.show()}
+    private fun external(url:String)=open(Intent(Intent.ACTION_VIEW,Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE))
+    private fun open(intent:Intent){try{startActivity(intent)}catch(e:ActivityNotFoundException){session.report("No application can open this link.")}}
+    private fun manage(id:String){
+        if(session.busy)return
+        val rows=session.rows;val i=rows.indexOfFirst{it.id==id};if(i<0)return;val r=rows[i]
+        fun apply(op:String){session.library.edit(id,op);session.rows=session.library.items();refresh()}
+        val sheet=ActionSheet(ui,r.manifest.getString("title"),"Position ${i+1} of ${rows.size}  ·  ${r.manifest.getString("creator")}")
+        sheet.option(if(r.on)"Disable" else "Enable",R.drawable.ic_check){apply("toggle")}
+        if(i>0)sheet.option("Move up",R.drawable.ic_keyboard_arrow_up){apply("up")}
+        if(i<rows.lastIndex)sheet.option("Move down",R.drawable.ic_keyboard_arrow_down){apply("down")}
+        sheet.option("Remove",R.drawable.ic_delete_outline){ActionSheet(ui,"Remove overlay?","This removes the copy in 1989. Your original .roto stays on your phone.","CONFIRM REMOVAL").option("Remove from stack",R.drawable.ic_delete_outline){apply("remove")}.show()};sheet.show()
     }
     private fun confirm(pkg: String) {
-        AlertDialog.Builder(this).setTitle("Pair this installation?").setMessage("$pkg\n\n1989 remembers the package and its signer on this phone.").setPositiveButton("Pair"){_,_->
-            runCatching{Game.bind(this,pkg)}.onSuccess{switchTo(Page.LIBRARY);session.report("Installation paired.")}.onFailure{session.report("Could not verify this installation.")}
-        }.setNegativeButton("Cancel",null).show()
+        ActionSheet(ui,"Pair this installation?","$pkg\n1989 will remember the package and its signer on this phone.","PAIR INSTALLATION")
+            .option("Pair",R.drawable.ic_check){runCatching{Game.bind(this,pkg)}.onSuccess{installation=readHost();switchTo(Page.LIBRARY);session.report("Installation paired.")}.onFailure{session.report("Could not verify this installation.")}}.show()
     }
     private fun offerPairing() {val pkg=session.proposed?:return;session.proposed=null;confirm(pkg)}
     private fun pick(code: Int) {
@@ -188,9 +189,9 @@ class Desk : Activity() {
         if(uris.isEmpty()||(code==APK && uris.size!=1)){session.report("No valid selection.");return}
         val s=session;val ctx=applicationContext;val remote=if(s.shiz&&code==ROTO)s.bridge.stager else null
         if(s.shiz&&code==ROTO&&remote==null){session.report("Shizuku disconnected. Switch to Standard or reconnect.");return}
-        s.busy=true;s.report("Checking selected files…");s.worker.execute {
+        s.done=0;s.total=uris.size;s.busy=true;s.report("Checking selected files…");s.worker.execute {
             var target: String?=null;val results=mutableListOf<String>()
-            for(u in uris){var tmp: File?=null
+            for((i,u) in uris.withIndex()){var tmp: File?=null
                 try {
                     require(u.scheme=="content"){"Choose a document from Android Files."}
                     val name=ctx.contentResolver.query(u,arrayOf(OpenableColumns.DISPLAY_NAME),null,null,null)?.use { if(it.moveToFirst())it.getString(0) else null }
@@ -200,8 +201,10 @@ class Desk : Activity() {
                         if(remote!=null) ParcelFileDescriptor.open(f,ParcelFileDescriptor.MODE_WRITE_ONLY or ParcelFileDescriptor.MODE_TRUNCATE).use { dst -> require(remote.stage(src,dst) in 1..PackageFormat.MAX_ARCHIVE) }
                         else ParcelFileDescriptor.AutoCloseInputStream(ParcelFileDescriptor.dup(src.fileDescriptor)).use { input -> f.outputStream().use{PackageFormat.transfer(input,it,if(code==APK)2L*1024*1024*1024 else PackageFormat.MAX_ARCHIVE)} }
                     };if(code==APK) target=Game.fromApk(ctx,f) else results+="Imported: ${s.library.install(f)}"
-                }catch(e:Exception){results+="Not imported: ${e.localizedMessage ?: "invalid selection"}"}finally{tmp?.delete()}
-            };android.os.Handler(android.os.Looper.getMainLooper()).post{s.busy=false;s.proposed=target;s.report(results.joinToString("\n"))}
+                }catch(e:Exception){results+="Not imported: ${e.localizedMessage ?: "invalid selection"}"}finally{tmp?.delete();if(i<uris.lastIndex)android.os.Handler(android.os.Looper.getMainLooper()).post{s.done=i+1;s.report("Checked ${i+1} of ${uris.size} files…")}}
+            }
+            val imported=s.library.items().toList()
+            android.os.Handler(android.os.Looper.getMainLooper()).post{s.rows=imported;s.done=s.total;s.busy=false;s.proposed=target;s.report(results.joinToString("\n"))}
         }
     }
     override fun onWindowFocusChanged(hasFocus: Boolean){super.onWindowFocusChanged(hasFocus);if(hasFocus && ::session.isInitialized)offerPairing()}

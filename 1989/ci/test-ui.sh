@@ -10,3 +10,6 @@ if ! grep -Eq '^OK \(3 tests\)' <<<"$result"; then
   echo "::error title=1989 Android interaction tests::$(grep -E 'Error|Exception|Assertion|Failure|FAILURES|INSTRUMENTATION_FAILED|not found' <<<"$result" | head -10 | tr '\n' ' ' | cut -c1-2600)"
   exit 1
 fi
+
+bash 1989/ci/install-capture-fixture.sh
+python3 1989/ci/preview.py

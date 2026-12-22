@@ -4,9 +4,9 @@ import android.app.Activity
 import android.app.Instrumentation.ActivityResult
 import android.content.ContentValues
 import android.content.Intent
+import android.content.ClipData
 import android.os.Environment
 import android.provider.MediaStore
-import android.widget.Button
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.espresso.Espresso.onView
@@ -46,7 +46,7 @@ class DeskTest {
             onView(withText("import .roto(s)")).check(matches(org.hamcrest.Matchers.not(isEnabled())))
             onView(withContentDescription("Links tab")).perform(click())
             for((label,url) in listOf("1989 Mods" to Game.SITE,"1989 ROTO on GitHub" to Game.ROTO_REPO,"1989 on GitHub" to Game.APP_REPO)){
-                val v=onView(withContentDescription("$label, opens in browser"));v.check(matches(isAssignableFrom(Button::class.java)));v.perform(scrollTo(),click());intended(allOf(hasAction(Intent.ACTION_VIEW),hasData(url)))
+                val v=onView(withContentDescription("$label, opens in browser"));v.check { view,_ -> assertEquals("android.widget.Button",view.createAccessibilityNodeInfo().className.toString());assertTrue(view.isClickable) };v.perform(scrollTo(),click());intended(allOf(hasAction(Intent.ACTION_VIEW),hasData(url)))
             }
             it.recreate();onView(withText("Project links")).perform(scrollTo()).check(matches(isDisplayed()))
         }
@@ -64,15 +64,21 @@ class DeskTest {
         pairedFixture();val resolver=ctx.contentResolver;val values=ContentValues().apply {
             put(MediaStore.Downloads.DISPLAY_NAME,"field-clock.roto");put(MediaStore.Downloads.MIME_TYPE,"application/octet-stream");put(MediaStore.Downloads.RELATIVE_PATH,Environment.DIRECTORY_DOWNLOADS)
         };val uri=requireNotNull(resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI,values))
+        values.put(MediaStore.Downloads.DISPLAY_NAME,"layout-test.roto")
+        val second=requireNotNull(resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI,values))
         try {
             requireNotNull(resolver.openOutputStream(uri)).use{out->inst.context.assets.open("sample.roto").use{it.copyTo(out)}}
-            intending(hasAction(Intent.ACTION_OPEN_DOCUMENT)).respondWith(ActivityResult(Activity.RESULT_OK,Intent().setData(uri)))
+            requireNotNull(resolver.openOutputStream(second)).use{out->inst.context.assets.open("layout-test.roto").use{it.copyTo(out)}}
+            val selection=Intent().apply{clipData=ClipData.newRawUri("Selected files",uri).also{it.addItem(ClipData.Item(second))}}
+            intending(hasAction(Intent.ACTION_OPEN_DOCUMENT)).respondWith(ActivityResult(Activity.RESULT_OK,selection))
             ActivityScenario.launch(Desk::class.java).use { scenario ->
                 onView(withText("import .roto(s)")).perform(click());val lib=Library(ctx);val end=System.currentTimeMillis()+7000
-                while(lib.items().isEmpty() && System.currentTimeMillis()<end)android.os.SystemClock.sleep(80)
-                assertEquals(listOf("buffer.field-clock"),lib.items().map{it.id});scenario.recreate()
-                onView(withText("Field Clock")).perform(scrollTo()).check(matches(isDisplayed()));onView(withText("Manage overlay")).perform(scrollTo(),click());onView(withText("Disable")).perform(click());assertFalse(lib.items().single().on)
+                while(lib.items().size<2 && System.currentTimeMillis()<end)android.os.SystemClock.sleep(80)
+                assertEquals(listOf("buffer.layout-test","buffer.field-clock"),lib.items().map{it.id});scenario.recreate()
+                onView(withContentDescription("Manage overlay, Field Clock")).perform(scrollTo(),click());onView(withText("Move up")).perform(click());assertEquals("buffer.field-clock",lib.items().first().id)
+                onView(withText("Field Clock")).perform(scrollTo()).check(matches(isDisplayed()));onView(withContentDescription("Manage overlay, Field Clock")).perform(scrollTo(),click());onView(withText("Disable")).perform(click());assertFalse(lib.items().first().on)
+                onView(withContentDescription("Manage overlay, Layout Test")).perform(scrollTo(),click());onView(withText("Remove")).perform(click());onView(withText("Remove from stack")).perform(click());assertEquals("buffer.field-clock",lib.items().single().id)
             }
-        } finally {resolver.delete(uri,null,null)}
+        } finally {resolver.delete(uri,null,null);resolver.delete(second,null,null)}
     }
 }
