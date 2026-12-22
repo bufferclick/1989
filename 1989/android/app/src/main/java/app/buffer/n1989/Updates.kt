@@ -25,6 +25,8 @@ internal object Updates {
     private const val JOB = 198926
     private const val INTERVAL = 12 * 60 * 60 * 1000L
     private val worker = Executors.newSingleThreadExecutor()
+    // UI entry checks must never wait on stage(), which may hold its own monitor for a whole download.
+    private val queueLock = Any()
     private var checking = false
     private var checkAgain = false
     private var manualAgain = false
@@ -104,19 +106,21 @@ internal object Updates {
             })
         }
     }
-    @Synchronized fun enqueue(c: Context, manual: Boolean, foreground: Boolean = true,
-                              cancelled: () -> Boolean = { false }, finished: () -> Unit = {}): Boolean {
+    fun enqueue(c: Context, manual: Boolean, foreground: Boolean = true,
+                cancelled: () -> Boolean = { false }, finished: () -> Unit = {}): Boolean {
         if (!manual && !automatic(c)) return false
-        if (checking) {
-            // A foreground return during an older network request must not be lost. Queue at most one recheck.
-            if (foreground) { checkAgain = true; manualAgain = manualAgain || manual }
-            return false
+        synchronized(queueLock) {
+            if (checking) {
+                // A foreground return during an older network request must not be lost. Queue at most one recheck.
+                if (foreground) { checkAgain = true; manualAgain = manualAgain || manual }
+                return false
+            }
+            checking = true
         }
-        checking = true
         val app = c.applicationContext
         worker.execute {
             try { check(app, manual, cancelled) } finally {
-                synchronized(this) {
+                synchronized(queueLock) {
                     checking = false
                     val again = checkAgain; val force = manualAgain; checkAgain = false; manualAgain = false
                     if (again) enqueue(app, force)

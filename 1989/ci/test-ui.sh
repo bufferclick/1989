@@ -14,5 +14,4 @@ fi
 
 
 python3 1989/ci/preview.py
-python3 1989/ci/live-edition.py
 python3 1989/ci/update-rehearsal.py

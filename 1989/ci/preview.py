@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import struct
 import subprocess
+import sys
 import time
 import xml.etree.ElementTree as ET
 
@@ -64,15 +65,15 @@ def tap(label, pkg=PKG):
     touch(wait(label, pkg))
 
 
-def import_sample(name, title):
-    tap('import .roto(s)')
+def import_sample(name, title, manager=PKG):
+    tap('import .roto(s)', manager)
     # Recents can be empty on first launch. Downloads contains our two real documents.
     for _ in range(4):
         nodes = tree()
         file = find(nodes, name, 'files')
         if file is not None:
             touch(file)
-            wait(title)
+            wait(title, manager)
             return
         downloads = find(nodes, 'Downloads', 'files')
         if downloads is not None:
@@ -125,6 +126,8 @@ def capture():
         adb('shell', 'am', 'broadcast', '-a', 'android.intent.action.MEDIA_SCANNER_SCAN_FILE',
             '-d', 'file:///sdcard/Download/' + name)
     adb('shell', 'am', 'start', '-W', '-n', PKG + '/.Desk')
+    # Fresh signed installation: a prior run's persisted status cannot satisfy the live check.
+    subprocess.run([sys.executable, str(Path(__file__).with_name('live-edition.py'))], check=True)
     tap('Setup tab')
     tap('Confirm game')
     tap(FIXTURE)

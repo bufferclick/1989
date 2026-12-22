@@ -9,7 +9,6 @@ import hashlib
 import json
 import os
 import re
-import subprocess
 import threading
 import time
 
@@ -47,16 +46,22 @@ def run():
     old=(INPUT/'old-edition').read_text().strip(); new=Path('1989/android/version.txt').read_text().strip()
     apks={v:(INPUT/f'1989.{v}.apk').read_bytes() for v in (old,new)}
     state={'latest':old, 'gets':0, 'refs':0}; lock=threading.Lock(); records={}
+    hold_next=threading.Event(); held=threading.Event(); release=threading.Event()
     class Handler(BaseHTTPRequestHandler):
         def log_message(self,*_):pass
         def do_GET(self):
+            pause=False
             with lock:
-                v=state['latest'];name=f'1989.{v}.apk'; data=apks[v]
-                if self.path=='/refs': state['refs']+=1; body=json.dumps([{'ref':'refs/tags/v'+v},{'ref':'refs/tags/v1.3.3'}]).encode()
-                elif self.path=='/releases/v'+v:
+                if self.path=='/refs':
+                    state['refs']+=1; v=state['latest']
+                    body=json.dumps([{'ref':'refs/tags/v'+v},{'ref':'refs/tags/v1.3.3'}]).encode()
+                    if hold_next.is_set():hold_next.clear();pause=True;held.set()
+                elif self.path.startswith('/releases/v') and self.path[len('/releases/v'):] in apks:
+                    v=self.path[len('/releases/v'):];name=f'1989.{v}.apk';data=apks[v]
                     body=json.dumps({'tag_name':'v'+v,'draft':False,'prerelease':False,'assets':[{'name':name,'state':'uploaded','size':len(data),'digest':'sha256:'+hashlib.sha256(data).hexdigest(),'browser_download_url':f'https://github.com/bufferclick/1989/releases/download/v{v}/{name}'}]}).encode()
-                elif self.path=='/'+name: state['gets']+=1;body=data
+                elif self.path=='/1989.'+new+'.apk':state['gets']+=1;body=apks[new]
                 else:self.send_error(404);return
+            if pause and not release.wait(30):self.send_error(504);return
             self.send_response(200);self.send_header('Cache-Control','no-store');self.send_header('Content-Length',str(len(body)));self.end_headers();self.wfile.write(body)
     server=ThreadingHTTPServer(('127.0.0.1',18789),Handler); threading.Thread(target=server.serve_forever,daemon=True).start()
     OUT.mkdir(exist_ok=True,parents=True); ui.adb('reverse','tcp:18789','tcp:18789')
@@ -64,9 +69,13 @@ def run():
         ui.adb('install',str(INPUT/f'1989.{old}.apk'));start();see('Up to date · v'+old);assert state['gets']==0
         # Persist a real piece of user data in the old test installation. Do not use run-as or edit app files.
         touch('Setup tab');touch('Confirm game');touch(ui.FIXTURE);touch('Pair');see('Paired · ROTO API 1')
-        shot('01-current.png');records['initial']={'version':old,'apkGETs':state['gets']}
+        ui.import_sample('legacy-granny.roto','Legacy: Granny',APP)
+        enabled='Buffer · v1.0 · Enabled';see(enabled);see('Up to date · v'+old)
+        shot('01-current.png');records['initial']={'version':old,'apkGETs':state['gets'],'enabledMod':'buffer.legacy-granny'}
+        # Freeze one real in-flight check on an older index. A second return must queue a fresh check.
+        hold_next.set();reopen();assert held.wait(8), 'No release check on warm entry'
         with lock:state['latest']=new
-        reopen();banner='Install verified update · v'+new;see(banner);see(f'Verified v{new} is ready to install.')
+        reopen();release.set();banner='Install verified update · v'+new;see(banner);see(f'Verified v{new} is ready to install.')
         assert state['gets']==1;shot('02-downloaded.png');records['newerOnEntry']={'version':new,'apkGETs':state['gets'],'bytes':len(apks[new]),'sha256':hashlib.sha256(apks[new]).hexdigest()}
         before=state['refs']; reopen();limit=time.monotonic()+12
         while state['refs']==before and time.monotonic()<limit:time.sleep(.15)
@@ -83,14 +92,14 @@ def run():
             if re.search(rf'\bversionCode={code}\b',ui.adb('shell','dumpsys','package',APP).decode()):break
             time.sleep(.5)
         else:raise RuntimeError('OS did not install the consented same-key update')
-        start();see('Up to date · v'+new);see('Paired · ROTO API 1');assert state['gets']==1
+        start();see('Up to date · v'+new);see('Paired · ROTO API 1');see('Legacy: Granny');see(enabled);assert state['gets']==1
         assert not any(has(n,APP,banner) for n in ui.tree());shot('04-current-after-upgrade.png')
-        records['installed']={'package':APP,'version':new,'versionCode':code,'apkGETs':state['gets'],'pairingPreserved':True,'installerConfirmation':True}
+        records['installed']={'package':APP,'version':new,'versionCode':code,'apkGETs':state['gets'],'pairingPreserved':True,'enabledModPreserved':'buffer.legacy-granny','inFlightReentryRechecked':True,'installerConfirmation':True}
         (OUT/'rehearsal.json').write_text(json.dumps(records,indent=2)+'\n');print('::notice title=On-entry update rehearsal::'+json.dumps(records,separators=(',',':')))
     except Exception:
         print('Fixture source requests at interruption:',state,flush=True);raise
     finally:
-        ui.adb('reverse','--remove','tcp:18789');server.shutdown();server.server_close()
+        release.set();ui.adb('reverse','--remove','tcp:18789');server.shutdown();server.server_close()
 
 if __name__=='__main__':
     try:run()
