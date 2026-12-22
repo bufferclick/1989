@@ -12,8 +12,7 @@ import { defineSecret } from "firebase-functions/params";
 import { createHmac } from "node:crypto";
 import { isIP } from "node:net";
 import {
-  handleFromEmail,
-  canRegister,
+  PROVIDER, githubPrincipal, eventIdentity, resolveLogin, profileValue,
   fields,
   text,
   SLOT,
@@ -54,21 +53,12 @@ async function actor(req, admin = false) {
   if (!req.auth) fail("unauthenticated", "Sign in first.");
   const u = uid(req.auth.uid);
   const user = await auth.getUser(u);
-  const h = handleFromEmail(user.email);
-  const isAdmin =
-    h === "buffer" &&
-    user.customClaims?.bufferAdmin === true &&
-    req.auth.token.bufferAdmin === true;
-  if (
-    !h ||
-    user.disabled ||
-    req.auth.token.firebase?.sign_in_provider !== "password" ||
-    (h === "buffer" && !isAdmin) ||
-    (await db.ref(`bans/${u}`).get()).exists() ||
-    (admin && !isAdmin)
-  )
-    fail("permission-denied", "This account cannot perform that action.");
-  return { uid: u, name: h };
+  const a = githubPrincipal(req.auth.token, user);
+  if (!a || (admin && !a.admin) || (await db.ref(`bans/${u}`).get()).exists())
+    fail('permission-denied', 'This account cannot perform that action.');
+  const previous = (await db.ref(`profiles/${u}`).get()).val();
+  if (previous && previous.githubId !== a.githubId) fail('failed-precondition', 'Account migration requires operator review.');
+  return {uid:u, ...a};
 }
 // Fixed windows, bounded key per UID and operation. Protects mutations, not guest browsing.
 async function quota(u, op, limit, ms = 3600000) {
@@ -81,26 +71,35 @@ async function quota(u, op, limit, ms = 3600000) {
   if (!r.committed)
     fail("resource-exhausted", "Rate limit reached. Try again later.");
 }
-export const syncProfile = call(async (req) => {
-  const a = await actor(req);
-  await db
-    .ref(`profiles/${a.uid}`)
-    .transaction((old) => old || { username: a.name, joinedAt: Date.now() });
-  return { username: a.name };
+async function writeProfile(u, id, name) {
+  const result = await db.ref(`profiles/${u}`).transaction(old => profileValue(old,id,name,Date.now()));
+  return result.committed ? result.snapshot.val() : null;
+}
+async function verifiedProfile(a) {
+  let login;
+  try { login = await resolveLogin(a); } catch { fail('unavailable','GitHub could not confirm your creator name. Try again later.'); }
+  const saved = await writeProfile(a.uid,a.githubId,login);
+  if (!saved) fail('failed-precondition','The saved account does not match this GitHub identity.');
+  return saved;
+}
+export const syncProfile = call(async req => {
+  const a = await actor(req); await quota(a.uid,'sync',10);
+  return verifiedProfile(a);
 });
 export const submitOverlay = call(async (req) => {
   const a = await actor(req);
   const d = req.data || {};
-  const data = valid(() => fields(d));
   const editing = d.id != null;
   const key = editing ? id(d.id) : db.ref(`submissions/${a.uid}`).push().key;
   await quota(a.uid, editing ? "edit" : "new", editing ? 50 : 8);
+  const {username} = await verifiedProfile(a);
+  const data = valid(() => fields(d,username));
   const ref = db.ref(`submissions/${a.uid}/${key}`);
   await ref.get();
   const r = await ref.transaction((old) =>
     editing && !old
       ? null
-      : draft(old, editing, d.revision, a, data, Date.now()),
+      : draft(old, editing, d.revision, {...a,name:username}, data, Date.now()),
   );
   if (!r.committed || !r.snapshot.exists())
     fail("aborted", "The draft changed. Reload your desk.");
@@ -210,24 +209,18 @@ async function checkNetwork(e) {
 }
 const blocking = { region, secrets: [secret] };
 export const checkRegistration = beforeUserCreated(blocking, async (e) => {
-  const h = handleFromEmail(e.data?.email);
-  if (!canRegister(h))
-    throw new BlockingError("permission-denied", "Unavailable username.");
+  if (e.additionalUserInfo?.providerId !== PROVIDER)
+    throw new BlockingError('permission-denied', 'Use GitHub to create an account.');
   await checkNetwork(e);
 });
-export const checkLogin = beforeUserSignedIn(blocking, async (e) => {
-  const u = e.data;
-  const h = handleFromEmail(u?.email);
-  if (
-    !u ||
-    !h ||
-    (h === "buffer" && u.customClaims?.bufferAdmin !== true) ||
-    (await db.ref(`bans/${u.uid}`).get()).exists()
-  )
-    throw new BlockingError(
-      "permission-denied",
-      "Account access is unavailable.",
-    );
+export const checkLogin = beforeUserSignedIn(blocking, async e => {
+  const a = eventIdentity(e), u = e.data;
+  if (!a || (await db.ref(`bans/${u.uid}`).get()).exists())
+    throw new BlockingError('permission-denied', 'Account access is unavailable.');
   const key = await checkNetwork(e);
-  await db.ref(`private/lastNetwork/${u.uid}`).set({ key, at: Date.now() });
+  if (!await writeProfile(u.uid,a.githubId,a.login))
+    throw new BlockingError('permission-denied', 'Account migration requires operator review.');
+  await db.ref(`private/lastNetwork/${u.uid}`).set({key,at:Date.now()});
+  // Verified IdP metadata only. Neither a username nor this display claim grants a role.
+  if (a.login) return {sessionClaims:{rotoGithubId:a.githubId,rotoGithubLogin:a.login}};
 });

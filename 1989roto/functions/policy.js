@@ -1,13 +1,43 @@
 // Pure policy shared by callable handlers and tests. Never trust client owner, status or avatar.
 export const CATEGORIES = ["Gameplay", "Visuals", "Utilities", "Other"];
-export const HANDLE = /^[a-z][a-z0-9_]{2,23}$/;
-export const canRegister = (name) => typeof name === 'string' && /^[a-z][a-z0-9_]{3,14}$/.test(name) && name !== 'buffer';
 export const SLOT = /^[-_a-zA-Z0-9]{20}$/;
-export function handleFromEmail(s) {
-  const [name, domain, ...rest] = String(s || "").split("@");
-  return !rest.length && domain === "users.1989.invalid" && HANDLE.test(name)
-    ? name
-    : null;
+export const PROVIDER = 'github.com';
+export const BUFFER_GITHUB_ID = '266074872'; // public owner of bufferclick/1989roto
+export const validGithubId = id => typeof id === 'string' && /^\d{1,40}$/.test(id);
+export const validLogin = s => typeof s === 'string' && /^[a-z\d](?:[a-z\d_-]{0,37}[a-z\d])?$/i.test(s);
+
+// Require both the provider used for this session and the still-linked immutable ID.
+export function githubPrincipal(token, user) {
+  const id = user?.providerData?.find(p => p.providerId === PROVIDER)?.uid;
+  if (!validGithubId(id) || user.disabled || token?.firebase?.sign_in_provider !== PROVIDER ||
+      token.firebase.identities?.[PROVIDER]?.[0] !== id) return null;
+  return {githubId:id, admin:id === BUFFER_GITHUB_ID && user.customClaims?.bufferAdmin === true && token.bufferAdmin === true,
+    login:token.rotoGithubId === id && validLogin(token.rotoGithubLogin) ? token.rotoGithubLogin : null};
+}
+export function eventIdentity(e) {
+  if (e.additionalUserInfo?.providerId !== PROVIDER || !e.data || e.data.disabled) return null;
+  const raw = e.additionalUserInfo.profile;
+  const linked = e.data.providerData?.find(p => p.providerId === PROVIDER)?.uid;
+  const rawId = raw?.id == null ? null : String(raw.id);
+  const id = linked ?? rawId;
+  if (!validGithubId(id) || (rawId !== null && rawId !== id)) return null;
+  const login = e.additionalUserInfo.username ?? raw?.login;
+  return {githubId:id, login:validLogin(login) ? login : null};
+}
+export function profileValue(old, githubId, login, now) {
+  // In particular, do not claim or replace an old password user's profile.
+  if (!validGithubId(githubId) || (old != null && (old.githubId !== githubId || !Number.isSafeInteger(old.joinedAt) || old.joinedAt <= 0))) return undefined;
+  const username = validLogin(login) ? login : old?.username;
+  return {githubId, joinedAt:old?.joinedAt ?? now, ...(validLogin(username) ? {username} : {})};
+}
+// No OAuth credentials required, forwarded or retained. Only a server-verified numeric ID is resolved.
+export async function resolveLogin(a, request = fetch) {
+  if (!validGithubId(a.githubId)) throw Error('Invalid GitHub identity.');
+  if (validLogin(a.login)) return a.login;
+  const r = await request(`https://api.github.com/user/${a.githubId}`, {redirect:'error',signal:AbortSignal.timeout(4000),
+    headers:{Accept:'application/vnd.github+json','User-Agent':'1989-creator-profiles'}});
+  if (r.ok) { const user = await r.json(); if (String(user.id) === a.githubId && validLogin(user.login)) return user.login; }
+  throw Error('GitHub profile temporarily unavailable.');
 }
 export function text(v, max, min = 1) {
   if (
@@ -50,18 +80,8 @@ export function thumbnail(v) {
     throw Error("Use a public HTTPS thumbnail URL.");
   return u.href;
 }
-export function github(v) {
-  const m =
-    /^https:\/\/github\.com\/([a-z\d](?:[a-z\d-]{0,37}[a-z\d])?)\/?$/i.exec(
-      text(v, 140),
-    );
-  if (!m)
-    throw Error(
-      "Use a GitHub profile URL, such as https://github.com/bufferclick",
-    );
-  return m[1];
-}
-export function fields(d) {
+export function fields(d, verifiedLogin) {
+  if (!validLogin(verifiedLogin)) throw Error('Missing verified GitHub login.');
   if (!CATEGORIES.includes(d.category)) throw Error("Choose a category.");
   return {
     title: text(d.title, 72, 2),
@@ -69,7 +89,7 @@ export function fields(d) {
     category: d.category,
     download: download(d.download),
     thumbnail: thumbnail(d.thumbnail),
-    github: github(d.github),
+    github: verifiedLogin,
   };
 }
 export function draft(old, editing, revision, actor, data, now) {

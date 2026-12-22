@@ -4,7 +4,6 @@ import {
   imageURL,
   validGitHub,
   catalogRows,
-  signupHandle,
   filterRows,
   readPublic,
 } from "./catalog.js";
@@ -18,7 +17,6 @@ import {
   pageHead,
   issue,
   formFlow,
-  passwordField,
 } from "./dom.js";
 
 const base = document.documentElement.dataset.base,
@@ -49,80 +47,49 @@ function modal(title, ...children) {
 sheet.addEventListener("close", () => {
   if (!sheet.open) $("#dialog-body").replaceChildren();
 });
-function authDialog(create = false, next = "desk") {
-  if (!ready || authError || loadingAuth || !api) {
-    modal(
-      "Account",
-      el(
-        "p",
-        {},
-        !ready
-          ? "Accounts are not configured on this installation. You can still browse without signing in."
-          : loadingAuth
-            ? "Connecting to the account service. Try again in a moment."
-            : "The account service is unavailable. You can still browse.",
-      ),
-      btn("Continue browsing", () => sheet.close(), "button ghost"),
-    );
-    return;
-  }
-  const handleField = (signup, value = '') => field('handle', 'Username', {
-    minlength: signup ? 4 : 3, maxlength: signup ? 15 : 25,
-    ...(signup ? {pattern:'[A-Za-z][A-Za-z0-9_]{3,14}'} : {}),
-    autocomplete:'username', autocapitalize:'none', spellcheck:'false', placeholder:'your_name',
-  }, value);
-  const submit = text => el('button', {class:'button primary', type:'submit'}, text);
-  const focusFirst = () => sheet.querySelector('#dialog-body input')?.focus();
-  function complete(form, handle, signup) {
-    return formFlow(form, async values => {
-      await api.enter(handle ?? values.handle, values.password, signup);
-      // Clear even when routing retains the document in the browser's back/forward cache.
-      form.reset(); sheet.close();
-      if (next === 'submit') submitDialog(); else if (adminPage) render(); else goto('account');
-    });
-  }
-  function chooseName(previous = '') {
-    const f = el('form', {}, handleField(true, previous), el('div', {class:'actions'}, submit('Next'),
-      btn('Already registered?', () => authDialog(false, next), 'text-action')));
-    modal('Create an account', el('p', {}, '1 of 2 · Choose a username. Use 4–15 letters, digits or underscores, starting with a letter. Names are not case-sensitive.'),
-      formFlow(f, ({handle}) => {
-        const name=handle.toLowerCase();
-        if (!signupHandle(name)) throw Error('Choose a username between 4 and 15 characters.');
-        if (name === 'buffer') throw Error('That username is reserved.');
-        choosePassword(name);
-      }));
-    focusFirst();
-  }
-  function choosePassword(name) {
-    const f = el('form', {}, el('input',{type:'hidden',name:'handle',autocomplete:'username',value:name}), passwordField(true),
-      el('div',{class:'actions'},submit('Create account'),btn('Change username',()=>chooseName(name),'text-action')));
-    modal('Choose a password', el('p',{},`2 of 2 · @${name}. Use at least 10 characters. Only Firebase Authentication receives your password.`),complete(f,name,true));
-    f.querySelector('[name=password]').focus();
-  }
-  if (create) { chooseName(); return; }
-  const f=el('form', {}, handleField(false), passwordField(false), el('div',{class:'actions'},submit('Sign in'),
-    btn('Create an account', () => authDialog(true,next),'text-action')));
-  modal('Sign in', el('p',{},'Use your username and password.'),complete(f,null,false)); focusFirst();
+let signingIn = false;
+function githubButton(next = 'account') {
+  const b = btn('Continue with GitHub', async () => {
+    if (signingIn || !api || loadingAuth) return;
+    signingIn = true; b.disabled = true; b.textContent = 'Waiting for GitHub…';
+    try {
+      const signed = await api.enter();
+      if (sheet.open) sheet.close();
+      if (next === 'submit' && signed?.ready) submitDialog();
+      else if (!adminPage && entry !== 'account') goto('account');
+    } catch (e) {
+      modal('GitHub sign-in', el('p',{role:'alert'},issue(e)), btn('Close',()=>sheet.close(),'button ghost'));
+    } finally { signingIn = false; b.disabled = false; b.textContent = 'Continue with GitHub'; }
+  }, 'button primary');
+  return b;
 }
-$("#submit")?.addEventListener("click", () => submitDialog());
+function connectMessage() {
+  return !ready ? 'Accounts aren’t configured on this site yet.' : loadingAuth ? 'Checking your session…' : 'The account service is unavailable. Reload to reconnect.';
+}
+function canSignIn() { return ready && api && !authError && !loadingAuth; }
+$('#submit')?.addEventListener('click', () => submitDialog());
 function profile(key) {
   if (!user) {
-    const pane = el("section", {class:"profile"}, el("h2",{},"Creator account"),
-      el("p",{},loadingAuth ? "Checking your session…" : "Sign in to submit mods and see their review status. You don’t need an account to download files."));
-    if (!ready || authError) pane.append(el("p",{role:"status"}, !ready ? "Accounts aren’t configured on this site yet." : "The account service is unavailable. Reload to reconnect."));
-    else if (!loadingAuth) pane.append(el("div",{class:"actions"}, btn("Sign in",()=>authDialog(),"button primary"),btn("Create an account",()=>authDialog(true),"button ghost")));
+    const pane = el('section',{class:'profile'},el('h2',{},'Creator account'),
+      el('p',{},'Use your GitHub account to submit mods and track reviews. Your first sign-in creates your 1989 account.'));
+    pane.append(canSignIn() ? githubButton() : el('p',{role:'status'},connectMessage()));
     view.append(pane); return;
   }
-  const controls = el("div",{class:"actions"}, user.admin ? el("a",{href:base+"admin/",class:"button ghost"},"Moderation desk"):null,
-    btn("Sign out", async()=>{try { await api.leave(); toast("Signed out."); } catch(e) { toast(issue(e)); }},"button ghost"));
-  view.append(el("section",{class:"profile"},el("h2",{},"@"+user.handle),el("dl",{},el("dt",{},"Member since"),el("dd",{},date(user.joinedAt))),controls));
-  desk(false,key);
+  const controls = el('div',{class:'actions'}, user.admin ? el('a',{href:base+'admin/',class:'button ghost'},'Moderation desk') : null,
+    btn('Sign out',async()=>{try { await api.leave(); toast('Signed out.'); } catch(e) { toast(issue(e)); }},'button ghost'));
+  const pane = el('section',{class:'profile'},el('h2',{},user.label),el('p',{},'Signed in with GitHub.'));
+  if (user.ready) pane.append(el('dl',{},el('dt',{},'Member since'),el('dd',{},date(user.joinedAt))));
+  else pane.append(el('p',{role:'status'},'Your GitHub sign-in succeeded, but 1989 could not confirm your saved creator profile. Creator tools are unavailable.'),
+    btn('Retry profile',async()=>{try { await api.refresh(); } catch(e) { toast(issue(e)); }}));
+  pane.append(controls); view.append(pane); if (user.ready) desk(false,key);
 }
 function submitDialog(row) {
   if (!user) {
-    authDialog(false, "submit");
+    modal('Submit a mod', el('p',{},canSignIn() ? 'Sign in with GitHub to submit a mod for review.' : connectMessage()),
+      canSignIn() ? githubButton('submit') : btn('Close',()=>sheet.close(),'button ghost'));
     return;
   }
+  if (!user.ready) { goto('account'); return; }
   const d = row?.draft ?? {},
     editing = Boolean(row);
   const f = el(
@@ -156,16 +123,6 @@ function submitDialog(row) {
       "Category",
       { kind: "select", options: categories },
       d.category ?? "Other",
-    ),
-    field(
-      "github",
-      "GitHub profile — for the avatar only",
-      {
-        type: "url",
-        maxlength: 140,
-        placeholder: "https://github.com/username",
-      },
-      d.github ? "https://github.com/" + d.github : "",
     ),
     el(
       "button",
@@ -211,7 +168,7 @@ function locked(admin) {
           ? "This account does not have access."
           : "Sign in to continue.",
     ),
-    !loadingAuth && !user ? btn("Sign in", () => authDialog()) : null,
+    !user && canSignIn() ? githubButton() : null,
   );
 }
 function empty(s, action) {
@@ -426,7 +383,7 @@ function manual() {
       el(
         "p",
         {},
-        "Use a download URL beginning with https://karnlinks.pages.dev/. Provide your own thumbnail and a GitHub profile for display only. A submission or edit appears in the catalogue after review.",
+        "Use a download URL beginning with https://karnlinks.pages.dev/. Provide your own thumbnail. Your creator credit comes from your signed-in GitHub account. A submission or edit appears in the catalogue after review.",
       ),
       btn("Submit a mod", () => submitDialog(), "button ghost"),
     ),
@@ -618,7 +575,7 @@ function render(scroll = false) {
   for (const a of document.querySelectorAll("[data-nav]")) {
     if (a.dataset.nav === current) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current");
   }
-  $("#account span").textContent = user ? "@" + user.handle : "Account";
+  $("#account span").textContent = user ? user.label : "Account";
   if (!view) return;
   view.replaceChildren(); view.className = "board view-enter";
   const title = {catalog:"Mods",manual:"Guide",bulletin:"Announcements",account:"Account",admin:"Staff access"}[current];
@@ -650,7 +607,7 @@ if (ready) {
           if (["admin", "account"].includes(route())) render();
           else
             $("#account span").textContent = user
-              ? "@" + user.handle
+              ? user.label
               : "Account";
         },
         (message) => {

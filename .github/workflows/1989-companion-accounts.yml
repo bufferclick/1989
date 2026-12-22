@@ -33,7 +33,7 @@ jobs:
           # Do not supply Google credentials or connect to a real Firebase project.
           npm exec --yes --package=firebase-tools@14.25.1 -- firebase emulators:exec --project demo-1989 --only auth,database 'node web/check/rules.mjs && node web/check/account-emulators.mjs' > "$RUNNER_TEMP/emulators" 2>&1 || { tail -60 "$RUNNER_TEMP/emulators"; echo "::error title=Firebase emulator test::$(tail -32 "$RUNNER_TEMP/emulators" | tr '\n' ' ' | cut -c1-3500)"; exit 1; }
           grep -E 'RTDB emulator:|^PASS:|exited successfully' "$RUNNER_TEMP/emulators" >> "$GITHUB_STEP_SUMMARY"
-          echo '::notice title=Account verification::Browser registration, duplicate and password checks, persisted session, Auth UID to private RTDB profile, non-staff denial and database rule tests passed in demo-1989.'
+          echo '::notice title=Account verification::GitHub popup against the Auth emulator, first/returning Firebase UID, stable provider ID, reload and private RTDB profile; staff/ban and database denials passed in demo-1989. Not a production OAuth grant.'
       - name: Check the built website, responsive pages and neutral chrome
         working-directory: 1989roto
         run: |

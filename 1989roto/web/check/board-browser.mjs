@@ -22,7 +22,7 @@ try{
   await page.getByRole('searchbox').fill('TeStEr');await page.getByRole('combobox',{name:'Sort mods'}).selectOption('title');assert(await page.getByRole('heading',{name:'Reference file'}).isVisible());
   await page.getByRole('link',{name:'Guide',exact:true}).click();await page.getByRole('heading',{name:'User guide'}).waitFor();await fits();await checkFrame(page,'Guide');
   await page.getByRole('link',{name:'Announcements',exact:true}).click();await page.getByText('No announcements have been posted yet.').waitFor();await fits();
-  await page.getByRole('link',{name:'Account',exact:true}).click();await page.getByText('Accounts aren’t configured on this site yet.').waitFor();await fits();await checkFrame(page,'Account');
+  await page.getByRole('link',{name:'Account',exact:true}).click();await page.getByRole('button',{name:'Continue with GitHub',exact:true}).waitFor();assert.equal(await page.locator('input[type=password]').count(),0);await fits();await checkFrame(page,'Account');
   await page.goto(base+'/admin');await page.getByText('Restricted staff area.').waitFor();assert.equal(await page.getByRole('button',{name:'Post announcement'}).count(),0);await fits();await checkFrame(page,'Restricted moderation');
   await page.goto(base+'/#catalog');await page.waitForURL('**/mods/');await page.getByRole('heading',{name:'Legacy: Granny'}).waitFor();
   await page.emulateMedia({reducedMotion:'reduce'});assert.equal(await page.locator('.button').first().evaluate(e=>getComputedStyle(e).transitionDuration),'0s');

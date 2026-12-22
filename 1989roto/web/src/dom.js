@@ -38,33 +38,21 @@ export function field(name, label, props = {}, value = "") {
   input.value = value;
   return el("label", { class: "field" }, el("span", {}, label), input);
 }
-// Changing type preserves the password and native password-manager semantics.
-export function passwordField(create) {
-  const label = field('password', 'Password', {id:'account-password', type:'password', minlength:create?10:1,
-    maxlength:256, autocomplete:create?'new-password':'current-password', spellcheck:'false', autocapitalize:'none'});
-  const input = label.querySelector('input');
-  const toggle = btn('Show password', () => {
-    const visible = input.type === 'password'; input.type = visible ? 'text' : 'password';
-    toggle.textContent = visible ? 'Hide password' : 'Show password';
-    toggle.setAttribute('aria-pressed', String(visible));
-  }, 'text-action reveal');
-  toggle.setAttribute('aria-controls', input.id); toggle.setAttribute('aria-pressed','false');
-  return el('div', {class:'secret-field'}, label, toggle);
-}
 export function pageHead(title) {
   return el("header", { class: "bar" }, el("h2", {}, title));
 }
 export const dataOf = (form) => Object.fromEntries(new FormData(form));
 export function issue(e) {
   const messages = {
-    "auth/wrong-password": "Incorrect username or password.",
-    "auth/user-not-found": "Incorrect username or password.",
-    "auth/invalid-login-credentials": "Incorrect username or password.",
-    "auth/operation-not-allowed": "Password sign-in is not enabled on this site yet.",
-    "auth/invalid-credential": "Incorrect username or password.",
+    "auth/popup-closed-by-user": "GitHub sign-in was cancelled. You can try again.",
+    "auth/cancelled-popup-request": "A GitHub sign-in is already open. Please try again.",
+    "auth/popup-blocked": "Allow pop-ups from this site, then choose Continue with GitHub again.",
+    "auth/unauthorized-domain": "This domain is not authorized for GitHub sign-in. Contact the site owner.",
+    "auth/operation-not-allowed": "GitHub sign-in is not enabled for this Firebase project.",
+    "auth/account-exists-with-different-credential": "An account already uses a different sign-in method. Contact the site owner; the accounts have not been linked.",
+    "auth/web-storage-unsupported": "Allow site storage to keep your GitHub session on this device.",
+    "auth/invalid-credential": "GitHub sign-in could not be verified. Try again or contact the site owner.",
     "auth/user-disabled": "Account access is unavailable.",
-    "auth/email-already-in-use": "That username is unavailable.",
-    "auth/weak-password": "Choose a stronger password.",
     "auth/network-request-failed": "Network unavailable. Try again.",
     "auth/too-many-requests": "Too many requests. Try again later.",
     "auth/admin-restricted-operation": "Account access is unavailable.",

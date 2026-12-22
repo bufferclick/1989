@@ -185,5 +185,4 @@ main{padding:17px 0 22px}
 .brand img{width:43px}
 #account svg{display:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
-
-.secret-field{display:flex;align-items:flex-end;gap:8px;margin-bottom:12px}.secret-field .field{min-width:0;flex:1;margin:0}.secret-field .reveal{flex:none;text-decoration:underline;padding-inline:8px}
+.profile h2{overflow-wrap:anywhere}

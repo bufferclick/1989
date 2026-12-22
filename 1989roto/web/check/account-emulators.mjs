@@ -1,53 +1,41 @@
-// Genuine SDK, Auth emulator and RTDB rules; no production config or real passwords.
-// Only the non-shipping test entry connects the SDKs to loopback.
+// Actual signInWithPopup + Firebase's simulated GitHub chooser, Auth session and RTDB.
+// No real GitHub credentials, OAuth grants, production users or database writes.
 import {build} from 'esbuild';
 import {chromium} from 'playwright-core';
 import {initializeTestEnvironment} from '@firebase/rules-unit-testing';
 import assert from 'node:assert/strict';
-import {randomUUID} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {readFile} from 'node:fs/promises';
-
-const projectId='demo-1989';
+const projectId='demo-1989',base='http://127.0.0.1:4173';
 const env=await initializeTestEnvironment({projectId,database:{host:'127.0.0.1',port:9000,rules:await readFile(new URL('../../database.rules.json',import.meta.url),'utf8')}});
 const config={apiKey:'demo-only',appId:'1:123:web:abcd',projectId,authDomain:projectId+'.firebaseapp.com',databaseURL:`https://${projectId}.firebaseio.com`,region:'europe-west1'};
 const {outputFiles}=await build({stdin:{resolveDir:fileURLToPath(new URL('../',import.meta.url)),contents:`
-import {initializeApp} from 'firebase/app';import {getAuth,connectAuthEmulator} from 'firebase/auth';import {getDatabase,connectDatabaseEmulator} from 'firebase/database';
-import {connect as realConnect} from './src/account.js';export {enter,leave,mine,queue,call} from './src/account.js';
+import {initializeApp} from 'firebase/app';import {getAuth,connectAuthEmulator} from 'firebase/auth';import {getDatabase,connectDatabaseEmulator} from 'firebase/database';import {connect as realConnect} from './src/account.js';export {enter,leave,refresh,mine,queue,call} from './src/account.js';
 export function connect(cfg,...args){if(cfg.projectId!=='demo-1989')throw Error('Demo project only');const app=initializeApp(cfg);connectAuthEmulator(getAuth(app),'http://127.0.0.1:9099',{disableWarnings:true});connectDatabaseEmulator(getDatabase(app),'127.0.0.1',9000);return realConnect(cfg,...args);}`},bundle:true,format:'esm',write:false});
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN});
 try {
-  const page=await browser.newPage(); const failures=[]; page.on('pageerror',e=>failures.push(e.name));
-  await page.route('**/*',r=>{
-    const u=new URL(r.request().url()); if(u.hostname!=='127.0.0.1')return r.abort();
-    if(u.pathname==='/public-config.js')return r.fulfill({contentType:'text/javascript',body:'window.ROTO_CONFIG='+JSON.stringify(config)});
-    if(/^\/assets\/account-[A-Z0-9]+\.js$/.test(u.pathname))return r.fulfill({contentType:'text/javascript',body:outputFiles[0].text});
+  const ctx=await browser.newContext(),page=await ctx.newPage();let display='2-test-creator';const failures=[];page.on('pageerror',e=>failures.push(e.name));
+  await ctx.route('**/*',r=>{
+    const url=new URL(r.request().url());
+    // Google's static gapi iframe library is used even by Firebase's local popup resolver.
+    if(url.protocol==='https:' && ['apis.google.com','www.gstatic.com'].includes(url.hostname))return r.continue();
+    if(url.hostname==='api.github.com' && /^\/user\/\d+$/.test(url.pathname)) return r.fulfill({json:{id:url.pathname.split('/').pop(),login:display}});
+    if(url.hostname!=='127.0.0.1')return r.abort();
+    if(url.pathname==='/public-config.js')return r.fulfill({contentType:'text/javascript',body:'window.ROTO_CONFIG='+JSON.stringify(config)});
+    if(/^\/assets\/account-[A-Z0-9]+\.js$/.test(url.pathname))return r.fulfill({contentType:'text/javascript',body:outputFiles[0].text});
     return r.continue();
   });
-  await page.goto('http://127.0.0.1:4173/account/');const btn=(scope,name)=>scope.getByRole('button',{name,exact:true});const dialog=page.getByRole('dialog');
-  const name=dialog.getByLabel('Username',{exact:true}),password=dialog.getByLabel('Password',{exact:true});
-  const secret=randomUUID(),handle='four';
-  await btn(page,'Create an account').click();await name.fill('abc');await btn(dialog,'Next').click();assert.equal(await name.evaluate(e=>e.validity.valid),false);
-  assert.equal(await name.getAttribute('maxlength'),'15');await name.fill('Buffer');await btn(dialog,'Next').click();await dialog.getByRole('alert').filter({hasText:'reserved'}).waitFor();
-  await name.fill('a'.repeat(15));await btn(dialog,'Next').click();await password.fill(secret);await btn(dialog,'Show password').click();assert.equal(await password.getAttribute('type'),'text');
-  await btn(dialog,'Change username').click();await name.fill('Four');await btn(dialog,'Next').click();assert.equal(await password.inputValue(),'');assert.equal(await password.getAttribute('type'),'password');
-  await password.fill(secret);await btn(dialog,'Show password').click();await btn(dialog,'Hide password').click();assert.equal(await password.inputValue(),secret);
-  await btn(dialog,'Create account').click();const profile=page.getByRole('heading',{name:'@'+handle});await profile.waitFor();await page.getByText('Member since').waitFor();
-  await page.reload();await profile.waitFor();await btn(page,'Sign out').click();await btn(page,'Create an account').click();await name.fill(handle);await btn(dialog,'Next').click();await password.fill(secret);await btn(dialog,'Create account').click();await dialog.getByRole('alert').filter({hasText:'unavailable'}).waitFor();
-  await btn(dialog,'Close dialog').click();await btn(page,'Sign in').click();await name.fill(handle);await password.fill('wrong-'+secret);await btn(dialog,'Sign in').click();await dialog.getByRole('alert').filter({hasText:'Incorrect'}).waitFor();
-  await password.fill(secret);await btn(dialog,'Sign in').click();
-  try { await profile.waitFor({timeout:12000}); } catch {
-    const message=(await page.locator('#dialog-body .error, #toast').allTextContents()).join(' / ');
-    throw Error('Real repeat sign-in did not restore the profile: '+message.slice(0,350));
-  }
-  await page.goto('http://127.0.0.1:4173/admin/');await page.getByText('This account does not have access.',{exact:false}).waitFor();
-  // Verify the UID through the public Auth API, not an emulator admin/export endpoint.
-  const identity=await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo-only',{
-    method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:handle+'@users.1989.invalid',password:secret,returnSecureToken:true})
-  });assert.equal(identity.status,200,'Local Auth verification failed');
-  const {localId:uid,email}=await identity.json();assert.equal(email,handle+'@users.1989.invalid');assert.match(uid,/^[A-Za-z0-9_-]{1,128}$/);
-  await env.withSecurityRulesDisabled(async c=>{
-    const data=(await c.database().ref('profiles/'+uid).once('value')).val();assert.deepEqual(Object.keys(data).sort(),['joinedAt','username']);assert.equal(data.username,handle);assert(Number.isSafeInteger(data.joinedAt)&&data.joinedAt>0);
-  });
-  assert.deepEqual(failures,[]);console.log('PASS: real Auth registration and duplicate rejection, wrong/correct password, show/hide/reset, session reload, private UID-keyed RTDB profile with server time and no password, non-staff denial. Demo project only.');
-} finally {await browser.close();await env.cleanup();}
+  await page.goto(base+'/account/');const btn=name=>page.getByRole('button',{name,exact:true});
+  const chooser=async()=>{const [win]=await Promise.all([ctx.waitForEvent('page'),btn('Continue with GitHub').click()]);await win.waitForURL('http://127.0.0.1:9099/emulator/auth/handler**');return win;};
+  let win=await chooser();await win.locator('#add-account-button').click();await win.locator('#email-input').fill('demo-creator@example.test');await win.locator('#display-name-input').fill('Test display, not a login');await win.locator('#screen-name-input').fill(display);await win.locator('#sign-in').click();
+  const ready=async(label)=>{await page.getByRole('heading',{name:'@'+label,exact:true}).waitFor();await page.getByText('Member since',{exact:true}).waitFor()};await ready(display);
+  async function inspect(){let data;await env.withSecurityRulesDisabled(async c=>{data=(await c.database().ref('profiles').once('value')).val()});return data;}
+  const all=await inspect();const fresh=Object.entries(all).filter(([uid,p])=>!['owner','staff','old'].includes(uid)&&/^\d{40}$/.test(p.githubId));assert.equal(fresh.length,1);
+  const [uid,record]=fresh[0];assert.deepEqual(Object.keys(record).sort(),['githubId','joinedAt']);assert(Number.isSafeInteger(record.joinedAt)&&record.joinedAt>0);
+  // The user's actual Firebase UID and provider identity must agree with the private record.
+  const users=await fetch(`http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/projects/${projectId}/accounts:batchGet`,{headers:{Authorization:'Bearer owner'}});assert.equal(users.status,200);
+  const u=(await users.json()).users.find(u=>u.localId===uid);assert(u.providerUserInfo.some(p=>p.providerId==='github.com'&&p.rawId===record.githubId));
+  display='renamed-creator';await page.reload();await ready(display);await btn('Sign out').click();win=await chooser();await win.locator('.js-reuse-account').first().click();await ready(display);assert.deepEqual((await inspect())[uid],record);
+  await page.goto(base+'/admin/');await page.getByText('This account does not have access.',{exact:false}).waitFor();assert.equal(await btn('Post announcement').count(),0);assert.deepEqual(failures,[]);
+  console.log('PASS: actual GitHub-provider popup against demo Auth, first-time private UID/ID record, persistent session, repeat GitHub identity and unchanged join date, rename display and non-staff denial. No production OAuth.');
+}finally{await browser.close();await env.cleanup();}

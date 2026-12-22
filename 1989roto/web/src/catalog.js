@@ -1,11 +1,8 @@
 // The database is external input, even for the public, moderated collection.
 export const categories = ["Gameplay", "Visuals", "Utilities", "Other"];
-export const validHandle = (v) =>
-  typeof v === "string" && /^[a-z][a-z0-9_]{2,23}$/.test(v);
-// Older accounts/listings used 3–24. Only new registrations use the new policy.
-export const signupHandle = (v) => typeof v === "string" && /^[a-z][a-z0-9_]{3,14}$/.test(v);
-export const validGitHub = (v) =>
-  typeof v === "string" && /^[a-z\d](?:[a-z\d-]{0,37}[a-z\d])?$/i.test(v);
+export const validGitHub = v => typeof v === 'string' && /^[a-z\d](?:[a-z\d_-]{0,37}[a-z\d])?$/i.test(v);
+// Historical moderated listings keep their original creator credit.
+const validCreator = v => validGitHub(v) || (typeof v === 'string' && /^[a-z][a-z0-9_]{2,23}$/.test(v));
 export function allowedDownload(s) {
   try {
     const u = new URL(s);
@@ -48,7 +45,7 @@ export function catalogRows(collection) {
         v &&
         okString(v.title, 72) &&
         okString(v.description, 900) &&
-        validHandle(v.creator) &&
+        validCreator(v.creator) &&
         categories.includes(v.category) &&
         validGitHub(v.github) &&
         allowedDownload(v.download) &&

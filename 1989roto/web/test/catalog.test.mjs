@@ -40,9 +40,11 @@ test("query, category and sort compose without mutating the catalogue", () => {
   assert.deepEqual(rows, [a, b]);
 });
 
-test('new handles are 4–15; legacy creators and logins remain readable', async () => {
-  const {validHandle,signupHandle} = await import('../src/catalog.js');
-  for (const s of ['aaaa','a_12','a'.repeat(15)]) assert.equal(signupHandle(s),true);
-  for (const s of ['abc','a'.repeat(16),'1abc','a b c','@abcd','éabc','abcd!']) assert.equal(signupHandle(s),false);
-  assert(validHandle('abc')); assert(validHandle('a'.repeat(24)));
+test('catalogue accepts GitHub credits outside the old registration limits and historical credits', async () => {
+  const {validGitHub} = await import('../src/catalog.js');
+  for (const s of ['a','2cool','New-Name','a'.repeat(39),'alice_enterprise']) {
+    assert(validGitHub(s)); assert.equal(catalogRows({['-'.repeat(20)]:{...a,creator:s,github:s}}).length,1);
+  }
+  for (const s of ['-bad','bad-','a'.repeat(40),'https://github.com/other','@abc',null]) assert(!validGitHub(s));
+  assert.equal(catalogRows({['-'.repeat(20)]:{...a,creator:'old_'}}).length,1);
 });

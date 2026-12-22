@@ -16,18 +16,18 @@
       ]
     },
     "submissions": {
-      ".read": "auth != null && auth.token.bufferAdmin === true && auth.token.email === 'buffer@users.1989.invalid' && auth.token.firebase.sign_in_provider === 'password' && !root.child('bans').child(auth.uid).exists()",
+      ".read": "auth != null && auth.token.firebase.sign_in_provider === 'github.com' && auth.token.firebase.identities['github.com'][0].matches(/^[0-9]{1,40}$/) && !root.child('bans').child(auth.uid).exists() && root.child('profiles').child(auth.uid).child('githubId').val() === auth.token.firebase.identities['github.com'][0] && auth.token.bufferAdmin === true && auth.token.firebase.identities['github.com'][0] === '266074872'",
       "$uid": {
-        ".read": "auth != null && auth.uid === $uid && !root.child('bans').child(auth.uid).exists()"
+        ".read": "auth != null && auth.token.firebase.sign_in_provider === 'github.com' && auth.token.firebase.identities['github.com'][0].matches(/^[0-9]{1,40}$/) && !root.child('bans').child(auth.uid).exists() && auth.uid === $uid && root.child('profiles').child(auth.uid).child('githubId').val() === auth.token.firebase.identities['github.com'][0]"
       }
     },
     "profiles": {
       "$uid": {
-        ".read": "auth != null && auth.uid === $uid && !root.child('bans').child(auth.uid).exists()",
-        ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider === 'password' && !root.child('bans').child($uid).exists() && !data.exists() && newData.exists() && newData.child('username').isString() && auth.token.email === newData.child('username').val() + '@users.1989.invalid' && (newData.child('username').val() !== 'buffer' || auth.token.bufferAdmin === true)",
-        ".validate": "newData.hasChildren(['username', 'joinedAt'])",
-        "username": {
-          ".validate": "newData.isString() && newData.val().matches(/^[a-z][a-z0-9_]{3,14}$/)"
+        ".read": "auth != null && auth.token.firebase.sign_in_provider === 'github.com' && auth.token.firebase.identities['github.com'][0].matches(/^[0-9]{1,40}$/) && !root.child('bans').child(auth.uid).exists() && auth.uid === $uid && (!data.exists() || data.child('githubId').val() === auth.token.firebase.identities['github.com'][0])",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider === 'github.com' && auth.token.firebase.identities['github.com'][0].matches(/^[0-9]{1,40}$/) && !root.child('bans').child(auth.uid).exists() && auth.uid === $uid && !data.exists() && newData.exists()",
+        ".validate": "newData.hasChildren(['githubId','joinedAt'])",
+        "githubId": {
+          ".validate": "newData.isString() && newData.val() === auth.token.firebase.identities['github.com'][0]"
         },
         "joinedAt": {
           ".validate": "newData.isNumber() && newData.val() === now"
