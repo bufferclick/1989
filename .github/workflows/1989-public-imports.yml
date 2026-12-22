@@ -1,0 +1,23 @@
+name: Inspect declared Android import and resource interfaces
+on:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['1989/checks/public_imports.py','.github/workflows/1989-public-imports.yml']
+permissions: {contents: read}
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: android-actions/setup-android@v3
+        with: {packages: 'build-tools;35.0.0'}
+      - name: Read public manifest declarations, overlayable table and loose asset names
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -euo pipefail
+          gh release download v1.3.3 -p granny-legacy-v1.3.3.apk -D "$RUNNER_TEMP"
+          python3 1989/checks/public_imports.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk"
