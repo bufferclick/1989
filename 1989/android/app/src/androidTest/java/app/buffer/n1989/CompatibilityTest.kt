@@ -52,7 +52,7 @@ class CompatibilityTest {
                 assertTrue(device.wait(Until.hasObject(By.text("Cancel")),6000)); onView(withText("Save .txt")).perform(scrollTo(),click())
                 assertTrue(device.wait(Until.hasObject(By.text("Saved compatibility report.")),6000))
                 val text=requireNotNull(resolver.openInputStream(log)).bufferedReader().use { it.readText() }
-                for(s in listOf("Package: $host","Installed signer matches: true","Declared ROTO API: 1","Menu subtitle capability declared: true","APK containers checked: 1/1")) assertTrue(s,text.contains(s))
+                for(s in listOf("Package: $host","Installed signer matches: true","Declared ROTO API: 1","Menu subtitle capability declared: true","APK containers checked: 1/1","ROTO v1 and menu subtitle slot declared","Winning overlay/menu/subtitle.txt in 1989:")) assertTrue(s,text.contains(s))
                 assertFalse(text.contains(path)); assertEquals(host,Game.selected(ctx))
             }
         } finally { Intents.release(); resolver.delete(apk,null,null);resolver.delete(log,null,null);game.edit().clear().commit() }
@@ -63,12 +63,13 @@ class CompatibilityTest {
         try {
             inst.context.assets.open("sample.roto").use { input->tmp.outputStream().use { input.copyTo(it) } };lib.install(tmp)
             val items=lib.items();val pkg=items.single().id;val path="overlay/hud/clock.json"
+            assertEquals(pkg,lib.winningId(path));assertNull(lib.winningId(LaunchReceipt.SUBTITLE))
             val id=LaunchReceipt.begin(ctx,host,items)
             assertThrows(IllegalStateException::class.java){LaunchReceipt.applied(ctx,host,id,path,items)}
             LaunchReceipt.opened(ctx,host,id,path,pkg,items);assertTrue(LaunchReceipt.describe(ctx,host,items).contains("has not confirmed"))
             assertThrows(IllegalStateException::class.java){LaunchReceipt.applied(ctx,host,"old",path,items)}
             assertTrue(LaunchReceipt.applied(ctx,host,id,path,items).getBoolean("accepted"));assertTrue(LaunchReceipt.describe(ctx,host,items).contains("Game confirmed: Field Clock"))
-            lib.edit(pkg,"toggle");assertThrows(IllegalStateException::class.java){LaunchReceipt.applied(ctx,host,id,path,lib.items())};assertTrue(LaunchReceipt.describe(ctx,host,lib.items()).contains("Stack changed"))
+            lib.edit(pkg,"toggle");assertNull(lib.winningId(path));assertThrows(IllegalStateException::class.java){LaunchReceipt.applied(ctx,host,id,path,lib.items())};assertTrue(LaunchReceipt.describe(ctx,host,lib.items()).contains("Stack changed"))
         } finally {tmp.delete();lib.items().forEach{lib.edit(it.id,"remove")};ctx.getSharedPreferences("game",0).edit().clear().commit();LaunchReceipt.clear(ctx)}
     }
     @Test fun acceptsOnlyANewerChecksumMatchedApkWithTheInstalledSigner() {

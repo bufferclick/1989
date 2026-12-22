@@ -23,9 +23,13 @@ class Library(private val c:Context) {
         } finally { stage.deleteRecursively() }
     }
     fun edit(id:String,op:String) = synchronized(lock) { val rows=items();val i=rows.indexOfFirst { it.id==id };require(i>=0);val r=rows[i];when(op){"toggle"-> rows[i]=r.copy(on=!r.on);"up"-> if(i>0){rows.removeAt(i);rows.add(i-1,r)};"down"-> if(i<rows.lastIndex){rows.removeAt(i);rows.add(i+1,r)};"remove"->rows.removeAt(i);else->error("Unknown stack operation")};save(rows);if(op=="remove")File(root,id).deleteRecursively();Unit }
-    fun openWithOwner(path: String): Pair<String, ParcelFileDescriptor> = synchronized(lock) {
+    /** Same first-enabled-file rule for diagnostics and delivery. A lookup is not a read or an ACK. */
+    internal fun winningId(path: String): String? = synchronized(lock) {
         require(PackageFormat.path.matches(path))
-        val item = items().firstOrNull { it.on && File(root, "${it.id}/$path").isFile } ?: throw java.io.FileNotFoundException(path)
-        item.id to ParcelFileDescriptor.open(File(root, "${item.id}/$path"), ParcelFileDescriptor.MODE_READ_ONLY)
+        items().firstOrNull { it.on && File(root, "${it.id}/$path").isFile }?.id
+    }
+    fun openWithOwner(path: String): Pair<String, ParcelFileDescriptor> = synchronized(lock) {
+        val id = winningId(path) ?: throw java.io.FileNotFoundException(path)
+        id to ParcelFileDescriptor.open(File(root, "$id/$path"), ParcelFileDescriptor.MODE_READ_ONLY)
     }
 }

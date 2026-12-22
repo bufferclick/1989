@@ -31,8 +31,15 @@ internal object CompatibilityReport {
         appendLine("APK signer SHA-256: ${cert.joinToString().ifEmpty { "unavailable" }}")
         appendLine("Installed copy visible: ${installed != null}"); appendLine("Installed signer matches: ${cert.isNotEmpty() && cert == signature(installed)}")
         appendLine("Launch activity available: ${pm.getLaunchIntentForPackage(info.packageName) != null}")
-        appendLine("Declared ROTO API: ${app.metaData?.getInt(Game.META, 0) ?: 0}")
-        appendLine("Menu subtitle capability declared: ${app.metaData?.getBoolean("app.buffer.n1989.MENU_SUBTITLE", false) == true}")
+        val api = app.metaData?.getInt(Game.META, 0) ?: 0
+        val subtitle = app.metaData?.getBoolean("app.buffer.n1989.MENU_SUBTITLE", false) == true
+        appendLine("Declared ROTO API: $api")
+        appendLine("Menu subtitle capability declared: $subtitle")
+        appendLine("Subtitle consumer in inspected manifest: " + when {
+            api != 1 -> "No supported ROTO API declaration."
+            !subtitle -> "ROTO v1 declared, but no menu subtitle slot declared."
+            else -> "ROTO v1 and menu subtitle slot declared; display not verified by inspection."
+        })
         val abis = sortedSetOf<String>(); var unity = false; var il2cpp = false; var checked = 0; var entries = 0; var partial = files.size > 16
         for (file in files.take(16)) {
             try { ZipFile(file).use { z ->
@@ -54,9 +61,14 @@ internal object CompatibilityReport {
         appendLine("Packaged native ABIs observed: ${abis.joinToString().ifEmpty { "none observed" }}")
         appendLine("Unity layout observed: $unity; IL2CPP library observed: $il2cpp")
         if (info.packageName == Game.selected(c) && cert.isNotEmpty() && cert == signature(installed)) {
-            val items = Library(c).items(); appendLine("Local stack: ${items.count { it.on }}/${items.size} enabled")
-            appendLine("Last launch: ${LaunchReceipt.describe(c, info.packageName, items)}")
+            synchronized(Library.lock) {
+                val lib = Library(c); val items = lib.items()
+                appendLine("Local stack: ${items.count { it.on }}/${items.size} enabled")
+                appendLine("Winning ${LaunchReceipt.SUBTITLE} in 1989: ${lib.winningId(LaunchReceipt.SUBTITLE) ?: "none"}")
+                appendLine("Last launch: ${LaunchReceipt.describe(c, info.packageName, items)}")
+            }
         }
+        appendLine("ROTO files supply data to a cooperating host. They are not LemonLoader/MelonLoader .dll mods.")
         appendLine("A matching signer identifies this installation, not its official provenance. Engine/layout hints do not imply mod support.")
         appendLine("No game assets, code, account data or device identifiers were exported.")
     }
