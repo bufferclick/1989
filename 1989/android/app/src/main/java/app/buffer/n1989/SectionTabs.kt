@@ -12,14 +12,14 @@ internal enum class Page(val label: String) { LIBRARY("Library"), SETUP("Setup")
 
 /** Material tab strip. The selected rule slides without introducing a measured child. */
 internal class SectionTabs(private val ui: DeskUi, selected: Page, choose: (Page) -> Unit) : LinearLayout(ui.ctx) {
-    private val pen = Paint().apply { color = DeskUi.marker }
+    private val pen = Paint().apply { color = ui.white }
     private var current = selected
     private var offset = 0f
     private var previousWidth = -1
     private var glide: ValueAnimator? = null
 
     init {
-        setBackgroundColor(DeskUi.black); elevation = ui.dp(3).toFloat()
+        setBackgroundColor(ui.black); elevation = ui.dp(3).toFloat()
         for (page in Page.values()) {
             val tab = Button(context).apply {
                 text = page.label; isAllCaps = true; letterSpacing = .055f; stateListAnimator = null; typeface = ui.bold; textSize = 14f
@@ -36,8 +36,8 @@ internal class SectionTabs(private val ui: DeskUi, selected: Page, choose: (Page
         for (page in Page.values()) {
             val tab = getChildAt(page.ordinal) as Button
             tab.isSelected = page == next
-            tab.background = ui.face(DeskUi.black, dark = true)
-            tab.setTextColor(if (page == next) DeskUi.white else 0xFFBCC7C8.toInt())
+            tab.background = ui.face(ui.black, dark = true)
+            tab.setTextColor(if (page == next) ui.white else ui.onDarkSecondary)
         }
         glide?.cancel()
         val x = getChildAt(next.ordinal).left.toFloat()

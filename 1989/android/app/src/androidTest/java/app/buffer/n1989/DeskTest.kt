@@ -58,6 +58,22 @@ class DeskTest {
             it.recreate();onView(withText("Project links")).perform(scrollTo()).check(matches(isDisplayed()))
         }
     }
+    @Test fun libraryOnlyDoesNotAdvertiseInGameModLoading(){
+        pairedFixture()
+        val tmp=java.io.File.createTempFile("label-check-", ".roto", ctx.cacheDir)
+        try {
+            inst.context.assets.open("sample.roto").use { src -> tmp.outputStream().use { src.copyTo(it) } }
+            Library(ctx).install(tmp)
+            ActivityScenario.launch(Desk::class.java).use {
+                onView(withText("No ROTO support. Files stay in 1989.")).perform(scrollTo()).check(matches(isDisplayed()))
+                onView(withText("Open game")).perform(scrollTo()).check(matches(isEnabled()))
+                onView(withText("Launch with mods")).check(androidx.test.espresso.assertion.ViewAssertions.doesNotExist())
+                onView(withContentDescription("Setup tab")).perform(click())
+                onView(withText("Open game")).perform(scrollTo()).check(matches(isDisplayed()))
+                onView(withText("Launch with mods")).check(androidx.test.espresso.assertion.ViewAssertions.doesNotExist())
+            }
+        } finally {tmp.delete()}
+    }
     @Test fun importOpensSystemFilesAndCancelLeavesStackUnchanged(){
         pairedFixture();val device=UiDevice.getInstance(inst)
         ActivityScenario.launch(Desk::class.java).use {

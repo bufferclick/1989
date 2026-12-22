@@ -27,7 +27,7 @@ internal class ActionWindow(private val ui: DeskUi, private val title: String, p
             ui.button(actions, c.text, iconRes = c.icon, left = true) { dialog.dismiss(); c.click() }
             ui.gap(actions, 4)
         }
-        val footer = ui.row().apply { gravity = Gravity.END; setBackgroundColor(DeskUi.paper); ui.pad(this, 8, 5) }
+        val footer = ui.row().apply { gravity = Gravity.END; setBackgroundColor(ui.white); ui.pad(this, 8, 5) }
         ui.rule(body); body.addView(footer); ui.button(footer, "Cancel", compact = true) { dialog.dismiss() }
         dialog.setContentView(root)
         val w = dialog.window!!; w.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT)); w.setGravity(Gravity.CENTER)

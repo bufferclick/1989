@@ -24,8 +24,8 @@ public final class Menu extends Activity {
     }
     private void display(Intent intent) {
         LinearLayout page = new LinearLayout(this); page.setOrientation(LinearLayout.VERTICAL); page.setGravity(Gravity.CENTER);
-        page.setBackgroundColor(0xFF20282C); setContentView(page);
-        TextView tag = label(page, "1989 TEST HOST • NOT THE STOCK GAME", 14); tag.setTextColor(0xFF83DCC7); tag.setPadding(0,0,0,52);
+        page.setBackgroundColor(0xFF111111); setContentView(page);
+        TextView tag = label(page, "1989 TEST HOST • NOT THE STOCK GAME", 14); tag.setTextColor(0xFFCCCCCC); tag.setPadding(0,0,0,52);
         label(page,"Granny Legacy",38);
         String id = intent.getStringExtra("app.buffer.n1989.LAUNCH_ID"); if (id == null) return;
         Uri file = ROOT.buildUpon().path("/v1/files/" + PATH).appendQueryParameter("launch", id).build();

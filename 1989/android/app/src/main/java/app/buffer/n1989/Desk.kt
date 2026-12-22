@@ -62,22 +62,22 @@ class Desk : Activity() {
         saved?.getIntArray("scroll")?.let{it.copyInto(positions,endIndex=minOf(it.size,positions.size))}
         session.reportText=session.reportText ?: saved?.getString("diagnostic")
         gutter=max(12,(resources.configuration.screenWidthDp-660)/2)
-        val shell=ui.col().apply{setBackgroundColor(DeskUi.black)}
-        window.statusBarColor=DeskUi.black;window.navigationBarColor=DeskUi.black
+        val shell=ui.col().apply{setBackgroundColor(ui.black)}
+        window.statusBarColor=ui.black;window.navigationBarColor=ui.black
         if(Build.VERSION.SDK_INT>=30)window.setDecorFitsSystemWindows(false) else window.decorView.systemUiVisibility=View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
         shell.setOnApplyWindowInsetsListener{v,i->if(Build.VERSION.SDK_INT>=30){val b=i.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout());v.setPadding(b.left,b.top,b.right,b.bottom)}else v.setPadding(i.systemWindowInsetLeft,i.systemWindowInsetTop,i.systemWindowInsetRight,i.systemWindowInsetBottom);i}
-        val head = ui.row().apply { setBackgroundColor(DeskUi.black); ui.pad(this, gutter + 4, 8) }; shell.addView(head)
-        head.addView(ui.glyph(R.drawable.wordmark, DeskUi.white), ui.dp(62), ui.dp(40)); ui.gap(head, 12)
-        head.addView(ui.text("Mod Manager", 20, DeskUi.white, ui.bold), ui.stretch())
-        head.addView(ui.text("v${BuildConfig.VERSION_NAME}", 14, DeskUi.marker))
+        val head = ui.row().apply { setBackgroundColor(ui.black); ui.pad(this, gutter + 4, 8) }; shell.addView(head)
+        head.addView(ui.glyph(R.drawable.wordmark, ui.white), ui.dp(62), ui.dp(40)); ui.gap(head, 12)
+        head.addView(ui.text("Mod Manager", 20, ui.white, ui.bold), ui.stretch())
+        head.addView(ui.text("v${BuildConfig.VERSION_NAME}", 14, ui.white))
         head.contentDescription = "1989 Mod Manager by Buffer, version ${BuildConfig.VERSION_NAME}"
         nav = SectionTabs(ui, page, ::switchTo).apply { id = R.id.section_tabs }; shell.addView(nav)
         updateBanner = ui.button(shell, "Install verified update", primary = true) { Updates.install(this, session::report) }
         updateBanner.visibility = View.GONE
-        stage = FrameLayout(this).apply { id = R.id.page_viewport; setBackgroundColor(DeskUi.page) }; shell.addView(stage, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
-        val dock = ui.col().apply { setBackgroundColor(DeskUi.paper); elevation = ui.dp(4).toFloat() }; shell.addView(dock, MATCH_PARENT, WRAP_CONTENT)
-        notice = ui.text("", 14, DeskUi.white).apply {
-            visibility = View.GONE; setBackgroundColor(DeskUi.black); ui.pad(this, gutter + 4, 10); accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        stage = FrameLayout(this).apply { id = R.id.page_viewport; setBackgroundColor(ui.pageColor) }; shell.addView(stage, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
+        val dock = ui.col().apply { setBackgroundColor(ui.white); elevation = ui.dp(4).toFloat() }; shell.addView(dock, MATCH_PARENT, WRAP_CONTENT)
+        notice = ui.text("", 14, ui.white).apply {
+            visibility = View.GONE; setBackgroundColor(ui.black); ui.pad(this, gutter + 4, 10); accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }; dock.addView(notice)
         actionArea = ui.col(); dock.addView(actionArea)
         setContentView(shell); if (saved == null) Updates.checkOnOpen(this)
@@ -90,9 +90,12 @@ class Desk : Activity() {
     override fun onDestroy(){session.onChange=null;if(!isChangingConfigurations)session.close();super.onDestroy()}
     private fun readHost(): HostState {
         val p = Game.selected(this)
-        return HostState(p, Game.candidates(this), p != null && Game.supports(this,p))
+        val name = p?.let { pkg -> runCatching {
+            packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg,0)).toString().trim().take(96)
+        }.getOrNull()?.takeIf { it.isNotEmpty() } } ?: p ?: "Granny: Legacy"
+        return HostState(p, Game.candidates(this), p != null && Game.supports(this,p), name)
     }
-    private fun key(h:HostState) = listOf(h, session.shiz, session.bridge.stager != null, session.busy,
+    private fun key(h:HostState) = listOf(h, session.rows.any { it.on }, session.shiz, session.bridge.stager != null, session.busy,
         Updates.automatic(this), Updates.message(this), Updates.pending(this)?.code, LaunchReceipt.describe(this,h.pkg,session.rows)).joinToString("/")
     private fun switchTo(next:Page){
         if(next==page){if(Motion.allowed())scroll.smoothScrollTo(0,0)else scroll.scrollTo(0,0);return};positions[page.ordinal]=scroll.scrollY
@@ -120,13 +123,13 @@ class Desk : Activity() {
     private fun buildSetup(body: LinearLayout, h: HostState): List<View> {
         val game = ui.section(body, "Game setup")
         val record = ui.col(); ui.pad(record, 16, 12); game.content.addView(record)
-        record.addView(ui.text("Granny: Legacy", 17, DeskUi.ink, ui.bold)); ui.gap(record, 5)
+        record.addView(ui.text(h.displayName, 17, ui.ink, ui.bold)); ui.gap(record, 5)
         when {
             h.pkg != null -> {
                 ui.body(record, h.pkg)
-                ui.body(record, if (h.supports) "This installation declares ROTO API 1." else "Paired, but no ROTO support declared. Enabled files are local only.")
+                ui.body(record, if (h.supports) "This game declares ROTO API 1 and chooses which overlays to read." else "This game does not declare ROTO support. You can open it, but enabled files stay in 1989.")
                 ui.gap(record, 8)
-                ui.button(record, "Launch with mods", primary = true, enabled = !session.busy, iconRes = R.drawable.ic_sports_esports, left = true, onClick = ::launchGame)
+                ui.button(record, h.launchLabel(session.rows.any { it.on }), primary = true, enabled = !session.busy, iconRes = R.drawable.ic_sports_esports, left = true, onClick = ::launchGame)
                 ui.gap(record, 8); ui.body(record, LaunchReceipt.describe(this, h.pkg, session.rows))
             }
             h.matches.isNotEmpty() -> {
@@ -170,7 +173,7 @@ class Desk : Activity() {
         val k="${page==Page.LIBRARY}/${h.pkg!=null}/${session.busy}/${session.done}/${session.total}"
         if(k==importKey)return;importKey=k;actionArea.removeAllViews();actionArea.visibility=if(page==Page.LIBRARY)View.VISIBLE else View.GONE;if(page!=Page.LIBRARY)return
         ui.pad(actionArea,gutter,8)
-        if(session.busy){val p=ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);p.max=max(session.total,1);p.progress=session.done;p.isIndeterminate=session.total<=1;p.progressTintList=ColorStateList.valueOf(DeskUi.ink);p.contentDescription="Import progress";actionArea.addView(p,MATCH_PARENT,ui.dp(3));ui.gap(actionArea,4)}
+        if(session.busy){val p=ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);p.max=max(session.total,1);p.progress=session.done;p.isIndeterminate=session.total<=1;p.progressTintList=ColorStateList.valueOf(ui.ink);p.contentDescription="Import progress";actionArea.addView(p,MATCH_PARENT,ui.dp(3));ui.gap(actionArea,4)}
         val actions=ui.row();actionArea.addView(actions)
         // Stack actions vertically at large text settings; the scroll area takes the remaining height.
         val two=resources.configuration.screenWidthDp>=345 && resources.configuration.fontScale<=1.3f

@@ -1,10 +1,15 @@
 <resources>
     <style name="ArchiveTheme" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:fontFamily">sans-serif</item>
-        <item name="android:windowBackground">#F2F5F4</item>
-        <item name="android:colorAccent">#006C62</item>
-        <item name="android:statusBarColor">#20282C</item>
-        <item name="android:navigationBarColor">#20282C</item>
+        <item name="android:windowBackground">@color/desk_page</item>
+        <item name="android:colorPrimary">@color/desk_black</item>
+        <item name="android:colorPrimaryDark">@color/desk_black</item>
+        <item name="android:colorAccent">@color/desk_black</item>
+        <item name="android:colorControlActivated">@color/desk_black</item>
+        <item name="android:colorControlHighlight">@color/desk_ripple_on_light</item>
+        <item name="android:colorEdgeEffect">@color/desk_muted</item>
+        <item name="android:statusBarColor">@color/desk_black</item>
+        <item name="android:navigationBarColor">@color/desk_black</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowLightNavigationBar">false</item>
     </style>

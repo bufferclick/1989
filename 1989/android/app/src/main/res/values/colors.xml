@@ -1,0 +1,13 @@
+<resources>
+    <!-- Equal RGB channels throughout. Selection uses a white rule, not a hue. -->
+    <color name="desk_black">#111111</color>
+    <color name="desk_ink">#202020</color>
+    <color name="desk_muted">#595959</color>
+    <color name="desk_on_dark_secondary">#C8C8C8</color>
+    <color name="desk_rule">#DDDDDD</color>
+    <color name="desk_surface_secondary">#EDEDED</color>
+    <color name="desk_page">#F5F5F5</color>
+    <color name="desk_white">#FFFFFF</color>
+    <color name="desk_ripple_on_light">#22000000</color>
+    <color name="desk_ripple_on_dark">#33FFFFFF</color>
+</resources>

@@ -85,6 +85,27 @@ def import_sample(name, title):
     raise RuntimeError(f'Android Files did not list {name}: {labels(nodes)}')
 
 
+def verify_manager_pixels(page):
+    # Read the unmodified frame buffer, not a grayscale filter. Exclude OS-owned status/navigation
+    # bars. Tiny (<=2/255) channel differences from compositing are not an accent color.
+    raw = adb('exec-out', 'screencap')
+    width, height, fmt = struct.unpack_from('<III', raw)
+    header = len(raw) - width * height * 4
+    if fmt not in (1, 2) or header not in (12, 16) or min(width, height) < 320:
+        raise ValueError('Unexpected raw Android capture format')
+    inset = height // 18
+    pixels = raw[header + inset * width * 4:header + (height - inset) * width * 4]
+    colored = black = white = 0
+    for r, g, b in zip(pixels[0::4], pixels[1::4], pixels[2::4]):
+        if max(r, g, b) - min(r, g, b) > 2: colored += 1
+        if max(r, g, b) <= 32: black += 1
+        if min(r, g, b) >= 245: white += 1
+    total = len(pixels) // 4
+    if colored or min(black, white) < total // 100:
+        raise ValueError(f'{page}: {colored} chromatic pixels, {black} dark, {white} light out of {total}')
+    print(f'{page}: verified raw monochrome manager surface ({total} pixels).', flush=True)
+
+
 def capture():
     version = Path('1989/android/version.txt').read_text().strip()
     adb('uninstall', PKG)
@@ -119,14 +140,14 @@ def capture():
         time.sleep(.8)
         import_sample('legacy-granny.roto', 'Legacy: Granny')
         tap('Manage overlay, Field Clock')
-        tap('Move up')
+        wait('Move up'); verify_manager_pixels('Edit dialog'); tap('Move up')
         nodes = tree()
         entries = [find(nodes, s, PKG) for s in ('Field Clock', 'Legacy: Granny')]
         assert all(e is not None for e in entries) and int(re.findall(r'\d+', entries[0].get('bounds'))[1]) < int(re.findall(r'\d+', entries[1].get('bounds'))[1]), 'Rows did not change order'
-        tap('Links tab')
-        tap('Setup tab')
+        tap('Links tab'); wait('Project links'); verify_manager_pixels('Links')
+        tap('Setup tab'); wait('Game setup'); verify_manager_pixels('Setup')
         tap('Library tab')
-        wait('Field Clock')
+        wait('Field Clock'); verify_manager_pixels('Library')
         png = adb('exec-out', 'screencap', '-p')
         assert png[:8] == b'\x89PNG\r\n\x1a\n' and min(struct.unpack('>II', png[16:24])) >= 320
         (OUT / '1989-library.png').write_bytes(png)

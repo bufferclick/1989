@@ -68,9 +68,9 @@ jobs:
           cat > "$notes" <<NOTES
           1989 by Buffer · Android 9+
 
-          V$VERSION brings a Material-era library, changeable game pairing, local APK compatibility reports and verified update downloads. Android controls installation. The **$CHANNEL** feed never offers a one-build preview as an in-place upgrade.
+          V$VERSION uses black and white with neutral gray for secondary text, dividers, buttons and press states. The manager labels unsupported installations **Open game**, not **Launch with mods**. Importing a file does not make an unsupported game read it. The **$CHANNEL** feed never offers a one-build preview as an in-place upgrade.
 
-          [Manager recording](https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/1989-motion.mp4) · [Library screenshot](https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/1989-library.png) · [Test-host menu](https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/1989-test-host.png). Captured on Android 14 using the signed manager and Android Files. Legacy-Granny.roto supplies the subtitle “Legacy: Granny”. The labelled test host opens, displays and acknowledges it; disabling it removes the subtitle. This is **not evidence of stock-game support**.
+          [Manager recording](https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/1989-motion.mp4) · [Library screenshot](https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/1989-library.png) · [Test-host menu](https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/1989-test-host.png). Captured on Android 14 using the signed manager and Android Files. Legacy-Granny.roto supplies the subtitle “Legacy: Granny”. The labelled test host opens, displays and acknowledges it; disabling it removes the subtitle. In the separate [stock Mobile 1.3.3 test](https://github.com/$GITHUB_REPOSITORY/actions/runs/51113807639), the subtitle did **not** appear. This release changes the interface, not game compatibility.
 
           **Installation:** $SIGNER Keep your original .roto files before uninstalling any differently signed build.
 
