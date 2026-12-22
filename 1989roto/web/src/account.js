@@ -10,7 +10,19 @@ export const call = async (name, data) => (await httpsCallable(functions, name)(
 // password identity's UID and handle, with server time and no extra fields.
 async function savedProfile(user, handle) {
   const node = ref(db, `profiles/${user.uid}`);
-  const read = async () => (await get(node)).val();
+  // After signing out and back in on an existing page, Auth can notify its
+  // listeners just before the RTDB socket finishes reauthenticating. Retry
+  // that transient denial for this identity; never loosen rules or use a
+  // cached/unverified profile. A persistent denial remains an error.
+  const read = async () => {
+    for (const delay of [0, 120, 360, 900]) {
+      if (delay) await new Promise(resolve => setTimeout(resolve, delay));
+      if (auth.currentUser?.uid !== user.uid) throw Error('Sign-in changed.');
+      try { return (await get(node)).val(); } catch (error) {
+        if (delay === 900 || !/permission[_ -]?denied/i.test(String(error?.code || error?.message))) throw error;
+      }
+    }
+  };
   let profile = await read();
   if (!profile) {
     try {
@@ -33,7 +45,8 @@ function settle(user) {
     if (!user) return null;
     const handle = user.email?.split('@')[0];
     if (!validHandle(handle) || user.email !== handle + '@users.1989.invalid') throw Error('Unsupported account.');
-    const [token, profile] = await Promise.all([user.getIdTokenResult(), savedProfile(user, handle)]);
+    const token = await user.getIdTokenResult();
+    const profile = await savedProfile(user, handle);
     return {uid: user.uid, handle, joinedAt: profile.joinedAt, admin: handle === 'buffer' && token.claims.bufferAdmin === true && token.signInProvider === 'password'};
   })().then(result => { if (generation === key && auth.currentUser === user) emit(result); return result; });
   flight = {user, work};

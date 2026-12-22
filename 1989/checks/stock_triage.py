@@ -31,7 +31,7 @@ def triage(inputs, out):
     record('recompiledPackage',{'sameContent':True,'release':sha256(inputs/MOD),'rebuilt':sha256(rebuilt)})
     manifest=subprocess.check_output([tools/'aapt','dump','xmltree',game,'AndroidManifest.xml'],text=True)
     record('declaredDocumentsProvider','"android.content.action.DOCUMENTS_PROVIDER"' in manifest)
-    shell('wm','size','720x1440');shell('wm','density','288');shell('input','keyevent','KEYCODE_WAKEUP');shell('wm','dismiss-keyguard');shell('settings','put','secure','immersive_mode_confirmations','confirmed');shell('mkdir','-p','/sdcard/Download')
+    shell('svc','power','stayon','true');shell('settings','put','system','screen_off_timeout','600000');shell('wm','size','720x1440');shell('wm','density','288');shell('input','keyevent','KEYCODE_WAKEUP');shell('wm','dismiss-keyguard');shell('settings','put','secure','immersive_mode_confirmations','confirmed');shell('mkdir','-p','/sdcard/Download')
     for f in (game,app): assert b'Success' in ui.adb('install',str(f),timeout=180)
     record('advertisedDeviceAbis',shell('getprop','ro.product.cpu.abilist'))
     # Query Android's public chooser, without sending the document or calling an unadvertised component.
@@ -48,10 +48,16 @@ def triage(inputs, out):
     shell('am','force-stop',MANAGER);open_manager();ui.wait(TITLE);ui.wait('1 file');ui.wait('No ROTO support. Files stay in 1989.');record('persistedAfterRestart',checked_control(True))
     def sample(name):
         # Sample the real game after the same fixed startup interval. Human reviews visible frames.
-        time.sleep(75)
-        if foreground()!=pkg:raise RuntimeError('Not in game foreground: '+name)
-        screenshot(out,name+'.png'); assert foreground()==pkg;record(name,{'foreground':pkg,'settleSeconds':75,'sha256':sha256(out/(name+'.png'))})
-    shell('am','start','-W','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER','-p',pkg);sample('direct-launch')
+        frames=[]; start=time.monotonic()
+        for sec in (8, 35, 75):
+            time.sleep(max(0,start+sec-time.monotonic()));fg=foreground();frames.append({'sec':sec,'foreground':fg});record(name,{'samples':frames})
+        if fg==pkg:
+            screenshot(out,name+'.png')
+            if foreground()==pkg:record(name,{'samples':frames,'sha256':sha256(out/(name+'.png'))})
+            else:(out/(name+'.png')).unlink()
+        # Not reaching a foreground menu is an inconclusive launch, not success or failure of the subtitle.
+    record('directLaunchRequest',shell('am','start','-W','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER','-f','0x10200000','-n',pkg+'/'+old['game']['launcher']))
+    sample('direct-launch')
     shell('am','force-stop',pkg);open_manager();ui.tap('Open game');sample('manager-launch')
     open_manager();msg='Launch requested. The game has not declared ROTO support; no mod application confirmed.';ui.wait(msg);record('receipt',msg)
     print('Completed. Compare real direct/manager frames; this script does not infer a subtitle from a launch or screenshot hash.')

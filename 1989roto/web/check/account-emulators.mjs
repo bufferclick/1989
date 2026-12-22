@@ -35,7 +35,12 @@ try {
   await btn(dialog,'Create account').click();const profile=page.getByRole('heading',{name:'@'+handle});await profile.waitFor();await page.getByText('Member since').waitFor();
   await page.reload();await profile.waitFor();await btn(page,'Sign out').click();await btn(page,'Create an account').click();await name.fill(handle);await btn(dialog,'Next').click();await password.fill(secret);await btn(dialog,'Create account').click();await dialog.getByRole('alert').filter({hasText:'unavailable'}).waitFor();
   await btn(dialog,'Close dialog').click();await btn(page,'Sign in').click();await name.fill(handle);await password.fill('wrong-'+secret);await btn(dialog,'Sign in').click();await dialog.getByRole('alert').filter({hasText:'Incorrect'}).waitFor();
-  await password.fill(secret);await btn(dialog,'Sign in').click();await profile.waitFor();await page.goto('http://127.0.0.1:4173/admin/');await page.getByText('This account does not have access.',{exact:false}).waitFor();
+  await password.fill(secret);await btn(dialog,'Sign in').click();
+  try { await profile.waitFor({timeout:12000}); } catch {
+    const message=(await page.locator('#dialog-body .error, #toast').allTextContents()).join(' / ');
+    throw Error('Real repeat sign-in did not restore the profile: '+message.slice(0,350));
+  }
+  await page.goto('http://127.0.0.1:4173/admin/');await page.getByText('This account does not have access.',{exact:false}).waitFor();
   const authList=await fetch(`http://127.0.0.1:9099/emulator/v1/projects/${projectId}/accounts`);assert(authList.ok);
   const authUser=(await authList.json()).users.find(u=>u.email===handle+'@users.1989.invalid');assert(authUser?.localId);
   await env.withSecurityRulesDisabled(async c=>{

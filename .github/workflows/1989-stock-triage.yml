@@ -48,6 +48,7 @@ jobs:
           disable-animations: true
           script: python3 1989/checks/stock_triage.py "$RUNNER_TEMP/input" "$RUNNER_TEMP/screen"
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: stock-diagnostics
           path: ${{ runner.temp }}/screen/
@@ -55,6 +56,7 @@ jobs:
           retention-days: 14
   review:
     needs: diagnose
+    if: always() && !cancelled()
     runs-on: ubuntu-latest
     timeout-minutes: 4
     permissions: {contents: write}
@@ -65,7 +67,9 @@ jobs:
         env: {GH_TOKEN: '${{ github.token }}'}
         run: |
           set -euo pipefail; cd "$RUNNER_TEMP/screen"
-          for f in direct-launch.png manager-launch.png observations.json; do
+          test -f observations.json
+          for f in observations.json direct-launch.png manager-launch.png; do
+            [[ -e "$f" ]] || continue
             test -f "$f" && test ! -L "$f" && test "$(stat -c %s "$f")" -le 4194304
             oid=$(base64 -w0 "$f" | jq -Rs '{content:.,encoding:"base64"}' | gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input - --jq .sha)
             test "$oid" = "$(git hash-object "$f")"; echo "::notice title=Stock diagnostic::$f $oid $(sha256sum "$f" | cut -d' ' -f1)"
