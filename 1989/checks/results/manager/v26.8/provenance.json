@@ -1,0 +1,12 @@
+{
+  "run": 51200344625,
+  "artifact": 17608002532,
+  "commit": "d76306e10e7a16e8bd4eb8d8dda96354a8360016",
+  "channel": "preview",
+  "files": {
+    "1989-library.png": "b2e2eb767ca99e24bdabeab19e61dfc46d6fcc315d65f276e856d6bb81ca53b0",
+    "update-check.zip": "4206cfee7e4711da8c15920095edafaab8e8a49d1475eb50f40f9504b507d2fb",
+    "latest.json": "4a21966274361582cc89c1653056be6c6e6b5f1ad0dcec6cffbb62196fcdb30b",
+    "1989.26.8.apk": "04766f6628ee07238787e2cba18426f60ee34f7ba84d3f837ecbec9839e7825d"
+  }
+}
