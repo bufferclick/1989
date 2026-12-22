@@ -101,7 +101,7 @@ jobs:
           python3 - <<'PY'
           import base64,hashlib,json,os,subprocess,zipfile
           from pathlib import Path
-          d=Path('deliver'); v=os.environ['VERSION']; app=f'1989.{v}.apk'; allowed=['01-current.png','02-downloaded.png','03-android-confirmation.png','04-current-after-upgrade.png','signed-manager.png','rehearsal.json','live.json']
+          d=Path('deliver'); v=os.environ['VERSION']; app=f'1989.{v}.apk'; allowed=['01-current.png','02-downloaded.png','03-android-confirmation.png','03b-android-installed.png','04-current-after-upgrade.png','signed-manager.png','rehearsal.json','live.json']
           with zipfile.ZipFile(d/'update-check.zip','w',zipfile.ZIP_DEFLATED) as z:
             for name in allowed:z.write(d/'update-check'/name,name)
             for name in ('1989-test-host.png','1989-test-host-disabled.png'):z.write(d/name,name)

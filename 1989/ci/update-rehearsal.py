@@ -45,6 +45,7 @@ def run():
     assert 'package:'+APP not in ui.adb('shell','pm','list','packages').decode().splitlines()
     old=(INPUT/'old-edition').read_text().strip(); new=Path('1989/android/version.txt').read_text().strip()
     apks={v:(INPUT/f'1989.{v}.apk').read_bytes() for v in (old,new)}
+    downloads={f'/1989.{v}.apk':data for v,data in apks.items()}
     state={'latest':old, 'gets':0, 'refs':0}; lock=threading.Lock(); records={}
     hold_next=threading.Event(); held=threading.Event(); release=threading.Event()
     class Handler(BaseHTTPRequestHandler):
@@ -59,7 +60,7 @@ def run():
                 elif self.path.startswith('/releases/v') and self.path[len('/releases/v'):] in apks:
                     v=self.path[len('/releases/v'):];name=f'1989.{v}.apk';data=apks[v]
                     body=json.dumps({'tag_name':'v'+v,'draft':False,'prerelease':False,'assets':[{'name':name,'state':'uploaded','size':len(data),'digest':'sha256:'+hashlib.sha256(data).hexdigest(),'browser_download_url':f'https://github.com/bufferclick/1989/releases/download/v{v}/{name}'}]}).encode()
-                elif self.path=='/1989.'+new+'.apk':state['gets']+=1;body=apks[new]
+                elif self.path in downloads:state['gets']+=1;body=downloads[self.path]
                 else:self.send_error(404);return
             if pause and not release.wait(30):self.send_error(504);return
             self.send_response(200);self.send_header('Cache-Control','no-store');self.send_header('Content-Length',str(len(body)));self.end_headers();self.wfile.write(body)
@@ -92,7 +93,12 @@ def run():
             if re.search(rf'\bversionCode={code}\b',ui.adb('shell','dumpsys','package',APP).decode()):break
             time.sleep(.5)
         else:raise RuntimeError('OS did not install the consented same-key update')
-        start();see('Up to date · v'+new);see('Paired · ROTO API 1');see('Legacy: Granny');see(enabled);assert state['gets']==1
+        # versionCode can change before the installer's completion activity becomes visible. Open from
+        # its real success screen instead of racing a launcher intent against that last OS transition.
+        wait_node(lambda n:n.get('package') in INSTALLERS and n.get('text','').lower()=='app installed.')
+        open_button=wait_node(lambda n:n.get('package') in INSTALLERS and n.get('text','').lower()=='open' and n.get('enabled')=='true')
+        shot('03b-android-installed.png');ui.touch(open_button)
+        see('Up to date · v'+new);see('Paired · ROTO API 1');see('Legacy: Granny');see(enabled);assert state['gets']==1
         assert not any(has(n,APP,banner) for n in ui.tree());shot('04-current-after-upgrade.png')
         records['installed']={'package':APP,'version':new,'versionCode':code,'apkGETs':state['gets'],'pairingPreserved':True,'enabledModPreserved':'buffer.legacy-granny','inFlightReentryRechecked':True,'installerConfirmation':True}
         (OUT/'rehearsal.json').write_text(json.dumps(records,indent=2)+'\n');print('::notice title=On-entry update rehearsal::'+json.dumps(records,separators=(',',':')))
