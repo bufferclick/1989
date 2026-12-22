@@ -17,7 +17,8 @@ def triage(inputs, out):
     checks = {}
     def record(name, value):
         checks[name] = value; (out/'observations.json').write_text(json.dumps(checks,indent=2)+'\n')
-    old = json.loads(Path('1989/art/stock-paired-library.json').read_text()); game, app = inputs/OFFICIAL_FILE, inputs/'1989.26.6.apk'
+    old = json.loads(Path('1989/art/stock-paired-library.json').read_text())
+    game, app = inputs/OFFICIAL_FILE, inputs/f"1989.{old['manager']['versionName']}.apk"
     tools = Path(os.environ['ANDROID_HOME'])/'build-tools/35.0.0'
     for file, key in [(game,'game'), (app,'manager')]:
         info = inspect(tools/'aapt', tools/'apksigner', file)

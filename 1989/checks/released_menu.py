@@ -23,11 +23,17 @@ sys.path.insert(0, str(HERE.parent / 'ci'))
 import preview as ui
 
 GAME_HASH = '1ae4c210feedbbb12aab7341bc8b3f5a5ad73f887d2d60e97409346c4160844c'
-APP = '1989.26.5.apk'
-APP_HASH = 'c6a0b8c4e5245fc70ce89ed720a009eb6c7653372ccf6721edef69f6f7dfbb4d'
 MOD = 'Legacy-Granny.roto'
 MOD_HASH = '828f4d82e60c96d6617f10b2dbce904761fc91791812db885967b256d62c5c1f'
 TITLE = 'Legacy: Granny'
+
+
+def manager_release():
+    lock = json.loads((HERE / 'stock-manager.json').read_text())
+    version, digest = lock['version'], lock['sha256']
+    if not re.fullmatch(r'[0-9]{2}\.[1-9][0-9]{0,2}', version) or not re.fullmatch(r'[a-f0-9]{64}', digest):
+        raise ValueError('Invalid stock-test manager pin')
+    return version, f'1989.{version}.apk', digest
 
 
 def log(report, out):
@@ -41,7 +47,7 @@ def log(report, out):
              'APK ABIs: '+', '.join(game['packagedAbis']), f"Unity / IL2CPP libraries: {game['unityLibrary']} / {game['il2cppLibrary']}",
              f"Manifest ROTO_API name / MENU_SUBTITLE name: {game['rotoMetadataNamePresent']} / {game['menuSubtitleMetadataNamePresent']}",
              'Source: user-provided GitHub release. Filename and size match the Game Jolt mobile listing; no independent developer checksum was supplied.',
-             '', 'Manager: '+APP+' · SHA-256 '+report['manager']['sha256'], MOD+' · SHA-256 '+report['modSha256']]
+             '', f"Manager: 1989.{report['manager']['versionName']}.apk · SHA-256 {report['manager']['sha256']}", MOD+' · SHA-256 '+report['modSha256']]
     if 'device' in report: lines += [f"Disposable AVD API {report['device']['api']}; advertised ABIs: {report['device']['abis']}"]
     if report.get('pairing'): lines += ['Pairing: '+report['pairing']]
     for row in report['conditions']:
@@ -54,16 +60,21 @@ def log(report, out):
 
 def prepare(inputs, out):
     out.mkdir(parents=True, exist_ok=True)
-    for name, digest in [(APP,APP_HASH),(MOD,MOD_HASH),(OFFICIAL_FILE,GAME_HASH)]:
+    version, app, app_hash = manager_release()
+    for name, digest in [(app,app_hash),(MOD,MOD_HASH),(OFFICIAL_FILE,GAME_HASH)]:
         if sha256(inputs/name)!=digest: raise ValueError('Release checksum mismatch: '+name)
     if (inputs/OFFICIAL_FILE).stat().st_size != LISTED_BYTES: raise ValueError('Wrong game file size')
     tools=Path(os.environ['ANDROID_HOME'])/'build-tools/35.0.0'
     def apk(name): return inspect(tools/'aapt',tools/'apksigner',inputs/name)
-    game, manager = apk(OFFICIAL_FILE), apk(APP)
-    if manager['package']!=MANAGER or game['package']==MANAGER or game['package'].startswith(MANAGER+'.'):
-        raise ValueError('Wrong game or manager package; refusing fixture')
+    game, manager = apk(OFFICIAL_FILE), apk(app)
+    year, edition = map(int, version.split('.'))
+    if (manager['package'], manager['versionName'], manager['versionCode']) != (MANAGER, version, year*1000 + edition):
+        raise ValueError('Signed manager does not match the pinned edition')
+    if game['package'] != 'com.OmegaMegaGigalIntel.GrannyLegacy' or game['versionName'] != '1.3.3':
+        raise ValueError('Not the stock Mobile 1.3.3 installation')
     report=dict(game=game, manager=manager, modSha256=MOD_HASH, listing=GAME_PAGE,
-                source='https://github.com/bufferclick/1989/releases/tag/v1.3.3', conditions=[])
+                source='https://github.com/bufferclick/1989/releases/tag/v1.3.3',
+                managerRelease=f'https://github.com/bufferclick/1989/releases/tag/v{version}', conditions=[])
     log(report,out); print((out/'compatibility.txt').read_text())
     min_sdk=int(game['minSdk'] or 1)
     # Match the manager's verified Android Files environment; verify actual ARM ABI
@@ -175,6 +186,33 @@ def record(out,prefix):
         if pulled.returncode==0:shell('rm','-f',remote)
 
 
+def inspect_subtitle_slot(on, receipt):
+    """Read only the public-facing report in the paired manager. No queries to the game or private storage."""
+    ui.tap('Setup tab')
+    for _ in range(6):
+        nodes = ui.tree()
+        target = ui.find(nodes, 'Inspect paired installation', MANAGER)
+        if target is not None:
+            ui.touch(target)
+            break
+        area = next((n for n in nodes if ui.in_pkg(n, MANAGER) and n.get('scrollable') == 'true'), None)
+        if area is None: raise RuntimeError('No scrollable Setup page')
+        left, top, right, bottom = map(int, re.findall(r'-?\d+', area.get('bounds')))
+        x = str((left + right)//2); quarter = (bottom - top)//4
+        shell('input', 'swipe', x, str(bottom-quarter), x, str(top+quarter), '350')
+    else: raise RuntimeError('Paired installation report not reachable in Setup')
+    ui.wait('Cancel')
+    texts = [n.get('text', '') for n in ui.tree() if ui.in_pkg(n, MANAGER)]
+    expected = ['Subtitle consumer in inspected manifest: No supported ROTO API declaration.',
+                'Winning overlay/menu/subtitle.txt in 1989: ' + ('buffer.legacy-granny' if on else 'none'),
+                'Last launch: ' + receipt]
+    report = next((text for text in texts if all(line in ' '.join(text.split()) for line in expected)), None)
+    if report is None:
+        raise RuntimeError('Paired installation report did not match the controlled stack and receipt')
+    ui.tap('Cancel'); ui.tap('Library tab')
+    return report  # Actual TextView from the report dialog, not a reconstruction from the expected values.
+
+
 def run(inputs,out):
     report=json.loads((out/'session.json').read_text()); pkg=report['game']['package']
     try:
@@ -186,14 +224,18 @@ def run(inputs,out):
         shell('wm','size','720x1440');shell('wm','density','288');shell('input','keyevent','KEYCODE_WAKEUP');shell('wm','dismiss-keyguard')
         # Suppress only Android's first-time navigation tutorial. No changes to either APK, its data, permissions or any account checks.
         shell('settings','put','secure','immersive_mode_confirmations','confirmed');shell('mkdir','-p','/sdcard/Download')
-        for name in (OFFICIAL_FILE,APP):
+        shell('svc','power','stayon','true');shell('settings','put','system','screen_off_timeout','600000')
+        _, app, _ = manager_release()
+        for name in (OFFICIAL_FILE,app):
             r=subprocess.run(['adb','install',str(inputs/name)],capture_output=True,text=True,timeout=180)
             if r.returncode or 'Success' not in r.stdout: raise RuntimeError('Install failed for '+name+': '+(r.stdout+r.stderr)[-420:])
         report['pairing']=pair_and_import(inputs,pkg);log(report,out)
         for prefix,on in [('01-control',False),('02-enabled',True),('03-disabled',False)]:
             shell('am','force-stop',pkg);open_manager();ui.tap('Library tab')
             row=dict(condition=prefix,stack=checked_control(on),frames=[]);report['conditions'].append(row);log(report,out)
-            screenshot(out,prefix+'-library.png');launch=ui.wait('Launch with mods');ui.touch(launch);start=time.monotonic()
+            ui.wait('No ROTO support. Files stay in 1989.'); screenshot(out,prefix+'-library.png')
+            row['launchButton'] = 'Open game'
+            ui.tap(row['launchButton']); start=time.monotonic()
             # Wait for the launch transition. Record in the game's orientation, not the manager's portrait canvas.
             for _ in range(16):
                 if foreground()==pkg:break
@@ -204,12 +246,18 @@ def run(inputs,out):
                     time.sleep(max(0,start+sec-time.monotonic()));fg=foreground();name=f'{prefix}-{sec:03}.png';sample=dict(sec=round(time.monotonic()-start,1),foreground=fg)
                     if fg==pkg:
                         screenshot(out,name)
-                        if foreground()==pkg:sample['image']=name
+                        if foreground()==pkg:sample.update(image=name, sha256=sha256(out/name))
                         else:(out/name).unlink()
                     row['frames'].append(sample);log(report,out)
-            open_manager();ui.tap('Library tab');nodes=ui.tree()
-            row['receipt']=next((n.get('text') for n in nodes if ui.in_pkg(n,MANAGER) and n.get('text','').startswith(('Launch requested','Game confirmed:','The game ','Android could not','No launch recorded'))),'not visible')
-            screenshot(out,prefix+'-receipt.png');log(report,out)
+            if not row['frames'][-1].get('image'):
+                raise RuntimeError('Stock game not in foreground at final capture; visual result inconclusive.')
+            open_manager(); ui.tap('Library tab')
+            expected = ('Launch requested. The game has not declared ROTO support; no mod application confirmed.'
+                        if on else 'Launch requested with no enabled mods.')
+            row['receipt'] = ui.wait(expected).get('text')
+            screenshot(out,prefix+'-receipt.png'); log(report,out)
+            row['pairedInspection'] = inspect_subtitle_slot(on, expected)
+            log(report,out)
         print((out/'compatibility.txt').read_text())
     except Exception as e:
         report['interruption']=str(e)[:1800].replace('\n',' ')

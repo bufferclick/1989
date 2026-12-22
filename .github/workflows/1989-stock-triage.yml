@@ -21,7 +21,7 @@ jobs:
         env: {GH_TOKEN: '${{ github.token }}'}
         run: |
           set -euo pipefail
-          d="$RUNNER_TEMP/input"; mkdir "$d"; v=$(cat 1989/android/version.txt); [[ "$v" =~ ^[0-9]{2}\.[1-9][0-9]{0,2}$ ]]
+          d="$RUNNER_TEMP/input"; mkdir "$d"; v=$(jq -er .manager.versionName 1989/art/stock-paired-library.json); [[ "$v" =~ ^[0-9]{2}\.[1-9][0-9]{0,2}$ ]]
           get() {
             gh release download "$1" -p "$2" --dir "$d"
             digest=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$1" | jq -er --arg f "$2" '.assets[] | select(.name==$f and .state=="uploaded") | .digest'); [[ "$digest" =~ ^sha256:([a-f0-9]{64})$ ]]
