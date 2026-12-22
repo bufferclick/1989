@@ -69,7 +69,7 @@ jobs:
 
           **Installation:** $SIGNER Keep your original .roto files before uninstalling any differently signed build.
 
-          [Website and author tools](https://github.com/$GITHUB_REPOSITORY/releases/tag/roto-v26.2). App SHA-256: $sha
+          [Companion website and author tools](https://github.com/bufferclick/1989roto). App SHA-256: $sha
           NOTES
           # A slower run must never win the edition tag over a newer commit on the release branch.
           tip=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_REF_NAME" --jq '.object.sha')
