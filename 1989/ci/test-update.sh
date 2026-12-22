@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Prepare two instrumentation assets before assembleDebugAndroidTest.
 # Prepare two tiny, non-shipping future-version APKs for archive/signature verification tests.
 # Both have the manager's package name. Only one has the installed DEBUG manager's signer.
 set -euo pipefail
@@ -10,6 +11,8 @@ cat > "$w/AndroidManifest.xml" <<'XML'
 XML
 "$t/aapt2" link -I "$ANDROID_HOME/platforms/android-35/android.jar" --manifest "$w/AndroidManifest.xml" --min-sdk-version 28 --target-sdk-version 35 --version-code "$code" --version-name "$year.$seq" -o "$w/base.apk"
 keytool -genkeypair -noprompt -keystore "$w/foreign.p12" -storepass testing -alias other -keyalg RSA -keysize 2048 -validity 2 -dname 'CN=Updater test fixture'
-"$t/apksigner" sign --ks "$HOME/.android/debug.keystore" --ks-pass pass:android --ks-key-alias androiddebugkey --out "$w/same.apk" "$w/base.apk"
+"$t/apksigner" sign --ks "${DEBUG_TEST_STORE:?Gradle debug keystore path required}" --ks-pass pass:android --ks-key-alias androiddebugkey --out "$w/same.apk" "$w/base.apk"
 "$t/apksigner" sign --ks "$w/foreign.p12" --ks-pass pass:testing --ks-key-alias other --out "$w/foreign.apk" "$w/base.apk"
-for name in same foreign; do adb shell run-as app.buffer.n1989 mkdir -p cache; adb push "$w/$name.apk" "/data/local/tmp/update-$name.apk"; adb shell run-as app.buffer.n1989 cp "/data/local/tmp/update-$name.apk" "cache/$name.apk"; done
+dest=1989/android/app/build/generated/update-checks
+mkdir -p "$dest"
+for name in same foreign; do "$t/apksigner" verify "$w/$name.apk"; cp "$w/$name.apk" "$dest/$name.apk"; done

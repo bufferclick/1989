@@ -3,7 +3,6 @@ set -euo pipefail
 adb install -r 1989/android/app/build/outputs/apk/debug/app-debug.apk
 adb install -r -t 1989/android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 adb install -r 1989/android/proof-host/build/outputs/apk/debug/proof-host-debug.apk
-bash 1989/ci/test-update.sh
 adb shell wm size 1080x2400
 adb shell wm density 420
 result=$(adb shell am instrument -w app.buffer.n1989.test/androidx.test.runner.AndroidJUnitRunner | tr -d '\r')

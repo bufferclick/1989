@@ -73,7 +73,7 @@ class CompatibilityTest {
     }
     @Test fun acceptsOnlyANewerChecksumMatchedApkWithTheInstalledSigner() {
         val code=BuildConfig.VERSION_CODE+1;val version="${code/1000}.${code%1000}"
-        val same=File(ctx.cacheDir,"same.apk").readBytes();val other=File(ctx.cacheDir,"foreign.apk").readBytes()
+        val same=inst.context.assets.open("same.apk").use { it.readBytes() };val other=inst.context.assets.open("foreign.apk").use { it.readBytes() }
         fun offer(bytes:ByteArray) = JSONObject().put("schema",1).put("channel","stable").put("package",ctx.packageName)
             .put("version",version).put("versionCode",code).put("apk","downloads/1989.$version.apk").put("bytes",bytes.size).put("sha256",PackageFormat.digest(bytes))
         try {

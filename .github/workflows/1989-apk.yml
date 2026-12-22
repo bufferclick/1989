@@ -22,7 +22,12 @@ jobs:
         with: {gradle-version: '8.9'}
       - name: Test package format and compile Android UI, test APK and release
         run: |
-          gradle -p 1989/android :app:testReleaseUnitTest :app:assembleRelease :app:assembleDebug :app:assembleDebugAndroidTest :proof-host:assembleDebug --no-daemon --console plain > "$RUNNER_TEMP/compile" 2>&1 || { tail -90 "$RUNNER_TEMP/compile"; echo "::error title=Android build::$(grep -E '^e: |error:|^> |FAILED|failed for task' "$RUNNER_TEMP/compile" | tail -15 | tr '\n' ' ' | cut -c1-3300)"; exit 1; }
+          gradle -p 1989/android :app:testReleaseUnitTest :app:assembleRelease :app:assembleDebug :app:signingReport :proof-host:assembleDebug --no-daemon --console plain > "$RUNNER_TEMP/compile" 2>&1 || { tail -90 "$RUNNER_TEMP/compile"; echo "::error title=Android build::$(grep -E '^e: |error:|^> |FAILED|failed for task' "$RUNNER_TEMP/compile" | tail -15 | tr '\n' ' ' | cut -c1-3300)"; exit 1; }
+      - name: Prepare update verification inputs and assemble the instrumentation APK
+        run: |
+          set -eu
+          export DEBUG_TEST_STORE="$(awk '/^Variant: debug$/{seen=1;next} seen && /^Store: /{sub(/^Store: /, ""); print; exit}' "$RUNNER_TEMP/compile")"
+          { bash 1989/ci/test-update.sh && gradle -p 1989/android :app:assembleDebugAndroidTest --no-daemon --console plain; } > "$RUNNER_TEMP/fixture-log" 2>&1 || { tail -40 "$RUNNER_TEMP/fixture-log"; echo "::error title=Test APK preparation::$(tail -12 "$RUNNER_TEMP/fixture-log" | tr '\n' ' ' | cut -c1-2600)"; exit 1; }
       - name: Sign and verify APK identity
         id: sign
         env:
@@ -53,7 +58,7 @@ jobs:
           disable-animations: true
           emulator-boot-timeout: 540
           emulator-options: -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -skin 540x960
-          script: bash 1989/ci/test-ui.sh
+          script: bash 1989/ci/run-emulator-checks.sh
       - name: Publish APK and verify the hosted download (never replace an existing release)
         env: {GH_TOKEN: '${{ github.token }}', SIGNER: '${{ steps.sign.outputs.signer }}', VERSION: '${{ steps.sign.outputs.version }}', CHANNEL: '${{ steps.sign.outputs.channel }}'}
         run: |

@@ -11,6 +11,7 @@ android {
     }
     buildFeatures { aidl = true; buildConfig = true }
     sourceSets["androidTest"].assets.srcDir("src/test/resources")
+    sourceSets["androidTest"].assets.srcDir(layout.buildDirectory.dir("generated/update-checks"))
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
 }
