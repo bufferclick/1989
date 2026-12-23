@@ -1,0 +1,18 @@
+{
+  "stockSha256": "1ae4c210feedbbb12aab7341bc8b3f5a5ad73f887d2d60e97409346c4160844c",
+  "api": 34,
+  "source": "5d39e599414092fcf68b377e2dfbe40c7fbaa520",
+  "run": 51318558143,
+  "input": "One tap on the verified VISUALS button after Play; no setting selected or changed.",
+  "tapXY": [
+    870,
+    240
+  ],
+  "labelOverlap": [
+    0.998,
+    1.0
+  ],
+  "afterTapSeconds": 4,
+  "frameSha256": "76ba215e9e7e77df617f40fd23fbeabaeee746f6d0e25c8b09654996f95f0b1c",
+  "previousFrameSha256": "7b658fc81cc7891f22e15b0dd70b9763a82fff0ab6bb89187fa38fda44562191"
+}

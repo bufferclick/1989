@@ -2,7 +2,9 @@
 
 **Current: [26.8 candidate × untouched Mobile 1.3.3](results/mobile-1.3.3/v26.8/README.md).** The manager's [auto-download and Android-approved same-key update](results/manager/v26.8/README.md) worked. The separate stock **off → on → off** test still showed no extra subtitle. [Stock video](results/mobile-1.3.3/v26.8/comparison.mp4?raw=1) · [26.8 test-host subtitle on](results/manager/v26.8/1989-test-host.png) / [off](results/manager/v26.8/1989-test-host-disabled.png). The stock job pins the actual [candidate run, commit and APK digest](stock-manager.json); it does not substitute the previous public release.
 
-### Check your own APK
+### Review a recording or check your own APK
+
+[**Playtest Log 1.1**](results/apk-check/v1.1/README.md) adds offline review of a player-selected recording, measured frame changes, and timestamped notes to the `logs.txt` export. [Actual combined export](results/apk-check/v1.1/playtest-logs.txt) · [stock Play → Options → Visuals screens](results/mobile-1.3.3/play-menu/README.md). No automatic game tracing or guaranteed mod support.
 
 [**Standalone APK Check 1.0**](results/apk-check/v1.0/README.md): open it, choose your Granny: Legacy APK, review the findings and save `logs.txt` through Android Files. No game installation, pairing or manager update is needed. The [actual export for stock 1.3.3](results/apk-check/v1.0/stock-logs.txt) found no declared 1989 subtitle slot. It does not establish that there is no in-game import or player-created folder.
 

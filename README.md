@@ -28,7 +28,7 @@
 
 ## The subtitle test
 
-**Have a Granny: Legacy APK on your phone?** Use the separate [Standalone APK Check](1989/checks/results/apk-check/v1.0/README.md): **Choose APK → Save logs.txt**. It checks your copy without running or changing the game. There is no verified example file/location for a stock Mobile 1.3.3 menu-text import.
+**Want to document what a menu does on your phone?** [1989 Playtest Log 1.1](1989/checks/results/apk-check/v1.1/README.md) combines optional APK facts, sampled visual changes from a recording you select, and your timestamped notes in `logs.txt`. No live access to the game. In a [real stock check](1989/checks/results/mobile-1.3.3/play-menu/README.md), Play opened Options and Visuals opened graphics settings; neither page showed a menu-text importer. No stock example file/location has been verified.
 
 **The 26.8 manager did not add `Legacy: Granny` to the untouched Mobile 1.3.3 menu.** The signed candidate imported the [example `.roto`](1989/mods/Legacy-Granny.roto). In a labelled cooperating host the extra line appeared [when enabled](1989/checks/results/manager/v26.8/1989-test-host.png) and disappeared [when disabled](1989/checks/results/manager/v26.8/1989-test-host-disabled.png).
 
