@@ -25,3 +25,7 @@ Click **Continue with GitHub**. The first sign-in creates a Firebase Authenticat
 ## Build and verify
 
 With Node 22, run `npm ci --prefix web`, `node web/build.mjs --release`, then `npm test --prefix web` and `npm test --prefix functions`. The builder verifies the released APK in `downloads/` against `updates/latest.json`; don't re-sign it. `node web/serve.mjs` serves only `web/dist/`. See `web/check/` for browser and Firebase emulator checks. `python ops/pack.py SOMEDIR` creates a runtime-only archive, not a publisher kit. No operator executable is hosted on the public downloads page.
+
+## Signed-game mods and the project editor
+
+For the separate signed-copy route, use [1989 Mod Studio](../1989/mod-studio/README.md), not the stock-game manager on the downloads page. [Ai knowledge.readme](Ai%20knowledge.readme) is the standalone handoff for an AI mod author. [Buffer's Speedrun mod source](mods-src/buffers-speedrun) is a complete example. `python tools/compiler.py` opens **Create new project** (Python with Tk and Pillow); `python tools/compiler.py --project Project.1989project New.roto` builds saved settings. An APK export name, Android launcher name, Android bundle ID and ROTO mod ID are different fields. The Windows project edition is built and smoke-tested [here](../.github/workflows/1989-roto-projects.yml); this does not replace the live site's downloads.
