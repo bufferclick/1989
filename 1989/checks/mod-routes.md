@@ -6,6 +6,8 @@
 
 **Where the tests landed:** The [new File Desk/pack on the real title][files] had **0 read opens and no extra line**. Its [separate playable control][control] passed. The [actual title map][map] identifies the GRANNY image and a separate `LEGACY` text label, not a stock subtitle input. The same map finds a **0–3 integer slider** labelled `Chase Music (default)` and a separate seed input. A [calibrated outbound-client and localization check][ingress] found no stock picker/ROTO marker in the checked Android/managed literal tables, no standard localization binding on the title, and four named chase choices. Runtime behavior after a normal unlock and any external file contract remain unverified.
 
+**Separately signed target:** [1989 Title Builder passed a different gate](results/title-builder/v1/README.md): the manager bakes the subtitle into a new copy, signs it under a distinct package ID, and Android installs it alongside stock. This supplies the playable subtitle, but is not a positive result for any unchanged-stock importer.
+
 ## Routes and stopping conditions
 
 New stock investigations come first. **Open** means a hypothesis, not a supported feature. **Needs contract** means don't guess filenames, permissions, undocumented endpoints or commands. Rows 24 onward require cooperation and are *not* alternate ways of passing the unchanged-stock gate.

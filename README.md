@@ -1,6 +1,10 @@
 # 1989
 
-**By Buffer · 26.8 tested candidate · Android 9 or later**
+**By Buffer · Android 9 or later**
+
+**Want `Legacy: Granny` under the actual game title?** [Download 1989 Title Builder and see the tested game screen](1989/checks/results/title-builder/v1/README.md). In **Setup → Build signed game copy**, choose the included example, then **Build signed APK → Save signed APK**. Install the output and open **1989: Subtitle**. It is a separately signed copy of Mobile 1.3.3 that installs **alongside** the original. It does not need root, the original signing key, or a game uninstall. [Phone instructions, supported input and key lifetime](1989/title-build/README.md).
+
+**Regular manager · 26.8 tested candidate**
 
 1989 imports, validates and orders **`.roto`**, its custom mod filename extension. An enabled file can supply a resource to a game that reads it. “Enabled” is a library state, not proof the game displayed a mod.
 
@@ -24,9 +28,11 @@
 
 ### Does the game APK need re-signing?
 
-**Not for a game that already reads the files.** In that case the player imports a `.roto` and the game reads the winning resource at launch. Neither APK changes. If a developer changes bundled assets or code, the new APK needs a valid signature; a different signer normally cannot update the installed original. Signing is the install step, not the change itself. It won’t make an existing game look for `overlay/menu/subtitle.txt` or create a menu label. 1989’s APK picker identifies an installation; it does not patch, re-sign or reinstall it.
+**Not for a game that already reads the files.** In that case the player imports a `.roto` and the game reads the winning resource at launch. Neither APK changes. If a developer changes bundled assets or code, the new APK needs a valid signature; a different signer normally cannot update the installed original. Signing is the install step, not the change itself. It won’t make an existing game look for `overlay/menu/subtitle.txt` or create a menu label. The regular manager’s **Identify from APK** picker identifies an installation; it does not change it. The separate **Title Builder** edition adds a different action: it bakes one menu-text resource into a new Unity scene node, signs the new package with your device’s key, verifies it, and exports it for normal installation.
 
 ## The subtitle test
+
+**Verified on the re-signed copy:** [the real game rendered the example, a second authored subtitle and then the original title](1989/checks/results/title-builder/v1/README.md). Changes to the stack take effect when you **rebuild and reinstall the copy**, not by launching the original. The following are earlier tests of a different requirement: no changes to the game APK or signer.
 
 **Verified on stock gameplay:** [two ROTO profiles moved the actual gameplay stick, persisted A across a cold launch, and restored the original with Reset](1989/checks/results/mobile-1.3.3/hud-profiles/README.md). [15-second comparison](1989/checks/results/mobile-1.3.3/hud-profiles/stock-hud-comparison.mp4?raw=1). The external lab driver reads the files and operates the game’s own editor. This is not a stock `.roto` importer or a working subtitle.
 
@@ -34,7 +40,7 @@
 
 **On the actual Mobile 1.3.3 title:** the [shipped menu map](1989/checks/results/mobile-1.3.3/title-map/README.md) identifies the GRANNY image, separate `LEGACY` label, and the four-position Chase Music slider. [Tapping the title and holding its label](1989/checks/results/mobile-1.3.3/title-touch/README.md) did not open an editor; the Play control opened Options. [Programs and stock captures](1989/stock-lab/README.md).
 
-**New experiment:** [30 alternative routes](1989/checks/mod-routes.md), [two tested lab APKs and the Lantern Shift pack](1989/checks/results/picker-lab/v1/README.md). Offering the new subtitle through Android Files **did not** add it to [stock 1.3.3 in three controlled launches](1989/checks/results/mobile-1.3.3/file-desk/README.md). The route worked in a separate playable control that actually chooses the document. The [stock music option](1989/checks/results/mobile-1.3.3/catalog-pages/shop-2.png) is a lead, not a verified player-file importer. No daily manager update or modified game APK here.
+**New experiment:** [30 alternative routes](1989/checks/mod-routes.md), [two tested lab APKs and the Lantern Shift pack](1989/checks/results/picker-lab/v1/README.md). Offering the new subtitle through Android Files **did not** add it to [stock 1.3.3 in three controlled launches](1989/checks/results/mobile-1.3.3/file-desk/README.md). The route worked in a separate playable control that actually chooses the document. The [stock music option](1989/checks/results/mobile-1.3.3/catalog-pages/shop-2.png) is a lead, not a verified player-file importer. That Files experiment did not build a modified game APK.
 
 **Want to document what a menu does on your phone?** [1989 Playtest Log 1.1](1989/checks/results/apk-check/v1.1/README.md) combines optional APK facts, sampled visual changes from a recording you select, and your timestamped notes in `logs.txt`. No live access to the game. In a [real stock check](1989/checks/results/mobile-1.3.3/play-menu/README.md), Play opened Options and Visuals opened graphics settings; neither page showed a menu-text importer. No stock example file/location has been verified.
 
@@ -42,7 +48,7 @@
 
 In a separate clean emulator, the **same candidate** opened the actual stock game with the only mod **off → on → off**. All three game menus showed the built-in title and script *legacy*, without the requested extra line. The enabled report identified `buffer.legacy-granny` as the local winner, not as a game-confirmed change. [Three unedited frames and a 12-second comparison](1989/checks/results/mobile-1.3.3/v26.8/README.md) · [Enabled manager receipt](1989/checks/results/mobile-1.3.3/v26.8/02-enabled-receipt.png).
 
-Earlier controls: [26.7 stock test](1989/checks/results/mobile-1.3.3/v26.7/README.md), [26.6 launch/import checks](1989/checks/results/mobile-1.3.3/v26.6/README.md), [26.5 comparison](1989/checks/README.md) and [LemonLoader source review](1989/checks/lemonloader.md). For an actual game-side change, the [Unity scene component](1989/host/unity/README.md) belongs in the maintainer's mobile menu project. It is not in the untouched stock APK.
+Earlier controls: [26.7 stock test](1989/checks/results/mobile-1.3.3/v26.7/README.md), [26.6 launch/import checks](1989/checks/results/mobile-1.3.3/v26.6/README.md), [26.5 comparison](1989/checks/README.md) and [LemonLoader source review](1989/checks/lemonloader.md). For a maintainer-integrated reader that loads files at runtime instead of baking them, the [Unity scene component](1989/host/unity/README.md) belongs in the maintainer's mobile menu project. It is not in the untouched stock APK.
 
 For a cooperating Android host: declare integer `app.buffer.n1989.ROTO_API=1` in the application manifest. Query `content://app.buffer.n1989.overlays/v1/stack` for the enabled `id`, `version`, `title` in priority order. Open `content://app.buffer.n1989.overlays/v1/files/overlay/…` read-only. For a launch receipt, take the `app.buffer.n1989.LAUNCH_ID` intent extra, pass it as `?launch=…` on the file URI, then call `ContentResolver.call` on the provider with method `applied`, launch ID as `arg`, and `path` in the extras **after** applying that resource. Only an open for the same launch, winning mod and stack is accepted; sessions expire after ten minutes. The provider checks the caller UID and currently paired package signer. A receipt reports what the game says, not independent proof of a rendered frame.
 

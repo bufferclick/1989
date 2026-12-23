@@ -8,6 +8,8 @@ This is a build type of the Android **1989 manager**. It reads an enabled `.roto
 | 1989 Title Builder | `app.buffer.n1989.titlebuilder` |
 | Exported game, **1989: Subtitle** | `app.buffer.n1989.grannylegacy.custom` |
 
+[Download the tested builder and compare the actual game frames](../checks/results/title-builder/v1/README.md).
+
 ## On your phone
 
 1. Install **1989 Title Builder** (not the 26.8 daily-manager candidate). **Do not uninstall the game or the regular manager.** Have at least 1.4 GB free internally for build staging, plus room for the exported file and installed copy.
