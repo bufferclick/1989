@@ -9,6 +9,7 @@ from pathlib import Path
 import subprocess
 import sys
 import time
+import traceback
 from PIL import Image, ImageChops
 from public_folders import GAME, adb
 from released_menu import GAME_HASH, foreground, ready_home
@@ -24,11 +25,11 @@ def labels_match(frame, reference):
         view=image.convert('L').resize(SIZE,Image.Resampling.BILINEAR)
     scores=[]
     for box in [(258,348,426,432),(268,552,389,604)]:  # White PLAY and QUIT lettering, not the animated background
-        a=reference.crop(box).point(lambda p:p>=175,'1'); best=0
-        assert a.histogram()[-1]>400
+        a=reference.crop(box).point(lambda p:255 if p>=175 else 0,'1'); best=0
+        assert a.histogram()[-1]>400, "Reference button lettering not found"
         for dx in range(-4,5,2):
             for dy in range(-4,5,2):
-                x,y,xx,yy=box;b=view.crop((x+dx,y+dy,xx+dx,yy+dy)).point(lambda p:p>=175,'1')
+                x,y,xx,yy=box;b=view.crop((x+dx,y+dy,xx+dx,yy+dy)).point(lambda p:255 if p>=175 else 0,'1')
                 u=ImageChops.logical_or(a,b).histogram()[-1]; i=ImageChops.logical_and(a,b).histogram()[-1]; best=max(best,i/max(1,u))
         scores.append(round(best,3))
     return scores if min(scores)>.76 else None
@@ -77,4 +78,6 @@ def run(apk, out):
 
 if __name__=='__main__':
     try:run(Path(sys.argv[1]),Path(sys.argv[2]))
-    except Exception as e:print('::error title=Stock Play menu::'+str(e)[:1600].replace('%','%25').replace('\n','%0A'),flush=True);raise
+    except Exception:
+        message=' | '.join(traceback.format_exc(limit=5).splitlines())[-2300:]
+        print('::error title=Stock Play menu::'+message.replace('%','%25'),flush=True);raise
