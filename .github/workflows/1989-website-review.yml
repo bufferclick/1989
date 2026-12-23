@@ -38,10 +38,18 @@ jobs:
           set -euo pipefail
           export CHROME_BIN="$(command -v google-chrome)"
           test -x "$CHROME_BIN"
-          node check/returning.mjs
+          check_browser() {
+            node "$@" > "$RUNNER_TEMP/ui-check" 2>&1 || {
+              tail -35 "$RUNNER_TEMP/ui-check"
+              echo "::error title=Website browser check::$(tail -25 "$RUNNER_TEMP/ui-check" | tr '\n' ' ' | cut -c1-3000)"
+              return 1
+            }
+            cat "$RUNNER_TEMP/ui-check"
+          }
+          check_browser check/returning.mjs
           PORT=4182 node serve.mjs & server=$!; trap 'kill "$server"' EXIT
-          ROTO_TEST_ORIGIN=http://127.0.0.1:4182 node check/board-browser.mjs --release
-          ROTO_TEST_ORIGIN=http://127.0.0.1:4182 node check/submission.mjs
+          ROTO_TEST_ORIGIN=http://127.0.0.1:4182 check_browser check/board-browser.mjs --release
+          ROTO_TEST_ORIGIN=http://127.0.0.1:4182 check_browser check/submission.mjs
       - name: Download and verify the first-party URLs shown to players
         env: {GH_TOKEN: '${{ github.token }}'}
         run: python3 1989/site-care/check_downloads.py
