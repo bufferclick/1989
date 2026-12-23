@@ -13,7 +13,17 @@ python3 1989roto/tools/compiler.py "$d/alt" "$d/Second-Card.roto"
 build() { gradle -p "$p" :reader:testReleaseUnitTest :manager:assembleRelease :reader:assembleRelease --console plain --no-daemon > "$d/build.log" 2>&1; }
 if ! build; then
   if grep -Eqi 'status code (429|5[0-9]{2})|timed out|connection (reset|closed)' "$d/build.log"; then build || true; fi
-  if ! grep -Fq 'BUILD SUCCESSFUL' "$d/build.log"; then tail -100 "$d/build.log"; echo "::error title=Picker lab build::$(grep -Ei '^e:|error:|Could not|timed out|status code| FAILED|What went wrong|Reason:' "$d/build.log" | head -15 | tr '\n' ' ' | cut -c1-2800)"; exit 1; fi
+  if ! grep -Fq 'BUILD SUCCESSFUL' "$d/build.log"; then
+    tail -100 "$d/build.log"
+    python3 - "$d/build.log" <<'PYLOG'
+from pathlib import Path
+import sys
+s=Path(sys.argv[1]).read_text(errors='replace'); details=s.split('* What went wrong:')[-1].split('* Try:')[0]
+errors=[l for l in s.splitlines() if l.startswith('e: ') or 'error:' in l or ' FAILED' in l]
+print('::error title=Picker lab build::'+(' | '.join([*errors[:6], *details.strip().splitlines()]))[:3500].replace('%','%25'))
+PYLOG
+    exit 1
+  fi
 fi
 t="$ANDROID_HOME/build-tools/35.0.0"; key="$d/lab-signing.p12"; trap 'rm -f -- "$key"' EXIT
 keytool -genkeypair -noprompt -keystore "$key" -storepass ephemeral -keypass ephemeral -alias lab -keyalg RSA -keysize 2048 -validity 3650 -dname 'CN=1989 document picker lab'
