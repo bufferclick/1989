@@ -12,10 +12,15 @@ import compiler
 DEFAULT_ID = 'app.buffer.n1989.grannylegacy.modded'
 PACKAGE = re.compile(r'app\.buffer\.n1989\.mods(?:\.[a-z][a-z0-9_]{0,30}){1,4}')
 TITLE, WAKE, EXPORT, ICON = 'overlay/menu/subtitle.txt','overlay/player/wake.json','overlay/app/export.json','overlay/app/icon.png'
-SLOTS = {TITLE,WAKE,EXPORT,ICON}
+CLOCK, GRAVITY = 'overlay/game/clock.json', 'overlay/world/gravity.json'
+WORLD = {CLOCK: ('scale',(0.5,1,2,4)), GRAVITY: ('multiplier',(0.5,1,1.5,2))}
+SLOTS = {TITLE,WAKE,EXPORT,ICON,*WORLD}
 
 def new():
     return dict(schema=1, modId='buffer.mycoolmod', creator='Buffer', version='1.0', apkName='MyCoolMod.apk', appName='', bundleId=DEFAULT_ID, iconFile='', modFolder='', addWake=False, subtitle='')
+
+def new_editor():
+    p=new();p.pop('addWake');p.pop('subtitle');p.update(schema=2,modTitle='My mod');return p
 
 def package(v):
     if not (v==DEFAULT_ID or len(v)<=96 and PACKAGE.fullmatch(v)):
@@ -54,6 +59,9 @@ def check_slots(parts):
         elif key==WAKE:
             v=json.loads(b.decode());
             if v!={'speed':10} or type(v['speed'])!=int:raise ValueError('Wake slot accepts exactly {"speed":10}.')
+        elif key in WORLD:
+            prop,allowed=WORLD[key];v=json.loads(b.decode())
+            if not isinstance(v,dict) or set(v)!={prop} or type(v[prop]) not in (int,float) or v[prop] not in allowed:raise ValueError(f'{key}: expected {prop} in {allowed}.')
         elif key==EXPORT:
             v=json.loads(b.decode());
             if not isinstance(v,dict) or v.keys()!={'apkName','appName','bundleId'} or not all(isinstance(i,str) for i in v.values()):raise ValueError('Invalid app export settings.')
@@ -75,21 +83,33 @@ def seed(folder):
     if EXPORT in parts:s.update(json.loads(parts[EXPORT]))
     return s
 
+def seed_editor(folder):
+    original,parts=source(folder);p=new_editor();p['modFolder']=str(Path(folder).resolve())
+    if original:p.update(modId=original['id'],modTitle=original['title'],creator=original['creator'],version=original['version'])
+    if EXPORT in parts:p.update(json.loads(parts[EXPORT]))
+    return p
+
 def validate(p):
-    if not isinstance(p,dict) or p.keys()!=new().keys() or type(p['schema'])!=int or p['schema']!=1 or type(p['addWake'])!=bool or any(not isinstance(p[k],str) for k in new() if k not in {'schema','addWake'}):raise ValueError('Not a 1989 project (version 1).')
-    brand=branding(p['appName'] or 'Granny: Legacy',p['apkName'],p['bundleId']);meta=dict(title=(p['appName'] or p['modId']),creator=p['creator'],version=p['version'],id=p['modId'],target='granny-legacy-android');compiler.validate_meta(meta)
-    if p['subtitle']:check_slots({TITLE:p['subtitle'].encode()})
+    if not isinstance(p,dict) or type(p.get('schema'))!=int or p['schema'] not in (1,2):raise ValueError('Not a supported .1989project.')
+    legacy=p['schema']==1; keys=new() if legacy else new_editor()
+    if p.keys()!=keys.keys() or any(not isinstance(p[k],str) for k in keys if k not in {'schema','addWake'}) or (legacy and type(p['addWake'])!=bool):raise ValueError('Invalid project fields.')
+    brand=branding(p['appName'] or 'Granny: Legacy',p['apkName'],p['bundleId']);meta=dict(title=(p['appName'] or p['modId']) if legacy else p['modTitle'],creator=p['creator'],version=p['version'],id=p['modId'],target='granny-legacy-android');compiler.validate_meta(meta)
+    if legacy and p['subtitle']:check_slots({TITLE:p['subtitle'].encode()})
     return brand,meta
 
 def build(p,output):
-    brand,meta=validate(p);original,parts=source(p['modFolder'])
-    if not p['appName'] and original:meta['title']=original['title']  # Library name is independent of a stock launcher label.
+    brand,meta=validate(p);original,parts=source(p['modFolder']);legacy=p['schema']==1
+    if legacy and not p['appName'] and original:meta['title']=original['title']
     output=compiler.checked_output(Path(p['modFolder']).resolve(),output)
-    parts[EXPORT]=(json.dumps(brand,sort_keys=True,ensure_ascii=False,separators=(',',':'))+'\n').encode()
-    if p['addWake']:parts[WAKE]=b'{"speed":10}\n'
-    else:parts.pop(WAKE,None)
-    if p['subtitle']:parts[TITLE]=(p['subtitle']+'\n').encode('ascii')
-    else:parts.pop(TITLE,None)
+    # A world-only mod should not override another mod's branding when stacked.
+    if legacy or EXPORT in parts or not parts or p['appName'] or p['bundleId']!=DEFAULT_ID or p['apkName']!=new()['apkName']:
+        parts[EXPORT]=(json.dumps(brand,sort_keys=True,ensure_ascii=False,separators=(',',':'))+'\n').encode()
+    # Old .1989project files carry two explicit overrides. New projects use authored folder data verbatim.
+    if legacy:
+        if p['addWake']:parts[WAKE]=b'{"speed":10}\n'
+        else:parts.pop(WAKE,None)
+        if p['subtitle']:parts[TITLE]=(p['subtitle']+'\n').encode('ascii')
+        else:parts.pop(TITLE,None)
     if p['iconFile']:
         f=Path(p['iconFile']);st=regular(f)
         if not f.is_file() or st.st_size>16*1024**2:raise ValueError('Choose a local image no larger than 16 MiB.')
@@ -97,6 +117,7 @@ def build(p,output):
         if len(b)>16*1024**2:raise ValueError('Image exceeds 16 MiB.')
         parts[ICON]=image(b,True)
     else:parts.pop(ICON,None)  # No image selected means retain the original game icon.
+    if not parts:parts[EXPORT]=(json.dumps(brand,sort_keys=True,separators=(',',':'))+'\n').encode()
     check_slots(parts);return compiler.write_archive(output,meta,parts.items())
 
 def load(filename):

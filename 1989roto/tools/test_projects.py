@@ -21,7 +21,7 @@ class ProjectTests(unittest.TestCase):
         proj=self.root/'Speed.1989project';p.save(self.v,proj);s=proj.read_text();self.assertNotIn(str(self.root),s);self.assertEqual(p.load(proj),self.v)
         self.assertEqual(p.build(p.load(proj),self.out),4);self.assertEqual(before,ic.read_bytes());self.assertEqual(list(self.source.iterdir()),[])
         with zipfile.ZipFile(self.out) as z:
-            self.assertEqual(set(z.namelist()),p.SLOTS|{'manifest.json'});m=json.loads(z.read('manifest.json'));self.assertEqual(m.keys(),{'schema','title','creator','files','target','id','version'});self.assertEqual(m['title'],self.v['appName']);self.assertEqual(m['id'],self.v['modId'])
+            self.assertEqual(set(z.namelist()),{p.TITLE,p.WAKE,p.ICON,p.EXPORT,'manifest.json'});m=json.loads(z.read('manifest.json'));self.assertEqual(m.keys(),{'schema','title','creator','files','target','id','version'});self.assertEqual(m['title'],self.v['appName']);self.assertEqual(m['id'],self.v['modId'])
             self.assertEqual(json.loads(z.read(p.EXPORT)),dict(appName=self.v['appName'],apkName='MyCoolMod.apk',bundleId=self.v['bundleId']));self.assertEqual(json.loads(z.read(p.WAKE)),{'speed':10});self.assertEqual(z.read(p.TITLE),b'Fast mornings\n')
             im=Image.open(io.BytesIO(z.read(p.ICON)));self.assertEqual(im.size,(256,256));self.assertEqual(im.getpixel((0,0))[-1],0)
             for a in m['files']:b=z.read(a['path']);self.assertEqual((len(b),hashlib.sha256(b).hexdigest()),(a['bytes'],a['sha256']))
@@ -34,6 +34,19 @@ class ProjectTests(unittest.TestCase):
         p.build(self.v|{'appName':'','iconFile':''},self.out)
         with zipfile.ZipFile(self.out) as z:
             self.assertNotIn(p.ICON,z.namelist());self.assertEqual(json.loads(z.read(p.EXPORT))['appName'],'Granny: Legacy')
+    def test_editor_folder_is_the_source_of_effects(self):
+        ov=self.source/'overlay/world';ov.mkdir(parents=True);(ov/'gravity.json').write_bytes(b'{"multiplier":0.5}')
+        v=p.seed_editor(self.source);self.assertEqual(v['schema'],2);self.assertNotIn('subtitle',v)
+        v['modTitle']='Moon room';f=self.root/'Moon.1989project';p.save(v,f);p.build(p.load(f),self.out)
+        with zipfile.ZipFile(self.out) as z:
+            self.assertEqual(z.namelist(),['manifest.json',p.GRAVITY]);self.assertEqual(json.loads(z.read('manifest.json'))['title'],'Moon room')
+        for key,(prop,allowed) in p.WORLD.items():
+            for x in allowed:p.check_slots({key:json.dumps({prop:x}).encode()})
+            for x in (True,0,-1,100,'2',None):
+                with self.assertRaises(ValueError):p.check_slots({key:json.dumps({prop:x}).encode()})
+    def test_schema2_preserves_authored_legacy_content_not_controls(self):
+        v=p.seed_editor(ROOT/'mods-src/legacy-granny');p.build(v,self.out)
+        with zipfile.ZipFile(self.out) as z:self.assertEqual(z.read(p.TITLE),(ROOT/'mods-src/legacy-granny'/p.TITLE).read_bytes())
     def test_refusals(self):
         for field,value in [('apkName','../mod.apk'),('apkName','con.apk'),('apkName','MyCoolMod.roto'),('modId','Bad'),('bundleId','com.OmegaMegaGigalIntel.GrannyLegacy'),('bundleId','app.buffer.n1989.titlebuilder'),('appName',' '),('subtitle','<tag>')]:
             with self.subTest(field=field,value=value),self.assertRaises(ValueError):p.build(self.v|{field:value},self.out)

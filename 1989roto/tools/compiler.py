@@ -100,10 +100,7 @@ def main():
             from projects import build, load
             count=build(load(args.project),args.paths[0])
         elif not args.project and len(args.paths)==2: count=make(*args.paths)
-        elif not args.project and not args.paths:
-            from project_ui import open_window
-            open_window(); return
-        else: ap.error('Use SOURCE NEW.roto, --project PROJECT NEW.roto, or no arguments for the editor.')
+        else: ap.error('Use SOURCE NEW.roto or --project PROJECT NEW.roto. For the editor, open the Electron ROTO Compiler.')
         if os.sys.stdout is not None: print(f'{count} files compiled.')
     except (ValueError,OSError,RuntimeError) as exc:
         ap.exit(1,f'Could not compile: {exc}\n')

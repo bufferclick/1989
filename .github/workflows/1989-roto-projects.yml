@@ -1,73 +1,46 @@
-name: Build the Windows ROTO project compiler
+name: Build and exercise the Electron ROTO project compiler
 on:
   workflow_dispatch:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['1989roto/tools/**','.github/workflows/1989-roto-projects.yml']
+    paths: ['1989roto/tools/**','1989roto/desktop/**','.github/workflows/1989-roto-projects.yml']
 permissions: {contents: read}
 jobs:
   windows:
     runs-on: windows-2025
-    timeout-minutes: 16
-    defaults: {run: {working-directory: 1989roto/tools, shell: pwsh}}
+    timeout-minutes: 22
+    defaults: {run: {working-directory: 1989roto/desktop, shell: pwsh}}
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
       - uses: actions/setup-python@v5
         with: {python-version: '3.12', architecture: x64}
-      - name: Install locked Windows packaging dependencies
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: Build the offline project worker (not the user interface)
+        working-directory: 1989roto/tools
         run: |
           python -m pip install --require-hashes --only-binary=:all: -r ../../pc-builder/requirements-win.lock -r pillow-win.lock
-      - name: Check deterministic packs, real forms and files
+          if ($LASTEXITCODE) { exit 1 }
+          python -m unittest -v test_projects
+          if ($LASTEXITCODE) { exit 1 }
+          python -m PyInstaller --noconfirm --clean --onefile --console --noupx --name roto-engine --distpath ../desktop/engine editor_engine.py
+      - name: Package the sandboxed Electron renderer and worker together
+        env: {CSC_IDENTITY_AUTO_DISCOVERY: 'false'}
         run: |
-          python -m unittest -v test_projects 2>&1 | Tee-Object "$env:RUNNER_TEMP/units.txt"
-          if ($LASTEXITCODE) { $a=(Get-Content -Tail 24 "$env:RUNNER_TEMP/units.txt") -join ' | '; Write-Output "::error title=Project contract::$a"; exit 1 }
-          python smoke_desktop.py "$env:RUNNER_TEMP/form" 2>&1 | Tee-Object "$env:RUNNER_TEMP/form.txt"
-          if ($LASTEXITCODE) { $a=(Get-Content -Tail 20 "$env:RUNNER_TEMP/form.txt") -join ' | '; Write-Output "::error title=Project form::$a"; exit 1 }
-      - name: Build the standalone desktop application
-        run: python -m PyInstaller --noconfirm --clean --onefile --windowed --noupx --name roto-mod-compiler compiler.py
-      - name: Launch the actual EXE and build a new .roto from the saved project
+          npm ci --no-audit --no-fund
+          if ($LASTEXITCODE) { exit 1 }
+          npm run package:win 2>&1 | Tee-Object "$env:RUNNER_TEMP/package.txt"
+          if ($LASTEXITCODE) { Write-Output "::error title=Electron package::$((Get-Content -Tail 16 "$env:RUNNER_TEMP/package.txt") -join ' | ')"; exit 1 }
+      - name: Open the real packaged editor, choose a folder, save, reopen, build; check the portable EXE too
         run: |
-          $exe=(Resolve-Path dist/roto-mod-compiler.exe).Path
-          $form="$env:RUNNER_TEMP/form"; $p=Start-Process $exe -PassThru
-          try {
-            $start=Get-Date
-            do { Start-Sleep -Milliseconds 300; $window=Get-Process -Name 'roto-mod-compiler' -ErrorAction SilentlyContinue | Where-Object {$_.MainWindowTitle -like '*ROTO Mod Compiler*'} } until ($window -or $p.HasExited -or ((Get-Date)-$start).TotalSeconds -gt 45)
-            if (!$window) { throw 'Packaged project window did not open' }; $window.CloseMainWindow() | Out-Null
-          } finally { if (!$p.WaitForExit(12000)) {$p.Kill($true)} }
-          $p=Start-Process $exe -ArgumentList @('--project',('"'+$form+'/Morning.1989project"'),('"'+$form+'/From-EXE.roto"')) -PassThru -Wait
-          if ($p.ExitCode -ne 0 -or (Get-FileHash "$form/From-EXE.roto").Hash -ne (Get-FileHash "$form/Morning.roto").Hash) { throw 'Packaged project output differs from the GUI build' }
-          Copy-Item "$form/compiler.png" dist; Copy-Item "$form/From-EXE.roto" dist
+          $form=Join-Path $env:RUNNER_TEMP 'Editor check'
+          node smoke.cjs 'dist/win-unpacked/1989 ROTO Compiler.exe' "$form" 2>&1 | Tee-Object "$env:RUNNER_TEMP/smoke.txt"
+          if ($LASTEXITCODE) { Write-Output "::error title=Electron form::$((Get-Content -Tail 22 "$env:RUNNER_TEMP/smoke.txt") -join ' | ')"; exit 1 }
+          $p=Start-Process (Resolve-Path dist/roto-mod-compiler.exe) -ArgumentList @('--project',('"'+$form+'/Moon room.1989project"'),('"'+$form+'/From-EXE.roto"')) -Wait -PassThru
+          if ($p.ExitCode -ne 0 -or (Get-FileHash "$form/From-EXE.roto").Hash -ne (Get-FileHash "$form/Moon room.roto").Hash) { throw 'Portable output differs from the editor build.' }
+          python -c "import sys,zipfile,json;z=zipfile.ZipFile(sys.argv[1]);assert z.namelist()==['manifest.json','overlay/world/gravity.json'] and json.loads(z.read('manifest.json'))['title']=='Moon room'" "$form/From-EXE.roto"
+          if ($LASTEXITCODE) { exit 1 }
+          mkdir review; Copy-Item dist/roto-mod-compiler.exe,"$form/compiler.png","$form/From-EXE.roto" review/
       - uses: actions/upload-artifact@v4
-        with: {name: roto-project-compiler-windows-x64, path: 1989roto/tools/dist/, retention-days: 30}
-  handoff:
-    needs: windows
-    runs-on: ubuntu-24.04
-    permissions: {contents: write}
-    steps:
-      - uses: actions/checkout@v4
-        with: {persist-credentials: false}
-      - uses: actions/download-artifact@v4
-        with: {name: roto-project-compiler-windows-x64}
-      - name: Address only the verified compiler and public fixtures
-        env: {GH_TOKEN: '${{ github.token }}'}
-        run: |
-          set -eu
-          for f in roto-mod-compiler.exe compiler.png From-EXE.roto; do
-            test -s "$f" && test "$(wc -c < "$f")" -lt 33554432
-            oid=$(base64 -w0 "$f" | jq -Rs '{encoding:"base64",content:.}' | gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input - --jq .sha)
-            test "$oid" = "$(git hash-object "$f")"; echo "::notice title=Checked Windows compiler::$f $oid $(sha256sum "$f" | cut -d' ' -f1)"
-          done
-      - name: Publish this edition of the compiler, example mod and AI guide
-        if: github.repository == 'bufferclick/1989' && github.ref == 'refs/heads/arena/8537d727-captest'
-        env: {GH_TOKEN: '${{ github.token }}', GH_REPO: bufferclick/1989}
-        run: |
-          set -euo pipefail
-          tag=roto-compiler-26.9
-          if gh release view "$tag" >/dev/null 2>&1; then echo 'Edition already published; never replace assets.'; exit 0; fi
-          cp 1989/mod-studio/app/src/main/assets/Buffers-Speedrun.roto .
-          cp '1989roto/Ai knowledge.readme' AI-Guide.txt
-          test -s AI-Guide.txt && test -s Buffers-Speedrun.roto
-          sha256sum roto-mod-compiler.exe Buffers-Speedrun.roto AI-Guide.txt > SHA256SUMS.txt
-          gh release create "$tag" --repo "$GH_REPO" --target "$GITHUB_SHA" --latest=false --title 'ROTO Mod Compiler 26.9 · Windows x64' --notes 'Build .roto projects on Windows. Leave App name and App icon blank to keep Granny: Legacy branding. Includes the AI author guide and the Speedrun camera pack; the camera pack alone does not unlock controls early.' roto-mod-compiler.exe Buffers-Speedrun.roto AI-Guide.txt SHA256SUMS.txt 2>"$RUNNER_TEMP/pub.err" || { echo "::error::$(tail -3 "$RUNNER_TEMP/pub.err" | tr '\n' ' ')"; exit 1; }
-          gh release download "$tag" --dir "$RUNNER_TEMP/hosted"; (cd "$RUNNER_TEMP/hosted" && sha256sum -c SHA256SUMS.txt)
+        with: {name: electron-roto-windows-x64, path: 1989roto/desktop/review/, if-no-files-found: error, retention-days: 30}

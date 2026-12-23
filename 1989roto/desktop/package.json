@@ -1,0 +1,45 @@
+{
+  "name": "roto-project-compiler",
+  "productName": "1989 ROTO Compiler",
+  "version": "26.10.0",
+  "private": true,
+  "description": "Offline project compiler for 1989",
+  "author": "Buffer",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "package:win": "electron-builder --win portable --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "playwright-core": "1.66.1"
+  },
+  "build": {
+    "appId": "app.buffer.n1989.compiler",
+    "asar": true,
+    "npmRebuild": false,
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "ui/**"
+    ],
+    "extraResources": [
+      {
+        "from": "engine",
+        "to": "engine",
+        "filter": [
+          "roto-engine.exe"
+        ]
+      }
+    ],
+    "win": {
+      "icon": "ui/icon.ico",
+      "target": "portable",
+      "artifactName": "roto-mod-compiler.exe"
+    },
+    "directories": {
+      "output": "dist"
+    }
+  }
+}
