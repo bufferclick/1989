@@ -1,23 +1,21 @@
-# 1989 for Android
+# 1989 on Android
 
-[**Download 1989.apk**](https://github.com/bufferclick/1989/releases/download/1989-android-v3/1989.apk) · [GitHub Release](https://github.com/bufferclick/1989/releases/tag/1989-android-v3) · [See the phone screen](../checks/results/mod-studio/v3/README.md)
+[**Download 1989 26.9 (APK)**](https://github.com/bufferclick/1989/releases/download/1989-player-preview-v26.9/1989.apk) · [Website](https://1989.ro.to/) · [Community mods](https://1989.ro.to/mods/)
 
-Use the APK on an Android 9+ phone to make a **separate** playable copy of **Granny: Legacy Mobile 1.3.3**. The original game is not in the download. No ZIP, computer, root or account is needed. Allow at least 1.4 GB of free space for signing, plus room to save and install the copy.
+1. Install and open **1989**. Use your own Granny: Legacy Mobile 1.3.3 installation, or select its original APK through Android Files. The game is not included. Allow at least 1.4 GB of internal staging space plus room to install the separate game.
+2. **Add mod → Choose .roto files**, or **Browse Community Mods** to download a mod. No examples are preinstalled. Tap a mod to turn it off or move it **up or down one place**. At each setting the highest enabled mod wins. The signing button counts only contributors.
+3. **Sign Granny**. The game APK is built, signed, verified and staged privately. If Android asks, allow this app as an install source. Confirm **Install** or **Update** in the Android package installer. No broad storage access or trip to Downloads is needed. Cancel to return without installing; **Install game** retries. The temporary game APK is removed after successful installation.
 
-1. Install and open **1989**. If the original game is installed, 1989 finds it. Otherwise tap **Choose original APK** and select your original Mobile 1.3.3 file.
-2. Tap **Add mod**. Pick **Buffer's Speedrun mod** to try the included faster wake-up, or **Choose .roto files** to use your own. The header shows how many mods are loaded.
-3. Tap **Sign Granny with 1 mod** (or the count shown). When it changes to **Save signed APK**, tap it and choose a folder. Open the **saved game APK** in Android Files to install it. For the speedrun example, launch **Buffer's Speedrun mod**, not the original game.
+**⋯ → Advanced settings** chooses the separate game's name and icon. Blank name / **Use mod icon** follow the stack; **Original game** restores Granny’s branding even when a pack supplies its own. Choose your own image through Files. **Appearance** supports System (default), Light, and Dark. **Links and help** includes both GitHub projects, Releases, Game Jolt, the AI guide, and the mod catalogue.
 
-The signing count includes only mods that contribute a setting. If two set the same thing, the higher mod wins. Tap a mod to turn it off, move it first or inspect its settings. Sign and install again after a change. To restore the original settings in your separate game copy, turn off all mods and confirm **Sign plain copy**. To change the original APK, use **⋯ → Game file**.
+**Keep your earlier 1989 apps and their data.** Each installation holds the private key for the game copies it signs. Existing games and their saves aren't migrated or overwritten by another signer. If necessary, choose **Make separate copy** for a different game ID and new saves; to keep updating the old copy use the manager that signed it.
 
-**Already using an earlier 1989 app?** Keep it and its data. This release installs beside V1, the V2 Mod Studio preview and the daily manager; it does not migrate their libraries or keys. Add your `.roto` documents again in the new app. If an installed game copy belongs to another signer, **Make separate copy** uses a new ID and new saves, or **Cancel** leaves everything alone. For updates to your existing game with its existing saves, use the 1989 installation that signed it. Don't uninstall any manager or clear its data to force an update. This APK is a fixed preview, not a promise of in-place manager updates.
+## Updates and authors
 
-## Making a mod (optional)
+The stable phone player checks its own channel on entry, downloads privately, verifies size, checksum, package, version and installed signing certificate, then offers **Update**. Android handles the confirmation. **⋯ → Updates** also checks manually. A one-build preview is separate from this update channel. [Buffer’s one-time private signing setup](publish/PLAYER-KEY.md).
 
-The Windows compiler **makes `.roto` files**; the phone **signs the game APK**. [Windows x64 compiler](https://github.com/bufferclick/1989/actions/runs/51371309805/artifacts/17678078648) · [project form](../checks/results/mod-studio/v2/compiler.png) · [authoring guide and runnable example](../../1989roto/Ai%20knowledge.readme). Edit the [Speedrun project](../../1989roto/Speedrun.1989project) alongside its [source](../../1989roto/mods-src/buffers-speedrun), or use **Create new project → Build .roto Mod File!** The [compiled Speedrun pack](app/src/main/assets/Buffers-Speedrun.roto) is already included on the phone.
+[Windows project compiler](https://github.com/bufferclick/1989/releases/download/roto-compiler-26.9/roto-mod-compiler.exe) · [AI author readme](https://github.com/bufferclick/1989/releases/download/roto-compiler-26.9/AI-Guide.txt) · [Speedrun pack](https://github.com/bufferclick/1989/releases/download/roto-compiler-26.9/Buffers-Speedrun.roto). The compiler makes `.roto` files, not APKs. Unselected icons keep Granny’s original icon and a blank app name means **Granny: Legacy**. These defaults are independent.
 
-## Scope and checks
+[Earlier camera timing comparison](../checks/results/mod-studio/v2/README.md) · [earlier V3 sign/save screen](../checks/results/mod-studio/v3/README.md). The public speedrun pack speeds up the **bed camera**. It is not an early-control or scene-loading fix.
 
-`modstudio` is the internal build-type name. This edition is `app.buffer.n1989.signed`. It signs and verifies locally; it does not download, silently install or overwrite the original game. The default game copy is `app.buffer.n1989.grannylegacy.modded`. The chosen pack can supply an ID under `app.buffer.n1989.mods`. `Slots` validates imports; `StudioPlan` applies the winning settings. Game libraries and DEX are copied unchanged. [Android flow and game-copy tests](../../.github/workflows/1989-mod-studio.yml).
-
-[Earlier V2 game comparison and recordings](../checks/results/mod-studio/v2/README.md): the speedrun setting changes the three player-in-bed camera clips, not the game's global speed, loading time or input schedule. `START-HERE.txt` and `make_kit.py` describe that earlier, separately verified kit, not the current Release APK.
+[26.9 Android test: install, update, cancellation and icon/name read-back](../checks/results/mod-studio/v26.9/README.md) · [Day-start timing study](../checks/results/mod-studio/day-start/README.md)
