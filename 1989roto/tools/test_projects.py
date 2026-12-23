@@ -44,6 +44,13 @@ class ProjectTests(unittest.TestCase):
             for x in allowed:p.check_slots({key:json.dumps({prop:x}).encode()})
             for x in (True,0,-1,100,'2',None):
                 with self.assertRaises(ValueError):p.check_slots({key:json.dumps({prop:x}).encode()})
+    def test_intro_is_not_a_startup_clock_or_a_camera_edit(self):
+        project=p.load(ROOT/'Fast-Intro.1989project');p.build(project,self.out)
+        with zipfile.ZipFile(self.out) as z:
+            self.assertEqual(set(z.namelist()),{'manifest.json',p.INTRO,p.EXPORT,p.ICON});self.assertEqual(json.loads(z.read(p.INTRO)),{'scale':20})
+            m=json.loads(z.read('manifest.json'));self.assertEqual((m['id'],m['version']),('buffer.speedrun','3.0'))
+        for key,value in [(p.CLOCK,20),(p.INTRO,4),(p.INTRO,True),(p.INTRO,100)]:
+            with self.assertRaises(ValueError):p.check_slots({key:json.dumps({'scale':value}).encode()})
     def test_schema2_preserves_authored_legacy_content_not_controls(self):
         v=p.seed_editor(ROOT/'mods-src/legacy-granny');p.build(v,self.out)
         with zipfile.ZipFile(self.out) as z:self.assertEqual(z.read(p.TITLE),(ROOT/'mods-src/legacy-granny'/p.TITLE).read_bytes())

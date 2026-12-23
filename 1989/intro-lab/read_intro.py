@@ -1,0 +1,26 @@
+"""Read the actual exported scene. Do not infer a runtime handoff from the pack alone."""
+import zipfile
+from pathlib import Path
+from markers import CONTROL,DAY,ENTER,TIME
+from survey import Level
+from recipe import ASSET,one,require
+
+
+def inspect_scene(apk,enabled,base_scale=1.):
+    with zipfile.ZipFile(apk) as z:level=Level(z,z.read(ASSET))
+    sf=level.sf; by_name={}
+    for i,name in level.names.items():
+        if name.startswith('1989 '):by_name.setdefault(name,[]).append(i)
+    wanted={'1989 loaded':(ENTER,20.),'1989 day':(DAY,20.),'1989 control':(CONTROL,base_scale)} if enabled else {}
+    require(set(wanted)==set(by_name), 'Wrong set of intro children or diagnostic objects were shipped');result={}
+    clips=set()
+    for name,(host,scale) in wanted.items():
+        gid,=by_name[name];require(level.path(gid)==host+'/'+name,'Wrong lifecycle parent');parent=level.trgo[level.parent[gid]]
+        require(level.tr[gid].path_id in [c.m_PathID for c in level.tr[parent].read().m_Children],'Detached scene marker')
+        comps=[sf.objects[v['component']['m_PathID']] for v in sf.objects[gid].read_typetree()['m_Component']];require([o.type.name for o in comps]==['RectTransform','Animation','MonoBehaviour'],'Unexpected input/renderer')
+        a=comps[1].read();require(a.m_PlayAutomatically and a.m_Enabled and a.m_CullingType==0 and a.m_Animation.m_FileID==0,'Not a scene-local automatic signal')
+        c=sf.objects[a.m_Animation.m_PathID];clips.add(c.path_id);clip=c.read_typetree();require(clip['m_Legacy'] and clip['m_Name']=='1989 intro edge' and all(e['functionName']=='set_value' for e in clip['m_Events']) and [e['floatParameter'] for e in clip['m_Events']]==[0.,1.],'Invalid edge')
+        require(level.script(comps[2])==('UnityEngine.UI','UnityEngine.UI.Slider'),'Unexpected receiver');slider=level.typed(comps[2]);require(slider['m_Enabled'] and not slider['m_Interactable'],'Input should be disabled')
+        e,=slider['m_OnValueChanged']['m_PersistentCalls']['m_Calls'];require(e['m_TargetAssemblyTypeName']==TIME and e['m_MethodName']=='set_timeScale' and e['m_Target']['m_PathID']==0 and e['m_Mode']==4 and e['m_CallState']==2 and e['m_Arguments']['m_FloatArgument']==scale,'Wrong phase or non-clock callback')
+        result[host]=scale
+    require(len(clips)==int(enabled),'Expected one shared signal clip, not retimed game assets');return result

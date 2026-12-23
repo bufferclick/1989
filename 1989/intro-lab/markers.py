@@ -8,8 +8,8 @@ clip can report elapsed *scaled* seconds via logcat; the shipping recipe omits i
 """
 import struct
 from survey import Level
-from recipe import require, one, BANK
-from scene import ref, apply_edits, read, u32
+from recipe import require, one
+from scene import ref, align, apply_edits, read, u32
 from UnityPy.helpers.Tpk import get_typetree_node
 from UnityPy.helpers.TypeTreeHelper import write_typetree
 from UnityPy.streams import EndianBinaryWriter
@@ -62,7 +62,7 @@ def pulse_clip(sf, schedule, name):
 class Append:
     """Append rows/bodies in a v22 stripped bank without reserializing unrelated objects."""
     def __init__(self, sf):
-        self.sf = sf; self.next = max(sf.objects)+1; self.bodies = {}
+        self.sf = sf; self.next = max(sf.objects)+1; self.bodies = {}; self.new_types = []
 
     def reserve(self, n):
         start=self.next; self.next+=n; return range(start, start+n)
@@ -70,6 +70,16 @@ class Append:
     def put(self, i, proto, body):
         assert i not in self.bodies
         self.bodies[i] = (proto.type_id, body)
+
+    def native_type(self, source):
+        typ = source.serialized_type
+        require(typ.class_id == 74 and typ.script_type_index == -1 and not self.sf._enable_type_tree,
+                'Expected an ordinary native legacy clip type')
+        for i, other in enumerate(self.sf.types):
+            if other.class_id == typ.class_id:
+                require(other.old_type_hash == typ.old_type_hash, 'Different clip layout'); return i
+        self.new_types.append(typ)
+        return len(self.sf.types) + len(self.new_types) - 1
 
     def finish(self):
         sf=self.sf; h=sf.header; bank=sf.reader.bytes; objs=sf.objects
@@ -87,8 +97,20 @@ class Append:
                 ops.append((start+24*list(objs).index(i)+8,12,entry[8:20]))
             else: rows+=entry
         tail.extend(bytes(-(len(bank)+len(tail)-h.data_offset)%8)); extra=len(rows)
-        ops += [(20,20,struct.pack('>IQQ',h.metadata_size+extra,len(bank)+extra+len(tail),h.data_offset+extra)),
-                (count,4,u32(len(objs)+extra//24)),(start+len(table),0,bytes(rows)),(len(bank),0,bytes(tail))]
+        # Keep the little-endian type table, aligned object rows, and 16-byte data start valid.
+        # The clip lives in level1 too: no edits spill into level0's title window or another bank.
+        types=EndianBinaryWriter(endian='<')
+        for typ in sf.types: typ.write(sf,types,False)
+        at=count-len(types.bytes)-4
+        require(at>=48 and bank[at:count]==u32(len(sf.types))+types.bytes, 'Type table mismatch')
+        added=EndianBinaryWriter(endian='<')
+        for typ in self.new_types: typ.write(sf,added,False)
+        prefix=added.bytes+u32(len(objs)+extra//24); prefix+=bytes(-(count+len(prefix))%4)
+        meta_delta=len(prefix)-(start-count)+extra; data_delta=align(h.data_offset+meta_delta,16)-h.data_offset
+        ops += [(20,20,struct.pack('>IQQ',h.metadata_size+meta_delta,len(bank)+data_delta+len(tail),h.data_offset+data_delta)),
+                (at,4,u32(len(sf.types)+len(self.new_types))), (count,start-count,prefix),
+                (start+len(table),0,bytes(rows)),(len(bank),0,bytes(tail))]
+        if data_delta!=meta_delta:ops.append((h.data_offset,0,bytes(data_delta-meta_delta)))
         new=read(bytes(apply_edits(bank,ops)))
         require(len(new.objects)==len(objs)+extra//24 and all(new.objects[i].get_raw_data()==b for i,(_,b) in self.bodies.items()), 'Invalid appended objects')
         return sorted(ops)
@@ -97,13 +119,13 @@ class Append:
 def make_markers(z, raw, restore=1., diagnostics=False):
     require(restore in (.5,1.,2.,4.), 'Unknown base clock')
     level=Level(z,raw); sf=level.sf; shared=level.shared
-    scene=Append(sf); assets=Append(shared)
+    scene=Append(sf)
     proto={kind:next(o for o in sf.objects.values() if o.type.name==kind) for kind in ('GameObject','RectTransform','Animation')}
     slider=sf.objects[27883]; require(level.script(slider)==('UnityEngine.UI','UnityEngine.UI.Slider'), 'Missing public signal receiver')
     sn=level.node(slider); sn_ref=level.typed(slider)['m_Script']
-    clip_template=next(o for o in shared.objects.values() if o.type.name=='AnimationClip'); file_id=one((i for i,f in enumerate(sf.externals,1) if f.path.split('/')[-1]==BANK), BANK)
+    clip_type=scene.native_type(next(o for o in shared.objects.values() if o.type.name=='AnimationClip'))
     def clip(name,schedule):
-        i,=assets.reserve(1); assets.put(i,clip_template,pulse_clip(shared,schedule,name)); return dict(m_FileID=file_id,m_PathID=i)
+        i,=scene.reserve(1); scene.bodies[i]=(clip_type,pulse_clip(sf,schedule,name)); return ref(i)
     signal=clip('1989 intro edge',[(.001,0.),(.008,1.)]); parents={}
     def marker(parent, name, clip_ref, speed=None, log=None):
         go,tr,anim,relay=scene.reserve(4)
@@ -130,4 +152,4 @@ def make_markers(z, raw, restore=1., diagnostics=False):
             tick=clip('1989 '+label,[(.05,1.),(.05+step,0.),(.05+2*step,1.)]);marker(parent,'1989 '+label,tick,log=label)
     for i,t in parents.items():
         o=sf.objects[i];scene.put(i,o,o.save_typetree(t))
-    return {SCENE:scene.finish(),BANK:assets.finish()}
+    return {SCENE:scene.finish()}

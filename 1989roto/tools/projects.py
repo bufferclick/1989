@@ -12,8 +12,8 @@ import compiler
 DEFAULT_ID = 'app.buffer.n1989.grannylegacy.modded'
 PACKAGE = re.compile(r'app\.buffer\.n1989\.mods(?:\.[a-z][a-z0-9_]{0,30}){1,4}')
 TITLE, WAKE, EXPORT, ICON = 'overlay/menu/subtitle.txt','overlay/player/wake.json','overlay/app/export.json','overlay/app/icon.png'
-CLOCK, GRAVITY = 'overlay/game/clock.json', 'overlay/world/gravity.json'
-WORLD = {CLOCK: ('scale',(0.5,1,2,4)), GRAVITY: ('multiplier',(0.5,1,1.5,2))}
+CLOCK, GRAVITY, INTRO = 'overlay/game/clock.json', 'overlay/world/gravity.json', 'overlay/player/intro.json'
+WORLD = {CLOCK: ('scale',(0.5,1,2,4)), GRAVITY: ('multiplier',(0.5,1,1.5,2)), INTRO: ('scale',(20,))}
 SLOTS = {TITLE,WAKE,EXPORT,ICON,*WORLD}
 
 def new():

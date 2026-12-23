@@ -14,11 +14,12 @@ internal const val WAKE="overlay/player/wake.json"
 internal const val EXPORT="overlay/app/export.json"
 internal const val ICON="overlay/app/icon.png"
 internal const val CLOCK="overlay/game/clock.json"
+internal const val INTRO="overlay/player/intro.json"
 internal const val GRAVITY="overlay/world/gravity.json"
-internal val slots=linkedMapOf(TITLE to "Menu subtitle",WAKE to "Wake-up ×10",EXPORT to "App name & filename",ICON to "Launcher icon",CLOCK to "Game clock",GRAVITY to "World gravity")
+internal val slots=linkedMapOf(TITLE to "Menu subtitle",WAKE to "Wake-up ×10",EXPORT to "App name & filename",ICON to "Launcher icon",CLOCK to "Game clock",INTRO to "Intro clock ×20",GRAVITY to "World gravity")
 internal const val STUDIO_GAME="app.buffer.n1989.grannylegacy.modded"
 internal data class Branding(val name:String="Granny: Legacy",val apk:String="1989-Modded-Granny.apk",val id:String=STUDIO_GAME)
-internal data class Stack(val rows:List<Library.Item>,val winners:Map<String,String>,val title:String?,val wake:Boolean,val branding:Branding,val icon:ByteArray?,val world:Map<String,Float>) {
+internal data class Stack(val rows:List<Library.Item>,val winners:Map<String,String>,val title:String?,val wake:Boolean,val intro:Boolean,val branding:Branding,val icon:ByteArray?,val world:Map<String,Float>) {
     val count=winners.values.toSet().size
     val countText get()=if(count==1) "1 mod" else "$count mods"
     val names get()=rows.filter{it.id in winners.values}.joinToString(", "){it.manifest.getString("title")}
@@ -51,6 +52,7 @@ internal object Packs {
             when(path){
                 TITLE->subtitle(utf(f.readBytes()))
                 WAKE->{val n=objectOf(f.readBytes(),"speed").get("speed");require(n is Int && n==10){"Wake-up speed must be the integer 10."}}
+                INTRO->factor(f.readBytes(),"scale",setOf(20.0))
                 CLOCK->clock(f.readBytes())
                 GRAVITY->gravity(f.readBytes())
                 EXPORT->branding(f.readBytes())
@@ -64,7 +66,7 @@ internal object Packs {
         val rows=lib.items();val win=linkedMapOf<String,String>()
         for(r in rows.filter{it.on}){val files=r.manifest.getJSONArray("files");for(i in 0 until files.length()){val p=files.getJSONObject(i).getString("path");if(p in slots)win.putIfAbsent(p,r.id)}}
         fun bytes(path:String):ByteArray? {if(path !in win)return null;val (id,fd)=lib.openWithOwner(path);check(id==win[path]);return ParcelFileDescriptor.AutoCloseInputStream(fd).use{it.readBytes()}}
-        Stack(rows,win,bytes(TITLE)?.let{subtitle(utf(it))},WAKE in win,bytes(EXPORT)?.let(::branding)?:Branding(),bytes(ICON),buildMap {
+        Stack(rows,win,bytes(TITLE)?.let{subtitle(utf(it))},WAKE in win,INTRO in win,bytes(EXPORT)?.let(::branding)?:Branding(),bytes(ICON),buildMap {
             bytes(CLOCK)?.let { put("scale",clock(it)) };bytes(GRAVITY)?.let { put("gravity",gravity(it)) }
         })
     }

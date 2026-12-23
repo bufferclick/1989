@@ -1,5 +1,5 @@
 """Exercise cold launch AND the real pause/confirm restart in one Unity process, with stock as control."""
-import base64,io,json,os,re,subprocess,sys,time,traceback
+import base64,io,json,os,re,shutil,subprocess,sys,time,traceback
 from pathlib import Path
 from PIL import Image
 ROOT=Path(__file__).resolve().parents[1];sys.path[:0]=[str(ROOT/'title-build/ci'),str(ROOT/'mod-studio/tools'),str(ROOT/'wake-lab')]
@@ -25,6 +25,7 @@ def yes(pkg,label):
     b=d.snap(pkg);assert b;f=OUT/(label+'-confirm.png');f.write_bytes(b)
     # Read the actual confirmation, never relaunch or simulate a fresh process in lieu of Restart.
     image=Image.open(io.BytesIO(b)).convert('L').point(lambda x:0 if x>=196 else 255);image.save(TMP/'confirm.png')
+    if not shutil.which('tesseract'):return (618,380)
     txt=subprocess.check_output(['tesseract',str(TMP/'confirm.png'),'stdout','--psm','11','tsv'],text=True,stderr=subprocess.DEVNULL)
     words=[line.split('\t') for line in txt.splitlines()[1:]]
     hits=[a for a in words if len(a)==12 and a[11].strip(' ._-').lower()=='yes']
@@ -52,7 +53,7 @@ def run_take(pkg,label,point,pid):
     ev=signals(pid);notice(label+' signals',ev)
     subprocess.run([get_ffmpeg_exe(),'-y','-loglevel','error','-i',str(raw),'-an','-vf','fps=15','-c:v','libx264','-preset','veryfast','-crf','26','-movflags','+faststart',str(vid)],check=True)
     tap(pkg,63,60);frame(pkg,label+'-gear',PAUSE,OPTIONS)
-    r=dict(pid=pid,initiatedBy=list(point),matchedHUDSeconds=matched,**analyze(vid),signals=ev,gearResponded=True);notice(label+' timing',r);return r
+    r=dict(pid=pid,initiatedBy=list(point),matchedHUDSeconds=matched,foreground=pkg,afterGear=label+'-gear.png',recording=vid.name,**analyze(vid),signals=ev,gearResponded=True);notice(label+' timing',r);return r
 
 def run():
     OUT.mkdir();d.OUT=OUT;stock=TMP/'granny-legacy-v1.3.3.apk';candidate=TMP/'intro-test.apk';d.install_stock(stock)

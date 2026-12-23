@@ -5,6 +5,7 @@ python 1989/wake-lab/recipe.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" 1989/titl
 cmp "$d/wake.json" "$s/app/src/main/recipes/wake.json"
 world=1989/android/app/build/generated/player-world; mkdir -p "$world"
 python 1989/world-settings/fields.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" "$world/world.json"
+python 1989/intro-lab/player_recipe.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" "$world/world.json" "$world/intro.json"
 python 1989roto/tools/compiler.py 1989roto/mods-src/fast-intro "$d/out/Fast-Intro.roto"; cmp "$d/out/Fast-Intro.roto" 1989/mods/Fast-Intro.roto
 python 1989roto/tools/compiler.py 1989roto/mods-src/low-gravity "$d/out/Low-gravity.roto"
 cp 1989/mods/Legacy-Granny.roto "$d/out/"
@@ -23,7 +24,7 @@ build -PplayerTrack="$track"; cp "$unsigned" "$d/player-unsigned.apk"
 # Exercise the real updater with TWO isolated, non-shipping versions. The retained signer never signs fixtures.
 umask 077; key="$d/fixture-signing.p12"; trap 'rm -f -- "$key"' EXIT
 export TEST_PASS="$(openssl rand -hex 24)"; keytool -genkeypair -noprompt -keystore "$key" -storepass:env TEST_PASS -storetype PKCS12 -alias fixture -keyalg RSA -keysize 2048 -validity 30 -dname 'CN=Non-shipping update fixture'
-for v in 26.9 "$version"; do
+for v in 26.10 "$version"; do
   opts=(-PplayerTrack=fixture); [[ "$v" == "$version" ]] || opts+=(-PplayerFixtureEdition="$v")
   build "${opts[@]}"; "$t/apksigner" sign --ks "$key" --ks-pass env:TEST_PASS --out "$d/fixture-$v.apk" "$unsigned"; "$t/apksigner" verify "$d/fixture-$v.apk"
   "$t/aapt" dump badging "$d/fixture-$v.apk" > "$d/fixture.txt"; grep -F "package: name='app.buffer.n1989.player.rehearsal'" "$d/fixture.txt" | grep -F "versionName='$v'"

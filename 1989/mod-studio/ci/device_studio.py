@@ -12,7 +12,7 @@ M=(D/'manager-package').read_text().strip();GAME=base.GAME;COPY='app.buffer.n198
 base.M=M;base.OUT=OUT;base.D=D;base.COPY=COPY;ui.PKG=M
 INSTALLERS={'com.android.packageinstaller','com.google.android.packageinstaller','com.android.permissioncontroller','com.google.android.permissioncontroller'}
 
-def home():base.start(M,'app.buffer.n1989.studio.ModStudio');own('1989');own('26.10');own('made by Buffer')
+def home():base.start(M,'app.buffer.n1989.studio.ModStudio');own('1989');own('26.11');own('made by Buffer')
 def click(s):ui.tap(ui.control(s))
 def add(f):click('Add mod');click('Choose .roto files');ui.file_row(f)
 def more(s):click('More options');click(s)
@@ -43,7 +43,7 @@ def opened_game(pkg):
         time.sleep(.25)
     raise AssertionError('The installer returned, but 1989 did not launch the signed package: '+str(base.foreground()))
 
-def verify_game(pkg,line,scale,label,icons,gravity=1):
+def verify_game(pkg,line,scale,label,icons,gravity=1,intro=False):
     f=installed_copy(pkg);info=identity(f);assert info['label']==label and info['package']==pkg and info['launcher']==LAUNCH and info['signerSha256']!=[CERT],info
     names=json.loads((HERE/'mod-studio/app/src/main/recipes/wake.json').read_text())['icons']
     with zipfile.ZipFile(APK) as stock,zipfile.ZipFile(f) as z:
@@ -56,10 +56,11 @@ def verify_game(pkg,line,scale,label,icons,gravity=1):
     with zipfile.ZipFile(f) as z:data,_=select(z.read(ASSET),re.compile('globalgamemanagers'))
     bank=read(data['globalgamemanagers']);tm,=[o.read_typetree() for o in bank.objects.values() if o.type.name=='TimeManager'];assert tm['m_TimeScale']==scale
     physics,=[o.read_typetree() for o in bank.objects.values() if o.type.name=='PhysicsManager'];assert abs(physics['m_Gravity']['y']-(-9.81*gravity))<1e-5
-    return {'gravityY':physics['m_Gravity']['y'],'apk':info,'title':verify(f,line),'clips':verify_clips(APK,f,False),'timeScale':scale,'icons':icons,'autoOpened':True}
+    from read_intro import inspect_scene
+    return {'introClocks':inspect_scene(f,intro,scale),'gravityY':physics['m_Gravity']['y'],'apk':info,'title':verify(f,line),'clips':verify_clips(APK,f,False),'timeScale':scale,'icons':icons,'autoOpened':True}
 
 def option_prefix(prefix):ui.tap(own(prefix,how='prefix'))
-def theme(s):more('Appearance');click(s);own('26.10')
+def theme(s):more('Appearance');click(s);own('26.11')
 def brightness():
     import io
     im=Image.open(io.BytesIO(ui.adb('exec-out','screencap','-p'))).convert('RGB');return sum(im.getpixel((im.width//2,im.height*2//3)))/3
@@ -84,16 +85,22 @@ def test():
     click('Install game');ui.tap(consent('Install'));opened_game(COPY)
     try:base.get_frame(COPY,'game-two.png',base.REFS/'before-play.png',base.TITLE,detect_home=True)
     except base.ReturnedHome:base.title(COPY,'game-two.png')  # already asserted automatic foreground handoff; Unity itself exited on first boot
-    from wake_video import measure_gameplay
-    from compare_video import analyze
-    played=measure_gameplay(COPY,OUT,'signed');played.update(analyze(OUT/played['recording']));home();first=verify_game(COPY,'Legacy: Granny',4,'Fast Intro','mod')
+    # Do not cold-launch to imitate a restart: use the installation's auto-opened game,
+    # then tap its Options > Restart Run > Yes and keep the SAME Unity process.
+    import importlib.util
+    path=HERE/'intro-lab';sys.path.insert(0,str(path));spec=importlib.util.spec_from_file_location('intro_device',path/'device.py');intro=importlib.util.module_from_spec(spec);spec.loader.exec_module(intro);intro.OUT=OUT
+    pid=shell('pidof',COPY);assert re.fullmatch(r'\d+',pid)
+    played=intro.run_take(COPY,'signed-fresh',intro.start_to_tips(COPY,'signed'),pid)
+    replay=intro.run_take(COPY,'signed-restart',intro.yes(COPY,'signed'),pid)
+    for take in [played,replay]:assert take['secondsDayToHUD']<13 and take['gearResponded'] and not take['signals'], 'Unaccelerated intro or diagnostic signal in player build'
+    home();first=verify_game(COPY,'Legacy: Granny',1,'Fast Intro','mod',intro=True)
     ui.tap(own('Edit game name and icon'));screen('advanced.png');option_prefix('App name:');edit=ui.wait(lambda n:n.get('package')==M and n.get('class')=='android.widget.EditText');ui.tap(edit);shell('input','text','NightRun');pos('Apply')
     img=D/'Red-icon.png';Image.new('RGB',(81,90),(188,32,44)).save(img);ui.push(img,img.name);ui.tap(own('Edit game name and icon'));option_prefix('App icon:');click('Choose image');ui.file_row(img.name);own('Game icon changed.',how='prefix')
     click(speed);click('Turn off');own(count(1));ui.push(OUT/'Low-gravity.roto','Low-gravity.roto');add('Low-gravity.roto');own(count(2));ui.tap(tap_sign(2,'Update'));opened_game(COPY);home();own('NightRun');second=verify_game(COPY,'Legacy: Granny',1,'NightRun','red',gravity=.5)
     ui.tap(own('Edit game name and icon'));option_prefix('App icon:');click('Use original game icon');ui.tap(own('Edit game name and icon'));option_prefix('App name:');ui.tap(ui.wait(lambda n:n.get('package')==M and ui.label(n).casefold()=='original game'));click('Low gravity, In use');click('Turn off');click(title);click('Turn off');own(count(0));ui.tap(tap_sign(0,'Update'));opened_game(COPY);home();own('Granny: Legacy');third=verify_game(COPY,None,1,'Granny: Legacy','stock')
     assert len({tuple(b['apk']['signerSha256']) for b in (first,second,third)})==1
     assert sha256(installed_copy(GAME))==stock['sha256'];assert not any(n.lower().endswith('.apk') for n in shell('ls','/sdcard/Download').splitlines())
-    r={'signedGameHUD':played,'api':34,'run':int(os.environ['GITHUB_RUN_ID']),'source':os.environ['GITHUB_SHA'],'manager':identity(MANAGER),'stockStillExact':True,'noPublicGameApk':True,'themeModes':['Dark','Light','System'],'systemFollowsNight':True,'priorityMoves':['up','down'],'builds':[first,second,third],'update':update};r['sha256']={p.name:sha256(p) for p in OUT.iterdir() if p.is_file()};(OUT/'record.json').write_text(json.dumps(r,indent=2)+'\n')
+    r={'signedGameHUD':played,'restartGameHUD':replay,'api':34,'run':int(os.environ['GITHUB_RUN_ID']),'source':os.environ['GITHUB_SHA'],'manager':identity(MANAGER),'stockStillExact':True,'noPublicGameApk':True,'themeModes':['Dark','Light','System'],'systemFollowsNight':True,'priorityMoves':['up','down'],'builds':[first,second,third],'update':update};r['sha256']={p.name:sha256(p) for p in OUT.iterdir() if p.is_file()};(OUT/'record.json').write_text(json.dumps(r,indent=2)+'\n')
 
 if __name__=='__main__':
     try:test()

@@ -50,7 +50,7 @@ class ModStudio : Activity() {
         private val live = Session()
         private const val SOURCE=1; private const val MODS=2; private const val ICON_PICK=3
         private const val ALLOW=4; private const val INSTALL_GAME=5
-        private const val SITE="https://1989.ro.to/"; private const val MOD_SITE=SITE+"mods/?edition=26.10"
+        private const val SITE="https://1989.ro.to/"; private const val MOD_SITE=SITE+"mods/?edition=26.11"
     }
     override fun attachBaseContext(base: Context) {
         val m=base.getSharedPreferences("studio",0).getString("theme","System")
@@ -108,7 +108,7 @@ class ModStudio : Activity() {
     }
     private fun open(url:String){runCatching{startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE))}.onFailure{live.say("No browser is available.")}}
     private fun links(){
-        val sites=linkedMapOf("Community mods" to MOD_SITE,"1989 on GitHub" to "https://github.com/bufferclick/1989", "Website on GitHub" to "https://github.com/bufferclick/1989roto", "Releases" to "https://github.com/bufferclick/1989/releases", "AI author readme" to "https://github.com/bufferclick/1989/releases/download/roto-compiler-26.10/AI-Guide.txt", "Original game on Game Jolt" to "https://gamejolt.com/games/grannylegacy/1011593")
+        val sites=linkedMapOf("Community mods" to MOD_SITE,"1989 on GitHub" to "https://github.com/bufferclick/1989", "Website on GitHub" to "https://github.com/bufferclick/1989roto", "Releases" to "https://github.com/bufferclick/1989/releases", "AI author readme" to "https://github.com/bufferclick/1989/releases/download/roto-compiler-26.11/AI-Guide.txt", "Original game on Game Jolt" to "https://gamejolt.com/games/grannylegacy/1011593")
         AlertDialog.Builder(this).setTitle("Links and help").setItems((sites.keys+"How to use 1989").toTypedArray()){_,i->
             sites.values.elementAtOrNull(i)?.let(::open) ?: detail("Add .roto files, tap a mod to reorder it, then sign. Android asks before installing the separate copy. Keep this 1989 installation and its data: it holds your game update key.")
         }.setNegativeButton("Close",null).show()

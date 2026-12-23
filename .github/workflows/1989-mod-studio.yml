@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['1989/mod-studio/version.txt','1989/mod-studio/app/**','1989/mod-studio/ci/**','1989/android/app/build.gradle.kts','1989/checks/stock_surface.py','1989/wake-lab/recipe.py','1989/wake-lab/read_wake.py','1989roto/mods-src/fast-intro/**','1989/world-settings/fields.py','1989/title-build/app/**','1989roto/tools/projects.py','1989roto/tools/compiler.py','.github/workflows/1989-mod-studio.yml']
+    paths: ['1989/mod-studio/version.txt','1989/mod-studio/app/**','1989/mod-studio/ci/**','1989/android/app/build.gradle.kts','1989/checks/stock_surface.py','1989/wake-lab/recipe.py','1989/wake-lab/read_wake.py','1989roto/mods-src/fast-intro/**','1989/world-settings/fields.py','1989/intro-lab/*.py','1989/title-build/app/**','1989roto/tools/projects.py','1989roto/tools/compiler.py','.github/workflows/1989-mod-studio.yml']
 permissions: {contents: read}
 jobs:
   build:
@@ -19,7 +19,7 @@ jobs:
         env: {GH_TOKEN: '${{ github.token }}'}
         run: gh release download v1.3.3 -p granny-legacy-v1.3.3.apk -D "$RUNNER_TEMP"
       - name: Set up the pinned ordinary asset readers
-        run: python -m pip install -q UnityPy==1.25.4 lz4==4.4.5 Pillow==11.3.0 imageio-ffmpeg==0.6.0
+        run: python -m pip install -q UnityPy==1.25.4 lz4==4.4.5 Pillow==11.3.0 imageio-ffmpeg==0.6.0 TypeTreeGeneratorAPI==0.0.10
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: '17'}
       - uses: android-actions/setup-android@v3
