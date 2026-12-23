@@ -1,0 +1,30 @@
+{
+  "run": 51450569676,
+  "source": "05dcb2fa5fd5b71df882240d2578fdbcf0b7b546",
+  "outcome": "failure",
+  "note": "Observed numbers at the menu, not an accepted release or a FOV result.",
+  "images": {
+    "game-two.png": {
+      "originalPngSha256": "cd50941272c47008732c75e7b58fc4280b1d52b4ea151167fd6b13306d45d1c2",
+      "crop": [
+        1110,
+        0,
+        1440,
+        55
+      ],
+      "cropSha256": "e354613b3a11b006a84bc75bd4db97516e8efd22ad94096d945a9dc4ebb70975",
+      "visible": "9.3 FPS - 108.1 ms"
+    },
+    "last-frame.png": {
+      "originalPngSha256": "98b27ff77e387a3c624a9ff8e937bf67cee59cd1b24da493b4f7e7d633bff605",
+      "crop": [
+        1110,
+        0,
+        1440,
+        55
+      ],
+      "cropSha256": "17e837ea500cf1a10df3e328e31d0e66bf4dc90526a39650920342cfd7b6ead5",
+      "visible": "9.9 FPS - 101.0 ms"
+    }
+  }
+}
