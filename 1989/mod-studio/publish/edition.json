@@ -1,8 +1,8 @@
 {
   "channel": "preview",
-  "tag": "1989-player-preview-v26.10",
-  "run": 51414227302,
-  "source": "8234e9a31e17a33bd1d5c2367c6c80caaa7a24bb",
-  "artifact": 17697337572,
-  "apkSha256": "8c21786e0f1eae4de55d27bfe6056deda1f745ed6fb45756d69c890ecbc5cb3e"
+  "tag": "1989-player-preview-v26.11",
+  "run": 51429061792,
+  "source": "62473d5c4620da996b36d046a4769c2e1a183156",
+  "artifact": 17704042464,
+  "apkSha256": "31baf01b54628efca6a28470b9bdbe0d05b91720fa1fa03026247ae5d6ecdbb3"
 }

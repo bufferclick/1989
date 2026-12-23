@@ -5,7 +5,22 @@ on:
     paths: ['1989/mod-studio/publish/edition.json']
 permissions: {}
 jobs:
+  recordings:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    permissions: {actions: read, contents: read}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: python3 -m pip install -q Pillow==11.3.0 imageio-ffmpeg==0.6.0
+      - name: Verify both installed-game recordings, excluding the old HUD behind the restart dialog
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          python3 1989/intro-lab/review/installed_video.py 2>"$RUNNER_TEMP/review.err" || { echo "::error title=Recording check::$(tail -7 "$RUNNER_TEMP/review.err" | tr '\n' ' ')"; exit 1; }
   publish:
+    needs: recordings
     if: github.repository == 'bufferclick/1989' && github.ref == 'refs/heads/arena/8537d727-captest'
     runs-on: ubuntu-24.04
     timeout-minutes: 8

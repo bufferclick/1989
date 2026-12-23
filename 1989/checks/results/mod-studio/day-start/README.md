@@ -1,5 +1,18 @@
 # Day-start timing in Mobile 1.3.3
 
+## Fast Intro v3 · 20× only during the loaded intro
+
+[Android 14 comparison](https://github.com/bufferclick/1989/actions/runs/51429061970) · [measurements and artifact identity](scoped-20x.json) · [implementation and reproduction](../../../../intro-lab/README.md).
+
+| Loaded gameplay scene → controls (elapsed) | Stock clock | Fast Intro v3 |
+|---|---:|---:|
+| Fresh run | 21.76 s | 7.83 s |
+| Pause → Restart Run → Yes, same process | 18.62 s | 1.70 s |
+
+Both conditions used the pinned game with identical non-rendering measurement witnesses; the reference never set a clock. The game’s actual scene-entry and control-group activations are the timing endpoints, not a tap before load, the bed camera, or the old joystick visible behind Pause. The new HUD and its gear responded after all four starts. A separate Pause → Resume did not re-arm the intro. On restart, an independent **8 scaled seconds during the intro** took 7.93 s stock vs 0.49 s modded; **4 scaled seconds after control returned** took 4.52 s vs 4.59 s. Events in the same frame can be batched. 20× is the configured simulation clock, not a wall-clock or FPS promise. Previous clock and camera experiments below used different endpoints and builds.
+
+## Earlier experiments
+
 The [stock scene read-back](https://github.com/bufferclick/1989/actions/runs/51400393172) resolves the actual `Days` and `MainMenu` component schemas. [Results](settings.json). `Days` references the player, bed animation, HUD group and day-title images. Its serialized scalars include `FadeSpeedText = 2.5`, the current day and fade state. There is **no separate wait-for-control duration among those `Days` fields**. The `MainMenu` timer is named `TimerSlendrina`, not a day-start delay. Shortening a title fade is not proof of an earlier handoff.
 
 The Windows v1.0.3 declarations in `original-port` are a different game build, not the matching Mobile 1.3.3 day scheduler. No timer value or position was copied from them into the Android game. The [prior matched video](../v2/README.md) measured different events: the faster camera settled earlier, but the movement stick still appeared around 16 seconds after the Day 1 card. An early-control fix needs an earlier **working movement input** from the same start, without speeding up normal gameplay, changing sign-in or skipping unrelated startup work.

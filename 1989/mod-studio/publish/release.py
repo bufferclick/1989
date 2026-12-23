@@ -73,6 +73,11 @@ def check_player_proof(record):
           [b['apk']['label'] for b in builds]==['Fast Intro','NightRun','Granny: Legacy'],
           'Expected the loaded scene clock, HUD restore and unchanged global startup clock')
     for hud in (fresh,restart):
+        stamps={name:[t for t,phase in hud['signals'] if phase==name] for name in ('loaded','day','control')}
+        check(len(stamps['control'])==1 and bool(stamps['day']), 'No single causal control handoff')
+        entry=min(stamps['loaded'] or stamps['day']);control,=stamps['control']
+        check(entry<=min(stamps['day'])<=max(stamps['day'])<=control and
+              abs((control-entry)-hud['secondsEntryToControl'])<=.001, 'Phase timestamps and duration disagree')
         check(hud['foreground']==builds[0]['apk']['package'] and 0<hud['hud']<hud['frames'] and
               hud['afterGear'] in record['sha256'] and hud['recording'] in record['sha256'] and
               hud['gearResponded'] and 0<hud['secondsEntryToControl']<17 and
