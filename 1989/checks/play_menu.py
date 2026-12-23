@@ -19,12 +19,12 @@ REF = Path(__file__).parent/'results/mobile-1.3.3/v26.8/02-enabled-108.png'
 SIZE = (1440,720)
 
 
-def labels_match(frame, reference):
+def labels_match(frame, reference, boxes=((258,348,426,432),(268,552,389,604))):
     with Image.open(io.BytesIO(frame)) as image:
         if abs(image.width/image.height-2)>.015:return None
         view=image.convert('L').resize(SIZE,Image.Resampling.BILINEAR)
     scores=[]
-    for box in [(258,348,426,432),(268,552,389,604)]:  # White PLAY and QUIT lettering, not the animated background
+    for box in boxes:  # White lettering, not the animated background
         a=reference.crop(box).point(lambda p:255 if p>=175 else 0,'1'); best=0
         assert a.histogram()[-1]>400, "Reference button lettering not found"
         for dx in range(-4,5,2):

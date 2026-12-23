@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['1989/checks/play_menu.py', '.github/workflows/1989-play-menu.yml']
+    paths: ['1989/checks/play_menu.py', '1989/checks/visuals_menu.py', '.github/workflows/1989-play-menu.yml']
 permissions: {contents: read}
 jobs:
   observe:
@@ -27,7 +27,7 @@ jobs:
           test "$RUNNER_ENVIRONMENT" = github-hosted
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm; sudo udevadm settle; test -w /dev/kvm
-      - name: Identify the title on screen, tap Play once, capture the visible result
+      - name: Open only Play and its verified Visuals submenu and capture the visible screens
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -39,7 +39,9 @@ jobs:
           disable-animations: true
           emulator-boot-timeout: 480
           emulator-options: -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -skin 720x1440
-          script: '"$RUNNER_TEMP/pixels/bin/python" 1989/checks/play_menu.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" "$RUNNER_TEMP/play-menu"'
+          script: |
+            "$RUNNER_TEMP/pixels/bin/python" 1989/checks/play_menu.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" "$RUNNER_TEMP/play-menu"
+            "$RUNNER_TEMP/pixels/bin/python" 1989/checks/visuals_menu.py "$RUNNER_TEMP/play-menu"
       - uses: actions/upload-artifact@v4
         with:
           name: stock-play-menu
@@ -58,7 +60,7 @@ jobs:
         env: {GH_TOKEN: '${{ github.token }}'}
         run: |
           set -euo pipefail; cd checked
-          for f in observation.json before-play.png after-play-3s.png after-play-8s.png play-menu.mp4; do
+          for f in observation.json before-play.png after-play-3s.png after-play-8s.png play-menu.mp4 after-visuals.png visuals.json; do
             test -s "$f" && test "$(wc -c < "$f")" -lt 4194304
             oid=$(base64 -w0 "$f" | jq -Rs '{content:.,encoding:"base64"}' | gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input - --jq .sha)
             test "$oid" = "$(git hash-object "$f")"; echo "::notice title=Play menu observation::$f $oid $(sha256sum "$f" | cut -d' ' -f1)"
