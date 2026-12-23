@@ -11,6 +11,8 @@ import traceback
 ROOT=Path(__file__).resolve().parents[3]
 sys.path.insert(0,str(ROOT/'1989/apk-check/ci'))
 from device import adb, shell, tree, wait, find, files, label, desc, tap, push  # Android UI primitives
+sys.path.insert(0,str(ROOT/'1989/checks'))
+from released_menu import foreground
 
 M='app.buffer.n1989.fileslab'; R='app.buffer.lanternroom'; STOCK='com.OmegaMegaGigalIntel.GrannyLegacy'
 D=Path(os.environ['RUNNER_TEMP'])/'picker'; OUT=D/'out'; PACK=OUT/'Lantern-Shift.roto'
@@ -57,8 +59,15 @@ def assert_no_subtitle():
     assert not any(n.get('package')==R and label(n) in ('Legacy: Granny','Midnight Bell') for n in tree())
 
 def frame(pkg,name):
-    def focused():return re.search(rb'mCurrentFocus=Window\{[^\n}]*? '+re.escape(pkg.encode())+rb'/',shell('dumpsys','window','windows'))
-    assert focused();b=adb('exec-out','screencap','-p');assert focused() and b.startswith(b'\x89PNG\r\n\x1a\n');(OUT/name).write_bytes(b)
+    end=time.monotonic()+12;seen=None
+    while time.monotonic()<end:
+        seen=foreground()
+        if seen==pkg:
+            b=adb('exec-out','screencap','-p');assert b.startswith(b'\x89PNG\r\n\x1a\n'), 'Invalid device PNG'
+            if foreground()==pkg:
+                (OUT/name).write_bytes(b);return
+        time.sleep(.5)
+    raise AssertionError(f'{name}: foreground was {seen!r}, not {pkg}')
 
 def solve(order,wrong):
     tap(own(R,wrong));own(R,'Wrong order · door closed')
