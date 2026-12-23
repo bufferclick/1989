@@ -393,12 +393,12 @@ function manual() {
       el(
         "p",
         {},
-        "In 1989 choose Add mod → Choose .roto files. In V3 tap a mod to move it to first or turn it off. For each setting the first enabled mod wins.",
+        "In 1989 choose Add mod → Choose .roto files. Tap a mod to move it up, move it down or turn it off. For each setting the first enabled mod wins.",
       ),
       el(
         "p",
         {},
-        "Sign Granny builds a separate game. The number on the button counts contributing mods. In V3 tap Save signed APK, open it in Android Files and confirm installation; your original game is not replaced. Keep 1989 installed to keep its local game key.",
+        "Sign Granny builds a separate game. The number on the button counts contributing mods. Confirm the Android install prompt; your original game is not replaced. Keep 1989 installed to keep its local game key.",
       ),
       el("h3", {}, "04. Submit to the catalogue"),
       el(
