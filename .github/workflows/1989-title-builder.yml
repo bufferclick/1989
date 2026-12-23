@@ -1,0 +1,28 @@
+name: Build and exercise the independently signed subtitle edition
+on:
+  workflow_dispatch:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['1989/title-build/**', '.github/workflows/1989-title-builder.yml']
+permissions: {contents: read}
+jobs:
+  build:
+    if: github.repository == 'bufferclick/1989' && github.ref == 'refs/heads/arena/8537d727-captest'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 32
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - name: Fetch the pinned input (not distributed)
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: gh release download v1.3.3 -p granny-legacy-v1.3.3.apk -D "$RUNNER_TEMP"
+      - name: Prepare and round-trip the additional title scene node
+        run: |
+          python -m pip install -q 'UnityPy==1.25.4' 'lz4==4.4.5' 'Pillow==11.3.0'
+          if ! python 1989/title-build/tools/profile.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" "$RUNNER_TEMP/profile.json" 2> "$RUNNER_TEMP/errors"; then
+            tail -14 "$RUNNER_TEMP/errors"; echo "::error title=Subtitle scene recipe::$(tail -8 "$RUNNER_TEMP/errors" | tr '\n' ' ' | cut -c1-2800)"; exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        with: {name: input-relative-recipe, path: '${{ runner.temp }}/profile.json', retention-days: 7}
