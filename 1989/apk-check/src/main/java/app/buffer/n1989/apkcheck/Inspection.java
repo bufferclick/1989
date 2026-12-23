@@ -21,8 +21,8 @@ final class Inspection {
     static final String STOCK_PKG="com.OmegaMegaGigalIntel.GrannyLegacy";
     static final String STOCK_SHA="1ae4c210feedbbb12aab7341bc8b3f5a5ad73f887d2d60e97409346c4160844c";
     private static final long LIMIT=512L*1024*1024, RESERVE=24L*1024*1024;
-    private static final String INTRO="1989 APK Check 1.0 | local compatibility report\nScope: one selected APK; static inspection, not a game test.\nAndroid API: "+Build.VERSION.SDK_INT+"\n";
-    private static final String END="\nWHAT THIS ESTABLISHES\nFolder or in-game menu-text import: UNKNOWN. A built-in picker or a manually created folder need not appear in the manifest.\nWorking example file/location: not established. Packaged asset names are not player installation paths.\nSubtitle actually rendered: NOT TESTED. This checker does not install, launch or change the game.\nPrivacy: no document names/paths, game assets, accounts, device identifiers or system logs included.\n";
+    private static final String INTRO="1989 Playtest Log 1.1 | APK identity and declarations\nScope: one selected APK; static inspection, not a game test.\nAndroid API: "+Build.VERSION.SDK_INT+"\n";
+    private static final String END="\nWHAT THIS ESTABLISHES\nFolder or in-game menu-text import: UNKNOWN. A built-in picker or a manually created folder need not appear in the manifest.\nWorking example file/location: not established. Packaged asset names are not player installation paths.\nSubtitle actually rendered: NOT TESTED. This checker does not install, launch or change the game.\nAPK section: no document names/paths, game assets, accounts, device identifiers or system logs.\n";
     static final class Result {
         final String status, text;
         Result(boolean complete,String body) { status=complete ? "Report ready" : "Partial report"; text=INTRO+"\n"+body+END; }
@@ -41,6 +41,7 @@ final class Inspection {
             PackageInfo i=pm.getPackageInfo(STOCK_PKG,PackageManager.GET_SIGNING_CERTIFICATES);
             List<String> others=certs(i);
             b.append("Installed game version: ").append(field(i.versionName)).append(" (code ").append(i.getLongVersionCode()).append(")\n");
+            b.append("Installed splits reported by Android: ").append(i.splitNames==null?0:i.splitNames.length).append(" (contents not inspected)\n");
             b.append("Installed signer vs selected: ").append(certs.isEmpty() || others.isEmpty() ? "unknown" : certs.equals(others) ? "match" : "different").append('\n');
         } catch (PackageManager.NameNotFoundException | RuntimeException e) {b.append("Installed game comparison: not visible or not installed; signer match unknown\n");}
     }
