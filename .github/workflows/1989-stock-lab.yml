@@ -57,14 +57,14 @@ jobs:
         run: |
           set -euo pipefail; cd checked
           if [[ "${{ needs.test.result }}" != success ]]; then
-            files=(diagnostic.json last-stock.png a-selected.png a-preview.png a-after-motion.png b-preview.png b-after-motion.png 01-original.png 02-profile-a.png 03-profile-b.png 04-restored.png)
+            files=(diagnostic.json last-stock.png a-selected.png a-preview.png a-after-motion.png b-preview.png b-after-motion.png cold-between.png 01-original.png 02-profile-a.png 03-profile-b.png 04-restored.png)
             available=(); for f in "${files[@]}"; do if test -s "$f"; then available+=("$f"); fi; done
             ((${#available[@]} > 0)) || exit 1; files=("${available[@]}")
           else
           case "$(jq -er .experiment record.json)" in
             interaction) files=(real-hud.png chooser.png stick-editor.png music-art-held.png music-caption-held.png music-caption-released.png);;
             title) files=(title-before.png working-options.png); for f in granny-after.png legacy-held.png legacy-after.png; do if test -f "$f"; then files+=("$f"); fi; done;;
-            layout) files=(01-original.png 02-profile-a.png 03-profile-b.png 04-restored.png);;
+            layout) files=(01-original.png 02-profile-a.png 03-profile-b.png 04-restored.png); if test -f cold-between.png; then files+=(cold-between.png); fi;;
             *) exit 1;;
           esac
           files=(record.json "${files[@]}")

@@ -135,9 +135,21 @@ class Probe:
         if self.state(b)!='chooser':raise RuntimeError('Did not reach the purple control chooser')
 
     def profile(self,label,path):
-        xy=point(path);self.open_editor();self.tap((832,221),'Select movement stick')
-        self.preview((832,221),label+'-selected.png');self.tap(xy,'Position the selected stick')
-        self.preview(xy,label+'-preview.png');self.sensor_shake()
+        xy=point(path);self.open_editor()
+        # On re-entry the green marker may start at its old position. Never
+        # mistake a closed chooser or the old grey disk for the edit state.
+        until=time.monotonic()+13;sent=0;last_sent=0;active=False
+        while time.monotonic()<until:
+            b=self.frame()
+            if not b:continue
+            view=image(b)
+            if green_at(view,(832,221)) or green_at(view,(397,441)) or green_at(view,(537,527)):
+                active=True;self.save(label+'-selected.png',b);break
+            if self.state(b)=='chooser' and sent<2 and time.monotonic()-last_sent>3:
+                self.tap((832,221),'Select movement stick');sent+=1;last_sent=time.monotonic()
+            time.sleep(.18)
+        if not active:raise RuntimeError('No visibly active stick editor after matched selection')
+        self.tap(xy,'Position the selected stick');self.preview(xy,label+'-preview.png');self.sensor_shake()
         time.sleep(.6);b=self.frame()
         if b:self.save(label+'-after-motion.png',b)
         return self.exit_to_game()
@@ -159,8 +171,15 @@ def main(apk,out):
         a=HERE/'profiles/left-middle.json';b=HERE/'profiles/low-middle.json'
         first=measure(probe.profile('a',a),'02-profile-a.png',a)
         if math.dist(first,original)<55:raise RuntimeError('First profile did not visibly displace the resumed gameplay stick')
+        # Start a new game process, not a new installation. Separate the two
+        # physical shake gestures and independently observe whether A survived.
+        relaunched=measure(probe.open_room(),'cold-between.png')
+        record['afterColdLaunch']={'center':relaunched,'matchesA':math.dist(relaunched,first)<=8,'matchesOriginal':math.dist(relaunched,original)<=8}
         second=measure(probe.profile('b',b),'03-profile-b.png',b)
         if min(math.dist(second,original),math.dist(second,first))<55:raise RuntimeError('Second profile not distinguishable on resumed HUD')
+        expected=[q-p for p,q in zip(point(a),point(b))];actual=[q-p for p,q in zip(first,second)]
+        if math.dist(actual,expected)>12:raise RuntimeError('Observed displacement did not follow the authored point displacement')
+        record['profileDelta']={'requested':expected,'measured':actual}
         probe.open_editor();probe.tap((959,130),'Reset controls on this fresh disposable installation')
         time.sleep(.6);restored=measure(probe.exit_to_game(),'04-restored.png')
         if math.dist(restored,original)>8:raise RuntimeError('Reset did not restore initial HUD location')
