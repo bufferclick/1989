@@ -262,13 +262,29 @@ func propose(g service, s snapshot, p plan) (string, error) {
 	if e := g.api("GET", "/git/matching-refs/heads/"+branch, nil, &refs); e != nil {
 		return "", e
 	}
-	found := false
+	found, merged := false, false
 	for _, r := range refs {
 		if r.Ref != "refs/heads/"+branch {
 			continue
 		}
 		if e := verifyReview(r.Object.SHA); e != nil {
-			return "", e
+			// A merged review ref may remain. Only fast-forward it if its precise tip is
+			// already in the approved main history. A changed/open/divergent review is never replaced.
+			if len(pulls) != 0 || !oidRE.MatchString(r.Object.SHA) {
+				return "", e
+			}
+			var ancestry struct {
+				Status    string
+				MergeBase struct{ SHA string } `json:"merge_base_commit"`
+			}
+			if err := g.api("GET", "/compare/"+r.Object.SHA+"..."+p.Head, nil, &ancestry); err != nil {
+				return "", err
+			}
+			if ancestry.MergeBase.SHA != r.Object.SHA || (ancestry.Status != "ahead" && ancestry.Status != "identical") {
+				return "", e
+			}
+			merged = true
+			continue
 		}
 		found = true
 	}
@@ -283,7 +299,11 @@ func propose(g service, s snapshot, p plan) (string, error) {
 		if e := unchanged(); e != nil {
 			return "", e
 		}
-		if e := g.api("POST", "/git/refs", map[string]string{"ref": "refs/heads/" + branch, "sha": c.SHA}, nil); e != nil {
+		if merged {
+			if e := g.api("PATCH", "/git/refs/heads/"+branch, map[string]any{"force": false, "sha": c.SHA}, nil); e != nil {
+				return "", e
+			}
+		} else if e := g.api("POST", "/git/refs", map[string]string{"ref": "refs/heads/" + branch, "sha": c.SHA}, nil); e != nil {
 			return "", e
 		}
 	}

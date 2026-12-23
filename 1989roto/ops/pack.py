@@ -15,7 +15,7 @@ def pack(out):
     v = meta['version']
     if not re.fullmatch(r'\d{2}\.[1-9]\d{0,2}', v) or meta['apk'] != f'downloads/1989.{v}.apk':
         raise ValueError('Invalid edition or APK path')
-    files = set('index.html mods/index.html account/index.html admin/index.html app.js archive.css public-config.js CNAME .nojekyll art/1989-transparent.svg art/load-order.svg art/sigil.svg downloads/roto-mod-compiler.exe downloads/Legacy-Granny.roto updates/latest.json'.split()) | {meta['apk']}
+    files = set('index.html mods/index.html account/index.html admin/index.html app.js catalogue.json archive.css public-config.js CNAME .nojekyll art/1989-transparent.svg art/load-order.svg art/sigil.svg downloads/roto-mod-compiler.exe downloads/Legacy-Granny.roto updates/latest.json'.split()) | {meta['apk']}
     # Include only JS chunks actually reachable from this build's entrypoint.
     todo = ['app.js']; visited = set()
     while todo:

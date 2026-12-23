@@ -13,7 +13,7 @@ LAYOUT = {'index.html','mods/index.html','account/index.html','admin/index.html'
           'web/public/archive.css','web/build.mjs','web/package.json','web/check/root.mjs','web/check/board-browser.mjs'}
 
 PLAYER = {'index.html','mods/index.html','account/index.html','admin/index.html','app.js',
-          'web/home.html','web/build.mjs','web/package.json','web/src/app.js','web/src/downloads.js','web/check/board-browser.mjs'}
+          'README.md','catalogue.json','ops/pack.py','web/page.html','web/check/root.mjs','web/src/first-party.js','web/check/returning.mjs','web/test/first-party.test.mjs','web/home.html','web/build.mjs','web/package.json','web/src/app.js','web/src/downloads.js','web/check/board-browser.mjs'}
 
 def prepare(dist=SRC/'web/dist', *, layout_only=False, player_only=False):
     inventory=json.loads((HERE/'inventory.json').read_text())['files']
@@ -36,7 +36,7 @@ def prepare(dist=SRC/'web/dist', *, layout_only=False, player_only=False):
         if not p.is_file():continue
         n=p.relative_to(dist).as_posix()
         if n in guards or n=='.nojekyll':continue
-        assert re.fullmatch(r'(?:account/|admin/|mods/)?index\.html|archive\.css|app\.js|public-config\.js|art/[a-zA-Z0-9-]+\.svg|assets/(?:account|chunk)-[A-Z0-9]+\.js',n),n
+        assert re.fullmatch(r'(?:account/|admin/|mods/)?index\.html|catalogue\.json|archive\.css|app\.js|public-config\.js|art/[a-zA-Z0-9-]+\.svg|assets/(?:account|chunk)-[A-Z0-9]+\.js',n),n
         add(n,p)
         if n.startswith('assets/'):chunks.add(n)
     required={'index.html','account/index.html','admin/index.html','mods/index.html','app.js','archive.css','public-config.js','art/sigil.svg','art/1989-transparent.svg','art/load-order.svg'}

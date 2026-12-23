@@ -1,4 +1,5 @@
-import {downloads, speedrunDescription} from './downloads.js';
+import {downloads} from './downloads.js';
+import {trustedRows} from './first-party.js';
 import {
   categories,
   allowedDownload,
@@ -32,7 +33,7 @@ let api,
   authError = false,
   epoch = 0,
   toastTimer;
-const destinations = {home:"", catalog:"mods/", manual:"mods/#manual", bulletin:"mods/#bulletin", desk:"account/", account:"account/", admin:"admin/"};
+const destinations = {home:"", catalog:"mods/?edition=26.10", manual:"mods/?edition=26.10#manual", bulletin:"mods/?edition=26.10#bulletin", desk:"account/", account:"account/", admin:"admin/"};
 const goto = name => { const url = new URL(base + destinations[name], location.href); if (url.href === location.href) render(true); else location.assign(url); };
 function toast(s) {
   const e = $("#toast");
@@ -197,10 +198,7 @@ function empty(s, action) {
     action,
   );
 }
-const featured = Object.freeze({id:"buffer.legacy-granny", title:"Legacy: Granny", creator:"buffer", github:"bufferclick", category:"Visuals", version:"1.0",
-  description:"Adds “Legacy: Granny” below the main menu title in a Mobile 1.3.3 copy signed with 1989.", download:base+"downloads/Legacy-Granny.roto",publishedAt:0});
-const speedrun = Object.freeze({id:"buffer.speedrun",title:"Buffer’s Speedrun mod",creator:"Buffer",github:"bufferclick",category:"Gameplay",version:"1.0",description:speedrunDescription,download:downloads.speedrun,publishedAt:1});
-const firstParty = [speedrun, featured];
+let firstParty=entry==='mods'?trustedRows(JSON.parse($('#curated').textContent),base):[];
 const date = (millis) =>
   new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(
     new Date(millis),
@@ -208,7 +206,7 @@ const date = (millis) =>
 function card(v) {
   const thumb = el("div", { class: "thumb" }),
     url = imageURL(v.thumbnail);
-  const noThumb = el("span", { class: "no-thumb" }, v === featured ? "Aa" : v === speedrun ? "10×" : "ROTO");
+  const noThumb = el("span", { class: "no-thumb" }, firstParty.includes(v) ? v.badge : "ROTO");
   thumb.append(noThumb);
   if (url) {
     const img = el("img", {
@@ -235,7 +233,7 @@ function card(v) {
         { class: "cardfoot" },
         firstParty.includes(v) ? el("span",{class:"credit"},"Buffer") : credit(v.creator, v.github),
         el("span", { class: "meta" }, `${v.category} · ${firstParty.includes(v) ? "v"+v.version : date(v.publishedAt)}`),
-        firstParty.includes(v) ? el("a", {href:v.download,download:v === speedrun ? "Buffers-Speedrun.roto" : "Legacy-Granny.roto",class:"text-action"},"Download .roto") : ext("Download .roto", v.download, "text-action"),
+        firstParty.includes(v) ? el("a", {href:v.download,download:v.filename,class:"text-action"},"Download .roto") : ext("Download .roto", v.download, "text-action"),
       ),
     ),
   );
@@ -261,7 +259,8 @@ async function catalogue(key) {
       "aria-label": "Filter by category",
     }),
     results = el("div", {}, empty("Reading the public catalogue…"));
-  let rows = [...firstParty];
+  let community=[];
+  const rows=()=>[...firstParty,...community];
   const network = el("div", {class:"network",role:"status"});
   function paint() {
     for (const b of chips.querySelectorAll("button"))
@@ -269,17 +268,16 @@ async function catalogue(key) {
         "aria-pressed",
         String(filters.category === b.textContent),
       );
-    if (!rows) return;
-    const matches = filterRows(rows, filters);
-    count.textContent = `${matches.length} of ${rows.length} files`;
+    const all=rows(); const matches = filterRows(all, filters);
+    count.textContent = `${matches.length} of ${all.length} files`;
     results.replaceChildren(
       matches.length
         ? el("div", { class: "grid" }, ...matches.map(card))
         : empty(
-            rows.length
+            all.length
               ? "No mods match these filters."
               : "No approved mods have been published yet.",
-            rows.length
+            all.length
               ? btn("Clear filters", () => {
                   filters = { query: "", category: "All", sort: "recent" };
                   q.value = "";
@@ -317,10 +315,14 @@ async function catalogue(key) {
     network, results,
   );
   paint();
+  // Render the page's own curated data immediately. Revalidate it independently from account/database state.
+  fetch(base+'catalogue.json',{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(6500)}).then(async r=>{
+    if(!r.ok)return;const fresh=trustedRows(await r.json(),base);if(key===epoch){ firstParty=fresh;paint(); }
+  }).catch(()=>{}); // An offline or malformed refresh must never erase the HTML fallback.
   try {
     const data = await readPublic("catalog");
     if (key !== epoch) return;
-    rows = [...firstParty, ...catalogRows(data)];
+    community = catalogRows(data);
     paint();
   } catch {
     if (key !== epoch) return;
@@ -385,7 +387,7 @@ function manual() {
       el(
         "p",
         {},
-        "Put roto.json beside your overlay/ folder. Include only the PNG, JSON or text files that a cooperating host expects. Choose the source folder in the Windows compiler and save the .roto outside that folder.",
+        "Put roto.json beside your overlay/ folder. Include only the PNG, JSON or text files that a cooperating host expects. Choose the source folder in the Windows Electron editor. Save Project keeps editable settings; Build .roto writes the file to import on Android.",
       ),
       el("a",{href:downloads.compiler, download:"",class:"button ghost"},"Windows compiler"),
       el("a",{href:downloads.guide,class:"button ghost"},"AI author readme (.txt)"),
@@ -398,7 +400,7 @@ function manual() {
       el(
         "p",
         {},
-        "Sign Granny builds a separate game. The number on the button counts contributing mods. Confirm the Android install prompt; your original game is not replaced. Keep 1989 installed to keep its local game key.",
+        "Sign Granny builds a separate game. The number on the button counts contributing mods. Home → Advanced settings previews the resulting game icon and name; tap Edit to change them. Confirm the Android install prompt and 1989 opens that game. Cancel leaves it ready to retry. Your original game is not replaced. Keep 1989 installed to keep its local game key.",
       ),
       el("h3", {}, "04. Submit to the catalogue"),
       el(
@@ -609,6 +611,8 @@ function render(scroll = false) {
   else desk(true,key);
   if (scroll) $("#content").scrollIntoView({block:"start"});
 }
+window.addEventListener('pageshow',event=>{if(event.persisted && route()==='catalog')render();});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible' && route()==='catalog')render();});
 window.addEventListener("hashchange", () => render(true));
 $(".skip").addEventListener("click", (event) => {
   event.preventDefault(); $("#content").focus(); $("#content").scrollIntoView();

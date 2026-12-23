@@ -35,6 +35,15 @@ jobs:
           npm ci --ignore-scripts --prefix web; npm ci --ignore-scripts --prefix functions
           npm test --prefix web; npm test --prefix functions
           node web/build.mjs --release; python3 ops/test_pack.py
+      - name: Exercise the returning-device cache, no-JS fallback and four catalogue widths
+        working-directory: 1989roto/web
+        run: |
+          set -euo pipefail
+          export CHROME_BIN="$(command -v google-chrome)"
+          test -x "$CHROME_BIN"
+          node check/returning.mjs
+          PORT=4182 node serve.mjs & server=$!; trap 'kill "$server"' EXIT
+          ROTO_TEST_ORIGIN=http://127.0.0.1:4182 node check/board-browser.mjs --release
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with: {name: 'public-site-${{ github.run_attempt }}', path: 1989roto/web/dist/, if-no-files-found: error, retention-days: 1}
 

@@ -209,3 +209,42 @@ func TestExactActionsApproval(t *testing.T) {
 		t.Fatal("exact plan was not proposed", err)
 	}
 }
+
+type mergedHub struct {
+	fakeHub
+	old, status string
+	advanced    bool
+}
+
+func (g *mergedHub) api(m, p string, in, out any) error {
+	if m == "GET" && strings.HasPrefix(p, "/git/matching-refs/") {
+		return json.Unmarshal([]byte(`[{"ref":"refs/heads/arena/8537d727-captest","object":{"sha":"`+g.old+`"}}]`), out)
+	}
+	if m == "GET" && p == "/git/commits/"+g.old {
+		return json.Unmarshal([]byte(`{"tree":{"sha":"`+g.old+`"},"parents":[]}`), out)
+	}
+	if m == "GET" && p == "/compare/"+g.old+"..."+g.base {
+		return json.Unmarshal([]byte(`{"status":"`+g.status+`","merge_base_commit":{"sha":"`+g.old+`"}}`), out)
+	}
+	if m == "PATCH" && p == "/git/refs/heads/arena/8537d727-captest" {
+		if in.(map[string]any)["force"] != false {
+			return errors.New("forced write")
+		}
+		g.advanced = true
+		return nil
+	}
+	return g.fakeHub.api(m, p, in, out)
+}
+func TestAdvanceOnlyIntegratedReviewRef(t *testing.T) {
+	k, s := fixture(t)
+	k.files["app.js"] += "\n// updated fixture\n"
+	p := k.compare(s, "")
+	for _, status := range []string{"ahead", "identical", "behind", "diverged"} {
+		g := mergedHub{fakeHub: fakeHub{base: s.Head}, old: strings.Repeat("b", 40), status: status}
+		_, e := propose(&g, s, p)
+		ok := status == "ahead" || status == "identical"
+		if (e == nil) != ok || g.advanced != ok || (g.prs == 1) != ok {
+			t.Fatal(status, e)
+		}
+	}
+}

@@ -1,4 +1,4 @@
-import { downloads, speedrunDescription } from './src/downloads.js';
+import { downloads, catalogue } from './src/downloads.js';
 import { build } from 'esbuild';
 import { cp, readFile, writeFile, mkdir, rm, readdir, stat } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -29,6 +29,11 @@ for (const asset of ['archive.css','public-config.js','art/sigil.svg','art/1989-
 await cp('../downloads/roto-mod-compiler.exe','dist/downloads/roto-mod-compiler.exe');
 await cp('../downloads/Legacy-Granny.roto','dist/downloads/Legacy-Granny.roto');
 await writeFile('dist/.nojekyll',''); await writeFile('dist/CNAME','1989.ro.to\n');
+await build({absWorkingDir:process.cwd(),entryPoints:['src/app.js'],outdir:'dist',format:'esm',bundle:true,splitting:true,minify:true,target:'es2022',chunkNames:'assets/[name]-[hash]',legalComments:'eof'});
+const bundleId = createHash('sha256').update(await readFile('dist/app.js')).digest('hex').slice(0,16);
+const feed=JSON.stringify({schema:1,mods:catalogue});
+await writeFile('dist/catalogue.json',feed+'\n');
+const escape=s=>s.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 const template = await readFile('page.html','utf8');
 const homepage = (await readFile('home.html','utf8')).replace('$PLAYER',downloads.player).replace('$COMPILER',downloads.compiler).replace('$GUIDE',downloads.guide);
 const pages={home:{title:'Downloads',hero:'1989 Mod Manager',intro:'Choose mods, sign a game copy, and install it from 1989. Create your own .roto files with the Windows compiler.'},
@@ -36,13 +41,13 @@ const pages={home:{title:'Downloads',hero:'1989 Mod Manager',intro:'Choose mods,
 for (const [page, spec] of Object.entries(pages)) {
   const home=page==='home', base=home?'./':'../';
   const hero=`<section class="hero ${home?'':'smallhero'}"><div class="wrap hero-inner"><div><p class="eyeline">${home?'Buffer Software &nbsp; / &nbsp; Android tools':'1989 &nbsp; / &nbsp; Mod Manager'}</p><h1 id="location">${spec.hero||spec.title}</h1><p id="page-intro">${spec.intro}</p></div></div></section>`;
-  const guest = page === 'mods' ? `<div class="pane"><h2>Buffer’s Speedrun mod</h2><p>${speedrunDescription}</p><a href="${downloads.speedrun}">Download Speedrun .roto</a></div><div class="pane"><h2>Legacy: Granny</h2><p>Adds a menu subtitle to a game copy signed in 1989.</p><a href="$BASEdownloads/Legacy-Granny.roto" download>Download .roto</a></div>` : `<div class="pane">${page==='account'?'Sign-in':'Staff access'} requires JavaScript and the configured account service.</div>`;
+  const guest = page === 'mods' ? catalogue.map(row=>`<div class="pane"><h2>${escape(row.title)}</h2><p>${escape(row.description)}</p><a href="${row.download.startsWith('downloads/')?'$BASE':''}${escape(row.download)}" download="${escape(row.filename)}">Download ${escape(row.title)} .roto</a></div>`).join('') : `<div class="pane">${page==='account'?'Sign-in':'Staff access'} requires JavaScript and the configured account service.</div>`;
   const side = page === 'mods' ? `<aside class="paper pane side"><h2>Creators</h2><p>Have a mod to share? Sign in to submit it for review.</p><div class="actions"><button id="submit" class="button primary" type="button">Submit a mod</button><a class="arrow" href="$BASEaccount/">My submissions</a></div></aside>` : '';
-  const html = template.replace('$HERO',hero).replace('$CONTENT', home?homepage:`<div class="${side?'catalog-layout':'maincol'}"><section class="board" id="view" aria-label="${spec.title}">${guest}</section>${side}</div>`)
-    .replace('$SITE_PR',String(sitePullRequest)).replaceAll('$TITLE',spec.title).replaceAll('$BASE',base).replace('$ROUTE',page).replace(`data-nav="${page==='mods'?'catalog':page}"`,`data-nav="${page==='mods'?'catalog':page}" aria-current="page"`);
+  const html = template.replace('$BUNDLE',bundleId).replace('$FIRST_PARTY',page==='mods'?`<script type="application/json" id="curated">${feed.replaceAll('<','\\u003c')}</script>`:'').replace('$HERO',hero).replace('$CONTENT', home?homepage:`<div class="${side?'catalog-layout':'maincol'}"><section class="board" id="view" aria-label="${spec.title}">${guest}</section>${side}</div>`)
+    .replaceAll('href="$BASEmods/', 'href="$BASEmods/?edition=26.10').replace('$SITE_PR',String(sitePullRequest)).replaceAll('$TITLE',spec.title).replaceAll('$BASE',base).replace('$ROUTE',page).replace(`data-nav="${page==='mods'?'catalog':page}"`,`data-nav="${page==='mods'?'catalog':page}" aria-current="page"`);
   await writeFile(`dist/${home?'':page+'/'}index.html`, html);
 }
-await build({absWorkingDir:process.cwd(),entryPoints:['src/app.js'],outdir:'dist',format:'esm',bundle:true,splitting:true,minify:true,target:'es2022',chunkNames:'assets/[name]-[hash]',legalComments:'eof'});
+
 // The dist tree is an allowlist, never a copy of the source/ops directory. Mirror only these files into the local Pages root.
 async function mirror(dir='') {for(const e of await readdir(path.join('dist',dir),{withFileTypes:true})) {const name=path.join(dir,e.name);if(name==='.nojekyll')continue; if(e.isDirectory()) {await mkdir('../'+name,{recursive:true});await mirror(name);}else await cp(path.join('dist',name),path.join('..',name));}}
 await verifyRoot('dist', sitePullRequest); await mirror(); await verifyRoot('..', sitePullRequest);
