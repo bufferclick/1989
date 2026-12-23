@@ -1,0 +1,36 @@
+# One owner-approved publication. No workflow_dispatch, repeat approval or general merge capability.
+name: Publish the approved website header change (PR 5)
+on:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['.github/workflows/1989-publish-pr5.yml']
+permissions: {contents: read}
+jobs:
+  publish:
+    if: >-
+      github.repository == 'bufferclick/1989' && github.ref == 'refs/heads/arena/8537d727-captest' &&
+      github.actor_id == '266074872' && github.run_attempt == '1' && !github.event.forced &&
+      github.event.before == 'fd2242c60ac593d50516b1be4387ad35fea1e6df'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Verify the exact approval, companion base, reviewed head and tree (read only)
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -euo pipefail
+          src=repos/bufferclick/1989; dst=repos/bufferclick/1989roto
+          [[ "$(gh api "$src/git/ref/heads/arena/8537d727-captest" --jq .object.sha)" == "$GITHUB_SHA" ]]
+          gh api "$src/commits/$GITHUB_SHA" | jq -e '
+            [.parents[].sha] == ["fd2242c60ac593d50516b1be4387ad35fea1e6df"] and
+            [.files[].filename] == [".github/workflows/1989-publish-pr5.yml"]' >/dev/null
+          ticket=$(gh api "$src/contents/.github/website-pr.txt?ref=$GITHUB_SHA" --jq .content | base64 -d)
+          [[ "$ticket" == 'OPEN WEBSITE PR a13ea1e17e9692135d34184a88e84973249814d157f016f96379d09e702602a2' ]]
+          base=c31128861c1285ae1aed531e8fc46184364feb5b; head=4a7f84623b00f8aa68955691bf8f7ba7dc3eb8f2
+          [[ "$(gh api "$dst/git/ref/heads/main" --jq .object.sha)" == "$base" ]]
+          [[ "$(gh api "$dst/git/commits/$head" --jq .tree.sha)" == 334d5b7ae9d04661d26dc9427125b0244c57e992 ]]
+          gh api "$dst/pulls/5" | jq -e --arg base "$base" --arg head "$head" '
+            .state == "open" and .draft == false and .changed_files == 10 and .base.repo.full_name == "bufferclick/1989roto" and
+            .head.repo.full_name == .base.repo.full_name and .base.ref == "main" and .base.sha == $base and .head.sha == $head' >/dev/null
+      - name: Merge only the reviewed header removal
+        env: {GH_TOKEN: '${{ secrets.NTENROTO_PAT }}'}
+        run: gh pr merge 5 --merge --repo bufferclick/1989roto --match-head-commit 4a7f84623b00f8aa68955691bf8f7ba7dc3eb8f2
