@@ -27,8 +27,19 @@ def launch(pkg,cold=False):
     assert b'Status: ok' in shell('am','start','-W','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER','-f','0x10200000','-n',pkg+activity)
 
 def in_root(root):
-    tap(wait(lambda n:files(n) and n.get('content-desc') in ('Show roots','Open navigation drawer','Show locations')))
-    tap(wait(lambda n:files(n) and n.get('text')==root and n.get('resource-id','').endswith('/title')))
+    # A first-time root refresh can reorder the drawer underneath a tap. Get a settled row
+    # (including the same bounds in successive dumps), then verify the visible breadcrumb.
+    for attempt in range(3):
+        tap(wait(lambda n:files(n) and n.get('content-desc') in ('Show roots','Open navigation drawer','Show locations')))
+        test=lambda n:files(n) and n.get('text')==root and n.get('resource-id','').endswith('/title')
+        target=wait(test);bounds=target.get('bounds');target=wait(lambda n:test(n) and n.get('bounds')==bounds)
+        tap(target); end=time.monotonic()+11
+        while time.monotonic()<end:
+            ns=tree()
+            if any(files(n) and ((n.get('resource-id','').endswith('/breadcrumb_text') and label(n)==root)
+                   or label(n) in ('Files in '+root,'Files on '+root)) for n in ns):return
+        print('Root selection did not settle on',root,desc(ns)[:7],flush=True)
+    raise AssertionError('Could not enter '+root+' through the Files drawer: '+str(desc(ns)))
 
 def pick(pkg,button,root,doc):
     tap(own(pkg,button)); in_root(root)
@@ -106,4 +117,7 @@ def run():
 if __name__=='__main__':
     try:run()
     except Exception as e:
+        pid=shell('pidof',M).decode().strip() if M in shell('ps','-A').decode() else ''
+        if pid.isdigit():
+            log=adb('logcat','-d','--pid='+pid,'-s','FileDeskLab:I','*:S').decode(errors='replace');print('::notice title=Own provider events::'+', '.join(re.findall(r'FileDeskLab: (list-roots|root-info|file-info|list-one|list-empty|open-read)',log)[-30:]),flush=True)
         where=' > '.join(f'{v.name}:{v.lineno}' for v in traceback.extract_tb(e.__traceback__)[-5:]);print('::error title=Picker lab device::'+(where+': '+str(e)).replace('%','%25').replace('\n','%0A')[:3500],flush=True);raise
