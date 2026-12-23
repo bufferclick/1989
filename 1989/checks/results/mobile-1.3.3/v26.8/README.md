@@ -25,6 +25,12 @@ The enabled receipt read **“Launch requested. The game has not declared ROTO s
 
 The original game bytes and mod match the [26.7 baseline](../v26.7/README.md); the manager APK and the captures are new. The game filename and size match the [mobile listing documented here](../../../README.md). Its signer was verified on the provided APK, not independently authenticated as the publisher's certificate.
 
+## Does the mobile game create a public mod folder?
+
+In a [separate first-launch check](https://github.com/bufferclick/1989/actions/runs/51285050833), only the pinned stock game was installed on a fresh Android 14 emulator. The test listed visible **directories only** at the top two levels of shared storage, including `Documents` and `Download`. It excluded hidden entries and the entire `Android` tree. The 12 baseline folders were unchanged after installation, and again with the stock game in the foreground at 35 and 108 seconds. **Zero public folders were added or removed** in that scope. [Recorded names and sample times](../public-folders.json) · [CI artifact](https://github.com/bufferclick/1989/actions/runs/51285050833/artifacts/17642971726).
+
+This answers whether a player-facing directory *appeared*, not whether a particular manually created path might be documented elsewhere. No mod files were planted, no private folders were examined, and no loader was installed. A folder created by 1989 would not establish that the game reads it. One publisher-supported example that changes mobile menu text would be a useful next input; the player does **not** need to obtain the whole Unity project.
+
 ## Where the subtitle did change
 
 With the **same 26.8 manager**, the labelled cooperating host had no extra line [when disabled](../../manager/v26.8/1989-test-host-disabled.png) and displayed **Legacy: Granny** under its title [when enabled](../../manager/v26.8/1989-test-host.png). That verifies the resource and reader, not the stock game's menu.

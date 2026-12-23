@@ -2,6 +2,12 @@
 
 **For the maintainer of a Unity Android project.** This is source for the missing consumer of `overlay/menu/subtitle.txt`. It is not an APK patcher, a screen overlay, or a new manager. Copying it to Downloads, importing another `.roto`, or changing an APK signature will not install it into the [stock Mobile 1.3.3 build](../../checks/results/mobile-1.3.3/v26.8/README.md). No source project for that mobile release is included here. The historical PC port is a different game build.
 
+## If you play the game rather than maintain it
+
+You don't need to obtain the developer's Unity project, start a blank project, or ask for signing keys. The [supplied 1.3.3 release](https://github.com/bufferclick/1989/releases/tag/v1.3.3) contains the built mobile APK, not its editable menu scene. A PC-style `Mods` folder works **when game-side code reads it**. Android's shared storage and a game's installed application are different places; making a folder in the first doesn't install a reader in the second.
+
+A smaller question for [the game's maintainer](https://gamejolt.com/games/grannylegacy/1011593): **“Does Granny: Legacy Mobile 1.3.3 support loading additional menu text from a player-accessible folder or an in-game import? If yes, could you share one supported example, its location/format, and when the menu loads it?”** If there is such a feature, 1989 can target that contract instead; no Unity project handoff is necessary. If not, the maintainer can integrate the small reader below in their own project and share just a development build. The check is always the actual game menu with the file off → on → off, not whether a folder was created.
+
 ## Wire it into the menu
 
 1. In a development copy of **your game project**, merge this folder's `Assets/` into `Assets/`. `RotoMenuSubtitle.cs` uses Unity UI (uGUI). The two files in `Plugins/Android/` are **Java source plug-ins**; in the Inspector include them for Android. The component does not reference the example mod ID or hard-code “Legacy: Granny”.
