@@ -101,6 +101,8 @@ def test():
     click('Install game');ui.tap(consent('Install'));opened_game(COPY)
     try:base.get_frame(COPY,'game-two.png',base.REFS/'before-play.png',base.TITLE,detect_home=True)
     except base.ReturnedHome:base.start(COPY,STATS_ACTIVITY);base.get_frame(COPY,'game-two.png',base.REFS/'before-play.png',base.TITLE)  # already asserted automatic foreground handoff; Unity itself exited on first boot
+    from game_settings import visual,meter
+    readings=meter(COPY,ui,screen)
     # Do not cold-launch to imitate a restart: use the installation's auto-opened game,
     # then tap its Options > Restart Run > Yes and keep the SAME Unity process.
     import importlib.util
@@ -110,8 +112,7 @@ def test():
     resume=intro.resume_roundtrip(COPY,'signed',pid)
     replay=intro.run_take(COPY,'signed-restart',intro.yes(COPY,'signed'),pid)
     for take in [played,replay]:assert take['secondsEntryToControl'] is not None and 0<take['secondsEntryToControl']<17 and take['gearResponded'] and {phase for _,phase in take['signals']}<= {'loaded','day','control'}, 'Unaccelerated intro or diagnostic signal in player build'
-    from game_settings import visual,meter
-    readings=meter(COPY,ui,screen);fov=visual(COPY,'chosen-fov',True,STATS_ACTIVITY,True)
+    fov=visual(COPY,'chosen-fov',True,STATS_ACTIVITY,True)
     home();first=verify_game(COPY,'Legacy: Granny',1,'Fast Intro','mod',intro=True,stats=True)
     click('Performance Stats, In use');click('Turn off');own(count(2))
     ui.tap(own('Edit game name and icon'));screen('advanced.png');option_prefix('App name:');edit=ui.wait(lambda n:n.get('package')==M and n.get('class')=='android.widget.EditText');ui.tap(edit);shell('input','text','NightRun');pos('Apply')
