@@ -88,7 +88,7 @@ class ModStudio : Activity() {
             ready(s) -> Next.INSTALL
             else -> Next.SIGN
         }
-        home.show(s, source, next, live.note, ::addMod, { manage(it, s) }, { menu(it, s) }, version, { open(MOD_SITE) }, ::detail) {
+        home.show(s, source, next, live.note, ::addMod, { manage(it, s) }, { menu(it, s) }, version, { open(SITE) }, ::detail) {
             when (next) { Next.CHOOSE_GAME -> pick(SOURCE); Next.SIGN -> sign(s); Next.INSTALL -> requestInstall("game"); Next.WORKING -> Unit }
         }
         if(active && !live.busy && !resultPending) window.decorView.post {

@@ -12,7 +12,7 @@ cp "$s/ci/fixtures/Morning.roto" "$d/Morning.roto"
 version=$(cat "$s/version.txt"); track=preview; [[ "${PLAYER_STABLE:-false}" == true ]] && track=stable
 build() {
   if ! gradle -p 1989/android :app:assembleModstudio "$@" --console plain > "$d/compile" 2>&1; then
-    tail -90 "$d/compile"; echo "::error title=Player build::$(grep -E '^(e:|.*[Ee]rror:|> )' "$d/compile" | head -15 | tr '\n' ' ')"; return 1
+    tail -90 "$d/compile"; echo "::error title=Player build::$(grep -iE '(^e:|error:|^\* What went wrong:|Execution failed|^> A failure occurred)' "$d/compile" | tail -15 | tr '\n' ' ')"; return 1
   fi
 }
 unsigned=1989/android/app/build/outputs/apk/modstudio/app-modstudio-unsigned.apk
