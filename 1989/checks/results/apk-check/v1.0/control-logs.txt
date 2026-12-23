@@ -1,0 +1,38 @@
+1989 APK Check 1.0 | local compatibility report
+Scope: one selected APK; static inspection, not a game test.
+Android API: 34
+
+SELECTED BYTES
+APK bytes: 8606
+APK SHA-256: afdeab9580a648c0096e70eb0d6e8379d03fcba8bc1171cfbc4ffcfade510fcf
+Reference Mobile 1.3.3 bytes: not an exact match (reference is the tested release, not a publisher endorsement)
+
+PACKAGED NAMES (no assets extracted)
+Directory entries: 6
+Asset files: 1
+Loose mod/overlay name candidates: 1
+Bundled .roto asset names: 1
+Packaged native ABIs: none recognized
+Unity layout observed: false
+IL2CPP library name observed: false
+
+ANDROID PACKAGE RECORD
+Package: app.buffer.n1989.checkfixture
+Version: 1.0 (code 1)
+SDK: min 28, target 35
+Signer certificate SHA-256: e62d69d67b297e0802554047c349164519a368fb2ec1d22d615c08958100d49a
+Installed game comparison: not applicable to selected package
+
+DECLARED INTERFACES
+ROTO API metadata: 1
+Menu subtitle metadata: true
+1989 subtitle declaration: v1 slot advertised; display not verified
+Exported launcher activities: 0
+Exported document/share/link activities: 1
+Exported Android DocumentsProviders: 1
+
+WHAT THIS ESTABLISHES
+Folder or in-game menu-text import: UNKNOWN. A built-in picker or a manually created folder need not appear in the manifest.
+Working example file/location: not established. Packaged asset names are not player installation paths.
+Subtitle actually rendered: NOT TESTED. This checker does not install, launch or change the game.
+Privacy: no document names/paths, game assets, accounts, device identifiers or system logs included.

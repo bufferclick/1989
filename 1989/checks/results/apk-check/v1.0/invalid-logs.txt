@@ -1,0 +1,15 @@
+1989 APK Check 1.0 | local compatibility report
+Scope: one selected APK; static inspection, not a game test.
+Android API: 34
+
+SELECTED BYTES
+APK bytes: 37
+APK SHA-256: debf72f4ecb649afed0fdd92b2ea550c3fb37745f83534e5bc874f07d3ab47cb
+Reference Mobile 1.3.3 bytes: not an exact match (reference is the tested release, not a publisher endorsement)
+Archive: unreadable ZIP or outside checker limits. Manifest and layout unknown. Select a single Android APK, not an APK set.
+
+WHAT THIS ESTABLISHES
+Folder or in-game menu-text import: UNKNOWN. A built-in picker or a manually created folder need not appear in the manifest.
+Working example file/location: not established. Packaged asset names are not player installation paths.
+Subtitle actually rendered: NOT TESTED. This checker does not install, launch or change the game.
+Privacy: no document names/paths, game assets, accounts, device identifiers or system logs included.

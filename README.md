@@ -28,6 +28,8 @@
 
 ## The subtitle test
 
+**Have a Granny: Legacy APK on your phone?** Use the separate [Standalone APK Check](1989/checks/results/apk-check/v1.0/README.md): **Choose APK → Save logs.txt**. It checks your copy without running or changing the game. There is no verified example file/location for a stock Mobile 1.3.3 menu-text import.
+
 **The 26.8 manager did not add `Legacy: Granny` to the untouched Mobile 1.3.3 menu.** The signed candidate imported the [example `.roto`](1989/mods/Legacy-Granny.roto). In a labelled cooperating host the extra line appeared [when enabled](1989/checks/results/manager/v26.8/1989-test-host.png) and disappeared [when disabled](1989/checks/results/manager/v26.8/1989-test-host-disabled.png).
 
 In a separate clean emulator, the **same candidate** opened the actual stock game with the only mod **off → on → off**. All three game menus showed the built-in title and script *legacy*, without the requested extra line. The enabled report identified `buffer.legacy-granny` as the local winner, not as a game-confirmed change. [Three unedited frames and a 12-second comparison](1989/checks/results/mobile-1.3.3/v26.8/README.md) · [Enabled manager receipt](1989/checks/results/mobile-1.3.3/v26.8/02-enabled-receipt.png).
