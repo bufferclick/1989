@@ -27,8 +27,10 @@ def inspect(apk):
             if script in select:continue
             fields={}
             if script in ('Days','MainMenu'):
-                node=tt.get_nodes_up('Assembly-CSharp.dll',script)
-                t=o.read_typetree(nodes=node,check_read=True)
+                desc=sfs[bank].objects[m.m_Script.m_PathID].read();fullname=(desc.m_Namespace+'.' if desc.m_Namespace else '')+script
+                try:node=tt.get_nodes_up(desc.m_AssemblyName,fullname);t=o.read_typetree(nodes=node,check_read=True)
+                except Exception as ex:
+                    select[script]=[go,script,o.path_id,o.byte_size,{'schemaUnavailable':str(ex),'assembly':desc.m_AssemblyName,'type':fullname}];continue
                 fields={name:(v if isinstance(v,(int,float,bool)) else type(v).__name__) for name,v in t.items() if re.search('day|intro|wake|bed|wait|timer|start|control|player|fade|delay',name,re.I)}
                 fields['_scalarNames']=[n for n,v in t.items() if isinstance(v,(int,float,bool))]
             select[script]=[go,script,o.path_id,o.byte_size,fields]
