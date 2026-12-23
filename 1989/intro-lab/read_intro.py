@@ -1,4 +1,4 @@
-"""Read the actual exported scene. Do not infer a runtime handoff from the pack alone."""
+"""Verify 26.12 intro step pacing and base-clock restoration in the actual exported scene. Do not infer a runtime handoff from the pack alone."""
 import zipfile
 from pathlib import Path
 from markers import CONTROL,DAY,ENTER,TIME,DEBUG,GAME_OBJECT
