@@ -27,31 +27,28 @@ def visual(pkg,shot,relaunch,activity,change=False):
     return dict(before=old,after=after,screen=shot+'.png',fpsLimitKnob=limit)
 
 
-def meter(pkg,ui,screen):
-    # Continuously updating text can prevent UIAutomator's idle handshake. If needed,
-    # OCR only the visible meter rectangle of this game's own displayed frame instead.
-    readings=[];end=time.monotonic()+45;seen=set()
-    def add(f,t):
-        f,t=float(f),float(t)
-        if f>0 and t>0 and abs(f*t-1000)<max(15,t*.06):
-            readings.append((f,t));return True
-        return False
+def meter(pkg, shot):
+    """Read the *displayed* numbers. Continuous updates need not let UIAutomator idle."""
+    assert shutil.which('tesseract'), 'The test runner needs Tesseract; the game has no OCR dependency.'
+    readings=[];attempts=[];end=time.monotonic()+40
     while time.monotonic()<end and len(set(readings))<3:
-        nodes=ui.tree();matched=False
-        for n in nodes:
-            if n.get('package')!=pkg:continue
-            text=n.get('text','');m=re.fullmatch(r'([0-9]+[.][0-9]) FPS · ([0-9]+[.][0-9]) ms',text)
-            if 'FPS' in text or 'stats' in text:seen.add(text)
-            if m:matched=add(*m.groups());break
-        if not matched and shutil.which('tesseract'):
-            b=d.snap(pkg)
-            if b:
-                im=Image.open(io.BytesIO(b)).convert('L');tile=im.crop((im.width-330,0,im.width,70)).resize((990,210)).point(lambda v:0 if v>197 else 255)
-                buf=io.BytesIO();tile.save(buf,'PNG');s=subprocess.run(['tesseract','stdin','stdout','--psm','7'],input=buf.getvalue(),capture_output=True,timeout=10).stdout.decode(errors='replace')
-                m=re.search(r'(\d+\.\d)\s*FPS\s*[^0-9]*?(\d+\.\d)\s*ms',s,re.I)
-                if m:add(*m.groups())
+        b=d.snap(pkg)
+        if not b:
+            raise AssertionError('Signed game left the foreground while sampling frames')
+        im=Image.open(io.BytesIO(b)).convert('L');assert im.size==(1440,720)
+        # The fixed emulator text baseline is above the bright title. Exclude its white
+        # letters below the meter; do not count game pixels or estimate FPS from OCR speed.
+        tile=im.crop((im.width-330,19,im.width-8,45)).resize((966,78)).point(lambda v:0 if v>188 else 255)
+        buf=io.BytesIO();tile.save(buf,'PNG')
+        result=subprocess.run(['tesseract','stdin','stdout','--psm','7'],input=buf.getvalue(),capture_output=True,timeout=10,check=True)
+        text=result.stdout.decode(errors='replace').strip();attempts.append(text[:60])
+        m=re.search(r'(\d+\.\d)\s*FPS\s*[^0-9]*?(\d+\.\d)\s*ms\b',text,re.I)
+        if m:
+            f,t=map(float,m.groups())
+            if f>0 and t>0 and abs(f*t-1000)<max(15,t*.06):
+                readings.append((f,t));(d.OUT/shot).write_bytes(b)
         time.sleep(.8)
     if len(set(readings))<2:
-        diag=d.adb('logcat','-d','-t','160','-s','RotoFrameStats:I','*:S')
-        raise AssertionError(('No changing displayed FPS/frame time',readings,sorted(seen)[:6],diag[-1200:]))
-    screen('performance-stats.png');return readings
+        diag=d.adb('logcat','-d','-s','RotoFrameStats:I','*:S')
+        raise AssertionError(('No changing displayed FPS/frame time',readings,attempts[-6:],diag[-1200:]))
+    return readings

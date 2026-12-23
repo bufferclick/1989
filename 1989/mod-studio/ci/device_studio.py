@@ -102,7 +102,7 @@ def test():
     try:base.get_frame(COPY,'game-two.png',base.REFS/'before-play.png',base.TITLE,detect_home=True)
     except base.ReturnedHome:base.start(COPY,STATS_ACTIVITY);base.get_frame(COPY,'game-two.png',base.REFS/'before-play.png',base.TITLE)  # already asserted automatic foreground handoff; Unity itself exited on first boot
     from game_settings import visual,meter
-    readings=meter(COPY,ui,screen)
+    menu_readings=meter(COPY,'performance-menu.png')
     # Do not cold-launch to imitate a restart: use the installation's auto-opened game,
     # then tap its Options > Restart Run > Yes and keep the SAME Unity process.
     import importlib.util
@@ -112,6 +112,8 @@ def test():
     resume=intro.resume_roundtrip(COPY,'signed',pid)
     replay=intro.run_take(COPY,'signed-restart',intro.yes(COPY,'signed'),pid)
     for take in [played,replay]:assert take['secondsEntryToControl'] is not None and 0<take['secondsEntryToControl']<17 and take['gearResponded'] and {phase for _,phase in take['signals']}<= {'loaded','day','control'}, 'Unaccelerated intro or diagnostic signal in player build'
+    intro.tap(COPY,945,493);intro.frame(COPY,'stats-gameplay-hud',intro.HUD,intro.STICK)
+    readings=meter(COPY,'performance-stats.png')
     fov=visual(COPY,'chosen-fov',True,STATS_ACTIVITY,True)
     home();first=verify_game(COPY,'Legacy: Granny',1,'Fast Intro','mod',intro=True,stats=True)
     click('Performance Stats, In use');click('Turn off');own(count(2))
@@ -121,7 +123,7 @@ def test():
     ui.tap(own('Edit game name and icon'));option_prefix('App icon:');click('Use original game icon');ui.tap(own('Edit game name and icon'));option_prefix('App name:');ui.tap(ui.wait(lambda n:n.get('package')==M and ui.label(n).casefold()=='original game'));click('Low gravity, In use');click('Turn off');click(title);click('Turn off');own(count(0));ui.tap(tap_sign(0,'Update'));opened_game(COPY);home();own('Granny: Legacy');third=verify_game(COPY,None,1,'Granny: Legacy','stock')
     assert len({tuple(b['apk']['signerSha256']) for b in (first,second,third)})==1
     assert sha256(installed_copy(GAME))==stock['sha256'];assert not any(n.lower().endswith('.apk') for n in shell('ls','/sdcard/Download').splitlines())
-    r={'statsSamples':readings,'savedFov':{'chosen':fov,'afterUpdate':saved},'resumeKeptClock':resume,'signedGameHUD':played,'restartGameHUD':replay,'api':34,'run':int(os.environ['GITHUB_RUN_ID']),'source':os.environ['GITHUB_SHA'],'manager':identity(MANAGER),'stockStillExact':True,'noPublicGameApk':True,'themeModes':['Dark','Light','System'],'systemFollowsNight':True,'priorityMoves':['up','down'],'builds':[first,second,third],'update':update};r['sha256']={p.name:sha256(p) for p in OUT.iterdir() if p.is_file()};(OUT/'record.json').write_text(json.dumps(r,indent=2)+'\n')
+    r={'statsSamples':readings,'menuStatsSamples':menu_readings,'savedFov':{'chosen':fov,'afterUpdate':saved},'resumeKeptClock':resume,'signedGameHUD':played,'restartGameHUD':replay,'api':34,'run':int(os.environ['GITHUB_RUN_ID']),'source':os.environ['GITHUB_SHA'],'manager':identity(MANAGER),'stockStillExact':True,'noPublicGameApk':True,'themeModes':['Dark','Light','System'],'systemFollowsNight':True,'priorityMoves':['up','down'],'builds':[first,second,third],'update':update};r['sha256']={p.name:sha256(p) for p in OUT.iterdir() if p.is_file()};(OUT/'record.json').write_text(json.dumps(r,indent=2)+'\n')
 
 if __name__=='__main__':
     try:test()
