@@ -48,18 +48,34 @@ def cancel_dialog(expected):
 def push(p,name):
     path='/sdcard/Download/'+name;adb('push',p,path,timeout=180);shell('am','broadcast','-a','android.intent.action.MEDIA_SCANNER_SCAN_FILE','-d','file://'+path)
 def file_row(name):
-    # Open DocumentsUI's actual Downloads location (Recents can omit APK MIME types).
-    for _ in range(12):
-        nodes=tree(); row=find(nodes,lambda n:files(n) and n.get('text')==name and n.get('enabled')=='true');
+    # Tap the actual list item, not the preview icon/name in a changing Recents grid. Some
+    # Files layouts stay in a selection mode that needs the visible Open/Select action.
+    attempts=0;nodes=[];end=time.monotonic()+50
+    while time.monotonic()<end:
+        nodes=tree(); fs=[n for n in nodes if files(n)]
+        if not fs:
+            if attempts and any(n.get('package')==PKG for n in nodes):return
+            continue
+        if attempts:
+            confirm=find(fs,lambda n:n.get('enabled')=='true' and (label(n).lower() in ('open','select','done') or n.get('resource-id','').split('/')[-1] in ('action_menu_select','button_select')))
+            if confirm is not None:tap(confirm);continue
+        rows=find(fs,lambda n:n.get('content-desc')=='List view' and n.get('enabled')=='true')
+        if not attempts and rows is not None:tap(rows);continue
+        row=find(fs,lambda n:n.get('text')==name and n.get('enabled')=='true')
         if row is not None:
-            tap(row);return
-        rows=find(nodes,lambda n:files(n) and n.get('content-desc')=='List view' and n.get('enabled')=='true')
-        if rows is not None:tap(rows);continue
-        downloads=find(nodes,lambda n:files(n) and n.get('text')=='Downloads' and n.get('resource-id','').endswith('/title'))
+            # nodes came from the same single UI hierarchy dump, so bounds and ancestors match.
+            parents={child:parent for parent in nodes for child in parent};hit=row
+            while hit in parents and not (hit.get('clickable')=='true' or hit.get('resource-id','').endswith('/item_root')):hit=parents[hit]
+            if hit.get('clickable')!='true' and not hit.get('resource-id','').endswith('/item_root'):hit=row
+            if attempts%2==0:tap(hit)
+            else:
+                x,y,xx,yy=map(int,re.findall(r'-?\d+',hit.get('bounds')));x=str((x+xx)//2);y=str((y+yy)//2);shell('input','swipe',x,y,x,y,'800')
+            attempts+=1;time.sleep(.45);continue
+        downloads=find(fs,lambda n:n.get('text')=='Downloads' and n.get('resource-id','').endswith('/title'))
         if downloads is not None:tap(downloads);continue
-        drawer=find(nodes,lambda n:files(n) and n.get('content-desc') in ('Show roots','Open navigation drawer','Show locations'))
+        drawer=find(fs,lambda n:n.get('content-desc') in ('Show roots','Open navigation drawer','Show locations'))
         if drawer is not None:tap(drawer)
-    raise AssertionError('File not found: '+str(desc(nodes)))
+    raise AssertionError(f'Files did not return {name} after {attempts} row presses: '+str(desc(nodes)))
 def inspect(name,partial=False):
     tap(own('Choose APK'));file_row(name);ready=own('Partial report' if partial else 'Report ready');assert ready is not None
 

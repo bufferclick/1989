@@ -12,6 +12,7 @@ import android.os.Bundle;
 import android.os.CancellationSignal;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.DocumentsContract;
 import android.view.View;
 import android.view.WindowInsets;
 import android.widget.Button;
@@ -95,16 +96,22 @@ public final class CheckActivity extends Activity {
         status.setText(session.message);if (!session.report.contentEquals(preview.getText())) preview.setText(session.report);
         preview.setVisibility(session.report.isEmpty()?View.GONE:View.VISIBLE);
     }
+    private void openFiles(Intent intent,int request) {
+        // Suggested starting location only; Android grants access solely to the document picked.
+        // Vendors without this root can ignore the suggestion. No storage path is opened here.
+        intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI,DocumentsContract.buildDocumentUri("com.android.externalstorage.documents","primary:Download"));
+        try {startActivityForResult(intent,request);} catch (ActivityNotFoundException e) {session.note("Android Files is unavailable.");}
+    }
     private void pick() {
         // APK providers disagree about MIME types. Validate the selected bytes, not the suffix or MIME.
         Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_LOCAL_ONLY,true);
-        try {startActivityForResult(i,PICK);} catch (ActivityNotFoundException e) {session.note("No Android document picker available.");}
+        openFiles(i,PICK);
     }
     private void save() {
         if (session.report.isEmpty()) return;
         Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("text/plain").addCategory(Intent.CATEGORY_OPENABLE)
                 .putExtra(Intent.EXTRA_TITLE,"logs.txt").putExtra(Intent.EXTRA_LOCAL_ONLY,true);
-        try {startActivityForResult(i,SAVE);} catch (ActivityNotFoundException e) {session.note("No Android save dialog available.");}
+        openFiles(i,SAVE);
     }
     @Override protected void onActivityResult(int request,int result,Intent data) {
         super.onActivityResult(request,result,data); if ((request!=PICK && request!=SAVE) || session.busy) return;
