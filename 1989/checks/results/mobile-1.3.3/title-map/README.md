@@ -24,3 +24,5 @@ The [reader](../../../../stock-lab/ui_contract.py) checks the APK byte count and
 **Device follow-through:** [Tap GRANNY, hold *legacy*, release, and tap Play as a working control](../title-touch/README.md). Neither title interaction exposed an editor in the reviewed frames.
 
 **Packaged help follow-through:** a [second read of the same APK](https://github.com/bufferclick/1989/actions/runs/51336162632) reproduced the widget map and also included `resources.assets`. Across eight eligible serialized banks, four `TextAsset` entries were counted (all in `resources.assets`). **Zero** names met the bounded player-guide allowlist, so no bodies from those four were read and no worked player-file example came from this check. [Report with exact scope](guides/contracts.json) · [provenance](guides/provenance.json). An unrecognized name, dynamic UI or external publisher guide is not excluded.
+
+[Outbound file-client and title-localization follow-up](../player-input-contract/README.md): the game contains four named chase captions; the two title nodes have render components, not a standard localization binding on either node. No external input contract identified.

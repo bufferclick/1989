@@ -2,6 +2,8 @@
 
 **Verified on the real game:** [two ROTO-driven stick placements, persistence and reset](../checks/results/mobile-1.3.3/hud-profiles/README.md) · [15-second frame comparison](../checks/results/mobile-1.3.3/hud-profiles/stock-hud-comparison.mp4?raw=1). The lab reads the packs and operates the game’s own editor. The actual title is a separate, still-negative result.
 
+**Player-file check:** [calibrated stock outbound-client indicators, title bindings and the four chase captions](../checks/results/mobile-1.3.3/player-input-contract/README.md). No stock subtitle/audio file contract emerged.
+
 The first question is **how input gets into the game**. These programs separate a label in an asset, a real game gesture, a changed screen, and consumption of an external file. None of them patches the APK, edits private state, makes purchases, or puts another app over the title.
 
 | Tool | Input → output |

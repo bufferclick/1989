@@ -1,0 +1,9 @@
+{
+  "run": 51352975488,
+  "source": "3e98e18fe27a5ddfc2dc97a8333401edbdd38d0d",
+  "job": 158653140468,
+  "artifact": 17671331249,
+  "sha256": {
+    "ingress.json": "27ecb6df23c46de414691ad308807c896779f4571e0f119bca48fb6c555c3bca"
+  }
+}
