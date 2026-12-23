@@ -4,7 +4,7 @@ import hashlib,json,threading,time,re
 
 def rehearse():
     import device_test as base
-    from __main__ import D,OUT,ui,adb,shell,consent,screen,INSTALLERS
+    from __main__ import D,ui,adb,shell,consent,screen,INSTALLERS,M as player
     pkg='app.buffer.n1989.player.rehearsal';blob=(D/'fixture-26.9.apk').read_bytes();digest=hashlib.sha256(blob).hexdigest();state={'offer':False,'gets':0}
     class Handler(BaseHTTPRequestHandler):
         def log_message(self,*a):pass
@@ -23,12 +23,13 @@ def rehearse():
         end=time.monotonic()+70
         while time.monotonic()<end and not re.search(r'\bversionCode=26009\b',shell('dumpsys','package',pkg)):time.sleep(.5)
         assert re.search(r'\bversionCode=26009\b',shell('dumpsys','package',pkg))
-        # PackageManager can publish the new code before Android shows its completion screen.
-        # Do not race that final screen with an am start; use the same Open button the player sees.
+        # Finish the package installer first. On this AVD Open may dismiss to the other 1989
+        # side-by-side task. Done, then the *updated package's* MAIN/LAUNCHER intent is unambiguous.
         ui.wait(lambda n:n.get('package') in INSTALLERS and ui.label(n).lower()=='app installed.')
-        ui.tap(ui.wait(lambda n:n.get('package') in INSTALLERS and ui.label(n).lower()=='open' and n.get('enabled')=='true'))
-        landing=ui.wait(lambda n:n.get('package')==pkg or 'launcher' in n.get('package','').lower())
-        if landing.get('package')!=pkg:base.start(pkg,'app.buffer.n1989.studio.ModStudio')
+        ui.tap(ui.wait(lambda n:n.get('package') in INSTALLERS and ui.label(n).lower()=='done' and n.get('enabled')=='true'))
+        ui.wait(lambda n:n.get('package') in (pkg,player) or 'launcher' in n.get('package','').lower())
+        base.start(pkg,'app.buffer.n1989.studio.ModStudio')
         base.own('26.9');base.own('1 mod loaded');screen('after-self-update.png');assert state['gets']==1
         return {'from':'26.8','to':'26.9','downloads':1,'userConfirmed':True,'libraryPreserved':True,'source':'runner-owned HTTP fixture; real package verifier and Android installer'}
-    finally:adb('reverse','--remove','tcp:18789');server.shutdown();server.server_close()
+    finally:
+        ui.PKG=base.M=player;adb('reverse','--remove','tcp:18789');server.shutdown();server.server_close()

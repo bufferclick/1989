@@ -55,7 +55,10 @@ def brightness():
 def test():
     def missing():
         assert 'Success' in adb('install',MANAGER,timeout=150);home();own('0 mods loaded');own('Choose original APK');screen('no-game.png')
-    stock=install_stock(APK,before_install=missing);home();own(count(0));own("Don't have any ROTO mods? Browse: 1989 mods")
+    stock=install_stock(APK,before_install=missing)
+    from self_update import rehearse
+    ui.push(OUT/'Legacy-Granny.roto','Legacy-Granny.roto');update=rehearse()
+    home();own(count(0));own("Don't have any ROTO mods? Browse: 1989 mods")
     click('Add mod');own('Choose .roto files');own('Browse Community Mods');assert not any(ui.label(n) in ('Legacy: Granny',"Buffer's Speedrun mod") for n in ui.tree());screen('add.png');shell('input','keyevent','KEYCODE_BACK')
     for f in ('Legacy-Granny.roto','Buffers-Speedrun.roto'):ui.push(OUT/f,f);add(f)
     own('2 mods loaded');own(count(2));screen('loaded.png')
@@ -73,8 +76,7 @@ def test():
     more('Advanced settings');option_prefix('App icon:');click('Use original game icon');more('Advanced settings');option_prefix('App name:');ui.tap(ui.wait(lambda n:n.get('package')==M and ui.label(n).casefold()=='original game'));click(title);click('Turn off');own(count(0));ui.tap(tap_sign(0,'Update'));own('Game copy installed.',timeout=100);third=verify_game(COPY,None,False,'Granny: Legacy','stock')
     assert len({tuple(b['apk']['signerSha256']) for b in (first,second,third)})==1
     assert sha256(installed_copy(GAME))==stock['sha256'];assert not any(n.lower().endswith('.apk') for n in shell('ls','/sdcard/Download').splitlines())
-    from self_update import rehearse
-    update=rehearse();r={'api':34,'run':int(os.environ['GITHUB_RUN_ID']),'source':os.environ['GITHUB_SHA'],'manager':identity(MANAGER),'stockStillExact':True,'noPublicGameApk':True,'themeModes':['Dark','Light','System'],'systemFollowsNight':True,'priorityMoves':['up','down'],'builds':[first,second,third],'update':update};r['sha256']={p.name:sha256(p) for p in OUT.iterdir() if p.is_file()};(OUT/'record.json').write_text(json.dumps(r,indent=2)+'\n')
+    r={'api':34,'run':int(os.environ['GITHUB_RUN_ID']),'source':os.environ['GITHUB_SHA'],'manager':identity(MANAGER),'stockStillExact':True,'noPublicGameApk':True,'themeModes':['Dark','Light','System'],'systemFollowsNight':True,'priorityMoves':['up','down'],'builds':[first,second,third],'update':update};r['sha256']={p.name:sha256(p) for p in OUT.iterdir() if p.is_file()};(OUT/'record.json').write_text(json.dumps(r,indent=2)+'\n')
 
 if __name__=='__main__':
     try:test()
