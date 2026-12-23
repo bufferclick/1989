@@ -17,3 +17,12 @@ The stable phone player checks its own channel on entry, downloads privately, ve
 [Windows Electron project compiler](https://github.com/bufferclick/1989/releases/download/roto-compiler-26.10/roto-mod-compiler.exe) · [AI author guide](https://github.com/bufferclick/1989/releases/download/roto-compiler-26.10/AI-Guide.txt) · [Fast Intro mod](https://github.com/bufferclick/1989/releases/download/roto-compiler-26.10/Fast-Intro.roto). The compiler makes `.roto` files, not APKs. A project can change the signed game's simulation clock or vertical physics gravity via its authored folder. The player still accepts older menu/wake packs. An unbranded stack keeps Granny’s original icon and name.
 
 [Stock vs 4× day-start timing and responsive HUD](../checks/results/mod-studio/day-start/README.md#actual-game-clock-2610-not-the-previous-camera-pack) · [previous 26.9 device test](../checks/results/mod-studio/v26.9/README.md). Fast Intro uses the game's clock, not modified bed camera clips. It doesn't reset automatically when the intro ends.
+
+## Rebuilding the Android player from source
+
+The release [build script](ci/build.sh) derives `world.json` from the exact supported APK **before** Gradle packages the assets. To assemble the same variant outside CI, with the pinned UnityPy/lz4 dependencies installed, run the following from the repository root before `gradle -p 1989/android :app:assembleModstudio`. The generated file has only verified field positions, block layouts/digests and headers. Never put the game APK in the repository.
+
+```sh
+mkdir -p 1989/android/app/build/generated/player-world
+python 1989/world-settings/fields.py /path/to/your/granny-legacy-v1.3.3.apk 1989/android/app/build/generated/player-world/world.json
+```

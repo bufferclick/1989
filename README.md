@@ -2,9 +2,11 @@
 
 **By Buffer · Android 9 or later**
 
-[**Download 1989.apk for Android**](https://github.com/bufferclick/1989/releases/download/1989-player-preview-v26.9/1989.apk) · [Release page](https://github.com/bufferclick/1989/releases/tag/1989-player-preview-v26.9)
+[**Download 1989.apk for Android**](https://github.com/bufferclick/1989/releases/download/1989-player-preview-v26.10/1989.apk) · [Release page](https://github.com/bufferclick/1989/releases/tag/1989-player-preview-v26.10)
 
-Make a separate Granny: Legacy Mobile 1.3.3 copy on your phone: **Add mod → Choose .roto files → Sign Granny → confirm Install**. No example mods, public APK export or PC required. [Phone instructions](1989/mod-studio/README.md) · [Community mods](https://1989.ro.to/mods/) · [Windows compiler and AI author readme](https://github.com/bufferclick/1989/releases/tag/roto-compiler-26.9) · [Owner setup for permanent in-place updates](1989/mod-studio/publish/PLAYER-KEY.md).
+Make a separate Granny: Legacy Mobile 1.3.3 copy on your phone: **Add mod → Choose .roto files → Sign Granny → confirm Install**. Advanced settings on Home previews the signed game name and icon. After Android confirms the installation, 1989 opens the signed game. No example mods, public APK export or PC required. [Phone instructions](1989/mod-studio/README.md) · [Community mods](https://1989.ro.to/mods/?edition=26.10) · [Windows compiler and AI author readme](https://github.com/bufferclick/1989/releases/tag/roto-compiler-26.10) · [Owner setup for permanent in-place updates](1989/mod-studio/publish/PLAYER-KEY.md).
+
+[Fast Intro mod](https://github.com/bufferclick/1989/releases/download/roto-compiler-26.10/Fast-Intro.roto) uses the actual simulation clock. In a [paired Android 14 comparison](1989/checks/results/mod-studio/day-start/game-clock.json), Day 1 to the playable HUD took 19.60 s stock and 6.87 s at 4×. This is a game-wide clock setting, not an intro-only reset. [26.10 player-built game, stack and installer checks](1989/checks/results/mod-studio/v26.10/README.md). **Keep earlier 1989 installations and their data:** this separate preview cannot update over a different signer.
 
 **Want the original V1 `Legacy: Granny` title builder?** [Download 1989 Title Builder and see the tested game screen](1989/checks/results/title-builder/v1/README.md). In **Setup → Build signed game copy**, choose the included example, then **Build signed APK → Save signed APK**. Install the output and open **1989: Subtitle**. It is a separately signed copy of Mobile 1.3.3 that installs **alongside** the original. It does not need root, the original signing key, or a game uninstall. [Phone instructions, supported input and key lifetime](1989/title-build/README.md).
 
