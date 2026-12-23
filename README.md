@@ -28,6 +28,8 @@
 
 ## The subtitle test
 
+**New experiment:** [30 alternative routes](1989/checks/mod-routes.md), [two tested lab APKs and the Lantern Shift pack](1989/checks/results/picker-lab/v1/README.md). Offering the new subtitle through Android Files **did not** add it to [stock 1.3.3 in three controlled launches](1989/checks/results/mobile-1.3.3/file-desk/README.md). The route worked in a separate playable control that actually chooses the document. The [stock music option](1989/checks/results/mobile-1.3.3/catalog-pages/shop-2.png) is a lead, not a verified player-file importer. No daily manager update or modified game APK here.
+
 **Want to document what a menu does on your phone?** [1989 Playtest Log 1.1](1989/checks/results/apk-check/v1.1/README.md) combines optional APK facts, sampled visual changes from a recording you select, and your timestamped notes in `logs.txt`. No live access to the game. In a [real stock check](1989/checks/results/mobile-1.3.3/play-menu/README.md), Play opened Options and Visuals opened graphics settings; neither page showed a menu-text importer. No stock example file/location has been verified.
 
 **The 26.8 manager did not add `Legacy: Granny` to the untouched Mobile 1.3.3 menu.** The signed candidate imported the [example `.roto`](1989/mods/Legacy-Granny.roto). In a labelled cooperating host the extra line appeared [when enabled](1989/checks/results/manager/v26.8/1989-test-host.png) and disappeared [when disabled](1989/checks/results/manager/v26.8/1989-test-host-disabled.png).

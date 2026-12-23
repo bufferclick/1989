@@ -1,0 +1,105 @@
+{
+  "run": 51330121829,
+  "source": "5aa0af0871541c372c1d2ad229520a4aa9be9b54",
+  "api": 34,
+  "game": {
+    "package": "com.OmegaMegaGigalIntel.GrannyLegacy",
+    "versionCode": 1,
+    "versionName": "1.3.3",
+    "bytes": 301250979,
+    "sha256": "1ae4c210feedbbb12aab7341bc8b3f5a5ad73f887d2d60e97409346c4160844c",
+    "signerSha256": [
+      "d3c47cabef7a88f5f80298d37e3579acc91aeb7b96755263cc21602e70d12211"
+    ],
+    "label": "Granny: Legacy",
+    "minSdk": "22",
+    "targetSdk": "36",
+    "launcher": "com.unity3d.player.UnityPlayerActivity",
+    "packagedAbis": [
+      "arm64-v8a",
+      "armeabi-v7a"
+    ],
+    "unityLibrary": true,
+    "il2cppLibrary": true,
+    "rotoMetadataNamePresent": false,
+    "menuSubtitleMetadataNamePresent": false
+  },
+  "version": {
+    "tapXY": [
+      46,
+      20
+    ],
+    "overlap": [
+      1.0,
+      1.0
+    ],
+    "samples": [
+      {
+        "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy",
+        "seconds": 2.98,
+        "frame": "version-after-2s.png"
+      },
+      {
+        "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy",
+        "seconds": 8.39,
+        "frame": "version-after-7s.png"
+      }
+    ]
+  },
+  "gear": {
+    "result": "Tapped reviewed public control",
+    "tapXY": [
+      62,
+      63
+    ],
+    "overlap": [
+      1.0,
+      1.0
+    ],
+    "samples": [
+      {
+        "seconds": 3.05,
+        "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy",
+        "frame": "gear-2-ui.png"
+      },
+      {
+        "seconds": 7.11,
+        "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy",
+        "frame": "gear-6-ui.png"
+      }
+    ]
+  },
+  "layout": {
+    "tapXY": [
+      719,
+      383
+    ],
+    "overlap": [
+      1.0,
+      0.891
+    ],
+    "samples": [
+      {
+        "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy",
+        "seconds": 2.96,
+        "frame": "layout-after-2s.png"
+      },
+      {
+        "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy",
+        "seconds": 7.76,
+        "frame": "layout-after-7s.png"
+      }
+    ]
+  },
+  "sha256": {
+    "enter-options-before.png": "d944b7d198c4396b04e02bc560561a0f13bc2cb388c6b2c2af05737628cd1db7",
+    "enter-tips-before.png": "d09040a66dfa393a0543c9ba1632343a351ec72e5afd6ae7e49282ca3f8ca37d",
+    "gear-2-ui.png": "bebe3435bb1f8ad2fe89f99ee03e1f1856c1fefdb79158be43507fbcb73467ca",
+    "gear-6-ui.png": "899c14adca454ebaeb35c8fdc9bfccf377444b1422b965e8ec5d1f46c33e8d91",
+    "gear-before-ui.png": "61a05ee037e297d52d534dd2429ac11f5ad007953bdbc75f9f129f45283f664c",
+    "layout-after-2s.png": "5baf60f077584fccb7d82f53d38c98391f02e99a6c32b33bd058703ccd52fe77",
+    "layout-after-7s.png": "772fab21de3b31cb79142c1e9579c62237dd5f03ee2d6a0e431cb8adf0aef3fd",
+    "version-after-2s.png": "6b79d8c000b0e312b44928a85c395fb50eef20454b32026fcab575ebdf1bcbca",
+    "version-after-7s.png": "dd79def06623a305a271884e43e5a7db81a2c6165ea98d1e0e91528758ab1c02"
+  }
+}

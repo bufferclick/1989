@@ -1,6 +1,10 @@
 # Stock-game compatibility test
 
-**Current: [26.8 candidate × untouched Mobile 1.3.3](results/mobile-1.3.3/v26.8/README.md).** The manager's [auto-download and Android-approved same-key update](results/manager/v26.8/README.md) worked. The separate stock **off → on → off** test still showed no extra subtitle. [Stock video](results/mobile-1.3.3/v26.8/comparison.mp4?raw=1) · [26.8 test-host subtitle on](results/manager/v26.8/1989-test-host.png) / [off](results/manager/v26.8/1989-test-host-disabled.png). The stock job pins the actual [candidate run, commit and APK digest](stock-manager.json); it does not substitute the previous public release.
+**New: [30 distinct routes and deciding tests](mod-routes.md).** Two new installable test APKs and a [new authorable pack](../picker-lab/Lantern-Shift.roto) passed a [playable Android Files control](results/picker-lab/v1/README.md): choosing the file changed both the subtitle and the winning puzzle sequence, and disabling it restored the original. On the **actual stock Mobile 1.3.3 title** the same File Desk manager offered the winning `subtitle.txt`: [off → offered → off frames](results/mobile-1.3.3/file-desk/README.md), **0 opens, no added line**. No test reader was installed in that stock run.
+
+**Strongest stock lead:** [Shop page 2](results/mobile-1.3.3/catalog-pages/README.md) lists Custom Chase Music for four earned coins; tapping its artwork didn't reveal a file picker. No custom audio import or file format verified. The [test kit and author instructions](../picker-lab/README.md) are not a game patch.
+
+**Regular manager: [26.8 candidate × untouched Mobile 1.3.3](results/mobile-1.3.3/v26.8/README.md).** The manager's [auto-download and Android-approved same-key update](results/manager/v26.8/README.md) worked. The separate stock **off → on → off** test still showed no extra subtitle. [Stock video](results/mobile-1.3.3/v26.8/comparison.mp4?raw=1) · [26.8 test-host subtitle on](results/manager/v26.8/1989-test-host.png) / [off](results/manager/v26.8/1989-test-host-disabled.png). The stock job pins the actual [candidate run, commit and APK digest](stock-manager.json); it does not substitute the previous public release.
 
 ### Review a recording or check your own APK
 
