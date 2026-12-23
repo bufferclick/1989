@@ -1,0 +1,42 @@
+name: Read stock player-facing music and import labels
+on:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['1989/stock-lab/ui_contract.py', '1989/stock-lab/plain_scenes.py', '.github/workflows/1989-ui-contract.yml']
+  workflow_dispatch:
+permissions: {contents: read}
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - name: Read only the pinned APK; emit small UI inventory, no assets
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check 'UnityPy==1.25.4' 'lz4==4.4.5'
+          gh release download v1.3.3 -p granny-legacy-v1.3.3.apk -D "$RUNNER_TEMP"
+          python -m unittest discover -s 1989/stock-lab -p 'test_contract.py' -v
+          if ! env -u GH_TOKEN python 1989/stock-lab/ui_contract.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" "$RUNNER_TEMP/contracts.json" 2> "$RUNNER_TEMP/err"; then
+            tail -12 "$RUNNER_TEMP/err"; echo "::error title=UI contract reader::$(tail -8 "$RUNNER_TEMP/err" | tr '\n' ' ' | cut -c1-2500)"; exit 1
+          fi
+          test -s "$RUNNER_TEMP/contracts.json" && test "$(wc -c < "$RUNNER_TEMP/contracts.json")" -lt 131072
+      - uses: actions/upload-artifact@v4
+        with: {name: stock-ui-contract, path: '${{ runner.temp }}/contracts.json', retention-days: 14}
+  review:
+    needs: inspect
+    runs-on: ubuntu-24.04
+    permissions: {contents: write}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: stock-ui-contract}
+      - name: Address the read-only report, not the APK or scene assets
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -euo pipefail
+          oid=$(base64 -w0 contracts.json | jq -Rs '{content:.,encoding:"base64"}' | gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input - --jq .sha)
+          test "$oid" = "$(git hash-object contracts.json)"; echo "::notice title=Stock lab evidence::contracts.json $oid $(sha256sum contracts.json | cut -d' ' -f1)"
