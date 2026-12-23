@@ -21,7 +21,7 @@ internal fun subtitle(s:String):String {
         "Use one plain line of 1–32 printable ASCII characters, without TMP tags."
     }; return line
 }
-private fun transfer(input:InputStream, out:OutputStream, n:Int) {
+internal fun transfer(input:InputStream, out:OutputStream, n:Int) {
     require(n >= 0); val buf=ByteArray(65536);var left=n
     while(left>0){val k=input.read(buf,0,minOf(buf.size,left));if(k<=0)throw EOFException();out.write(buf,0,k);left-=k}
 }
@@ -30,6 +30,10 @@ private fun transfer(input:InputStream, out:OutputStream, n:Int) {
 internal class Scene(private val spec:JSONObject) {
     init { require(spec.getInt("schema")==1 && spec.getString("stock")==STOCK_SHA) }
     val asset=spec.getString("asset")
+    val skip=spec.getInt("skip")
+    val start=skip+spec.getInt("keep")
+    val sourceBytes=spec.getInt("sourceBytes")
+    val header:ByteArray get()=decode(spec.getString("header"))
     fun renamed(name:String, bytes:ByteArray):ByteArray {
         val a=spec.getJSONObject("renames").getJSONArray(name)
         for(i in 0 until a.length()) {
@@ -38,10 +42,13 @@ internal class Scene(private val spec:JSONObject) {
         };return bytes
     }
     fun write(input:InputStream, out:OutputStream, line:String) {
-        subtitle(line);val src=DataInputStream(input.buffered()); val header=decode(spec.getString("header"));out.write(header)
-        src.readFully(ByteArray(spec.getInt("skip")));val keep=spec.getInt("keep");transfer(src,out,keep)
+        val src=DataInputStream(input.buffered());out.write(header);src.readFully(ByteArray(skip));transfer(src,out,start-skip)
+        val consumed=titleWindow(src,out,line);transfer(src,out,sourceBytes-start-consumed);require(src.read()==-1)
+    }
+    fun titleWindow(src:DataInputStream,out:OutputStream,line:String):Int {
+        subtitle(line)
         val raw=ByteArray(spec.getInt("rawBytes").also { require(it in 1..32*1024*1024) });val blocks=spec.getJSONArray("blocks")
-        var decoded=0;var used=spec.getInt("skip")+keep
+        var decoded=0;var used=0
         val lz=LZ4Factory.safeInstance().safeDecompressor()
         for(i in 0 until blocks.length()) {
             val b=blocks.getJSONArray(i);val n=b.getInt(0);val c=b.getInt(1);val flag=b.getInt(2) and 63
@@ -65,6 +72,6 @@ internal class Scene(private val spec:JSONObject) {
         System.arraycopy(dst,at+4+pad(old),dst,at+4+pad(replacement.size),end-at-4-pad(old))
         replacement.copyInto(dst,at+4);dst.fill(0,at+4+replacement.size,at+4+pad(replacement.size));dst.fill(0,end-shrink,end)
         le.putInt(at,replacement.size);le.putInt(sizeAt,le.getInt(sizeAt)-shrink)
-        out.write(dst);transfer(src,out,spec.getInt("sourceBytes")-used);require(src.read()==-1)
+        out.write(dst);return used
     }
 }

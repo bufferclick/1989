@@ -22,6 +22,16 @@ android {
         initWith(buildTypes.getByName("release")); applicationIdSuffix = ".titlebuilder"
         matchingFallbacks += "release"
     }
+    val studioFiles = rootProject.file("../mod-studio/app/src/main")
+    buildTypes.create("modstudio") {
+        initWith(buildTypes.getByName("release")); applicationIdSuffix = ".modstudio"
+        matchingFallbacks += "release"
+    }
+    sourceSets["modstudio"].apply {
+        java.srcDirs("src/distribution/java", builderFiles.resolve("java"), studioFiles.resolve("java"))
+        assets.srcDirs(builderFiles.resolve("assets"), studioFiles.resolve("assets"), rootProject.file("../mods"))
+        manifest.srcFile(studioFiles.resolve("AndroidManifest.xml"))
+    }
     sourceSets["titlebuilder"].apply {
         java.srcDirs("src/distribution/java", builderFiles.resolve("java"))
         assets.srcDirs(builderFiles.resolve("assets"), rootProject.file("../mods"))
@@ -36,6 +46,8 @@ android {
     kotlinOptions { jvmTarget = "17" }
 }
 dependencies {
+    add("modstudioImplementation", "com.android.tools.build:apksig:8.7.3")
+    add("modstudioImplementation", "org.lz4:lz4-java:1.8.0")
     add("titlebuilderImplementation", "com.android.tools.build:apksig:8.7.3")
     add("titlebuilderImplementation", "org.lz4:lz4-java:1.8.0")
     implementation("androidx.core:core:1.15.0")

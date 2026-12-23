@@ -1,0 +1,71 @@
+name: Build 1989 Mod Studio and test the actual signed camera sequence
+on:
+  workflow_dispatch:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['1989/mod-studio/app/**','1989/mod-studio/ci/**','1989/wake-lab/recipe.py','1989/wake-lab/read_wake.py','1989roto/mods-src/buffers-speedrun/**','.github/workflows/1989-mod-studio.yml']
+permissions: {contents: read}
+jobs:
+  build:
+    if: github.repository == 'bufferclick/1989' && github.ref == 'refs/heads/arena/8537d727-captest'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 36
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - name: Fetch the pinned input (not distributed)
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: gh release download v1.3.3 -p granny-legacy-v1.3.3.apk -D "$RUNNER_TEMP"
+      - name: Set up the pinned ordinary asset readers
+        run: python -m pip install -q UnityPy==1.25.4 lz4==4.4.5 Pillow==11.3.0
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: android-actions/setup-android@v3
+        with: {packages: 'platforms;android-35 build-tools;35.0.0'}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {gradle-version: '8.9', cache-read-only: false}
+      - name: Build offline Mod Studio (no daily release secrets)
+        run: bash 1989/mod-studio/ci/build.sh
+      - name: Prepare a disposable test device
+        run: |
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          sudo rm -rf "$ANDROID_HOME/ndk" /opt/ghc /usr/local/.ghcup /usr/share/dotnet
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm; sudo udevadm settle; test -w /dev/kvm
+      - name: Build, sign and export from the actual manager; install and compare both games
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          ram-size: 4096M
+          heap-size: 512M
+          disk-size: 9216M
+          disable-animations: true
+          emulator-boot-timeout: 480
+          emulator-options: -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -skin 720x1440
+          script: python3 1989/mod-studio/ci/device_studio.py
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with: {name: mod-studio-output, path: '${{ runner.temp }}/studio/out/', if-no-files-found: error, retention-days: 30}
+  review:
+    needs: build
+    if: ${{ !cancelled() && (needs.build.result == 'success' || needs.build.result == 'failure') }}
+    runs-on: ubuntu-24.04
+    permissions: {contents: write}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: mod-studio-output, path: out}
+      - name: Address only the recipe, manager and reviewed capture types; never a game or key
+        env: {GH_TOKEN: '${{ github.token }}', RESULT: '${{ needs.build.result }}'}
+        run: |
+          set -eu; cd out
+          files=(); for f in empty.png loaded.png signed-two.png game-two.png game-wake-only.png game-plain.png login-panel.png stock-hud.png fast-hud.png stock-pause.png fast-pause.png last-frame.png stock-wake.mp4 fast-wake.mp4; do if test -f "$f"; then files+=("$f"); fi; done
+          if [[ "$RESULT" = success ]]; then files+=(1989-Mod-Studio.apk record.json); fi
+          for f in "${files[@]}"; do
+            test -s "$f" && test "$(wc -c < "$f")" -lt 16777216
+            oid=$(base64 -w0 "$f" | jq -Rs '{encoding:"base64",content:.}' | gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input - --jq .sha)
+            test "$oid" = "$(git hash-object "$f")"; echo "::notice title=Mod Studio evidence::$f $oid $(sha256sum "$f" | cut -d' ' -f1)"
+          done

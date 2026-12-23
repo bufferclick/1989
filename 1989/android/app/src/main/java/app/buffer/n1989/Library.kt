@@ -16,9 +16,9 @@ class Library(private val c:Context) {
         val array=JSONArray(prefs.getString("ordered","[]"));(0 until array.length()).map { i -> val row=array.getJSONObject(i); val id=row.getString("id");require(PackageFormat.id.matches(id)); Item(id,row.getBoolean("on"),JSONObject(File(root,"$id/manifest.json").readText())) }.toMutableList()
     }
     private fun save(items:List<Item>) { val a=JSONArray();items.forEach { a.put(JSONObject().put("id",it.id).put("on",it.on)) };check(prefs.edit().putString("ordered",a.toString()).commit()) { "Could not save the stack." } }
-    fun install(file:File):String = synchronized(lock) {
+    fun install(file:File, validate:(File,JSONObject)->Unit={_,_->}):String = synchronized(lock) {
         val items=items();require(items.size<32) { "Stack limit is 32 mods." };val stage=Files.createTempDirectory(root.toPath(),".stage-").toFile()
-        try { val m=PackageFormat.unpack(file,stage);val id=m.getString("id");require(items.none { it.id==id }) { "Already imported: $id. Remove the previous copy before replacing it." }
+        try { val m=PackageFormat.unpack(file,stage);validate(stage,m);val id=m.getString("id");require(items.none { it.id==id }) { "Already imported: $id. Remove the previous copy before replacing it." }
             val dir=File(root,id);if(dir.exists()) check(dir.deleteRecursively()); check(stage.renameTo(dir));items.add(0,Item(id,true,m));try { save(items) } catch(e:Exception){dir.deleteRecursively();throw e}; m.getString("title")
         } finally { stage.deleteRecursively() }
     }

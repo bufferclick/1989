@@ -44,11 +44,30 @@ private class Counting(val sink:OutputStream):OutputStream(){var n=0L
 }
 private fun crc(bytes:ByteArray)=CRC32().apply { update(bytes) }.value
 
+/** Implemented by the app, never deserialized from a pack. All non-resource entries pass through unchanged. */
+internal interface GameCopyPlan {
+    val packageId:String
+    val editBundle:Boolean
+    val extraImages:Set<String> get()=emptySet()
+    fun resource(name:String,input:ByteArray):ByteArray
+    fun bundle(input:InputStream,output:OutputStream)
+}
+
 /** Build from a private snapshot of the complete verified source. Never edit or install over the input. */
 internal object BuildCopy {
     val basename="1989-Subtitle-1.3.3.apk"
     fun output(c:Context)=File(c.cacheDir,basename)
-    @Synchronized fun run(c:Context, source:()->InputStream, line:String?, status:(String)->Unit):String {
+    fun run(c:Context, source:()->InputStream, line:String?, status:(String)->Unit):String {
+        val scene=Scene(JSONObject(c.assets.open("profile.json").bufferedReader().use { it.readText() }))
+        return build(c,source,object:GameCopyPlan {
+            override val packageId=CUSTOM
+            override val editBundle=line!=null
+            override fun resource(name:String,input:ByteArray)=scene.renamed(name,input)
+            override fun bundle(input:InputStream,output:OutputStream)=scene.write(input,output,requireNotNull(line))
+        },status)
+    }
+    @Synchronized fun build(c:Context, source:()->InputStream, plan:GameCopyPlan, status:(String)->Unit):String {
+        require(plan.packageId in setOf(CUSTOM,"app.buffer.n1989.grannylegacy.modded") && plan.extraImages.all { it.startsWith("res/") && it.endsWith(".png") })
         // A process death can strand a large snapshot. Only reclaim this builder's private staging dirs.
         c.cacheDir.listFiles()?.filter { it.isDirectory && it.name.startsWith("title-build-") }?.forEach { it.deleteRecursively() }
         val stage=Files.createTempDirectory(c.cacheDir.toPath(),"title-build-").toFile()
@@ -61,20 +80,19 @@ internal object BuildCopy {
                 while(true){val n=src.read(buf);if(n<0)break;total+=n;require(total<=SIZE){"Not the supported Mobile 1.3.3 APK."};dst.write(buf,0,n)}
                 require(total==SIZE && hex(digest.digest())==STOCK_SHA){"Choose the original Mobile 1.3.3 APK. This file did not match."}
             } };identity(c,input,STOCK,CERT)
-            val scene=Scene(JSONObject(c.assets.open("profile.json").bufferedReader().use { it.readText() }))
             val unsigned=File(stage,"edition.apk"); val bundle=File(stage,"title-data")
             ZipFile(input).use { zip ->
                 var bundleCrc=0L
-                if(line!=null) { status("Writing the Unity title scene…");val sum=CRC32();zip.getInputStream(zip.getEntry(scene.asset)).use { src ->
-                    CheckedOutputStream(bundle.outputStream().buffered(),sum).use { scene.write(src,it,line) }
+                if(plan.editBundle) { status("Applying selected game data…");val sum=CRC32();zip.getInputStream(zip.getEntry("assets/bin/Data/data.unity3d")).use { src ->
+                    CheckedOutputStream(bundle.outputStream().buffered(),sum).use { plan.bundle(src,it) }
                 };bundleCrc=sum.value }
                 status("Packaging the side-by-side copy…")
                 val counter=Counting(unsigned.outputStream().buffered(128*1024));ZipOutputStream(counter).use { out ->
                     for(e in zip.entries().asSequence()) {
                         if(signatureEntry.matches(e.name))continue // Build new archive; do not carry the source signer's endorsements.
                         val z=ZipEntry(e.name);z.time=1_577_836_800_000L;z.method=e.method
-                        val data=when(e.name){"AndroidManifest.xml","resources.arsc"->zip.getInputStream(e).use { scene.renamed(e.name,it.readBytes()) };else->null}
-                        val edited=e.name==scene.asset && line!=null
+                        val data=if(e.name=="AndroidManifest.xml" || e.name=="resources.arsc" || e.name in plan.extraImages) zip.getInputStream(e).use { plan.resource(e.name,it.readBytes()) } else null
+                        val edited=e.name=="assets/bin/Data/data.unity3d" && plan.editBundle
                         if(z.method==ZipEntry.STORED) {
                             z.size=when{data!=null->data.size.toLong();edited->bundle.length();else->e.size};z.compressedSize=z.size
                             z.crc=when{data!=null->crc(data);edited->bundleCrc;else->e.crc}
@@ -95,7 +113,7 @@ internal object BuildCopy {
             status("Checking the signature and package…")
             val result=ApkVerifier.Builder(signed).build().verify()
             require(result.isVerified && result.isVerifiedUsingV2Scheme && result.signerCertificates.singleOrNull()?.let{hash(it.encoded)}==cert){"Signed output did not verify."}
-            identity(c,signed,CUSTOM,cert)
+            identity(c,signed,plan.packageId,cert)
             Files.move(signed.toPath(),output(c).toPath(),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING)
             return cert
         } finally { stage.deleteRecursively() }

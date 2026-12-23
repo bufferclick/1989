@@ -1,0 +1,57 @@
+package app.buffer.n1989.studio
+
+import android.graphics.BitmapFactory
+import android.os.ParcelFileDescriptor
+import app.buffer.n1989.Library
+import app.buffer.n1989.title.subtitle
+import org.json.JSONObject
+import java.io.File
+import java.nio.ByteBuffer
+
+internal const val TITLE="overlay/menu/subtitle.txt"
+internal const val WAKE="overlay/player/wake.json"
+internal const val EXPORT="overlay/app/export.json"
+internal const val ICON="overlay/app/icon.png"
+internal val slots=linkedMapOf(TITLE to "Menu subtitle",WAKE to "Wake-up ×10",EXPORT to "App name & filename",ICON to "Launcher icon")
+internal const val STUDIO_GAME="app.buffer.n1989.grannylegacy.modded"
+internal data class Branding(val name:String="1989: Mod Game",val apk:String="1989-Modded-Granny.apk")
+internal data class Stack(val rows:List<Library.Item>,val winners:Map<String,String>,val title:String?,val wake:Boolean,val branding:Branding,val icon:ByteArray?) {
+    val count=winners.values.toSet().size
+    val countText get()=if(count==1) "1 mod" else "$count mods"
+    val names get()=rows.filter{it.id in winners.values}.joinToString(", "){it.manifest.getString("title")}
+}
+private fun utf(b:ByteArray)=Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(b)).toString()
+private fun objectOf(b:ByteArray,vararg keys:String):JSONObject {
+    val s=utf(b).trim();require(s.startsWith('{') && s.endsWith('}')){"Expected a JSON object."};val j=JSONObject(s)
+    require(j.keys().asSequence().toSet()==keys.toSet()){ "Expected exactly: ${keys.joinToString()}." };return j
+}
+private fun branding(b:ByteArray):Branding {
+    val j=objectOf(b,"appName","apkName");val name=j.get("appName");val file=j.get("apkName")
+    require(name is String && name.isNotBlank() && name==name.trim() && name.toByteArray().size<=64 && name.none{it.code<32 || it.code==127}) {"App name must fit 64 UTF-8 bytes on one line."}
+    require(file is String && file.matches(Regex("[a-zA-Z0-9][a-zA-Z0-9 _.-]{0,55}\\.apk")) && !file.contains("..") && !file.substringBefore('.').trimEnd().matches(Regex("(?i)con|prn|aux|nul|com[1-9]|lpt[1-9]"))) {"Use a simple APK filename, such as MyCoolMod.apk."}
+    return Branding(name,file)
+}
+internal object Packs {
+    fun validate(dir:File,manifest:JSONObject){
+        val a=manifest.getJSONArray("files")
+        for(i in 0 until a.length()){
+            val path=a.getJSONObject(i).getString("path");val f=File(dir,path)
+            require(path in slots){"This edition cannot apply $path. No mod was added."}
+            require(f.length() in 1..(if(path==ICON) 320L*1024 else 1024L)){"$path exceeds its slot limit."}
+            when(path){
+                TITLE->subtitle(utf(f.readBytes()))
+                WAKE->{val n=objectOf(f.readBytes(),"speed").get("speed");require(n is Int && n==10){"Wake-up speed must be the integer 10."}}
+                EXPORT->branding(f.readBytes())
+                ICON->{val b=f.readBytes();val opt=BitmapFactory.Options().apply{inJustDecodeBounds=true};BitmapFactory.decodeByteArray(b,0,b.size,opt)
+                    require(opt.outMimeType=="image/png" && opt.outWidth==256 && opt.outHeight==256){"Use a 256 × 256 PNG icon."}
+                    requireNotNull(BitmapFactory.decodeByteArray(b,0,b.size)){"Cannot read icon pixels."}.recycle()}
+            }
+        }
+    }
+    fun stack(lib:Library):Stack=synchronized(Library.lock){
+        val rows=lib.items();val win=linkedMapOf<String,String>()
+        for(r in rows.filter{it.on}){val files=r.manifest.getJSONArray("files");for(i in 0 until files.length()){val p=files.getJSONObject(i).getString("path");if(p in slots)win.putIfAbsent(p,r.id)}}
+        fun bytes(path:String):ByteArray? {if(path !in win)return null;val (id,fd)=lib.openWithOwner(path);check(id==win[path]);return ParcelFileDescriptor.AutoCloseInputStream(fd).use{it.readBytes()}}
+        Stack(rows,win,bytes(TITLE)?.let{subtitle(utf(it))},WAKE in win,bytes(EXPORT)?.let(::branding)?:Branding(),bytes(ICON))
+    }
+}
