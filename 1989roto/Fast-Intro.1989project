@@ -1,8 +1,8 @@
 {
   "schema": 2,
   "modId": "buffer.speedrun",
-  "creator": "Buffer",
-  "version": "3.0",
+  "creator": "bufferclick",
+  "version": "3.1",
   "apkName": "Fast-Intro.apk",
   "appName": "Fast Intro",
   "bundleId": "app.buffer.n1989.grannylegacy.modded",

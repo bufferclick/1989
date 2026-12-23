@@ -49,6 +49,8 @@ internal interface GameCopyPlan {
     val packageId:String
     val editBundle:Boolean
     val extraImages:Set<String> get()=emptySet()
+    // Optional fixed, app-built display adapter. Never an executable supplied by an imported pack.
+    val frameMeter:Pair<String,ByteArray>? get()=null
     fun resource(name:String,input:ByteArray):ByteArray
     fun bundle(input:InputStream,output:OutputStream)
 }
@@ -117,6 +119,10 @@ internal object BuildCopy {
                         }
                         out.putNextEntry(z)
                         when{data!=null->out.write(data);edited->bundle.inputStream().use{it.copyTo(out,131072)};else->zip.getInputStream(e).use{it.copyTo(out,131072)}};out.closeEntry()
+                    }
+                    plan.frameMeter?.let { (member, bytes) ->
+                        require(member.matches(Regex("classes[2-9][.]dex")) && zip.getEntry(member)==null && bytes.size in 1024..32768)
+                        out.putNextEntry(ZipEntry(member).also { it.time=1_577_836_800_000L });out.write(bytes);out.closeEntry()
                     }
                 }
             };input.delete();bundle.delete()

@@ -9,6 +9,12 @@ class ProjectTests(unittest.TestCase):
     def setUp(self):
         tmp=tempfile.TemporaryDirectory();self.addCleanup(tmp.cleanup);self.root=Path(tmp.name);self.source=self.root/'mod';self.source.mkdir();self.out=self.root/'mod.roto'
         self.v=p.new()|{'modFolder':str(self.source),'appName':"Buffer's Speedrun mod",'bundleId':'app.buffer.n1989.mods.speedrun','addWake':True}
+    def test_performance_slot_is_a_switch_not_executable_input(self):
+        import projects
+        projects.check_slots({projects.STATS:b'{"enabled":true}'})
+        for value in (b'{"enabled":1}',b'{"enabled":false}',b'{"code":"anything"}'):
+            with self.assertRaises(ValueError):projects.check_slots({projects.STATS:value})
+
     def test_legacy_bytes(self):
         compiler.make(ROOT/'mods-src/legacy-granny',self.out)
         # Deflate bitstreams can differ across bundled zlib implementations. Authors need
@@ -48,7 +54,7 @@ class ProjectTests(unittest.TestCase):
         project=p.load(ROOT/'Fast-Intro.1989project');p.build(project,self.out)
         with zipfile.ZipFile(self.out) as z:
             self.assertEqual(set(z.namelist()),{'manifest.json',p.INTRO,p.EXPORT,p.ICON});self.assertEqual(json.loads(z.read(p.INTRO)),{'scale':20})
-            m=json.loads(z.read('manifest.json'));self.assertEqual((m['id'],m['version']),('buffer.speedrun','3.0'))
+            m=json.loads(z.read('manifest.json'));self.assertEqual((m['id'],m['version']),('buffer.speedrun','3.1'))
         for key,value in [(p.CLOCK,20),(p.INTRO,4),(p.INTRO,True),(p.INTRO,100)]:
             with self.assertRaises(ValueError):p.check_slots({key:json.dumps({'scale':value}).encode()})
     def test_schema2_preserves_authored_legacy_content_not_controls(self):

@@ -14,7 +14,8 @@ PACKAGE = re.compile(r'app\.buffer\.n1989\.mods(?:\.[a-z][a-z0-9_]{0,30}){1,4}')
 TITLE, WAKE, EXPORT, ICON = 'overlay/menu/subtitle.txt','overlay/player/wake.json','overlay/app/export.json','overlay/app/icon.png'
 CLOCK, GRAVITY, INTRO = 'overlay/game/clock.json', 'overlay/world/gravity.json', 'overlay/player/intro.json'
 WORLD = {CLOCK: ('scale',(0.5,1,2,4)), GRAVITY: ('multiplier',(0.5,1,1.5,2)), INTRO: ('scale',(20,))}
-SLOTS = {TITLE,WAKE,EXPORT,ICON,*WORLD}
+STATS = 'overlay/hud/performance.json'
+SLOTS = {TITLE,WAKE,EXPORT,ICON,STATS,*WORLD}
 
 def new():
     return dict(schema=1, modId='buffer.mycoolmod', creator='Buffer', version='1.0', apkName='MyCoolMod.apk', appName='', bundleId=DEFAULT_ID, iconFile='', modFolder='', addWake=False, subtitle='')
@@ -56,6 +57,9 @@ def check_slots(parts):
         if key==TITLE:
             t=b.decode('ascii').removesuffix('\n').removesuffix('\r')
             if not 1<=len(t)<=32 or t.strip()!=t or not all(32<=ord(c)<=126 and c not in '<>' for c in t):raise ValueError('Subtitle: one trimmed line of 1–32 plain ASCII characters, without < or >.')
+        elif key==STATS:
+            v=json.loads(b.decode())
+            if not isinstance(v,dict) or set(v)!={'enabled'} or v['enabled'] is not True:raise ValueError('Performance Stats expects {"enabled":true}.')
         elif key==WAKE:
             v=json.loads(b.decode());
             if v!={'speed':10} or type(v['speed'])!=int:raise ValueError('Wake slot accepts exactly {"speed":10}.')

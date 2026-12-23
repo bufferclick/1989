@@ -1,0 +1,77 @@
+package app.buffer.n1989.game;
+
+import android.graphics.Color;
+import android.graphics.SurfaceTexture;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.view.Surface;
+import android.view.TextureView;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.TextView;
+import com.unity3d.player.UnityPlayerActivity;
+import java.lang.reflect.Method;
+import java.util.Locale;
+
+/** Optional host-owned activity for this *one* Unity release. No code, class, format string or method name comes from a mod.
+ * Unity supplies the image buffers through its public Android external-display API. Unlike Choreographer or
+ * Window.FrameMetrics, the texture callback observes the game's own output, not the activity or the display refresh rate.
+ */
+public final class StatsActivity extends UnityPlayerActivity implements TextureView.SurfaceTextureListener {
+    private Object player;
+    private Method displayChanged;
+    private TextureView texture;
+    private TextView meter;
+    private Surface output;
+    private boolean connected, foreground;
+    private long first, last;
+    private int intervals;
+    private static View findPlayer(View node) {
+        if (node.getClass().getName().equals("com.unity3d.player.UnityPlayer")) return node;
+        if (node instanceof ViewGroup) {
+            ViewGroup g=(ViewGroup)node;
+            for (int i=0;i<g.getChildCount();i++) {View found=findPlayer(g.getChildAt(i)); if(found!=null)return found;}
+        }
+        return null;
+    }
+    @Override protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        FrameLayout content=findViewById(android.R.id.content);
+        meter=new TextView(this);meter.setTextColor(Color.WHITE);meter.setBackgroundColor(0xbd141414);
+        meter.setTextSize(13);meter.setTypeface(android.graphics.Typeface.MONOSPACE);int pad=Math.round(6*getResources().getDisplayMetrics().density);
+        meter.setPadding(pad,pad/2,pad,pad/2);meter.setClickable(false);meter.setFocusable(false);reset();
+        FrameLayout.LayoutParams pos=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.END);pos.setMargins(pad,pad,pad,pad);
+        try {
+            player=findPlayer(content);if(player==null)throw new IllegalStateException();
+            displayChanged=player.getClass().getMethod("displayChanged",int.class,Surface.class);
+            texture=new TextureView(this);texture.setClickable(false);texture.setFocusable(false);texture.setOpaque(true);
+            texture.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);texture.setSurfaceTextureListener(this);
+            content.addView(texture,new FrameLayout.LayoutParams(-1,-1));
+        } catch (ReflectiveOperationException|RuntimeException unavailable) { meter.setText("Frame stats unavailable"); }
+        content.addView(meter,pos);
+    }
+    private boolean route(Surface to) {
+        try {return !Boolean.FALSE.equals(displayChanged.invoke(player,0,to));}
+        catch (ReflectiveOperationException|RuntimeException unavailable) {return false;}
+    }
+    private void reset(){first=last=0;intervals=0;if(meter!=null)meter.setText("— FPS · — ms");}
+    @Override protected void onResume(){super.onResume();foreground=true;reset();}
+    @Override protected void onPause(){foreground=false;reset();super.onPause();}
+    @Override public void onSurfaceTextureAvailable(SurfaceTexture s,int w,int h){
+        s.setDefaultBufferSize(w,h);output=new Surface(s);connected=route(output);
+        if(!connected){route(null);meter.setText("Frame stats unavailable");texture.post(()->texture.setVisibility(View.GONE));}
+    }
+    @Override public void onSurfaceTextureSizeChanged(SurfaceTexture s,int w,int h){s.setDefaultBufferSize(w,h);reset();}
+    @Override public boolean onSurfaceTextureDestroyed(SurfaceTexture s){if(connected)route(null);connected=false;if(output!=null){output.release();output=null;}reset();return true;}
+    @Override public void onSurfaceTextureUpdated(SurfaceTexture s){
+        if(!connected||!foreground)return;
+        long stamp=s.getTimestamp(); // producer's unscaled monotonic ns; redraws of our text never count
+        if(stamp<=0||stamp==last)return;
+        if(last==0||stamp<last||stamp-last>3_000_000_000L){first=last=stamp;intervals=0;return;}
+        last=stamp;intervals++;
+        if(stamp-first<700_000_000L)return;
+        double ms=(stamp-first)/(1_000_000.0*intervals);
+        meter.setText(String.format(Locale.ROOT,"%.1f FPS · %.1f ms",1000.0/ms,ms));first=stamp;intervals=0;
+    }
+}

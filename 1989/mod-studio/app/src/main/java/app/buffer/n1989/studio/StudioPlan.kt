@@ -32,6 +32,9 @@ internal class StudioPlan(c:Context,private val stack:Stack):GameCopyPlan {
     private val world=if(stack.world.isEmpty()) null else read(c,"world.json").also { require(it.getString("stock")==STOCK_SHA && it.getInt("schema")==1) }
     private val intro=if(!stack.intro) null else read(c,"intro.json").also { require(it.getString("stock")==STOCK_SHA && it.getInt("schema")==1) }
     override val extraImages=if(stack.icon==null) emptySet() else spec.getJSONObject("icons").keys().asSequence().toSet()
+    override val frameMeter=if(!stack.stats) null else read(c,"frame-meter.json").let { spec ->
+        val data=c.assets.open("frame-meter.bin").use { it.readBytes() };require(data.size==spec.getInt("bytes") && hash(data)==spec.getString("sha256"));spec.getString("member") to data
+    }
     override fun resource(name:String,input:ByteArray):ByteArray {
         if(name in extraImages){
             val bytes=requireNotNull(stack.icon);val bmp=BitmapFactory.decodeByteArray(bytes,0,bytes.size);val dims=spec.getJSONObject("icons").getJSONArray(name)
@@ -39,7 +42,10 @@ internal class StudioPlan(c:Context,private val stack:Stack):GameCopyPlan {
             try{return ByteArrayOutputStream().also{check(scaled.compress(Bitmap.CompressFormat.PNG,100,it))}.toByteArray()}finally{if(scaled!==bmp)scaled.recycle();bmp.recycle()}
         }
         val b=title.renamed(name,input)
-        if(name=="AndroidManifest.xml")return poolString(b,CUSTOM,packageId,false)
+        if(name=="AndroidManifest.xml"){
+            val m=poolString(b,CUSTOM,packageId,false)
+            return if(stack.stats) poolString(m,"com.unity3d.player.UnityPlayerActivity","app.buffer.n1989.game.StatsActivity",false) else m
+        }
         require(name=="resources.arsc");val r=le(b);val pool=r.getShort(2).toInt();val pkg=pool+r.getInt(pool+4)
         require(r.getShort(pkg).toInt()==0x0200 && r.getShort(pkg+2)>=284);val at=pkg+12;val old=CUSTOM.toByteArray(Charsets.UTF_16LE)
         require(b.copyOfRange(at,at+old.size).contentEquals(old) && (at+old.size until at+256).all{b[it]==0.toByte()})

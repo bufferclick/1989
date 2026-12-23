@@ -50,7 +50,7 @@ class ModStudio : Activity() {
         private val live = Session()
         private const val SOURCE=1; private const val MODS=2; private const val ICON_PICK=3
         private const val ALLOW=4; private const val INSTALL_GAME=5
-        private const val SITE="https://1989.ro.to/"; private const val MOD_SITE=SITE+"mods/?edition=26.11"
+        private const val SITE="https://1989.ro.to/"; private const val MOD_SITE=SITE+"mods/"
     }
     override fun attachBaseContext(base: Context) {
         val m=base.getSharedPreferences("studio",0).getString("theme","System")
@@ -68,7 +68,9 @@ class ModStudio : Activity() {
     private fun installed(): File? = runCatching {
         File(packageManager.getApplicationInfo(STOCK, 0).sourceDir).takeIf { it.isFile && it.canRead() }
     }.getOrNull()
-    private fun target(s: Stack) = prefs.getString("separate:${s.branding.id}", null) ?: s.branding.id
+    // Android retains Unity PlayerPrefs (including FOV) on an in-place package update. A change
+    // of pack/priority/branding must not silently move the player into a fresh data sandbox.
+    private fun target(s: Stack) = prefs.getString("sessionTarget",null) ?: prefs.getString("lastInstalledGame",null) ?: prefs.getString("separate:${s.branding.id}",null) ?: s.branding.id
     private fun stamp(s: Stack) = hash(buildString {
         append(uriString ?: "installed"); append("\n"); append(target(s))
         append("\nlabel:").append(s.branding.name);append("\nicon:").append(s.icon?.let(::hash))
@@ -108,7 +110,7 @@ class ModStudio : Activity() {
     }
     private fun open(url:String){runCatching{startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE))}.onFailure{live.say("No browser is available.")}}
     private fun links(){
-        val sites=linkedMapOf("Community mods" to MOD_SITE,"1989 on GitHub" to "https://github.com/bufferclick/1989", "Website on GitHub" to "https://github.com/bufferclick/1989roto", "Releases" to "https://github.com/bufferclick/1989/releases", "AI author readme" to "https://github.com/bufferclick/1989/releases/download/roto-compiler-26.11/AI-Guide.txt", "Original game on Game Jolt" to "https://gamejolt.com/games/grannylegacy/1011593")
+        val sites=linkedMapOf("Community mods" to MOD_SITE,"1989 on GitHub" to "https://github.com/bufferclick/1989", "Website on GitHub" to "https://github.com/bufferclick/1989roto", "Releases" to "https://github.com/bufferclick/1989/releases", "AI author readme" to "https://github.com/bufferclick/1989/releases/download/roto-compiler-26.12/AI-Guide.txt", "Original game on Game Jolt" to "https://gamejolt.com/games/grannylegacy/1011593")
         AlertDialog.Builder(this).setTitle("Links and help").setItems((sites.keys+"How to use 1989").toTypedArray()){_,i->
             sites.values.elementAtOrNull(i)?.let(::open) ?: detail("Add .roto files, tap a mod to reorder it, then sign. Android asks before installing the separate copy. Keep this 1989 installation and its data: it holds your game update key.")
         }.setNegativeButton("Close",null).show()
@@ -169,7 +171,7 @@ class ModStudio : Activity() {
     }
     private fun gameFile(s: Stack) {
         val original = when { uriString != null -> "Using the APK you chose in Files."; installed() != null -> "Using the installed Granny: Legacy."; else -> "No original APK selected." }
-        val dialog = AlertDialog.Builder(this).setTitle("Game file").setMessage("$original\n\nSupported game: Mobile 1.3.3. Your original and its saves stay separate.\n\nGame copy ID: ${target(s)}")
+        val dialog = AlertDialog.Builder(this).setTitle("Game file").setMessage("$original\n\nSupported game: Mobile 1.3.3. Your original and its saves stay separate.\n\nGame copy ID: ${target(s)}. Signing again updates this same copy and keeps its saved FOV and other game settings.")
             .setPositiveButton("Choose original APK") { _, _ -> pick(SOURCE) }.setNegativeButton("Close", null)
         if (uriString != null && installed() != null) dialog.setNeutralButton("Use installed game") { _, _ -> remember(null); live.say() }
         dialog.show()
@@ -237,7 +239,7 @@ class ModStudio : Activity() {
                 .setMessage("Another installation signed the game with this ID. Make a separate copy with new saves instead? Your existing game and its saves stay as they are.")
                 .setPositiveButton("Make separate copy") { _, _ ->
                     val fresh = "app.buffer.n1989.mods.local.p" + UUID.randomUUID().toString().replace("-", "").take(20)
-                    prefs.edit().putString("separate:${s.branding.id}", fresh).apply(); start()
+                    prefs.edit().putString("sessionTarget",fresh).putString("separate:${s.branding.id}", fresh).apply(); start()
                 }.setNegativeButton("Cancel", null).show()
         }
         if (s.count == 0) AlertDialog.Builder(this).setTitle("Sign without mods?").setMessage("This makes a separate copy with the original game settings.")
@@ -260,7 +262,7 @@ class ModStudio : Activity() {
         }
         if(code==INSTALL_GAME){resultPending=false;installKind=null
             val id=prefs.getString("installTarget",null);prefs.edit().remove("installTarget").apply()
-            if(result==RESULT_OK){GameFiles.apk(this).delete();prefs.edit().remove("builtFor").apply();gameToOpen=id;live.say("Game copy installed.");window.decorView.post {launchInstalledGame()}}
+            if(result==RESULT_OK){if(id!=null && studioPackage(id))prefs.edit().putString("lastInstalledGame",id).remove("sessionTarget").apply();GameFiles.apk(this).delete();prefs.edit().remove("builtFor").apply();gameToOpen=id;live.say("Game copy installed.");window.decorView.post {launchInstalledGame()}}
             else live.say("Installation not completed. Tap Install game to try again.");return
         }
         if (result != RESULT_OK || data == null) return
