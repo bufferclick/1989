@@ -5,6 +5,7 @@ const require=createRequire(new URL('../../1989roto/web/package.json',import.met
 const [phase,cache,edition='26.10']=process.argv.slice(2),site='https://1989.ro.to';assert(['before','after'].includes(phase)&&path.isAbsolute(cache));
 const releases={
  '26.10':{oldRoute:'/mods/',oldTitle:'Buffer’s Speedrun mod',oldScript:'/app.js',oldAsset:'Buffers-Speedrun.roto'},
+ '26.12':{oldRoute:'/mods/?edition=26.11',oldTitle:'Fast Intro mod',oldScript:'/app.js?v=f033198ed2a453dd',oldAsset:'roto-compiler-26.11/Fast-Intro.roto'},
  '26.11':{oldRoute:'/mods/?edition=26.10',oldTitle:'Fast Intro mod',oldScript:'/app.js?v=f867deb3cb0a6270',oldAsset:'roto-compiler-26.10/Fast-Intro.roto'},
 };const old=releases[edition];assert(old);
 const profile=await fs.mkdtemp(path.join(os.tmpdir(),'anonymous-roto-'));const context=await chromium.launchPersistentContext(profile,{executablePath:process.env.CHROME_BIN,headless:true,viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true,args:['--disk-cache-dir='+cache,'--disable-lcd-text']});
@@ -17,9 +18,18 @@ try{
    console.log('Warmed the actual previous catalogue and its own JavaScript in an anonymous mobile browser.');
  }else{
    await p.goto(site+'/?edition='+edition,{waitUntil:'domcontentloaded'});assert(await stillCached(),'The previous module must still be readable from disk.');
+   if(edition==='26.12'){
+     await p.getByRole('link',{name:/Browse mods/}).click();await card('Performance Stats').waitFor();
+     for(const [title,slug] of [['Performance Stats','performance-stats'],['Fast Intro mod','fast-intro']]){
+       const c=card(title);assert.equal(await c.getByRole('link').getAttribute('href'),'/mods/'+slug+'/');await c.getByRole('link').click();await p.reload();assert((await p.getByRole('link',{name:'Download .roto'}).getAttribute('href')).includes('/roto-compiler-26.12/'));await p.goBack();}
+     await p.goto(site+old.oldRoute);await p.waitForFunction(()=>document.querySelector('article')&&document.body.innerText.includes('Performance Stats'));assert(!await p.getByRole('heading',{name:'Legacy: Granny'}).count());
+     await p.goto(site+'/guide/authoring/');await p.getByRole('heading',{name:'Make your first mod by hand'}).waitFor();assert.equal(await p.locator('a[href*="#"]').count(),0);
+     console.log('::notice title=Returning mobile browser::Previous 26.11 script present in HTTP cache; both author-credited mod pages opened and reloaded, Back and old edition bookmark passed. Human author guide served without fragment links.');
+   }else{
    await p.getByRole('link',{name:'Browse mods'}).click();await currentCard();assert.equal(new URL(p.url()).searchParams.get('edition'),edition);const script=await p.locator('script[type=module]').getAttribute('src');assert.match(script,/app\.js\?v=[a-f0-9]{16}$/);assert(!script.endsWith(old.oldScript));
    await p.goto('about:blank');await p.goBack({waitUntil:'domcontentloaded'});await currentCard();
    if(edition==='26.11'){await p.goto(site+old.oldRoute,{waitUntil:'domcontentloaded'});await currentCard();} // A bookmarked v2 catalogue must refresh its independent feed too.
    console.log(`::notice title=Returning mobile browser::Restored previous public HTTP cache; old module readable from disk. Live ${edition} Fast Intro link on visit and return${edition==='26.11'?', including the old edition bookmark':''}.`);
+   }
  }
 }finally{await context.close();await fs.rm(profile,{recursive:true,force:true});}

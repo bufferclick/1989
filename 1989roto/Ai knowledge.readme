@@ -1,6 +1,22 @@
-1989 / AI mod author guide                                      Edition 26.11
+1989 / AI mod author guide                                      Edition 26.12
 =============================================================================
-Target: Granny: Legacy Mobile 1.3.3 for Android, imported by 1989 26.11+.
+Target: Granny: Legacy Mobile 1.3.3 for Android, imported by 1989 26.12+.
+
+Repositories to visit before answering:
+  https://github.com/bufferclick/1989       player implementation, slots and device tests
+  https://github.com/bufferclick/1989roto   actual catalogue and site sources
+Human author guide (no AI): https://1989.ro.to/guide/authoring/
+
+Copyable request for an AI
+-------------------------
+My mod idea: [describe the effect]. My installed 1989 player edition: [version].
+Read https://github.com/bufferclick/1989 for the matching player and recipes,
+and https://github.com/bufferclick/1989roto for the public site and author tools.
+Check the actual release, not just the newest working branch. Identify the
+supported slot(s) before writing anything. If supported, provide the source
+folder, commands, compiled .roto if available, and an off/on/off device test.
+Separate archive validation from what was observed in the game. If a game
+capability is missing, name it; don't generate a pretend package.
 
 What you can promise
 --------------------
@@ -22,18 +38,24 @@ earlier playable start nor that a particular physics object uses gravity.
 Supported overlay paths (case-sensitive; no others in this player)
 ------------------------------------------------------------------
   overlay/player/intro.json     {"scale":20}
-    Fast Intro v3, Android player 26.11+. Use exactly the scale key and the
-    number 20. Does not accelerate the menu or loading I/O. When Mobile 1.3.3
+    The intro slot exists in 26.11+. Use player 26.12+ for paced physics.
+    Use exactly the scale key and the number 20. Does not accelerate the menu or loading I/O. When Mobile 1.3.3
     enters the gameplay scene, it sets the simulation clock to 20; at control
     handoff it restores 1 (or the winning separate startup-clock mod's value).
     It re-arms for Pause > Restart Run, not just the first run after launch.
     Stock bed clips keep their original keys. No FPS or wall-time guarantee.
     For a test, play through to a working HUD, use Pause > Restart Run > Yes in
     the SAME app process, and reach controls again. Check normal play afterward.
-    Paired Android 14 loaded scene -> controls: fresh 21.76 s stock / 7.83 s mod;
+    In the released 26.11 paired Android 14 test: loaded scene -> controls: fresh 21.76 s stock / 7.83 s mod;
     same-process restart 18.62 s / 1.70 s. Normal-play probe also checked.
     https://github.com/bufferclick/1989/actions/runs/51429061970
-    Replacing v2: remove its library entry (same ID), import v3, then Sign Granny.
+    Remove the old library entry (same ID), import the new version, then sign.
+
+  overlay/hud/performance.json  {"enabled":true}
+    Player 26.12+. The only accepted value is the JSON boolean true. An optional,
+    fixed player-owned Android display adapter measures timestamps of actual
+    game buffers and displays FPS and average ms per delivered frame. This is
+    not ping, input latency or the configured FPS cap. Packs contain no code.
 
   overlay/game/clock.json       {"scale":4}
     A number: 0.5, 1, 2 or 4. The starting simulation clock, NOT an intro
@@ -46,7 +68,7 @@ Supported overlay paths (case-sensitive; no others in this player)
     gravity (-9.81) for physics bodies that use it. Does not grant flight or
     guarantee a change to scripted character movement. Stackable with clock.
 
-  overlay/menu/subtitle.txt     e.g. Legacy: Granny
+  overlay/menu/subtitle.txt     e.g. Moon room
     One trimmed line of 1–32 printable ASCII characters; optional LF/CRLF.
     No < or >. Adds text under the menu title. Older authored packs still work.
 
@@ -72,8 +94,8 @@ Supported overlay paths (case-sensitive; no others in this player)
     is shipped. Without an icon mod or personal override, keep the original
     game icon. Blank game name means Granny: Legacy, not the library title.
 
-Each text/JSON payload must fit 1024 UTF-8 bytes. Use explicit JSON numbers,
-not strings or booleans, and only the exact keys above. Do not package code,
+Each text/JSON payload must fit 1024 UTF-8 bytes. Numeric settings use JSON
+numbers, not strings/booleans. The HUD switch requires the boolean true. Do not package code,
 script hooks, offsets, Unity banks, whole APKs or arbitrary nested resources.
 The stock input must match 1.3.3; 1989 resolves only its own known recipes.
 
@@ -144,4 +166,19 @@ Use the current phone app
    The player updater also requires Android confirmation. Preview editions
    are not in-place updates to the owner's permanent-key channel.
 
-Website: https://1989.ro.to/    Catalogue: https://1989.ro.to/mods/?edition=26.11
+Website: https://1989.ro.to/    Catalogue: https://1989.ro.to/mods/
+
+26.12: For the scoped 20x intro the player also scales the physics timestep
+only during the intro and restores its exact stock value at handoff. Do not
+promise a phone FPS improvement without measuring the same scene on that phone.
+The matched 20x emulator comparison counted only six presented buffers per intro:
+fresh 0.87 -> 1.04 FPS, Restart 2.48 -> 2.64 FPS. The intro ended sooner;
+that is not a smoothness fix on its own. https://github.com/bufferclick/1989/actions/runs/51448093575
+The player remembers the last confirmed signed game's identity for subsequent
+signs. Android preserves its private settings only on updates of the SAME
+installed game by the same signing identity. Never recommend clearing data.
+
+There is no arbitrary pause menu, movable widget or grant-coins slot. Do not
+simulate any of them with a title, a guessed path, or an APK inside the pack.
+For submission supply a square mod icon, verified GitHub author and an honest
+Yes/No generative AI disclosure. Public mod pages use paths, not fragments.

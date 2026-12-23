@@ -15,7 +15,9 @@ def pack(out):
     v = meta['version']
     if not re.fullmatch(r'\d{2}\.[1-9]\d{0,2}', v) or meta['apk'] != f'downloads/1989.{v}.apk':
         raise ValueError('Invalid edition or APK path')
-    files = set('index.html mods/index.html account/index.html admin/index.html app.js catalogue.json archive.css public-config.js CNAME .nojekyll art/1989-transparent.svg art/load-order.svg art/sigil.svg downloads/roto-mod-compiler.exe downloads/Legacy-Granny.roto updates/latest.json'.split()) | {meta['apk']}
+    files = set('index.html mods/index.html account/index.html admin/index.html app.js catalogue.json archive.css public-config.js CNAME .nojekyll art/1989-transparent.svg art/load-order.svg art/sigil.svg downloads/roto-mod-compiler.exe updates/latest.json'.split()) | {meta['apk']}
+    from_site = ['downloads','downloads/android','downloads/windows','downloads/compiler','guide','guide/install','guide/authoring','guide/format','guide/testing','guide/publishing','guide/ai','guide/mobile-signing','mods/fast-intro','mods/performance-stats','creators/bufferclick','announcements','account/submissions','submit','admin/announcements/new','read']
+    files |= {n+'/index.html' for n in from_site}|{'404.html','art/fast-intro.svg','art/performance-stats.svg'}
     # Include only JS chunks actually reachable from this build's entrypoint.
     todo = ['app.js']; visited = set()
     while todo:
@@ -33,8 +35,6 @@ def pack(out):
         if not stat.S_ISREG(p.lstat().st_mode) or p.resolve().relative_to(site.resolve()).as_posix() != name: raise ValueError(name)
     apk = (site / meta['apk']).read_bytes()
     if len(apk) != meta['bytes'] or hashlib.sha256(apk).hexdigest() != meta['sha256']: raise ValueError('Wrong APK bytes')
-    with zipfile.ZipFile(site / 'downloads/Legacy-Granny.roto') as mod:
-        assert mod.testzip() is None and mod.read('overlay/menu/subtitle.txt') == b'Legacy: Granny'
     site_version = json.loads((ROOT/'web/package.json').read_text())['version']
     if not re.fullmatch(re.escape(v) + r'\.\d+',site_version): raise ValueError('Site version does not match manager edition')
     out.mkdir(parents=True,exist_ok=True); target = out / f'1989roto-{site_version}.zip'; tmp = target.with_suffix('.part')

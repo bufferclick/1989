@@ -1,3 +1,4 @@
+import {topics,GH,SITE_REPO} from './guide.mjs';
 import { downloads, catalogue, playerEdition } from './src/downloads.js';
 import { build } from 'esbuild';
 import { cp, readFile, writeFile, mkdir, rm, readdir, stat } from 'node:fs/promises';
@@ -25,29 +26,48 @@ if (hasFeed) {
 await rm('dist',{force:true,recursive:true});
 for(const dir of ['admin','account','mods','art','downloads']) await mkdir('dist/'+dir,{recursive:true});
 if (offer) { await mkdir('dist/updates'); await cp('../updates/latest.json','dist/updates/latest.json'); await writeFile('dist/'+offer.apk,apk); }
-for (const asset of ['archive.css','public-config.js','art/sigil.svg','art/1989-transparent.svg','art/load-order.svg']) await cp('public/'+asset,'dist/'+asset);
+for (const asset of ['archive.css','public-config.js','art/sigil.svg','art/1989-transparent.svg','art/load-order.svg','art/fast-intro.svg','art/performance-stats.svg']) await cp('public/'+asset,'dist/'+asset);
 await cp('../downloads/roto-mod-compiler.exe','dist/downloads/roto-mod-compiler.exe');
-await cp('../downloads/Legacy-Granny.roto','dist/downloads/Legacy-Granny.roto');
 await writeFile('dist/.nojekyll',''); await writeFile('dist/CNAME','1989.ro.to\n');
 await build({absWorkingDir:process.cwd(),entryPoints:['src/app.js'],outdir:'dist',format:'esm',bundle:true,splitting:true,minify:true,target:'es2022',chunkNames:'assets/[name]-[hash]',legalComments:'eof'});
 const bundleId = createHash('sha256').update(await readFile('dist/app.js')).digest('hex').slice(0,16);
+const styleId = createHash('sha256').update(await readFile('dist/archive.css')).digest('hex').slice(0,16);
 const feed=JSON.stringify({schema:1,mods:catalogue});
 await writeFile('dist/catalogue.json',feed+'\n');
 const escape=s=>s.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 const template = await readFile('page.html','utf8');
-const homepage = (await readFile('home.html','utf8')).replace('$PLAYER_EDITION',playerEdition).replace('$PLAYER',downloads.player).replace('$COMPILER',downloads.compiler).replace('$GUIDE',downloads.guide);
-const pages={home:{title:'Downloads',hero:'1989 Mod Manager',intro:'Choose mods, sign a game copy, and install it from 1989. Create your own .roto files with the Windows compiler.'},
-  mods:{title:'Mods',intro:'Browse, filter and download .roto files.'},account:{title:'Account',intro:'Your creator profile and submissions.'},admin:{title:'Staff access',intro:'Review submitted mods and announcements.'}};
-for (const [page, spec] of Object.entries(pages)) {
-  const home=page==='home', base=home?'./':'../';
-  const hero=`<section class="hero ${home?'':'smallhero'}"><div class="wrap hero-inner"><div><p class="eyeline">${home?'Buffer Software &nbsp; / &nbsp; Android tools':'1989 &nbsp; / &nbsp; Mod Manager'}</p><h1 id="location">${spec.hero||spec.title}</h1><p id="page-intro">${spec.intro}</p></div></div></section>`;
-  const guest = page === 'mods' ? catalogue.map(row=>`<div class="pane"><h2>${escape(row.title)}</h2><p>${escape(row.description)}</p><a href="${row.download.startsWith('downloads/')?'$BASE':''}${escape(row.download)}" download="${escape(row.filename)}">Download ${escape(row.title)} .roto</a></div>`).join('') : `<div class="pane">${page==='account'?'Sign-in':'Staff access'} requires JavaScript and the configured account service.</div>`;
-  const side = page === 'mods' ? `<aside class="paper pane side"><h2>Creators</h2><p>Have a mod to share? Sign in to submit it for review.</p><div class="actions"><button id="submit" class="button primary" type="button">Submit a mod</button><a class="arrow" href="$BASEaccount/">My submissions</a></div></aside>` : '';
-  const html = template.replace('$BUNDLE',bundleId).replace('$FIRST_PARTY',page==='mods'?`<script type="application/json" id="curated">${feed.replaceAll('<','\\u003c')}</script>`:'').replace('$HERO',hero).replace('$CONTENT', home?homepage:`<div class="${side?'catalog-layout':'maincol'}"><section class="board" id="view" aria-label="${spec.title}">${guest}</section>${side}</div>`)
-    .replaceAll('href="$BASEmods/', `href="$BASEmods/?edition=${playerEdition}`).replace('$SITE_PR',String(sitePullRequest)).replaceAll('$TITLE',spec.title).replaceAll('$BASE',base).replace('$ROUTE',page).replace(`data-nav="${page==='mods'?'catalog':page}"`,`data-nav="${page==='mods'?'catalog':page}" aria-current="page"`);
-  await writeFile(`dist/${home?'':page+'/'}index.html`, html);
+const homepage = (await readFile('home.html','utf8')).replace('$PLAYER_EDITION',playerEdition);
+const pages=[];
+function add(route,kind,title,intro,content,dynamic=false){pages.push({route,kind,title,intro,content,dynamic});}
+const link=(href,label,cls='button primary')=>`<a class="${cls}" href="${escape(href)}">${escape(label)}</a>`;
+const chapter=(href,title,summary='')=>`<article class="chapter"><a href="${href}"><h3>${escape(title)}</h3>${summary?`<p>${escape(summary)}</p>`:''}<span class="visually-hidden">Open page</span></a></article>`;
+const credit=`<span class="credit"><img class="avatar" src="https://github.com/bufferclick.png?size=48" alt="" referrerpolicy="no-referrer">@bufferclick</span>`;
+const mark='<span class="ai-badge">Made with Generative Ai</span>';
+const modCard=row=>`<article class="card"><a class="card-link" href="/mods/${row.slug}/"><img class="mod-icon" src="/${row.icon}" alt=""><div class="cardbody"><small>${escape(row.category)} · v${escape(row.version)}</small><h3>${escape(row.title)}</h3><p>${escape(row.description)}</p><div class="cardfoot">${credit}${row.usesAI?mark:''}</div></div></a></article>`;
+const body=html=>`<article class="paper manual">${html}</article>`;
+add('','home','1989 Mod Manager','Choose mods, sign a separate game and make your own .roto files.',homepage);
+add('downloads','home','Downloads','Players and tools by Buffer.',homepage);
+add('downloads/android','download','1989 for Android',`Player ${playerEdition} · Android 9 or later`,body(`<p>Install the player, not a replacement for the original game. Keep any earlier player installation and the key it holds. Get mods separately.</p>${link(downloads.player,'Download APK')} ${link('/guide/install/','Install guide','button ghost')}`));
+add('downloads/compiler','download','ROTO Mod Compiler','Offline Electron editor for Windows x64.',body(`<p>Choose a project folder, save a .1989project, and build a .roto. No game or APK is included.</p>${link(downloads.compiler,'Download EXE')} ${link('/guide/authoring/','Make a mod','button ghost')} ${link('/guide/ai/','AI guide','button ghost')}`));
+add('downloads/windows','download','1989 for Windows','Desktop manager · Future release',body('<p>No desktop mod manager download is available. The <a href="/downloads/compiler/">Windows compiler</a> is available for creating mods; the Android player signs the game.</p>'));
+add('guide','guide','User guide','Read a chapter or share its link.',body(Object.entries(topics).map(([slug,[title]])=>chapter('/guide/'+slug+'/',title)).join('')));
+for(const [slug,[title,html]] of Object.entries(topics))add('guide/'+slug,'guide',title,'1989 field manual',body(html+(slug==='ai'?link(downloads.guide,'Download AI author guide (.txt)'):'')+'<p><a href="/guide/">All chapters</a></p>'));
+add('mods','mods','Mods','Browse the catalogue. Open a card for details and its download.',catalogue.map(modCard).join(''),true);
+for(const v of catalogue)add('mods/'+v.slug,'mod',v.title,`v${v.version} · ${v.category}`,body(`<div class="detail-heading"><img class="mod-icon" src="/${v.icon}" alt=""><a href="/creators/bufferclick/">${credit}</a>${v.usesAI?mark:''}</div><p>${escape(v.description)}</p>${link(v.download,'Download .roto')} ${link('/guide/install/','How to install','button ghost')}<dl><dt>Game</dt><dd>Granny: Legacy Mobile 1.3.3</dd><dt>Mod ID</dt><dd>${v.id}</dd><dt>Maintainer</dt><dd><a href="https://github.com/bufferclick">@bufferclick on GitHub</a></dd></dl><p><a href="/mods/">Back to mods</a></p>`));
+add('creators/bufferclick','creator','@bufferclick','Creator profile',body(`${credit}<p><a href="https://github.com/bufferclick">GitHub profile</a></p>`)+catalogue.map(modCard).join(''),true);
+for(const [route,kind,title,intro] of [['announcements','bulletin','Announcements','News and release notes from Buffer.'],['account','account','Account','Your GitHub creator profile.'],['account/submissions','desk','My submissions','Review the status of your own listings.'],['submit','submit','Submit a mod','Sign in with GitHub to submit a mod for review.'],['admin','admin','Staff access','Restricted moderation desk.'],['admin/announcements/new','post','Post announcement','Staff access required.']])add(route,kind,title,intro,'<p class="pane">This page needs JavaScript and the configured account or catalogue service.</p>',true);
+// GitHub Pages has no wildcard rewrite. Unknown, well-formed community paths travel via a
+// real static reader and history.replaceState; the visible address stays canonical on reload.
+add('read','reader','Catalogue entry','Opening the requested page…','<p class="pane">Enable JavaScript to read a community listing or <a href="/mods/">browse published mods</a>.</p>',true);
+add('404','notfound','Page not found','This address may be a community record or an old link.','<p class="pane"><a href="/mods/">Browse mods</a></p>',true);
+for(const {route,kind,title,intro,content,dynamic} of pages){
+  const home=kind==='home',notFound=kind==='notfound',base=notFound||kind==='reader'?'/':route?'../'.repeat(route.split('/').length):'./';
+  const hero=`<section class="hero ${home?'':'smallhero'}"><div class="wrap hero-inner"><div><p class="eyeline">Buffer Software &nbsp; / &nbsp; 1989</p><h1 id="location">${escape(title)}</h1><p id="page-intro">${escape(intro)}</p></div></div></section>`;
+  const side=kind==='mods'?`<aside class="paper pane side"><h2>Creators</h2><p>Have a mod to share?</p>${link('/submit/','Submit a mod')} ${link('/account/submissions/','My submissions','arrow')}</aside>`:'';
+  const main=dynamic?`<div class="${side?'catalog-layout':'maincol'}"><section class="board" id="view">${content}</section>${side}</div>`:content;
+  const html=template.replaceAll('$BUNDLE',bundleId).replaceAll('$STYLE',styleId).replace('$CANONICAL',kind==='reader'||notFound?'':`<link rel="canonical" href="https://1989.ro.to/${route?route+'/':''}">`).replace('$FIRST_PARTY',dynamic?`<script type="application/json" id="curated">${feed.replaceAll('<','\\u003c')}</script>`:'').replace('$HERO',hero).replace('$CONTENT',main).replace('$SITE_PR',String(sitePullRequest)).replaceAll('$TITLE',escape(title)).replaceAll('$BASE',base).replace('$ROUTE',kind);
+  const dir=notFound?'dist':path.join('dist',route);await mkdir(dir,{recursive:true});await writeFile(path.join(dir,notFound?'404.html':'index.html'),html);
 }
-
 // The dist tree is an allowlist, never a copy of the source/ops directory. Mirror only these files into the local Pages root.
 async function mirror(dir='') {for(const e of await readdir(path.join('dist',dir),{withFileTypes:true})) {const name=path.join(dir,e.name);if(name==='.nojekyll')continue; if(e.isDirectory()) {await mkdir('../'+name,{recursive:true});await mirror(name);}else await cp(path.join('dist',name),path.join('..',name));}}
 await verifyRoot('dist', sitePullRequest); await mirror(); await verifyRoot('..', sitePullRequest);

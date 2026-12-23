@@ -5,7 +5,7 @@ from deploy_pr6 import REPO,SOURCE,BRANCH,SITE,api,git,require,site_settings,liv
 
 
 def run(mode,number):
-    editions={7:'26.10',8:'26.11'};edition=editions[number];ticket=f'.github/website-deploy-pr{number}.txt'
+    editions={7:'26.10',8:'26.11',9:'26.12'};edition=editions[number];ticket=f'.github/website-deploy-pr{number}.txt'
     spec=json.loads(Path(__file__).with_name(f'pr{number}.json').read_text());base,head,tree=(spec[k] for k in ('base','head','tree'))
     require(spec['pr']==number and all(re.fullmatch('[a-f0-9]{40}',v) for v in (base,head,tree)), 'Unexpected review spec')
     if mode=='ticket':
@@ -15,7 +15,8 @@ def run(mode,number):
         require(api('git/ref/heads/'+BRANCH,SOURCE)['object']['sha']==sha,'Superseded owner ticket')
     pr=api(f'pulls/{number}');c=api('git/commits/'+head);files=api(f'pulls/{number}/files?per_page=100');site_settings()
     require(pr['head']['sha']==head and pr['head']['ref']==BRANCH and pr['head']['repo']['full_name']==REPO and pr['base']['ref']=='main' and pr['base']['repo']['full_name']==REPO and c['tree']['sha']==tree and [x['sha'] for x in c['parents']]==[base],'Unexpected PR head/base/tree')
-    require(spec['files']=={f['filename']:f['sha'] for f in files} and all(f['status'] in ('modified','added') for f in files),'Reviewed path/digest mismatch')
+    retired={'downloads/Legacy-Granny.roto','mods-src/legacy-granny/roto.json','mods-src/legacy-granny/overlay/menu/subtitle.txt'} if number==9 else set()
+    require(spec['files']=={f['filename']:f['sha'] for f in files} and all(f['status'] in ('modified','added','removed') for f in files) and {f['filename'] for f in files if f['status']=='removed'}==retired,'Reviewed path/digest mismatch')
     if mode!='live':
         require(pr['state']=='open' and not pr['draft'] and not pr['merged'] and pr['base']['sha']==base and api('git/ref/heads/main')['object']['sha']==base,'Companion review/base changed')
         print(f'Reviewed {len(files)} exact files, PR {number} {head}, Pages main:/.');return
@@ -27,15 +28,19 @@ def run(mode,number):
     require(json.loads(routes['catalogue.json'])['mods'][0]['title']=='Fast Intro mod' and entry.decode().endswith(hashlib.sha256(routes[entry.decode()]).hexdigest()[:16]),'Bad release identity')
     if number==8:
         mod=json.loads(routes['catalogue.json'])['mods'][0];require((mod['version'],mod['badge'])==('3.0','20×') and mod['download'].endswith('/roto-compiler-26.11/Fast-Intro.roto'),'Not the scoped intro download')
+    if number==9:
+        mods=json.loads(routes['catalogue.json'])['mods'];require([(v['slug'],v['github'],v['usesAI']) for v in mods]==[('fast-intro','bufferclick',True),('performance-stats','bufferclick',True)],'Wrong public catalogue')
+        for name in ['mods/fast-intro/','mods/performance-stats/','creators/bufferclick/','guide/authoring/','guide/mobile-signing/','guide/ai/','downloads/android/','submit/','announcements/']:
+            routes[name]=blob(name+'index.html');require(b'href="#' not in routes[name], 'Fragment navigation')
     end=time.monotonic()+560
     while time.monotonic()<end:
         status=api('pages/builds/latest');require(not(status['commit']==merge and status['status'] in ('errored','error','failed')),'Pages build failed')
         if status['commit']==merge and status['status']=='built':
             try:
                 if all(live_bytes(route)==b for route,b in routes.items()):
-                    print(f'::notice title=Verified live Pages deployment::{SITE} PR #{number} {merge}, seven public responses match the reviewed tree',flush=True);return
+                    print(f'::notice title=Verified live Pages deployment::{SITE} PR #{number} {merge}, {len(routes)} public responses match the reviewed tree',flush=True);return
             except (subprocess.CalledProcessError,subprocess.TimeoutExpired):pass
         time.sleep(8)
     raise RuntimeError('Pages did not serve the exact reviewed edition in time')
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('mode',choices=['ticket','preview','live']);p.add_argument('number',type=int,choices=[7,8]);args=p.parse_args();run(args.mode,args.number)
+    p=argparse.ArgumentParser();p.add_argument('mode',choices=['ticket','preview','live']);p.add_argument('number',type=int,choices=[7,8,9]);args=p.parse_args();run(args.mode,args.number)

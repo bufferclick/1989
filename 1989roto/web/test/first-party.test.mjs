@@ -1,3 +1,12 @@
-import {test} from 'node:test';import assert from 'node:assert/strict';import {trustedRows} from '../src/first-party.js';import {catalogue} from '../src/downloads.js';
-const feed={schema:1,mods:catalogue};test('curated rows and offline fallback share immutable release identities',()=>{const [intro,legacy]=trustedRows(feed,'../');assert.equal(intro.title,'Fast Intro mod');assert.equal(intro.version,'3.0');assert.equal(intro.badge,'20×');assert.equal(intro.download.split('/').pop(),intro.filename);assert.equal(legacy.download,'../downloads/Legacy-Granny.roto');});
-test('reject unexpected download destinations, duplicates and malformed feeds',()=>{for(const mods of [[],[catalogue[0],catalogue[0]],...['javascript:alert(1)','https://github.com/other/repo/releases/download/v1/Fast-Intro.roto','//example.org/mod.roto','downloads/other.roto'].map(download=>[{...catalogue[0],download}])])assert.throws(()=>trustedRows({schema:1,mods},'../'));});
+import {test} from 'node:test';import assert from 'node:assert/strict';import {trustedRows} from '../src/first-party.js';import {catalogue} from '../src/downloads.js';import {dynamicRoute,pathForMod} from '../src/routes.js';import {submission,unpack,aiLabel} from '../src/disclosure.js';
+const feed={schema:1,mods:catalogue};test('the two curated cards have distinct pages, real authors, icons and releases',()=>{const rows=trustedRows(feed,'/');assert.deepEqual(rows.map(pathForMod),['/mods/fast-intro/','/mods/performance-stats/']);assert(rows.every(v=>v.github==='bufferclick'&&v.usesAI&&v.icon.endsWith('.svg')&&v.download.endsWith(v.filename)));});
+test('reject unsafe origins, duplicate slugs or creators',()=>{for(const mods of [[],[catalogue[0],catalogue[0]],...['javascript:alert(1)','https://github.com/other/repo/releases/download/v1/Fast-Intro.roto','//example.org/mod.roto','downloads/Legacy-Granny.roto'].map(download=>[{...catalogue[0],download}]),[{...catalogue[0],github:'not-the-author'}]])assert.throws(()=>trustedRows({schema:1,mods}));});
+test('slug reader distinguishes public, private and invalid paths',()=>{const id='abcdefghijklmnopqrst';assert.equal(dynamicRoute(`/mods/community/${id}/`).id,id);assert.equal(dynamicRoute(`/admin/submissions/owner/${id}/`).kind,'review');assert.equal(dynamicRoute(`/account/submissions/${id}/edit/`).kind,'edit');for(const v of ['//evil.example/','/mods/community/bad/','/admin/submissions/bad%2Fuid/'+id+'/'])assert.equal(dynamicRoute(v),null);});
+test('an explicit boolean round trips; a historical description or missing field is not a declaration',()=>{
+  for(const answer of ['Yes','No']){
+    const v=submission({description:'A utility',icon:'https://example.org/icon.png',disclosure:answer});
+    assert.equal(unpack(v).usesAI,answer==='Yes');assert.equal(v.description,'A utility');
+  }
+  const old=unpack({description:'A utility\n\n'+aiLabel,thumbnail:'old.png'});
+  assert.equal(old.usesAI,null);assert.equal(old.icon,'old.png');assert.throws(()=>submission({disclosure:''}));
+});

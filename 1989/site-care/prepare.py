@@ -15,28 +15,33 @@ LAYOUT = {'index.html','mods/index.html','account/index.html','admin/index.html'
 PLAYER = {'index.html','mods/index.html','account/index.html','admin/index.html','app.js',
           'README.md','catalogue.json','ops/pack.py','web/page.html','web/check/root.mjs','web/src/first-party.js','web/check/returning.mjs','web/test/first-party.test.mjs','web/home.html','web/build.mjs','web/package.json','web/src/app.js','web/src/downloads.js','web/check/board-browser.mjs'}
 
+EXTRA_ROUTES = 'downloads downloads/android downloads/windows downloads/compiler guide guide/install guide/authoring guide/format guide/testing guide/publishing guide/ai guide/mobile-signing mods/fast-intro mods/performance-stats creators/bufferclick announcements account/submissions submit admin/announcements/new read'.split()
+PLAYER.update({'roto-mod-instructions.readme','web/check/submission.mjs','web/src/dom.js','functions/index.js','web/check/account-browser.mjs','web/check/account-emulators.mjs','ops/FIREBASE.md'})
+PLAYER.update({n+'/index.html' for n in EXTRA_ROUTES} | {'404.html','archive.css','web/public/archive.css','art/fast-intro.svg','art/performance-stats.svg','web/public/art/fast-intro.svg','web/public/art/performance-stats.svg','web/src/catalog.js','web/src/disclosure.js','web/src/routes.js','web/serve.mjs','web/guide.mjs','functions/policy.js','functions/test/policy.test.js','functions/test/handlers-emulators.mjs'})
+RETIRED_LEGACY={'downloads/Legacy-Granny.roto','mods-src/legacy-granny/roto.json','mods-src/legacy-granny/overlay/menu/subtitle.txt'}
 def prepare(dist=SRC/'web/dist', *, layout_only=False, player_only=False):
     inventory=json.loads((HERE/'inventory.json').read_text())['files']
     before=set(inventory)
     # Retire only previously audited site chunks that this release replaced.
-    guards={n:inventory[n] for n in ['downloads/roto-mod-compiler.exe','downloads/1989.26.6.apk','downloads/Legacy-Granny.roto','updates/latest.json','CNAME','web/public/art/1989-transparent.png']}
+    guards={n:inventory[n] for n in ['downloads/roto-mod-compiler.exe','downloads/1989.26.6.apk','updates/latest.json','CNAME','web/public/art/1989-transparent.png']}
     files={}
     def add(n,p):
         assert not p.is_symlink() and p.is_file(); b=p.read_bytes();b.decode('utf-8');assert len(b)<600000 and b'\0' not in b and n not in files;files[n]=b
-    for n in ['README.md','.firebaserc','_config.yml','database.rules.json','firebase.json','ops/FIREBASE.md','ops/bufferclick-role.sh','ops/profile-setup.sh','ops/rule-history/password-read-only.snapshot.json','ops/rule-history/pr4.snapshot.json','ops/pack.py','ops/test_pack.py','functions/package.json','functions/package-lock.json','functions/index.js','functions/grant-buffer.js','functions/profile-setup.js','functions/policy.js','functions/test/policy.test.js','functions/test/grant-buffer.test.js','functions/test/profile-setup.test.js','functions/test/upgrade-emulator-rules.mjs','functions/test/handlers-emulators.mjs','mods-src/legacy-granny/roto.json','mods-src/legacy-granny/overlay/menu/subtitle.txt']:
+    for n in ['README.md','.firebaserc','_config.yml','database.rules.json','firebase.json','ops/FIREBASE.md','ops/bufferclick-role.sh','ops/profile-setup.sh','ops/rule-history/password-read-only.snapshot.json','ops/rule-history/pr4.snapshot.json','ops/pack.py','ops/test_pack.py','functions/package.json','functions/package-lock.json','functions/index.js','functions/grant-buffer.js','functions/profile-setup.js','functions/policy.js','functions/test/policy.test.js','functions/test/grant-buffer.test.js','functions/test/profile-setup.test.js','functions/test/upgrade-emulator-rules.mjs','functions/test/handlers-emulators.mjs']:
         add(n,SRC/n)
     tracked=set(subprocess.check_output(['git','ls-files','-z','--','web'],cwd=SRC).decode().split('\0'))
-    for pattern in ('web/build.mjs','web/serve.mjs','web/package*.json','web/home.html','web/page.html','web/src/*.js','web/public/*.css','web/public/public-config.js','web/public/art/*.svg','web/test/*.mjs','web/check/*.mjs'):
+    for pattern in ('web/build.mjs','web/guide.mjs','web/serve.mjs','web/package*.json','web/home.html','web/page.html','web/src/*.js','web/public/*.css','web/public/public-config.js','web/public/art/*.svg','web/test/*.mjs','web/check/*.mjs'):
         for p in sorted(SRC.glob(pattern)):
             n=p.relative_to(SRC).as_posix()
             if n in tracked:add(n,p)
+    add('roto-mod-instructions.readme',SRC/'Ai knowledge.readme')
     chunks=set()
     for p in sorted(dist.rglob('*')):
         assert not p.is_symlink(), 'No symlinks in the public build'
         if not p.is_file():continue
         n=p.relative_to(dist).as_posix()
         if n in guards or n=='.nojekyll':continue
-        assert re.fullmatch(r'(?:account/|admin/|mods/)?index\.html|catalogue\.json|archive\.css|app\.js|public-config\.js|art/[a-zA-Z0-9-]+\.svg|assets/(?:account|chunk)-[A-Z0-9]+\.js',n),n
+        assert n in {k+'/index.html' for k in EXTRA_ROUTES}|{'404.html'} or re.fullmatch(r'(?:account/|admin/|mods/)?index\.html|catalogue\.json|archive\.css|app\.js|public-config\.js|art/[a-zA-Z0-9-]+\.svg|assets/(?:account|chunk)-[A-Z0-9]+\.js',n),n
         add(n,p)
         if n.startswith('assets/'):chunks.add(n)
     required={'index.html','account/index.html','admin/index.html','mods/index.html','app.js','archive.css','public-config.js','art/sigil.svg','art/1989-transparent.svg','art/load-order.svg'}
@@ -59,6 +64,7 @@ def prepare(dist=SRC/'web/dist', *, layout_only=False, player_only=False):
     if player_only:
         assert PLAYER <= files.keys()
         files={n:files[n] for n in PLAYER|chunks};delete=set()  # Keep old chunks for already-open tabs.
+    if not layout_only:delete.update(RETIRED_LEGACY & before)  # only the exact audited public legacy example; never touch a user library
     info={'retire':sorted(delete),'guard':guards,'files':{n:hashlib.sha256(files[n]).hexdigest() for n in sorted(files)}}
     with zipfile.ZipFile(HERE/'payload.zip','w') as z:
         for n,b in sorted(dict(files,**{'manifest.json':json.dumps(info,sort_keys=True).encode()}).items()):

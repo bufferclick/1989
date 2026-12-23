@@ -17,19 +17,11 @@ export const ext = (label, href, cls = "under") =>
     { href, class: cls, target: "_blank", rel: "noopener noreferrer" },
     label,
   );
-export const avatar = (h) =>
-  el("img", {
-    class: "avatar",
-    alt: "",
-    loading: "lazy",
-    referrerpolicy: "no-referrer",
-    src: `https://github.com/${h}.png?size=48`,
-    onerror: (e) => {
-      e.target.hidden = true;
-    },
-  });
-export const credit = (h, github) =>
-  el("span", { class: "credit" }, avatar(github), "@" + h);
+export const avatar = github => {
+  const badge=el('span',{class:'pfp','aria-hidden':'true'},github.slice(0,1).toUpperCase());
+  badge.append(el('img',{class:'avatar',alt:'',loading:'lazy',referrerpolicy:'no-referrer',src:`https://github.com/${github}.png?size=48`,onerror:e=>e.target.remove()}));return badge;
+};
+export const credit = (label, github) => el('span',{class:'credit'},avatar(github),'@'+label);
 export function field(name, label, props = {}, value = "") {
   const { kind = "input", options, ...attrs } = props;
   const input = el(kind, { name, required: "", ...attrs });

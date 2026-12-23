@@ -1,11 +1,11 @@
-"""Check the four external player downloads separately from the historical on-site updater input.
+"""Check all curated player downloads separately from the historical on-site updater input.
 Run before building Pages, with read-only release metadata and anonymous HTTPS asset downloads.
 """
 import hashlib,json,re,subprocess,tempfile
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[2];REPO='bufferclick/1989';BASE=f'https://github.com/{REPO}/releases/download/'
-FILES={'player':'1989.apk','compiler':'roto-mod-compiler.exe','guide':'AI-Guide.txt','intro':'Fast-Intro.roto'}
+FILES={'player':'1989.apk','compiler':'roto-mod-compiler.exe','guide':'AI-Guide.txt','intro':'Fast-Intro.roto','stats':'Performance-Stats.roto'}
 
 def targets(text):
     if f"const releases = '{BASE}';" not in text:raise ValueError('Wrong first-party release origin')
@@ -25,7 +25,7 @@ def run():
             url=BASE+tag+'/'+name;size=asset['size'];assert 0<size<=(220 if k=='compiler' else 32)*1024**2 and asset['browser_download_url']==url and asset['state']=='uploaded'
             f=Path(tmp)/name;subprocess.run(['curl','--fail','--silent','--show-error','--location','--proto','=https','--proto-redir','=https','--retry','2','--max-time','120','--max-filesize',str(size),'--output',f,url],check=True);data=f.read_bytes();digest=sha(data);assert len(data)==size and asset['digest']=='sha256:'+digest
             if k=='guide':assert data==(ROOT/'1989roto/Ai knowledge.readme').read_bytes()
-            if k=='intro':assert data==(ROOT/'1989/mods/Fast-Intro.roto').read_bytes()
+            if k in ('intro','stats'):assert data==(ROOT/'1989/mods'/name).read_bytes()
             if k=='compiler':assert data.startswith(b'MZ')
             if k=='player':
                 if tag=='1989-android-v3':record=json.loads((ROOT/'1989/checks/results/mod-studio/v3/record.json').read_text());assert record['manager']['sha256']==digest

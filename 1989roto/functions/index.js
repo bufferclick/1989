@@ -101,7 +101,7 @@ export const syncProfile = call(async req => {
   if (!saved) fail('failed-precondition','This account needs operator review.');
   return {githubId:saved.githubId, joinedAt:saved.joinedAt};
 });
-export const submitOverlay = call(async (req) => {
+async function submitRevision(req) {
   const a = await actor(req);
   const d = req.data || {};
   const editing = d.id != null;
@@ -119,7 +119,11 @@ export const submitOverlay = call(async (req) => {
   if (!r.committed || !r.snapshot.exists())
     fail("aborted", "The draft changed. Reload your desk.");
   return { id: key };
-});
+}
+// The old server silently discarded unknown fields, notably explicit false. A versioned
+// callable lets a newer client fail visibly rather than submit a lossy revision.
+export const submitOverlayV2 = call(submitRevision);
+export const submitOverlay = call(submitRevision);
 export const reviewOverlay = call(async (req) => {
   await actor(req, true);
   const d = req.data || {},

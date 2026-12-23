@@ -1,4 +1,4 @@
-"""Materialize only the four known public build inputs on a clean CI checkout.
+"""Materialize only the pinned historical public build inputs on a clean CI checkout.
 Never overwrite an existing modified download. The Windows tool doesn't ship these binaries.
 """
 import base64
@@ -9,7 +9,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1] / '1989roto'
-NAMES = ('updates/latest.json', 'downloads/Legacy-Granny.roto', 'downloads/roto-mod-compiler.exe', 'downloads/1989.26.6.apk')
+NAMES = ('updates/latest.json', 'downloads/roto-mod-compiler.exe', 'downloads/1989.26.6.apk')
 
 def materialize():
     inventory = json.loads((HERE / 'inventory.json').read_text())

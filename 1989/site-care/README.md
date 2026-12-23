@@ -36,7 +36,7 @@ On confirmation the tool uses GitHub CLI to create a tree on the previewed `main
 
 ## Rebuild
 
-Use the `site-care-v26.6.2` source tag to reproduce the released EXE; current source also supports the Actions approval path. Node 22, Go 1.25.5 and Python 3. `build_inputs.py` verifies the four public build inputs and fetches only those pinned Git blobs if absent. No production Firebase credentials are needed.
+Use the `site-care-v26.6.2` source tag to reproduce the released EXE; current source also supports the Actions approval path. Node 22, Go 1.25.5 and Python 3. `build_inputs.py` verifies the pinned historical build inputs and fetches only those pinned Git blobs if absent. No production Firebase credentials are needed.
 
 ```sh
 python 1989/site-care/build_inputs.py

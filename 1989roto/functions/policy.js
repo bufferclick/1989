@@ -68,7 +68,7 @@ export function download(v) {
     throw Error("Download links must start with https://karnlinks.pages.dev/");
   return u.href;
 }
-export function thumbnail(v) {
+export function modIcon(v) {
   const u = new URL(text(v, 2048));
   if (
     u.protocol !== "https:" ||
@@ -79,18 +79,20 @@ export function thumbnail(v) {
     u.hostname.endsWith(".local") ||
     /^[\d.]+$/.test(u.hostname)
   )
-    throw Error("Use a public HTTPS thumbnail URL.");
+    throw Error("Use a public HTTPS mod icon URL.");
   return u.href;
 }
 export function fields(d, verifiedLogin) {
   if (!validLogin(verifiedLogin)) throw Error('Missing verified GitHub login.');
   if (!CATEGORIES.includes(d.category)) throw Error("Choose a category.");
+  if (typeof d.usesAI !== 'boolean') throw Error('Answer the generative AI question.');
+  const icon = modIcon(d.icon ?? d.thumbnail);
   return {
     title: text(d.title, 72, 2),
-    description: text(d.description, 900, 4),
+    description: text(d.description,900,4), usesAI:d.usesAI, icon,
     category: d.category,
     download: download(d.download),
-    thumbnail: thumbnail(d.thumbnail),
+    thumbnail: icon,
     github: verifiedLogin,
   };
 }

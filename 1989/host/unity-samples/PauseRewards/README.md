@@ -1,0 +1,7 @@
+# Movable pause-menu reward button — source example, not an installable mod
+
+The released Mobile 1.3.3 adapter exposes neither an authoritative pause/menu flag for custom widgets nor a documented offline coin-award slot. An FPS display does not create either interface. Do not put this C# file in a `.roto` or promise it updates Granny's balance.
+
+For someone maintaining the **game's Unity project**: in a development-only offline test scene, add a Canvas with a safe-area RectTransform and an EventSystem. Add a child RectTransform at scale 1 with an Image using a squircle sprite, a CanvasGroup, and `PauseRewards`. Make the popover a **sibling** of the handle, with its own “+1,000 test coins” Button. Assign Safe Area, Handle, Handle Group, Panel and Grant in the Inspector. Wire the game's non-playing/paused and resumed states to `SetMenuOpen(true/false)`. Bind `Award Offline Test Coins` only to the game's authorized local sandbox reward callback. Do not connect it to paid, synchronized or account balances. It intentionally supplies no wallet of its own and is hidden in release builds.
+
+Check: no input surface during play → pause opens the handle → drag to every edge without opening the panel → tap to open → tap twice and verify two 1,000-unit grants in the test wallet → resume and verify both controls disappear. This example has not been run in the shipped game. Delivering a real `.roto` would require an agreed offline game-side contract and a new, device-tested player recipe.

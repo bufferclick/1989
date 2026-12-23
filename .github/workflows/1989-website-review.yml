@@ -22,12 +22,9 @@ jobs:
         with: {ref: '${{ github.sha }}', persist-credentials: false}
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: {node-version: '22'}
-      - name: Verify the four pinned public downloads (no publishing credential)
+      - name: Verify the protected historical build inputs (no publishing credential)
         env: {GH_TOKEN: '${{ github.token }}'}
         run: python3 1989/site-care/build_inputs.py
-      - name: Download and verify the actual four first-party URLs shown to players
-        env: {GH_TOKEN: '${{ github.token }}'}
-        run: python3 1989/site-care/check_downloads.py
       - name: Test and build the real website
         working-directory: 1989roto
         run: |
@@ -44,6 +41,10 @@ jobs:
           node check/returning.mjs
           PORT=4182 node serve.mjs & server=$!; trap 'kill "$server"' EXIT
           ROTO_TEST_ORIGIN=http://127.0.0.1:4182 node check/board-browser.mjs --release
+          ROTO_TEST_ORIGIN=http://127.0.0.1:4182 node check/submission.mjs
+      - name: Download and verify the first-party URLs shown to players
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: python3 1989/site-care/check_downloads.py
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with: {name: 'public-site-${{ github.run_attempt }}', path: 1989roto/web/dist/, if-no-files-found: error, retention-days: 1}
 

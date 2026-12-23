@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fields, download, draft, review, githubPrincipal, eventIdentity, profileValue, resolveLogin, BUFFER_GITHUB_ID } from '../policy.js';
-const a = {uid:'one',name:'Creator-123'}, input = {title:'Clock',description:'Time display',github:'someone-else',creator:'buffer',download:'https://karnlinks.pages.dev/clock',thumbnail:'https://images.example.org/t.png',category:'Utilities'};
+const a = {uid:'one',name:'Creator-123'}, input = {title:'Clock',description:'Time display',github:'someone-else',creator:'buffer',download:'https://karnlinks.pages.dev/clock',usesAI:false,thumbnail:'https://images.example.org/t.png',category:'Utilities'};
 const d = fields(input,a.name);
 test('only the verified GitHub login is credited; URL origins stay exact',()=>{
   assert.equal(d.github,a.name); assert.throws(()=>fields(input,undefined));
@@ -35,4 +35,9 @@ test('without a provider-attested login the server resolves an exact numeric ID,
   const res = async(url,options)=>{assert.equal(url,'https://api.github.com/user/12');assert(!options.headers.Authorization);return {ok:true,json:async()=>({id:12,login:'2-new-name'})};};
   assert.equal(await resolveLogin({githubId:'12'},res),'2-new-name');await assert.rejects(resolveLogin({githubId:'99'},async()=>({ok:true,json:async()=>({id:12,login:'test'})})));
   await assert.rejects(resolveLogin({githubId:'not-an-id'},res));
+});
+test('moderated AI disclosure and icon follow the approved revision only',()=>{
+ for(const bad of [undefined,'Yes',1,null])assert.throws(()=>fields({...input,usesAI:bad},a.name));
+ const yes=fields({...input,usesAI:true},a.name);assert.equal(yes.description,'Time display');assert.equal(yes.icon,input.thumbnail);
+ const live=review(draft(null,false,0,a,yes,1),1,true,'',2);const edit=draft(live,true,1,a,d,3);assert.equal(edit.live.usesAI,true);assert.equal(review(edit,2,true,'',4).live.usesAI,false);
 });

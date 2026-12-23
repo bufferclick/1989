@@ -1,3 +1,4 @@
+import {unpack} from './disclosure.js';
 // The database is external input, even for the public, moderated collection.
 export const categories = ["Gameplay", "Visuals", "Utilities", "Other"];
 export const validGitHub = v => typeof v === 'string' && /^[a-z\d](?:[a-z\d_-]{0,37}[a-z\d])?$/i.test(v);
@@ -51,7 +52,7 @@ export function catalogRows(collection) {
         allowedDownload(v.download) &&
         Number.isFinite(v.publishedAt),
     )
-    .map(([id, v]) => ({ ...v, id }));
+    .map(([id, v]) => ({ ...unpack(v), id, curated:false }));
 }
 export function filterRows(
   rows,
@@ -62,7 +63,7 @@ export function filterRows(
     .filter(
       (v) =>
         (category === "All" || v.category === category) &&
-        [v.title, v.creator, v.description, v.category].some((s) =>
+        [v.title, v.github, v.creator, v.description, v.category].some((s) =>
           s.toLowerCase().includes(q),
         ),
     )

@@ -52,7 +52,7 @@ try {
   assert.equal(await get(`profiles/${old.uid}`),null);
   const fresh = await addUser('handler-bootstrap','314161'), who = tokenFor(fresh);
   const path = `profiles/${fresh.uid}`;
-  await assert.rejects(handlers.submitOverlay.run({auth:who,data:{}}), {code:'failed-precondition'});
+  await assert.rejects(handlers.submitOverlayV2.run({auth:who,data:{}}), {code:'failed-precondition'});
   await assert.rejects(handlers.syncProfile.run({data:{}}), {code:'unauthenticated'});
   await assert.rejects(handlers.syncProfile.run({auth:{uid:fresh.uid,token:tokenFor(old).token},data:{}}), {code:'permission-denied'});
   const first = await handlers.syncProfile.run({auth:who,data:{}});
@@ -67,22 +67,26 @@ try {
   const principal = await signIn(e), start = await get(`profiles/${creator.uid}`);
   assert.equal(start.githubId,'314159');assert.equal(start.username,'First-Creator');
   const data = {title:'Mod title', description:'Test submission', category:'Visuals',
-    download:'https://karnlinks.pages.dev/example', thumbnail:'https://images.example.org/mod.png'};
-  const {id} = await handlers.submitOverlay.run({auth:principal,data});
+    download:'https://karnlinks.pages.dev/example', usesAI:false,icon:'https://images.example.org/mod.png'};
+  const {id} = await handlers.submitOverlayV2.run({auth:principal,data});
   const submission = `submissions/${creator.uid}/${id}`;
-  assert.equal((await get(submission)).draft.github,'First-Creator');assert.equal(await get(`catalog/${id}`),null);
+  assert.equal((await get(submission)).draft.github,'First-Creator');assert.equal((await get(submission)).draft.usesAI,false);assert.equal(await get(`catalog/${id}`),null);
   const decision = {ownerUid:creator.uid,id,revision:1,decision:'accept'};
   await assert.rejects(handlers.reviewOverlay.run({auth:principal,data:decision}), {code:'permission-denied'});
 
+  const admin = await signIn(event(staff,'Staff-Account','192.0.2.2'));
+  const publish = async () => handlers.publishRevision.run({params:{id,uid:creator.uid},data:{after:await db.ref(`${submission}/live`).get()}});
+  await handlers.reviewOverlay.run({auth:admin,data:decision});await publish();
+  assert.equal((await get(`catalog/${id}`)).usesAI,false);
   const renamed = await signIn(event(creator,'Renamed-Creator'));
   const record = await get(`profiles/${creator.uid}`);
   assert.deepEqual(record,{...start,username:'Renamed-Creator'});
-  await handlers.submitOverlay.run({auth:renamed,data:{...data,id,revision:1}});
-  const admin = await signIn(event(staff,'Staff-Account','192.0.2.2'));
+  await handlers.submitOverlayV2.run({auth:renamed,data:{...data,usesAI:true,id,revision:1}});
+  assert.equal((await get(submission)).draft.usesAI,true);assert.equal((await get(`catalog/${id}`)).usesAI,false);
   await handlers.reviewOverlay.run({auth:admin,data:{...decision,revision:2}});
   await handlers.publishRevision.run({params:{id,uid:creator.uid}, data:{after:await db.ref(`${submission}/live`).get()}});
   const live = await get(`catalog/${id}`);
-  assert.equal(live.ownerUid,creator.uid);assert.equal(live.creator,'Renamed-Creator');assert.equal(live.github,live.creator);
+  assert.equal(live.ownerUid,creator.uid);assert.equal(live.creator,'Renamed-Creator');assert.equal(live.github,live.creator);assert.equal(live.usesAI,true);assert.equal(live.icon,data.icon);
 
   await handlers.banCreator.run({auth:admin, data:{ownerUid:creator.uid,id,network:true}});
   assert((await auth.getUser(creator.uid)).disabled);
