@@ -16,6 +16,7 @@ BRANCH='arena/8537d727-captest'
 MODES={
     'interaction': ('1989-stock-lab', 'test', 'stock-lab-frames', ('record.json','real-hud.png','chooser.png','stick-editor.png','music-art-held.png','music-caption-held.png','music-caption-released.png')),
     'layout': ('1989-stock-lab','test','stock-lab-frames',('record.json','01-original.png','02-profile-a.png','03-profile-b.png','04-restored.png')),
+    'title': ('1989-stock-lab','test','stock-lab-frames',('record.json','title-before.png','working-options.png','granny-after.png','legacy-held.png','legacy-after.png')),
     'contract': ('1989-ui-contract','inspect','stock-ui-contract',('contracts.json',)),
 }
 
@@ -41,7 +42,10 @@ def collect(mode,rid,source,dest):
         b=base64.b64decode(''.join(blob['content'].split()),validate=True)
         require(oid==blob['sha']==subprocess.check_output(['git','hash-object','--stdin'],input=b).decode().strip() and len(b)==blob['size'] and hashlib.sha256(b).hexdigest()==digest,'Blob integrity mismatch')
         chunks[filename]=b;hashes[filename]=digest
-    require(set(chunks)==set(files),'Incomplete evidence set');record=json.loads(chunks[files[0]])
+    record=json.loads(chunks[files[0]])
+    if mode=='title':
+        files=tuple(f for f in files if f in files[:3] or f in record['sha256'])
+    require(set(chunks)==set(files),'Incomplete evidence set')
     require(int(record['run'])==rid and record['source']==source,'Result/source mismatch')
     if mode!='contract':require(record['experiment']==mode and all(hashes[f]==record['sha256'][f] for f in files[1:]),'Frame/result mismatch')
     prov=dict(run=rid,source=source,jobs={j['name']:j['id'] for j in jobs},artifact=art['id'],sha256=hashes)

@@ -63,6 +63,7 @@ jobs:
           else
           case "$(jq -er .experiment record.json)" in
             interaction) files=(real-hud.png chooser.png stick-editor.png music-art-held.png music-caption-held.png music-caption-released.png);;
+            title) files=(title-before.png working-options.png); for f in granny-after.png legacy-held.png legacy-after.png; do if test -f "$f"; then files+=("$f"); fi; done;;
             layout) files=(01-original.png 02-profile-a.png 03-profile-b.png 04-restored.png);;
             *) exit 1;;
           esac
