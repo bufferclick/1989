@@ -1,0 +1,95 @@
+"""Exercise only the installed checker and Android Files. The selected APKs are never installed or started."""
+from pathlib import Path
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ET
+
+PKG='app.buffer.n1989.apkcheck'; GAME='com.OmegaMegaGigalIntel.GrannyLegacy'; CONTROL='app.buffer.n1989.checkfixture'
+STOCK='1ae4c210feedbbb12aab7341bc8b3f5a5ad73f887d2d60e97409346c4160844c'
+CERT='d3c47cabef7a88f5f80298d37e3579acc91aeb7b96755263cc21602e70d12211'
+WORK=Path(os.environ['RUNNER_TEMP'])/'checker'; OUT=WORK/'out'; APP=OUT/'1989-APK-Check-1.0.apk'; WINDOW='/data/local/tmp/checker-window.xml'
+
+def adb(*a,timeout=35):return subprocess.check_output(['adb',*map(str,a)],timeout=timeout)
+def shell(*a):return adb('shell',*a)
+def tree():
+    if b'dumped to' not in shell('uiautomator','dump',WINDOW):return []
+    return list(ET.fromstring(shell('cat',WINDOW)).iter('node'))
+def files(n):return n.get('package','').endswith('documentsui')
+def label(n):return n.get('text') or n.get('content-desc','')
+def desc(nodes):return [(n.get('package'),label(n)[:90]) for n in nodes if label(n)][:30]
+def tap(n):
+    x,y,xx,yy=map(int,re.findall(r'-?\d+',n.get('bounds')));assert xx>x and yy>y
+    shell('input','tap',str((x+xx)//2),str((y+yy)//2))
+def find(nodes,pred):return next((n for n in nodes if pred(n)),None)
+def wait(pred,timeout=40):
+    end=time.monotonic()+timeout; nodes=[]
+    while time.monotonic()<end:
+        nodes=tree();n=find(nodes,pred)
+        if n is not None:return n
+    raise AssertionError('Expected UI not present: '+str(desc(nodes)))
+def own(s):return wait(lambda n:n.get('package')==PKG and label(n)==s and n.get('enabled')=='true')
+def push(p,name):
+    path='/sdcard/Download/'+name;adb('push',p,path,timeout=180);shell('am','broadcast','-a','android.intent.action.MEDIA_SCANNER_SCAN_FILE','-d','file://'+path)
+def file_row(name):
+    # Open DocumentsUI's actual Downloads location (Recents can omit APK MIME types).
+    for _ in range(12):
+        nodes=tree(); row=find(nodes,lambda n:files(n) and n.get('text')==name and n.get('enabled')=='true');
+        if row is not None:
+            tap(row);return
+        rows=find(nodes,lambda n:files(n) and n.get('content-desc')=='List view' and n.get('enabled')=='true')
+        if rows is not None:tap(rows);continue
+        downloads=find(nodes,lambda n:files(n) and n.get('text')=='Downloads' and n.get('resource-id','').endswith('/title'))
+        if downloads is not None:tap(downloads);continue
+        drawer=find(nodes,lambda n:files(n) and n.get('content-desc') in ('Show roots','Open navigation drawer','Show locations'))
+        if drawer is not None:tap(drawer)
+    raise AssertionError('File not found: '+str(desc(nodes)))
+def inspect(name,partial=False):
+    tap(own('Choose APK'));file_row(name);ready=own('Partial report' if partial else 'Report ready');assert ready is not None
+
+def save(labelname):
+    tap(own('Save logs.txt'))
+    wait(lambda n:files(n) and n.get('class')=='android.widget.EditText' and n.get('text')=='logs.txt')
+    # Select Downloads explicitly, without relying on the last-opened directory.
+    drawer=wait(lambda n:files(n) and n.get('content-desc') in ('Show roots','Open navigation drawer','Show locations'));tap(drawer)
+    tap(wait(lambda n:files(n) and n.get('text')=='Downloads'))
+    tap(wait(lambda n:files(n) and n.get('enabled')=='true' and (n.get('resource-id','').endswith('/button1') or label(n).upper()=='SAVE')))
+    own('Saved logs.txt'); dest=OUT/(labelname+'-logs.txt'); adb('pull','/sdcard/Download/logs.txt',dest); result=dest.read_text();shell('rm','/sdcard/Download/logs.txt');return result
+
+def fields(report,*expected):
+    for s in expected:
+        if s not in report:raise AssertionError('Missing '+s+' in '+report[:3400])
+    for s in ('content://','/storage/','/sdcard/','file://','/data/user/','Build.FINGERPRINT'):
+        assert s not in report,s
+    assert len(report)<5500
+
+def run():
+    s=WORK/'granny-legacy-v1.3.3.apk'; ctrl=WORK/'declared.apk'; junk=WORK/'not-an-apk.txt';junk.write_text('Not an APK. A test, not a game file.\n')
+    shell('input','keyevent','KEYCODE_WAKEUP');shell('wm','dismiss-keyguard');shell('mkdir','-p','/sdcard/Download')
+    for pkg in (GAME,CONTROL):assert not shell('pm','list','packages',pkg).strip()
+    adb('install',APP);push(s,'granny-legacy-v1.3.3.apk');push(ctrl,'declared.apk');push(junk,'not-an-apk.txt')
+    shell('am','start','-W','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER','-n',PKG+'/.CheckActivity');own('Choose APK')
+    tap(own('Choose APK'));wait(files);shell('input','keyevent','KEYCODE_BACK');own('Selection cancelled.')
+    inspect('granny-legacy-v1.3.3.apk')
+    # Cancelled save must leave the exact report available for another export.
+    tap(own('Save logs.txt'));wait(lambda n:files(n) and n.get('text')=='logs.txt');shell('input','keyevent','KEYCODE_BACK');own('Save cancelled. Your report is still here.')
+    (OUT/'stock-preview.png').write_bytes(adb('exec-out','screencap','-p'));stock=save('stock')
+    fields(stock,'APK bytes: 301250979','APK SHA-256: '+STOCK,'Reference Mobile 1.3.3 bytes: exact match','Package: '+GAME,'Version: 1.3.3 (code 1)','SDK: min 22, target 36','Signer certificate SHA-256: '+CERT,
+           'Installed game comparison: not visible or not installed','ROTO API metadata: absent','Menu subtitle metadata: absent','v1 slot not advertised','Exported launcher activities: 1','Exported document/share/link activities: 0','Exported Android DocumentsProviders: 0',
+           'Asset files: 11','Loose mod/overlay name candidates: 0','Bundled .roto asset names: 0','Packaged native ABIs: arm64-v8a, armeabi-v7a','Unity layout observed: true','IL2CPP library name observed: true','Folder or in-game menu-text import: UNKNOWN','Subtitle actually rendered: NOT TESTED')
+    inspect('declared.apk');declared=save('control');fields(declared,'Package: '+CONTROL,'not an exact match','ROTO API metadata: 1','Menu subtitle metadata: true','v1 slot advertised; display not verified',
+        'Exported document/share/link activities: 1','Exported Android DocumentsProviders: 1','Exported launcher activities: 0','Loose mod/overlay name candidates: 1','Bundled .roto asset names: 1','Unity layout observed: false','Folder or in-game menu-text import: UNKNOWN')
+    inspect('not-an-apk.txt',partial=True);invalid=save('invalid');fields(invalid,'Archive: unreadable ZIP or outside checker limits','Manifest and layout unknown','NOT TESTED');assert 'v1 slot not advertised' not in invalid and 'ROTO API metadata: absent' not in invalid
+    for pkg in (GAME,CONTROL):assert not shell('pm','list','packages',pkg).strip()
+    signer=re.search(r'Signer #1 certificate SHA-256 digest: ([0-9a-f]{64})',(WORK/'signer.txt').read_text()).group(1)
+    record={'checkerPackage':PKG,'version':'1.0','minSdk':28,'deviceApi':int(shell('getprop','ro.build.version.sdk')),'checkerSha256':hashlib.sha256(APP.read_bytes()).hexdigest(),'checkerBytes':APP.stat().st_size,'checkerSignerSha256':signer,
+      'gameInstalledOrRun':False,'declarationFixtureInstalledOrRun':False,'selectionCancelled':True,'saveCancelledThenRetried':True,'exportsViaAndroidFiles':['stock','control','invalid'],'suggestedFilename':'logs.txt','stockComparedToIndependentReference':True,'permissionsRequested':[],'commit':os.environ['GITHUB_SHA'],'run':int(os.environ['GITHUB_RUN_ID'])}
+    (OUT/'device.json').write_text(json.dumps(record,indent=2)+'\n');print('Verified real Files selections and exported text:',record,flush=True)
+if __name__=='__main__':
+    try:run()
+    except Exception as e:
+        s=str(e).replace('%','%25').replace('\n','%0A').replace('\r','%0D');print('::error title=Checker device test::'+s[:3800],flush=True);raise

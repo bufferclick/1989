@@ -1,0 +1,9 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Only this public package record can be compared. No storage, network or install permission. -->
+    <queries><package android:name="com.OmegaMegaGigalIntel.GrannyLegacy" /></queries>
+    <application android:allowBackup="false" android:usesCleartextTraffic="false" android:label="1989 APK Check" android:icon="@drawable/check_icon" android:theme="@style/CheckerTheme">
+        <activity android:name=".CheckActivity" android:exported="true">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity>
+    </application>
+</manifest>
