@@ -21,6 +21,10 @@ jobs:
           set -euo pipefail
           [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]] || exit 0
           version=$(cat 1989/android/version.txt); [[ "$version" =~ ^[0-9]{2}\.[1-9][0-9]{0,2}$ ]]
+          if ! gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v$version" > "$RUNNER_TEMP/tag-list.json"; then exit 1; fi
+          if ! jq -e --arg ref "refs/tags/v$version" 'any(.[]; .ref==$ref)' "$RUNNER_TEMP/tag-list.json" >/dev/null; then
+            echo 'No versioned release yet; leave the explicitly identified README capture unchanged.'; exit 0
+          fi
           digest=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$version" --jq 'select(.draft == false) | .assets[] | select(.name == "1989-library.png" and .state == "uploaded" and .size < 1048576) | .digest')
           [[ "$digest" =~ ^sha256:([a-f0-9]{64})$ ]]; sha=${BASH_REMATCH[1]}
           gh release download "v$version" --repo "$GITHUB_REPOSITORY" --pattern 1989-library.png --dir "$RUNNER_TEMP"

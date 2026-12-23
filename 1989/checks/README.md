@@ -1,8 +1,10 @@
 # Stock-game compatibility test
 
-**Current: [v26.7 × untouched Mobile 1.3.3](results/mobile-1.3.3/v26.7/README.md).** The manager imported the custom `.roto` and chose the correct subtitle file. The opt-in host rendered it; stock did not. [12-second off/on/off recording](results/mobile-1.3.3/v26.7/comparison.mp4?raw=1) · [LemonLoader review](lemonloader.md). The [capture job](https://github.com/bufferclick/1989/actions/runs/51188003375) takes its signed manager identity from [stock-manager.json](stock-manager.json), not from a floating “latest” APK.
+**Current: [26.8 candidate × untouched Mobile 1.3.3](results/mobile-1.3.3/v26.8/README.md).** The manager's [auto-download and Android-approved same-key update](results/manager/v26.8/README.md) worked. The separate stock **off → on → off** test still showed no extra subtitle. [Stock video](results/mobile-1.3.3/v26.8/comparison.mp4?raw=1) · [26.8 test-host subtitle on](results/manager/v26.8/1989-test-host.png) / [off](results/manager/v26.8/1989-test-host-disabled.png). The stock job pins the actual [candidate run, commit and APK digest](stock-manager.json); it does not substitute the previous public release.
 
 ## Earlier controls
+
+**[26.7 × untouched Mobile 1.3.3](results/mobile-1.3.3/v26.7/README.md):** the manager chose the correct local subtitle file; the stock game didn't render it. [Video](results/mobile-1.3.3/v26.7/comparison.mp4?raw=1) · [LemonLoader review](lemonloader.md).
 
 **V26.6 follow-up:** [15 diagnostic checks and two actual stock menus](results/mobile-1.3.3/v26.6/README.md). The subtitle still did not appear. A [Unity source integration for game authors](../host/unity/README.md) is separate from that stock result.
 

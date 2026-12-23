@@ -1,6 +1,6 @@
 # Read a 1989 subtitle in the game's own Unity menu
 
-**For the maintainer of a Unity Android project.** This is source for the missing consumer of `overlay/menu/subtitle.txt`. It is not an APK patcher, a screen overlay, or a new manager. Copying it to Downloads, importing another `.roto`, or changing an APK signature will not install it into the [stock Mobile 1.3.3 build](../../checks/results/mobile-1.3.3/v26.6/README.md). No source project for that mobile release is included here. The historical PC port is a different game build.
+**For the maintainer of a Unity Android project.** This is source for the missing consumer of `overlay/menu/subtitle.txt`. It is not an APK patcher, a screen overlay, or a new manager. Copying it to Downloads, importing another `.roto`, or changing an APK signature will not install it into the [stock Mobile 1.3.3 build](../../checks/results/mobile-1.3.3/v26.8/README.md). No source project for that mobile release is included here. The historical PC port is a different game build.
 
 ## Wire it into the menu
 

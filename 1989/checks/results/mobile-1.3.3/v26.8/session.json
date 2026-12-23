@@ -1,0 +1,154 @@
+{
+  "game": {
+    "package": "com.OmegaMegaGigalIntel.GrannyLegacy",
+    "versionCode": 1,
+    "versionName": "1.3.3",
+    "bytes": 301250979,
+    "sha256": "1ae4c210feedbbb12aab7341bc8b3f5a5ad73f887d2d60e97409346c4160844c",
+    "signerSha256": [
+      "d3c47cabef7a88f5f80298d37e3579acc91aeb7b96755263cc21602e70d12211"
+    ],
+    "label": "Granny: Legacy",
+    "minSdk": "22",
+    "targetSdk": "36",
+    "launcher": "com.unity3d.player.UnityPlayerActivity",
+    "packagedAbis": [
+      "arm64-v8a",
+      "armeabi-v7a"
+    ],
+    "unityLibrary": true,
+    "il2cppLibrary": true,
+    "rotoMetadataNamePresent": false,
+    "menuSubtitleMetadataNamePresent": false
+  },
+  "manager": {
+    "package": "app.buffer.n1989",
+    "versionCode": 26008,
+    "versionName": "26.8",
+    "bytes": 5253081,
+    "sha256": "04766f6628ee07238787e2cba18426f60ee34f7ba84d3f837ecbec9839e7825d",
+    "signerSha256": [
+      "658c67dd7deb0efb58a27cbf69f80a1ca7e3a27a2dfe414e4077efb59c3a8abf"
+    ],
+    "label": "1989",
+    "minSdk": "28",
+    "targetSdk": "35",
+    "launcher": "app.buffer.n1989.Desk",
+    "packagedAbis": [],
+    "unityLibrary": false,
+    "il2cppLibrary": false,
+    "rotoMetadataNamePresent": false,
+    "menuSubtitleMetadataNamePresent": false
+  },
+  "modSha256": "828f4d82e60c96d6617f10b2dbce904761fc91791812db885967b256d62c5c1f",
+  "listing": "https://gamejolt.com/games/grannylegacy/1011593",
+  "source": "https://github.com/bufferclick/1989/releases/tag/v1.3.3",
+  "conditions": [
+    {
+      "condition": "01-control",
+      "stack": "Buffer \u00b7 v1.0 \u00b7 Disabled",
+      "frames": [
+        {
+          "sec": 8.5,
+          "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy",
+          "image": "01-control-008.png",
+          "sha256": "89e3f56a8530b98102afb2338934fe0ae011036809fa2531220af03f1786a5d8"
+        },
+        {
+          "sec": 30.1,
+          "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy",
+          "image": "01-control-030.png",
+          "sha256": "b8c4fc5b7fd5ddb6fc104c3b2f3479c6d11d484a5ccaa3e3fbb2081c9e865039"
+        },
+        {
+          "sec": 65.2,
+          "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy",
+          "image": "01-control-065.png",
+          "sha256": "257db746fb2874e944192469bc2b3aedc92c0fd0ddf8f3fa2b6c6bbb452338ab"
+        },
+        {
+          "sec": 108.1,
+          "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy",
+          "image": "01-control-108.png",
+          "sha256": "46bdcc179111a32237c962bacba16d89122aed357c61b757d02df4075b4d208b"
+        }
+      ],
+      "launchButton": "Open game",
+      "receipt": "Launch requested with no enabled mods.",
+      "pairedInspection": "1989 compatibility report \u00b7 v26.8\nPaired installation\nPackage: com.OmegaMegaGigalIntel.GrannyLegacy\nVersion: 1.3.3 (1)\nAndroid SDK: min 22, target 36; device API 34\nAPK signer SHA-256: d3c47cabef7a88f5f80298d37e3579acc91aeb7b96755263cc21602e70d12211\nInstalled copy visible: true\nInstalled signer matches: true\nLaunch activity available: true\nDeclared ROTO API: 0\nMenu subtitle capability declared: false\nSubtitle consumer in inspected manifest: No supported ROTO API declaration.\nAPK containers checked: 1/1; directory entries: 37\nPackaged native ABIs observed: arm64-v8a, armeabi-v7a\nUnity layout observed: true; IL2CPP library observed: true\nLocal stack: 0/1 enabled\nWinning overlay/menu/subtitle.txt in 1989: none\nLast launch: Launch requested with no enabled mods.\nROTO files supply data to a cooperating host. They are not LemonLoader/MelonLoader .dll mods.\nA matching signer identifies this installation, not its official provenance. Engine/layout hints do not imply mod support.\nNo game assets, code, account data or device identifiers were exported.\n"
+    },
+    {
+      "condition": "02-enabled",
+      "stack": "Buffer \u00b7 v1.0 \u00b7 Enabled",
+      "frames": [
+        {
+          "sec": 8.2,
+          "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy",
+          "image": "02-enabled-008.png",
+          "sha256": "3fb582f2bc200d9231ac391e7ff98c3e1446c355dd5f53e23e454befada3e826"
+        },
+        {
+          "sec": 30.1,
+          "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy",
+          "image": "02-enabled-030.png",
+          "sha256": "b9430df6841148e52d25c4a74abcc5162c60c810e1fdeb94362e78bc4f83f492"
+        },
+        {
+          "sec": 65.1,
+          "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy",
+          "image": "02-enabled-065.png",
+          "sha256": "dd18ccf89858075920a66fca978e745d5ca0a94e850753ad5ac88be5a84bb794"
+        },
+        {
+          "sec": 108.1,
+          "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy",
+          "image": "02-enabled-108.png",
+          "sha256": "e40e33c75d9ccbc9b86fdb0b45d2e934f95b0acab6218045d1e53a2f3b45c568"
+        }
+      ],
+      "launchButton": "Open game",
+      "receipt": "Launch requested. The game has not declared ROTO support; no mod application confirmed.",
+      "pairedInspection": "1989 compatibility report \u00b7 v26.8\nPaired installation\nPackage: com.OmegaMegaGigalIntel.GrannyLegacy\nVersion: 1.3.3 (1)\nAndroid SDK: min 22, target 36; device API 34\nAPK signer SHA-256: d3c47cabef7a88f5f80298d37e3579acc91aeb7b96755263cc21602e70d12211\nInstalled copy visible: true\nInstalled signer matches: true\nLaunch activity available: true\nDeclared ROTO API: 0\nMenu subtitle capability declared: false\nSubtitle consumer in inspected manifest: No supported ROTO API declaration.\nAPK containers checked: 1/1; directory entries: 37\nPackaged native ABIs observed: arm64-v8a, armeabi-v7a\nUnity layout observed: true; IL2CPP library observed: true\nLocal stack: 1/1 enabled\nWinning overlay/menu/subtitle.txt in 1989: buffer.legacy-granny\nLast launch: Launch requested. The game has not declared ROTO support; no mod application confirmed.\nROTO files supply data to a cooperating host. They are not LemonLoader/MelonLoader .dll mods.\nA matching signer identifies this installation, not its official provenance. Engine/layout hints do not imply mod support.\nNo game assets, code, account data or device identifiers were exported.\n"
+    },
+    {
+      "condition": "03-disabled",
+      "stack": "Buffer \u00b7 v1.0 \u00b7 Disabled",
+      "frames": [
+        {
+          "sec": 8.2,
+          "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy",
+          "image": "03-disabled-008.png",
+          "sha256": "41bf36c2597e99f10a35a9545ea5c44dd241b3797b64a9d303a28cafb23f83a3"
+        },
+        {
+          "sec": 30.1,
+          "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy",
+          "image": "03-disabled-030.png",
+          "sha256": "688a22e1182e680a728cf701f25bd5aa4290c8afb6ffbcbcb94e0b389ec810ad"
+        },
+        {
+          "sec": 65.1,
+          "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy",
+          "image": "03-disabled-065.png",
+          "sha256": "ee99ecd25624207a9d47825c022f87e0a8b763205cf0c2bb49d5d2e06ce6f6f2"
+        },
+        {
+          "sec": 108.1,
+          "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy",
+          "image": "03-disabled-108.png",
+          "sha256": "e82f5fe160bf5035d1dee6272d5f47b8bc4afde5768d901fea4b65ee8719942f"
+        }
+      ],
+      "launchButton": "Open game",
+      "receipt": "Launch requested with no enabled mods.",
+      "pairedInspection": "1989 compatibility report \u00b7 v26.8\nPaired installation\nPackage: com.OmegaMegaGigalIntel.GrannyLegacy\nVersion: 1.3.3 (1)\nAndroid SDK: min 22, target 36; device API 34\nAPK signer SHA-256: d3c47cabef7a88f5f80298d37e3579acc91aeb7b96755263cc21602e70d12211\nInstalled copy visible: true\nInstalled signer matches: true\nLaunch activity available: true\nDeclared ROTO API: 0\nMenu subtitle capability declared: false\nSubtitle consumer in inspected manifest: No supported ROTO API declaration.\nAPK containers checked: 1/1; directory entries: 37\nPackaged native ABIs observed: arm64-v8a, armeabi-v7a\nUnity layout observed: true; IL2CPP library observed: true\nLocal stack: 0/1 enabled\nWinning overlay/menu/subtitle.txt in 1989: none\nLast launch: Launch requested with no enabled mods.\nROTO files supply data to a cooperating host. They are not LemonLoader/MelonLoader .dll mods.\nA matching signer identifies this installation, not its official provenance. Engine/layout hints do not imply mod support.\nNo game assets, code, account data or device identifiers were exported.\n"
+    }
+  ],
+  "managerBuild": "https://github.com/bufferclick/1989/actions/runs/51200344625",
+  "managerChannel": "tested candidate (not a stable release)",
+  "device": {
+    "api": "34",
+    "abis": "x86_64,arm64-v8a"
+  },
+  "pairing": "Installed launcher; package confirmed"
+}
