@@ -1,0 +1,112 @@
+package app.buffer.n1989.studio
+
+import android.app.Activity
+import android.os.Build
+import android.text.TextUtils
+import android.view.View
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.widget.*
+import app.buffer.n1989.DeskUi
+import app.buffer.n1989.Library
+import app.buffer.n1989.R
+
+internal enum class Next { CHOOSE_GAME, SIGN, WORKING, SAVE }
+
+/** The player sees a library and one next step. Pickers and advanced actions live off this screen. */
+internal class PlayerHome(private val activity: Activity) {
+    private val ui = DeskUi(activity)
+
+    fun show(stack: Stack, source: String, next: Next, message: String,
+             add: () -> Unit, manage: (Library.Item) -> Unit, more: (View) -> Unit,
+             details: (String) -> Unit, proceed: () -> Unit) {
+        val previousY = activity.findViewById<ScrollView>(android.R.id.list)?.scrollY ?: 0
+        val busy = next == Next.WORKING
+        val page = ui.col().apply { setBackgroundColor(ui.white) }
+        if (Build.VERSION.SDK_INT >= 35) page.setOnApplyWindowInsetsListener { v, insets ->
+            val edges = insets.getInsets(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout())
+            v.setPadding(edges.left, edges.top, edges.right, edges.bottom); insets
+        }
+        val bar = ui.row().apply { setBackgroundColor(ui.black); ui.pad(this, 16, 4) }
+        page.addView(bar)
+        bar.addView(ui.glyph(R.drawable.wordmark, ui.white).apply {
+            contentDescription = "1989"; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+        }, ui.dp(70), ui.dp(34))
+        bar.addView(View(activity), ui.stretch())
+        val menu = ImageButton(activity).apply {
+            setImageResource(R.drawable.ic_more_horiz); setColorFilter(ui.white)
+            background = ui.face(ui.black, dark = true); contentDescription = "More options"
+            isEnabled = !busy; setOnClickListener { more(it) }
+        }
+        bar.addView(menu, ui.dp(48), ui.dp(48))
+
+        val scroll = ScrollView(activity).apply { id = android.R.id.list; isFillViewport = true }
+        page.addView(scroll, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
+        val body = ui.col().apply { ui.pad(this, 20, 18, 12) }; scroll.addView(body)
+        val sourceLine = ui.row(); body.addView(sourceLine)
+        sourceLine.addView(ui.glyph(R.drawable.ic_sports_esports, ui.muted), ui.dp(20), ui.dp(20))
+        ui.gap(sourceLine, 8); sourceLine.addView(ui.text(source, 14, ui.muted))
+        ui.gap(body, 20)
+        val heading = ui.row(); body.addView(heading)
+        val count = stack.rows.size
+        heading.addView(ui.text(if (count == 1) "1 mod loaded" else "$count mods loaded", 23, ui.ink, ui.bold)
+            .apply { isAccessibilityHeading = true }, ui.stretch())
+        ui.gap(heading, 8)
+        ui.button(heading, "Add mod", compact = true, iconRes = R.drawable.ic_add, enabled = !busy, onClick = add)
+        ui.gap(body, 10)
+        if (count == 0) {
+            ui.body(body, "Choose a .roto file or try an included mod.")
+        } else {
+            for (row in stack.rows) {
+                val used = row.id in stack.winners.values
+                val state = when { !row.on -> "Off"; used -> "In use"; else -> "Skipped" }
+                val title = row.manifest.getString("title")
+                val duplicate = stack.rows.count { it.manifest.getString("title") == title } > 1
+                ui.rule(body)
+                val item = ui.row().apply {
+                    minimumHeight = ui.dp(62); background = ui.face(ui.white); ui.pad(this, 1, 8)
+                    contentDescription = listOfNotNull(title, row.id.takeIf { duplicate }, state).joinToString(", ")
+                    isFocusable = true; isEnabled = !busy; setOnClickListener { manage(row) }
+                }
+                val name = ui.col(); item.addView(name, ui.stretch())
+                name.addView(ui.text(title, 17, if (used) ui.ink else ui.muted, if (used) ui.bold else ui.normal))
+                if (duplicate) ui.body(name, row.id, 12)
+                ui.gap(item, 8); item.addView(ui.text(state, 13, ui.muted))
+                ui.gap(item, 8); item.addView(ui.glyph(R.drawable.ic_arrow_forward, ui.muted), ui.dp(16), ui.dp(16))
+                for (i in 0 until item.childCount) item.getChildAt(i).importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+                body.addView(item)
+            }
+            ui.rule(body)
+        }
+
+        ui.rule(page)
+        val footer = ui.col().apply { ui.pad(this, 20, 12, 16) }; page.addView(footer)
+        val hint = message.ifBlank { when (next) {
+            Next.CHOOSE_GAME -> "Select the original Granny: Legacy 1.3.3 APK to continue."
+            Next.SAVE -> "Your signed game is ready."
+            else -> ""
+        } }
+        if (hint.isNotBlank()) {
+            ui.body(footer, hint, 14, ui.ink).apply {
+                accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+                maxLines = 3; ellipsize = TextUtils.TruncateAt.END
+                if (!busy) setOnClickListener { details(hint) }
+            }
+            ui.gap(footer, 8)
+        }
+        if (busy) {
+            footer.addView(ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal).apply {
+                isIndeterminate = true; contentDescription = "Working"
+            }, MATCH_PARENT, ui.dp(6))
+        } else {
+            val label = when (next) {
+                Next.CHOOSE_GAME -> "Choose original APK"
+                Next.SAVE -> "Save signed APK"
+                Next.SIGN -> "Sign Granny with ${stack.countText}"
+                Next.WORKING -> error("No action while working")
+            }
+            ui.button(footer, label, primary = true, onClick = proceed)
+        }
+        activity.setContentView(page)
+        scroll.post { scroll.scrollTo(0, previousY) }
+    }
+}

@@ -61,6 +61,15 @@ internal fun studioPackage(id:String)=id=="app.buffer.n1989.grannylegacy.modded"
 internal object BuildCopy {
     val basename="1989-Subtitle-1.3.3.apk"
     fun output(c:Context)=File(c.cacheDir,basename)
+
+    /** Never suggest removing an installed copy to resolve a signer mismatch. Read only public certs. */
+    fun otherGameSigner(c:Context, packageId:String):Boolean {
+        require(studioPackage(packageId))
+        val info=try { c.packageManager.getPackageInfo(packageId,PackageManager.GET_SIGNING_CERTIFICATES) }
+            catch (_:PackageManager.NameNotFoundException) { return false }
+        val ours=KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.getCertificate(ALIAS)?.encoded ?: return true
+        return info.signingInfo?.apkContentsSigners?.singleOrNull()?.toByteArray()?.contentEquals(ours) != true
+    }
     fun run(c:Context, source:()->InputStream, line:String?, status:(String)->Unit):String {
         val scene=Scene(JSONObject(c.assets.open("profile.json").bufferedReader().use { it.readText() }))
         return build(c,source,object:GameCopyPlan {

@@ -23,5 +23,7 @@ fi
 umask 077; ks="$d/studio.p12"; trap 'rm -f -- "$ks"' EXIT
 export LOCAL_PASS="$(openssl rand -hex 24)"
 keytool -genkeypair -noprompt -storetype PKCS12 -keystore "$ks" -storepass:env LOCAL_PASS -alias studio -keyalg RSA -keysize 3072 -validity 3650 -dname 'CN=1989 Mod Studio Candidate'
-a="$d/out/1989-Mod-Studio.apk"; "$t/apksigner" sign --ks "$ks" --ks-pass env:LOCAL_PASS --out "$a" 1989/android/app/build/outputs/apk/modstudio/app-modstudio-unsigned.apk
-"$t/apksigner" verify --print-certs "$a"; "$t/aapt" dump badging "$a" > "$d/manager.txt"; grep -F "package: name='app.buffer.n1989.modstudio'" "$d/manager.txt";grep -F "launchable-activity: name='app.buffer.n1989.studio.ModStudio'" "$d/manager.txt"; ! grep -Fq "name='android.permission.INTERNET'" "$d/manager.txt";rm -f "$a.idsig"
+a="$d/out/1989.apk"; "$t/apksigner" sign --ks "$ks" --ks-pass env:LOCAL_PASS --out "$a" 1989/android/app/build/outputs/apk/modstudio/app-modstudio-unsigned.apk
+"$t/apksigner" verify --print-certs "$a"; "$t/aapt" dump badging "$a" > "$d/manager.txt"; grep -F "package: name='app.buffer.n1989.signed'" "$d/manager.txt";grep -F "launchable-activity: name='app.buffer.n1989.studio.ModStudio'" "$d/manager.txt"; grep -Fx "application-label:'1989'" "$d/manager.txt"
+if grep -Eq "name='android.permission.(INTERNET|REQUEST_INSTALL_PACKAGES)'" "$d/manager.txt"; then echo 'Unexpected permission' >&2; exit 1; fi
+rm -f "$a.idsig"

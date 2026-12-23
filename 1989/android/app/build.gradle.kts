@@ -24,7 +24,8 @@ android {
     }
     val studioFiles = rootProject.file("../mod-studio/app/src/main")
     buildTypes.create("modstudio") {
-        initWith(buildTypes.getByName("release")); applicationIdSuffix = ".modstudio"
+        // The V2 preview used a one-build manager signer. Preserve its private library and game key.
+        initWith(buildTypes.getByName("release")); applicationIdSuffix = ".signed"; versionNameSuffix = "-signed.3"
         matchingFallbacks += "release"
     }
     sourceSets["modstudio"].apply {

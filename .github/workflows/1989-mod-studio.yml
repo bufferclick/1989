@@ -1,9 +1,9 @@
-name: Build 1989 Mod Studio and test the actual signed camera sequence
+name: Test the 1989 Android signing screen and its game copies
 on:
   workflow_dispatch:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['1989/mod-studio/app/**','1989/mod-studio/ci/**','1989/wake-lab/recipe.py','1989/wake-lab/read_wake.py','1989roto/mods-src/buffers-speedrun/**','1989/title-build/app/**','1989roto/tools/projects.py','1989roto/tools/compiler.py','.github/workflows/1989-mod-studio.yml']
+    paths: ['1989/mod-studio/app/**','1989/mod-studio/ci/**','1989/android/app/build.gradle.kts','1989/checks/stock_surface.py','1989/wake-lab/recipe.py','1989/wake-lab/read_wake.py','1989roto/mods-src/buffers-speedrun/**','1989/title-build/app/**','1989roto/tools/projects.py','1989roto/tools/compiler.py','.github/workflows/1989-mod-studio.yml']
 permissions: {contents: read}
 jobs:
   build:
@@ -58,14 +58,20 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with: {name: mod-studio-output, path: out}
-      - name: Address only the recipe, manager and reviewed capture types; never a game or key
+      - name: Index only the tested manager and player-facing proof
         env: {GH_TOKEN: '${{ github.token }}', RESULT: '${{ needs.build.result }}'}
         run: |
-          set -eu; cd out
-          files=(); for f in empty.png loaded.png signed-two.png conflicts.png game-project.png game-two.png game-wake-only.png game-plain.png login-panel.png stock-hud.png fast-hud.png stock-pause.png fast-pause.png last-frame.png stock-wake.mp4 fast-wake.mp4; do if test -f "$f"; then files+=("$f"); fi; done
-          if [[ "$RESULT" = success ]]; then files+=(1989-Mod-Studio.apk record.json); fi
-          for f in "${files[@]}"; do
-            test -s "$f" && test "$(wc -c < "$f")" -lt 16777216
-            oid=$(base64 -w0 "$f" | jq -Rs '{encoding:"base64",content:.}' | gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input - --jq .sha)
-            test "$oid" = "$(git hash-object "$f")"; echo "::notice title=Mod Studio evidence::$f $oid $(sha256sum "$f" | cut -d' ' -f1)"
-          done
+          set -euo pipefail; cd out
+          python3 - <<'PY'
+          import base64,hashlib,json,os,subprocess
+          from pathlib import Path
+          names='no-game.png empty.png loaded.png add.png signed-two.png keep-game.png conflicts.png game-two.png game-plain.png last-frame.png'.split();idx={}
+          if os.environ['RESULT']=='success':names+=['1989.apk','record.json']
+          for name in names:
+              f=Path(name)
+              if not f.exists():continue
+              b=f.read_bytes();assert 0<len(b)<16*1024**2
+              oid=subprocess.check_output(['gh','api','repos/'+os.environ['GITHUB_REPOSITORY']+'/git/blobs','--input','-','--jq','.sha'],input=json.dumps({'content':base64.b64encode(b).decode(),'encoding':'base64'}).encode()).decode().strip()
+              assert oid==subprocess.check_output(['git','hash-object','--stdin'],input=b).decode().strip();idx[name]=[oid,hashlib.sha256(b).hexdigest()]
+          print('::notice title=1989 Android index::'+json.dumps(idx,separators=(',',':')))
+          PY
