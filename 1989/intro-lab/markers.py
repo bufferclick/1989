@@ -1,0 +1,133 @@
+"""Author two scene-local clock signals. No code loading, game script edits or camera retiming.
+
+The signal is a non-rendering child with an auto-playing one-shot Animation. Its event
+sets a non-interactive Slider's public value; the serialized value-change UnityEvent
+calls the engine's timeScale setter. No callback name or asset path comes from a pack.
+Both component classes already ship in this particular player. A test-only second
+clip can report elapsed *scaled* seconds via logcat; the shipping recipe omits it.
+"""
+import struct
+from survey import Level
+from recipe import require, one, BANK
+from scene import ref, apply_edits, read, u32
+from UnityPy.helpers.Tpk import get_typetree_node
+from UnityPy.helpers.TypeTreeHelper import write_typetree
+from UnityPy.streams import EndianBinaryWriter
+
+SCENE = 'level1'
+ENTER = 'GameManager/Days'
+DAY = 'UI_Elements/DaysUITexts/Day1Text'
+CONTROL = 'UI_Elements/MainUIElements'
+TIME = 'UnityEngine.Time, UnityEngine.CoreModule'
+DEBUG = 'UnityEngine.Debug, UnityEngine.CoreModule'
+
+
+def empty(node):
+    if node.m_Type == 'string': return ''
+    if node.m_Children and node.m_Children[0].m_Type == 'Array': return []
+    if node.m_Children: return {c.m_Name: empty(c) for c in node.m_Children}
+    return 0
+
+
+def child(node, name):
+    return next(k for k in node.m_Children if k.m_Name == name)
+
+
+def element(node):
+    return node.m_Children[0].m_Children[1]
+
+
+def encode(node, tree, sf):
+    w = EndianBinaryWriter(endian='<'); write_typetree(tree, node, w, sf); return w.bytes
+
+
+def pulse_clip(sf, schedule, name):
+    node = get_typetree_node(74, sf.version)
+    clip = empty(node)
+    clip.update(m_Name=name, m_Legacy=True, m_SampleRate=60., m_WrapMode=1)
+    # A constant position curve gives this clip a real duration and targets only its own empty child.
+    pos_node = element(child(node, 'm_PositionCurves'))
+    curve = empty(pos_node); keys = element(child(child(pos_node, 'curve'), 'm_Curve'))
+    for tm in (0., schedule[-1][0]+.1):
+        key = empty(keys); key['time'] = tm; curve['curve']['m_Curve'].append(key)
+    curve['curve'].update(m_PreInfinity=2, m_PostInfinity=2, m_RotationOrder=4)
+    clip['m_PositionCurves'] = [curve]
+    for tm, value in schedule:
+        event = empty(element(child(node, 'm_Events')))
+        event.update(time=tm, functionName='set_value', floatParameter=value)
+        clip['m_Events'].append(event)
+    return encode(node, clip, sf)
+
+
+class Append:
+    """Append rows/bodies in a v22 stripped bank without reserializing unrelated objects."""
+    def __init__(self, sf):
+        self.sf = sf; self.next = max(sf.objects)+1; self.bodies = {}
+
+    def reserve(self, n):
+        start=self.next; self.next+=n; return range(start, start+n)
+
+    def put(self, i, proto, body):
+        assert i not in self.bodies
+        self.bodies[i] = (proto.type_id, body)
+
+    def finish(self):
+        sf=self.sf; h=sf.header; bank=sf.reader.bytes; objs=sf.objects
+        require((h.version,h.endian,h.file_size)==(22,'<',len(bank)), 'Unexpected serialized bank')
+        def row(i, p, n, typ): return struct.pack('<qqIi',i,p,n,typ)
+        table=b''.join(row(i,o.byte_start-h.data_offset,o.byte_size,o.type_id) for i,o in objs.items())
+        start=bank.find(table,48,h.data_offset); require(start>=52, 'Object table mismatch')
+        count=one((k for k in range(start-7,start-3) if bank[k:k+4]==u32(len(objs)) and not any(bank[k+4:start])), 'Object count mismatch')
+        tail=bytearray(); rows=bytearray(); ops=[]
+        for i,(typ,b) in sorted(self.bodies.items()):
+            tail.extend(bytes(-(len(bank)+len(tail)-h.data_offset)%8)); at=len(bank)+len(tail)-h.data_offset
+            entry=row(i,at,len(b),typ); tail+=b
+            if i in objs:
+                require(typ==objs[i].type_id,'Changed parent type')
+                ops.append((start+24*list(objs).index(i)+8,12,entry[8:20]))
+            else: rows+=entry
+        tail.extend(bytes(-(len(bank)+len(tail)-h.data_offset)%8)); extra=len(rows)
+        ops += [(20,20,struct.pack('>IQQ',h.metadata_size+extra,len(bank)+extra+len(tail),h.data_offset+extra)),
+                (count,4,u32(len(objs)+extra//24)),(start+len(table),0,bytes(rows)),(len(bank),0,bytes(tail))]
+        new=read(bytes(apply_edits(bank,ops)))
+        require(len(new.objects)==len(objs)+extra//24 and all(new.objects[i].get_raw_data()==b for i,(_,b) in self.bodies.items()), 'Invalid appended objects')
+        return sorted(ops)
+
+
+def make_markers(z, raw, restore=1., diagnostics=False):
+    require(restore in (.5,1.,2.,4.), 'Unknown base clock')
+    level=Level(z,raw); sf=level.sf; shared=level.shared
+    scene=Append(sf); assets=Append(shared)
+    proto={kind:next(o for o in sf.objects.values() if o.type.name==kind) for kind in ('GameObject','RectTransform','Animation')}
+    slider=sf.objects[27883]; require(level.script(slider)==('UnityEngine.UI','UnityEngine.UI.Slider'), 'Missing public signal receiver')
+    sn=level.node(slider); sn_ref=level.typed(slider)['m_Script']
+    clip_template=next(o for o in shared.objects.values() if o.type.name=='AnimationClip'); file_id=one((i for i,f in enumerate(sf.externals,1) if f.path.split('/')[-1]==BANK), BANK)
+    def clip(name,schedule):
+        i,=assets.reserve(1); assets.put(i,clip_template,pulse_clip(shared,schedule,name)); return dict(m_FileID=file_id,m_PathID=i)
+    signal=clip('1989 intro edge',[(.001,0.),(.008,1.)]); parents={}
+    def marker(parent, name, clip_ref, speed=None, log=None):
+        go,tr,anim,relay=scene.reserve(4)
+        host=one((i for i in level.names if level.path(i)==parent),parent); rt=level.tr[host]
+        p=parents.setdefault(rt.path_id,rt.read_typetree()); p['m_Children'].append(ref(tr))
+        def add(i,kind,**fields):
+            template=proto[kind];node=get_typetree_node(template.class_id,sf.version);tree=empty(node);tree.update(fields);scene.put(i,template,encode(node,tree,sf))
+        add(go,'GameObject',m_Component=[{'component':ref(j)} for j in (tr,anim,relay)],m_Name=name,m_IsActive=True)
+        add(tr,'RectTransform',m_GameObject=ref(go),m_Father=ref(rt.path_id),m_LocalRotation=dict(x=0.,y=0.,z=0.,w=1.),m_LocalScale=dict(x=1.,y=1.,z=1.))
+        add(anim,'Animation',m_GameObject=ref(go),m_Enabled=1,m_Animation=clip_ref,m_Animations=[clip_ref],m_PlayAutomatically=True,m_WrapMode=1,m_CullingType=0)
+        s=empty(sn); s.update(m_GameObject=ref(go),m_Enabled=1,m_Script=sn_ref,m_MaxValue=1.)
+        # No selectable navigation, graphics, raycast surface, input handles or target graphic.
+        calls=s['m_OnValueChanged']['m_PersistentCalls']['m_Calls']; cn=element(child(child(child(sn,'m_OnValueChanged'),'m_PersistentCalls'),'m_Calls'))
+        def call(typ,method,mode,arg,val):
+            c=empty(cn);c.update(m_TargetAssemblyTypeName=typ,m_MethodName=method,m_Mode=mode,m_CallState=2);c['m_Arguments'][arg]=val;calls.append(c)
+        if speed is not None:call(TIME,'set_timeScale',4,'m_FloatArgument',speed)
+        if log is not None:call(DEBUG,'Log',5,'m_StringArgument','1989 intro: '+log)
+        scene.put(relay,slider,encode(sn,s,sf))
+    for parent,label,value in [(ENTER,'loaded',20.),(DAY,'day',20.),(CONTROL,'control',restore)]:
+        marker(parent,'1989 '+label,signal,value,label if diagnostics else None)
+    if diagnostics:
+        # These read elapsed scaled time without setting the clock (and are never shipped).
+        for parent,label,step in [(ENTER,'load tick',4.),(CONTROL,'control tick',2.)]:
+            tick=clip('1989 '+label,[(.05,1.),(.05+step,0.),(.05+2*step,1.)]);marker(parent,'1989 '+label,tick,log=label)
+    for i,t in parents.items():
+        o=sf.objects[i];scene.put(i,o,o.save_typetree(t))
+    return {SCENE:scene.finish(),BANK:assets.finish()}

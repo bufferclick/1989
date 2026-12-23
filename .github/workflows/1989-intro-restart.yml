@@ -1,0 +1,48 @@
+name: Test the 20x loaded intro and same-process Restart Run on Android
+on:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['1989/intro-lab/*.py','.github/workflows/1989-intro-restart.yml']
+permissions: {contents: read}
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - env: {GH_TOKEN: '${{ github.token }}'}
+        run: gh release download v1.3.3 -p granny-legacy-v1.3.3.apk -D "$RUNNER_TEMP"
+      - run: python -m pip install -q UnityPy==1.25.4 lz4==4.4.5 Pillow==11.3.0 imageio-ffmpeg==0.6.0 TypeTreeGeneratorAPI==0.0.10
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: android-actions/setup-android@v3
+        with: {packages: 'platforms;android-35 build-tools;35.0.0'}
+      - name: Create isolated scene-owned clocks with a test-only scaled-time witness
+        run: |
+          which tesseract || { sudo apt-get update -qq && sudo apt-get install -y tesseract-ocr; }
+          python3 1989/intro-lab/bundle.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" "$RUNNER_TEMP/intro-test.apk" 2>"$RUNNER_TEMP/err" || { echo "::error::$(tail -7 "$RUNNER_TEMP/err" | tr '\n' ' ')"; exit 1; }
+      - name: Prepare a disposable test device
+        run: |
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          sudo rm -rf "$ANDROID_HOME/ndk" /opt/ghc /usr/local/.ghcup /usr/share/dotnet
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm; sudo udevadm settle; test -w /dev/kvm
+      - name: Time both Day 1 handoffs and verify the scaled clock after controls return
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          ram-size: 4096M
+          heap-size: 512M
+          disk-size: 9216M
+          disable-animations: true
+          emulator-boot-timeout: 480
+          emulator-options: -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -skin 720x1440
+          script: python3 1989/intro-lab/device.py
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with: {name: intro-restart-timings-not-an-apk, path: '${{ runner.temp }}/intro-comparison/', retention-days: 5}
