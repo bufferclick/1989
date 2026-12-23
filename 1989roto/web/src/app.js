@@ -1,4 +1,4 @@
-import {downloads} from './downloads.js';
+import {downloads, playerEdition} from './downloads.js';
 import {trustedRows} from './first-party.js';
 import {
   categories,
@@ -33,7 +33,8 @@ let api,
   authError = false,
   epoch = 0,
   toastTimer;
-const destinations = {home:"", catalog:"mods/?edition=26.10", manual:"mods/?edition=26.10#manual", bulletin:"mods/?edition=26.10#bulletin", desk:"account/", account:"account/", admin:"admin/"};
+const modRoute=`mods/?edition=${playerEdition}`;
+const destinations = {home:"", catalog:modRoute, manual:modRoute+'#manual', bulletin:modRoute+'#bulletin', desk:"account/", account:"account/", admin:"admin/"};
 const goto = name => { const url = new URL(base + destinations[name], location.href); if (url.href === location.href) render(true); else location.assign(url); };
 function toast(s) {
   const e = $("#toast");

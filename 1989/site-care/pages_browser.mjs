@@ -1,19 +1,25 @@
-// Anonymous, disposable Chromium. Carry ONLY its public HTTP cache across the deployment,
-// not a browser profile, cookies, account data, or operator credentials. No route interception:
-// Playwright's request routing disables the cache this regression is intended to exercise.
+// Carry ONLY an anonymous public HTTP cache across the deployment. Request routing would
+// disable the cache; a new cold browser is not evidence about a returning phone.
 import assert from 'node:assert/strict';import os from 'node:os';import path from 'node:path';import fs from 'node:fs/promises';import {createRequire} from 'node:module';
 const require=createRequire(new URL('../../1989roto/web/package.json',import.meta.url));const {chromium}=require('playwright-core');
-const [phase,cache]=process.argv.slice(2),site='https://1989.ro.to';assert(['before','after'].includes(phase)&&path.isAbsolute(cache));
+const [phase,cache,edition='26.10']=process.argv.slice(2),site='https://1989.ro.to';assert(['before','after'].includes(phase)&&path.isAbsolute(cache));
+const releases={
+ '26.10':{oldRoute:'/mods/',oldTitle:'Buffer’s Speedrun mod',oldScript:'/app.js',oldAsset:'Buffers-Speedrun.roto'},
+ '26.11':{oldRoute:'/mods/?edition=26.10',oldTitle:'Fast Intro mod',oldScript:'/app.js?v=f867deb3cb0a6270',oldAsset:'roto-compiler-26.10/Fast-Intro.roto'},
+};const old=releases[edition];assert(old);
 const profile=await fs.mkdtemp(path.join(os.tmpdir(),'anonymous-roto-'));const context=await chromium.launchPersistentContext(profile,{executablePath:process.env.CHROME_BIN,headless:true,viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true,args:['--disk-cache-dir='+cache,'--disable-lcd-text']});
-const p=await context.newPage();try{
+const p=await context.newPage();const card=title=>p.getByRole('article').filter({has:p.getByRole('heading',{name:title,exact:true})});
+const stillCached=()=>p.evaluate(async ({oldScript,oldAsset})=>{try{const r=await fetch(oldScript,{cache:'only-if-cached',mode:'same-origin'});return r.ok&&(await r.text()).includes(oldAsset);}catch{return false;}},old);
+async function currentCard(){const current=card('Fast Intro mod');await current.waitFor();const suffix=`/roto-compiler-${edition}/Fast-Intro.roto`;await p.waitForFunction(s=>Array.from(document.querySelectorAll('article a')).some(a=>a.href.endsWith(s)),suffix);assert((await current.getByRole('link').getAttribute('href')).endsWith(suffix));if(edition==='26.11')assert((await current.innerText()).includes('20×'));}
+try{
  if(phase==='before'){
-   await p.goto(site+'/mods/',{waitUntil:'domcontentloaded'});await p.getByRole('article').filter({hasText:'Buffer’s Speedrun mod'}).waitFor();assert((await p.locator('script[type=module]').getAttribute('src')).endsWith('/app.js'));console.log('Warmed the actual PR #6 catalogue and unversioned module on an anonymous mobile browser.');
+   await p.goto(site+old.oldRoute,{waitUntil:'domcontentloaded'});await card(old.oldTitle).waitFor();assert((await p.locator('script[type=module]').getAttribute('src')).endsWith(old.oldScript));assert(await stillCached());
+   console.log('Warmed the actual previous catalogue and its own JavaScript in an anonymous mobile browser.');
  }else{
-   await p.goto(site+'/?edition=26.10',{waitUntil:'domcontentloaded'});
-   // An old, already-cached response need not be replaced or cleared for the new page to work.
-   const old=await p.evaluate(async()=>{try {const r=await fetch('/app.js',{cache:'only-if-cached',mode:'same-origin'});return r.ok&&(await r.text()).includes('Buffers-Speedrun.roto');}catch{return false;}});
-   assert(old,'The previous unversioned catalogue must still be readable from the restored HTTP cache; do not count a cold browser as a returning client.');
-   await p.getByRole('link',{name:'Browse mods'}).click();const target=p.getByRole('article').filter({has:p.getByRole('heading',{name:'Fast Intro mod',exact:true})});await target.waitFor();assert.equal(new URL(p.url()).searchParams.get('edition'),'26.10');assert.match(await p.locator('script[type=module]').getAttribute('src'),/app\.js\?v=[a-f0-9]{16}$/);assert((await target.getByRole('link').getAttribute('href')).endsWith('/roto-compiler-26.10/Fast-Intro.roto'));
-   await p.goto('about:blank');await p.goBack({waitUntil:'domcontentloaded'});await target.waitFor();assert.equal(await p.getByRole('heading',{name:'Buffer’s Speedrun mod',exact:true}).count(),0);console.log(`::notice title=Returning mobile browser::Restored the pre-merge HTTP cache; live Fast Intro card, versioned script and link verified on visit and return. Previous unversioned script still readable from disk cache: ${old}.`);
+   await p.goto(site+'/?edition='+edition,{waitUntil:'domcontentloaded'});assert(await stillCached(),'The previous module must still be readable from disk.');
+   await p.getByRole('link',{name:'Browse mods'}).click();await currentCard();assert.equal(new URL(p.url()).searchParams.get('edition'),edition);const script=await p.locator('script[type=module]').getAttribute('src');assert.match(script,/app\.js\?v=[a-f0-9]{16}$/);assert(!script.endsWith(old.oldScript));
+   await p.goto('about:blank');await p.goBack({waitUntil:'domcontentloaded'});await currentCard();
+   if(edition==='26.11'){await p.goto(site+old.oldRoute,{waitUntil:'domcontentloaded'});await currentCard();} // A bookmarked v2 catalogue must refresh its independent feed too.
+   console.log(`::notice title=Returning mobile browser::Restored previous public HTTP cache; old module readable from disk. Live ${edition} Fast Intro link on visit and return${edition==='26.11'?', including the old edition bookmark':''}.`);
  }
 }finally{await context.close();await fs.rm(profile,{recursive:true,force:true});}
