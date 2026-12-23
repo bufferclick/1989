@@ -15,11 +15,18 @@ def inspect(apk):
     with zipfile.ZipFile(apk) as z:
         md,=[n for n in z.namelist() if n.endswith('/global-metadata.dat')]
         tt.load_il2cpp(z.read('lib/arm64-v8a/libil2cpp.so'),z.read(md))
-    definitions={name:assembly for assembly,name in tt.get_monobehaviour_definitions() if name in ('MainMenu','Days')}
+    types=tt.get_monobehaviour_definitions()
+    definitions={name:assembly for assembly,name in types if name in ('MainMenu','Days')}
+    start_types=sorted(set(name for _,name in types if re.search(r'(skip|awake|enableevent|activation|trigger.?event|on.?enable|timescale|event.?handler|event.?relay|daystart|fastforward|bedstage|timer|cutscene|timeline|dayplan)',name,re.I)))
+    stage_nodes=[]
     tt.set_add_mono_behaviour_root_nodes(True)
     hits=[];names=set();timing=re.compile('intro|day|wake|bed|start|timer|control',re.I)
     for k in ('level0','level1'):
         sf=sfs[k];select={}
+        for o in sf.objects.values():
+            if o.type.name!='GameObject':continue
+            name=o.peek_name() or ''
+            if re.search(r'(skip|fast.?forward|day.?start|time.?scale|cutscene|wake.?up|intro|bed.?stage)',name,re.I):stage_nodes.append([k,o.path_id,name])
         for o in sf.objects.values():
             if o.type.name!='MonoBehaviour':continue
             m=o.parse_monobehaviour_head();f=m.m_Script.m_FileID;bank=sf.externals[f-1].path.split('/')[-1] if f else k
@@ -40,6 +47,6 @@ def inspect(apk):
                 fields['_scalarNames']=[n for n,v in t.items() if isinstance(v,(int,float,bool))]
             select[script]=[go,script,o.path_id,o.byte_size,fields]
         hits+=[[k,*row] for row in select.values()]
-    return dict(definitions=definitions,objects=hits,classes=sorted(s for s in names if timing.search(s)))
+    return dict(definitions=definitions,startTypes=start_types,sceneNodes=stage_nodes,objects=hits,classes=sorted(s for s in names if timing.search(s)))
 if __name__=='__main__':
     result=inspect(Path(sys.argv[1]));Path(sys.argv[2]).write_text(json.dumps(result,indent=2)+'\n')

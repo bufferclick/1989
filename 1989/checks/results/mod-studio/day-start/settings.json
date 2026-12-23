@@ -1,0 +1,36 @@
+{
+  "source": "cffdd86e7d600a118c6f3fc808f839eab19a9254",
+  "run": 51400393172,
+  "apkSha256": "1ae4c210feedbbb12aab7341bc8b3f5a5ad73f887d2d60e97409346c4160844c",
+  "unity": "2022.3.62f2",
+  "components": {
+    "MainMenu": {
+      "scene": "level0",
+      "gameObject": "GameManager",
+      "component": 4240,
+      "bytes": 2256,
+      "serializedScalars": [
+        "m_Enabled",
+        "SettingsSet",
+        "TimerSlendrina",
+        "TimerSlendrinaMax",
+        "AbleToTest"
+      ]
+    },
+    "Days": {
+      "scene": "level1",
+      "gameObject": "Days",
+      "component": 26563,
+      "bytes": 1760,
+      "serializedScalars": [
+        "m_Enabled",
+        "CurrentDay",
+        "ExtraDay",
+        "FadeSpeedText",
+        "BeganDay",
+        "ValueFade"
+      ],
+      "fadeSpeedText": 2.5
+    }
+  }
+}
