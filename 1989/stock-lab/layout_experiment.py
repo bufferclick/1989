@@ -10,7 +10,10 @@ import sys
 import time
 import traceback
 from PIL import Image
-from interaction import GAME, HERE, MENU, REFS, adb, capture, editor, foreground, install_stock, labels_match, room, sha256
+from interaction import GAME, HERE, MENU, REFS, adb, capture, editor, foreground, install_stock, labels_match, sha256
+from stock_surface import cold
+from content_menus import PINS, OPTIONS as PLAY_OPTIONS, TITLE as PLAY_TITLE
+from catalog_pages import PAGES, SPECS
 from layout_vision import green_at, image, point, purple_choice, white_disk
 
 REVIEW = REFS.parent/'held-controls'
@@ -95,6 +98,38 @@ class Probe:
             self.tap((945,493),'Resume');_,b=self.wait({'hud'})
         return b
 
+    def open_room(self):
+        # Do not assume that a transition finished 20s after Options. Observe title,
+        # Options, Tips and the *actual bright HUD*, and only tap a stable named screen.
+        # A single relaunch is allowed before measurement if the stock game went Home.
+        ref={
+            'title': (checked_gray(REFS/PLAY_TITLE,PINS[PLAY_TITLE]),((258,348,426,432),(268,552,389,604)),(340,390)),
+            'options': (checked_gray(REFS/PLAY_OPTIONS,PINS[PLAY_OPTIONS]),((1170,628,1393,687),(626,25,827,67)),(1280,657)),
+            'tips': (checked_gray(SPECS['tips'][0],json.loads((PAGES/'menus.json').read_text())['sha256']['continue-12s.png']),SPECS['tips'][1],SPECS['tips'][2])}
+        for attempt in (1,2):
+            cold();until=time.monotonic()+185;prev=None;observed=None;sent={};last_tap=0
+            while time.monotonic()<until:
+                b=self.frame();pkg=foreground();state='transition';now=time.monotonic()
+                if b and pkg==GAME:
+                    if labels_match(b,self.ref['hud'],HUD_BOXES):
+                        try:white_disk(image(b))
+                        except ValueError:pass
+                        else:
+                            self.events.append({'navigation':'gameplay HUD','attempt':attempt});return b
+                    for key,(template,boxes,_) in ref.items():
+                        if labels_match(b,template,boxes):state=key;break
+                elif pkg:state='foreground: '+pkg
+                if prev!=state:
+                    prev=state;observed=now;self.events.append({'navigation':state,'attempt':attempt})
+                    if b and state in ref:self.save('nav-'+state+'.png',b)
+                steady=now-observed
+                if state in ref and steady>=(4.0 if state=='title' else 1.1) and now-last_tap>5 and sent.get(state,0)<2:
+                    self.tap(ref[state][2],state+': confirmed player navigation');sent[state]=sent.get(state,0)+1;last_tap=now
+                if state.startswith('foreground: ') and 'launcher' in state and steady>12 and attempt==1:break
+                time.sleep(.5)
+            else:raise RuntimeError(f'Could not reach gameplay HUD; last observed {prev}, foreground {foreground()}')
+        raise RuntimeError('Stock returned Home; no layout measurement')
+
     def open_editor(self):
         b,_=editor(self.out)
         if self.state(b)!='chooser':raise RuntimeError('Did not reach the purple control chooser')
@@ -120,7 +155,7 @@ def main(apk,out):
         if profile:s.update(profile=profile.name,profileSha256=sha256(profile),requestedTap=list(point(profile)))
         states.append(s);return s['center']
     try:
-        b,_=room(out);original=measure(b,'01-original.png')
+        b=probe.open_room();original=measure(b,'01-original.png')
         a=HERE/'profiles/left-middle.json';b=HERE/'profiles/low-middle.json'
         first=measure(probe.profile('a',a),'02-profile-a.png',a)
         if math.dist(first,original)<55:raise RuntimeError('First profile did not visibly displace the resumed gameplay stick')
@@ -134,7 +169,7 @@ def main(apk,out):
     except Exception as exc:
         b=probe.frame() or probe.last
         if b:probe.save('last-stock.png',b)
-        record['incomplete']=str(exc);(out/'diagnostic.json').write_text(json.dumps(record,indent=2)+'\n');raise
+        record['lastForeground']=foreground();record['incomplete']=str(exc);(out/'diagnostic.json').write_text(json.dumps(record,indent=2)+'\n');raise
 
 if __name__=='__main__':
     try:main(Path(sys.argv[1]),Path(sys.argv[2]))
