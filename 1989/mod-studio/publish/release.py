@@ -166,14 +166,21 @@ Keep any earlier 1989 app and its data; different installations have different g
            '--title', f'1989 {version} for Android · Sign and install', '--notes-file', str(notes))
         hosted = api('releases/tags/' + tag)
         check({a['name'] for a in hosted['assets']} == {Path(path).name for path in assets}, 'Unexpected release members')
-        asset, = [a for a in hosted['assets'] if a['name']==NAME]
-        check(not hosted['draft'] and hosted['prerelease']==(not stable) and api('git/ref/tags/' + tag)['object']['sha'] == target and
-              (asset['state'], asset['name'], asset['size'], asset['browser_download_url']) == ('uploaded', NAME, len(data), url),
-              'Unexpected published release')
-        public = d / 'from-release.apk'
-        subprocess.run(['curl', '--fail', '--silent', '--show-error', '--location', '--proto', '=https', '--proto-redir', '=https',
-                        '--retry', '3', '--output', public, url], check=True)
-        check(sha(public.read_bytes()) == digest, 'Public download did not match the device-tested bytes')
+        check(not hosted['draft'] and hosted['prerelease']==(not stable) and api('git/ref/tags/' + tag)['object']['sha'] == target, 'Unexpected published release')
+        # Stable phones read latest.json before deciding whether to fetch an APK. Verify both
+        # public paths anonymously, not just that a release asset with that name exists.
+        for path in map(Path, assets):
+            public_url = url.rsplit('/', 1)[0] + '/' + path.name
+            expected = path.read_bytes()
+            asset, = [a for a in hosted['assets'] if a['name'] == path.name]
+            check((asset['state'], asset['size'], asset['digest'], asset['browser_download_url']) ==
+                  ('uploaded', len(expected), 'sha256:' + sha(expected), public_url), 'Published asset metadata differs')
+            public = d / ('from-release-' + path.name)
+            subprocess.run(['curl', '--fail', '--silent', '--show-error', '--location', '--proto', '=https', '--proto-redir', '=https',
+                            '--max-filesize', str(len(expected)), '--max-time', '100', '--retry', '3', '--output', public, public_url], check=True)
+            check(public.read_bytes() == expected, 'Public download did not match reviewed bytes: ' + path.name)
+            if path.name == 'latest.json':
+                print(f'::notice title=Verified stable update record::{public_url} {sha(expected)}', flush=True)
         print(f'::notice title=Verified public APK::{url} {len(data)} {digest}', flush=True)
 
 

@@ -17,23 +17,28 @@ with tempfile.TemporaryDirectory() as temp:
         r['signedGameHUD'].update(gearResponded=True,pid='124',secondsEntryToControl=3.,signals=[(1.,'loaded'),(1.4,'day'),(4.,'control')])
         r['resumeKeptClock']=True;r['restartGameHUD']=dict(r['signedGameHUD'],recording='again',afterGear='restartPause');r['sha256'].update(again=sha,restartPause=sha)
         with zipfile.ZipFile(archive,'w') as z:z.writestr(pub.NAME,blob);z.writestr('record.json',json.dumps(r))
-        for state in ('failed','corrupt','spent','valid'):
-            calls=[];assets=[dict(name=pub.NAME,bytes=len(blob),size=len(blob),state='uploaded',browser_download_url=url)]+([dict(name='latest.json')] if stable else [])
+        for state in ('failed','corrupt','spent','invalid-readback','valid'):
+            calls=[];assets=[];public_files={}
             def api(path):
                 return {'git/matching-refs/tags/1989-player-v':[], 'actions/runs/12':dict(conclusion='failure' if state=='failed' else 'success',head_sha=src,head_branch=pub.BRANCH,head_repository={'full_name':pub.REPO},path='.github/workflows/1989-mod-studio.yml'),'actions/runs/12/jobs':{'jobs':[dict(name=n,conclusion='success') for n in ('build','review')]},'actions/runs/12/artifacts':{'artifacts':[dict(id=19,name='mod-studio-output',expired=False,size_in_bytes=archive.stat().st_size,digest='sha256:'+('0'*64 if state=='corrupt' else pub.sha(archive.read_bytes())))]},'git/matching-refs/tags/'+tag:[dict(ref='refs/tags/'+tag)] if state=='spent' else [],'releases/tags/'+tag:dict(draft=False,prerelease=not stable,assets=assets),'git/ref/tags/'+tag:{'object':{'sha':env['GITHUB_SHA']}}}[path]
             def cmd(args,**kw):
                 if args[:2]==['git','merge-base']:pass
                 elif args[:2]==['gh','api']:kw['stdout'].write(archive.read_bytes())
-                elif args[0]=='curl':assert args[-1]==url;Path(args[-2]).write_bytes(blob)
+                elif args[0]=='curl':
+                    b=public_files[args[-1]];bad=state=='invalid-readback' and args[-1].endswith('/latest.json' if stable else '/1989.apk')
+                    Path(args[-2]).write_bytes(b[:-1] if bad else b)
                 else:raise AssertionError(args)
             def gh(*args):
                 assert args[:3]==('release','create',tag) and args[args.index('--target')+1]==env['GITHUB_SHA'] and ('--prerelease' in args)==(not stable) and '--latest=false' in args;assert Path(args[3]).read_bytes()==blob
                 if stable:assert json.loads(Path(args[4]).read_text())['signerSha256']==fp
+                for f in map(Path,args[3:args.index('--repo')]):
+                    u=url.rsplit('/',1)[0]+'/'+f.name;b=f.read_bytes();public_files[u]=b
+                    assets.append(dict(name=f.name,state='uploaded',size=len(b),digest='sha256:'+pub.sha(b),browser_download_url=u))
                 calls.append(args)
             with patch.dict(os.environ,env),patch.object(pub,'HERE',here),patch.object(pub,'api',api),patch.object(pub,'gh',gh),patch.object(subprocess,'run',cmd):
                 try:
                     with contextlib.redirect_stdout(io.StringIO()):pub.main()
-                except ValueError:assert state!='valid' and not calls
+                except ValueError:assert state!='valid' and len(calls)==int(state=='invalid-readback')
                 else:assert state=='valid' and len(calls)==1
 print('Both independent channels refused failed, corrupt and spent fixtures; exact valid asset and stable-only feed verified.')
 
