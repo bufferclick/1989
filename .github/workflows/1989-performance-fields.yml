@@ -1,0 +1,20 @@
+name: Survey existing mobile FPS displays and fixed-step settings
+on:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['1989/performance-lab/stock_fields.py','.github/workflows/1989-performance-fields.yml']
+permissions: {contents: read}
+jobs:
+  scene:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - env: {GH_TOKEN: '${{ github.token }}'}
+        run: gh release download v1.3.3 -p granny-legacy-v1.3.3.apk -D "$RUNNER_TEMP"
+      - run: |
+          python -m pip install -q UnityPy==1.25.4 lz4==4.4.5 Pillow==11.3.0 TypeTreeGeneratorAPI==0.0.10
+          python 1989/performance-lab/stock_fields.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" 2>"$RUNNER_TEMP/error" || { echo "::error title=Intro scene::$(tail -7 "$RUNNER_TEMP/error" | tr '\n' ' ')"; exit 1; }
