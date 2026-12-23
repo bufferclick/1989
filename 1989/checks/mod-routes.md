@@ -8,19 +8,19 @@
 
 New stock investigations come first. **Open** means a hypothesis, not a supported feature. **Needs contract** means don't guess filenames, permissions, undocumented endpoints or commands. Rows 24 onward require cooperation and are *not* alternate ways of passing the unchanged-stock gate.
 
-| # | Route | Deciding experiment / when to stop | Starting evidence and status |
+| # | Route | Deciding experiment / when to stop | Evidence and current status |
 |---:|---|---|---|
-| 1 | Creator content from the title's Shop | Open its landing page; look for a local/custom tab. A list of fixed purchases isn't an importer. Don't buy anything. | Shop visible on the [title][menus]; new device check |
-| 2 | Community challenges from Achievements | Open its landing page and look for user-created challenges or codes vs. fixed award criteria. Stop at login. | [Title][menus]; new device check |
-| 3 | In-game instructions for a file/folder | Open the `?` in Options. Follow only an explicit player-content instruction with an example. | [Options][menus]; new device check |
-| 4 | Scenario or level selection after Continue | Look for a custom-level picker before play. Record the next scene; don't attribute its normal transition to a mod. | [Options][menus]; new device check |
+| 1 | Creator content from the title's Shop | Open its landing page; look for a local/custom tab. A list of fixed purchases isn't an importer. Don't buy anything. | [All 4 pages][catalog] inspected; custom music lead in row 10 |
+| 2 | Community challenges from Achievements | Open its landing page and look for user-created challenges or codes vs. fixed award criteria. Stop at login. | [All 4 pages][catalog] inspected; built-in award criteria |
+| 3 | In-game instructions for a file/folder | Open the `?` in Options. Follow only an explicit player-content instruction with an example. | [Tap at `[?]`][branches] left Options visible with Arachnophobia checked; no help page |
+| 4 | Scenario or level selection after Continue | Look for a custom-level picker before play. Record the next scene; don't attribute its normal transition to a mod. | [Game Tips][branches], then [first-person house at ~50 s][catalog]; no selector in those samples |
 | 5 | A save/profile transfer feature in the pause menu | Look for an explicit Export/Import in an ordinary disposable game session. If present, round-trip a game-exported copy first, not private saves. | Options leads toward gameplay [here][menus]; open |
-| 6 | A shared seed/challenge code | Find a visible **input** for authored codes, not a difficulty slider. Verify two known codes give different stock layouts and can be reset. Such a code cannot by itself add menu text. | The [observed preset chooser][menus] is a slider, no code input verified |
-| 7 | A custom entry in Item Preset Chooser | Check the chooser's endpoints/labels on a disposable session for import/create vs fixed numbered presets. Restore initial state. | [Options still][options]; open |
+| 6 | A shared seed/challenge code | Find a visible **input** for authored codes, not a difficulty slider. Verify two known codes give different stock layouts and can be reset. Such a code cannot by itself add menu text. | [Shop page 3][seed] shows Seed Spawn System Option, **15 coins**. Zero on test install; no free-text seed input verified |
+| 7 | A custom entry in Item Preset Chooser | Check the chooser's endpoints/labels on a disposable session for import/create vs fixed numbered presets. Restore initial state. | [Right endpoint][preset] changed from “in order” to **(5)**. No picker opened; built-in setting only |
 | 8 | Texture/theme picker in Visuals | Inspect for an authored file selector vs quality integers. If found, try a distinctive original image of the documented size. | [Visuals still][visuals]; observed graphics controls, no visible importer there |
 | 9 | Official translation pack | Require a mobile language-file template and selection/reload instructions; change one known label. A translation replacement still isn't an *extra* line. | [Release listing][release] has only an APK; needs contract |
-| 10 | Built-in custom music | Look for a track picker or developer guide (not Music on/off or volume). Use two original tones and a silent control only if supported. | [Options][options] shows toggle + volume, no custom track picker there |
-| 11 | Player-painted cosmetic or skin | Require a template plus an actual “use my image” action; try an original small contrasting motif. Shop unlocks alone don't count. | [Title/Shop][menus]; needs a skin input |
+| 10 | Built-in custom music | Look for a track picker or developer guide (not Music on/off or volume). Use two original tones and a silent control only if supported. | **Lead:** [Shop page 2][music] lists Custom Chase Music Option for **4 coins**. Zero on test install. No file support or audio result verified |
+| 11 | Player-painted cosmetic or skin | Require a template plus an actual “use my image” action; try an original small contrasting motif. Shop unlocks alone don't count. | [All Shop pages][catalog] reviewed; no visible template/import option; needs a skin input |
 | 12 | A portable map/level archive | Require mobile editor export + player import for **this** version. Test one authored marker in the scene, then remove archive. | [Release][release] supplies no editor/format; needs contract |
 | 13 | A player-created directory scanned at boot | Get an exact public path, data schema and load event from a worked example. Place one reversible test file via Files only then. | [Public-directory observation][folders] tested **creation by the game**, not a manually created folder; needs contract |
 | 14 | Downloaded pack delivered via in-game catalog | Require a documented opt-in catalog/creator workflow and a published mobile test item; use only its normal UI. A website download into 1989 is not a game catalog. | [Companion vs. game][guide]; needs contract |
@@ -41,6 +41,8 @@ New stock investigations come first. **Open** means a hypothesis, not a supporte
 | 29 | Publisher-distributed theme pack | Publisher builds an opt-in app-delivered pack and selector; verify install/select/unselect on its supported build. A separately signed lookalike APK isn't that pack. | [Stock package identity][identity]; needs publisher cooperation |
 | 30 | Publisher beta with mod support already integrated | Request a separately identifiable opt-in test build and **one known-good file**. Pin that build; run the same visual controls and label the result as beta, never stock 1.3.3. | [Minimal question for the maintainer][unity]; no such build in [1.3.3][release] |
 
+For route 23 the supplied [release record][release] lists just the game APK. GitHub README queries for `"Granny: Legacy" "texture pack" android` and `"Granny: Legacy" "map editor" mobile` returned no repositories at review; that is **not** an exhaustive search of player guides. A third-party code suggestion to attach a chase track to a project is not instructions for a player of the Android release.
+
 Most useful missing evidence: **one example a player has already loaded in stock Mobile 1.3.3**, with the menu path or exact public folder, file and visible result. No account credentials, private tracing, modified game APK or publisher key needed.
 
 [release]: https://github.com/bufferclick/1989/releases/tag/v1.3.3
@@ -56,3 +58,8 @@ Most useful missing evidence: **one example a player has already loaded in stock
 [guide]: README.md
 [unity]: ../host/unity/README.md
 [loader]: lemonloader.md
+[branches]: results/mobile-1.3.3/content-menus/README.md
+[catalog]: results/mobile-1.3.3/catalog-pages/README.md
+[music]: results/mobile-1.3.3/catalog-pages/shop-2.png
+[seed]: results/mobile-1.3.3/catalog-pages/shop-3.png
+[preset]: results/mobile-1.3.3/catalog-pages/preset-end.png

@@ -1,0 +1,165 @@
+{
+  "game": {
+    "package": "com.OmegaMegaGigalIntel.GrannyLegacy",
+    "versionCode": 1,
+    "versionName": "1.3.3",
+    "bytes": 301250979,
+    "sha256": "1ae4c210feedbbb12aab7341bc8b3f5a5ad73f887d2d60e97409346c4160844c",
+    "signerSha256": [
+      "d3c47cabef7a88f5f80298d37e3579acc91aeb7b96755263cc21602e70d12211"
+    ],
+    "label": "Granny: Legacy",
+    "minSdk": "22",
+    "targetSdk": "36",
+    "launcher": "com.unity3d.player.UnityPlayerActivity",
+    "packagedAbis": [
+      "arm64-v8a",
+      "armeabi-v7a"
+    ],
+    "unityLibrary": true,
+    "il2cppLibrary": true,
+    "rotoMetadataNamePresent": false,
+    "menuSubtitleMetadataNamePresent": false
+  },
+  "api": 34,
+  "source": "85f1aa794cb79e47e4989fef0a72909c7ef6d56d",
+  "run": 51324836583,
+  "priorRun": 51323599245,
+  "steps": [
+    {
+      "button": "shop",
+      "tapXY": [
+        1380,
+        317
+      ],
+      "overlap": [
+        1.0,
+        1.0
+      ],
+      "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy",
+      "frame": "shop-2.png"
+    },
+    {
+      "button": "shop",
+      "tapXY": [
+        1380,
+        317
+      ],
+      "overlap": [
+        0.999,
+        0.999
+      ],
+      "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy",
+      "frame": "shop-3.png"
+    },
+    {
+      "button": "shop",
+      "tapXY": [
+        1380,
+        317
+      ],
+      "overlap": [
+        0.998,
+        0.999
+      ],
+      "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy",
+      "frame": "shop-4.png"
+    },
+    {
+      "button": "achievements",
+      "tapXY": [
+        1380,
+        42
+      ],
+      "overlap": [
+        0.998,
+        1.0
+      ],
+      "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy",
+      "frame": "achievements-2.png"
+    },
+    {
+      "button": "achievements",
+      "tapXY": [
+        1380,
+        42
+      ],
+      "overlap": [
+        0.999,
+        0.999
+      ],
+      "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy",
+      "frame": "achievements-3.png"
+    },
+    {
+      "button": "achievements",
+      "tapXY": [
+        1380,
+        42
+      ],
+      "overlap": [
+        0.998,
+        0.999
+      ],
+      "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy",
+      "frame": "achievements-4.png"
+    },
+    {
+      "button": "preset",
+      "tapXY": [
+        1295,
+        433
+      ],
+      "overlap": [
+        0.993,
+        1.0
+      ],
+      "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy",
+      "frame": "preset-end.png"
+    },
+    {
+      "button": "tips",
+      "tapXY": [
+        806,
+        657
+      ],
+      "overlap": [
+        1.0,
+        1.0
+      ],
+      "sampleSeconds": 15,
+      "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy",
+      "frame": "after-tips-15.png"
+    },
+    {
+      "button": "tips",
+      "tapXY": [
+        806,
+        657
+      ],
+      "overlap": [
+        1.0,
+        1.0
+      ],
+      "sampleSeconds": 50,
+      "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy",
+      "frame": "after-tips-50.png"
+    }
+  ],
+  "sha256": {
+    "achievements-2.png": "b6af10436d7545d34d1a494321f5c352052b59a0e3263ea83b8f4384784e0f2c",
+    "achievements-3.png": "2d9b1caeed6917f791a932b01cd7267ae642046586d055003637f53eed1163cb",
+    "achievements-4.png": "17da47bfbe0dbf457c7256397c8e4ad75170764a9141153aefeb6a0a02e29686",
+    "after-tips-15.png": "2516e714e84c2858a0c2a3998b62a9c9773c37f8c73521ae0635b19052dff5d9",
+    "after-tips-50.png": "529f83c4d08b08d928702b50fd34231c80bdd36d054a8eefb0dbd573f5f918c7",
+    "open-achievements-before.png": "536851f916aa24ff11c5c25a2f1e46a9f386ecb36c4a1a8c83339ea333f76781",
+    "open-options-before.png": "d47dbda09fb6ca7cc2c9055e17b229140c53addb95339bbc1bb8b8ab2685c5e7",
+    "open-play-before.png": "46c2ab42e95fb338a880144ca1b13a2f0b2b652e8cded9543dc12b90cf4c249e",
+    "open-shop-before.png": "a1c57d950e218797b4233d8b8998879bd199c21a99f2986e03ca10f451a61d08",
+    "open-tips-before.png": "1618dd5794c13c40ca0e7b0229ed8e7d0bb6ceca70884daa30622d1c08ea39bf",
+    "preset-end.png": "6b7d52f90d4e89317bf709da6e18d69f7115d5635be74ac53b9f9301d31c9dbb",
+    "shop-2.png": "cedab17f46b84d0e5a8911e7b8bf7e423dcfd95db401cddf34935e5f21f8d5c9",
+    "shop-3.png": "bfb06eb333c82cf4bc1132c85bdba9a32cbe5f5285e58e7a927ffc90fbfabf92",
+    "shop-4.png": "6b76837a8c9ede281393a63130cdc168b8726313ea427ed8b0965e2c1c66a513"
+  }
+}

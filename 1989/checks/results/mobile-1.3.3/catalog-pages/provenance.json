@@ -1,0 +1,21 @@
+{
+  "source": "85f1aa794cb79e47e4989fef0a72909c7ef6d56d",
+  "run": 51324836583,
+  "artifact": 17659827064,
+  "jobs": {
+    "observe": 158556956648,
+    "review": 158560161408
+  },
+  "sha256": {
+    "after-tips-50.png": "529f83c4d08b08d928702b50fd34231c80bdd36d054a8eefb0dbd573f5f918c7",
+    "after-tips-15.png": "2516e714e84c2858a0c2a3998b62a9c9773c37f8c73521ae0635b19052dff5d9",
+    "preset-end.png": "6b7d52f90d4e89317bf709da6e18d69f7115d5635be74ac53b9f9301d31c9dbb",
+    "achievements-4.png": "17da47bfbe0dbf457c7256397c8e4ad75170764a9141153aefeb6a0a02e29686",
+    "achievements-3.png": "2d9b1caeed6917f791a932b01cd7267ae642046586d055003637f53eed1163cb",
+    "achievements-2.png": "b6af10436d7545d34d1a494321f5c352052b59a0e3263ea83b8f4384784e0f2c",
+    "shop-4.png": "6b76837a8c9ede281393a63130cdc168b8726313ea427ed8b0965e2c1c66a513",
+    "shop-3.png": "bfb06eb333c82cf4bc1132c85bdba9a32cbe5f5285e58e7a927ffc90fbfabf92",
+    "shop-2.png": "cedab17f46b84d0e5a8911e7b8bf7e423dcfd95db401cddf34935e5f21f8d5c9",
+    "catalog.json": "2d926ef45186ef3f23566f4207e03ecd1d6406f08b5685b04419ee62a22f69a7"
+  }
+}

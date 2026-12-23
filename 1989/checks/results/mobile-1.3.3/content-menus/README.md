@@ -10,3 +10,5 @@
 | [Play → Continue](continue-12s.png) | **Game Tips** and a second Continue button, not a custom content selector. |
 
 No observed page here asked for a player file or displayed a format/path. This does not exclude other pages or a documented manual folder. The screenshots are the game's actual output, not the separate File Desk experiment. [30-route plan and pass gate](../../../mod-routes.md).
+
+Follow-up: [all remaining catalog pages, the music/seed leads and the next screen after Game Tips](../catalog-pages/README.md).
