@@ -1,0 +1,23 @@
+{
+  "run": 51414227302,
+  "source": "8234e9a31e17a33bd1d5c2367c6c80caaa7a24bb",
+  "jobs": {
+    "build": 158865998901,
+    "review": 158874115978
+  },
+  "artifact": 17697337572,
+  "archiveSha256": "sha256:8835f6a040937669e9e5137ab05673bdf29ed3a7c6e639a6c29ad7f339013fed",
+  "sha256": {
+    "no-game.png": "cb2ce187542f41c27479b04bf2206f16151545d60b6745c20a390791d94db66a",
+    "loaded.png": "3b81057a193abbd835e13d68a9fa9fe3997f5fc3054bc89ddfc0bbdb1d1e5bd0",
+    "dark.png": "3f87d243b9a91addce5222d117775e713fb3f74dae6f48233610f640fff4b586",
+    "add.png": "d3bdb3ce6c6df45b90cffef62804e655f812194d075055851e77ca8df6e9354a",
+    "advanced.png": "9c1b22a5e16f94b551ecd3665c6f10546d4e3ddafce3c3341e35198a0816ed9c",
+    "installer.png": "44f1b928db44260c6315688fc134400a05a498a48ac802c02bd4c2ed11c24aa8",
+    "installer-update.png": "66a5afc1a6155e409381d682805b5c9b1067e731afd7b58313311dfed162ab97",
+    "game-two.png": "b7f72374aef19b34b947a05b063e460e6f23eab5e3cd97e3717c05cbfc86ba30",
+    "after-self-update.png": "527f6bf5ec70c73cd134ab4c4b235af37ea575d2c794f574499d874186eede84",
+    "1989.apk": "8c21786e0f1eae4de55d27bfe6056deda1f745ed6fb45756d69c890ecbc5cb3e",
+    "record.json": "8fb166a639b0714c0d0eebda3e5f261b1b9ba30eb4460e37d685ce652ed9f578"
+  }
+}

@@ -4,11 +4,11 @@ from pathlib import Path
 from unittest.mock import patch
 sp=importlib.util.spec_from_file_location('release',Path(__file__).with_name('release.py'));pub=importlib.util.module_from_spec(sp);sp.loader.exec_module(pub)
 with tempfile.TemporaryDirectory() as temp:
-    root=Path(temp);here=root/'publish';here.mkdir();(root/'version.txt').write_text('26.9\n');src='a'*40;blob=b'non-APK fixture';sha=pub.sha(blob);fp='f'*64
+    root=Path(temp);here=root/'publish';here.mkdir();(root/'version.txt').write_text('26.10\n');src='a'*40;blob=b'non-APK fixture';sha=pub.sha(blob);fp='f'*64
     env={'GITHUB_REPOSITORY':pub.REPO,'GITHUB_REF':'refs/heads/'+pub.BRANCH,'RUNNER_ENVIRONMENT':'github-hosted','GITHUB_SHA':'b'*40,'RUNNER_TEMP':temp}
     for stable in (False,True):
-        pkg='app.buffer.n1989.player'+('' if stable else '.preview269');tag=('1989-player-v' if stable else '1989-player-preview-v')+'26.9';url=f'https://github.com/{pub.REPO}/releases/download/{tag}/1989.apk'
-        rec=dict(tag=tag,channel='stable' if stable else 'preview',run=12,source=src,artifact=19,apkSha256=sha);(here/'edition.json').write_text(json.dumps(rec));manager=dict(package=pkg,label='1989',versionName='26.9',versionCode=26009,bytes=len(blob),sha256=sha,signerSha256=[fp]);r=dict(source=src,run=12,api=34,stockStillExact=True,noPublicGameApk=True,manager=manager,update=dict(userConfirmed=True,libraryPreserved=True),builds=[{}]*3,sha256={pub.NAME:sha});archive=root/'fixture.zip'
+        pkg='app.buffer.n1989.player'+('' if stable else '.preview2610');tag=('1989-player-v' if stable else '1989-player-preview-v')+'26.10';url=f'https://github.com/{pub.REPO}/releases/download/{tag}/1989.apk'
+        rec=dict(tag=tag,channel='stable' if stable else 'preview',run=12,source=src,artifact=19,apkSha256=sha);(here/'edition.json').write_text(json.dumps(rec));manager=dict(package=pkg,label='1989',versionName='26.10',versionCode=26010,bytes=len(blob),sha256=sha,signerSha256=[fp]);r=dict(source=src,run=12,api=34,stockStillExact=True,noPublicGameApk=True,manager=manager,update=dict(userConfirmed=True,libraryPreserved=True),builds=[dict(autoOpened=True,timeScale=t,gravityY=y,icons=i,apk=dict(label=label,package='game')) for t,y,i,label in [(4,-9.81,'mod','Fast Intro'),(1,-4.905,'red','NightRun'),(1,-9.81,'stock','Granny: Legacy')]],signedGameHUD=dict(foreground='game',dayCard=1,hud=3,frames=10,afterGear='pause',recording='movie'),sha256={pub.NAME:sha,'movie':sha,'pause':sha});archive=root/'fixture.zip'
         with zipfile.ZipFile(archive,'w') as z:z.writestr(pub.NAME,blob);z.writestr('record.json',json.dumps(r))
         for state in ('failed','corrupt','spent','valid'):
             calls=[];assets=[dict(name=pub.NAME,bytes=len(blob),size=len(blob),state='uploaded',browser_download_url=url)]+([dict(name='latest.json')] if stable else [])
@@ -38,9 +38,20 @@ with tempfile.TemporaryDirectory() as td:
         return {'git/matching-refs/tags/1989-player-v':[{'ref':'refs/tags/'+tag}], 'releases/tags/'+tag:dict(draft=False,prerelease=False,tag_name=tag,assets=[dict(name='latest.json',state='uploaded',size=len(data),digest='sha256:'+pub.sha(data),browser_download_url=url)])}[path]
     def read(args,**kw):assert args[-1]==url;Path(args[-2]).write_bytes(data)
     with patch.object(pub,'api',previous),patch.object(subprocess,'run',read):
-        pub.check_stable_predecessor('26.9',fp,Path(td))
-        for v,key in [('26.9','0'*64),('26.8',fp)]:
+        pub.check_stable_predecessor('26.10',fp,Path(td))
+        for v,key in [('26.10','0'*64),('26.8',fp)]:
             try:pub.check_stable_predecessor(v,key,Path(td))
             except ValueError:pass
             else:raise AssertionError('Unsafe stable update')
 print('A later stable release must have a higher edition and the original signing identity.')
+
+for missing in ('autoOpened','game clock','gravity','control'):
+    import copy
+    bad=copy.deepcopy(r)
+    if missing=='autoOpened':bad['builds'][1]['autoOpened']=False
+    elif missing=='game clock':bad['builds'][0]['timeScale']=1
+    elif missing=='gravity':bad['builds'][1]['gravityY']=-9.81
+    else:bad['signedGameHUD']['hud']=0
+    try:pub.check_player_proof(bad)
+    except ValueError:pass
+    else:raise AssertionError('Accepted invalid proof: '+missing)

@@ -63,6 +63,17 @@ def check_stable_predecessor(version, signer, folder):
     check((record['package'],record['version'],record['channel'],record['signerSha256']) ==
           ('app.buffer.n1989.player',previous,'stable',signer), 'Stable player key changed. Restore the original owner backup; no tag created.')
 
+def check_player_proof(record):
+    builds=record['builds'];hud=record['signedGameHUD']
+    check(len(builds)==3 and all(b.get('autoOpened') is True for b in builds) and
+          [b['timeScale'] for b in builds]==[4,1,1] and [b['icons'] for b in builds]==['mod','red','stock'] and
+          all(abs(b['gravityY'] - expected)<0.0001 for b,expected in zip(builds,[-9.81,-4.905,-9.81])) and
+          [b['apk']['label'] for b in builds]==['Fast Intro','NightRun','Granny: Legacy'],
+          'Expected three confirmed, opened games and the validated world/branding choices')
+    check(hud['foreground']==builds[0]['apk']['package'] and 0<=hud['dayCard']<hud['hud']<hud['frames'] and
+          hud['afterGear'] in record['sha256'] and hud['recording'] in record['sha256'],
+          'No confirmed HUD and pause control in the actual player-built game')
+
 def main():
     check((os.environ['GITHUB_REPOSITORY'], os.environ['GITHUB_REF'], os.environ['RUNNER_ENVIRONMENT']) ==
           (REPO, 'refs/heads/' + BRANCH, 'github-hosted'), 'Unexpected release context')
@@ -102,6 +113,7 @@ def main():
               (src,run,34,True,True) and record['update']['userConfirmed'] and record['update']['libraryPreserved'] and len(record['builds'])>=3, 'Player/device record mismatch')
         check((manager['package'],manager['label'],manager['versionName'],manager['bytes'],manager['sha256'],record['sha256'][NAME],sha(data)) ==
               (package,'1989',version,len(data),digest,digest,digest), 'Not the tested player APK')
+        check_player_proof(record)
         file=d/NAME;file.write_bytes(data);assets=[str(file)]
         if stable:
             fp,=manager['signerSha256'];check(re.fullmatch(r'[0-9a-f]{64}',fp),'No verified signer')
