@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "modId": "buffer.speedrun",
+  "creator": "Buffer",
+  "version": "1.0",
+  "apkName": "Buffers-Speedrun.apk",
+  "appName": "Buffer's Speedrun mod",
+  "bundleId": "app.buffer.n1989.grannylegacy.modded",
+  "iconFile": "",
+  "modFolder": "mods-src/buffers-speedrun",
+  "addWake": true,
+  "subtitle": ""
+}

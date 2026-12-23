@@ -38,7 +38,7 @@ def inspect(aapt, signer, file):
     libs = [n.split('/') for n in names if re.fullmatch(r'lib/[A-Za-z0-9_-]+/[^/]+\.so', n)]
     return dict(package=fields[1], versionCode=int(fields[2]), versionName=fields[3],
                 bytes=file.stat().st_size, sha256=sha256(file), signerSha256=fingerprints,
-                label=value(r"^application-label:'([^']*)'"), minSdk=value(r"^sdkVersion:'(\d+)'"),
+                label=(value(r"^application-label:'(.*)'$") or "").replace("\\'", "'"), minSdk=value(r"^sdkVersion:'(\d+)'"),
                 targetSdk=value(r"^targetSdkVersion:'(\d+)'"), launcher=value(r"^launchable-activity: name='([^']+)'"),
                 packagedAbis=sorted({r[1] for r in libs}), unityLibrary=any(r[2]=='libunity.so' for r in libs),
                 il2cppLibrary=any(r[2]=='libil2cpp.so' for r in libs),

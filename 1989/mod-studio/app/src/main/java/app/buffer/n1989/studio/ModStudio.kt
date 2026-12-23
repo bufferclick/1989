@@ -22,12 +22,11 @@ import java.util.concurrent.Executors
 /** One front door. A row may be loaded without winning any slot in the APK that will be signed. */
 class ModStudio:Activity(){
     private val ui by lazy{DeskUi(this)};private val prefs by lazy{getSharedPreferences("studio",0)}
-    private val lib by lazy{Library(applicationContext)};private lateinit var session:Session
+    private val lib by lazy{Library(applicationContext)};private val session get()=live;private val renderer:()->Unit={draw()}
     private class Session {val worker=Executors.newSingleThreadExecutor();var busy=false;var note="";var render:(()->Unit)?=null
         fun say(s:String){note=s;render?.invoke()}}
-    override fun onRetainNonConfigurationInstance():Any=session
-    @Suppress("DEPRECATION") override fun onCreate(saved:Bundle?){super.onCreate(saved);session=lastNonConfigurationInstance as? Session?:Session();session.render=::draw;draw()}
-    override fun onDestroy(){session.render=null;if(!isChangingConfigurations)session.worker.shutdown();super.onDestroy()}
+    override fun onCreate(saved:Bundle?){super.onCreate(saved);session.render=renderer;draw()}
+    override fun onDestroy(){if(session.render===renderer)session.render=null;super.onDestroy()}
     private fun installed():File?=runCatching{File(packageManager.getApplicationInfo(STOCK,0).sourceDir).takeIf{it.isFile&&it.canRead()}}.getOrNull()
     private val uriString get()=prefs.getString("uri",null)
     private fun stamp(s:Stack)=hash(buildString{
@@ -39,11 +38,11 @@ class ModStudio:Activity(){
         val y=findViewById<ScrollView>(android.R.id.list)?.scrollY?:0;val s=Packs.stack(lib);val active=!session.busy
         val shell=ui.col().apply{setBackgroundColor(ui.pageColor)}
         if(android.os.Build.VERSION.SDK_INT>=35)shell.setOnApplyWindowInsetsListener{v,ins->val b=ins.getInsets(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout());v.setPadding(b.left,b.top,b.right,b.bottom);ins}
-        val top=ui.row().apply{setBackgroundColor(ui.black);ui.pad(this,16,11)};shell.addView(top);top.addView(ui.glyph(R.drawable.wordmark,ui.white),ui.dp(68),ui.dp(34));ui.gap(top,12);top.addView(ui.text("Mod Studio",21,ui.white,ui.bold),ui.stretch());top.addView(ui.text("1.3.3",14,ui.white))
+        val top=ui.row().apply{setBackgroundColor(ui.black);ui.pad(this,16,11)};shell.addView(top);top.addView(ui.glyph(R.drawable.wordmark,ui.white),ui.dp(68),ui.dp(34));ui.gap(top,12);top.addView(ui.text("Mod Studio",21,ui.white,ui.bold),ui.stretch());val help=ui.text("Help",15,ui.white,ui.bold);ui.pad(help,8,8);help.isFocusable=true;help.setOnClickListener{AlertDialog.Builder(this).setTitle("Your signed game copy").setMessage("Keep the original game and V1 Title Builder. Studio makes its own copy with separate saves.\n\nLoaded is your library. The signing button counts only mods whose settings win. Tap a mod to disable it or change priority.\n\nSign again after changes. Save the APK, then open it in Files to install. Keep Studio and its data: this installation holds the key for future game updates.").setPositiveButton("Got it",null).show()};top.addView(help)
         val view=ScrollView(this).apply{id=android.R.id.list;isFillViewport=true};shell.addView(view,LinearLayout.LayoutParams(MATCH_PARENT,0,1f));val main=ui.col();ui.pad(main,12,12,16);view.addView(main)
         val game=ui.section(main,"1   Original game");val source=ui.col();ui.pad(source,14,10);game.content.addView(source)
         val from=when{uriString!=null->"Selected APK document";installed()!=null->"Installed Granny found";else->"Choose the original Mobile 1.3.3 APK"};ui.body(source,from,16,ui.ink)
-        ui.body(source,"Your original game and saves stay separate.",13);ui.gap(source,5);ui.button(source,"Choose original APK",enabled=active,compact=true){pick(SOURCE)}
+        ui.body(source,"Mobile 1.3.3 only. Your original and its saves stay separate.",13);ui.gap(source,5);ui.button(source,"Choose original APK",enabled=active,compact=true){pick(SOURCE)}
         if(uriString!=null && installed()!=null)ui.button(source,"Use installed game",enabled=active,compact=true){remember(null);session.say("Using the installed game.")}
         ui.gap(main,9);val list=ui.section(main,"2   Mods");val count=s.rows.size;list.aside.text=if(count==1)"1 mod loaded" else "$count mods loaded"
         val box=ui.col();ui.pad(box,14,10);list.content.addView(box)
@@ -96,5 +95,5 @@ class ModStudio:Activity(){
         when(code){SOURCE->runCatching{contentResolver.takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);remember(uri);session.say("Document selected. The original APK is verified before signing.")}.onFailure{session.say("Choose a local document with persistent read access.")}
             SAVE->work("Saving…"){require(uri.toString()!=uriString){"Choose a new document, not the source APK."};val f=BuildCopy.output(c);require(f.isFile);val n=requireNotNull(c.contentResolver.openOutputStream(uri,"wt")).use{dst->f.inputStream().use{it.copyTo(dst,131072)}};require(n==f.length());"Saved signed APK. Open it in Files to install."}}
     }
-    companion object {private const val SOURCE=1;private const val MODS=2;private const val SAVE=3}
+    companion object {private val live=Session();private const val SOURCE=1;private const val MODS=2;private const val SAVE=3}
 }

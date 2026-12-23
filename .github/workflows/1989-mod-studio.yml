@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['1989/mod-studio/app/**','1989/mod-studio/ci/**','1989/wake-lab/recipe.py','1989/wake-lab/read_wake.py','1989roto/mods-src/buffers-speedrun/**','.github/workflows/1989-mod-studio.yml']
+    paths: ['1989/mod-studio/app/**','1989/mod-studio/ci/**','1989/wake-lab/recipe.py','1989/wake-lab/read_wake.py','1989roto/mods-src/buffers-speedrun/**','1989/title-build/app/**','1989roto/tools/projects.py','1989roto/tools/compiler.py','.github/workflows/1989-mod-studio.yml']
 permissions: {contents: read}
 jobs:
   build:
@@ -62,7 +62,7 @@ jobs:
         env: {GH_TOKEN: '${{ github.token }}', RESULT: '${{ needs.build.result }}'}
         run: |
           set -eu; cd out
-          files=(); for f in empty.png loaded.png signed-two.png game-two.png game-wake-only.png game-plain.png login-panel.png stock-hud.png fast-hud.png stock-pause.png fast-pause.png last-frame.png stock-wake.mp4 fast-wake.mp4; do if test -f "$f"; then files+=("$f"); fi; done
+          files=(); for f in empty.png loaded.png signed-two.png conflicts.png game-project.png game-two.png game-wake-only.png game-plain.png login-panel.png stock-hud.png fast-hud.png stock-pause.png fast-pause.png last-frame.png stock-wake.mp4 fast-wake.mp4; do if test -f "$f"; then files+=("$f"); fi; done
           if [[ "$RESULT" = success ]]; then files+=(1989-Mod-Studio.apk record.json); fi
           for f in "${files[@]}"; do
             test -s "$f" && test "$(wc -c < "$f")" -lt 16777216
