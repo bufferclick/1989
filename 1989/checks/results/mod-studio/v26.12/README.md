@@ -28,3 +28,5 @@ Play, Pause, Resume and Restart responded. These are neither network ping nor in
 The player moved the FOV knob from x=648 to **765**. The updated game still displayed **85f** at x=765; the FPS Limit knob stayed at x=1004 (**60**) in both captures. All three game installations used the same package and signing certificate. This is not a transfer of private data between different installations or signers. Keep the old player and game when moving from any of the numbered previews. Do not remove an old game to make space for an update if you want its saves.
 
 [Matched 20× pacing comparison](../day-start/frame-pacing.json): the intro-only fixed-step budget reduces physics catch-up pressure. The software-rendered emulator still presented only six images per intro; this isn't evidence of smooth rendering on a phone.
+
+[Public download verification](publication.json) · [Publisher and independent video check](https://github.com/bufferclick/1989/actions/runs/51455490115). The public APK and stable update record each matched the reviewed bytes.

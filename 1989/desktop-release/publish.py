@@ -9,8 +9,22 @@ def get(route):return json.loads(gh('api',f'repos/{REPO}/{route}'))
 def digest(path):
     with path.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
 
+def public_player():
+    """Do not release mods that need an unpublished player, even after a passing device run."""
+    edition=json.loads((ROOT/'1989/mod-studio/publish/edition.json').read_text())
+    device=json.loads((ROOT/'1989/checks/results/mod-studio/v26.12/record.json').read_text())
+    manager=device['manager'];tag=edition['tag'];stable=edition['channel']=='stable'
+    assert edition['channel'] in ('stable','preview') and tag==('1989-player-v' if stable else '1989-player-preview-v')+'26.12'
+    assert (device['source'],device['run'],manager['versionName'],manager['sha256'])==(edition['source'],edition['run'],'26.12',edition['apkSha256'])
+    rel=get('releases/tags/'+tag)
+    assert rel['tag_name']==tag and not rel['draft'] and rel['prerelease']==(not stable)
+    asset,=[a for a in rel['assets'] if a['name']=='1989.apk']
+    assert (asset['state'],asset['size'],asset['digest'],asset['browser_download_url'])==('uploaded',manager['bytes'],'sha256:'+manager['sha256'],f'https://github.com/{REPO}/releases/download/{tag}/1989.apk')
+    return device
+
 def main():
     assert (os.environ['GITHUB_REPOSITORY'],os.environ['GITHUB_REF'],os.environ['RUNNER_ENVIRONMENT'])==(REPO,'refs/heads/'+BRANCH,'github-hosted')
+    device=public_player()
     edition=json.loads((ROOT/'1989/desktop-release/edition.json').read_text());r=get(f"actions/runs/{edition['run']}");sha=edition['source'];assert (r['head_sha'],r['conclusion'],r['path'],r['head_branch'],r['head_repository']['full_name'])==(sha,'success','.github/workflows/1989-roto-projects.yml',BRANCH,REPO)
     subprocess.run(['git','merge-base','--is-ancestor',sha,'HEAD'],check=True)
     subprocess.run(['git','diff','--exit-code',sha,'HEAD','--','1989roto/desktop','1989roto/tools','pc-builder/requirements-win.lock','.github/workflows/1989-roto-projects.yml'],check=True)
@@ -32,7 +46,7 @@ def main():
         m=json.loads(z.read('manifest.json'));assert set(z.namelist())=={'manifest.json','overlay/hud/performance.json'} and json.loads(z.read('overlay/hud/performance.json'))=={'enabled':True} and (m['creator'],m['id'],m['version'])==('bufferclick','buffer.performance-stats','1.0') and z.testzip() is None
     files=[exe,pack,stats,guide];sums=DIST/'SHA256SUMS.txt';sums.write_text(''.join(f'{digest(f)}  {f.name}\n' for f in files));files.append(sums)
     assert not any(v['ref']=='refs/tags/'+TAG for v in get('git/matching-refs/tags/'+TAG)),'Already released; refusing replacement'
-    device=json.loads((ROOT/'1989/checks/results/mod-studio/v26.12/record.json').read_text());assert device['sha256'][stats.name]==digest(stats) and device['sha256'][pack.name]==digest(pack) and device['signedGameHUD']['pid']==device['restartGameHUD']['pid'] and device['resumeKeptClock']
+    assert device['sha256'][stats.name]==digest(stats) and device['sha256'][pack.name]==digest(pack) and device['signedGameHUD']['pid']==device['restartGameHUD']['pid'] and device['resumeKeptClock']
     notes=f'''Offline Windows x64 Electron project editor; open a source folder, save/reopen .1989project, then Build .roto. Includes the AI author guide and Performance Stats (displayed FPS and milliseconds per frame) and Fast Intro mod v3.1 for Android 1989 26.12+. It applies the 20× simulation clock in the loaded intro, re-arms on Pause → Restart Run, and restores normal play at the HUD. Does not accelerate loading I/O or guarantee a 20× wall-clock reduction. Keep your old 1989 installation; remove the old mod entry from the library before importing v3.1. On the software-rendered emulator, the paced intro still presented very few frames; a faster handoff is not a high-FPS guarantee. [Player-built game and restart checks](https://github.com/{REPO}/actions/runs/{device['run']}). [Windows editor checks](https://github.com/{REPO}/actions/runs/{r['id']}).'''
     gh('release','create',TAG,*map(str,files),'--repo',REPO,'--target',os.environ['GITHUB_SHA'],'--latest=false','--title','ROTO Compiler 26.12 · Electron for Windows x64','--notes',notes)
     rel=get('releases/tags/'+TAG);assert not rel['draft'] and len(rel['assets'])==len(files)
