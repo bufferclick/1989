@@ -11,6 +11,8 @@ try{
   await page.route('https://**/*',route=>{const u=new URL(route.request().url());if(!offline&&u.hostname==='modsfor1989-default-rtdb.europe-west1.firebasedatabase.app')return route.fulfill({json:u.pathname==='/catalog.json'?fixture:null});return route.abort();});
   const fits=async()=>assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`overflow ${width}: ${page.url()}`);
   await page.goto(base+'/');await fits();assert.deepEqual(await page.locator('.releases h3').allTextContents(),['1989 for Android','1989 for Windows','ROTO Mod Compiler']);assert(await page.getByText('Future release',{exact:true}).isVisible());
+  assert.equal(await page.locator('.hero img').count(),0,`No numbered ROTO illustration at ${width}px`);
+  assert(await page.getByRole('heading',{name:'Getting started'}).isVisible());
   if(release)assert(await page.getByRole('link',{name:'Download APK'}).isVisible());
   assert.equal(await page.locator('a[href$=".roto"],a[href*="publisher"]').count(),0);const frame=await checkFrame(page,`Downloads at ${width}`);if(width===1280&&capture)await fs.writeFile(repo+'/docs/downloads.png',frame);
   await page.getByRole('link',{name:'Browse mods'}).click();assert.equal(new URL(page.url()).pathname,'/mods/');await page.getByText(/Community listings couldn’t load/).waitFor();await page.getByRole('heading',{name:'Legacy: Granny'}).waitFor();await fits();

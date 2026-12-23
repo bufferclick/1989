@@ -7,7 +7,12 @@ import argparse,hashlib,json,re,subprocess,zipfile
 HERE=Path(__file__).resolve().parent
 SRC=HERE.parents[1]/'1989roto'
 
-def prepare(dist=SRC/'web/dist'):
+# Only layout files for the numbered-illustration change. In particular, leave the current
+# account JS chunks, rules, Functions, downloads and previously published art untouched.
+LAYOUT = {'index.html','mods/index.html','account/index.html','admin/index.html','archive.css',
+          'web/public/archive.css','web/build.mjs','web/package.json','web/check/root.mjs','web/check/board-browser.mjs'}
+
+def prepare(dist=SRC/'web/dist', *, layout_only=False):
     inventory=json.loads((HERE/'inventory.json').read_text())['files']
     before=set(inventory)
     # Retire only previously audited site chunks that this release replaced.
@@ -44,6 +49,10 @@ def prepare(dist=SRC/'web/dist'):
     assert cfg['projectId']=='modsfor1989' and cfg['authDomain']=='modsfor1989.firebaseapp.com' and cfg['region']=='europe-west1'
     assert cfg['databaseURL']=='https://modsfor1989-default-rtdb.europe-west1.firebasedatabase.app' and cfg['storageBucket']=='modsfor1989.firebasestorage.app'
     assert re.fullmatch(r'AIza[\w-]{35}',cfg['apiKey']) and re.fullmatch(r'\d+',cfg['messagingSenderId']) and re.fullmatch(r'1:'+cfg['messagingSenderId']+r':web:[0-9a-f]+',cfg['appId'])
+    if layout_only:
+        assert LAYOUT <= before and LAYOUT <= files.keys(), 'Layout patch requires the existing audited site'
+        files={n:files[n] for n in LAYOUT}
+        delete=set()
     info={'retire':sorted(delete),'guard':guards,'files':{n:hashlib.sha256(files[n]).hexdigest() for n in sorted(files)}}
     with zipfile.ZipFile(HERE/'payload.zip','w') as z:
         for n,b in sorted(dict(files,**{'manifest.json':json.dumps(info,sort_keys=True).encode()}).items()):
@@ -52,4 +61,5 @@ def prepare(dist=SRC/'web/dist'):
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__); parser.add_argument('--dist',type=Path,default=SRC/'web/dist')
-    prepare(parser.parse_args().dist)
+    parser.add_argument('--layout-only',action='store_true',help='Package only the reviewed header/layout update, no retirements')
+    args=parser.parse_args(); prepare(args.dist,layout_only=args.layout_only)
