@@ -101,7 +101,7 @@ def load(filename):
     if regular(path).st_size>32768:raise ValueError('Project file is too large.')
     p=json.loads(path.read_text(encoding='utf-8'));validate(p)
     for k in ('iconFile','modFolder'):
-        if p[k]:p[k]=str((path.parent/p[k]).absolute())
+        if p[k]:p[k]=os.path.abspath(path.parent/p[k])
     return p
 
 def save(p,filename):
@@ -111,7 +111,7 @@ def save(p,filename):
     for k in ('iconFile','modFolder'):
         if p[k]:
             full=Path(p[k]).absolute()
-            try:obj[k]=os.path.relpath(full,dst.parent.resolve())
+            try:obj[k]=os.path.relpath(full,dst.parent.absolute())
             except ValueError:obj[k]=str(full)  # Different Windows drive
     with tempfile.NamedTemporaryFile('w',encoding='utf8',dir=dst.parent,delete=False) as f:tmp=Path(f.name)
     try:tmp.write_text(json.dumps(obj,ensure_ascii=False,indent=2)+'\n',encoding='utf8');os.replace(tmp,dst)

@@ -12,7 +12,7 @@ M='app.buffer.n1989.modstudio';GAME=base.GAME;COPY='app.buffer.n1989.grannylegac
 base.M=M;base.OUT=OUT;base.D=D;base.COPY=COPY;ui.PKG=M
 
 def home():base.start(M,'app.buffer.n1989.studio.ModStudio');own('Mod Studio')
-def click(text,direction='down'):ui.tap(own(text,direction=direction))
+def click(text,direction='down'):ui.tap(ui.control(text,down=direction=='down'))
 def button(n):return 'Sign Granny with '+('1 mod' if n==1 else str(n)+' mods')
 def shot(pkg,name):b=snap(pkg);assert b;(OUT/name).write_bytes(b)
 def verify_diff(apk,speed,subtitle):

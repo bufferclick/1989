@@ -1,9 +1,8 @@
 """Sample a normal day start; use matched UI, real screen recording & presentation timestamps.
 Wall time from Tips also includes scene load/title/fades. It is not the clip duration.
 """
-import io,os,re,subprocess,sys,time,json,statistics
-from pathlib import Path
-from PIL import Image,ImageStat
+import re,subprocess,time,statistics
+from imageio_ffmpeg import get_ffmpeg_exe
 from device_test import adb,shell,ui,foreground,snap,get_frame,REFS,TITLE
 from catalog_pages import SPECS
 
@@ -20,7 +19,6 @@ def cadence(pkg):
     return None
 
 def measure_gameplay(pkg,out,label):
-    import device_test as base
     def tap(x,y):assert foreground()==pkg;shell('input','tap',str(x),str(y))
     get_frame(pkg,label+'-play.png',REFS/'before-play.png',TITLE);time.sleep(4);tap(340,390)
     get_frame(pkg,label+'-options.png',REFS/'after-play-8s.png',((1170,628,1393,687),(626,25,827,67)));time.sleep(1.3);tap(1280,657)
@@ -33,6 +31,6 @@ def measure_gameplay(pkg,out,label):
         if re.fullmatch(r'\d+',pid):shell('kill','-2',pid)
         proc.wait(timeout=25)
     raw=out.parent/(label+'-source.mp4');adb('pull',remote,raw,timeout=90);shell('rm',remote)
-    vid=out/(label+'-wake.mp4');subprocess.run(['ffmpeg','-y','-loglevel','error','-i',str(raw),'-an','-vf','fps=15','-c:v','libx264','-preset','veryfast','-crf','26','-movflags','+faststart',str(vid)],check=True)
+    vid=out/(label+'-wake.mp4');subprocess.run([get_ffmpeg_exe(),'-y','-loglevel','error','-i',str(raw),'-an','-vf','fps=15','-c:v','libx264','-preset','veryfast','-crf','26','-movflags','+faststart',str(vid)],check=True)
     tap(63,60);get_frame(pkg,label+'-pause.png',REFS.parent/'file-desk/gear-6-ui.png',((644,51,804,100),(884,470,1011,514)))
     return {'secondsTipsToFirstMatchedHUD':hud,'foreground':pkg,'postHUDPresentationCadence':timing,'recording':vid.name,'afterGear':label+'-pause.png'}

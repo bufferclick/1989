@@ -57,23 +57,37 @@ def start(pkg,activity):
 def open_builder():
     start(M,'app.buffer.n1989.Desk');ui.tap(own('Setup tab'));ui.tap(own('Build signed game copy'));own('Source: ',how='prefix')
 
-def get_frame(pkg,name,ref,boxes):
+class ReturnedHome(RuntimeError):pass
+
+def get_frame(pkg,name,ref,boxes,detect_home=False):
     with Image.open(ref) as im:r=im.convert('L')
-    end=time.monotonic()+135;last=None
+    end=time.monotonic()+135;last=None;home_since=None
     while time.monotonic()<end:
         b=snap(pkg)
         if b:
             last=b
             if Image.open(io.BytesIO(b)).size==(1440,720) and (scores:=labels_match(b,r,boxes)):
                 (OUT/name).write_bytes(b);return b,scores
+        if detect_home:
+            if not b and foreground()=='com.google.android.apps.nexuslauncher':
+                home_since=home_since or time.monotonic()
+                if time.monotonic()-home_since>12:raise ReturnedHome('Unity cold launch returned Home: '+pkg)
+            else:home_since=None
         time.sleep(1.5)
     if last:(OUT/'last-frame.png').write_bytes(last)
     raise RuntimeError('No matched in-game screen: '+name+'; foreground '+str(foreground()))
 
 def title(pkg,name):
-    start(pkg,LAUNCH);b,scores=get_frame(pkg,name,REFS/'before-play.png',TITLE)
+    # On some clean Google APIs images the first translated Unity process returns Home
+    # before it initializes. Retry only this launcher exit, never a mismatching game frame.
+    for attempt in (1,2):
+        start(pkg,LAUNCH)
+        try:b,scores=get_frame(pkg,name,REFS/'before-play.png',TITLE,detect_home=True);break
+        except ReturnedHome:
+            if attempt==2:raise
+
     with Image.open(io.BytesIO(b)) as im:mask=im.convert('L').crop(BELOW).point(lambda p:255 if p>=175 else 0,'1')
-    return {'foreground':pkg,'frame':name,'originalTitleAndButtonsOverlap':scores,'belowTitleBright':mask.histogram()[-1]},mask
+    return {'foreground':pkg,'frame':name,'launchAttempt':attempt,'originalTitleAndButtonsOverlap':scores,'belowTitleBright':mask.histogram()[-1]},mask
 
 def save():
     ui.tap(own('Save signed APK',direction='down'));ui.wait(lambda n:ui.files(n) and n.get('text')==EXPORTED)
