@@ -34,3 +34,14 @@ class CalibrationTests(unittest.TestCase):
         self.assertEqual(tmp_field(label('  <b>abc</b>  '),80),'abc')
         self.assertIsNone(tmp_field(label('Play'),84))
         self.assertIsNone(tmp_field(label('Play')[:-16]+b'!'*16,80))
+
+from widget_map import parse_slider
+
+class SliderTests(unittest.TestCase):
+    def test_constrained_standard_range(self):
+        raw=b'\0'*88+struct.pack('<iqiqiffIf',0,7,0,9,0,0,5,1,2)+b'\0'*4
+        tree={7:'Fill',9:'Handle'}
+        self.assertEqual(parse_slider(raw,tree),{'minimum':0.,'maximum':5.,'wholeNumbers':True,'initialValue':2.})
+        self.assertIsNone(parse_slider(raw,{9:'Handle'}))
+        self.assertIsNone(parse_slider(raw,{7:'Fill',9:'SomeRoot'}))
+        self.assertIsNone(parse_slider(raw+raw,tree))

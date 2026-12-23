@@ -9,6 +9,7 @@ import re
 import sys
 from plain_scenes import banks, need, Unsupported
 from public_assets import STOCK
+from widget_map import widget_details
 from text_labels import ANCHORS, SENSITIVE, calibrate, clean, readable, tmp_field
 
 AUDIO=re.compile(r'chas.{0,24}(?:music|theme|song|sound|track)|(?:music|theme|song|sound|track).{0,24}chas|custom.{0,16}(?:music|audio|track|song)|soundtrack', re.I)
@@ -42,22 +43,26 @@ def inspect_labels(apk):
         elif 1<=idx<=len(sf.externals):other=files.get(sf.externals[idx-1].path.rsplit('/',1)[-1])
         else:return None
         return other.objects.get(ptr.m_PathID) if other is not None else None
-    refs={};scenes={};evidence=[]
+    refs={};scenes={};evidence=[];widgets={}
     for name,sf in sorted(files.items()):
         if not name.startswith('level'):continue
         nodes={};transforms={};rects=set();parents={};counts=collections.Counter();anchors=set()
+        active={};bounds={}
         for o in sf.objects.values():
-            if o.type.name=='GameObject':nodes[o.path_id]=o.read().m_Name
+            if o.type.name=='GameObject':
+                d=o.read();nodes[o.path_id]=d.m_Name;active[o.path_id]=bool(d.m_IsActive)
             elif o.type.name in ('Transform','RectTransform'):
                 tr=o.read();go=tr.m_GameObject.m_PathID;transforms[o.path_id]=(go,tr.m_Father.m_PathID)
-                if o.type.name=='RectTransform':rects.add(go)
+                if o.type.name=='RectTransform':
+                    rects.add(go)
+                    bounds[go]={key:[round(v.x,2),round(v.y,2)] for key,v in [('anchorMin',tr.m_AnchorMin),('anchorMax',tr.m_AnchorMax),('pivot',tr.m_Pivot),('position',tr.m_AnchoredPosition),('sizeDelta',tr.m_SizeDelta),('scale',tr.m_LocalScale)]}
         for go,father in transforms.values():parents[go]=transforms.get(father,(None,None))[0]
         def ancestry(go):
             path=[];seen=set()
             while go is not None and go not in seen and len(path)<40:
                 seen.add(go);path.append(nodes.get(go,'?'));go=parents.get(go)
             return path[::-1]
-        rows=[];stripped={}
+        rows=[];identities=[];stripped={}
         for o in sf.objects.values():
             if o.type.name!='MonoBehaviour':continue
             head=o.parse_monobehaviour_head();go=head.m_GameObject.m_PathID
@@ -84,12 +89,13 @@ def inspect_labels(apk):
                     value=final_ugui_text(o.get_raw_data());method='standard Text final field'
                 elif kind=='TextMeshProUGUI' and sf.header.endian=='<':
                     stripped[len(rows)]=o.get_raw_data()
-            rows.append((path,kind,value,method,opts))
+            rows.append((path,kind,value,method,opts));identities.append((go,o))
         offset, witnesses = calibrate(stripped.values())
         if offset is not None:
             for i, raw in stripped.items():
                 path,kind,_,_,opts=rows[i];value=tmp_field(raw,offset)
                 rows[i]=(path,kind,value,'calibrated TMP label',opts)
+        if name=='level0':widgets[name]=widget_details(sf,files,rows,identities,parents,transforms,nodes,bounds,active,offset)
         anchors={value.casefold() for _,_,value,_,_ in rows if value and value.casefold() in ANCHORS}
         counts['decodedLabels']=sum(bool(value) for _,_,value,_,_ in rows)
         # Include bounded immediate UI neighbours (e.g., toggle + caption/description).
@@ -112,7 +118,7 @@ def inspect_labels(apk):
             if opts:row['authoredOptions']=opts
             if row not in evidence and len(evidence)<180:evidence.append(row)
         scenes[name]={'rectTransforms':len(rects),'counts':dict(counts),'knownScreenLabelMatches':sorted(anchors),'tmpCalibration':{'offset':offset,'anchorLabels':witnesses,'eligible':len(stripped)}}
-    return {'archive':archive,'scenes':scenes,'rows':evidence}
+    return {'archive':archive,'scenes':scenes,'rows':evidence,'widgetMap':widgets}
 
 def main(apk,out):
     report={'stockSha256':STOCK,'tool':'UI contract reader','source':os.environ.get('GITHUB_SHA'),'run':os.environ.get('GITHUB_RUN_ID'),
