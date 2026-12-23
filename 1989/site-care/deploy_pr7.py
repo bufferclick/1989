@@ -1,0 +1,39 @@
+"""Read-only checks for the new companion review; PR #6's spent approval cannot trigger these."""
+import argparse,base64,hashlib,json,os,re,subprocess,time
+from pathlib import Path
+from deploy_pr6 import REPO,SOURCE,BRANCH,SITE,api,git,require,site_settings,live_bytes
+
+TICKET='.github/website-deploy-pr7.txt'
+
+def run(mode):
+    spec=json.loads(Path(__file__).with_name('pr7.json').read_text());base,head,tree=(spec[k] for k in ('base','head','tree'))
+    require(spec['pr']==7 and all(re.fullmatch('[a-f0-9]{40}',v) for v in (base,head,tree)), 'Unexpected review spec')
+    if mode=='ticket':
+        sha=os.environ['GITHUB_SHA'];before=os.environ['BEFORE'];expected=f'MERGE {REPO} PR 7 {head}\n'.encode()
+        require((os.environ['GITHUB_REPOSITORY'],os.environ['GITHUB_REF'],os.environ['GITHUB_EVENT_NAME'],os.environ['GITHUB_ACTOR_ID'],os.environ['GITHUB_RUN_ATTEMPT'])==(SOURCE,'refs/heads/'+BRANCH,'push','266074872','1'), 'Expected a fresh owner approval')
+        require(all(re.fullmatch('[a-f0-9]{40}',v) for v in (sha,before)) and git('rev-list','-1','--parents','HEAD').split()==[sha.encode(),before.encode()] and git('diff','--name-only','--no-renames','-z',before,sha)==TICKET.encode()+b'\0' and git('ls-tree',sha,'--',TICKET).startswith(b'100644 blob ') and git('show',sha+':'+TICKET)==expected,'Expected only this exact PR 7 deployment ticket')
+        require(api('git/ref/heads/'+BRANCH,SOURCE)['object']['sha']==sha,'Superseded owner ticket')
+    pr=api('pulls/7');c=api('git/commits/'+head);files=api('pulls/7/files?per_page=100');site_settings()
+    require(pr['head']['sha']==head and pr['head']['ref']==BRANCH and pr['head']['repo']['full_name']==REPO and pr['base']['ref']=='main' and pr['base']['repo']['full_name']==REPO and c['tree']['sha']==tree and [x['sha'] for x in c['parents']]==[base],'Unexpected PR head/base/tree')
+    require(spec['files']=={f['filename']:f['sha'] for f in files} and all(f['status'] in ('modified','added') for f in files),'Reviewed path/digest mismatch')
+    if mode!='live':
+        require(pr['state']=='open' and not pr['draft'] and not pr['merged'] and pr['base']['sha']==base and api('git/ref/heads/main')['object']['sha']==base,'Companion review/base changed')
+        print(f'Reviewed {len(files)} exact files, PR 7 {head}, Pages main:/.');return
+    merge=pr['merge_commit_sha'];require(pr['merged'] and re.fullmatch('[a-f0-9]{40}',merge or ''),'Not merged');c=api('git/commits/'+merge)
+    require(c['tree']['sha']==tree and [x['sha'] for x in c['parents']]==[base,head],'Wrong merged commit')
+    def blob(n):return base64.b64decode(api('contents/'+n+'?ref='+merge)['content'])
+    index=blob('mods/index.html');entry,=re.findall(rb'src="\.\./(app\.js\?v=[a-f0-9]{16})"',index)
+    routes={'':blob('index.html'),'mods/':index,'mods/?edition=26.10':index,'account/':blob('account/index.html'),'admin/':blob('admin/index.html'),entry.decode():blob('app.js'),'catalogue.json':blob('catalogue.json')}
+    require(json.loads(routes['catalogue.json'])['mods'][0]['title']=='Fast Intro mod' and entry.decode().endswith(hashlib.sha256(routes[entry.decode()]).hexdigest()[:16]),'Bad release identity')
+    end=time.monotonic()+560
+    while time.monotonic()<end:
+        status=api('pages/builds/latest');require(not(status['commit']==merge and status['status'] in ('errored','error','failed')),'Pages build failed')
+        if status['commit']==merge and status['status']=='built':
+            try:
+                if all(live_bytes(route)==b for route,b in routes.items()):
+                    print(f'::notice title=Verified live Pages deployment::{SITE} PR #7 {merge}, seven public responses match the reviewed tree',flush=True);return
+            except (subprocess.CalledProcessError,subprocess.TimeoutExpired):pass
+        time.sleep(8)
+    raise RuntimeError('Pages did not serve the exact reviewed edition in time')
+if __name__=='__main__':
+    p=argparse.ArgumentParser();p.add_argument('mode',choices=['ticket','preview','live']);run(p.parse_args().mode)
