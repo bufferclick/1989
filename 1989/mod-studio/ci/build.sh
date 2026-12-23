@@ -5,13 +5,10 @@ python 1989/wake-lab/recipe.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" 1989/titl
 cmp "$d/wake.json" "$s/app/src/main/assets/wake.json"
 python 1989roto/tools/compiler.py 1989roto/mods-src/buffers-speedrun "$d/out/Buffers-Speedrun.roto"; cmp "$d/out/Buffers-Speedrun.roto" "$s/app/src/main/assets/Buffers-Speedrun.roto"
 cp 1989/mods/Legacy-Granny.roto "$d/out/"
-# A second project deliberately competes for all three Speedrun settings. Build through the same
-# project backend as the desktop form and keep it in the private test directory, not the manager.
-PYTHONPATH=1989roto/tools python - "$d" <<'PYTEST'
-from pathlib import Path
-import sys,projects
-v=projects.new()|projects.seed('1989roto/mods-src/buffers-speedrun');v.update(appName='Morning Review',apkName='MyCoolMod.apk',bundleId='app.buffer.n1989.mods.morning.review',modId='test.morning');projects.build(v,Path(sys.argv[1])/'Morning.roto')
-PYTEST
+# Consume the actual standalone Windows EXE's smoke project, not a locally reconstructed facsimile.
+# Windows run 51371309805, item From-EXE.roto in artifact 17678078648.
+echo '8a52205197d61265668a2b07bdca213ca6806df4fd381a5e43820ff9c8ba5ac8  1989/mod-studio/ci/fixtures/Morning.roto' | sha256sum --check -
+cp "$s/ci/fixtures/Morning.roto" "$d/Morning.roto"
 build() { gradle -p 1989/android :app:assembleModstudio --no-daemon --console plain > "$d/compile" 2>&1; }
 if ! build; then
  if grep -Eqi 'status code (429|5[0-9]{2})|timed out|connection (reset|closed)' "$d/compile"; then build || :; fi

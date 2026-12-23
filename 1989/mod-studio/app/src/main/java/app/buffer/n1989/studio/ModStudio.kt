@@ -49,7 +49,8 @@ class ModStudio:Activity(){
         if(count==0)ui.body(box,"Start with a .roto file or try an included mod.") else ui.body(box,"${s.countText} will be signed. First enabled mod wins each setting.",14,ui.ink)
         ui.gap(box,7);ui.button(box,"Add .roto files",enabled=active,primary=true,iconRes=R.drawable.ic_add){pick(MODS)};ui.gap(box,4);ui.button(box,"Try an included mod",enabled=active){examples()}
         for(r in s.rows){val win=s.winners.filterValues{it==r.id}.keys;val status=when{!r.on->"Off";win.isEmpty()->"Overridden · higher mod wins";else->win.joinToString(" · "){slots.getValue(it)}}
-            ui.entry(list.content,r.manifest.getString("title"),status,R.drawable.ic_tune){if(active)manage(r,s)} }
+            val label=r.manifest.getString("title");val detail=if(s.rows.count{it.manifest.getString("title")==label}>1) "${r.id} · $status" else status
+            ui.entry(list.content,label,detail,R.drawable.ic_tune){if(active)manage(r,s)} }
         val dock=ui.col().apply{setBackgroundColor(ui.white);elevation=ui.dp(4).toFloat()};ui.pad(dock,16,10);shell.addView(dock,MATCH_PARENT,WRAP_CONTENT)
         val last=prefs.getString("last",null);val matches=prefs.getString("builtFor",null)==stamp(s)&&BuildCopy.output(this).isFile
         ui.body(dock,"3   SIGN & EXPORT",12,ui.muted)

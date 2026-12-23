@@ -15,7 +15,7 @@ def home():base.start(M,'app.buffer.n1989.studio.ModStudio');own('Mod Studio')
 def click(text,direction='down'):ui.tap(ui.control(text,down=direction=='down'))
 def button(n):return 'Sign Granny with '+('1 mod' if n==1 else str(n)+' mods')
 def shot(pkg,name):b=snap(pkg);assert b;(OUT/name).write_bytes(b)
-def verify_diff(apk,speed,subtitle):
+def verify_diff(apk,speed,subtitle,custom):
     def entries(z):return {p for p in z.namelist() if not re.fullmatch(r'META-INF/(?:MANIFEST\.MF|[^/]+\.(?:SF|EC|RSA|DSA)|SIG-[^/]+)',p,re.I)}
     def digest(z,n):
         with z.open(n) as f:return hashlib.file_digest(f,'sha256').digest()
@@ -23,22 +23,23 @@ def verify_diff(apk,speed,subtitle):
         names=entries(orig);assert names==entries(z) and len(z.namelist())==len(set(z.namelist()));diff=sorted(p for p in names if digest(orig,p)!=digest(z,p));changed={'AndroidManifest.xml','resources.arsc'}
         pics=json.loads((HERE/'mod-studio/app/src/main/assets/wake.json').read_text())['icons']
         if speed:
-            changed.update(pics);src=Image.open(HERE.parent/'1989roto/mods-src/buffers-speedrun/overlay/app/icon.png').convert('RGB')
+            changed.update(pics)
+            with zipfile.ZipFile(D/'Morning.roto' if custom else OUT/'Buffers-Speedrun.roto') as pack:src=Image.open(io.BytesIO(pack.read('overlay/app/icon.png'))).convert('RGBA')
             for name,dims in pics.items():
-                im=Image.open(io.BytesIO(z.read(name))).convert('RGB');assert im.size==tuple(dims) and im.getpixel((0,0))==src.getpixel((0,0))
+                im=Image.open(io.BytesIO(z.read(name))).convert('RGBA');assert im.size==tuple(dims) and im.getpixel((0,0))==src.getpixel((0,0)) and im.getpixel((im.width//2,im.height//2))==src.getpixel((128,128))
         if speed or subtitle:changed.add('assets/bin/Data/data.unity3d')
         assert set(diff)==changed,diff
     subprocess.run([TOOLS/'zipalign','-c','-P','16','4',apk],check=True);return diff
 
 def build(n,speed,line,update,name,report,custom=False):
-    pkg='app.buffer.n1989.mods.morning.review' if custom else COPY
-    label='Morning Review' if custom else "Buffer's Speedrun mod" if speed else '1989: Mod Game'
+    pkg='app.buffer.n1989.mods.morning' if custom else COPY
+    label="Buffer's Speedrun mod" if speed else '1989: Mod Game'
     print('Signing',name,flush=True);click(button(n))
-    if n==0:click('Sign plain copy')
+    if n==0:ui.tap(ui.wait(lambda v:v.get('package')==M and v.get('resource-id','').endswith('/button1') and ui.label(v).casefold()=='sign plain copy'))
     own('Save signed APK',timeout=270,direction='down');shot(M,'signed-'+name+'.png')
     base.EXPORTED='MyCoolMod.apk' if custom else 'Buffers-Speedrun.apk' if speed else '1989-Modded-Granny.apk';base.REMOTE='/sdcard/Download/'+base.EXPORTED
     apk=base.save();info=identity(apk);assert info['label']==label and info['package']==pkg and info['launcher']==LAUNCH and len(info['signerSha256'])==1 and info['signerSha256']!=[CERT],info
-    report['builds'].append(dict(signButton=button(n),file=base.EXPORTED,apk=info,differences=verify_diff(apk,speed,line),title=verify(apk,line),wake=verify_clips(APK,apk,speed)))
+    report['builds'].append(dict(signButton=button(n),file=base.EXPORTED,apk=info,differences=verify_diff(apk,speed,line,custom),title=verify(apk,line),wake=verify_clips(APK,apk,speed)))
     assert 'Success' in adb('install',*(['-r'] if update else []),apk,timeout=180);state,_=base.title(pkg,'game-'+name+'.png');assert (state['belowTitleBright']>150)==bool(line);report['frames'].append(state)
 
 def test():
@@ -58,7 +59,7 @@ def test():
     # Enable Speedrun again without rebuilding, then import a higher-priority project
     # supplying the very same three slots. Two enabled + one disabled, only ONE applied.
     click("Buffer's Speedrun mod");click('Enable');own(button(1));ui.push(D/'Morning.roto','Morning.roto');click('Add .roto files',direction='up');ui.file_row('Morning.roto');own('3 mods loaded',direction='up');own(button(1));shot(M,'conflicts.png')
-    build(1,True,None,False,'project',r,custom=True);r['conflictTest']={'loaded':3,'enabled':2,'applied':1,'winner':'test.morning'}
+    build(1,True,None,False,'project',r,custom=True);r['conflictTest']={'loaded':3,'enabled':2,'applied':1,'winner':'buffer.morning','compilerRun':51371309805,'packSha256':sha256(D/'Morning.roto')}
     r['frames'].append(base.title(GAME,'stock-again.png')[0]);r['gameplay']['stock']=measure_gameplay(GAME,OUT,'stock')
     assert len({tuple(b['apk']['signerSha256']) for b in r['builds']})==1
     orig=shell('pm','path',GAME).removeprefix('package:');assert orig.startswith('/data/app/') and shell('sha256sum',orig).split()[0]==stock['sha256'];r['stockStillExact']=True
