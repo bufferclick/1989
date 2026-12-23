@@ -1,1 +1,4 @@
 /site-care/
+
+# Local handoff kits are derived from pinned CI artifacts.
+/android/*.zip

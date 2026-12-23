@@ -1,0 +1,63 @@
+{
+  "publicFolderScope": "Non-hidden shared folders, depth 1\u20132, no Android. Compared after third title vs after entering the room/settings.",
+  "beforePublicDirectoryCount": 12,
+  "directoriesAdded": [],
+  "directoriesRemoved": [],
+  "stockSha256": "1ae4c210feedbbb12aab7341bc8b3f5a5ad73f887d2d60e97409346c4160844c",
+  "run": 51328495892,
+  "source": "092a44d8b363447f412e137859442d09fb2f2324",
+  "music": {
+    "result": "Tapped reviewed public control",
+    "tapXY": [
+      1090,
+      289
+    ],
+    "overlap": [
+      0.994,
+      0.999
+    ],
+    "samples": [
+      {
+        "seconds": 2.7,
+        "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy",
+        "frame": "music-2-ui.png"
+      },
+      {
+        "seconds": 6.74,
+        "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy",
+        "frame": "music-6-ui.png"
+      }
+    ]
+  },
+  "gear": {
+    "result": "Tapped reviewed public control",
+    "tapXY": [
+      62,
+      63
+    ],
+    "overlap": [
+      0.997,
+      1.0
+    ],
+    "samples": [
+      {
+        "seconds": 2.77,
+        "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy",
+        "frame": "gear-2-ui.png"
+      },
+      {
+        "seconds": 6.77,
+        "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy",
+        "frame": "gear-6-ui.png"
+      }
+    ]
+  },
+  "sha256": {
+    "gear-2-ui.png": "7a496839a5ded13cb18e48a4150b8b710fc64f19eeffa9917f45b018bb528b0e",
+    "gear-6-ui.png": "5cf1dfc216edffc2ff01f0d66574ac338d9a75fe1f4eca248719b3770169eb73",
+    "gear-before-ui.png": "d243d12a191a7cf137afaf36d9f48cb9856628bf27fb14523c226f0156db701a",
+    "music-2-ui.png": "6fc03cfc91d12062872570b949ca1a14fadc8772d64c1879bd7454bdbd9359e8",
+    "music-6-ui.png": "276dfb4c7bf2b08775b866d96a2556032ba304db283bd606fc7b0a29df9a3102",
+    "music-before-ui.png": "c62f70758dd3536e3e02d2325397fa8a4e52c4d4959609919aa79a7f710b5e75"
+  }
+}

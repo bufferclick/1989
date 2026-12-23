@@ -1,0 +1,19 @@
+{
+  "source": "d120c3f1e2ef39212c29636071f751533df0dbcd",
+  "run": 51326856089,
+  "artifact": 17660172032,
+  "jobs": {
+    "check": 158563839592,
+    "handoff": 158568786603
+  },
+  "sha256": {
+    "offered.png": "20c20ba3038a7849da351e3b07fccd257b648cd984adce7a4c6fe9006a3afeb5",
+    "off-again.png": "8bb346252adad687a7e78f19fcd6a6cccb189c7e6e6f1e6e8e5564af045d1244",
+    "on.png": "69ececba0d604358a499c33363eea494b659795aad9c9c204088f5c0e911b5d8",
+    "off.png": "e2b25fa8a4b7d1ed9f8e1992fe93072a82b4647857441fc5af271466e5a3e974",
+    "device.json": "5c91185f7560947957ae0ec7c5aa5db7a489a1c9b771911b7b61a4dafb3c45a6",
+    "Lantern-Shift.roto": "cf6b38dc61914ea0b1914c6f82b3c2b9bb37773666fe97da2953b346adebe7e9",
+    "Lantern-Room.apk": "f40e1dad18528ca004fb8ea6cf7989fcadded49f49e332bc8a3c1d78adad038c",
+    "1989-File-Desk.apk": "18e33de9fc532931bc1561e1f35db08eee6b0851232d46f9d89da2d83eb6a034"
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "run": 51326856089,
+  "source": "d120c3f1e2ef39212c29636071f751533df0dbcd",
+  "deviceApi": 34,
+  "packages": {
+    "app.buffer.n1989.fileslab": {
+      "apk": "1989-File-Desk.apk",
+      "signer": "8035625b30dd0de345220154f76c0c9204f643fd4799b3b5f27cac9766b3aecb"
+    },
+    "app.buffer.lanternroom": {
+      "apk": "Lantern-Room.apk",
+      "signer": "8035625b30dd0de345220154f76c0c9204f643fd4799b3b5f27cac9766b3aecb"
+    }
+  },
+  "stockInstalled": false,
+  "regularManagerInstalled": false,
+  "delivery": "User selected the active JSON in Android Files from the separate File Desk test manager. Lantern Room has no ROTO metadata or manager integration.",
+  "conditions": [
+    {
+      "sample": "off.png",
+      "subtitle": null,
+      "correctOrderTested": [
+        "Hall",
+        "Cellar",
+        "Loft"
+      ]
+    },
+    {
+      "sample": "on.png",
+      "subtitle": "Legacy: Granny",
+      "correctOrderTested": [
+        "Loft",
+        "Hall",
+        "Cellar"
+      ]
+    },
+    {
+      "sample": "off-again.png",
+      "subtitle": null,
+      "correctOrderTested": [
+        "Hall",
+        "Cellar",
+        "Loft"
+      ]
+    },
+    {
+      "sample": null,
+      "subtitle": "Midnight Bell",
+      "correctOrderTested": [
+        "Cellar",
+        "Loft",
+        "Hall"
+      ]
+    }
+  ],
+  "firstOfferReadOpens": 3,
+  "oldUriDidNotOpenReplacement": true,
+  "persistedGrantAfterColdStart": true,
+  "invalidPackRefused": true,
+  "invalidCardKeptPrevious": true,
+  "manualForgetRestoredDefault": true,
+  "secondPackSha256": "1c2342de670bf5956e2f890df648bf1b5258174bd44a5335cc7dacf839f42844",
+  "sha256": {
+    "1989-File-Desk.apk": "18e33de9fc532931bc1561e1f35db08eee6b0851232d46f9d89da2d83eb6a034",
+    "Lantern-Room.apk": "f40e1dad18528ca004fb8ea6cf7989fcadded49f49e332bc8a3c1d78adad038c",
+    "Lantern-Shift.roto": "cf6b38dc61914ea0b1914c6f82b3c2b9bb37773666fe97da2953b346adebe7e9",
+    "off-again.png": "8bb346252adad687a7e78f19fcd6a6cccb189c7e6e6f1e6e8e5564af045d1244",
+    "off.png": "e2b25fa8a4b7d1ed9f8e1992fe93072a82b4647857441fc5af271466e5a3e974",
+    "offered.png": "20c20ba3038a7849da351e3b07fccd257b648cd984adce7a4c6fe9006a3afeb5",
+    "on.png": "69ececba0d604358a499c33363eea494b659795aad9c9c204088f5c0e911b5d8"
+  }
+}
