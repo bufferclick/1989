@@ -1,0 +1,19 @@
+name: Publish the verified Windows Electron compiler, mod and guide
+on:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['1989/desktop-release/edition.json']
+permissions: {}
+jobs:
+  publish:
+    if: github.repository == 'bufferclick/1989' && github.ref == 'refs/heads/arena/8537d727-captest'
+    runs-on: ubuntu-24.04
+    permissions: {actions: read, contents: write}
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false, fetch-depth: 0}
+      - name: Validate exact artifact, publish new edition, read all downloads anonymously
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          python3 1989/desktop-release/publish.py 2>"$RUNNER_TEMP/pub.err" || { echo "::error title=Electron release::$(tail -12 "$RUNNER_TEMP/pub.err" | tr '\n' ' ')"; exit 1; }
