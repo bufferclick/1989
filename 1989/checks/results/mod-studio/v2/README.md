@@ -1,6 +1,8 @@
 # Buffer's Speedrun mod in an installed, signed Granny game
 
-[**Android download**](https://github.com/bufferclick/1989/actions/runs/51373402397/artifacts/17681167102) — extract **1989-Mod-Studio.apk**. The Speedrun and Legacy subtitle packs are included in the app. [Windows project compiler](https://github.com/bufferclick/1989/actions/runs/51371309805/artifacts/17678078648) · [author handoff](../../../../../1989roto/Ai%20knowledge.readme) · [phone steps and key lifetime](../../../../mod-studio/README.md).
+**Looking for the current phone app?** [Download 1989.apk directly from Releases](https://github.com/bufferclick/1989/releases/download/1989-android-v3/1989.apk). The measurements below are for the earlier V2 preview.
+
+[Earlier V2 Android artifact](https://github.com/bufferclick/1989/actions/runs/51373402397/artifacts/17681167102) — extract **1989-Mod-Studio.apk**. The Speedrun and Legacy subtitle packs are included in the app. [Windows project compiler](https://github.com/bufferclick/1989/actions/runs/51371309805/artifacts/17678078648) · [author handoff](../../../../../1989roto/Ai%20knowledge.readme) · [phone steps and key lifetime](../../../../mod-studio/README.md).
 
 **The camera wakes up faster. Control does not return ten times sooner.** In the real Mobile 1.3.3 game on an API 34 emulator, the signed camera was already facing the room while the original was still turning. Both showed the joystick and responded to the settings/gear tap. The Studio did not modify the original installation.
 
