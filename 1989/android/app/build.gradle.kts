@@ -16,6 +16,17 @@ android {
         initWith(buildTypes.getByName("debug")); applicationIdSuffix = ".updatecheck"
         matchingFallbacks += "debug"
     }
+    // Side-by-side edition only. Neither its signer nor its title recipe goes in the daily manager.
+    val builderFiles = rootProject.file("../title-build/app/src/main")
+    buildTypes.create("titlebuilder") {
+        initWith(buildTypes.getByName("release")); applicationIdSuffix = ".titlebuilder"
+        matchingFallbacks += "release"
+    }
+    sourceSets["titlebuilder"].apply {
+        java.srcDirs("src/distribution/java", builderFiles.resolve("java"))
+        assets.srcDirs(builderFiles.resolve("assets"), rootProject.file("../mods"))
+        manifest.srcFile(builderFiles.resolve("AndroidManifest.xml"))
+    }
     sourceSets["release"].java.srcDir("src/distribution/java")
     sourceSets["debug"].java.srcDir("src/distribution/java")
     buildFeatures { aidl = true; buildConfig = true }
@@ -25,6 +36,8 @@ android {
     kotlinOptions { jvmTarget = "17" }
 }
 dependencies {
+    add("titlebuilderImplementation", "com.android.tools.build:apksig:8.7.3")
+    add("titlebuilderImplementation", "org.lz4:lz4-java:1.8.0")
     implementation("androidx.core:core:1.15.0")
     implementation("dev.rikka.shizuku:api:13.1.5")
     implementation("dev.rikka.shizuku:provider:13.1.5")

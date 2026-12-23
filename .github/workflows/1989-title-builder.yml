@@ -26,3 +26,54 @@ jobs:
           fi
       - uses: actions/upload-artifact@v4
         with: {name: input-relative-recipe, path: '${{ runner.temp }}/profile.json', retention-days: 7}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: android-actions/setup-android@v3
+        with: {packages: 'platforms;android-35 build-tools;35.0.0'}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {gradle-version: '8.9', cache-read-only: false}
+      - name: Build the Title Builder variant of the manager (no daily release secrets)
+        run: bash 1989/title-build/ci/build.sh
+      - name: Prepare a disposable test device
+        run: |
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          sudo rm -rf "$ANDROID_HOME/ndk" /opt/ghc /usr/local/.ghcup /usr/share/dotnet
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm; sudo udevadm settle; test -w /dev/kvm
+      - name: Build, sign and export from the actual manager; install and compare both games
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          ram-size: 4096M
+          heap-size: 512M
+          disk-size: 9216M
+          disable-animations: true
+          emulator-boot-timeout: 480
+          emulator-options: -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -skin 720x1440
+          script: python3 1989/title-build/ci/device_test.py
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with: {name: title-builder-output, path: '${{ runner.temp }}/title/out/', if-no-files-found: error, retention-days: 30}
+  review:
+    needs: build
+    if: ${{ !cancelled() && (needs.build.result == 'success' || needs.build.result == 'failure') }}
+    runs-on: ubuntu-24.04
+    permissions: {contents: write}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: title-builder-output, path: out}
+      - uses: actions/download-artifact@v4
+        with: {name: input-relative-recipe, path: out}
+      - name: Address only the recipe, manager and reviewed capture types; never a game or key
+        env: {GH_TOKEN: '${{ github.token }}', RESULT: '${{ needs.build.result }}'}
+        run: |
+          set -eu; cd out
+          files=(profile.json); for f in 00-stock.png 01-subtitle.png 02-second.png 03-plain.png 04-stock.png options.png builder.png last-frame.png; do if test -f "$f"; then files+=("$f"); fi; done
+          if [[ "$RESULT" = success ]]; then files+=(1989-Title-Builder.apk record.json); fi
+          for f in "${files[@]}"; do
+            test -s "$f" && test "$(wc -c < "$f")" -lt 16777216
+            oid=$(base64 -w0 "$f" | jq -Rs '{encoding:"base64",content:.}' | gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input - --jq .sha)
+            test "$oid" = "$(git hash-object "$f")"; echo "::notice title=Signed title builder::$f $oid $(sha256sum "$f" | cut -d' ' -f1)"
+          done

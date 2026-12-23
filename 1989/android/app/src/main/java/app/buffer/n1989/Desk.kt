@@ -22,6 +22,7 @@ import java.util.concurrent.Executors
 import kotlin.math.max
 
 class Desk : Activity() {
+    private val titleEdition = BuildConfig.BUILD_TYPE == "titlebuilder"
     private val ui by lazy { DeskUi(this) }
     private lateinit var stage:FrameLayout
     private lateinit var scroll:ScrollView
@@ -87,7 +88,7 @@ class Desk : Activity() {
         setContentView(shell)
         session.onChange={if(!isDestroyed&&!isFinishing){refresh();if(hasWindowFocus())offerResult()}}
     }
-    override fun onResume(){super.onResume();installation=readHost();if(stage.childCount==0)buildPage(initial=true) else refresh();offerResult();Updates.checkOnOpen(this)}
+    override fun onResume(){super.onResume();session.rows=session.library.items();installation=readHost();if(stage.childCount==0)buildPage(initial=true) else refresh();offerResult();if (!titleEdition) Updates.checkOnOpen(this)}
     override fun onStart(){super.onStart(); for (name in listOf(Updates.STORE, LaunchReceipt.STORE)) getSharedPreferences(name,0).registerOnSharedPreferenceChangeListener(preferencesChanged)}
     override fun onStop(){for(name in listOf(Updates.STORE, LaunchReceipt.STORE)) getSharedPreferences(name,0).unregisterOnSharedPreferenceChangeListener(preferencesChanged);super.onStop()}
     override fun onSaveInstanceState(out:Bundle){if(::scroll.isInitialized)positions[page.ordinal]=scroll.scrollY;out.putString("diagnostic",session.reportText);out.putInt("tab",page.ordinal);out.putIntArray("scroll",positions);super.onSaveInstanceState(out)}
@@ -126,6 +127,9 @@ class Desk : Activity() {
     }
     private fun buildSetup(body: LinearLayout, h: HostState): List<View> {
         val game = ui.section(body, "Game setup")
+        if (titleEdition) ui.entry(game.content, "Build signed game copy", "Bake the winning subtitle into a separately installed Mobile 1.3.3 copy.", R.drawable.ic_file_download) {
+            if (!session.busy) startActivity(Intent().setClassName(this, "app.buffer.n1989.TitleBuild"))
+        }
         val record = ui.col(); ui.pad(record, 16, 12); game.content.addView(record)
         record.addView(ui.text(h.displayName, 17, ui.ink, ui.bold)); ui.gap(record, 5)
         when {
@@ -152,6 +156,7 @@ class Desk : Activity() {
         ui.entry(diagnostics.content, "Inspect an APK", "Check the manifest, signer and engine layout without installing or changing your selection.", R.drawable.ic_folder_open) { pick(INSPECT) }
         if (h.pkg != null) ui.entry(diagnostics.content, "Inspect paired installation", "Include installed splits and the last launch result. Save as a text file.", R.drawable.ic_code) { inspectInstalled(h.pkg) }
         ui.gap(body, 12); val updates = ui.section(body, "Manager updates")
+        if (titleEdition) updates.outer.visibility = View.GONE
         ui.entry(updates.content, "Automatic updates: ${if (Updates.automatic(this)) "on" else "off"}", "Check on entry and download newer stable managers on your current network. Android asks before installing.", R.drawable.ic_tune) { Updates.toggle(this) }
         ui.entry(updates.content, "Check for update", Updates.message(this), R.drawable.ic_file_download) {
             Updates.enqueue(this, true); session.report("Checking manager releases…")
@@ -171,7 +176,7 @@ class Desk : Activity() {
         return listOf(directory.outer)
     }
     private fun updateDock(h:HostState){
-        updateStatus.text = Updates.message(this)
+        updateStatus.text = if (titleEdition) "Title Builder edition · Setup → Build signed game copy" else Updates.message(this)
         val pending = Updates.pending(this)
         updateBanner.visibility = if (pending != null) View.VISIBLE else View.GONE
         if (pending != null) updateBanner.text = "Install verified update · v${pending.version}"
@@ -183,7 +188,7 @@ class Desk : Activity() {
         // Stack actions vertically at large text settings; the scroll area takes the remaining height.
         val two=resources.configuration.screenWidthDp>=345 && resources.configuration.fontScale<=1.3f
         if(!two)actions.orientation=LinearLayout.VERTICAL
-        ui.button(actions,if(session.busy)"Checking files…" else "import .roto(s)",primary=true,enabled=!session.busy&&h.pkg!=null,iconRes=R.drawable.ic_add,left=true,weight=two){
+        ui.button(actions,if(session.busy)"Checking files…" else "import .roto(s)",primary=true,enabled=!session.busy&&(titleEdition||h.pkg!=null),iconRes=R.drawable.ic_add,left=true,weight=two){
             if(session.shiz&&session.bridge.stager==null){switchTo(Page.SETUP);session.report("Connect Shizuku or use Standard.")}else pick(ROTO)
         };ui.gap(actions,6);ui.button(actions,"1989 Mods",link=true,weight=two,left=true){external(Game.SITE)}
     }
