@@ -14,7 +14,8 @@ from interaction import GAME, HERE, MENU, REFS, adb, capture, editor, foreground
 from stock_surface import cold
 from content_menus import PINS, OPTIONS as PLAY_OPTIONS, TITLE as PLAY_TITLE
 from catalog_pages import PAGES, SPECS
-from layout_vision import green_at, image, point, purple_choice, white_disk
+from stick_pack import profile as read_profile
+from layout_vision import green_at, green_marker, image, point, purple_choice, white_disk
 
 REVIEW = REFS.parent/'held-controls'
 OPTIONS = REFS.parent/'file-desk/gear-6-ui.png'
@@ -143,7 +144,7 @@ class Probe:
             b=self.frame()
             if not b:continue
             view=image(b)
-            if green_at(view,(832,221)) or green_at(view,(397,441)) or green_at(view,(537,527)):
+            if green_marker(view) is not None and not purple_choice(view):
                 active=True;self.save(label+'-selected.png',b);break
             if self.state(b)=='chooser' and sent<2 and time.monotonic()-last_sent>3:
                 self.tap((832,221),'Select movement stick');sent+=1;last_sent=time.monotonic()
@@ -158,17 +159,20 @@ class Probe:
 def main(apk,out):
     info=install_stock(apk);out.mkdir(parents=True,exist_ok=False);probe=Probe(out);states=[]
     record={'experiment':'layout','run':int(os.environ['GITHUB_RUN_ID']),'source':os.environ['GITHUB_SHA'],'api':34,'game':info,
-            'scope':'Two local lab profiles read only by this test runner. Stock consumes ordinary touches and accelerometer input in its own Controls Management UI, not the JSON. Fresh emulator, no other helper installed.',
+            'scope':'Two authored ROTO 1 packs read only by this test runner. Stock consumes ordinary touches and accelerometer input in its own Controls Management UI, not the .roto or JSON. Fresh emulator, no other helper installed.',
             'events':probe.events,'states':states}
     def measure(b,filename,profile=None):
         if probe.state(b)!='hud':raise ValueError('Not a resumed stock HUD frame')
         probe.save(filename,b);s={'foreground':foreground(),'frame':filename,**white_disk(image(b))}
         if s['foreground']!=GAME:raise RuntimeError('Game not in foreground')
-        if profile:s.update(profile=profile.name,profileSha256=sha256(profile),requestedTap=list(point(profile)))
+        if profile:s.update(profile=profile.name,profileSha256=sha256(profile),requestedTap=list(point(profile)),decodedInput=read_profile(profile))
         states.append(s);return s['center']
     try:
         b=probe.open_room();original=measure(b,'01-original.png')
-        a=HERE/'profiles/left-middle.json';b=HERE/'profiles/low-middle.json'
+        names=json.loads((HERE/'experiment.json').read_text())['packs']
+        if not isinstance(names,list) or len(names)!=2 or any(not isinstance(n,str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9-]{0,47}\.roto',n) for n in names) or names[0]==names[1]:raise ValueError('Expected two distinct local authored .roto inputs')
+        a,b=(HERE/'packs'/n for n in names)
+        if math.dist(point(a),point(b))<80:raise ValueError('Profiles too close for a distinctive two-input test')
         first=measure(probe.profile('a',a),'02-profile-a.png',a)
         if math.dist(first,original)<55:raise RuntimeError('First profile did not visibly displace the resumed gameplay stick')
         # Start a new game process, not a new installation. Separate the two

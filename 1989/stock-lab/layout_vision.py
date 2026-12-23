@@ -1,6 +1,6 @@
 """Measure the game's own white gameplay stick or bright green editor marker in a 1440 x 720 frame."""
 import io
-import json
+from stick_pack import profile
 from collections import deque
 from PIL import Image
 
@@ -15,22 +15,25 @@ def image(data):
 
 
 def point(path):
-    spec = json.loads(path.read_text())
-    if set(spec) != {'type', 'reference', 'tap'} or spec['type'] != 'stock-lab/stick-tap-v1' or spec['reference'] != list(SIZE):
-        raise ValueError('Invalid lab touch profile')
-    p = spec['tap']
-    if not isinstance(p, list) or len(p) != 2 or any(type(n) is not int for n in p):
-        raise ValueError('Expected two integer screen coordinates')
-    # Non-button area of the reviewed editor. Cannot click Reset, Back or another control.
-    if not (270 <= p[0] <= 670 and 365 <= p[1] <= 550):
-        raise ValueError('Position outside reviewed editor area')
-    return tuple(p)
+    return tuple(profile(path)['tap'])
 
 
 def green_at(view, p):
     x, y = p
     crop = view.crop((x-31, y-31, x+31, y+31))
     return sum(1 for r,g,b in crop.getdata() if g > 180 and g-max(r,b) > 120) > .88 * crop.width * crop.height
+
+
+def green_marker(view):
+    # Only use after the Stock Controls Management screen was matched. A neutral
+    # grey disk in the chooser is *not* the bright edit marker. This check is
+    # independent of the coordinates in either authored pack.
+    small=view.resize((360,180),Image.Resampling.NEAREST)
+    pts=[(i%360,i//360) for i,(r,g,b) in enumerate(small.getdata()) if g>=195 and g-max(r,b)>=150]
+    if not 950<=len(pts)<=1750:return None
+    xs,ys=zip(*pts);w=max(xs)-min(xs)+1;h=max(ys)-min(ys)+1
+    if not 43<=w<=49 or not 43<=h<=49:return None
+    return [2*(max(xs)+min(xs))+2,2*(max(ys)+min(ys))+2]
 
 
 def purple_choice(view):
