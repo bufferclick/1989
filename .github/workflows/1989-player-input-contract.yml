@@ -1,0 +1,45 @@
+name: Check the pinned game's player-file interfaces and title bindings
+on:
+  workflow_dispatch:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['1989/stock-lab/ingress/**', '.github/workflows/1989-player-input-contract.yml']
+permissions: {contents: read}
+jobs:
+  inspect:
+    if: github.repository == 'bufferclick/1989' && github.ref == 'refs/heads/arena/8537d727-captest'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: android-actions/setup-android@v3
+        with: {packages: 'build-tools;35.0.0'}
+      - name: Acquire only the original release and the known Files client
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -euo pipefail
+          gh release download v1.3.3 -p granny-legacy-v1.3.3.apk -D "$RUNNER_TEMP"
+          gh release download v26.7 -p 1989.26.7.apk -D "$RUNNER_TEMP"
+      - name: Check standard import indicators; never install or modify either APK
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check 'UnityPy==1.25.4' 'lz4==4.4.5'
+          python -m unittest discover -s 1989/stock-lab/ingress -p 'test_*.py' -v
+          if ! python 1989/stock-lab/ingress/check.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" "$RUNNER_TEMP/1989.26.7.apk" "$RUNNER_TEMP/ingress.json" 2>"$RUNNER_TEMP/check.err"; then
+            tail -12 "$RUNNER_TEMP/check.err"; echo "::error title=Static input check::$(tail -5 "$RUNNER_TEMP/check.err" | tr '\n' ' ' | cut -c1-1200)"; exit 1
+          fi
+          python - "$RUNNER_TEMP/ingress.json" <<'PY'
+          # Read-only handoff of the same small JSON as the artifact. No write-scoped token.
+          import base64, hashlib, pathlib, sys, zlib
+          b=pathlib.Path(sys.argv[1]).read_bytes();assert 0<len(b)<=65536
+          s=base64.b64encode(zlib.compress(b)).decode('ascii');parts=[s[i:i+3000] for i in range(0,len(s),3000)]
+          assert len(parts)<=12
+          for i,p in enumerate(parts):print(f'::notice title=Checked input report::{i+1}/{len(parts)} {hashlib.sha256(b).hexdigest()} {p}')
+          PY
+      - uses: actions/upload-artifact@v4
+        with: {name: stock-player-input-contract, path: '${{ runner.temp }}/ingress.json', if-no-files-found: error, retention-days: 14}
