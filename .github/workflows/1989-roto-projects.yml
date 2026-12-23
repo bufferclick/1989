@@ -1,0 +1,56 @@
+name: Build the Windows ROTO project compiler
+on:
+  workflow_dispatch:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['1989roto/tools/**','.github/workflows/1989-roto-projects.yml']
+permissions: {contents: read}
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 16
+    defaults: {run: {working-directory: 1989roto/tools, shell: pwsh}}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12', architecture: x64}
+      - name: Install locked Windows packaging dependencies
+        run: python -m pip install --require-hashes --only-binary=:all: -r ../../pc-builder/requirements-win.lock -r pillow-win.lock
+      - name: Check deterministic packs, real forms and files
+        run: |
+          python -m unittest -v test_projects
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python smoke_desktop.py "$env:RUNNER_TEMP/form"
+      - name: Build the standalone desktop application
+        run: python -m PyInstaller --noconfirm --clean --onefile --windowed --noupx --name roto-mod-compiler compiler.py
+      - name: Launch the actual EXE and build a new .roto from the saved project
+        run: |
+          $exe=(Resolve-Path dist/roto-mod-compiler.exe).Path
+          $form="$env:RUNNER_TEMP/form"; $p=Start-Process $exe -PassThru
+          try {
+            $start=Get-Date
+            do { Start-Sleep -Milliseconds 300; $window=Get-Process -Name 'roto-mod-compiler' -ErrorAction SilentlyContinue | Where-Object {$_.MainWindowTitle -like '*ROTO Mod Compiler*'} } until ($window -or $p.HasExited -or ((Get-Date)-$start).TotalSeconds -gt 45)
+            if (!$window) { throw 'Packaged project window did not open' }; $window.CloseMainWindow() | Out-Null
+          } finally { if (!$p.WaitForExit(12000)) {$p.Kill($true)} }
+          $p=Start-Process $exe -ArgumentList @('--project',('"'+$form+'/Morning.1989project"'),('"'+$form+'/From-EXE.roto"')) -PassThru -Wait
+          if ($p.ExitCode -ne 0 -or (Get-FileHash "$form/From-EXE.roto").Hash -ne (Get-FileHash "$form/Morning.roto").Hash) { throw 'Packaged project output differs from the GUI build' }
+          Copy-Item "$form/compiler.png" dist; Copy-Item "$form/From-EXE.roto" dist
+      - uses: actions/upload-artifact@v4
+        with: {name: roto-project-compiler-windows-x64, path: 1989roto/tools/dist/, retention-days: 30}
+  handoff:
+    needs: windows
+    runs-on: ubuntu-24.04
+    permissions: {contents: write}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: roto-project-compiler-windows-x64}
+      - name: Address only the verified compiler and public fixtures
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -eu
+          for f in roto-mod-compiler.exe compiler.png From-EXE.roto; do
+            test -s "$f" && test "$(wc -c < "$f")" -lt 33554432
+            oid=$(base64 -w0 "$f" | jq -Rs '{encoding:"base64",content:.}' | gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input - --jq .sha)
+            test "$oid" = "$(git hash-object "$f")"; echo "::notice title=Checked Windows compiler::$f $oid $(sha256sum "$f" | cut -d' ' -f1)"
+          done

@@ -1,0 +1,2 @@
+# CPython 3.12, Windows x64. PNG/JPEG/WebP import and square PNG export only.
+pillow==11.3.0 --hash=sha256:a6444696fce635783440b7f7a9fc24b3ad10a9ea3f0ab66c5905be1c19ccf17d

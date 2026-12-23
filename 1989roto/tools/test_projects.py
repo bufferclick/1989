@@ -1,0 +1,35 @@
+"""Compiler, desktop project and export slot contract. No proprietary game files required."""
+import hashlib,io,json,tempfile,unittest,zipfile
+from pathlib import Path
+from PIL import Image
+import compiler,projects as p
+
+ROOT=Path(__file__).resolve().parents[1];SPEED=ROOT/'mods-src/buffers-speedrun'
+class ProjectTests(unittest.TestCase):
+    def setUp(self):
+        tmp=tempfile.TemporaryDirectory();self.addCleanup(tmp.cleanup);self.root=Path(tmp.name);self.source=self.root/'mod';self.source.mkdir();self.out=self.root/'mod.roto'
+        self.v=p.new()|{'modFolder':str(self.source),'appName':"Buffer's Speedrun mod",'bundleId':'app.buffer.n1989.mods.speedrun','addWake':True}
+    def test_legacy_bytes(self):
+        compiler.make(ROOT/'mods-src/legacy-granny',self.out);self.assertEqual(hashlib.sha256(self.out.read_bytes()).hexdigest(),'828f4d82e60c96d6617f10b2dbce904761fc91791812db885967b256d62c5c1f')
+    def test_form_changes_real_payloads_only(self):
+        ic=self.root/'icon.jpg';Image.new('RGB',(480,220),'red').save(ic);self.v.update(iconFile=str(ic),subtitle='Fast mornings');before=ic.read_bytes()
+        proj=self.root/'Speed.1989project';p.save(self.v,proj);s=proj.read_text();self.assertNotIn(str(self.root),s);self.assertEqual(p.load(proj),self.v)
+        self.assertEqual(p.build(p.load(proj),self.out),4);self.assertEqual(before,ic.read_bytes());self.assertEqual(list(self.source.iterdir()),[])
+        with zipfile.ZipFile(self.out) as z:
+            self.assertEqual(set(z.namelist()),p.SLOTS|{'manifest.json'});m=json.loads(z.read('manifest.json'));self.assertEqual(m.keys(),{'schema','title','creator','files','target','id','version'});self.assertEqual(m['title'],self.v['appName']);self.assertEqual(m['id'],self.v['modId'])
+            self.assertEqual(json.loads(z.read(p.EXPORT)),dict(appName=self.v['appName'],apkName='MyCoolMod.apk',bundleId=self.v['bundleId']));self.assertEqual(json.loads(z.read(p.WAKE)),{'speed':10});self.assertEqual(z.read(p.TITLE),b'Fast mornings\n')
+            im=Image.open(io.BytesIO(z.read(p.ICON)));self.assertEqual(im.size,(256,256));self.assertEqual(im.getpixel((0,0))[-1],0)
+            for a in m['files']:b=z.read(a['path']);self.assertEqual((len(b),hashlib.sha256(b).hexdigest()),(a['bytes'],a['sha256']))
+        second=self.root/'different.roto';p.build(self.v,second);self.assertEqual(second.read_bytes(),self.out.read_bytes())
+        with self.assertRaisesRegex(ValueError,'new .roto'):p.build(self.v,self.out)
+    def test_existing_source_round_trip_with_removal(self):
+        v=p.new()|p.seed(SPEED);self.assertTrue(v['addWake']);self.assertEqual(v['appName'],"Buffer's Speedrun mod");v['addWake']=False;p.build(v,self.out)
+        with zipfile.ZipFile(self.out) as z:self.assertNotIn(p.WAKE,z.namelist());self.assertIn(p.ICON,z.namelist());self.assertEqual(z.read(p.ICON),(SPEED/p.ICON).read_bytes())
+    def test_refusals(self):
+        for field,value in [('apkName','../mod.apk'),('apkName','con.apk'),('apkName','MyCoolMod.roto'),('modId','Bad'),('bundleId','com.OmegaMegaGigalIntel.GrannyLegacy'),('bundleId','app.buffer.n1989.titlebuilder'),('appName',''),('subtitle','<tag>')]:
+            with self.subTest(field=field,value=value),self.assertRaises(ValueError):p.build(self.v|{field:value},self.out)
+        self.assertFalse(self.out.exists());self.assertRaises(ValueError,p.build,self.v,self.source/'oops.roto');self.assertRaises(ValueError,p.save,self.v,self.source/'bad.1989project')
+        self.assertRaises(ValueError,p.check_slots,{p.WAKE:b'{"speed":10.0}'});self.assertRaises(ValueError,p.check_slots,{'overlay/player/godmode.json':b'{}'})
+    def test_bad_payload_does_not_create_file(self):
+        ov=self.source/'overlay';ov.mkdir();(ov/'special.txt').write_text('unsupported');self.assertRaisesRegex(ValueError,'cannot apply',p.build,self.v,self.out);self.assertFalse(self.out.exists())
+if __name__=='__main__':unittest.main()

@@ -1,0 +1,118 @@
+"""Local project settings for the 1989 Mod Studio consumer. Only canonical payloads enter a .roto."""
+import io
+import json
+import os
+import re
+import stat
+import tempfile
+from pathlib import Path
+
+import compiler
+
+DEFAULT_ID = 'app.buffer.n1989.grannylegacy.modded'
+PACKAGE = re.compile(r'app\.buffer\.n1989\.mods(?:\.[a-z][a-z0-9_]{0,30}){1,4}')
+TITLE, WAKE, EXPORT, ICON = 'overlay/menu/subtitle.txt','overlay/player/wake.json','overlay/app/export.json','overlay/app/icon.png'
+SLOTS = {TITLE,WAKE,EXPORT,ICON}
+
+def new():
+    return dict(schema=1, modId='buffer.mycoolmod', creator='Buffer', version='1.0', apkName='MyCoolMod.apk', appName='My Cool Mod', bundleId=DEFAULT_ID, iconFile='', modFolder='', addWake=False, subtitle='')
+
+def package(v):
+    if not (v==DEFAULT_ID or len(v)<=96 and PACKAGE.fullmatch(v)):
+        raise ValueError('Bundle ID: use the Studio default or app.buffer.n1989.mods.yourname (lowercase).')
+
+def branding(app,apk,bundle):
+    package(bundle)
+    if not app or app.strip()!=app or len(app.encode())>64 or any(ord(c)<32 or ord(c)==127 for c in app):raise ValueError('App name must be one trimmed line, up to 64 UTF-8 bytes.')
+    if not re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9 _.\-]{0,55}\.apk',apk) or '..' in apk or re.fullmatch('con|prn|aux|nul|com[1-9]|lpt[1-9]',apk.partition('.')[0].rstrip(),re.I):raise ValueError('APK name: use a simple filename such as MyCoolMod.apk.')
+    return dict(apkName=apk,appName=app,bundleId=bundle)
+
+def regular(p):
+    st=p.lstat()
+    if p.is_symlink() or getattr(st,'st_file_attributes',0)&getattr(stat,'FILE_ATTRIBUTE_REPARSE_POINT',1024):raise ValueError('Links are not project inputs.')
+    return st
+
+def image(b,resize):
+    try:from PIL import Image,ImageOps
+    except ImportError as e:raise ValueError('The source editor needs Pillow for icons. The Windows download includes it.') from e
+    with Image.open(io.BytesIO(b)) as im:
+        if im.format not in ({'PNG','JPEG','WEBP'} if resize else {'PNG'}) or max(im.size)>8192 or im.width*im.height>16_777_216 or getattr(im,'n_frames',1)!=1:raise ValueError('Choose a still PNG, JPG or WebP up to 16 megapixels.')
+        if not resize:
+            if im.size!=(256,256) or len(b)>320*1024:raise ValueError('Pack icon must be a 256 × 256 PNG up to 320 KiB.')
+            im.load();return b
+        tile=ImageOps.exif_transpose(im).convert('RGBA');tile.thumbnail((256,256),Image.Resampling.LANCZOS)
+        icon=Image.new('RGBA',(256,256));icon.paste(tile,((256-tile.width)//2,(256-tile.height)//2));out=io.BytesIO();icon.save(out,'PNG');return out.getvalue()
+
+def check_slots(parts):
+    for key,b in parts.items():
+        if key not in SLOTS:raise ValueError('Mod Studio cannot apply '+key+'. No mod file was built.')
+        if key==ICON:image(b,False);continue
+        if not 1<=len(b)<=1024:raise ValueError('Text/JSON slot exceeds 1 KiB: '+key)
+        if key==TITLE:
+            t=b.decode('ascii').removesuffix('\n').removesuffix('\r')
+            if not 1<=len(t)<=32 or t.strip()!=t or not all(32<=ord(c)<=126 and c not in '<>' for c in t):raise ValueError('Subtitle: one trimmed line of 1–32 plain ASCII characters, without < or >.')
+        elif key==WAKE:
+            v=json.loads(b.decode());
+            if v!={'speed':10} or type(v['speed'])!=int:raise ValueError('Wake slot accepts exactly {"speed":10}.')
+        elif key==EXPORT:
+            v=json.loads(b.decode());
+            if not isinstance(v,dict) or v.keys()!={'apkName','appName','bundleId'} or not all(isinstance(i,str) for i in v.values()):raise ValueError('Invalid app export settings.')
+            branding(v['appName'],v['apkName'],v['bundleId'])
+
+def source(folder):
+    if not folder:raise ValueError('Choose a mod folder first. An empty project folder works too.')
+    path=Path(folder);regular(path)
+    if not path.is_dir():raise ValueError('The mod folder is not a directory.')
+    if not any(path.iterdir()):return None,{}
+    # Folder is an explicit code-free author source, not a workspace to package recursively.
+    if not (path/'overlay').is_dir():raise ValueError('Choose an empty folder or the source folder containing overlay/.')
+    m=compiler.read_meta(path) if (path/'roto.json').exists() else None
+    parts=dict(compiler.read_parts(path));check_slots(parts);return m,parts
+
+def seed(folder):
+    m,parts=source(folder);s={'modFolder':str(Path(folder).resolve()),'addWake':WAKE in parts,'subtitle':parts.get(TITLE,b'').decode().rstrip('\r\n'),'iconFile':''}
+    if m:s.update(modId=m['id'],creator=m['creator'],version=m['version'],appName=m['title'])
+    if EXPORT in parts:s.update(json.loads(parts[EXPORT]))
+    return s
+
+def validate(p):
+    if not isinstance(p,dict) or p.keys()!=new().keys() or type(p['schema'])!=int or p['schema']!=1 or type(p['addWake'])!=bool or any(not isinstance(p[k],str) for k in new() if k not in {'schema','addWake'}):raise ValueError('Not a 1989 project (version 1).')
+    brand=branding(p['appName'],p['apkName'],p['bundleId']);meta=dict(title=p['appName'],creator=p['creator'],version=p['version'],id=p['modId'],target='granny-legacy-android');compiler.validate_meta(meta)
+    if p['subtitle']:check_slots({TITLE:p['subtitle'].encode()})
+    return brand,meta
+
+def build(p,output):
+    brand,meta=validate(p);_,parts=source(p['modFolder']);output=compiler.checked_output(Path(p['modFolder']).resolve(),output)
+    parts[EXPORT]=(json.dumps(brand,sort_keys=True,ensure_ascii=False,separators=(',',':'))+'\n').encode()
+    if p['addWake']:parts[WAKE]=b'{"speed":10}\n'
+    else:parts.pop(WAKE,None)
+    if p['subtitle']:parts[TITLE]=(p['subtitle']+'\n').encode('ascii')
+    else:parts.pop(TITLE,None)
+    if p['iconFile']:
+        f=Path(p['iconFile']);st=regular(f)
+        if not f.is_file() or st.st_size>16*1024**2:raise ValueError('Choose a local image no larger than 16 MiB.')
+        with f.open('rb') as h:b=h.read(16*1024**2+1)
+        if len(b)>16*1024**2:raise ValueError('Image exceeds 16 MiB.')
+        parts[ICON]=image(b,True)
+    check_slots(parts);return compiler.write_archive(output,meta,parts.items())
+
+def load(filename):
+    path=Path(filename)
+    if regular(path).st_size>32768:raise ValueError('Project file is too large.')
+    p=json.loads(path.read_text(encoding='utf-8'));validate(p)
+    for k in ('iconFile','modFolder'):
+        if p[k]:p[k]=str((path.parent/p[k]).absolute())
+    return p
+
+def save(p,filename):
+    validate(p);dst=Path(filename)
+    if dst.suffix!='.1989project' or dst.is_symlink() or (p['modFolder'] and dst.resolve().is_relative_to(Path(p['modFolder']).resolve())):raise ValueError('Save the .1989project outside the chosen mod folder.')
+    obj=dict(p)
+    for k in ('iconFile','modFolder'):
+        if p[k]:
+            full=Path(p[k]).absolute()
+            try:obj[k]=os.path.relpath(full,dst.parent.resolve())
+            except ValueError:obj[k]=str(full)  # Different Windows drive
+    with tempfile.NamedTemporaryFile('w',encoding='utf8',dir=dst.parent,delete=False) as f:tmp=Path(f.name)
+    try:tmp.write_text(json.dumps(obj,ensure_ascii=False,indent=2)+'\n',encoding='utf8');os.replace(tmp,dst)
+    finally:tmp.unlink(missing_ok=True)
