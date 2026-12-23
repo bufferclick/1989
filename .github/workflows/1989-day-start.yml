@@ -16,7 +16,7 @@ jobs:
         run: gh release download v1.3.3 -p granny-legacy-v1.3.3.apk -D "$RUNNER_TEMP"
       - run: |
           python -m pip install -q UnityPy==1.25.4 lz4==4.4.5
-          python 1989/wake-lab/start_fields.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" "$RUNNER_TEMP/fields.json"
+          python 1989/wake-lab/start_fields.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" "$RUNNER_TEMP/fields.json" 2>"$RUNNER_TEMP/err" || { echo "::error::$(tail -6 "$RUNNER_TEMP/err" | tr '\n' ' ')"; exit 1; }
           python - <<'PY'
           import os,json,zlib,base64,pathlib
           d=base64.b64encode(zlib.compress((pathlib.Path(os.environ['RUNNER_TEMP'])/'fields.json').read_bytes())).decode();assert len(d)<18000
