@@ -1,0 +1,46 @@
+"""Offline release fixtures; does not write to GitHub, sign, or create an APK."""
+import contextlib,io,importlib.util,json,os,subprocess,tempfile,zipfile
+from pathlib import Path
+from unittest.mock import patch
+sp=importlib.util.spec_from_file_location('release',Path(__file__).with_name('release.py'));pub=importlib.util.module_from_spec(sp);sp.loader.exec_module(pub)
+with tempfile.TemporaryDirectory() as temp:
+    root=Path(temp);here=root/'publish';here.mkdir();(root/'version.txt').write_text('26.9\n');src='a'*40;blob=b'non-APK fixture';sha=pub.sha(blob);fp='f'*64
+    env={'GITHUB_REPOSITORY':pub.REPO,'GITHUB_REF':'refs/heads/'+pub.BRANCH,'RUNNER_ENVIRONMENT':'github-hosted','GITHUB_SHA':'b'*40,'RUNNER_TEMP':temp}
+    for stable in (False,True):
+        pkg='app.buffer.n1989.player'+('' if stable else '.preview269');tag=('1989-player-v' if stable else '1989-player-preview-v')+'26.9';url=f'https://github.com/{pub.REPO}/releases/download/{tag}/1989.apk'
+        rec=dict(tag=tag,channel='stable' if stable else 'preview',run=12,source=src,artifact=19,apkSha256=sha);(here/'edition.json').write_text(json.dumps(rec));manager=dict(package=pkg,label='1989',versionName='26.9',versionCode=26009,bytes=len(blob),sha256=sha,signerSha256=[fp]);r=dict(source=src,run=12,api=34,stockStillExact=True,noPublicGameApk=True,manager=manager,update=dict(userConfirmed=True,libraryPreserved=True),builds=[{}]*3,sha256={pub.NAME:sha});archive=root/'fixture.zip'
+        with zipfile.ZipFile(archive,'w') as z:z.writestr(pub.NAME,blob);z.writestr('record.json',json.dumps(r))
+        for state in ('failed','corrupt','spent','valid'):
+            calls=[];assets=[dict(name=pub.NAME,bytes=len(blob),size=len(blob),state='uploaded',browser_download_url=url)]+([dict(name='latest.json')] if stable else [])
+            def api(path):
+                return {'git/matching-refs/tags/1989-player-v':[], 'actions/runs/12':dict(conclusion='failure' if state=='failed' else 'success',head_sha=src,head_branch=pub.BRANCH,head_repository={'full_name':pub.REPO},path='.github/workflows/1989-mod-studio.yml'),'actions/runs/12/jobs':{'jobs':[dict(name=n,conclusion='success') for n in ('build','review')]},'actions/runs/12/artifacts':{'artifacts':[dict(id=19,name='mod-studio-output',expired=False,size_in_bytes=archive.stat().st_size,digest='sha256:'+('0'*64 if state=='corrupt' else pub.sha(archive.read_bytes())))]},'git/matching-refs/tags/'+tag:[dict(ref='refs/tags/'+tag)] if state=='spent' else [],'releases/tags/'+tag:dict(draft=False,prerelease=not stable,assets=assets),'git/ref/tags/'+tag:{'object':{'sha':src}}}[path]
+            def cmd(args,**kw):
+                if args[:2]==['git','merge-base']:pass
+                elif args[:2]==['gh','api']:kw['stdout'].write(archive.read_bytes())
+                elif args[0]=='curl':assert args[-1]==url;Path(args[-2]).write_bytes(blob)
+                else:raise AssertionError(args)
+            def gh(*args):
+                assert args[:3]==('release','create',tag) and args[args.index('--target')+1]==src and ('--prerelease' in args)==(not stable) and '--latest=false' in args;assert Path(args[3]).read_bytes()==blob
+                if stable:assert json.loads(Path(args[4]).read_text())['signerSha256']==fp
+                calls.append(args)
+            with patch.dict(os.environ,env),patch.object(pub,'HERE',here),patch.object(pub,'api',api),patch.object(pub,'gh',gh),patch.object(subprocess,'run',cmd):
+                try:
+                    with contextlib.redirect_stdout(io.StringIO()):pub.main()
+                except ValueError:assert state!='valid' and not calls
+                else:assert state=='valid' and len(calls)==1
+print('Both independent channels refused failed, corrupt and spent fixtures; exact valid asset and stable-only feed verified.')
+
+# A stable successor must retain the verified signer recorded for the previous stable app.
+with tempfile.TemporaryDirectory() as td:
+    tag='1989-player-v26.8';url=f'https://github.com/{pub.REPO}/releases/download/{tag}/latest.json'
+    data=json.dumps(dict(version='26.8',package='app.buffer.n1989.player',channel='stable',signerSha256=fp)).encode()
+    def previous(path):
+        return {'git/matching-refs/tags/1989-player-v':[{'ref':'refs/tags/'+tag}], 'releases/tags/'+tag:dict(draft=False,prerelease=False,tag_name=tag,assets=[dict(name='latest.json',state='uploaded',size=len(data),digest='sha256:'+pub.sha(data),browser_download_url=url)])}[path]
+    def read(args,**kw):assert args[-1]==url;Path(args[-2]).write_bytes(data)
+    with patch.object(pub,'api',previous),patch.object(subprocess,'run',read):
+        pub.check_stable_predecessor('26.9',fp,Path(td))
+        for v,key in [('26.9','0'*64),('26.8',fp)]:
+            try:pub.check_stable_predecessor(v,key,Path(td))
+            except ValueError:pass
+            else:raise AssertionError('Unsafe stable update')
+print('A later stable release must have a higher edition and the original signing identity.')

@@ -14,9 +14,7 @@ import zipfile
 
 REPO = 'bufferclick/1989'
 BRANCH = 'arena/8537d727-captest'
-TAG = '1989-android-v3'
 NAME = '1989.apk'
-URL = f'https://github.com/{REPO}/releases/download/{TAG}/{NAME}'
 HERE = Path(__file__).resolve().parent
 
 
@@ -37,12 +35,45 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
+
+def check_stable_predecessor(version, signer, folder):
+    """Do not publish an apparently newer in-place update if a prior stable owner key differs."""
+    prefix = '1989-player-v'
+    code = lambda v: tuple(map(int, v.split('.')))
+    old = []
+    for item in api('git/matching-refs/tags/' + prefix):
+        match = re.fullmatch(r'refs/tags/1989-player-v([0-9]{2}[.][1-9][0-9]{0,2})', item['ref'])
+        if match:
+            old.append(match[1])
+    if not old:
+        return  # First stable issuance is explicitly separate from V3 and the previews.
+    previous = max(old, key=code)
+    check(code(previous) < code(version), 'Stable release must advance the installed version')
+    tag = prefix + previous
+    rel = api('releases/tags/' + tag)
+    asset, = [a for a in rel['assets'] if a['name'] == 'latest.json']
+    url = f'https://github.com/{REPO}/releases/download/{tag}/latest.json'
+    check(not rel['draft'] and not rel['prerelease'] and rel['tag_name'] == tag and asset['state']=='uploaded'
+          and 0<asset['size']<=8192 and asset['browser_download_url']==url, 'Previous stable update record missing')
+    f = folder/'previous.json'
+    subprocess.run(['curl','--fail','--silent','--show-error','--location','--proto','=https','--proto-redir','=https',
+                    '--max-filesize','8192','--retry','2','--output',f,url], check=True)
+    data=f.read_bytes();check(len(data)==asset['size'] and 'sha256:'+sha(data)==asset['digest'], 'Prior stable record differs')
+    record=json.loads(data)
+    check((record['package'],record['version'],record['channel'],record['signerSha256']) ==
+          ('app.buffer.n1989.player',previous,'stable',signer), 'Stable player key changed. Restore the original owner backup; no tag created.')
+
 def main():
     check((os.environ['GITHUB_REPOSITORY'], os.environ['GITHUB_REF'], os.environ['RUNNER_ENVIRONMENT']) ==
           (REPO, 'refs/heads/' + BRANCH, 'github-hosted'), 'Unexpected release context')
     receipt = json.loads((HERE / 'edition.json').read_text())
     run, src, artifact, digest = (receipt[k] for k in ('run', 'source', 'artifact', 'apkSha256'))
-    check(receipt['tag'] == TAG and type(run) is int and type(artifact) is int and
+    version = (HERE.parent/'version.txt').read_text().strip();check(re.fullmatch(r'[0-9]{2}[.][1-9][0-9]{0,2}',version), 'Invalid version')
+    stable = receipt['channel']=='stable';check(receipt['channel'] in ('stable','preview'),'Unknown channel')
+    tag = ('1989-player-v' if stable else '1989-player-preview-v')+version
+    url = f'https://github.com/{REPO}/releases/download/{tag}/{NAME}'
+    package = 'app.buffer.n1989.player' + ('' if stable else '.preview'+version.replace('.',''))
+    check(receipt['tag'] == tag and type(run) is int and type(artifact) is int and
           re.fullmatch('[0-9a-f]{40}', src) and re.fullmatch('[0-9a-f]{64}', digest), 'Invalid release receipt')
     subprocess.run(['git', 'merge-base', '--is-ancestor', src, os.environ['GITHUB_SHA']], check=True)
     route = f'actions/runs/{run}'
@@ -67,40 +98,43 @@ def main():
             data = z.read(NAME)
             record = json.loads(z.read('record.json'))
         manager = record['manager']
-        check((record['source'], record['run'], record['api'], record['foreignCopyKept'], record['stockStillExact']) ==
-              (src, run, 34, True, True) and len(record['builds']) == 5, 'Player/device record mismatch')
-        check((manager['package'], manager['label'], manager['bytes'], manager['sha256'], record['sha256'][NAME], sha(data)) ==
-              ('app.buffer.n1989.signed', '1989', len(data), digest, digest, digest), 'Not the tested player APK')
-        file = d / NAME
-        file.write_bytes(data)
-        notes = d / 'notes.md'
-        notes.write_text(f'''[**Download 1989.apk**]({URL}) · Android 9 or later. No ZIP, PC or account needed.
+        check((record['source'],record['run'],record['api'],record['noPublicGameApk'],record['stockStillExact']) ==
+              (src,run,34,True,True) and record['update']['userConfirmed'] and record['update']['libraryPreserved'] and len(record['builds'])>=3, 'Player/device record mismatch')
+        check((manager['package'],manager['label'],manager['versionName'],manager['bytes'],manager['sha256'],record['sha256'][NAME],sha(data)) ==
+              (package,'1989',version,len(data),digest,digest,digest), 'Not the tested player APK')
+        file=d/NAME;file.write_bytes(data);assets=[str(file)]
+        if stable:
+            fp,=manager['signerSha256'];check(re.fullmatch(r'[0-9a-f]{64}',fp),'No verified signer')
+            check_stable_predecessor(version,fp,d)
+            feed=dict(schema=1,channel='stable',package=package,version=version,versionCode=manager['versionCode'],bytes=len(data),apk='downloads/'+NAME,sha256=digest,signerSha256=fp)
+            latest=d/'latest.json';latest.write_text(json.dumps(feed,indent=2)+'\n');assets.append(str(latest))
+        notes=d/'notes.md'
+        notes.write_text(f'''[**Download 1989.apk**]({url}) · Android 9+. The game is not included.
 
-1. Install and open **1989**. Use your installed Granny: Legacy Mobile 1.3.3, or choose the original APK when asked. The game is not included.
-2. Tap **Add mod** and pick an included mod or a `.roto` file. The signing button counts mods that actually contribute a setting.
-3. Tap **Sign Granny** with the count shown, then **Save signed APK**. Open the saved file in Android Files to install your separate game copy.
+**Add mod → Choose .roto files → Sign Granny**. Android prompts you to install the verified game copy directly. There is no public APK to find in Downloads. If prompted, allow installation from 1989; you still approve the install yourself.
 
-**Keep any earlier 1989 installation and its data.** This preview installs alongside it; it does not take over its key or saves. If another signer owns an existing game copy, choose **Make separate copy** for new saves, or cancel and keep using the earlier app. Do not uninstall a manager to force an update. In-place updates to the preview itself are not guaranteed.
+[Community mods](https://1989.ro.to/mods/) · [Windows compiler and AI readme](https://github.com/{REPO}/releases/tag/roto-compiler-26.9). Tap a mod to move it up/down. Under **⋯**: Appearance (System/Light/Dark), Advanced settings (game label and icon), Updates, game file and links.
 
-[Android 14 sign, save and install test](https://github.com/{REPO}/actions/runs/{run}) · [Actual phone screen](https://github.com/{REPO}/blob/{os.environ['GITHUB_SHA']}/1989/checks/results/mod-studio/v3/loaded.png)
+Keep any earlier 1989 app and its data; different installations have different game signing keys. {"This is the retained-key update channel." if stable else "This side-by-side preview is not an in-place update to V3 or to the permanent player. Future in-place updates need the owner-signed player edition."}
 
-`{NAME}` · {len(data):,} bytes · SHA-256 `{digest}`
+[Android 14 checks, including a same-key self-update rehearsal](https://github.com/{REPO}/actions/runs/{run}). Tested manager SHA-256 `{digest}`.
 ''')
         # New-release-only: `gh release create` refuses an existing release. Never clobber or retag.
-        refs = api('git/matching-refs/tags/' + TAG)
-        check(not any(ref['ref'] == 'refs/tags/' + TAG for ref in refs), 'Release tag already exists; not modifying it')
-        gh('release', 'create', TAG, str(file), '--repo', REPO, '--target', src, '--prerelease', '--latest=false',
-           '--title', '1989 for Android · Add mods and sign Granny', '--notes-file', str(notes))
-        hosted = api('releases/tags/' + TAG)
-        asset, = hosted['assets']
-        check(not hosted['draft'] and hosted['prerelease'] and api('git/ref/tags/' + TAG)['object']['sha'] == src and
-              (asset['state'], asset['name'], asset['size'], asset['browser_download_url']) == ('uploaded', NAME, len(data), URL),
+        refs = api('git/matching-refs/tags/' + tag)
+        check(not any(ref['ref'] == 'refs/tags/' + tag for ref in refs), 'Release tag already exists; not modifying it')
+        gh('release', 'create', tag, *assets, '--repo', REPO, '--target', src, *([] if stable else ['--prerelease']), '--latest=false',
+           '--title', f'1989 {version} for Android · Sign and install', '--notes-file', str(notes))
+        hosted = api('releases/tags/' + tag)
+        check({a['name'] for a in hosted['assets']} == {Path(path).name for path in assets}, 'Unexpected release members')
+        asset, = [a for a in hosted['assets'] if a['name']==NAME]
+        check(not hosted['draft'] and hosted['prerelease']==(not stable) and api('git/ref/tags/' + tag)['object']['sha'] == src and
+              (asset['state'], asset['name'], asset['size'], asset['browser_download_url']) == ('uploaded', NAME, len(data), url),
               'Unexpected published release')
         public = d / 'from-release.apk'
         subprocess.run(['curl', '--fail', '--silent', '--show-error', '--location', '--proto', '=https', '--proto-redir', '=https',
-                        '--retry', '3', '--output', public, URL], check=True)
+                        '--retry', '3', '--output', public, url], check=True)
         check(sha(public.read_bytes()) == digest, 'Public download did not match the device-tested bytes')
-        print(f'::notice title=Verified public APK::{URL} {len(data)} {digest}', flush=True)
+        print(f'::notice title=Verified public APK::{url} {len(data)} {digest}', flush=True)
 
 
 if __name__ == '__main__':
