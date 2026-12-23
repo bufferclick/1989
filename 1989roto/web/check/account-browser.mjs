@@ -8,6 +8,7 @@ try {
 let emit, session;export async function connect(c,changed){emit=changed;session=JSON.parse(sessionStorage.getItem('session'));emit(session)}
 export async function enter(){if(window.testCode)throw Object.assign(Error(),{code:window.testCode});session={uid:'fixture',githubId:'12',handle:'Demo-Creator',label:'@Demo-Creator',ready:false,profileStatus:'read-denied'};emit(session);return session;}
 export async function refresh(){session={...session,ready:true,joinedAt:1700000000000};sessionStorage.setItem('session',JSON.stringify(session));emit(session)}
+export async function call(op,data){if(op==='submitOverlayV2'&&data.operation==='describe')return {revisionSchema:2};throw Error('Unexpected write');}
 export async function leave(){sessionStorage.removeItem('session');emit(null)}export async function mine(){return {}};` }));
   await page.goto(base+'/account/'); const button=name=>page.getByRole('button',{name,exact:true}), login=button('Continue with GitHub');await login.waitFor();
   assert.equal(await page.locator('input').count(),0);await checkFrame(page,'GitHub welcome');

@@ -27,17 +27,17 @@ def run():
             rel=tags[tag];assert rel['tag_name']==tag and rel['draft'] is False;asset,=[v for v in rel['assets'] if v['name']==name]
             url=BASE+tag+'/'+name;size=asset['size'];assert 0<size<=(220 if k=='compiler' else 32)*1024**2 and asset['browser_download_url']==url and asset['state']=='uploaded'
             f=Path(tmp)/name;subprocess.run(['curl','--fail','--silent','--show-error','--location','--proto','=https','--proto-redir','=https','--retry','2','--max-time','120','--max-filesize',str(size),'--output',f,url],check=True);data=f.read_bytes();digest=sha(data);assert len(data)==size and asset['digest']=='sha256:'+digest
-            historical=tag=='roto-compiler-26.11'
-            if historical:
-                checked=json.loads((ROOT/'1989/checks/results/compiler/26.11/release.json').read_text())['assets'][name]
-                assert (checked['size'],checked['digest'],checked['browser_download_url'])==(size,'sha256:'+digest,url)
-            if k=='guide' and not historical:assert data==(ROOT/'1989roto/Ai knowledge.readme').read_bytes()
-            if k in ('intro','stats') and not historical:assert data==(ROOT/'1989/mods'/name).read_bytes()
-            if k=='compiler':assert data.startswith(b'MZ')
             if k=='player':
-                if tag=='1989-android-v3':record=json.loads((ROOT/'1989/checks/results/mod-studio/v3/record.json').read_text());assert record['manager']['sha256']==digest
-                else:
-                    receipt=json.loads((ROOT/'1989/mod-studio/publish/edition.json').read_text());assert receipt['tag']==tag and receipt['apkSha256']==digest
+                edition=tag.split('-v')[-1];record=json.loads((ROOT/f'1989/checks/results/mod-studio/v{edition}/record.json').read_text())['manager']
+                preview='-preview-v' in tag;pkg='app.buffer.n1989.player'+('.preview'+edition.replace('.','') if preview else '')
+                assert rel['prerelease']==preview and (record['versionName'],record['package'],record['bytes'],record['sha256'])==(edition,pkg,size,digest)
+            else:
+                edition=tag.removeprefix('roto-compiler-');checked=json.loads((ROOT/f'1989/checks/results/compiler/{edition}/release.json').read_text())['assets'][name]
+                assert not rel['prerelease'] and (checked['size'],checked['digest'],checked['browser_download_url'])==(size,'sha256:'+digest,url)
+                if k=='compiler':assert data.startswith(b'MZ')
+                if edition!='26.11':
+                    if k=='guide':assert data==(ROOT/'1989roto/Ai knowledge.readme').read_bytes()
+                    if k in ('intro','stats'):assert data==(ROOT/'1989/mods'/name).read_bytes()
             print(f'Verified public {k}: {url} · {size} bytes · {digest}',flush=True)
 
 if __name__=='__main__':run()

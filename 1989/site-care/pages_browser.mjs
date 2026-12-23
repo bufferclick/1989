@@ -20,9 +20,16 @@ try{
    await p.goto(site+'/?edition='+edition,{waitUntil:'domcontentloaded'});assert(await stillCached(),'The previous module must still be readable from disk.');
    if(edition==='26.12'){
      await p.getByRole('link',{name:/Browse mods/}).click();await card('Performance Stats').waitFor();
-     for(const [title,slug] of [['Performance Stats','performance-stats'],['Fast Intro mod','fast-intro']]){
-       const c=card(title);assert.equal(await c.getByRole('link').getAttribute('href'),'/mods/'+slug+'/');await c.getByRole('link').click();await p.reload();const release=catalogue.find(v=>v.slug===slug).download;if(release)assert.equal(await p.getByRole('link',{name:'Download .roto'}).getAttribute('href'),release);else await p.getByText('Download not available yet.').waitFor();await p.goBack();}
-     await p.goto(site+old.oldRoute);await p.waitForFunction(()=>document.querySelector('article')&&document.body.innerText.includes('Performance Stats'));assert(!await p.getByRole('heading',{name:'Legacy: Granny'}).count());
+     for(const {title,slug,download} of catalogue){
+       const c=card(title);assert.equal(await c.getByRole('link').getAttribute('href'),'/mods/'+slug+'/');
+       await c.getByRole('link').click();await p.reload();assert.equal(new URL(p.url()).pathname,'/mods/'+slug+'/');
+       assert.equal(await p.getByRole('link',{name:'Download .roto'}).getAttribute('href'),download);
+       assert(await p.getByText('Made with Generative Ai',{exact:true}).isVisible());
+       assert(await p.getByRole('link',{name:'@bufferclick',exact:true}).isVisible());await p.goBack();}
+     await p.goto(site+old.oldRoute);await card('Performance Stats').waitFor();assert(!await p.getByRole('heading',{name:'Legacy: Granny'}).count());
+     // A still-fresh 26.11 document can retain its direct-link UI. Its separately
+     // revalidated feed must nevertheless offer the current files, not 26.11 or Legacy.
+     for(const {title,slug,download} of catalogue){const link=await card(title).getByRole('link').getAttribute('href');assert([download,'/mods/'+slug+'/'].includes(link));}
      await p.goto(site+'/guide/authoring/');await p.getByRole('heading',{name:'Make your first mod by hand'}).waitFor();assert.equal(await p.locator('a[href*="#"]').count(),0);
      console.log('::notice title=Returning mobile browser::Previous 26.11 script present in HTTP cache; both author-credited mod pages opened and reloaded, Back and old edition bookmark passed. Human author guide served without fragment links.');
    }else{

@@ -66,6 +66,12 @@ try {
   await handlers.checkRegistration.run(e);
   const principal = await signIn(e), start = await get(`profiles/${creator.uid}`);
   assert.equal(start.githubId,'314159');assert.equal(start.username,'First-Creator');
+  const describe={operation:'describe'};
+  const before=await Promise.all([get(`private/limits/${creator.uid}`),get(`submissions/${creator.uid}`)]);
+  assert.deepEqual(await handlers.submitOverlayV2.run({auth:principal,data:describe}),{revisionSchema:2});
+  assert.deepEqual(await Promise.all([get(`private/limits/${creator.uid}`),get(`submissions/${creator.uid}`)]),before);
+  assert.deepEqual(await get(`profiles/${creator.uid}`),start);
+  await assert.rejects(handlers.submitOverlayV2.run({data:describe}),{code:'unauthenticated'});
   const data = {title:'Mod title', description:'Test submission', category:'Visuals',
     download:'https://karnlinks.pages.dev/example', usesAI:false,icon:'https://images.example.org/mod.png'};
   const {id} = await handlers.submitOverlayV2.run({auth:principal,data});

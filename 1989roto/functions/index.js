@@ -122,7 +122,16 @@ async function submitRevision(req) {
 }
 // The old server silently discarded unknown fields, notably explicit false. A versioned
 // callable lets a newer client fail visibly rather than submit a lossy revision.
-export const submitOverlayV2 = call(submitRevision);
+export const submitOverlayV2 = call(async req => {
+  // A Pages release must not offer an editable form before this callable exists. This
+  // branch performs normal identity checks but cannot consume quota or create a draft.
+  if (req.data?.operation === 'describe') {
+    if (Object.keys(req.data).length !== 1) fail('invalid-argument','Expected a service check only.');
+    await actor(req);
+    return {revisionSchema:2};
+  }
+  return submitRevision(req);
+});
 export const submitOverlay = call(submitRevision);
 export const reviewOverlay = call(async (req) => {
   await actor(req, true);

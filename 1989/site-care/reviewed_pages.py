@@ -29,9 +29,15 @@ def run(mode,number):
     if number==8:
         mod=json.loads(routes['catalogue.json'])['mods'][0];require((mod['version'],mod['badge'])==('3.0','20×') and mod['download'].endswith('/roto-compiler-26.11/Fast-Intro.roto'),'Not the scoped intro download')
     if number==9:
-        feed=json.loads(routes['catalogue.json']);mods=feed['mods']+feed.get('preview',[]);require([(v['slug'],v['github'],v['usesAI']) for v in mods]==[('fast-intro','bufferclick',True),('performance-stats','bufferclick',True)],'Wrong public catalogue')
-        for name in ['mods/fast-intro/','mods/performance-stats/','creators/bufferclick/','guide/authoring/','guide/mobile-signing/','guide/ai/','downloads/android/','submit/','announcements/']:
+        feed=json.loads(routes['catalogue.json']);mods=feed['mods']
+        require(not feed.get('preview') and [(v['slug'],v['github'],v['usesAI'],v['version']) for v in mods]==[('fast-intro','bufferclick',True,'3.1'),('performance-stats','bufferclick',True,'1.0')],'Wrong public catalogue')
+        for name in ['mods/fast-intro/','mods/performance-stats/','creators/bufferclick/','guide/authoring/','guide/mobile-signing/','guide/ai/','downloads/android/','downloads/compiler/','submit/','announcements/']:
             routes[name]=blob(name+'index.html');require(b'href="#' not in routes[name], 'Fragment navigation')
+        for mod in mods:
+            u=f"https://github.com/{SOURCE}/releases/download/roto-compiler-26.12/{mod['filename']}"
+            require(mod['download']==u and f'href="{u}"'.encode() in routes['mods/'+mod['slug']+'/'], 'Missing released mod download')
+        for name in ['guide/ai/author-prompt.txt','guide/authoring/offline-guide.txt']:
+            routes[name]=blob(name)
     end=time.monotonic()+560
     while time.monotonic()<end:
         status=api('pages/builds/latest');require(not(status['commit']==merge and status['status'] in ('errored','error','failed')),'Pages build failed')

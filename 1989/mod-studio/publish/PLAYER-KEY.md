@@ -2,6 +2,8 @@
 
 Android requires the same package ID and signing key for an in-place update. V3 (`.signed`) was a fixed preview with a discarded one-build key. Keep that installation and any games it signed. The numbered previews and retained-key player install **beside** it. Do not uninstall anything to force an update.
 
+**26.12 is already signed on the permanent channel.** [Public APK and update-feed verification](../../checks/results/mod-studio/v26.12/publication.json). Do **not** run first-time setup again for this player. Keep the encrypted backup privately; restoring the same key is different from rotating it. The instructions below are for first setup or recovery, not for installing a mod.
+
 ## On Android: Termux (recommended) or Google Cloud Shell
 
 This is for **the owner publishing updates to the 1989 player**. You do **not** need to do it just to use mods or preserve the FOV of a game signed on your phone. Player updates and signed-game updates are two different Android identities.

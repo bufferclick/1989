@@ -1,0 +1,33 @@
+{
+  "release": "https://github.com/bufferclick/1989/releases/tag/roto-compiler-26.12",
+  "target": "a37f1bf4ba48b723396b2d3b15bb1d9d13fcf3b9",
+  "windowsTest": 51447214588,
+  "publisher": 51455688179,
+  "assets": {
+    "AI-Guide.txt": {
+      "size": 11314,
+      "digest": "sha256:4540155d978ff361f6a22933469edf4d7fd4d8778296a08c7c6164363dc66d11",
+      "browser_download_url": "https://github.com/bufferclick/1989/releases/download/roto-compiler-26.12/AI-Guide.txt"
+    },
+    "Fast-Intro.roto": {
+      "size": 3192,
+      "digest": "sha256:09da0c536136ac5007cecd6d4e8a226ac44da26f609446cc1237875d7427f063",
+      "browser_download_url": "https://github.com/bufferclick/1989/releases/download/roto-compiler-26.12/Fast-Intro.roto"
+    },
+    "Performance-Stats.roto": {
+      "size": 481,
+      "digest": "sha256:ae2547a61a8b3202003b964ccbba787b8e0eb21d8749149fab42269bebf2e508",
+      "browser_download_url": "https://github.com/bufferclick/1989/releases/download/roto-compiler-26.12/Performance-Stats.roto"
+    },
+    "roto-mod-compiler.exe": {
+      "size": 125525304,
+      "digest": "sha256:27ff35cbb226d4b7acf785acb4005c36f82a25acf732f819e7e2935ba0b6a6d6",
+      "browser_download_url": "https://github.com/bufferclick/1989/releases/download/roto-compiler-26.12/roto-mod-compiler.exe"
+    },
+    "SHA256SUMS.txt": {
+      "size": 338,
+      "digest": "sha256:c20941d3012f29bac2afd4ad2da91ab303017e9e97bfc7ac84f21e0158de1fcc",
+      "browser_download_url": "https://github.com/bufferclick/1989/releases/download/roto-compiler-26.12/SHA256SUMS.txt"
+    }
+  }
+}

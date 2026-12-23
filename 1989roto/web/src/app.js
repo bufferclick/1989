@@ -112,10 +112,21 @@ function profile(key) {
   if (user.ready) controls.prepend(el('a',{class:'button primary',href:'/submit/'},'Submit a mod'),el('a',{class:'button ghost',href:'/account/submissions/'},'My submissions'));
   pane.append(controls); view.append(pane);
 }
-function submissionForm(row) {
+async function submissionForm(row) {
   if (!user || !user.ready) {
     view.append(el('p',{},user?'A confirmed creator profile is required.':canSignIn()?'Sign in with GitHub to submit a mod for review.':connectMessage()),user?el('a',{href:'/account/'},'Open account'):canSignIn()?githubButton('submit'):el('span',{}));return;
   }
+  const key=epoch, checking=el('p',{role:'status'},'Checking the submission service…');
+  view.append(checking);
+  try {
+    const info=await api.call('submitOverlayV2',{operation:'describe'});
+    if(info?.revisionSchema!==2)throw Error('Incompatible review service');
+  } catch {
+    if(key===epoch)checking.replaceWith(empty('The submission service is not ready. No revision has been sent.',btn('Check again',render)));
+    return;
+  }
+  if(key!==epoch)return; // Signed out, user changed, or another render took over.
+  checking.remove();
   const d=unpack(row?.draft??{description:''}),editing=Boolean(row);
   const f = el(
     "form",

@@ -32,6 +32,7 @@ jobs:
           npm ci --ignore-scripts --prefix web; npm ci --ignore-scripts --prefix functions
           npm test --prefix web; npm test --prefix functions
           node web/build.mjs --release; python3 ops/test_pack.py
+          python3 ../1989/site-care/check_manual.py
       - name: Exercise the returning-device cache, no-JS fallback and four catalogue widths
         working-directory: 1989roto/web
         run: |
