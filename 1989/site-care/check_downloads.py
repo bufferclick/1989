@@ -1,0 +1,36 @@
+"""Check the four external player downloads separately from the historical on-site updater input.
+Run before building Pages, with read-only release metadata and anonymous HTTPS asset downloads.
+"""
+import hashlib,json,re,subprocess,tempfile
+from pathlib import Path
+
+ROOT=Path(__file__).resolve().parents[2];REPO='bufferclick/1989';BASE=f'https://github.com/{REPO}/releases/download/'
+FILES={'player':'1989.apk','compiler':'roto-mod-compiler.exe','guide':'AI-Guide.txt','speedrun':'Buffers-Speedrun.roto'}
+
+def targets(text):
+    if f"const releases = '{BASE}';" not in text:raise ValueError('Wrong first-party release origin')
+    rows=re.findall(r"^  ([a-z]+): releases \+ '([a-zA-Z0-9.-]+)/([a-zA-Z0-9.-]+)',$",text,re.M)
+    if len(rows)!=len(FILES) or {k:n for k,_,n in rows}!=FILES:raise ValueError('Expected exactly the player, compiler, guide and mod downloads')
+    for k,t,n in rows:
+        pattern=r'1989-(?:android-v3|player-(?:preview-)?v\d{2}\.\d{1,3})' if k=='player' else r'roto-compiler-\d{2}\.\d{1,3}'
+        if not re.fullmatch(pattern,t):raise ValueError('Unexpected release namespace: '+t)
+    return rows
+
+def run():
+    get=lambda p:json.loads(subprocess.check_output(['gh','api',f'repos/{REPO}/'+p],timeout=40));tags={};sha=lambda b:hashlib.sha256(b).hexdigest()
+    with tempfile.TemporaryDirectory() as tmp:
+        for k,tag,name in targets((ROOT/'1989roto/web/src/downloads.js').read_text()):
+            if tag not in tags:tags[tag]=get('releases/tags/'+tag)
+            rel=tags[tag];assert rel['tag_name']==tag and rel['draft'] is False;asset,=[v for v in rel['assets'] if v['name']==name]
+            url=BASE+tag+'/'+name;size=asset['size'];assert 0<size<=32*1024**2 and asset['browser_download_url']==url and asset['state']=='uploaded'
+            f=Path(tmp)/name;subprocess.run(['curl','--fail','--silent','--show-error','--location','--proto','=https','--proto-redir','=https','--retry','2','--max-time','120','--max-filesize',str(size),'--output',f,url],check=True);data=f.read_bytes();digest=sha(data);assert len(data)==size and asset['digest']=='sha256:'+digest
+            if k=='guide':assert data==(ROOT/'1989roto/Ai knowledge.readme').read_bytes()
+            if k=='speedrun':assert data==(ROOT/'1989/mod-studio/app/src/main/assets/Buffers-Speedrun.roto').read_bytes()
+            if k=='compiler':assert data.startswith(b'MZ')
+            if k=='player':
+                if tag=='1989-android-v3':record=json.loads((ROOT/'1989/checks/results/mod-studio/v3/record.json').read_text());assert record['manager']['sha256']==digest
+                else:
+                    receipt=json.loads((ROOT/'1989/mod-studio/publish/edition.json').read_text());assert receipt['tag']==tag and receipt['apkSha256']==digest
+            print(f'Verified public {k}: {url} · {size} bytes · {digest}',flush=True)
+
+if __name__=='__main__':run()
