@@ -43,7 +43,7 @@ internal class BrandChoices(private val c:Context) {
         } finally {tmp.delete();src.recycle();dst.recycle()}
     }
     fun apply(s:Stack):Stack {
-        val label=name;val icon=when(iconMode){"custom"->file.readBytes();"stock"->null;else->s.icon}
+        val label=name;val icon=when(iconMode){"custom"->file.takeIf { it.isFile && it.length() in 1..327680 }?.readBytes() ?: s.icon;"stock"->null;else->s.icon}
         val win=s.winners.toMutableMap();if(iconMode!="mod")win.remove(ICON)
         if(label.isNotEmpty() && s.branding.id==STUDIO_GAME)win.remove(EXPORT) // Only the bundle ID survives the label override; no public filename on this path.
         return s.copy(branding=s.branding.copy(name=label.ifEmpty{s.branding.name}),icon=icon,winners=win)

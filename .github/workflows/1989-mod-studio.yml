@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['1989/mod-studio/version.txt','1989/mod-studio/app/**','1989/mod-studio/ci/**','1989/android/app/build.gradle.kts','1989/checks/stock_surface.py','1989/wake-lab/recipe.py','1989/wake-lab/read_wake.py','1989roto/mods-src/buffers-speedrun/**','1989/title-build/app/**','1989roto/tools/projects.py','1989roto/tools/compiler.py','.github/workflows/1989-mod-studio.yml']
+    paths: ['1989/mod-studio/version.txt','1989/mod-studio/app/**','1989/mod-studio/ci/**','1989/android/app/build.gradle.kts','1989/checks/stock_surface.py','1989/wake-lab/recipe.py','1989/wake-lab/read_wake.py','1989roto/mods-src/fast-intro/**','1989/world-settings/fields.py','1989/title-build/app/**','1989roto/tools/projects.py','1989roto/tools/compiler.py','.github/workflows/1989-mod-studio.yml']
 permissions: {contents: read}
 jobs:
   build:

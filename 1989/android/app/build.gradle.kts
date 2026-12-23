@@ -10,7 +10,7 @@ require(playerTrack in setOf("stable", "preview", "fixture"))
 val playerEdition = rootProject.file("../mod-studio/version.txt").readText().trim()
 require(playerEdition.matches(Regex("[0-9]{2}[.][1-9][0-9]{0,2}")))
 val fixtureEdition = providers.gradleProperty("playerFixtureEdition").orNull
-require(fixtureEdition == null || (playerTrack == "fixture" && fixtureEdition == "26.8"))
+require(fixtureEdition == null || (playerTrack == "fixture" && fixtureEdition == "26.9"))
 val playerVersion = fixtureEdition ?: playerEdition
 android {
     namespace = "app.buffer.n1989"; compileSdk = 35
@@ -41,7 +41,7 @@ android {
     sourceSets["modstudio"].apply {
         java.srcDirs(if (playerTrack == "fixture") "src/rehearsal/java" else "src/distribution/java", builderFiles.resolve("java"), studioFiles.resolve("java"))
         res.srcDir(studioFiles.resolve("res")); if (playerTrack == "fixture") res.srcDir("src/rehearsal/res")
-        assets.srcDirs(builderFiles.resolve("assets"), studioFiles.resolve("recipes"))
+        assets.srcDirs(builderFiles.resolve("assets"), studioFiles.resolve("recipes"), layout.buildDirectory.dir("generated/player-world"))
         manifest.srcFile(studioFiles.resolve("AndroidManifest.xml"))
     }
     sourceSets["titlebuilder"].apply {

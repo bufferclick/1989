@@ -3,7 +3,9 @@ set -euo pipefail
 s=1989/mod-studio; d="$RUNNER_TEMP/studio"; t="$ANDROID_HOME/build-tools/35.0.0"; mkdir -p "$d/out"
 python 1989/wake-lab/recipe.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" 1989/title-build/app/src/main/assets/profile.json "$t" "$d/wake.json"
 cmp "$d/wake.json" "$s/app/src/main/recipes/wake.json"
-python 1989roto/tools/compiler.py 1989roto/mods-src/buffers-speedrun "$d/out/Buffers-Speedrun.roto"; cmp "$d/out/Buffers-Speedrun.roto" "$s/app/src/main/assets/Buffers-Speedrun.roto"
+world=1989/android/app/build/generated/player-world; mkdir -p "$world"
+python 1989/world-settings/fields.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" "$world/world.json"
+python 1989roto/tools/compiler.py 1989roto/mods-src/fast-intro "$d/out/Fast-Intro.roto"; cmp "$d/out/Fast-Intro.roto" 1989/mods/Fast-Intro.roto
 cp 1989/mods/Legacy-Granny.roto "$d/out/"
 # Consume the actual standalone Windows EXE's smoke project, not a locally reconstructed facsimile.
 # Windows run 51371309805, item From-EXE.roto in artifact 17678078648.
@@ -20,7 +22,7 @@ build -PplayerTrack="$track"; cp "$unsigned" "$d/player-unsigned.apk"
 # Exercise the real updater with TWO isolated, non-shipping versions. The retained signer never signs fixtures.
 umask 077; key="$d/fixture-signing.p12"; trap 'rm -f -- "$key"' EXIT
 export TEST_PASS="$(openssl rand -hex 24)"; keytool -genkeypair -noprompt -keystore "$key" -storepass:env TEST_PASS -storetype PKCS12 -alias fixture -keyalg RSA -keysize 2048 -validity 30 -dname 'CN=Non-shipping update fixture'
-for v in 26.8 "$version"; do
+for v in 26.9 "$version"; do
   opts=(-PplayerTrack=fixture); [[ "$v" == "$version" ]] || opts+=(-PplayerFixtureEdition="$v")
   build "${opts[@]}"; "$t/apksigner" sign --ks "$key" --ks-pass env:TEST_PASS --out "$d/fixture-$v.apk" "$unsigned"; "$t/apksigner" verify "$d/fixture-$v.apk"
   "$t/aapt" dump badging "$d/fixture-$v.apk" > "$d/fixture.txt"; grep -F "package: name='app.buffer.n1989.player.rehearsal'" "$d/fixture.txt" | grep -F "versionName='$v'"

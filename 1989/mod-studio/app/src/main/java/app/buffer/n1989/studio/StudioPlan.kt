@@ -28,7 +28,8 @@ internal class StudioPlan(c:Context,private val stack:Stack):GameCopyPlan {
     private fun read(c:Context,n:String)=JSONObject(c.assets.open(n).bufferedReader().use{it.readText()})
     private val title=Scene(read(c,"profile.json"));private val spec=read(c,"wake.json").also{require(it.getString("stock")==STOCK_SHA && it.getInt("schema")==1)}
     override val packageId=stack.branding.id.also{require(studioPackage(it))}
-    override val editBundle=stack.title!=null || stack.wake
+    override val editBundle=stack.title!=null || stack.wake || stack.world.isNotEmpty()
+    private val world=if(stack.world.isEmpty()) null else read(c,"world.json").also { require(it.getString("stock")==STOCK_SHA && it.getInt("schema")==1) }
     override val extraImages=if(stack.icon==null) emptySet() else spec.getJSONObject("icons").keys().asSequence().toSet()
     override fun resource(name:String,input:ByteArray):ByteArray {
         if(name in extraImages){
@@ -45,15 +46,38 @@ internal class StudioPlan(c:Context,private val stack:Stack):GameCopyPlan {
         return poolString(b,"1989: Subtitle",stack.branding.name,true)
     }
     override fun bundle(input:InputStream,output:OutputStream){
-        if(!stack.wake){title.write(input,output,requireNotNull(stack.title));return}
-        val src=DataInputStream(input.buffered());output.write(decode(spec.getString(if(stack.title==null)"onlyWakeHeader" else "bothHeader")));src.readFully(ByteArray(title.skip));var pos=title.skip
-        stack.title?.let{s->transfer(src,output,title.start-pos);pos=title.start+title.titleWindow(src,output,s)}
-        val blocks=spec.getJSONArray("blocks");val lz=LZ4Factory.safeInstance().safeDecompressor()
-        for(i in 0 until blocks.length()){
-            val r=blocks.getJSONObject(i);val at=r.getInt("sourceAt");transfer(src,output,at-pos);val l=r.getJSONArray("layout");val n=l.getInt(0);val used=l.getInt(1);val packed=ByteArray(used);src.readFully(packed)
-            val data=when(l.getInt(2) and 63){0->packed;2,3->lz.decompress(packed,n);else->error("Unknown curve block")};require(data.size==n && hash(data)==r.getString("before"));val b=le(data)
-            for(op in listOf("time","slope")){val list=le(decode(r.getString(op)));while(list.hasRemaining()){val off=(list.short.toInt() and 65535)*4;val v=b.getFloat(off);b.putFloat(off,if(op=="time") v/10f else v*10f)}}
-            require(hash(data)==r.getString("after")){"Wake curve validation failed."};output.write(data);pos=at+used
-        };transfer(src,output,title.sourceBytes-pos);require(src.read()==-1)
+        if(!stack.wake && world==null){title.write(input,output,requireNotNull(stack.title));return}
+        val header = world?.getJSONObject("headers")?.getString(when {
+            stack.title!=null && stack.wake -> "both"; stack.title!=null -> "title"; stack.wake -> "wake"; else -> "plain"
+        }) ?: spec.getString(if(stack.title==null) "onlyWakeHeader" else "bothHeader")
+        val src=DataInputStream(input.buffered());output.write(decode(header));src.readFully(ByteArray(title.skip));var pos=title.skip
+        // Each operation consumes its own exact stock block. Title can come before OR after the world settings.
+        val steps=sortedMapOf<Int,()->Int>()
+        stack.title?.let { line -> steps[title.start]={title.titleWindow(src,output,line)} }
+        val lz=LZ4Factory.safeInstance().safeDecompressor()
+        fun blocks(bank:JSONObject, curves:Boolean){
+            val blocks=bank.getJSONArray("blocks")
+            for(i in 0 until blocks.length()){
+                val r=blocks.getJSONObject(i);val start=r.getInt("sourceAt");require(start !in steps)
+                steps[start]={
+                    val l=r.getJSONArray("layout");val n=l.getInt(0);val used=l.getInt(1);val packed=ByteArray(used);src.readFully(packed)
+                    val data=when(l.getInt(2) and 63){0->packed;2,3->lz.decompress(packed,n);else->error("Unsupported asset block")}
+                    require(data.size==n && hash(data)==r.getString("before"));val b=le(data)
+                    if(curves){
+                        for(op in listOf("time","slope")){val list=le(decode(r.getString(op)));while(list.hasRemaining()){val off=(list.short.toInt() and 65535)*4;val v=b.getFloat(off);b.putFloat(off,if(op=="time") v/10f else v*10f)}}
+                        require(hash(data)==r.getString("after")){"Wake curve validation failed."}
+                    }else{
+                        val edits=r.getJSONArray("edits");for(j in 0 until edits.length()){
+                            val e=edits.getJSONObject(j);val off=e.getInt("at");val stock=e.getDouble("stock").toFloat();require(b.getFloat(off)==stock)
+                            stack.world[e.getString("key")]?.let { b.putFloat(off,stock*it) }
+                        }
+                    }
+                    output.write(data);used
+                }
+            }
+        }
+        if(stack.wake)blocks(spec,true);world?.let { blocks(it,false) }
+        for((start,write) in steps){transfer(src,output,start-pos);pos=start+write()}
+        transfer(src,output,title.sourceBytes-pos);require(src.read()==-1)
     }
 }

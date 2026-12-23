@@ -18,7 +18,7 @@ internal class PlayerHome(private val activity: Activity) {
 
     fun show(stack: Stack, source: String, next: Next, message: String,
              add: () -> Unit, manage: (Library.Item) -> Unit, more: (View) -> Unit,
-             version: String, browse: () -> Unit, details: (String) -> Unit, proceed: () -> Unit) {
+             version: String, preview: android.graphics.drawable.Drawable?, editBrand: () -> Unit, browse: () -> Unit, details: (String) -> Unit, proceed: () -> Unit) {
         val previousY = activity.findViewById<ScrollView>(android.R.id.list)?.scrollY ?: 0
         val busy = next == Next.WORKING
         val page = ui.col().apply { setBackgroundColor(ui.white) }
@@ -48,6 +48,18 @@ internal class PlayerHome(private val activity: Activity) {
         sourceLine.addView(ui.glyph(R.drawable.ic_sports_esports, ui.muted), ui.dp(20), ui.dp(20))
         ui.gap(sourceLine, 8); sourceLine.addView(ui.text(source, 14, ui.muted))
         ui.gap(body, 20)
+        ui.body(body,"Advanced settings",13,ui.muted).isAccessibilityHeading=true
+        val identity=ui.row().apply { ui.pad(this,0,6); minimumHeight=ui.dp(62) };body.addView(identity)
+        identity.addView(ImageView(activity).apply {
+            scaleType=ImageView.ScaleType.FIT_CENTER
+            if(preview!=null)setImageDrawable(preview) else {setImageResource(R.drawable.ic_sports_esports);setColorFilter(ui.muted)}
+            contentDescription=if(preview!=null) "Signed game icon" else "Original icon available after selecting the game"
+        },ui.dp(46),ui.dp(46));ui.gap(identity,12)
+        val gameName=ui.col();identity.addView(gameName,ui.stretch())
+        gameName.addView(ui.text(stack.branding.name,18,ui.ink,ui.bold).apply { maxLines=2;ellipsize=TextUtils.TruncateAt.END })
+        ui.body(gameName,"Signed game name and icon",13,ui.muted);ui.gap(identity,6)
+        ui.button(identity,"Edit",compact=true,enabled=!busy,onClick=editBrand).contentDescription="Edit game name and icon"
+        ui.rule(body);ui.gap(body,16)
         val heading = ui.row(); body.addView(heading)
         val count = stack.rows.size
         heading.addView(ui.text(if (count == 1) "1 mod loaded" else "$count mods loaded", 23, ui.ink, ui.bold)
