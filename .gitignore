@@ -14,3 +14,6 @@ __pycache__/
 /PreparedProject/
 /ExportedProject/
 /original-android-development-project.tar.zst
+
+# Preserved companion Pages input; the player build ships the maintained SVG.
+/1989roto/web/public/art/1989-transparent.png
