@@ -4,7 +4,9 @@ Count *presented Unity surface buffers*, not vsync callbacks or frames of re-enc
 import json,re,sys,time,shlex,threading,statistics,traceback
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'intro-lab'))
-import device as game
+import importlib.util
+spec=importlib.util.spec_from_file_location('intro_checks',Path(sys.path[0])/'device.py')
+game=importlib.util.module_from_spec(spec);spec.loader.exec_module(game)
 
 def sample(pkg,stop,stamps):
     layer=None
@@ -31,7 +33,7 @@ def main():
     game.OUT.mkdir();game.d.OUT=game.OUT;game.d.install_stock(game.TMP/'granny-legacy-v1.3.3.apk');report={};pkg=game.d.COPY
     for label,apk in [('previous','previous.apk'),('paced','intro-test.apk')]:
         if label=='paced':assert 'Success' in game.d.adb('uninstall',pkg)
-        assert 'Success' in game.d.adb('install',game.TMP/apk,timeout=180);game.d.title(pkg,label+'-title.png');pid=game.d.shell('pidof',pkg)
+        assert 'Success' in game.d.adb('install',str(game.TMP/apk),timeout=180);game.d.title(pkg,label+'-title.png');pid=game.d.shell('pidof',pkg)
         report[label]={}
         for route in ('fresh','restart'):
             point=game.start_to_tips(pkg,label) if route=='fresh' else game.yes(pkg,label)
