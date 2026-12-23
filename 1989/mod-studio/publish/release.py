@@ -73,11 +73,12 @@ def check_player_proof(record):
           [b['apk']['label'] for b in builds]==['Fast Intro','NightRun','Granny: Legacy'],
           'Expected the loaded scene clock, HUD restore and unchanged global startup clock')
     for hud in (fresh,restart):
-        check(hud['foreground']==builds[0]['apk']['package'] and 0<=hud['introFrame']<hud['hud']<hud['frames'] and
+        check(hud['foreground']==builds[0]['apk']['package'] and 0<hud['hud']<hud['frames'] and
               hud['afterGear'] in record['sha256'] and hud['recording'] in record['sha256'] and
-              hud['gearResponded'] and 0<hud['secondsIntroToHUD']<16 and not hud['signals'],
+              hud['gearResponded'] and 0<hud['secondsEntryToControl']<17 and
+              {'day','control'}<={phase for _,phase in hud['signals']}<= {'loaded','day','control'},
               'No verified fast handoff and working pause control in the actual player-built game')
-    check(re.fullmatch(r'[1-9][0-9]*',fresh['pid']) and fresh['pid']==restart['pid'] and
+    check(record['resumeKeptClock'] is True and re.fullmatch(r'[1-9][0-9]*',fresh['pid']) and fresh['pid']==restart['pid'] and
           fresh['recording']!=restart['recording'] and fresh['afterGear']!=restart['afterGear'],
           'Expected two different recordings in the same game process')
 

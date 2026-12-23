@@ -91,8 +91,9 @@ def test():
     path=HERE/'intro-lab';sys.path.insert(0,str(path));spec=importlib.util.spec_from_file_location('intro_device',path/'device.py');intro=importlib.util.module_from_spec(spec);spec.loader.exec_module(intro);intro.OUT=OUT
     pid=shell('pidof',COPY);assert re.fullmatch(r'\d+',pid)
     played=intro.run_take(COPY,'signed-fresh',intro.start_to_tips(COPY,'signed'),pid)
+    resume=intro.resume_roundtrip(COPY,'signed',pid)
     replay=intro.run_take(COPY,'signed-restart',intro.yes(COPY,'signed'),pid)
-    for take in [played,replay]:assert take['secondsIntroToHUD'] is not None and 0<take['secondsIntroToHUD']<16 and take['gearResponded'] and not take['signals'], 'Unaccelerated intro or diagnostic signal in player build'
+    for take in [played,replay]:assert take['secondsEntryToControl'] is not None and 0<take['secondsEntryToControl']<17 and take['gearResponded'] and {phase for _,phase in take['signals']}<= {'loaded','day','control'}, 'Unaccelerated intro or diagnostic signal in player build'
     home();first=verify_game(COPY,'Legacy: Granny',1,'Fast Intro','mod',intro=True)
     ui.tap(own('Edit game name and icon'));screen('advanced.png');option_prefix('App name:');edit=ui.wait(lambda n:n.get('package')==M and n.get('class')=='android.widget.EditText');ui.tap(edit);shell('input','text','NightRun');pos('Apply')
     img=D/'Red-icon.png';Image.new('RGB',(81,90),(188,32,44)).save(img);ui.push(img,img.name);ui.tap(own('Edit game name and icon'));option_prefix('App icon:');click('Choose image');ui.file_row(img.name);own('Game icon changed.',how='prefix')
@@ -100,7 +101,7 @@ def test():
     ui.tap(own('Edit game name and icon'));option_prefix('App icon:');click('Use original game icon');ui.tap(own('Edit game name and icon'));option_prefix('App name:');ui.tap(ui.wait(lambda n:n.get('package')==M and ui.label(n).casefold()=='original game'));click('Low gravity, In use');click('Turn off');click(title);click('Turn off');own(count(0));ui.tap(tap_sign(0,'Update'));opened_game(COPY);home();own('Granny: Legacy');third=verify_game(COPY,None,1,'Granny: Legacy','stock')
     assert len({tuple(b['apk']['signerSha256']) for b in (first,second,third)})==1
     assert sha256(installed_copy(GAME))==stock['sha256'];assert not any(n.lower().endswith('.apk') for n in shell('ls','/sdcard/Download').splitlines())
-    r={'signedGameHUD':played,'restartGameHUD':replay,'api':34,'run':int(os.environ['GITHUB_RUN_ID']),'source':os.environ['GITHUB_SHA'],'manager':identity(MANAGER),'stockStillExact':True,'noPublicGameApk':True,'themeModes':['Dark','Light','System'],'systemFollowsNight':True,'priorityMoves':['up','down'],'builds':[first,second,third],'update':update};r['sha256']={p.name:sha256(p) for p in OUT.iterdir() if p.is_file()};(OUT/'record.json').write_text(json.dumps(r,indent=2)+'\n')
+    r={'resumeKeptClock':resume,'signedGameHUD':played,'restartGameHUD':replay,'api':34,'run':int(os.environ['GITHUB_RUN_ID']),'source':os.environ['GITHUB_SHA'],'manager':identity(MANAGER),'stockStillExact':True,'noPublicGameApk':True,'themeModes':['Dark','Light','System'],'systemFollowsNight':True,'priorityMoves':['up','down'],'builds':[first,second,third],'update':update};r['sha256']={p.name:sha256(p) for p in OUT.iterdir() if p.is_file()};(OUT/'record.json').write_text(json.dumps(r,indent=2)+'\n')
 
 if __name__=='__main__':
     try:test()

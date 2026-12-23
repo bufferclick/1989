@@ -11,8 +11,8 @@ with tempfile.TemporaryDirectory() as temp:
         rec=dict(tag=tag,channel='stable' if stable else 'preview',run=12,source=src,artifact=19,apkSha256=sha);(here/'edition.json').write_text(json.dumps(rec));manager=dict(package=pkg,label='1989',versionName='26.11',versionCode=26011,bytes=len(blob),sha256=sha,signerSha256=[fp]);r=dict(source=src,run=12,api=34,stockStillExact=True,noPublicGameApk=True,manager=manager,update=dict(userConfirmed=True,libraryPreserved=True),builds=[dict(autoOpened=True,timeScale=t,gravityY=y,icons=i,apk=dict(label=label,package='game')) for t,y,i,label in [(1,-9.81,'mod','Fast Intro'),(1,-4.905,'red','NightRun'),(1,-9.81,'stock','Granny: Legacy')]],signedGameHUD=dict(foreground='game',introFrame=1,hud=3,frames=10,afterGear='pause',recording='movie'),sha256={pub.NAME:sha,'movie':sha,'pause':sha});archive=root/'fixture.zip'
         phases={'GameManager/Days':20.,'UI_Elements/DaysUITexts/Day1Text':20.,'UI_Elements/MainUIElements':1.}
         for i,b in enumerate(r['builds']):b['introClocks']=phases if i==0 else {}
-        r['signedGameHUD'].update(gearResponded=True,pid='124',secondsIntroToHUD=3.,signals=[])
-        r['restartGameHUD']=dict(r['signedGameHUD'],recording='again',afterGear='restartPause');r['sha256'].update(again=sha,restartPause=sha)
+        r['signedGameHUD'].update(gearResponded=True,pid='124',secondsEntryToControl=3.,signals=[(1.,'loaded'),(1.4,'day'),(4.,'control')])
+        r['resumeKeptClock']=True;r['restartGameHUD']=dict(r['signedGameHUD'],recording='again',afterGear='restartPause');r['sha256'].update(again=sha,restartPause=sha)
         with zipfile.ZipFile(archive,'w') as z:z.writestr(pub.NAME,blob);z.writestr('record.json',json.dumps(r))
         for state in ('failed','corrupt','spent','valid'):
             calls=[];assets=[dict(name=pub.NAME,bytes=len(blob),size=len(blob),state='uploaded',browser_download_url=url)]+([dict(name='latest.json')] if stable else [])

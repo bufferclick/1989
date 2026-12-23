@@ -20,6 +20,7 @@ DAY = 'UI_Elements/DaysUITexts/Day1Text'
 CONTROL = 'UI_Elements/MainUIElements'
 TIME = 'UnityEngine.Time, UnityEngine.CoreModule'
 DEBUG = 'UnityEngine.Debug, UnityEngine.CoreModule'
+GAME_OBJECT = 'UnityEngine.GameObject, UnityEngine.CoreModule'
 
 
 def empty(node):
@@ -127,25 +128,31 @@ def make_markers(z, raw, restore=1., diagnostics=False, observer_only=False):
     def clip(name,schedule):
         i,=scene.reserve(1); scene.bodies[i]=(clip_type,pulse_clip(sf,schedule,name)); return ref(i)
     signal=clip('1989 intro edge',[(.001,0.),(.008,1.)]); parents={}
-    def marker(parent, name, clip_ref, speed=None, log=None):
-        go,tr,anim,relay=scene.reserve(4)
+    # The restoring child is initially disarmed, independently from its parent HUD. Arm at
+    # entry and disarm immediately after handoff; ordinary pause/resume or HUD toggles later
+    # must not write the game clock. A same-scene day-one restart can arm it again.
+    phase_ids={name:tuple(scene.reserve(4)) for name in ('loaded','day','control')}
+    restore_go=phase_ids['control'][0]
+    def marker(parent, name, clip_ref, speed=None, log=None, phase=None):
+        go,tr,anim,relay=phase_ids[phase] if phase else scene.reserve(4)
         host=one((i for i in level.names if level.path(i)==parent),parent); rt=level.tr[host]
         p=parents.setdefault(rt.path_id,rt.read_typetree()); p['m_Children'].append(ref(tr))
         def add(i,kind,**fields):
             template=proto[kind];node=get_typetree_node(template.class_id,sf.version);tree=empty(node);tree.update(fields);scene.put(i,template,encode(node,tree,sf))
-        add(go,'GameObject',m_Component=[{'component':ref(j)} for j in (tr,anim,relay)],m_Name=name,m_IsActive=True)
+        add(go,'GameObject',m_Component=[{'component':ref(j)} for j in (tr,anim,relay)],m_Name=name,m_IsActive=phase!='control')
         add(tr,'RectTransform',m_GameObject=ref(go),m_Father=ref(rt.path_id),m_LocalRotation=dict(x=0.,y=0.,z=0.,w=1.),m_LocalScale=dict(x=1.,y=1.,z=1.))
         add(anim,'Animation',m_GameObject=ref(go),m_Enabled=1,m_Animation=clip_ref,m_Animations=[clip_ref],m_PlayAutomatically=True,m_WrapMode=1,m_CullingType=0)
         s=empty(sn); s.update(m_GameObject=ref(go),m_Enabled=1,m_Script=sn_ref,m_MaxValue=1.)
         # No selectable navigation, graphics, raycast surface, input handles or target graphic.
         calls=s['m_OnValueChanged']['m_PersistentCalls']['m_Calls']; cn=element(child(child(child(sn,'m_OnValueChanged'),'m_PersistentCalls'),'m_Calls'))
-        def call(typ,method,mode,arg,val):
-            c=empty(cn);c.update(m_TargetAssemblyTypeName=typ,m_MethodName=method,m_Mode=mode,m_CallState=2);c['m_Arguments'][arg]=val;calls.append(c)
+        def call(typ,method,mode,arg,val,target=0):
+            c=empty(cn);c.update(m_Target=ref(target),m_TargetAssemblyTypeName=typ,m_MethodName=method,m_Mode=mode,m_CallState=2);c['m_Arguments'][arg]=val;calls.append(c)
         if speed is not None:call(TIME,'set_timeScale',4,'m_FloatArgument',speed)
         if log is not None:call(DEBUG,'Log',5,'m_StringArgument','1989 intro: '+log)
+        if phase:call(GAME_OBJECT,'SetActive',6,'m_BoolArgument',phase!='control',restore_go)
         scene.put(relay,slider,encode(sn,s,sf))
     for parent,label,value in [(ENTER,'loaded',20.),(DAY,'day',20.),(CONTROL,'control',restore)]:
-        marker(parent,'1989 '+label,signal,None if observer_only else value,label if diagnostics else None)
+        marker(parent,'1989 '+label,signal,None if observer_only else value,label,phase=label)
     if diagnostics:
         # These read elapsed scaled time without setting the clock (and are never shipped).
         for parent,label,step in [(ENTER,'load tick',4.),(CONTROL,'control tick',2.)]:

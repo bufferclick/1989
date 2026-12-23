@@ -40,6 +40,16 @@ def signals(pid):
     text=d.adb('logcat','-d','-v','epoch','--pid',pid,'Unity:I','*:S',timeout=30)
     return [(float(m[1]),m[2]) for m in re.finditer(r'(?m)^\s*(\d+\.\d+)\s+[^\n]*?\bUnity\s*:\s*1989 intro: (control tick|load tick|loaded|control|day)\s*$',text)]
 
+def resume_roundtrip(pkg,label,pid):
+    # The game can hide/show its HUD for reasons other than a new intro. Resuming must
+    # neither boost the game nor write the handoff clock a second time.
+    before=signals(pid);tap(pkg,945,493);time.sleep(1.5);frame(pkg,label+'-resumed',HUD,STICK)
+    tap(pkg,63,60);frame(pkg,label+'-reopened',PAUSE,OPTIONS)
+    assert d.shell('pidof',pkg)==pid
+    after=signals(pid);edges=lambda items:[(t,v) for t,v in items if v in ('loaded','day','control')]
+    assert edges(before)==edges(after) and any(v=='control' for _,v in before), 'HUD reactivation changed the intro clock'
+    return True
+
 def run_take(pkg,label,point,pid):
     remote='/sdcard/'+label+'.mp4'; raw=TMP/(label+'-raw.mp4');vid=OUT/(label+'.mp4'); d.shell('logcat','-c')
     proc=subprocess.Popen(['adb','shell','screenrecord','--size','720x360','--bit-rate','1800000','--time-limit','135',remote]);time.sleep(1.4)
@@ -54,7 +64,12 @@ def run_take(pkg,label,point,pid):
     ev=signals(pid);notice(label+' signals',ev)
     subprocess.run([get_ffmpeg_exe(),'-y','-loglevel','error','-i',str(raw),'-an','-vf','fps=15','-c:v','libx264','-preset','veryfast','-crf','26','-movflags','+faststart',str(vid)],check=True)
     tap(pkg,63,60);frame(pkg,label+'-gear',PAUSE,OPTIONS)
-    r=dict(pid=pid,initiatedBy=list(point),matchedHUDSeconds=matched,foreground=pkg,afterGear=label+'-gear.png',recording=vid.name,**analyze_intro(vid,REF/'catalog-pages/after-tips-15.png'),signals=ev,gearResponded=True);notice(label+' timing',r);return r
+    phases={k:[t for t,v in ev if v==k] for k in ('loaded','day','control')}
+    # A fresh Unity scene usually emits loaded; an in-place day-one restart can re-arm at day.
+    # Require actual entry -> handoff, not an Options/HUD screenshot from an old run.
+    start=min(phases['loaded'] or phases['day']) if phases['day'] else None
+    elapsed=round(min(phases['control'])-start,3) if start is not None and phases['control'] else None
+    r=dict(secondsEntryToControl=elapsed,pid=pid,initiatedBy=list(point),matchedHUDSeconds=matched,foreground=pkg,afterGear=label+'-gear.png',recording=vid.name,**analyze_intro(vid,REF/'catalog-pages/after-tips-15.png'),signals=ev,gearResponded=True);notice(label+' timing',r);return r
 
 def run():
     OUT.mkdir();d.OUT=OUT;stock=TMP/'granny-legacy-v1.3.3.apk';candidate=TMP/'intro-test.apk';d.install_stock(stock)
@@ -67,6 +82,7 @@ def run():
         assert 'Success' in d.adb('install',build,timeout=180)
         d.title(pkg,label+'-title.png');pid=d.shell('pidof',pkg);assert re.fullmatch(r'\d+',pid)
         results[label]={};results[label]['fresh']=run_take(pkg,label+'-fresh',start_to_tips(pkg,label),pid)
+        results[label]['resumeKeptClock']=resume_roundtrip(pkg,label,pid)
         results[label]['restart']=run_take(pkg,label+'-restart',yes(pkg,label),pid)
     for route in ('fresh','restart'):
         for label in ('stock','scoped'):
