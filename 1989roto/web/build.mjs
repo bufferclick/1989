@@ -31,7 +31,7 @@ await cp('../downloads/Legacy-Granny.roto','dist/downloads/Legacy-Granny.roto');
 await writeFile('dist/.nojekyll',''); await writeFile('dist/CNAME','1989.ro.to\n');
 const template = await readFile('page.html','utf8');
 const homepage = (await readFile('home.html','utf8')).replace('$PLAYER',downloads.player).replace('$COMPILER',downloads.compiler).replace('$GUIDE',downloads.guide);
-const pages={home:{title:'Downloads',hero:'1989 Mod Manager',intro:'Choose mods, sign a game copy, and install it from 1989. Create your own .roto files with the Windows compiler.'},
+const pages={home:{title:'Downloads',hero:'1989 Mod Manager',intro:'Choose mods and sign a separate game copy with 1989. Create your own .roto files with the Windows compiler.'},
   mods:{title:'Mods',intro:'Browse, filter and download .roto files.'},account:{title:'Account',intro:'Your creator profile and submissions.'},admin:{title:'Staff access',intro:'Review submitted mods and announcements.'}};
 for (const [page, spec] of Object.entries(pages)) {
   const home=page==='home', base=home?'./':'../';
