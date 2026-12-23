@@ -1,0 +1,26 @@
+name: Identify the player wake-up sequence in ordinary mobile animation data
+on:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['1989/wake-lab/inventory.py','.github/workflows/1989-wake-data.yml']
+permissions: {contents: read}
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - name: Read animation names, bindings and timing only
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          python -m pip install -q UnityPy==1.25.4 lz4==4.4.5
+          gh release download v1.3.3 -p granny-legacy-v1.3.3.apk -D "$RUNNER_TEMP"
+          if ! env -u GH_TOKEN python 1989/wake-lab/inventory.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" "$RUNNER_TEMP/inventory.json" 2>"$RUNNER_TEMP/err"; then echo "::error::$(tail -8 "$RUNNER_TEMP/err" | tr '\n' ' ')";exit 1;fi
+          python - <<'PY'
+          import base64,zlib,os,pathlib
+          b=base64.b64encode(zlib.compress((pathlib.Path(os.environ['RUNNER_TEMP'])/'inventory.json').read_bytes())).decode();assert len(b)<110000
+          for i in range(0,len(b),3000):print('::notice title=Animation inventory::'+str(i)+' '+b[i:i+3000])
+          PY
