@@ -6,6 +6,7 @@ cmp "$d/wake.json" "$s/app/src/main/recipes/wake.json"
 world=1989/android/app/build/generated/player-world; mkdir -p "$world"
 python 1989/world-settings/fields.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" "$world/world.json"
 python 1989roto/tools/compiler.py 1989roto/mods-src/fast-intro "$d/out/Fast-Intro.roto"; cmp "$d/out/Fast-Intro.roto" 1989/mods/Fast-Intro.roto
+python 1989roto/tools/compiler.py 1989roto/mods-src/low-gravity "$d/out/Low-gravity.roto"
 cp 1989/mods/Legacy-Granny.roto "$d/out/"
 # Consume the actual standalone Windows EXE's smoke project, not a locally reconstructed facsimile.
 # Windows run 51371309805, item From-EXE.roto in artifact 17678078648.

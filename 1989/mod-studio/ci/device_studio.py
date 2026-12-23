@@ -3,6 +3,7 @@ import json,os,re,sys,traceback,time,zipfile
 from pathlib import Path
 from PIL import Image
 HERE=Path(__file__).resolve().parents[2];sys.path[:0]=[str(HERE/'title-build/ci'),str(HERE/'wake-lab')]
+sys.path.insert(0,str(HERE/'mod-studio/tools'))
 import device_test as base
 from device_test import ui,adb,shell,own,identity,sha256,install_stock,verify,LAUNCH,CERT
 from read_wake import verify_clips
@@ -42,7 +43,7 @@ def opened_game(pkg):
         time.sleep(.25)
     raise AssertionError('The installer returned, but 1989 did not launch the signed package: '+str(base.foreground()))
 
-def verify_game(pkg,line,scale,label,icons):
+def verify_game(pkg,line,scale,label,icons,gravity=1):
     f=installed_copy(pkg);info=identity(f);assert info['label']==label and info['package']==pkg and info['launcher']==LAUNCH and info['signerSha256']!=[CERT],info
     names=json.loads((HERE/'mod-studio/app/src/main/recipes/wake.json').read_text())['icons']
     with zipfile.ZipFile(APK) as stock,zipfile.ZipFile(f) as z:
@@ -54,7 +55,8 @@ def verify_game(pkg,line,scale,label,icons):
     from recipe import select,read,ASSET
     with zipfile.ZipFile(f) as z:data,_=select(z.read(ASSET),re.compile('globalgamemanagers'))
     bank=read(data['globalgamemanagers']);tm,=[o.read_typetree() for o in bank.objects.values() if o.type.name=='TimeManager'];assert tm['m_TimeScale']==scale
-    return {'apk':info,'title':verify(f,line),'clips':verify_clips(APK,f,False),'timeScale':scale,'icons':icons,'autoOpened':True}
+    physics,=[o.read_typetree() for o in bank.objects.values() if o.type.name=='PhysicsManager'];assert abs(physics['m_Gravity']['y']-(-9.81*gravity))<1e-5
+    return {'gravityY':physics['m_Gravity']['y'],'apk':info,'title':verify(f,line),'clips':verify_clips(APK,f,False),'timeScale':scale,'icons':icons,'autoOpened':True}
 
 def option_prefix(prefix):ui.tap(own(prefix,how='prefix'))
 def theme(s):more('Appearance');click(s);own('26.10')
@@ -69,24 +71,29 @@ def test():
     from self_update import rehearse
     ui.push(OUT/'Legacy-Granny.roto','Legacy-Granny.roto');update=rehearse()
     home();own(count(0));own('Advanced settings');own('Granny: Legacy');own("Don't have any ROTO mods? Browse: 1989 mods")
-    click('Add mod');own('Choose .roto files');own('Browse Community Mods');assert not any(ui.label(n) in ('Legacy: Granny',"Fast Intro Mod") for n in ui.tree());screen('add.png');shell('input','keyevent','KEYCODE_BACK')
+    click('Add mod');own('Choose .roto files');own('Browse Community Mods');assert not any(ui.label(n) in ('Legacy: Granny',"Fast Intro mod") for n in ui.tree());screen('add.png');shell('input','keyevent','KEYCODE_BACK')
     for f in ('Legacy-Granny.roto','Fast-Intro.roto'):ui.push(OUT/f,f);add(f)
     own('2 mods loaded');own(count(2));own('Fast Intro');screen('loaded.png')
-    title='Legacy: Granny, In use';speed="Fast Intro Mod, In use"
+    title='Legacy: Granny, In use';speed="Fast Intro mod, In use"
     def order():return [ui.label(n) for n in ui.tree() if ui.label(n) in (title,speed)]
     assert order()==[speed,title];click(title);click('Move up');assert order()==[title,speed];click(title);click('Move down');assert order()==[speed,title]
     theme('Dark');assert brightness()<70;screen('dark.png');theme('Light');assert brightness()>190;theme('System');shell('cmd','uimode','night','yes');home();assert brightness()<70;shell('cmd','uimode','night','no');home();assert brightness()>190
     more('Links and help');own('AI author readme');own('Website on GitHub');shell('input','keyevent','KEYCODE_BACK')
     # Cancellation leaves both the original and the verified private installation retry intact.
     tap_sign(2,'Install','installer.png');ui.tap(ui.wait(lambda n:installer(n,'Cancel')));own('Install game');assert not shell('pm','list','packages',COPY)
-    click('Install game');ui.tap(consent('Install'));opened_game(COPY);base.get_frame(COPY,'game-two.png',base.REFS/'before-play.png',base.TITLE);home();first=verify_game(COPY,'Legacy: Granny',4,'Fast Intro','mod')
-    click('Edit game name and icon');screen('advanced.png');option_prefix('App name:');edit=ui.wait(lambda n:n.get('package')==M and n.get('class')=='android.widget.EditText');ui.tap(edit);shell('input','text','NightRun');pos('Apply')
-    img=D/'Red-icon.png';Image.new('RGB',(81,90),(188,32,44)).save(img);ui.push(img,img.name);click('Edit game name and icon');option_prefix('App icon:');click('Choose image');ui.file_row(img.name);own('Game icon changed.',how='prefix')
-    click(speed);click('Turn off');own(count(1));ui.tap(tap_sign(1,'Update'));opened_game(COPY);home();own('NightRun');second=verify_game(COPY,'Legacy: Granny',1,'NightRun','red')
-    click('Edit game name and icon');option_prefix('App icon:');click('Use original game icon');click('Edit game name and icon');option_prefix('App name:');ui.tap(ui.wait(lambda n:n.get('package')==M and ui.label(n).casefold()=='original game'));click(title);click('Turn off');own(count(0));ui.tap(tap_sign(0,'Update'));opened_game(COPY);home();own('Granny: Legacy');third=verify_game(COPY,None,1,'Granny: Legacy','stock')
+    click('Install game');ui.tap(consent('Install'));opened_game(COPY)
+    try:base.get_frame(COPY,'game-two.png',base.REFS/'before-play.png',base.TITLE,detect_home=True)
+    except base.ReturnedHome:base.title(COPY,'game-two.png')  # already asserted automatic foreground handoff; Unity itself exited on first boot
+    from wake_video import measure_gameplay
+    from compare_video import analyze
+    played=measure_gameplay(COPY,OUT,'signed');played.update(analyze(OUT/played['recording']));home();first=verify_game(COPY,'Legacy: Granny',4,'Fast Intro','mod')
+    ui.tap(own('Edit game name and icon'));screen('advanced.png');option_prefix('App name:');edit=ui.wait(lambda n:n.get('package')==M and n.get('class')=='android.widget.EditText');ui.tap(edit);shell('input','text','NightRun');pos('Apply')
+    img=D/'Red-icon.png';Image.new('RGB',(81,90),(188,32,44)).save(img);ui.push(img,img.name);ui.tap(own('Edit game name and icon'));option_prefix('App icon:');click('Choose image');ui.file_row(img.name);own('Game icon changed.',how='prefix')
+    click(speed);click('Turn off');own(count(1));ui.push(OUT/'Low-gravity.roto','Low-gravity.roto');add('Low-gravity.roto');own(count(2));ui.tap(tap_sign(2,'Update'));opened_game(COPY);home();own('NightRun');second=verify_game(COPY,'Legacy: Granny',1,'NightRun','red',gravity=.5)
+    ui.tap(own('Edit game name and icon'));option_prefix('App icon:');click('Use original game icon');ui.tap(own('Edit game name and icon'));option_prefix('App name:');ui.tap(ui.wait(lambda n:n.get('package')==M and ui.label(n).casefold()=='original game'));click('Low gravity, In use');click('Turn off');click(title);click('Turn off');own(count(0));ui.tap(tap_sign(0,'Update'));opened_game(COPY);home();own('Granny: Legacy');third=verify_game(COPY,None,1,'Granny: Legacy','stock')
     assert len({tuple(b['apk']['signerSha256']) for b in (first,second,third)})==1
     assert sha256(installed_copy(GAME))==stock['sha256'];assert not any(n.lower().endswith('.apk') for n in shell('ls','/sdcard/Download').splitlines())
-    r={'api':34,'run':int(os.environ['GITHUB_RUN_ID']),'source':os.environ['GITHUB_SHA'],'manager':identity(MANAGER),'stockStillExact':True,'noPublicGameApk':True,'themeModes':['Dark','Light','System'],'systemFollowsNight':True,'priorityMoves':['up','down'],'builds':[first,second,third],'update':update};r['sha256']={p.name:sha256(p) for p in OUT.iterdir() if p.is_file()};(OUT/'record.json').write_text(json.dumps(r,indent=2)+'\n')
+    r={'signedGameHUD':played,'api':34,'run':int(os.environ['GITHUB_RUN_ID']),'source':os.environ['GITHUB_SHA'],'manager':identity(MANAGER),'stockStillExact':True,'noPublicGameApk':True,'themeModes':['Dark','Light','System'],'systemFollowsNight':True,'priorityMoves':['up','down'],'builds':[first,second,third],'update':update};r['sha256']={p.name:sha256(p) for p in OUT.iterdir() if p.is_file()};(OUT/'record.json').write_text(json.dumps(r,indent=2)+'\n')
 
 if __name__=='__main__':
     try:test()

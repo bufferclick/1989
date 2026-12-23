@@ -113,7 +113,7 @@ def main():
 
 **Add mod → Choose .roto files → Sign Granny**. Android prompts you to install the verified game copy directly. There is no public APK to find in Downloads. If prompted, allow installation from 1989; you still approve the install yourself.
 
-[Community mods](https://1989.ro.to/mods/) · [Windows compiler and AI readme](https://github.com/{REPO}/releases/tag/roto-compiler-26.9). Tap a mod to move it up/down. Under **⋯**: Appearance (System/Light/Dark), Advanced settings (game label and icon), Updates, game file and links.
+[Community mods](https://1989.ro.to/mods/) · [Windows compiler and AI readme](https://github.com/{REPO}/releases/tag/roto-compiler-{version}). Tap a mod to move it up/down. On Home, **Advanced settings → Edit** previews and changes the game name and icon. Confirm the Android installation and 1989 opens the signed game. Under **⋯**: Appearance (System/Light/Dark), Updates, game file and links.
 
 Keep any earlier 1989 app and its data; different installations have different game signing keys. {"This is the retained-key update channel." if stable else "This side-by-side preview is not an in-place update to V3 or to the permanent player. Future in-place updates need the owner-signed player edition."}
 

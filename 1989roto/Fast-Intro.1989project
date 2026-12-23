@@ -1,0 +1,12 @@
+{
+  "schema": 2,
+  "modId": "buffer.speedrun",
+  "creator": "Buffer",
+  "version": "2.0",
+  "apkName": "Fast-Intro.apk",
+  "appName": "Fast Intro",
+  "bundleId": "app.buffer.n1989.grannylegacy.modded",
+  "iconFile": "mods-src/fast-intro/overlay/app/icon.png",
+  "modFolder": "mods-src/fast-intro",
+  "modTitle": "Fast Intro mod"
+}

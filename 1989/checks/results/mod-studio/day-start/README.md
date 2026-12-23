@@ -17,3 +17,16 @@ In [one matched Android 14 run](https://github.com/bufferclick/1989/actions/runs
 The final Tips tap to detected HUD was 71.22 vs 52.34 seconds, including variable scene loading. This run rendered slowly (median post-HUD presentation interval 481 vs 457 ms); do not compare its wall times to the earlier faster emulator as if hardware were identical. The trial **still leaves a long wait after getting upright**. It is not a tenfold day-start or control-handoff fix and is not packaged for players.
 
 A [scoped name check on the same Android APK](https://github.com/bufferclick/1989/actions/runs/51403394995) recognized `Days`, `FadeSpeedText` and `PlayerBedAnim`. It did **not** find the PC declarations `DayPlan`, `StartWait`, `FinishBedWakeUp` or `TryFastForwardBed` in the ordinary mobile v31 identifier table. `CarFastForward` is not an authored bed control. [Exact checked names](skip-survey.json). This does not rule out differently named code. To change the full sequence without making the whole game run faster, the next input is the matching **Mobile 1.3.3 `Days` start/wake coroutine** (or its supported start-to-handoff hook) from the game project. Implement and time the wait, body animation, and release of player control together. Do not use the Windows source as if it were the Android build.
+
+### Actual game clock (26.10; not the previous camera pack)
+
+[Paired device run](https://github.com/bufferclick/1989/actions/runs/51412774157) · [measured landmarks, artifact digest and named settings](game-clock.json). One stock Mobile 1.3.3 input; both copies retained all three original bed-camera clips. The isolated signed copy had **TimeManager.m_TimeScale = 4** instead of 1. On the same Android 14 emulator:
+
+| Wall-clock interval | Stock | Clock ×4 |
+|---|---:|---:|
+| Final Start tap on Tips → matched HUD | 41.67 s | 19.74 s |
+| Day 1 card → upright room | 17.60 s | 6.47 s |
+| Upright → visible joystick | 2.00 s | 0.40 s |
+| Day 1 card → visible joystick | **19.60 s** | **6.87 s** |
+
+A tap on the gear reached the matched in-game pause/options screen in both runs. This is a change to the game's starting simulation clock, **not** a change to FPS, IO speed, or three camera curves. It does not implement a return to 1× when the player gets up, or stop the game from changing its own time scale later. Times include emulator scheduling and are not phone performance guarantees.

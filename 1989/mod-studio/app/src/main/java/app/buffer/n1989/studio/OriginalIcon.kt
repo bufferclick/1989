@@ -18,8 +18,7 @@ import org.json.JSONObject
 
 /** Display-only thumbnail from the player's own copy. No stock game artwork ships in 1989. */
 internal class OriginalIcon(private val c: Context) {
-    private val saved get() = File(c.cacheDir, "selected-source-icon.png")
-    fun clear() { saved.delete() }
+    private val saved get() = File(c.filesDir, "selected-source-icon.png")
     fun fromDocument(uri:Uri) {
         val icons=JSONObject(c.assets.open("wake.json").bufferedReader().use { it.readText() }).getJSONObject("icons")
         val path=icons.keys().asSequence().minByOrNull { kotlin.math.abs(icons.getJSONArray(it).getInt(0)-96) } ?: return
@@ -39,7 +38,7 @@ internal class OriginalIcon(private val c: Context) {
 
     fun drawable(override:ByteArray?,selected:Boolean):Drawable? {
         if(override!=null)return BitmapFactory.decodeByteArray(override,0,override.size)?.let { BitmapDrawable(c.resources,it) }
+        if(selected && saved.isFile)return BitmapFactory.decodeFile(saved.path)?.let { BitmapDrawable(c.resources,it) }
         return runCatching { c.packageManager.getApplicationIcon(STOCK) }.getOrNull()
-            ?: if(selected && saved.isFile) BitmapFactory.decodeFile(saved.path)?.let { BitmapDrawable(c.resources,it) } else null
     }
 }

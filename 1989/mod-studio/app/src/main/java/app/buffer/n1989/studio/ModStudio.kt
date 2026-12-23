@@ -50,7 +50,7 @@ class ModStudio : Activity() {
         private val live = Session()
         private const val SOURCE=1; private const val MODS=2; private const val ICON_PICK=3
         private const val ALLOW=4; private const val INSTALL_GAME=5
-        private const val SITE="https://1989.ro.to/"; private const val MOD_SITE=SITE+"mods/"
+        private const val SITE="https://1989.ro.to/"; private const val MOD_SITE=SITE+"mods/?edition=26.10"
     }
     override fun attachBaseContext(base: Context) {
         val m=base.getSharedPreferences("studio",0).getString("theme","System")
@@ -59,8 +59,8 @@ class ModStudio : Activity() {
             uiMode=(uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or night
         }))
     }
-    override fun onCreate(saved: Bundle?) { super.onCreate(saved);installKind=saved?.getString("installation");resultPending=saved?.getBoolean("awaiting")==true;live.render=renderer;draw() }
-    override fun onSaveInstanceState(out:Bundle){super.onSaveInstanceState(out);out.putString("installation",installKind);out.putBoolean("awaiting",resultPending)}
+    override fun onCreate(saved: Bundle?) { super.onCreate(saved);gameToOpen=saved?.getString("openAfterInstall");installKind=saved?.getString("installation");resultPending=saved?.getBoolean("awaiting")==true;live.render=renderer;draw() }
+    override fun onSaveInstanceState(out:Bundle){super.onSaveInstanceState(out);out.putString("openAfterInstall",gameToOpen);out.putString("installation",installKind);out.putBoolean("awaiting",resultPending)}
     override fun onPostResume(){super.onPostResume();active=true;draw();launchInstalledGame();afterAllow?.let{afterAllow=null;requestInstall(it)};if(!live.busy && !resultPending && Updates.automatic(this) && (live.checked==0L || android.os.SystemClock.elapsedRealtime()-live.checked>45_000))checkUpdate(false)}
     override fun onPause(){active=false;super.onPause()}
     override fun onDestroy() { if (live.render === renderer) live.render = null; super.onDestroy() }
