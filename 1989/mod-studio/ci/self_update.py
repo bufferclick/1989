@@ -22,6 +22,13 @@ def rehearse():
         ui.tap(ui.wait(lambda n:n.get('package')==pkg and ui.label(n).lower()=='update'));ui.tap(consent('Update',True,'installer-update.png'))
         end=time.monotonic()+70
         while time.monotonic()<end and not re.search(r'\bversionCode=26009\b',shell('dumpsys','package',pkg)):time.sleep(.5)
-        assert re.search(r'\bversionCode=26009\b',shell('dumpsys','package',pkg));base.start(pkg,'app.buffer.n1989.studio.ModStudio');base.own('26.9');base.own('1 mod loaded');screen('after-self-update.png');assert state['gets']==1
+        assert re.search(r'\bversionCode=26009\b',shell('dumpsys','package',pkg))
+        # PackageManager can publish the new code before Android shows its completion screen.
+        # Do not race that final screen with an am start; use the same Open button the player sees.
+        ui.wait(lambda n:n.get('package') in INSTALLERS and ui.label(n).lower()=='app installed.')
+        ui.tap(ui.wait(lambda n:n.get('package') in INSTALLERS and ui.label(n).lower()=='open' and n.get('enabled')=='true'))
+        landing=ui.wait(lambda n:n.get('package')==pkg or 'launcher' in n.get('package','').lower())
+        if landing.get('package')!=pkg:base.start(pkg,'app.buffer.n1989.studio.ModStudio')
+        base.own('26.9');base.own('1 mod loaded');screen('after-self-update.png');assert state['gets']==1
         return {'from':'26.8','to':'26.9','downloads':1,'userConfirmed':True,'libraryPreserved':True,'source':'runner-owned HTTP fixture; real package verifier and Android installer'}
     finally:adb('reverse','--remove','tcp:18789');server.shutdown();server.server_close()
