@@ -29,7 +29,7 @@ def run(mode,number):
     if number==8:
         mod=json.loads(routes['catalogue.json'])['mods'][0];require((mod['version'],mod['badge'])==('3.0','20×') and mod['download'].endswith('/roto-compiler-26.11/Fast-Intro.roto'),'Not the scoped intro download')
     if number==9:
-        mods=json.loads(routes['catalogue.json'])['mods'];require([(v['slug'],v['github'],v['usesAI']) for v in mods]==[('fast-intro','bufferclick',True),('performance-stats','bufferclick',True)],'Wrong public catalogue')
+        feed=json.loads(routes['catalogue.json']);mods=feed['mods']+feed.get('preview',[]);require([(v['slug'],v['github'],v['usesAI']) for v in mods]==[('fast-intro','bufferclick',True),('performance-stats','bufferclick',True)],'Wrong public catalogue')
         for name in ['mods/fast-intro/','mods/performance-stats/','creators/bufferclick/','guide/authoring/','guide/mobile-signing/','guide/ai/','downloads/android/','submit/','announcements/']:
             routes[name]=blob(name+'index.html');require(b'href="#' not in routes[name], 'Fragment navigation')
     end=time.monotonic()+560

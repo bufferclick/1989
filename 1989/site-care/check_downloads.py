@@ -10,10 +10,13 @@ FILES={'player':'1989.apk','compiler':'roto-mod-compiler.exe','guide':'AI-Guide.
 def targets(text):
     if f"const releases = '{BASE}';" not in text:raise ValueError('Wrong first-party release origin')
     rows=re.findall(r"^  ([a-z]+): releases \+ '([a-zA-Z0-9.-]+)/([a-zA-Z0-9.-]+)',$",text,re.M)
-    if len(rows)!=len(FILES) or {k:n for k,_,n in rows}!=FILES:raise ValueError('Expected exactly the player, compiler, guide and mod downloads')
+    match=re.search(r"^export const playerEdition = '(\d{2}\.\d{1,3})';$",text,re.M)
+    if not match:raise ValueError('Missing player edition')
+    edition=match[1];files=dict(FILES)
+    if edition=='26.11':del files['stats']  # No public compatible meter yet; never invent its release URL.
+    if len(rows)!=len(files) or {k:n for k,_,n in rows}!=files:raise ValueError('Mismatch between edition and published downloads')
     for k,t,n in rows:
-        pattern=r'1989-(?:android-v3|player-(?:preview-)?v\d{2}\.\d{1,3})' if k=='player' else r'roto-compiler-\d{2}\.\d{1,3}'
-        if not re.fullmatch(pattern,t):raise ValueError('Unexpected release namespace: '+t)
+        if t not in ({'1989-player-v'+edition,'1989-player-preview-v'+edition} if k=='player' else {'roto-compiler-'+edition}):raise ValueError('Unexpected release tag: '+t)
     return rows
 
 def run():
@@ -24,8 +27,12 @@ def run():
             rel=tags[tag];assert rel['tag_name']==tag and rel['draft'] is False;asset,=[v for v in rel['assets'] if v['name']==name]
             url=BASE+tag+'/'+name;size=asset['size'];assert 0<size<=(220 if k=='compiler' else 32)*1024**2 and asset['browser_download_url']==url and asset['state']=='uploaded'
             f=Path(tmp)/name;subprocess.run(['curl','--fail','--silent','--show-error','--location','--proto','=https','--proto-redir','=https','--retry','2','--max-time','120','--max-filesize',str(size),'--output',f,url],check=True);data=f.read_bytes();digest=sha(data);assert len(data)==size and asset['digest']=='sha256:'+digest
-            if k=='guide':assert data==(ROOT/'1989roto/Ai knowledge.readme').read_bytes()
-            if k in ('intro','stats'):assert data==(ROOT/'1989/mods'/name).read_bytes()
+            historical=tag=='roto-compiler-26.11'
+            if historical:
+                checked=json.loads((ROOT/'1989/checks/results/compiler/26.11/release.json').read_text())['assets'][name]
+                assert (checked['size'],checked['digest'],checked['browser_download_url'])==(size,'sha256:'+digest,url)
+            if k=='guide' and not historical:assert data==(ROOT/'1989roto/Ai knowledge.readme').read_bytes()
+            if k in ('intro','stats') and not historical:assert data==(ROOT/'1989/mods'/name).read_bytes()
             if k=='compiler':assert data.startswith(b'MZ')
             if k=='player':
                 if tag=='1989-android-v3':record=json.loads((ROOT/'1989/checks/results/mod-studio/v3/record.json').read_text());assert record['manager']['sha256']==digest

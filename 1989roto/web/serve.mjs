@@ -1,6 +1,6 @@
 import http from 'node:http';import path from 'node:path';import {readFile,realpath,stat} from 'node:fs/promises';import {fileURLToPath} from 'node:url';
 const root=await realpath(fileURLToPath(new URL('dist/',import.meta.url)));
-const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.json':'application/json','.apk':'application/vnd.android.package-archive'};
+const mime={'.txt':'text/plain; charset=utf-8','.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.json':'application/json','.apk':'application/vnd.android.package-archive'};
 http.createServer(async(req,res)=>{try{
  if(!['GET','HEAD'].includes(req.method))return res.writeHead(405).end();const u=new URL(req.url,'http://preview.invalid'),name=decodeURIComponent(u.pathname.slice(1));if(name.split('/').some(v=>v.startsWith('.')))throw Error();
  let file=await realpath(path.join(root,name));if(file!==root&&!file.startsWith(root+path.sep))throw Error();if((await stat(file)).isDirectory()){if(!u.pathname.endsWith('/'))return res.writeHead(308,{Location:u.pathname+'/'+u.search}).end();file=await realpath(path.join(file,'index.html'));}

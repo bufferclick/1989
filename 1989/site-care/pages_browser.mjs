@@ -1,6 +1,6 @@
 // Carry ONLY an anonymous public HTTP cache across the deployment. Request routing would
 // disable the cache; a new cold browser is not evidence about a returning phone.
-import assert from 'node:assert/strict';import os from 'node:os';import path from 'node:path';import fs from 'node:fs/promises';import {createRequire} from 'node:module';
+import {catalogue} from '../../1989roto/web/src/downloads.js';import assert from 'node:assert/strict';import os from 'node:os';import path from 'node:path';import fs from 'node:fs/promises';import {createRequire} from 'node:module';
 const require=createRequire(new URL('../../1989roto/web/package.json',import.meta.url));const {chromium}=require('playwright-core');
 const [phase,cache,edition='26.10']=process.argv.slice(2),site='https://1989.ro.to';assert(['before','after'].includes(phase)&&path.isAbsolute(cache));
 const releases={
@@ -21,7 +21,7 @@ try{
    if(edition==='26.12'){
      await p.getByRole('link',{name:/Browse mods/}).click();await card('Performance Stats').waitFor();
      for(const [title,slug] of [['Performance Stats','performance-stats'],['Fast Intro mod','fast-intro']]){
-       const c=card(title);assert.equal(await c.getByRole('link').getAttribute('href'),'/mods/'+slug+'/');await c.getByRole('link').click();await p.reload();assert((await p.getByRole('link',{name:'Download .roto'}).getAttribute('href')).includes('/roto-compiler-26.12/'));await p.goBack();}
+       const c=card(title);assert.equal(await c.getByRole('link').getAttribute('href'),'/mods/'+slug+'/');await c.getByRole('link').click();await p.reload();const release=catalogue.find(v=>v.slug===slug).download;if(release)assert.equal(await p.getByRole('link',{name:'Download .roto'}).getAttribute('href'),release);else await p.getByText('Download not available yet.').waitFor();await p.goBack();}
      await p.goto(site+old.oldRoute);await p.waitForFunction(()=>document.querySelector('article')&&document.body.innerText.includes('Performance Stats'));assert(!await p.getByRole('heading',{name:'Legacy: Granny'}).count());
      await p.goto(site+'/guide/authoring/');await p.getByRole('heading',{name:'Make your first mod by hand'}).waitFor();assert.equal(await p.locator('a[href*="#"]').count(),0);
      console.log('::notice title=Returning mobile browser::Previous 26.11 script present in HTTP cache; both author-credited mod pages opened and reloaded, Back and old edition bookmark passed. Human author guide served without fragment links.');

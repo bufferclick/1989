@@ -1,4 +1,5 @@
-import {topics,GH,SITE_REPO} from './guide.mjs';
+import {topics,offlineManual} from './guide.mjs';
+import {trustedRows} from './src/first-party.js';
 import { downloads, catalogue, playerEdition } from './src/downloads.js';
 import { build } from 'esbuild';
 import { cp, readFile, writeFile, mkdir, rm, readdir, stat } from 'node:fs/promises';
@@ -32,7 +33,14 @@ await writeFile('dist/.nojekyll',''); await writeFile('dist/CNAME','1989.ro.to\n
 await build({absWorkingDir:process.cwd(),entryPoints:['src/app.js'],outdir:'dist',format:'esm',bundle:true,splitting:true,minify:true,target:'es2022',chunkNames:'assets/[name]-[hash]',legalComments:'eof'});
 const bundleId = createHash('sha256').update(await readFile('dist/app.js')).digest('hex').slice(0,16);
 const styleId = createHash('sha256').update(await readFile('dist/archive.css')).digest('hex').slice(0,16);
-const feed=JSON.stringify({schema:1,mods:catalogue});
+// Keep 'mods' readable by a cached older site that only understands real downloads.
+const registry={schema:1,mods:catalogue.filter(v=>v.download!==null),preview:catalogue.filter(v=>v.download===null)};
+trustedRows(registry);const feed=JSON.stringify(registry);
+await mkdir('dist/guide/ai',{recursive:true});await mkdir('dist/guide/authoring',{recursive:true});
+// The companion retains its public source filename; the player repo names the same guide separately.
+const prompt=await readFile('../Ai knowledge.readme','utf8').catch(e=>{if(e.code!=='ENOENT')throw e;return readFile('../roto-mod-instructions.readme','utf8');});
+assert(prompt.includes('https://github.com/bufferclick/1989 ')&&prompt.includes('https://github.com/bufferclick/1989roto '));
+await writeFile('dist/guide/ai/author-prompt.txt',prompt);await writeFile('dist/guide/authoring/offline-guide.txt',offlineManual(playerEdition));
 await writeFile('dist/catalogue.json',feed+'\n');
 const escape=s=>s.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 const template = await readFile('page.html','utf8');
@@ -51,9 +59,9 @@ add('downloads/android','download','1989 for Android',`Player ${playerEdition} �
 add('downloads/compiler','download','ROTO Mod Compiler','Offline Electron editor for Windows x64.',body(`<p>Choose a project folder, save a .1989project, and build a .roto. No game or APK is included.</p>${link(downloads.compiler,'Download EXE')} ${link('/guide/authoring/','Make a mod','button ghost')} ${link('/guide/ai/','AI guide','button ghost')}`));
 add('downloads/windows','download','1989 for Windows','Desktop manager · Future release',body('<p>No desktop mod manager download is available. The <a href="/downloads/compiler/">Windows compiler</a> is available for creating mods; the Android player signs the game.</p>'));
 add('guide','guide','User guide','Read a chapter or share its link.',body(Object.entries(topics).map(([slug,[title]])=>chapter('/guide/'+slug+'/',title)).join('')));
-for(const [slug,[title,html]] of Object.entries(topics))add('guide/'+slug,'guide',title,'1989 field manual',body(html+(slug==='ai'?link(downloads.guide,'Download AI author guide (.txt)'):'')+'<p><a href="/guide/">All chapters</a></p>'));
+for(const [slug,[title,html]] of Object.entries(topics))add('guide/'+slug,'guide',title,'1989 field manual',body((playerEdition==='26.11'&&['install','format','ai'].includes(slug)?'<p><b>Edition note:</b> The public player is 26.11. Features marked 26.12 are being tested, not available in that download.</p>':'')+html+(slug==='ai'?link('/guide/ai/author-prompt.txt','Open the author prompt (.txt)')+' '+link(downloads.guide,'Guide shipped with '+playerEdition,'button ghost'):slug==='authoring'?link('/guide/authoring/offline-guide.txt','Save the complete manual (.txt)'):'')+'<p><a href="/guide/">All chapters</a></p>'));
 add('mods','mods','Mods','Browse the catalogue. Open a card for details and its download.',catalogue.map(modCard).join(''),true);
-for(const v of catalogue)add('mods/'+v.slug,'mod',v.title,`v${v.version} · ${v.category}`,body(`<div class="detail-heading"><img class="mod-icon" src="/${v.icon}" alt=""><a href="/creators/bufferclick/">${credit}</a>${v.usesAI?mark:''}</div><p>${escape(v.description)}</p>${link(v.download,'Download .roto')} ${link('/guide/install/','How to install','button ghost')}<dl><dt>Game</dt><dd>Granny: Legacy Mobile 1.3.3</dd><dt>Mod ID</dt><dd>${v.id}</dd><dt>Maintainer</dt><dd><a href="https://github.com/bufferclick">@bufferclick on GitHub</a></dd></dl><p><a href="/mods/">Back to mods</a></p>`));
+for(const v of catalogue)add('mods/'+v.slug,'mod',v.title,`v${v.version} · ${v.category}`,body(`<div class="detail-heading"><img class="mod-icon" src="/${v.icon}" alt=""><a href="/creators/bufferclick/">${credit}</a>${v.usesAI?mark:''}</div><p>${escape(v.description)}</p>${v.download?link(v.download,'Download .roto')+' '+link('/guide/install/','How to install','button ghost'):'<p><b>Download not available yet.</b> Keep your installed player. This page will carry the file when the compatible player and mod are verified.</p>'}<dl><dt>Game</dt><dd>Granny: Legacy Mobile 1.3.3</dd><dt>Mod ID</dt><dd>${v.id}</dd><dt>Maintainer</dt><dd><a href="https://github.com/bufferclick">@bufferclick on GitHub</a></dd></dl><p><a href="/mods/">Back to mods</a></p>`));
 add('creators/bufferclick','creator','@bufferclick','Creator profile',body(`${credit}<p><a href="https://github.com/bufferclick">GitHub profile</a></p>`)+catalogue.map(modCard).join(''),true);
 for(const [route,kind,title,intro] of [['announcements','bulletin','Announcements','News and release notes from Buffer.'],['account','account','Account','Your GitHub creator profile.'],['account/submissions','desk','My submissions','Review the status of your own listings.'],['submit','submit','Submit a mod','Sign in with GitHub to submit a mod for review.'],['admin','admin','Staff access','Restricted moderation desk.'],['admin/announcements/new','post','Post announcement','Staff access required.']])add(route,kind,title,intro,'<p class="pane">This page needs JavaScript and the configured account or catalogue service.</p>',true);
 // GitHub Pages has no wildcard rewrite. Unknown, well-formed community paths travel via a

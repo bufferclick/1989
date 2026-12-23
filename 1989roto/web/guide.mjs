@@ -68,3 +68,18 @@ ${code(setup)}<p>Enter the backup password at the hidden prompt. The helper refu
  ai:['AI mod author guide',`<p>Start with the current guide, not a copied 26.10 prompt. Give the assistant both public repositories: <a href="${GH}">${GH}</a> (the player, recipes and tests) and <a href="${SITE_REPO}">${SITE_REPO}</a> (the public site). Here is a prompt to copy along with the guide:</p>
 ${code(`I want to make this mod: [effect]. I have player edition [version] on Android. Read ${GH} for the implemented slots and device tests, and ${SITE_REPO} for the public catalogue and author guides. Check my installed release, not just the development branch. First tell me if the effect is supported. If it is, build the source folder and .roto, show how to install it, and give an off/on/off in-game test. Say which checks actually ran. If it isn't supported, name the missing game-side capability; don't invent a slot or give me a fake download.`)}`],
 };
+
+// Render the same vetted chapters as a readable offline file; there is no second
+// set of hand-maintained slot names. Only the authored HTML above is accepted here.
+export function offlineManual(edition) {
+  const plain = html => html
+    .replace(/<a href="([^"]+)">([^<]+)<\/a>/g, (_, url, label) => `${label} (${new URL(url,'https://1989.ro.to/').href})`)
+    .replace(/<h2>([\s\S]*?)<\/h2>/g, '\n\n$1\n')
+    .replace(/<li>/g, '\n• ').replace(/<\/(?:p|ol|ul|li|dl|dd|dt|pre)>/g, '\n')
+    .replace(/<[^>]+>/g, '').replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&')
+    .replace(/\n{3,}/g, '\n\n').trim();
+  const sections=['authoring','format','install','testing','publishing'].map(key => {
+    const [title, html]=topics[key]; return `${title}\n${'='.repeat(title.length)}\n\n${plain(html)}`;
+  });
+  return `1989 · Make a mod without AI\nPublic player: ${edition}. ${edition==='26.11'?'Features marked 26.12 are still in device testing.':''}\n\n${sections.join('\n\n\n')}\n`;
+}
