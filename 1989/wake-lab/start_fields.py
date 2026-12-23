@@ -1,6 +1,6 @@
 """Look for authored day-start/input-handoff settings, not native code or executable patches."""
 from pathlib import Path
-import json,re,sys,zipfile
+import json,re,struct,sys,zipfile
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'stock-lab'))
 from plain_scenes import banks
 from UnityPy import Environment
@@ -14,7 +14,12 @@ def inspect(apk):
     tt=TypeTreeGenerator('2022.3.62f2')
     with zipfile.ZipFile(apk) as z:
         md,=[n for n in z.namelist() if n.endswith('/global-metadata.dat')]
-        tt.load_il2cpp(z.read('lib/arm64-v8a/libil2cpp.so'),z.read(md))
+        meta=z.read(md);magic,version=struct.unpack_from('<II',meta);assert magic==0xfab11baf and version==31
+        at,n=struct.unpack_from('<II',meta,24);assert 0<at<at+n<=len(meta)
+        ids=set(meta[at:at+n].split(b'\0'));known='Days PlayerBedAnim FadeSpeedText BedStageWait DayPlan PlanDay StartWait TryFastForwardBed FinishBedWakeUp SetBedPlaybackSpeed GetBedSkipSpeed SkipIntro SkipBed SkipWakeUp PreTitle ShowTitle WakeUp FadeToRoom'.split()
+        identifiers={k:k.encode('ascii') in ids for k in known};assert all(identifiers[k] for k in ('Days','PlayerBedAnim','FadeSpeedText'))
+        plugins=sorted(Path(name).name for name in z.namelist() if name.startswith('lib/arm64-v8a/') and name.endswith('.so'))
+        tt.load_il2cpp(z.read('lib/arm64-v8a/libil2cpp.so'),meta)
     types=tt.get_monobehaviour_definitions()
     definitions={name:assembly for assembly,name in types if name in ('MainMenu','Days')}
     start_types=sorted(set(name for _,name in types if re.search(r'(skip|awake|enableevent|activation|trigger.?event|on.?enable|timescale|event.?handler|event.?relay|daystart|fastforward|bedstage|timer|cutscene|timeline|dayplan)',name,re.I)))
@@ -47,6 +52,6 @@ def inspect(apk):
                 fields['_scalarNames']=[n for n,v in t.items() if isinstance(v,(int,float,bool))]
             select[script]=[go,script,o.path_id,o.byte_size,fields]
         hits+=[[k,*row] for row in select.values()]
-    return dict(definitions=definitions,startTypes=start_types,sceneNodes=stage_nodes,objects=hits,classes=sorted(s for s in names if timing.search(s)))
+    return dict(knownTimingNames=identifiers,nativeLibraryNames=plugins,definitions=definitions,startTypes=start_types,sceneNodes=stage_nodes,objects=hits,classes=sorted(s for s in names if timing.search(s)))
 if __name__=='__main__':
     result=inspect(Path(sys.argv[1]));Path(sys.argv[2]).write_text(json.dumps(result,indent=2)+'\n')
