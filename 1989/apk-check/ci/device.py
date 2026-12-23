@@ -7,6 +7,7 @@ import re
 import subprocess
 import sys
 import time
+import traceback
 import xml.etree.ElementTree as ET
 
 PKG='app.buffer.n1989.apkcheck'; GAME='com.OmegaMegaGigalIntel.GrannyLegacy'; CONTROL='app.buffer.n1989.checkfixture'
@@ -21,7 +22,7 @@ def tree():
     return list(ET.fromstring(shell('cat',WINDOW)).iter('node'))
 def files(n):return n.get('package','').endswith('documentsui')
 def label(n):return n.get('text') or n.get('content-desc','')
-def desc(nodes):return [(n.get('package'),label(n)[:90]) for n in nodes if label(n)][:30]
+def desc(nodes):return [(n.get('resource-id','').split('/')[-1],label(n)[:120]) for n in nodes if label(n)][:32]
 def tap(n):
     x,y,xx,yy=map(int,re.findall(r'-?\d+',n.get('bounds')));assert xx>x and yy>y
     shell('input','tap',str((x+xx)//2),str((y+yy)//2))
@@ -32,7 +33,18 @@ def wait(pred,timeout=40):
         nodes=tree();n=find(nodes,pred)
         if n is not None:return n
     raise AssertionError('Expected UI not present: '+str(desc(nodes)))
-def own(s):return wait(lambda n:n.get('package')==PKG and label(n)==s and n.get('enabled')=='true')
+def own(s):
+    try:return wait(lambda n:n.get('package')==PKG and label(n)==s and n.get('enabled')=='true')
+    except AssertionError as e:raise AssertionError(f'Checker label {s}: {e}') from e
+
+def cancel_dialog(expected):
+    # First Back may dismiss the keyboard without leaving the save dialog. Do not press Back
+    # again unless DocumentsUI is still visible. Never send it after the checker regains focus.
+    for _ in range(5):
+        nodes=tree()
+        if find(nodes,lambda n:n.get('package')==PKG and label(n)==expected) is not None:return
+        if any(files(n) for n in nodes):shell('input','keyevent','KEYCODE_BACK')
+    own(expected)
 def push(p,name):
     path='/sdcard/Download/'+name;adb('push',p,path,timeout=180);shell('am','broadcast','-a','android.intent.action.MEDIA_SCANNER_SCAN_FILE','-d','file://'+path)
 def file_row(name):
@@ -53,12 +65,15 @@ def inspect(name,partial=False):
 
 def save(labelname):
     tap(own('Save logs.txt'))
-    wait(lambda n:files(n) and n.get('class')=='android.widget.EditText' and n.get('text')=='logs.txt')
-    # Select Downloads explicitly, without relying on the last-opened directory.
-    drawer=wait(lambda n:files(n) and n.get('content-desc') in ('Show roots','Open navigation drawer','Show locations'));tap(drawer)
-    tap(wait(lambda n:files(n) and n.get('text')=='Downloads'))
-    tap(wait(lambda n:files(n) and n.get('enabled')=='true' and (n.get('resource-id','').endswith('/button1') or label(n).upper()=='SAVE')))
-    own('Saved logs.txt'); dest=OUT/(labelname+'-logs.txt'); adb('pull','/sdcard/Download/logs.txt',dest); result=dest.read_text();shell('rm','/sdcard/Download/logs.txt');return result
+    wait(lambda n:files(n) and n.get('text')=='logs.txt')
+    # The local save panel usually already shows Downloads. Opening its drawer again can
+    # select the toolbar heading instead of the root. Navigate only if necessary.
+    if not any(files(n) and label(n)=='Files in Downloads' for n in tree()):
+        tap(wait(lambda n:files(n) and n.get('content-desc') in ('Show roots','Open navigation drawer','Show locations')))
+        tap(wait(lambda n:files(n) and n.get('text')=='Downloads' and n.get('resource-id','').endswith('/title')))
+    tap(wait(lambda n:files(n) and n.get('enabled')=='true' and label(n).upper()=='SAVE'))
+    own('Report saved'); dest=OUT/(labelname+'-logs.txt'); adb('pull','/sdcard/Download/logs.txt',dest); result=dest.read_text()
+    shell('rm','/sdcard/Download/logs.txt'); shell('am','broadcast','-a','android.intent.action.MEDIA_SCANNER_SCAN_FILE','-d','file:///sdcard/Download/logs.txt');return result
 
 def fields(report,*expected):
     for s in expected:
@@ -73,10 +88,10 @@ def run():
     for pkg in (GAME,CONTROL):assert not shell('pm','list','packages',pkg).strip()
     adb('install',APP);push(s,'granny-legacy-v1.3.3.apk');push(ctrl,'declared.apk');push(junk,'not-an-apk.txt')
     shell('am','start','-W','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER','-n',PKG+'/.CheckActivity');own('Choose APK')
-    tap(own('Choose APK'));wait(files);shell('input','keyevent','KEYCODE_BACK');own('Selection cancelled.')
+    tap(own('Choose APK'));wait(files);cancel_dialog('Selection cancelled.')
     inspect('granny-legacy-v1.3.3.apk')
     # Cancelled save must leave the exact report available for another export.
-    tap(own('Save logs.txt'));wait(lambda n:files(n) and n.get('text')=='logs.txt');shell('input','keyevent','KEYCODE_BACK');own('Save cancelled. Your report is still here.')
+    tap(own('Save logs.txt'));wait(lambda n:files(n) and n.get('text')=='logs.txt');cancel_dialog('Save cancelled. Your report is still here.')
     (OUT/'stock-preview.png').write_bytes(adb('exec-out','screencap','-p'));stock=save('stock')
     fields(stock,'APK bytes: 301250979','APK SHA-256: '+STOCK,'Reference Mobile 1.3.3 bytes: exact match','Package: '+GAME,'Version: 1.3.3 (code 1)','SDK: min 22, target 36','Signer certificate SHA-256: '+CERT,
            'Installed game comparison: not visible or not installed','ROTO API metadata: absent','Menu subtitle metadata: absent','v1 slot not advertised','Exported launcher activities: 1','Exported document/share/link activities: 0','Exported Android DocumentsProviders: 0',
@@ -92,4 +107,4 @@ def run():
 if __name__=='__main__':
     try:run()
     except Exception as e:
-        s=str(e).replace('%','%25').replace('\n','%0A').replace('\r','%0D');print('::error title=Checker device test::'+s[:3800],flush=True);raise
+        where=' > '.join(f'{v.name}:{v.lineno}' for v in traceback.extract_tb(e.__traceback__)[-6:]);s=(where+': '+str(e)).replace('%','%25').replace('\n','%0A').replace('\r','%0D');print('::error title=Checker device test::'+s[:3800],flush=True);raise

@@ -53,7 +53,7 @@ public final class CheckActivity extends Activity {
         void export(Uri uri) {
             String text=report; busy=true; note("Saving…");
             work.execute(()->{
-                String outcome="Saved logs.txt";
+                String outcome="Report saved";
                 try (OutputStream out=app.getContentResolver().openOutputStream(uri,"wt")) {
                     if (out==null) throw new IOException(); out.write(text.getBytes(StandardCharsets.UTF_8));
                 } catch (IOException | RuntimeException e) {outcome="Could not save. Choose a writable destination and try again.";}
