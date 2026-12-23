@@ -4,13 +4,16 @@ from pathlib import Path
 from unittest.mock import patch
 sp=importlib.util.spec_from_file_location('release',Path(__file__).with_name('release.py'));pub=importlib.util.module_from_spec(sp);sp.loader.exec_module(pub)
 with tempfile.TemporaryDirectory() as temp:
-    root=Path(temp);here=root/'publish';here.mkdir();(root/'version.txt').write_text('26.11\n');src='a'*40;blob=b'non-APK fixture';sha=pub.sha(blob);fp='f'*64
+    root=Path(temp);here=root/'publish';here.mkdir();(root/'version.txt').write_text('26.12\n');src='a'*40;blob=b'non-APK fixture';sha=pub.sha(blob);fp='f'*64
     env={'GITHUB_REPOSITORY':pub.REPO,'GITHUB_REF':'refs/heads/'+pub.BRANCH,'RUNNER_ENVIRONMENT':'github-hosted','GITHUB_SHA':'b'*40,'RUNNER_TEMP':temp}
     for stable in (False,True):
-        pkg='app.buffer.n1989.player'+('' if stable else '.preview2611');tag=('1989-player-v' if stable else '1989-player-preview-v')+'26.11';url=f'https://github.com/{pub.REPO}/releases/download/{tag}/1989.apk'
-        rec=dict(tag=tag,tagTarget='reviewed-handoff',channel='stable' if stable else 'preview',run=12,source=src,artifact=19,apkSha256=sha);(here/'edition.json').write_text(json.dumps(rec));manager=dict(package=pkg,label='1989',versionName='26.11',versionCode=26011,bytes=len(blob),sha256=sha,signerSha256=[fp]);r=dict(source=src,run=12,api=34,stockStillExact=True,noPublicGameApk=True,manager=manager,update=dict(userConfirmed=True,libraryPreserved=True),builds=[dict(autoOpened=True,timeScale=t,gravityY=y,icons=i,apk=dict(label=label,package='game')) for t,y,i,label in [(1,-9.81,'mod','Fast Intro'),(1,-4.905,'red','NightRun'),(1,-9.81,'stock','Granny: Legacy')]],signedGameHUD=dict(foreground='game',introFrame=1,hud=3,frames=10,afterGear='pause',recording='movie'),sha256={pub.NAME:sha,'movie':sha,'pause':sha});archive=root/'fixture.zip'
+        pkg='app.buffer.n1989.player'+('' if stable else '.preview2612');tag=('1989-player-v' if stable else '1989-player-preview-v')+'26.12';url=f'https://github.com/{pub.REPO}/releases/download/{tag}/1989.apk'
+        rec=dict(tag=tag,tagTarget='reviewed-handoff',channel='stable' if stable else 'preview',run=12,source=src,artifact=19,apkSha256=sha);(here/'edition.json').write_text(json.dumps(rec));manager=dict(package=pkg,label='1989',versionName='26.12',versionCode=26012,bytes=len(blob),sha256=sha,signerSha256=[fp]);r=dict(source=src,run=12,api=34,stockStillExact=True,noPublicGameApk=True,manager=manager,update=dict(userConfirmed=True,libraryPreserved=True),builds=[dict(autoOpened=True,timeScale=t,gravityY=y,icons=i,apk=dict(label=label,package='game',signerSha256=[fp])) for t,y,i,label in [(1,-9.81,'mod','Fast Intro'),(1,-4.905,'red','NightRun'),(1,-9.81,'stock','Granny: Legacy')]],signedGameHUD=dict(foreground='game',introFrame=1,hud=3,frames=10,afterGear='pause',recording='movie'),sha256={pub.NAME:sha,'movie':sha,'pause':sha});archive=root/'fixture.zip'
         phases={'GameManager/Days':20.,'UI_Elements/DaysUITexts/Day1Text':20.,'UI_Elements/MainUIElements':1.}
         for i,b in enumerate(r['builds']):b['introClocks']=phases if i==0 else {}
+        for i,b in enumerate(r['builds']):b.update(frameMeter=(i==0));b['apk']['launcher']='com.unity3d.player.UnityPlayerActivity' if i else 'app.buffer.n1989.game.StatsActivity'
+        r.update(statsSamples=[[20.,50.],[30.,33.3]],menuStatsSamples=[[10.,100.],[25.,40.]],savedFov={'chosen':dict(before=640,after=760,screen='fov.png',fpsLimitKnob=1004),'afterUpdate':dict(after=760,screen='saved.png',fpsLimitKnob=1004)})
+        r['sha256'].update({n:sha for n in ('Performance-Stats.roto','performance-stats.png','performance-menu.png','stats-gameplay-hud.png','fov.png','saved.png')})
         r['signedGameHUD'].update(gearResponded=True,pid='124',secondsEntryToControl=3.,signals=[(1.,'loaded'),(1.4,'day'),(4.,'control')])
         r['resumeKeptClock']=True;r['restartGameHUD']=dict(r['signedGameHUD'],recording='again',afterGear='restartPause');r['sha256'].update(again=sha,restartPause=sha)
         with zipfile.ZipFile(archive,'w') as z:z.writestr(pub.NAME,blob);z.writestr('record.json',json.dumps(r))
@@ -42,14 +45,14 @@ with tempfile.TemporaryDirectory() as td:
         return {'git/matching-refs/tags/1989-player-v':[{'ref':'refs/tags/'+tag}], 'releases/tags/'+tag:dict(draft=False,prerelease=False,tag_name=tag,assets=[dict(name='latest.json',state='uploaded',size=len(data),digest='sha256:'+pub.sha(data),browser_download_url=url)])}[path]
     def read(args,**kw):assert args[-1]==url;Path(args[-2]).write_bytes(data)
     with patch.object(pub,'api',previous),patch.object(subprocess,'run',read):
-        pub.check_stable_predecessor('26.11',fp,Path(td))
-        for v,key in [('26.11','0'*64),('26.8',fp)]:
+        pub.check_stable_predecessor('26.12',fp,Path(td))
+        for v,key in [('26.12','0'*64),('26.8',fp)]:
             try:pub.check_stable_predecessor(v,key,Path(td))
             except ValueError:pass
             else:raise AssertionError('Unsafe stable update')
 print('A later stable release must have a higher edition and the original signing identity.')
 
-for missing in ('autoOpened','game clock','gravity','restore','restart','control'):
+for missing in ('autoOpened','game clock','gravity','restore','restart','control','frozen meter','cap moved','FOV reset','meter left installed','different game','different game signer'):
     import copy
     bad=copy.deepcopy(r)
     if missing=='autoOpened':bad['builds'][1]['autoOpened']=False
@@ -57,6 +60,12 @@ for missing in ('autoOpened','game clock','gravity','restore','restart','control
     elif missing=='gravity':bad['builds'][1]['gravityY']=-9.81
     elif missing=='restore':bad['builds'][0]['introClocks']['UI_Elements/MainUIElements']=20.
     elif missing=='restart':bad['restartGameHUD']['pid']='180'
+    elif missing=='frozen meter':bad['statsSamples']=[[20.,50.]]*5
+    elif missing=='cap moved':bad['savedFov']['chosen']['fpsLimitKnob']+=12
+    elif missing=='FOV reset':bad['savedFov']['afterUpdate']['after']=bad['savedFov']['chosen']['before']
+    elif missing=='different game':bad['builds'][1]['apk']['package']='other'
+    elif missing=='different game signer':bad['builds'][1]['apk']['signerSha256']=['e'*64]
+    elif missing=='meter left installed':bad['builds'][1]['frameMeter']=True
     else:bad['signedGameHUD']['hud']=0
     try:pub.check_player_proof(bad)
     except ValueError:pass
