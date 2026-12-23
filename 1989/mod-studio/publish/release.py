@@ -99,7 +99,11 @@ def main():
     package = 'app.buffer.n1989.player' + ('' if stable else '.preview'+version.replace('.',''))
     check(receipt['tag'] == tag and type(run) is int and type(artifact) is int and
           re.fullmatch('[0-9a-f]{40}', src) and re.fullmatch('[0-9a-f]{64}', digest), 'Invalid release receipt')
-    subprocess.run(['git', 'merge-base', '--is-ancestor', src, os.environ['GITHUB_SHA']], check=True)
+    # The tag identifies the commit containing this reviewed receipt. The binary still comes
+    # exclusively from the pinned ancestor's tested artifact, never a rebuild of the tag.
+    target=os.environ['GITHUB_SHA']
+    check(receipt['tagTarget']=='reviewed-handoff' and re.fullmatch('[0-9a-f]{40}',target), 'Invalid handoff target')
+    subprocess.run(['git','merge-base','--is-ancestor',src,target],check=True)
     route = f'actions/runs/{run}'
     r = api(route)
     check((r['conclusion'], r['head_sha'], r['head_branch'], r['head_repository']['full_name'], r['path']) ==
@@ -142,17 +146,17 @@ def main():
 
 Keep any earlier 1989 app and its data; different installations have different game signing keys. {"This is the retained-key update channel." if stable else "This side-by-side preview is not an in-place update to V3 or to the permanent player. Future in-place updates need the owner-signed player edition."}
 
-[Android 14 checks, including a same-key self-update rehearsal](https://github.com/{REPO}/actions/runs/{run}). Tested manager SHA-256 `{digest}`.
+[Android 14 checks, including a same-key self-update rehearsal](https://github.com/{REPO}/actions/runs/{run}). Tested [APK source](https://github.com/{REPO}/commit/{src}) · manager SHA-256 `{digest}`. The release tag points at the reviewed handoff, which contains the receipt for those exact bytes.
 ''')
         # New-release-only: `gh release create` refuses an existing release. Never clobber or retag.
         refs = api('git/matching-refs/tags/' + tag)
         check(not any(ref['ref'] == 'refs/tags/' + tag for ref in refs), 'Release tag already exists; not modifying it')
-        gh('release', 'create', tag, *assets, '--repo', REPO, '--target', src, *([] if stable else ['--prerelease']), '--latest=false',
+        gh('release', 'create', tag, *assets, '--repo', REPO, '--target', target, *([] if stable else ['--prerelease']), '--latest=false',
            '--title', f'1989 {version} for Android · Sign and install', '--notes-file', str(notes))
         hosted = api('releases/tags/' + tag)
         check({a['name'] for a in hosted['assets']} == {Path(path).name for path in assets}, 'Unexpected release members')
         asset, = [a for a in hosted['assets'] if a['name']==NAME]
-        check(not hosted['draft'] and hosted['prerelease']==(not stable) and api('git/ref/tags/' + tag)['object']['sha'] == src and
+        check(not hosted['draft'] and hosted['prerelease']==(not stable) and api('git/ref/tags/' + tag)['object']['sha'] == target and
               (asset['state'], asset['name'], asset['size'], asset['browser_download_url']) == ('uploaded', NAME, len(data), url),
               'Unexpected published release')
         public = d / 'from-release.apk'
