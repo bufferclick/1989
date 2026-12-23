@@ -10,7 +10,7 @@ def main():
     path=args.backup.expanduser().resolve();root=Path(__file__).resolve().parents[3]
     if path==root or root in path.parents or not path.parent.is_dir() or args.backup.expanduser().is_symlink() or path.exists()!=args.existing:sys.exit('Choose an existing private folder outside this repo. Never overwrite a key.')
     repo='bufferclick/1989';secret='ANDROID_PLAYER_SIGNING'
-    names=subprocess.check_output(['gh','secret','list','--repo',repo,'--limit','1000'],text=True)
+    names=subprocess.check_output(['gh','api',f'repos/{repo}/actions/secrets?per_page=100','--paginate','--jq','.secrets[].name'],text=True)
     if secret in [line.split()[0] for line in names.splitlines() if line.strip()]:sys.exit('Player signing is already configured. Not replacing it.')
     pwd=getpass.getpass('Backup password (12+ characters; store securely): ')
     if len(pwd)<12:sys.exit('Use at least 12 characters.')
