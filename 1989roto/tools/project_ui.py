@@ -10,14 +10,15 @@ class Editor:
         root.title('1989  /  ROTO Mod Compiler');root.minsize(640,520)
         bar=ttk.Frame(self.view);bar.grid(row=0,column=0,columnspan=3,sticky='ew',pady=(0,10));ttk.Label(bar,text='1989   /   MOD PROJECT',font=('TkDefaultFont',15,'bold')).pack(side='left');
         for text,fn in [('Save project',self.save),('Open project',self.open),('Create new project',self.reset)]:ttk.Button(bar,text=text,command=fn).pack(side='right',padx=2)
-        self.help=ttk.Label(self.view,text='Make a .roto here. Sign your own game APK on Android in 1989 Mod Studio.');self.help.grid(row=1,column=0,columnspan=3,sticky='w',pady=(0,10))
-        fields=[('Mod folder','modFolder','Choose folder',self.folder),('APK name','apkName',None,None),('App name','appName',None,None),('Bundle ID','bundleId',None,None),('App icon','iconFile','Choose image',self.icon),('Mod ID','modId',None,None),('Creator','creator',None,None),('Version','version',None,None),('Menu subtitle','subtitle',None,None)]
+        self.help=ttk.Label(self.view,text='Make a .roto here. Sign and install your own game copy in 1989 on Android.');self.help.grid(row=1,column=0,columnspan=3,sticky='w',pady=(0,10))
+        fields=[('Mod folder','modFolder','Choose folder',self.folder),('APK name','apkName',None,None),('App name (optional)','appName',None,None),('Bundle ID','bundleId',None,None),('App icon','iconFile','Choose image',self.icon),('Mod ID','modId',None,None),('Creator','creator',None,None),('Version','version',None,None),('Menu subtitle','subtitle',None,None)]
         for row,(name,key,action,fn) in enumerate(fields,2):
             ttk.Label(self.view,text=name).grid(row=row,column=0,sticky='w',padx=(0,12),pady=4);var=self.vars[key]=tk.StringVar();ent=ttk.Entry(self.view,textvariable=var);ent.grid(row=row,column=1,columnspan=1 if action else 2,sticky='ew',pady=4)
             if action:
-                ent.state(['readonly']);ttk.Button(self.view,text=action,command=fn).grid(row=row,column=2,sticky='ew',padx=(8,0))
+                if key=='modFolder':ent.state(['readonly'])
+                ttk.Button(self.view,text=action,command=fn).grid(row=row,column=2,sticky='ew',padx=(8,0))
         self.vars['addWake']=tk.BooleanVar();ttk.Checkbutton(self.view,text='Speed up every player wake-up animation (10×)',variable=self.vars['addWake']).grid(row=11,column=1,columnspan=2,sticky='w',pady=5)
-        ttk.Label(self.view,wraplength=610,text='Bundle ID is the Android copy: keep the default, or use app.buffer.n1989.mods.yourname. Mod ID identifies this pack in the library. Leave the subtitle blank for none.').grid(row=12,column=0,columnspan=3,sticky='w',pady=(4,10))
+        ttk.Label(self.view,wraplength=610,text='Leave App name and App icon blank to use Granny: Legacy and its original icon. A custom name or icon can be set independently. Mod ID identifies the pack; Bundle ID identifies the separate game.').grid(row=12,column=0,columnspan=3,sticky='w',pady=(4,10))
         ttk.Separator(self.view).grid(row=13,column=0,columnspan=3,sticky='ew');self.status=tk.StringVar();ttk.Label(self.view,textvariable=self.status,wraplength=530).grid(row=14,column=0,columnspan=3,sticky='w',pady=6)
         self.build_button=ttk.Button(self.view,text='Build .roto Mod File!',command=self.build);self.build_button.grid(row=15,column=0,columnspan=3,sticky='ew',ipady=5)
         for var in self.vars.values():var.trace_add('write',self.changed)
@@ -61,7 +62,7 @@ class Editor:
             if not p['modFolder']:raise ValueError('Choose a mod folder before building.')
             f=fd.asksaveasfilename(parent=self.root,title='Build a NEW .roto outside the mod folder',defaultextension='.roto',initialdir=Path(p['modFolder']).parent,initialfile=Path(p['apkName']).stem+'.roto',filetypes=[('1989 ROTO mod','*.roto')]);
             if not f:return
-            n=projects.build(p,f);self.status.set(f'Built {n} setting file(s): {f}');msg.showinfo('Mod file ready',f'{Path(f).name}\n\nOn Android: Add .roto files → Sign Granny → Save signed APK.',parent=self.root)
+            n=projects.build(p,f);self.status.set(f'Built {n} setting file(s): {f}');msg.showinfo('Mod file ready',f'{Path(f).name}\n\nOn Android: Add mod → Choose .roto files → Sign Granny. Confirm the Android installation prompt.',parent=self.root)
         except Exception as e:self.fail(e)
 
 def open_window():

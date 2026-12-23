@@ -1,0 +1,24 @@
+name: Check authored day-start and control settings in the 1.3.3 scenes
+on:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['1989/wake-lab/start_fields.py','.github/workflows/1989-day-start.yml']
+permissions: {contents: read}
+jobs:
+  fields:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - env: {GH_TOKEN: '${{ github.token }}'}
+        run: gh release download v1.3.3 -p granny-legacy-v1.3.3.apk -D "$RUNNER_TEMP"
+      - run: |
+          python -m pip install -q UnityPy==1.25.4 lz4==4.4.5
+          python 1989/wake-lab/start_fields.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" "$RUNNER_TEMP/fields.json"
+          python - <<'PY'
+          import os,json,zlib,base64,pathlib
+          d=base64.b64encode(zlib.compress((pathlib.Path(os.environ['RUNNER_TEMP'])/'fields.json').read_bytes())).decode();assert len(d)<18000
+          for i in range(0,len(d),2400):print('::notice title=Start settings::'+str(i)+' '+d[i:i+2400])
+          PY

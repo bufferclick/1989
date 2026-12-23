@@ -56,3 +56,16 @@ jobs:
             oid=$(base64 -w0 "$f" | jq -Rs '{encoding:"base64",content:.}' | gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input - --jq .sha)
             test "$oid" = "$(git hash-object "$f")"; echo "::notice title=Checked Windows compiler::$f $oid $(sha256sum "$f" | cut -d' ' -f1)"
           done
+      - name: Publish this edition of the compiler, example mod and AI guide
+        if: github.repository == 'bufferclick/1989' && github.ref == 'refs/heads/arena/8537d727-captest'
+        env: {GH_TOKEN: '${{ github.token }}', GH_REPO: bufferclick/1989}
+        run: |
+          set -euo pipefail
+          tag=roto-compiler-26.9
+          if gh release view "$tag" >/dev/null 2>&1; then echo 'Edition already published; never replace assets.'; exit 0; fi
+          gh api "repos/$GH_REPO/contents/1989/mod-studio/app/src/main/assets/Buffers-Speedrun.roto?ref=$GITHUB_SHA" --jq .content | base64 -d > Buffers-Speedrun.roto
+          gh api "repos/$GH_REPO/contents/1989roto/Ai%20knowledge.readme?ref=$GITHUB_SHA" --jq .content | base64 -d > AI-Guide.txt
+          test -s AI-Guide.txt && test -s Buffers-Speedrun.roto
+          sha256sum roto-mod-compiler.exe Buffers-Speedrun.roto AI-Guide.txt > SHA256SUMS.txt
+          gh release create "$tag" --target "$GITHUB_SHA" --latest=false --title 'ROTO Mod Compiler 26.9 · Windows x64' --notes 'Build .roto projects on Windows. Leave App name and App icon blank to keep Granny: Legacy branding. Includes the AI author guide and the Speedrun camera pack; the camera pack alone does not unlock controls early.' roto-mod-compiler.exe Buffers-Speedrun.roto AI-Guide.txt SHA256SUMS.txt
+          gh release download "$tag" --dir "$RUNNER_TEMP/hosted"; (cd "$RUNNER_TEMP/hosted" && sha256sum -c SHA256SUMS.txt)

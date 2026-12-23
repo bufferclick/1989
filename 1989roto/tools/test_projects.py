@@ -29,9 +29,13 @@ class ProjectTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'new .roto'):p.build(self.v,self.out)
     def test_existing_source_round_trip_with_removal(self):
         v=p.new()|p.seed(SPEED);self.assertTrue(v['addWake']);self.assertEqual(v['appName'],"Buffer's Speedrun mod");v['addWake']=False;p.build(v,self.out)
-        with zipfile.ZipFile(self.out) as z:self.assertNotIn(p.WAKE,z.namelist());self.assertIn(p.ICON,z.namelist());self.assertEqual(z.read(p.ICON),(SPEED/p.ICON).read_bytes())
+        with zipfile.ZipFile(self.out) as z:self.assertNotIn(p.WAKE,z.namelist());self.assertNotIn(p.ICON,z.namelist())
+    def test_no_brand_choices_use_stock(self):
+        p.build(self.v|{'appName':'','iconFile':''},self.out)
+        with zipfile.ZipFile(self.out) as z:
+            self.assertNotIn(p.ICON,z.namelist());self.assertEqual(json.loads(z.read(p.EXPORT))['appName'],'Granny: Legacy')
     def test_refusals(self):
-        for field,value in [('apkName','../mod.apk'),('apkName','con.apk'),('apkName','MyCoolMod.roto'),('modId','Bad'),('bundleId','com.OmegaMegaGigalIntel.GrannyLegacy'),('bundleId','app.buffer.n1989.titlebuilder'),('appName',''),('subtitle','<tag>')]:
+        for field,value in [('apkName','../mod.apk'),('apkName','con.apk'),('apkName','MyCoolMod.roto'),('modId','Bad'),('bundleId','com.OmegaMegaGigalIntel.GrannyLegacy'),('bundleId','app.buffer.n1989.titlebuilder'),('appName',' '),('subtitle','<tag>')]:
             with self.subTest(field=field,value=value),self.assertRaises(ValueError):p.build(self.v|{field:value},self.out)
         self.assertFalse(self.out.exists());self.assertRaises(ValueError,p.build,self.v,self.source/'oops.roto');self.assertRaises(ValueError,p.save,self.v,self.source/'bad.1989project')
         self.assertRaises(ValueError,p.check_slots,{p.WAKE:b'{"speed":10.0}'});self.assertRaises(ValueError,p.check_slots,{'overlay/player/godmode.json':b'{}'})

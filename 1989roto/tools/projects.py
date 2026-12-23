@@ -15,7 +15,7 @@ TITLE, WAKE, EXPORT, ICON = 'overlay/menu/subtitle.txt','overlay/player/wake.jso
 SLOTS = {TITLE,WAKE,EXPORT,ICON}
 
 def new():
-    return dict(schema=1, modId='buffer.mycoolmod', creator='Buffer', version='1.0', apkName='MyCoolMod.apk', appName='My Cool Mod', bundleId=DEFAULT_ID, iconFile='', modFolder='', addWake=False, subtitle='')
+    return dict(schema=1, modId='buffer.mycoolmod', creator='Buffer', version='1.0', apkName='MyCoolMod.apk', appName='', bundleId=DEFAULT_ID, iconFile='', modFolder='', addWake=False, subtitle='')
 
 def package(v):
     if not (v==DEFAULT_ID or len(v)<=96 and PACKAGE.fullmatch(v)):
@@ -71,13 +71,13 @@ def source(folder):
 
 def seed(folder):
     m,parts=source(folder);s={'modFolder':str(Path(folder).resolve()),'addWake':WAKE in parts,'subtitle':parts.get(TITLE,b'').decode().rstrip('\r\n'),'iconFile':''}
-    if m:s.update(modId=m['id'],creator=m['creator'],version=m['version'],appName=m['title'])
+    if m:s.update(modId=m['id'],creator=m['creator'],version=m['version'])
     if EXPORT in parts:s.update(json.loads(parts[EXPORT]))
     return s
 
 def validate(p):
     if not isinstance(p,dict) or p.keys()!=new().keys() or type(p['schema'])!=int or p['schema']!=1 or type(p['addWake'])!=bool or any(not isinstance(p[k],str) for k in new() if k not in {'schema','addWake'}):raise ValueError('Not a 1989 project (version 1).')
-    brand=branding(p['appName'],p['apkName'],p['bundleId']);meta=dict(title=p['appName'],creator=p['creator'],version=p['version'],id=p['modId'],target='granny-legacy-android');compiler.validate_meta(meta)
+    brand=branding(p['appName'] or 'Granny: Legacy',p['apkName'],p['bundleId']);meta=dict(title=(p['appName'] or p['modId']),creator=p['creator'],version=p['version'],id=p['modId'],target='granny-legacy-android');compiler.validate_meta(meta)
     if p['subtitle']:check_slots({TITLE:p['subtitle'].encode()})
     return brand,meta
 
@@ -94,6 +94,7 @@ def build(p,output):
         with f.open('rb') as h:b=h.read(16*1024**2+1)
         if len(b)>16*1024**2:raise ValueError('Image exceeds 16 MiB.')
         parts[ICON]=image(b,True)
+    else:parts.pop(ICON,None)  # No image selected means retain the original game icon.
     check_slots(parts);return compiler.write_archive(output,meta,parts.items())
 
 def load(filename):

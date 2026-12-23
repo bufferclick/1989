@@ -6,7 +6,7 @@
   "apkName": "Buffers-Speedrun.apk",
   "appName": "Buffer's Speedrun mod",
   "bundleId": "app.buffer.n1989.grannylegacy.modded",
-  "iconFile": "",
+  "iconFile": "mods-src/buffers-speedrun/overlay/app/icon.png",
   "modFolder": "mods-src/buffers-speedrun",
   "addWake": true,
   "subtitle": ""

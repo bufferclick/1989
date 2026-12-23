@@ -41,7 +41,10 @@ The complete Mod Studio slot list (paths are case-sensitive):
       1–4 suffix segments, each matching [a-z][a-z0-9_]{0,30}, max 96
       characters overall. A different ID means a separate app and saves.
       Stock, V1 and other apps' IDs are NOT allowed.
-      Absent: 1989-Modded-Granny.apk / 1989: Mod Game / the default ID.
+      1989 26.9 default: Granny: Legacy and its original launcher icon.
+      A blank name in the Windows editor emits Granny: Legacy. If no image
+      is chosen the editor omits icon.png, including when editing a folder
+      with older artwork. Name and icon can also be overridden on the phone.
 
   overlay/app/icon.png         Optional actual launcher icon. A decodable
       256 x 256 PNG, up to 320 KiB. Studio scales it to the game's six
@@ -97,7 +100,7 @@ Outer reader limits: 1–64 payloads, 4 MiB each, 16 MiB total, archive up to
 Copy just the Python below to build_speedrun.py and run it with Python 3.
 It needs NO dependencies, game download, network, keys or account. Output:
 Buffers-Speedrun.roto in the current directory. Run in a new directory.
-This small example leaves the icon alone; the bundled example adds an icon.
+This small example leaves the icon alone; the downloadable Speedrun pack adds an icon.
 
     import hashlib, json, zipfile
     def encoded(obj):
@@ -159,3 +162,5 @@ bed sequence with wake on and off, and separately time when controls are
 usable. With a custom ID, keep that same ID in an export settings mod for
 the comparison. Zero mods restores stock game data in the default Studio
 copy; the original game and any V1 copy stay untouched.
+
+Phone 26.9: Add mod → Choose .roto files, or Browse Community Mods. Tap a row to change priority. Sign Granny opens the Android installer; Android requires your confirmation. No Files export step.
