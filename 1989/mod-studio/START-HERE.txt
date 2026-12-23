@@ -1,0 +1,34 @@
+1989 MOD STUDIO
+
+On Android
+1. Keep your original Granny: Legacy Mobile 1.3.3, V1 Title Builder and V1
+   game. Install the separate 1989-Mod-Studio.apk. You don't need root or
+   an account. Keep at least 1.4 GB free for signing plus room for the copy.
+2. Open Mod Studio. It finds an installed original, or tap Choose original
+   APK. Then tap Try an included mod → Buffer's Speedrun mod. (Add .roto
+   files does the same thing for an external pack; don't add both copies.)
+3. Tap Sign Granny with 1 mod → Save signed APK. Open Buffers-Speedrun.apk
+   from Android Files to install it. Launch Buffer's Speedrun mod, not the
+   original game. The change is in the signed game, not on the Studio screen.
+4. For the original wake-up, tap the speedrun mod row → Disable → Sign Granny
+   with 0 mods → Sign plain copy. Save and install the new game copy. Keep
+   Studio and its app data: its signing key is local to this installation.
+   If Android rejects a future differently signed Studio update, do not
+   uninstall this Studio to force it. That can strand your game's update key.
+
+“Mods loaded” counts your library. The button counts only enabled mods
+that contribute a setting. Top mod wins a conflict. Always sign and install
+again after changing the stack. The included mod affects the three bed
+camera animations, NOT the rest of the game, scene loading or day titles.
+
+On Windows (optional, for making your own mod)
+Open roto-mod-compiler.exe → Create new project. Choose an empty folder or
+one with supported overlay files. Set the APK name, app name and bundle ID,
+pick a local app icon, and choose the wake-up or subtitle setting.
+Build .roto Mod File! saves a NEW mod file outside that folder. It is the
+Android Studio app above, not this desktop compiler, that signs a game APK.
+To edit the included example, Open project → Author/Speedrun.1989project.
+
+For an AI mod author: give it Author/Ai knowledge.readme and your request.
+That file contains the entire supported contract plus a runnable example.
+There are no game files, account tokens or signing keys in this kit.

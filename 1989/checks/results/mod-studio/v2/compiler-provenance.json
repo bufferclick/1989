@@ -1,0 +1,14 @@
+{
+  "run": 51371309805,
+  "source": "dde8cef6714e6997e8e054dfbf3532c49a03e951",
+  "jobs": {
+    "windows": 158716634840,
+    "handoff": 158717503347
+  },
+  "artifact": 17678078648,
+  "sha256": {
+    "From-EXE.roto": "8a52205197d61265668a2b07bdca213ca6806df4fd381a5e43820ff9c8ba5ac8",
+    "compiler.png": "13a37cf935b794592d68b816fb85c3b278f822562eb841ffafe3ab8dce7c058c",
+    "roto-mod-compiler.exe": "745ec9bd069935eba5db044808f46f672ff83bc8dadffcd71f2bfd3ea4355eb7"
+  }
+}

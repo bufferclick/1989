@@ -13,6 +13,8 @@ Make a separate playable copy of **Granny: Legacy Mobile 1.3.3** with data-only 
 
 Read the self-contained [AI handoff and packaging example](../../1989roto/Ai%20knowledge.readme). The [speedrun source](../../1989roto/mods-src/buffers-speedrun) and its [compiled `.roto`](app/src/main/assets/Buffers-Speedrun.roto) are both available. The speed setting changes only the three player-in-bed camera clips' timeline and tangents, not the global frame rate, AI, title/fade schedule or input code. A tenfold change to those clips is not a claim of tenfold faster loading or identical performance on all devices.
 
+The [tested Windows x64 download](https://github.com/bufferclick/1989/actions/runs/51371309805/artifacts/17678078648) contains `roto-mod-compiler.exe`. [See the actual project form](../checks/results/mod-studio/v2/compiler.png). Open the included [Speedrun project](../../1989roto/Speedrun.1989project) alongside its `mods-src/` folder to edit the example.
+
 The [project compiler](../../1989roto/tools/compiler.py) runs with Python 3.11+, Tk and Pillow. Its Windows standalone build needs none of those installed. **Create new project** → **Choose folder** → choose identity, an optional image, and supported effects → **Build .roto Mod File!** Save/Open project retains the local author settings without putting local paths in a mod. CLI raw-source builds remain available.
 
 ## Implementation and checks
