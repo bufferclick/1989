@@ -82,7 +82,9 @@ def validate(p):
     return brand,meta
 
 def build(p,output):
-    brand,meta=validate(p);_,parts=source(p['modFolder']);output=compiler.checked_output(Path(p['modFolder']).resolve(),output)
+    brand,meta=validate(p);original,parts=source(p['modFolder'])
+    if not p['appName'] and original:meta['title']=original['title']  # Library name is independent of a stock launcher label.
+    output=compiler.checked_output(Path(p['modFolder']).resolve(),output)
     parts[EXPORT]=(json.dumps(brand,sort_keys=True,ensure_ascii=False,separators=(',',':'))+'\n').encode()
     if p['addWake']:parts[WAKE]=b'{"speed":10}\n'
     else:parts.pop(WAKE,None)
