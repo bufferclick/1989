@@ -2,7 +2,7 @@
 
 **By Buffer · Android 9 or later**
 
-**Make a signed copy with several mods:** [1989 Mod Studio](1989/mod-studio/README.md) opens directly on the signing screen. Its button counts only mods that will actually contribute to the new APK. It installs beside V1. [Speedrun pack](1989/mod-studio/app/src/main/assets/Buffers-Speedrun.roto) · [AI author handoff](1989roto/Ai%20knowledge.readme) · [Windows project compiler](https://github.com/bufferclick/1989/actions/runs/51371309805/artifacts/17678078648).
+**Make a signed copy with several mods:** [Download the tested 1989 Mod Studio](1989/checks/results/mod-studio/v2/README.md). It opens directly on the signing screen. Its button counts only mods that will actually contribute to the new APK. It installs beside V1. [Speedrun pack](1989/mod-studio/app/src/main/assets/Buffers-Speedrun.roto) · [AI author handoff](1989roto/Ai%20knowledge.readme) · [Windows project compiler](https://github.com/bufferclick/1989/actions/runs/51371309805/artifacts/17678078648).
 
 **Want the original V1 `Legacy: Granny` title builder?** [Download 1989 Title Builder and see the tested game screen](1989/checks/results/title-builder/v1/README.md). In **Setup → Build signed game copy**, choose the included example, then **Build signed APK → Save signed APK**. Install the output and open **1989: Subtitle**. It is a separately signed copy of Mobile 1.3.3 that installs **alongside** the original. It does not need root, the original signing key, or a game uninstall. [Phone instructions, supported input and key lifetime](1989/title-build/README.md).
 

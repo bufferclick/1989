@@ -1,5 +1,7 @@
 # 1989 Mod Studio
 
+[**Download the verified Mod Studio APK and watch the wake-up comparison**](../checks/results/mod-studio/v2/README.md).
+
 Make a separate playable copy of **Granny: Legacy Mobile 1.3.3** with data-only mods. The original, V1 Title Builder, V1 game copy and this Studio can coexist. Do **not** uninstall V1 to install this edition.
 
 1. Open **1989 Mod Studio**. It finds the installed original or lets you **Choose original APK**. Keep at least 1.4 GB free for staging and additional space to save/install the result.

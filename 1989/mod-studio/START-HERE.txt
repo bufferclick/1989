@@ -20,13 +20,15 @@ On Android
 that contribute a setting. Top mod wins a conflict. Always sign and install
 again after changing the stack. The included mod affects the three bed
 camera animations, NOT the rest of the game, scene loading or day titles.
+The camera turns sooner; the movement stick still appeared about 16 seconds
+after the Day 1 card in both recordings.
 
 On Windows (optional, for making your own mod)
 Open roto-mod-compiler.exe → Create new project. Choose an empty folder or
 one with supported overlay files. Set the APK name, app name and bundle ID,
 pick a local app icon, and choose the wake-up or subtitle setting.
-Build .roto Mod File! saves a NEW mod file outside that folder. It is the
-Android Studio app above, not this desktop compiler, that signs a game APK.
+Build .roto Mod File! saves a NEW mod file outside that folder. 1989 Mod
+Studio on your phone, not this desktop compiler, signs the game APK.
 To edit the included example, Open project → Author/Speedrun.1989project.
 
 For an AI mod author: give it Author/Ai knowledge.readme and your request.

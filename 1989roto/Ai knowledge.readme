@@ -19,6 +19,9 @@ The complete Mod Studio slot list (paths are case-sensitive):
       camera; each 12.483334-second pose sequence becomes 1.248333 seconds.
       It does not change global time, frame rate, Granny's AI, the day title,
       fade or a separate wait for player control. Absent = stock animation.
+      Observed on Day 1: final room view at 5.2 s vs 15.0 s from the day
+      card, but the joystick still appeared at about 16 s in both games.
+      Do not call this an instant playable start or a tenfold loading fix.
 
   overlay/menu/subtitle.txt    One trimmed 1–32 character printable ASCII
       line; optional final LF or CRLF. No < or >. Example: Legacy: Granny
