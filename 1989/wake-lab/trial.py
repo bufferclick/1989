@@ -32,7 +32,7 @@ def changed_scene(z,raw,wake):
         out.write(data)
     require(changed,'No Days timing field');return unpack(patched_header(raw,headers))+out.getvalue()
 
-def make(apk,dest):
+def make(apk,dest,edit=changed_scene):
     tools=Path(os.environ['ANDROID_HOME'])/'build-tools/35.0.0';wake=json.loads((HERE/'mod-studio/app/src/main/recipes/wake.json').read_text());renames=json.loads((HERE/'title-build/app/src/main/assets/profile.json').read_text())['renames']
     with tempfile.TemporaryDirectory(dir=dest.parent) as temp,stock_zip(apk) as z:
         temp=Path(temp);unsigned=temp/'unsigned.apk';aligned=temp/'aligned.apk';key=temp/'trial.p12'
@@ -40,7 +40,7 @@ def make(apk,dest):
             for e in z.infolist():
                 if re.fullmatch(r'META-INF/(?:MANIFEST\.MF|[^/]+\.(?:SF|RSA|EC|DSA)|SIG-[^/]+)',e.filename,re.I):continue
                 fresh=zipfile.ZipInfo(e.filename,e.date_time);fresh.compress_type=e.compress_type
-                if e.filename==ASSET:w.writestr(fresh,changed_scene(z,z.read(e),wake))
+                if e.filename==ASSET:w.writestr(fresh,edit(z,z.read(e),wake))
                 elif e.filename in renames:
                     b=bytearray(z.read(e));
                     for i,a,v in renames[e.filename]:
