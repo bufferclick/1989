@@ -64,15 +64,22 @@ def check_stable_predecessor(version, signer, folder):
           ('app.buffer.n1989.player',previous,'stable',signer), 'Stable player key changed. Restore the original owner backup; no tag created.')
 
 def check_player_proof(record):
-    builds=record['builds'];hud=record['signedGameHUD']
+    builds=record['builds'];fresh=record['signedGameHUD'];restart=record['restartGameHUD']
+    phases={'GameManager/Days':20.,'UI_Elements/DaysUITexts/Day1Text':20.,'UI_Elements/MainUIElements':1.}
     check(len(builds)==3 and all(b.get('autoOpened') is True for b in builds) and
-          [b['timeScale'] for b in builds]==[4,1,1] and [b['icons'] for b in builds]==['mod','red','stock'] and
+          [b['timeScale'] for b in builds]==[1,1,1] and [b['introClocks'] for b in builds]==[phases,{},{}] and
+          [b['icons'] for b in builds]==['mod','red','stock'] and
           all(abs(b['gravityY'] - expected)<0.0001 for b,expected in zip(builds,[-9.81,-4.905,-9.81])) and
           [b['apk']['label'] for b in builds]==['Fast Intro','NightRun','Granny: Legacy'],
-          'Expected three confirmed, opened games and the validated world/branding choices')
-    check(hud['foreground']==builds[0]['apk']['package'] and 0<=hud['dayCard']<hud['hud']<hud['frames'] and
-          hud['afterGear'] in record['sha256'] and hud['recording'] in record['sha256'],
-          'No confirmed HUD and pause control in the actual player-built game')
+          'Expected the loaded scene clock, HUD restore and unchanged global startup clock')
+    for hud in (fresh,restart):
+        check(hud['foreground']==builds[0]['apk']['package'] and 0<=hud['introFrame']<hud['hud']<hud['frames'] and
+              hud['afterGear'] in record['sha256'] and hud['recording'] in record['sha256'] and
+              hud['gearResponded'] and 0<hud['secondsIntroToHUD']<16 and not hud['signals'],
+              'No verified fast handoff and working pause control in the actual player-built game')
+    check(re.fullmatch(r'[1-9][0-9]*',fresh['pid']) and fresh['pid']==restart['pid'] and
+          fresh['recording']!=restart['recording'] and fresh['afterGear']!=restart['afterGear'],
+          'Expected two different recordings in the same game process')
 
 def main():
     check((os.environ['GITHUB_REPOSITORY'], os.environ['GITHUB_REF'], os.environ['RUNNER_ENVIRONMENT']) ==

@@ -116,8 +116,8 @@ class Append:
         return sorted(ops)
 
 
-def make_markers(z, raw, restore=1., diagnostics=False):
-    require(restore in (.5,1.,2.,4.), 'Unknown base clock')
+def make_markers(z, raw, restore=1., diagnostics=False, observer_only=False):
+    require(restore in (.5,1.,2.,4.) and (not observer_only or diagnostics), 'Unknown clock/observer mode')
     level=Level(z,raw); sf=level.sf; shared=level.shared
     scene=Append(sf)
     proto={kind:next(o for o in sf.objects.values() if o.type.name==kind) for kind in ('GameObject','RectTransform','Animation')}
@@ -145,7 +145,7 @@ def make_markers(z, raw, restore=1., diagnostics=False):
         if log is not None:call(DEBUG,'Log',5,'m_StringArgument','1989 intro: '+log)
         scene.put(relay,slider,encode(sn,s,sf))
     for parent,label,value in [(ENTER,'loaded',20.),(DAY,'day',20.),(CONTROL,'control',restore)]:
-        marker(parent,'1989 '+label,signal,value,label if diagnostics else None)
+        marker(parent,'1989 '+label,signal,None if observer_only else value,label if diagnostics else None)
     if diagnostics:
         # These read elapsed scaled time without setting the clock (and are never shipped).
         for parent,label,step in [(ENTER,'load tick',4.),(CONTROL,'control tick',2.)]:

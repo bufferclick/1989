@@ -5,7 +5,8 @@ from PIL import Image
 ROOT=Path(__file__).resolve().parents[1];sys.path[:0]=[str(ROOT/'title-build/ci'),str(ROOT/'mod-studio/tools'),str(ROOT/'wake-lab')]
 import device_test as d
 from catalog_pages import SPECS
-from compare_video import analyze,get_ffmpeg_exe
+from compare_video import get_ffmpeg_exe
+from landmarks import analyze_intro
 from read_wake import verify_clips
 
 TMP=Path(os.environ['RUNNER_TEMP']);OUT=TMP/'intro-comparison';REF=d.REFS.parent
@@ -53,22 +54,34 @@ def run_take(pkg,label,point,pid):
     ev=signals(pid);notice(label+' signals',ev)
     subprocess.run([get_ffmpeg_exe(),'-y','-loglevel','error','-i',str(raw),'-an','-vf','fps=15','-c:v','libx264','-preset','veryfast','-crf','26','-movflags','+faststart',str(vid)],check=True)
     tap(pkg,63,60);frame(pkg,label+'-gear',PAUSE,OPTIONS)
-    r=dict(pid=pid,initiatedBy=list(point),matchedHUDSeconds=matched,foreground=pkg,afterGear=label+'-gear.png',recording=vid.name,**analyze(vid),signals=ev,gearResponded=True);notice(label+' timing',r);return r
+    r=dict(pid=pid,initiatedBy=list(point),matchedHUDSeconds=matched,foreground=pkg,afterGear=label+'-gear.png',recording=vid.name,**analyze_intro(vid,REF/'catalog-pages/after-tips-15.png'),signals=ev,gearResponded=True);notice(label+' timing',r);return r
 
 def run():
     OUT.mkdir();d.OUT=OUT;stock=TMP/'granny-legacy-v1.3.3.apk';candidate=TMP/'intro-test.apk';d.install_stock(stock)
-    c=d.identity(candidate);assert c['package']==d.COPY and c['signerSha256']!=[d.CERT];verify_clips(stock,candidate,False);assert 'Success' in d.adb('install',candidate,timeout=180)
-    results={}
-    for label,pkg in [('scoped',d.COPY),('stock',d.GAME)]:
+    results={};pkg=d.COPY
+    # Same authored lifecycle witnesses in both conditions. The reference sets NO clock at all;
+    # stock remains installed separately. Do not uninstall or start an activity between takes.
+    for label,build in [('scoped',candidate),('stock',TMP/'stock-observer.apk')]:
+        c=d.identity(build);assert c['package']==pkg and c['signerSha256']!=[d.CERT];verify_clips(stock,build,False)
+        if label=='stock':assert 'Success' in d.adb('uninstall',pkg)
+        assert 'Success' in d.adb('install',build,timeout=180)
         d.title(pkg,label+'-title.png');pid=d.shell('pidof',pkg);assert re.fullmatch(r'\d+',pid)
-        results[label]={}; results[label]['fresh']=run_take(pkg,label+'-fresh',start_to_tips(pkg,label),pid)
+        results[label]={};results[label]['fresh']=run_take(pkg,label+'-fresh',start_to_tips(pkg,label),pid)
         results[label]['restart']=run_take(pkg,label+'-restart',yes(pkg,label),pid)
     for route in ('fresh','restart'):
-        r=results['scoped'][route];assert r['secondsDayToHUD']<.8*results['stock'][route]['secondsDayToHUD'], 'No material '+route+' handoff improvement'
-        clocks={k:[t for t,v in r['signals'] if v==k] for k in ('loaded','day','control','load tick','control tick')};assert all(clocks.values()),clocks
-        assert min(clocks['loaded'])<=min(clocks['day'])<min(clocks['control']),clocks
-        ct=clocks['control tick'];assert len(ct)==3 and 1.6<ct[2]-ct[1]<2.6, 'Normal 2 scaled seconds not observed after '+route
-        lt=clocks['load tick'];assert len(lt)>=3 and lt[2]-lt[1]<2., 'Loaded scene clock did not accelerate'
+        for label in ('stock','scoped'):
+            r=results[label][route];clocks={k:[t for t,v in r['signals'] if v==k] for k in ('loaded','day','control','load tick','control tick')}
+            assert all(clocks.values()) and min(clocks['loaded'])<=min(clocks['day'])<=min(clocks['control']),clocks
+            def interval(k):
+                ticks=clocks[k];assert len(ticks)==3,ticks;return round(ticks[-1]-ticks[-2],3)
+            r.update(secondsLoadedToControl=round(min(clocks['control'])-min(clocks['loaded']),3),secondsDayActiveToControl=round(min(clocks['control'])-min(clocks['day']),3),introFourScaledSeconds=interval('load tick'),playTwoScaledSeconds=interval('control tick'))
+            notice(label+' '+route+' clock measurements', {k:v for k,v in r.items() if k.endswith(('Control','ScaledSeconds'))})
+        r=results['scoped'][route];stock_r=results['stock'][route]
+        for phase in ('secondsLoadedToControl','secondsDayActiveToControl'):assert 0<r[phase]<.8*stock_r[phase],('No material '+route+' improvement',phase,r[phase],stock_r[phase])
+        assert r['introFourScaledSeconds']<.65*stock_r['introFourScaledSeconds'],'Clock was not accelerated during the intro'
+        # This translated player can miss frames / hit maximumDeltaTime. Don't equate scaled
+        # seconds with emulator wall seconds: compare identical independent probes at the HUD.
+        assert 1.55<r['playTwoScaledSeconds']<6 and .47<r['playTwoScaledSeconds']/stock_r['playTwoScaledSeconds']<2.15,'Clock did not return to normal gameplay'
     (OUT/'results.json').write_text(json.dumps(dict(run=os.environ['GITHUB_RUN_ID'],source=os.environ['GITHUB_SHA'],results=results),indent=2)+'\n')
 
 if __name__=='__main__':

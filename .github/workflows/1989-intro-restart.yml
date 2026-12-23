@@ -24,6 +24,7 @@ jobs:
         run: |
           which tesseract || { sudo apt-get update -qq && sudo apt-get install -y tesseract-ocr; }
           python3 1989/intro-lab/bundle.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" "$RUNNER_TEMP/intro-test.apk" 2>"$RUNNER_TEMP/err" || { echo "::error::$(tail -7 "$RUNNER_TEMP/err" | tr '\n' ' ')"; exit 1; }
+          python3 1989/intro-lab/bundle.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" "$RUNNER_TEMP/stock-observer.apk" --observe-stock 2>"$RUNNER_TEMP/err" || { echo "::error::$(tail -7 "$RUNNER_TEMP/err" | tr '\n' ' ')"; exit 1; }
       - name: Prepare a disposable test device
         run: |
           test "$RUNNER_ENVIRONMENT" = github-hosted

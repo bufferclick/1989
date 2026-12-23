@@ -92,7 +92,7 @@ def test():
     pid=shell('pidof',COPY);assert re.fullmatch(r'\d+',pid)
     played=intro.run_take(COPY,'signed-fresh',intro.start_to_tips(COPY,'signed'),pid)
     replay=intro.run_take(COPY,'signed-restart',intro.yes(COPY,'signed'),pid)
-    for take in [played,replay]:assert take['secondsDayToHUD']<13 and take['gearResponded'] and not take['signals'], 'Unaccelerated intro or diagnostic signal in player build'
+    for take in [played,replay]:assert take['secondsIntroToHUD'] is not None and 0<take['secondsIntroToHUD']<16 and take['gearResponded'] and not take['signals'], 'Unaccelerated intro or diagnostic signal in player build'
     home();first=verify_game(COPY,'Legacy: Granny',1,'Fast Intro','mod',intro=True)
     ui.tap(own('Edit game name and icon'));screen('advanced.png');option_prefix('App name:');edit=ui.wait(lambda n:n.get('package')==M and n.get('class')=='android.widget.EditText');ui.tap(edit);shell('input','text','NightRun');pos('Apply')
     img=D/'Red-icon.png';Image.new('RGB',(81,90),(188,32,44)).save(img);ui.push(img,img.name);ui.tap(own('Edit game name and icon'));option_prefix('App icon:');click('Choose image');ui.file_row(img.name);own('Game icon changed.',how='prefix')
