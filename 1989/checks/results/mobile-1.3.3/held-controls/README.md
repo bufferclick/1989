@@ -7,3 +7,5 @@
 The APK has 11 non-directory entries under `assets/`; the [loose-name check](record.json) found no small conventional player guide there, but did see the standard `data.unity3d` container. This is not a search of every piece of UI or guide text in that container.
 
 [API 34 device run](https://github.com/bufferclick/1989/actions/runs/51333375719) · [all before/during/after frames](https://github.com/bufferclick/1989/actions/runs/51333375719/artifacts/17662668640) · [action timings, release SHA-256 and verified signer](record.json) · [reviewed files and digests](provenance.json).
+
+**Completed follow-up:** [two different ROTO-driven placements on the resumed stock HUD, A after a cold launch, and Reset](../hud-profiles/README.md). The external test driver reads the packs; the game receives ordinary gestures.

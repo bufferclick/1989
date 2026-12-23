@@ -1,0 +1,17 @@
+{
+  "run": 51337053859,
+  "source": "565e811e36c6890c1fc03ac7e61f8f55ebf10c41",
+  "jobs": {
+    "test": 158598519329,
+    "review": 158602572833
+  },
+  "artifact": 17664123143,
+  "sha256": {
+    "cold-between.png": "c0f13dc2fc3c58e84f0be48d60f5024c674f30504fc27d3d4a6e150c4f5f3bf3",
+    "04-restored.png": "122b5120cc36930d5a23524b6bd6766a955c48b60bf2f36890a64ccea36551c6",
+    "03-profile-b.png": "040d72716f61bc3debccb22cdba8ef37bb683ec7bfdeb29ea2454808fad6c2aa",
+    "02-profile-a.png": "64b4135ef67a483e5b0afbf2c600445243b86483aced1d78c00f5e3b0ca81ad3",
+    "01-original.png": "d243d12a191a7cf137afaf36d9f48cb9856628bf27fb14523c226f0156db701a",
+    "record.json": "698b252dfa4dd161b1e9b0b9e7a2e977209843e2bff7de4c29ea326a13f942ca"
+  }
+}

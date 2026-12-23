@@ -16,7 +16,7 @@ New stock investigations come first. **Open** means a hypothesis, not a supporte
 | 2 | Community challenges from Achievements | Open its landing page and look for user-created challenges or codes vs. fixed award criteria. Stop at login. | [All 4 pages][catalog] inspected; built-in award criteria |
 | 3 | In-game instructions for a file/folder | Open the `?` in Options. Follow only an explicit player-content instruction with an example. | [Tap at `[?]`][branches] left Options visible with Arachnophobia checked; no help page |
 | 4 | Scenario or level selection after Continue | Look for a custom-level picker before play. Record the next scene; don't attribute its normal transition to a mod. | [Game Tips][branches], then [first-person house at ~50 s][catalog]; no selector in those samples |
-| 5 | A portable layout or profile from the pause menu | Look for an explicit Export/Import in an ordinary disposable game session. If present, round-trip a game-exported copy first, not private saves. | [In-game Options][gear] → [Controls Management][layout]: icons, Reset, Back; no visible import/export on either page. Selecting the [stick icon][held] gave a tap-position + shake instruction, not a file format |
+| 5 | A portable layout or profile from the pause menu | Look for an explicit Export/Import in an ordinary disposable game session. If present, round-trip a game-exported copy first, not private saves. | [In-game Options][gear] → [Controls Management][layout]: icons, Reset, Back; no visible import/export on either page. Selecting the [stick icon][held] gave a tap-position + shake instruction. [Two external ROTO-driven profiles, persistence and reset][hud] passed via that UI, **not** a stock file importer |
 | 6 | A shared seed/challenge code | Find a visible **input** for authored codes, not a difficulty slider. Verify two known codes give different stock layouts and can be reset. Such a code cannot by itself add menu text. | [Shop page 3][seed] shows Seed Spawn System Option, **15 coins**. Zero on test install; [authored `TypeSeed` text field][map]; no runtime entry or accepted syntax verified |
 | 7 | A custom entry in Item Preset Chooser | Check the chooser's endpoints/labels on a disposable session for import/create vs fixed numbered presets. Restore initial state. | [Right endpoint][preset] changed from “in order” to **(5)**. No picker opened; built-in setting only |
 | 8 | Texture/theme picker in Visuals | Inspect for an authored file selector vs quality integers. If found, try a distinctive original image of the documented size. | [Visuals still][visuals]; observed graphics controls, no visible importer there |
@@ -74,3 +74,5 @@ Most useful missing evidence: **one example a player has already loaded in stock
 
 [map]: results/mobile-1.3.3/title-map/README.md
 [held]: results/mobile-1.3.3/held-controls/README.md
+
+[hud]: results/mobile-1.3.3/hud-profiles/README.md
