@@ -4,5 +4,6 @@
   "run": 51429061792,
   "source": "62473d5c4620da996b36d046a4769c2e1a183156",
   "artifact": 17704042464,
-  "apkSha256": "31baf01b54628efca6a28470b9bdbe0d05b91720fa1fa03026247ae5d6ecdbb3"
+  "apkSha256": "31baf01b54628efca6a28470b9bdbe0d05b91720fa1fa03026247ae5d6ecdbb3",
+  "clockComparison": 51429061970
 }

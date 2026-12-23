@@ -9,6 +9,7 @@ def main():
     repo='bufferclick/1989';assert os.environ['GITHUB_REPOSITORY']==repo and os.environ['RUNNER_ENVIRONMENT']=='github-hosted'
     p=json.loads((ROOT/'mod-studio/publish/edition.json').read_text());get=lambda path:json.loads(subprocess.check_output(['gh','api','repos/'+repo+'/'+path]));route=f"actions/runs/{p['run']}";run=get(route)
     assert run['conclusion']=='success' and run['head_sha']==p['source'] and run['path']=='.github/workflows/1989-mod-studio.yml' and run['head_repository']['full_name']==repo
+    comparison=get(f"actions/runs/{p['clockComparison']}");assert (comparison['conclusion'],comparison['head_sha'],comparison['path'])==('success',p['source'],'.github/workflows/1989-intro-restart.yml')
     a,=get(route+'/artifacts')['artifacts'];assert not a['expired'] and a['id']==p['artifact'] and a['name']=='mod-studio-output' and a['size_in_bytes']<64<<20
     def digest(f):
         with f.open('rb') as v:return hashlib.file_digest(v,'sha256').hexdigest()

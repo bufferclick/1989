@@ -34,4 +34,15 @@ jobs:
           python3 1989/mod-studio/publish/test_setup.py
       - name: Publish the exact Android-tested APK and download it without credentials
         env: {GH_TOKEN: '${{ github.token }}'}
-        run: python3 1989/mod-studio/publish/release.py
+        run: |
+          python3 1989/mod-studio/publish/release.py 2>"$RUNNER_TEMP/publish-error" || {
+            # Only public failure categories, never a signed storage URL or a credential.
+            python3 - "$RUNNER_TEMP/publish-error" <<'PYERR'
+          import re,sys
+          text=open(sys.argv[1]).read()
+          text=re.sub(r'https?://\S+', '[public service]', text)
+          rows=[s for s in text.splitlines() if re.search(r'error|exception|HTTP|fatal|failed|incorrect|invalid|GH013|refusing',s,re.I)]
+          print('::error title=Player release::'+' | '.join(rows[-5:])[:1900].replace('%','%25'))
+          PYERR
+            exit 1
+          }
