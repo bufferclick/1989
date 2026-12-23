@@ -1,0 +1,58 @@
+# Finding a mod the stock Android game actually consumes
+
+**Target:** the [301,250,979-byte Mobile 1.3.3 APK][identity], not the PC release, a game screenshot, an Android window placed over the game or an app with a similar title. First choice: **`Legacy: Granny` directly under the built-in title**. If an importer supports a different asset, prove that asset separately; do not call it a subtitle. An Android API version, file extension or an entry in an archive is not an install contract.
+
+**Pass gate for stock:** identify a player-accessible input (actions/location, exact bytes, format and load event); keep the game APK/signer fixed. Starting in the same scene, capture **original → changed by the new data → restored after removal**. Also change the input to a second distinctive value to rule out a hard-coded demo. Record package in foreground, data hashes, controls and original frames. A host acknowledgement is useful for diagnosis but doesn't pass the visual gate. Don't repeat a negative without a changed hypothesis.
+
+## Routes and stopping conditions
+
+New stock investigations come first. **Open** means a hypothesis, not a supported feature. **Needs contract** means don't guess filenames, permissions, undocumented endpoints or commands. Rows 24 onward require cooperation and are *not* alternate ways of passing the unchanged-stock gate.
+
+| # | Route | Deciding experiment / when to stop | Starting evidence and status |
+|---:|---|---|---|
+| 1 | Creator content from the title's Shop | Open its landing page; look for a local/custom tab. A list of fixed purchases isn't an importer. Don't buy anything. | Shop visible on the [title][menus]; new device check |
+| 2 | Community challenges from Achievements | Open its landing page and look for user-created challenges or codes vs. fixed award criteria. Stop at login. | [Title][menus]; new device check |
+| 3 | In-game instructions for a file/folder | Open the `?` in Options. Follow only an explicit player-content instruction with an example. | [Options][menus]; new device check |
+| 4 | Scenario or level selection after Continue | Look for a custom-level picker before play. Record the next scene; don't attribute its normal transition to a mod. | [Options][menus]; new device check |
+| 5 | A save/profile transfer feature in the pause menu | Look for an explicit Export/Import in an ordinary disposable game session. If present, round-trip a game-exported copy first, not private saves. | Options leads toward gameplay [here][menus]; open |
+| 6 | A shared seed/challenge code | Find a visible **input** for authored codes, not a difficulty slider. Verify two known codes give different stock layouts and can be reset. Such a code cannot by itself add menu text. | The [observed preset chooser][menus] is a slider, no code input verified |
+| 7 | A custom entry in Item Preset Chooser | Check the chooser's endpoints/labels on a disposable session for import/create vs fixed numbered presets. Restore initial state. | [Options still][options]; open |
+| 8 | Texture/theme picker in Visuals | Inspect for an authored file selector vs quality integers. If found, try a distinctive original image of the documented size. | [Visuals still][visuals]; observed graphics controls, no visible importer there |
+| 9 | Official translation pack | Require a mobile language-file template and selection/reload instructions; change one known label. A translation replacement still isn't an *extra* line. | [Release listing][release] has only an APK; needs contract |
+| 10 | Built-in custom music | Look for a track picker or developer guide (not Music on/off or volume). Use two original tones and a silent control only if supported. | [Options][options] shows toggle + volume, no custom track picker there |
+| 11 | Player-painted cosmetic or skin | Require a template plus an actual “use my image” action; try an original small contrasting motif. Shop unlocks alone don't count. | [Title/Shop][menus]; needs a skin input |
+| 12 | A portable map/level archive | Require mobile editor export + player import for **this** version. Test one authored marker in the scene, then remove archive. | [Release][release] supplies no editor/format; needs contract |
+| 13 | A player-created directory scanned at boot | Get an exact public path, data schema and load event from a worked example. Place one reversible test file via Files only then. | [Public-directory observation][folders] tested **creation by the game**, not a manually created folder; needs contract |
+| 14 | Downloaded pack delivered via in-game catalog | Require a documented opt-in catalog/creator workflow and a published mobile test item; use only its normal UI. A website download into 1989 is not a game catalog. | [Companion vs. game][guide]; needs contract |
+| 15 | Android Files → Open with | Resolve a player's document and look for the game. Only try an actual open for an advertised type. | [Resolver + manifest][interfaces]; no stock document target found |
+| 16 | Share sheet → game | Query for a single document and a bundle of documents. Stop if neither is a public share target. | [Single/multi share controls][diagnosis]; neither resolved |
+| 17 | A publisher-defined launch/deep link to import an item | Require an exported matching filter **and** documented URI semantics. No guessing launcher extras. | [Exported filters][interfaces]; no entry found |
+| 18 | The game's own Android Files storage root | Look for an exported DocumentsProvider and an advertised writable destination; don't use raw app directories. | [APK/manifest][identity]; none declared |
+| 19 | The game acts as an Android Files **client** | Look for a system Open dialog initiated **inside** the game, then supply exactly its supported MIME/schema. This doesn't require an exported filter on the game. | [Static report explicitly leaves this open][identity]; new read-only source + independent reader control in [File Desk][lab] |
+| 20 | User grants the game a whole content tree | Distinct from choosing one file: require an explicit “choose content folder” UI; add and remove one file from the selected public tree and cold launch. | [Static report][identity] cannot detect an outbound tree picker; open |
+| 21 | Android's declared resource overlay targets | Check the packaged `overlayable` declarations for a user-modifiable menu resource. Don't replace package resources if absent. | [SDK inspection][interfaces]: zero; not a Unity scene label API |
+| 22 | Existing 1989 read-only provider | Pair the signed stock game, switch the single `.roto` off/on/off, compare its own title. Don't retry with another string unless there's a reader. | [26.8 frames/receipt][stock]: correct local winner, **no added line** |
+| 23 | Published Android mod kit or working author example | Check the mobile release, game page, public source listings and platform/version of candidates. Require a reproducible data-only sample before using any third-party kit. | [Release][release], [source review][loader]; PC mods and listings for rebuilt games don't supply a stock mobile contract |
+| 24 | Author-integrated subtitle slot in Unity | Maintainer wires a dedicated uGUI label to the existing reader; test the authored mobile scene, disable, reopen. Game needs one integrating build, not a build per `.roto`. | [Available integration][unity]; mobile scene/build missing |
+| 25 | Author implements generic single-file import | Publish a small versioned schema and consume the picked URI via the platform instead of pairing/installing a runtime. Verify stale URI + invalid document + reset. | [File Desk experiment][lab]; positive control is **not Granny** |
+| 26 | Author-provided folder watcher | In a development build, consume allowlisted data from a user-selected SAF tree on scene enter; test additions/removal and revoked grants. | Different grant lifetime from [the current provider][unity]; needs maintainer build |
+| 27 | Author-side localization extension | Add an *optional second* localization key/label with blank fallback to the actual title scene. Ship a user-language table and test missing/empty/changed key; not merely replacing title text. | [UI placement requirement][unity]; needs maintainer build |
+| 28 | Author publishes an additive content-scene slot | Use a versioned mobile SDK/exporter for data-only scenes and an allowlisted load point. Validate rendering and unloading a room in a development build. | [Release][release] lacks this SDK; needs maintainer build |
+| 29 | Publisher-distributed theme pack | Publisher builds an opt-in app-delivered pack and selector; verify install/select/unselect on its supported build. A separately signed lookalike APK isn't that pack. | [Stock package identity][identity]; needs publisher cooperation |
+| 30 | Publisher beta with mod support already integrated | Request a separately identifiable opt-in test build and **one known-good file**. Pin that build; run the same visual controls and label the result as beta, never stock 1.3.3. | [Minimal question for the maintainer][unity]; no such build in [1.3.3][release] |
+
+Most useful missing evidence: **one example a player has already loaded in stock Mobile 1.3.3**, with the menu path or exact public folder, file and visible result. No account credentials, private tracing, modified game APK or publisher key needed.
+
+[release]: https://github.com/bufferclick/1989/releases/tag/v1.3.3
+[identity]: results/apk-check/v1.0/stock-logs.txt
+[interfaces]: results/mobile-1.3.3/v26.6/public-interfaces.json
+[diagnosis]: results/mobile-1.3.3/v26.6/README.md
+[stock]: results/mobile-1.3.3/v26.8/README.md
+[folders]: results/mobile-1.3.3/public-folders.json
+[menus]: results/mobile-1.3.3/play-menu/README.md
+[options]: results/mobile-1.3.3/play-menu/after-play-8s.png
+[visuals]: results/mobile-1.3.3/play-menu/after-visuals.png
+[lab]: ../picker-lab/README.md
+[guide]: README.md
+[unity]: ../host/unity/README.md
+[loader]: lemonloader.md
