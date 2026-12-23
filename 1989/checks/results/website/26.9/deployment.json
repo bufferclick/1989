@@ -1,0 +1,56 @@
+{
+  "pullRequest": "https://github.com/bufferclick/1989roto/pull/6",
+  "commit": "41da6d5cefceb022d0379a7bd6a6a301bb66a13b",
+  "headReviewed": "4400d0aa15dd0351812a712faf322524f8fc8444",
+  "pages": "https://1989.ro.to/",
+  "pagesBuild": "built",
+  "pagesBuiltCommit": "41da6d5cefceb022d0379a7bd6a6a301bb66a13b",
+  "pagesSource": {
+    "branch": "main",
+    "path": "/"
+  },
+  "changedPaths": [
+    "account/index.html",
+    "admin/index.html",
+    "app.js",
+    "index.html",
+    "mods/index.html",
+    "web/build.mjs",
+    "web/check/board-browser.mjs",
+    "web/home.html",
+    "web/package.json",
+    "web/src/app.js",
+    "web/src/downloads.js"
+  ],
+  "protectedInputsUnchanged": true,
+  "releaseAssets": {
+    "1989.apk": {
+      "browser_download_url": "https://github.com/bufferclick/1989/releases/download/1989-player-preview-v26.9/1989.apk",
+      "size": 6052231,
+      "digest": "sha256:29e2d2b4b96dd665463d253fdbbca3c54df8bddacf77979fd60f766946a2b28b"
+    },
+    "roto-mod-compiler.exe": {
+      "browser_download_url": "https://github.com/bufferclick/1989/releases/download/roto-compiler-26.9/roto-mod-compiler.exe",
+      "size": 18368125,
+      "digest": "sha256:277236541811553c6f6fd4cadf7ce657efcca82d199c70eb5fa5786c5a7a1c04"
+    },
+    "AI-Guide.txt": {
+      "browser_download_url": "https://github.com/bufferclick/1989/releases/download/roto-compiler-26.9/AI-Guide.txt",
+      "size": 9727,
+      "digest": "sha256:0889ac751f7b9ff8dd4e9dba3decc02847249885df5731e4fc68bea5d1a196d7"
+    },
+    "Buffers-Speedrun.roto": {
+      "browser_download_url": "https://github.com/bufferclick/1989/releases/download/roto-compiler-26.9/Buffers-Speedrun.roto",
+      "size": 3195,
+      "digest": "sha256:76b5e64aa0e4bcafb3eca91bc70ddaf2dda972100522081bb261e41e4a8cc337"
+    }
+  },
+  "verificationRun": "https://github.com/bufferclick/1989/actions/runs/51409214149",
+  "anonymousLiveByteChecks": [
+    "https://1989.ro.to/",
+    "https://1989.ro.to/mods/",
+    "https://1989.ro.to/account/",
+    "https://1989.ro.to/admin/",
+    "https://1989.ro.to/app.js"
+  ]
+}
