@@ -20,9 +20,10 @@ jobs:
           python -m pip install --require-hashes --only-binary=:all: -r ../../pc-builder/requirements-win.lock -r pillow-win.lock
       - name: Check deterministic packs, real forms and files
         run: |
-          python -m unittest -v test_projects
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python smoke_desktop.py "$env:RUNNER_TEMP/form"
+          python -m unittest -v test_projects 2>&1 | Tee-Object "$env:RUNNER_TEMP/units.txt"
+          if ($LASTEXITCODE) { $a=(Get-Content -Tail 24 "$env:RUNNER_TEMP/units.txt") -join ' | '; Write-Output "::error title=Project contract::$a"; exit 1 }
+          python smoke_desktop.py "$env:RUNNER_TEMP/form" 2>&1 | Tee-Object "$env:RUNNER_TEMP/form.txt"
+          if ($LASTEXITCODE) { $a=(Get-Content -Tail 20 "$env:RUNNER_TEMP/form.txt") -join ' | '; Write-Output "::error title=Project form::$a"; exit 1 }
       - name: Build the standalone desktop application
         run: python -m PyInstaller --noconfirm --clean --onefile --windowed --noupx --name roto-mod-compiler compiler.py
       - name: Launch the actual EXE and build a new .roto from the saved project
