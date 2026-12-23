@@ -53,6 +53,10 @@ internal interface GameCopyPlan {
     fun bundle(input:InputStream,output:OutputStream)
 }
 
+// Reserve a separate namespace for new projects; never accept arbitrary installed app identities.
+internal fun studioPackage(id:String)=id=="app.buffer.n1989.grannylegacy.modded" ||
+    (id.length<=96 && id.matches(Regex("app[.]buffer[.]n1989[.]mods(?:[.][a-z][a-z0-9_]{0,30}){1,4}")))
+
 /** Build from a private snapshot of the complete verified source. Never edit or install over the input. */
 internal object BuildCopy {
     val basename="1989-Subtitle-1.3.3.apk"
@@ -67,7 +71,7 @@ internal object BuildCopy {
         },status)
     }
     @Synchronized fun build(c:Context, source:()->InputStream, plan:GameCopyPlan, status:(String)->Unit):String {
-        require(plan.packageId in setOf(CUSTOM,"app.buffer.n1989.grannylegacy.modded") && plan.extraImages.all { it.startsWith("res/") && it.endsWith(".png") })
+        require((plan.packageId==CUSTOM || studioPackage(plan.packageId)) && plan.extraImages.all { it.startsWith("res/") && it.endsWith(".png") })
         // A process death can strand a large snapshot. Only reclaim this builder's private staging dirs.
         c.cacheDir.listFiles()?.filter { it.isDirectory && it.name.startsWith("title-build-") }?.forEach { it.deleteRecursively() }
         val stage=Files.createTempDirectory(c.cacheDir.toPath(),"title-build-").toFile()

@@ -22,7 +22,7 @@ def cadence(pkg):
 def measure_gameplay(pkg,out,label):
     import device_test as base
     def tap(x,y):assert foreground()==pkg;shell('input','tap',str(x),str(y))
-    get_frame(pkg,label+'-play.png',REFS/'before-play.png',TITLE);tap(340,390)
+    get_frame(pkg,label+'-play.png',REFS/'before-play.png',TITLE);time.sleep(4);tap(340,390)
     get_frame(pkg,label+'-options.png',REFS/'after-play-8s.png',((1170,628,1393,687),(626,25,827,67)));time.sleep(1.3);tap(1280,657)
     path,boxes,point=SPECS['tips'];get_frame(pkg,label+'-tips.png',path,boxes);time.sleep(1.5)
     remote='/sdcard/'+label+'-1989-wake.mp4'; proc=subprocess.Popen(['adb','shell','screenrecord','--size','720x360','--bit-rate','1800000','--time-limit','110',remote]);time.sleep(1.4);beg=time.monotonic()
@@ -34,7 +34,5 @@ def measure_gameplay(pkg,out,label):
         proc.wait(timeout=25)
     raw=out.parent/(label+'-source.mp4');adb('pull',remote,raw,timeout=90);shell('rm',remote)
     vid=out/(label+'-wake.mp4');subprocess.run(['ffmpeg','-y','-loglevel','error','-i',str(raw),'-an','-vf','fps=15','-c:v','libx264','-preset','veryfast','-crf','26','-movflags','+faststart',str(vid)],check=True)
-    tap(63,60);b,_=get_frame(pkg,label+'-pause.png',REFS.parent/'file-desk/gear-6-ui.png',((605,17,839,84),(800,450,1088,535))) if False else (None,None)
-    # HUD plus subsequent visual response to the gear (use two independently reviewed labels).
-    time.sleep(2);b=snap(pkg);assert b and b!=fr;(out/(label+'-pause.png')).write_bytes(b)
+    tap(63,60);get_frame(pkg,label+'-pause.png',REFS.parent/'file-desk/gear-6-ui.png',((644,51,804,100),(884,470,1011,514)))
     return {'secondsTipsToFirstMatchedHUD':hud,'foreground':pkg,'postHUDPresentationCadence':timing,'recording':vid.name,'afterGear':label+'-pause.png'}

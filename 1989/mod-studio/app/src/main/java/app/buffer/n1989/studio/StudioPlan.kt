@@ -11,19 +11,23 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 private fun le(bytes:ByteArray)=ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
-/** Replace a string by index in the pinned resources table's global UTF-8 pool. No resource ID changes. */
-internal fun launcherLabel(src:ByteArray,name:String):ByteArray {
+/** Append to the first (unstyled) string pool. Keep all resource and attribute string indices stable. */
+private fun poolString(src:ByteArray,old:String,fresh:String,utf8:Boolean):ByteArray {
     val b=le(src);val pool=b.getShort(2).toInt();val h=b.getShort(pool+2).toInt();val n=b.getInt(pool+8);val end=pool+b.getInt(pool+4);val first=pool+b.getInt(pool+20)
-    require(b.getShort(0).toInt()==2 && b.getShort(pool).toInt()==1 && h==28 && b.getInt(pool+12)==0 && b.getInt(pool+16) and 256 != 0 && b.getInt(pool+24)==0)
-    val old="1989: Subtitle".toByteArray();val idx=(0 until n).single{ i->val p=first+b.getInt(pool+h+i*4);src[p].toInt()==old.size && src[p+1].toInt()==old.size && src.copyOfRange(p+2,p+2+old.size).contentEquals(old) }
-    val text=name.toByteArray();require(text.size in 1..64);val extra=(3+text.size+3) and -4
-    val dst=ByteArray(src.size+extra);src.copyInto(dst,0,0,end);src.copyInto(dst,end+extra,end);dst[end]=name.length.toByte();dst[end+1]=text.size.toByte();text.copyInto(dst,end+2)
-    val out=le(dst);out.putInt(4,dst.size);out.putInt(pool+4,end-pool+extra);out.putInt(pool+16,b.getInt(pool+16) and 1.inv());out.putInt(pool+h+idx*4,end-first);return dst
+    val flags=b.getInt(pool+16);require(b.getShort(pool).toInt()==1 && h==28 && b.getInt(pool+12)==0 && ((flags and 256)!=0)==utf8 && b.getInt(pool+24)==0)
+    val cs=if(utf8) Charsets.UTF_8 else Charsets.UTF_16LE;val expected=old.toByteArray(cs)
+    val idx=(0 until n).single{ i->val p=first+b.getInt(pool+h+i*4)
+        val match=if(utf8) src[p].toInt()==old.length && src[p+1].toInt()==expected.size else b.getShort(p).toInt()==old.length
+        match && src.copyOfRange(p+2,p+2+expected.size).contentEquals(expected) }
+    val text=fresh.toByteArray(cs);require(fresh.length in 1..96 && (!utf8 || text.size<=64));val extra=(2+text.size+(if(utf8)1 else 2)+3) and -4
+    val dst=ByteArray(src.size+extra);src.copyInto(dst,0,0,end);src.copyInto(dst,end+extra,end);val out=le(dst)
+    if(utf8){dst[end]=fresh.length.toByte();dst[end+1]=text.size.toByte()} else out.putShort(end,fresh.length.toShort())
+    text.copyInto(dst,end+2);out.putInt(4,dst.size);out.putInt(pool+4,end-pool+extra);out.putInt(pool+16,flags and 1.inv());out.putInt(pool+h+idx*4,end-first);return dst
 }
 internal class StudioPlan(c:Context,private val stack:Stack):GameCopyPlan {
     private fun read(c:Context,n:String)=JSONObject(c.assets.open(n).bufferedReader().use{it.readText()})
     private val title=Scene(read(c,"profile.json"));private val spec=read(c,"wake.json").also{require(it.getString("stock")==STOCK_SHA && it.getInt("schema")==1)}
-    override val packageId=STUDIO_GAME
+    override val packageId=stack.branding.id.also{require(studioPackage(it))}
     override val editBundle=stack.title!=null || stack.wake
     override val extraImages=if(stack.icon==null) emptySet() else spec.getJSONObject("icons").keys().asSequence().toSet()
     override fun resource(name:String,input:ByteArray):ByteArray {
@@ -32,10 +36,13 @@ internal class StudioPlan(c:Context,private val stack:Stack):GameCopyPlan {
             val scaled=Bitmap.createScaledBitmap(bmp,dims.getInt(0),dims.getInt(1),true)
             try{return ByteArrayOutputStream().also{check(scaled.compress(Bitmap.CompressFormat.PNG,100,it))}.toByteArray()}finally{if(scaled!==bmp)scaled.recycle();bmp.recycle()}
         }
-        val b=title.renamed(name,input);val from=CUSTOM.toByteArray(Charsets.UTF_16LE);val to=packageId.toByteArray(Charsets.UTF_16LE);require(from.size==to.size)
-        // Only within these two tiny verified identity resources; never rewrite DEX or game libraries.
-        val at=(0..b.size-from.size).single{i->b[i]==from[0] && from.indices.all{b[i+it]==from[it]}};to.copyInto(b,at)
-        return if(name=="resources.arsc")launcherLabel(b,stack.branding.name) else b
+        val b=title.renamed(name,input)
+        if(name=="AndroidManifest.xml")return poolString(b,CUSTOM,packageId,false)
+        require(name=="resources.arsc");val r=le(b);val pool=r.getShort(2).toInt();val pkg=pool+r.getInt(pool+4)
+        require(r.getShort(pkg).toInt()==0x0200 && r.getShort(pkg+2)>=284);val at=pkg+12;val old=CUSTOM.toByteArray(Charsets.UTF_16LE)
+        require(b.copyOfRange(at,at+old.size).contentEquals(old) && (at+old.size until at+256).all{b[it]==0.toByte()})
+        b.fill(0,at,at+256);packageId.toByteArray(Charsets.UTF_16LE).copyInto(b,at)
+        return poolString(b,"1989: Subtitle",stack.branding.name,true)
     }
     override fun bundle(input:InputStream,output:OutputStream){
         if(!stack.wake){title.write(input,output,requireNotNull(stack.title));return}

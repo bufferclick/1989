@@ -3,6 +3,7 @@ package app.buffer.n1989.studio
 import android.graphics.BitmapFactory
 import android.os.ParcelFileDescriptor
 import app.buffer.n1989.Library
+import app.buffer.n1989.title.studioPackage
 import app.buffer.n1989.title.subtitle
 import org.json.JSONObject
 import java.io.File
@@ -14,7 +15,7 @@ internal const val EXPORT="overlay/app/export.json"
 internal const val ICON="overlay/app/icon.png"
 internal val slots=linkedMapOf(TITLE to "Menu subtitle",WAKE to "Wake-up ×10",EXPORT to "App name & filename",ICON to "Launcher icon")
 internal const val STUDIO_GAME="app.buffer.n1989.grannylegacy.modded"
-internal data class Branding(val name:String="1989: Mod Game",val apk:String="1989-Modded-Granny.apk")
+internal data class Branding(val name:String="1989: Mod Game",val apk:String="1989-Modded-Granny.apk",val id:String=STUDIO_GAME)
 internal data class Stack(val rows:List<Library.Item>,val winners:Map<String,String>,val title:String?,val wake:Boolean,val branding:Branding,val icon:ByteArray?) {
     val count=winners.values.toSet().size
     val countText get()=if(count==1) "1 mod" else "$count mods"
@@ -26,10 +27,10 @@ private fun objectOf(b:ByteArray,vararg keys:String):JSONObject {
     require(j.keys().asSequence().toSet()==keys.toSet()){ "Expected exactly: ${keys.joinToString()}." };return j
 }
 private fun branding(b:ByteArray):Branding {
-    val j=objectOf(b,"appName","apkName");val name=j.get("appName");val file=j.get("apkName")
+    val j=objectOf(b,"appName","apkName","bundleId");val id=j.get("bundleId");require(id is String && studioPackage(id)){"Use the Studio game ID or an ID under app.buffer.n1989.mods."};val name=j.get("appName");val file=j.get("apkName")
     require(name is String && name.isNotBlank() && name==name.trim() && name.toByteArray().size<=64 && name.none{it.code<32 || it.code==127}) {"App name must fit 64 UTF-8 bytes on one line."}
     require(file is String && file.matches(Regex("[a-zA-Z0-9][a-zA-Z0-9 _.-]{0,55}\\.apk")) && !file.contains("..") && !file.substringBefore('.').trimEnd().matches(Regex("(?i)con|prn|aux|nul|com[1-9]|lpt[1-9]"))) {"Use a simple APK filename, such as MyCoolMod.apk."}
-    return Branding(name,file)
+    return Branding(name,file,id)
 }
 internal object Packs {
     fun validate(dir:File,manifest:JSONObject){
