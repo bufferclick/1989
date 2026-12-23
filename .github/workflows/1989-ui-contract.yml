@@ -2,7 +2,7 @@ name: Read stock player-facing music and import labels
 on:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['1989/stock-lab/ui_contract.py', '1989/stock-lab/plain_scenes.py', '1989/stock-lab/widget_map.py', '1989/stock-lab/text_labels.py', '1989/stock-lab/public_assets.py', '1989/stock-lab/test_contract.py', '.github/workflows/1989-ui-contract.yml']
+    paths: ['1989/stock-lab/ui_contract.py', '1989/stock-lab/plain_scenes.py', '1989/stock-lab/widget_map.py', '1989/stock-lab/player_guides.py', '1989/stock-lab/text_labels.py', '1989/stock-lab/public_assets.py', '1989/stock-lab/test_contract.py', '.github/workflows/1989-ui-contract.yml']
   workflow_dispatch:
 permissions: {contents: read}
 jobs:

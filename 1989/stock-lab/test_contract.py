@@ -45,3 +45,16 @@ class SliderTests(unittest.TestCase):
         self.assertIsNone(parse_slider(raw,{9:'Handle'}))
         self.assertIsNone(parse_slider(raw,{7:'Fill',9:'SomeRoot'}))
         self.assertIsNone(parse_slider(raw+raw,tree))
+
+from player_guides import guide_name,read_guide
+
+class GuideTests(unittest.TestCase):
+    def test_positive_names_only(self):
+        self.assertTrue(guide_name('Custom Music Instructions.txt'))
+        for name in ('config','README.dll','Shader','Music','LoginHelp.txt','../Readme'):
+            self.assertFalse(guide_name(name))
+    def test_plain_short_input_wording_only(self):
+        def enc(s):return struct.pack('<I',len(s))+s+bytes(-len(s)%4)
+        self.assertEqual(read_guide(enc(b'Hello!\nUse a file.\nhttps://example.org/file'),0),['Use a file.'])
+        self.assertIsNone(read_guide(enc(b'MZ\0\x01\x02'),0))
+        self.assertIsNone(read_guide(enc(b'{"path":"test.wav"}'),0))

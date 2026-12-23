@@ -42,7 +42,7 @@ def expand(buf,codec,size):
     else:raise Unsupported('Unsupported compression')
     need(len(b)==size,'Block length mismatch');return b
 
-def select(buf):
+def select(buf, bank_pattern=BANK):
     f=io.BytesIO(buf);need(cstr(f,16)=='UnityFS','Not a standard UnityFS container')
     version,=fields(f,'>I');need(version in (6,7,8),'Unsupported UnityFS version');cstr(f,64);rev=cstr(f,64)
     m=re.fullmatch(r'(\d+)\.(\d+)\.(\d+)f\d+',rev);need(m,'Only standard release revisions supported');engine=tuple(map(int,m.groups()))
@@ -65,7 +65,7 @@ def select(buf):
     n,=fields(toc,'>I');need(0<n<=4096,'Unexpected directory count');selected={};budget=0;omitted=[]
     for _ in range(n):
         off,length,_=fields(toc,'>QQI');name=cstr(toc,512);base=PurePosixPath(name).name
-        if not BANK.fullmatch(base):continue
+        if not bank_pattern.fullmatch(base):continue
         need(off+length<=total and base not in selected,'Invalid scene descriptor')
         if length>96*MIB or budget+length>256*MIB:omitted.append(base);continue
         selected[base]=(off,off+length,bytearray());budget+=length
@@ -78,15 +78,15 @@ def select(buf):
     need(all(len(b)==end-start for start,end,b in selected.values()),'Missing scene bytes')
     return {k:bytes(v[2]) for k,v in selected.items()},{'revision':rev,'selectedBanks':sorted(selected),'overBudgetBanks':sorted(omitted)}
 
-def banks(apk):
+def banks(apk, bank_pattern=BANK):
     with stock_zip(apk) as z:
         path='assets/bin/Data/data.unity3d';entries=z.namelist()
         if path in entries:
-            e=z.getinfo(path);need(entries.count(path)==1 and e.file_size<=320*MIB and not e.flag_bits&1,'Unsupported APK data container');return select(z.read(e))
+            e=z.getinfo(path);need(entries.count(path)==1 and e.file_size<=320*MIB and not e.flag_bits&1,'Unsupported APK data container');return select(z.read(e), bank_pattern)
         out={};total=0
         for e in z.infolist():
             if not e.filename.startswith('assets/bin/Data/'):continue
             name=e.filename.removeprefix('assets/bin/Data/')
-            if not BANK.fullmatch(name):continue
+            if not bank_pattern.fullmatch(name):continue
             need(not e.flag_bits&1 and name not in out and e.file_size<=96*MIB,'Unsupported loose bank');total+=e.file_size;need(total<=256*MIB,'Loose bank budget exceeded');out[name]=z.read(e)
         need(out,'No supported scene banks found');return out,{'selectedBanks':sorted(out),'overBudgetBanks':[]}

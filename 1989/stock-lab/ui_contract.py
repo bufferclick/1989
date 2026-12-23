@@ -9,6 +9,7 @@ import re
 import sys
 from plain_scenes import banks, need, Unsupported
 from public_assets import STOCK
+from player_guides import audit
 from widget_map import widget_details
 from text_labels import ANCHORS, SENSITIVE, calibrate, clean, readable, tmp_field
 
@@ -123,7 +124,7 @@ def inspect_labels(apk):
 def main(apk,out):
     report={'stockSha256':STOCK,'tool':'UI contract reader','source':os.environ.get('GITHUB_SHA'),'run':os.environ.get('GITHUB_RUN_ID'),
             'scope':'Read-only serialized player UI, not a live menu or proof of file import. No game-defined method or field inspection. Only known renderers, fields and matched UI groups. Stripped, dynamically generated, long and sensitive labels may be absent.'}
-    try:report.update(status='inspected',**inspect_labels(apk))
+    try:report.update(status='inspected',**inspect_labels(apk),packagedGuides=audit(apk))
     except Unsupported as exc:report.update(status='unsupported',reason=str(exc))
     out.write_text(json.dumps(report,indent=2,ensure_ascii=False)+'\n')
 
