@@ -16,6 +16,8 @@ from PIL import Image, ImageChops
 
 HERE=Path(__file__).resolve().parents[2]
 sys.path[:0]=[str(HERE/'apk-check/ci'),str(HERE/'checks')]
+sys.path.insert(0,str(HERE/'title-build/tools'))
+from verify_export import verify
 import device as ui
 from content_menus import REFS, labels_match
 from released_menu import foreground
@@ -34,12 +36,12 @@ def snap(pkg):
     if foreground()!=pkg:return None
     b=ui.adb('exec-out','screencap','-p');return b if foreground()==pkg else None
 
-def own(text, how='exact', timeout=45, direction=None):
+def own(text, how='exact', timeout=45, direction=None, expected_error=False):
     end=time.monotonic()+timeout;i=0;nodes=[]
     while time.monotonic()<end:
         nodes=ui.tree();ours=[n for n in nodes if n.get('package')==M]
         for n in ours:
-            if ui.label(n).startswith('Could not finish:'):raise RuntimeError(ui.label(n))
+            if not expected_error and ui.label(n).startswith('Could not finish:'):raise RuntimeError(ui.label(n))
             labels=[n.get('text',''),n.get('content-desc','')]
             if n.get('enabled')=='true' and (text in labels if how=='exact' else any(s.startswith(text) for s in labels)):return n
         if direction and ours and i%3==1:
@@ -53,7 +55,7 @@ def start(pkg,activity):
     assert 'Status: ok' in adb('shell','am','start','-W','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER','-f','0x10200000','-n',pkg+'/'+activity,timeout=100)
 
 def open_builder():
-    start(M,'app.buffer.n1989.Desk');ui.tap(own('Setup tab'));ui.tap(own('Build signed game copy'));own('Source: Installed game APK')
+    start(M,'app.buffer.n1989.Desk');ui.tap(own('Setup tab'));ui.tap(own('Build signed game copy'));own('Source: ',how='prefix')
 
 def get_frame(pkg,name,ref,boxes):
     with Image.open(ref) as im:r=im.convert('L')
@@ -101,13 +103,20 @@ def run():
     r={'run':int(os.environ['GITHUB_RUN_ID']),'source':os.environ['GITHUB_SHA'],'api':34,'stock':stock,'manager':identity(MANAGER),'region':BELOW,'conditions':[],'builds':[],
        'packSha256':{k:sha256(p) for k,p in [('example',OUT/'Legacy-Granny.roto'),('alternate',D/'North-Window.roto')]}}
     a,_=title(GAME,'00-stock.png');assert a['belowTitleBright']<60;r['conditions'].append(a)
-    assert 'Success' in adb('install',MANAGER,timeout=150);ui.push(D/'North-Window.roto','North-Window.roto')
+    assert 'Success' in adb('install',MANAGER,timeout=150);ui.PKG=M;ui.push(D/'North-Window.roto','North-Window.roto')
+    ui.push(MANAGER,'Not-the-game.apk');ui.push(ORIGINAL,'Original-1.3.3.apk')
+    # A genuine but wrong APK must not produce an installable output, even for the no-subtitle build.
+    open_builder();ui.tap(own('Choose original APK'));ui.file_row('Not-the-game.apk');own('Source: Selected APK document');ui.tap(own('Build signed APK',direction='down'))
+    refusal=own('Could not finish: Choose the original Mobile 1.3.3 APK.',how='prefix',direction='down',expected_error=True)
+    assert not any(n.get('package')==M and ui.label(n)=='Save signed APK' for n in ui.tree()) and not shell('pm','list','packages',COPY)
+    r['incorrectApkRejected']=ui.label(refusal);ui.tap(own('Use installed game',direction='up',expected_error=True));own('Source: Installed game APK')
     signer=None;masks=[]
     for i,(value,name) in enumerate([('Legacy: Granny','01-subtitle.png'),('North Window','02-second.png'),(None,'03-plain.png')]):
         open_builder()
         if i==0:ui.tap(own('Use Legacy-Granny.roto'))
         elif i==1:
-            ui.tap(own('Choose subtitle .roto'));ui.PKG=M;ui.file_row('North-Window.roto')
+            ui.tap(own('Choose original APK'));ui.file_row('Original-1.3.3.apk');own('Source: Selected APK document')
+            ui.tap(own('Choose subtitle .roto'));ui.file_row('North-Window.roto')
         else:ui.tap(own('Use original title',direction='down'))
         own('Subtitle: '+value if value else 'Title: original (no new line)',how='prefix')
         ui.tap(own('Build signed APK',direction='down'));own('Verified APK: '+(value or 'original title'),how='prefix',timeout=250,direction='down')
@@ -116,7 +125,7 @@ def run():
         assert len(info['signerSha256'])==1 and info['signerSha256']!=[CERT]
         if signer is None:signer=info['signerSha256']
         assert info['signerSha256']==signer
-        r['builds'].append({'subtitle':value,'apk':info,'differingEntriesExcludingSignatures':changed(apk,value is None)})
+        r['builds'].append({'sourceInput':'installed original' if i==0 else 'document selected through Android Files','subtitle':value,'apk':info,'differingEntriesExcludingSignatures':changed(apk,value is None),'sceneReadback':verify(apk,value)})
         assert 'Success' in adb('install',*(['-r'] if i else []),apk,timeout=180)
         a,mask=title(COPY,name);r['conditions'].append(a)
         if value:assert a['belowTitleBright']>125,(name,a);masks.append(mask)

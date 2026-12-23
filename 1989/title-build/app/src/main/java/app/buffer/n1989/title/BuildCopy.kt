@@ -49,6 +49,8 @@ internal object BuildCopy {
     val basename="1989-Subtitle-1.3.3.apk"
     fun output(c:Context)=File(c.cacheDir,basename)
     @Synchronized fun run(c:Context, source:()->InputStream, line:String?, status:(String)->Unit):String {
+        // A process death can strand a large snapshot. Only reclaim this builder's private staging dirs.
+        c.cacheDir.listFiles()?.filter { it.isDirectory && it.name.startsWith("title-build-") }?.forEach { it.deleteRecursively() }
         val stage=Files.createTempDirectory(c.cacheDir.toPath(),"title-build-").toFile()
         try {
             require(stage.usableSpace>1_380_000_000L) { "Free at least 1.4 GB of internal storage and try again." }

@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['1989/title-build/**', '.github/workflows/1989-title-builder.yml']
+    paths: ['1989/title-build/app/**', '1989/title-build/tools/**', '1989/title-build/ci/**', '1989/android/app/src/main/**', '1989/android/app/build.gradle.kts', '1989/mods/Legacy-Granny.roto', '.github/workflows/1989-title-builder.yml']
 permissions: {contents: read}
 jobs:
   build:
