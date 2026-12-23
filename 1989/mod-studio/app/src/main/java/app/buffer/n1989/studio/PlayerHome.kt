@@ -27,11 +27,11 @@ internal class PlayerHome(private val activity: Activity) {
             v.setPadding(edges.left, edges.top, edges.right, edges.bottom); insets
         }
         val bar = ui.row().apply { setBackgroundColor(ui.black); ui.pad(this, 16, 4) }
-        page.addView(bar)
+        page.addView(bar, MATCH_PARENT, ui.dp(56))
         bar.addView(ui.glyph(R.drawable.wordmark, ui.white).apply {
             contentDescription = "1989"; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
         }, ui.dp(70), ui.dp(34))
-        bar.addView(View(activity), ui.stretch())
+        bar.addView(View(activity), LinearLayout.LayoutParams(0, 1, 1f))
         val menu = ImageButton(activity).apply {
             setImageResource(R.drawable.ic_more_horiz); setColorFilter(ui.white)
             background = ui.face(ui.black, dark = true); contentDescription = "More options"
