@@ -13,30 +13,54 @@ import android.widget.PopupMenu
 import app.buffer.n1989.Library
 import app.buffer.n1989.PackageFormat
 import app.buffer.n1989.title.*
-import org.json.JSONObject
+import app.buffer.n1989.Updates
+import android.content.res.Configuration
+import android.provider.Settings
+import android.widget.EditText
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.io.File
 import java.io.InputStream
 import java.util.UUID
 import java.util.concurrent.Executors
-import java.util.zip.ZipInputStream
 
 class ModStudio : Activity() {
     private val home by lazy { PlayerHome(this) }
     private val prefs by lazy { getSharedPreferences("studio", 0) }
+    private val identity by lazy { BrandChoices(applicationContext) }
+    private val version by lazy { packageManager.getPackageInfo(packageName,0).versionName.orEmpty() }
+    private fun stack() = identity.apply(Packs.stack(lib))
+    private var active = false
+    private var installKind: String? = null
+    private var resultPending = false
+    private var afterAllow:String?=null
+    private var updateDialog: AlertDialog? = null
     private val lib by lazy { Library(applicationContext) }
     private val renderer: () -> Unit = { draw() }
     private val uriString get() = prefs.getString("uri", null)
 
     private class Session {
         val worker = Executors.newSingleThreadExecutor()
-        var busy = false; var note = ""; var render: (() -> Unit)? = null
+        var nextGame = false; var checked = 0L; var offerShown = ""; var busy = false; var note = ""; var render: (() -> Unit)? = null
         fun say(message: String = "") { note = message; render?.invoke() }
     }
     companion object {
         private val live = Session()
-        private const val SOURCE = 1; private const val MODS = 2; private const val SAVE = 3
+        private const val SOURCE=1; private const val MODS=2; private const val ICON_PICK=3
+        private const val ALLOW=4; private const val INSTALL_GAME=5
+        private const val SITE="https://1989.ro.to/"; private const val MOD_SITE=SITE+"mods/"
     }
-    override fun onCreate(saved: Bundle?) { super.onCreate(saved); live.render = renderer; draw() }
+    override fun attachBaseContext(base: Context) {
+        val m=base.getSharedPreferences("studio",0).getString("theme","System")
+        val night=when(m){"Light"->Configuration.UI_MODE_NIGHT_NO;"Dark"->Configuration.UI_MODE_NIGHT_YES;else->0}
+        super.attachBaseContext(if(night==0) base else base.createConfigurationContext(Configuration(base.resources.configuration).apply {
+            uiMode=(uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or night
+        }))
+    }
+    override fun onCreate(saved: Bundle?) { super.onCreate(saved);installKind=saved?.getString("installation");resultPending=saved?.getBoolean("awaiting")==true;live.render=renderer;draw() }
+    override fun onSaveInstanceState(out:Bundle){super.onSaveInstanceState(out);out.putString("installation",installKind);out.putBoolean("awaiting",resultPending)}
+    override fun onPostResume(){super.onPostResume();active=true;draw();afterAllow?.let{afterAllow=null;requestInstall(it)};if(!live.busy && !resultPending && Updates.automatic(this) && (live.checked==0L || android.os.SystemClock.elapsedRealtime()-live.checked>45_000))checkUpdate(false)}
+    override fun onPause(){active=false;super.onPause()}
     override fun onDestroy() { if (live.render === renderer) live.render = null; super.onDestroy() }
 
     private fun installed(): File? = runCatching {
@@ -45,38 +69,90 @@ class ModStudio : Activity() {
     private fun target(s: Stack) = prefs.getString("separate:${s.branding.id}", null) ?: s.branding.id
     private fun stamp(s: Stack) = hash(buildString {
         append(uriString ?: "installed"); append("\n"); append(target(s))
+        append("\nlabel:").append(s.branding.name);append("\nicon:").append(s.icon?.let(::hash))
         for ((path, id) in s.winners) {
             val files = s.rows.single { it.id == id }.manifest.getJSONArray("files")
             val row = (0 until files.length()).map { files.getJSONObject(it) }.single { it.getString("path") == path }
             append("\n$path,$id,").append(row.getString("sha256"))
         }
     }.toByteArray())
-    private fun ready(s: Stack) = prefs.getString("builtFor", null) == stamp(s) && BuildCopy.output(this).isFile
+    private fun ready(s: Stack) = prefs.getString("builtFor", null) == stamp(s) && GameFiles.apk(this).isFile
     private fun draw() {
         if (isDestroyed || isFinishing) return
-        val s = Packs.stack(lib)
+        val s = stack()
         val hasInstalled = installed() != null
         val source = when { uriString != null -> "Game APK selected"; hasInstalled -> "Granny found on this phone"; else -> "Original game needed" }
         val next = when {
             live.busy -> Next.WORKING
             uriString == null && !hasInstalled -> Next.CHOOSE_GAME
-            ready(s) && prefs.getString("savedFor", null) != stamp(s) -> Next.SAVE
+            ready(s) -> Next.INSTALL
             else -> Next.SIGN
         }
-        home.show(s, source, next, live.note, ::addMod, { manage(it, s) }, { menu(it, s) }, ::detail) {
-            when (next) { Next.CHOOSE_GAME -> pick(SOURCE); Next.SIGN -> sign(s); Next.SAVE -> savePicker(); Next.WORKING -> Unit }
+        home.show(s, source, next, live.note, ::addMod, { manage(it, s) }, { menu(it, s) }, version, { open(MOD_SITE) }, ::detail) {
+            when (next) { Next.CHOOSE_GAME -> pick(SOURCE); Next.SIGN -> sign(s); Next.INSTALL -> requestInstall("game"); Next.WORKING -> Unit }
+        }
+        if(active && !live.busy && !resultPending) window.decorView.post {
+            if(!active || live.busy || resultPending || isDestroyed || isFinishing)return@post
+            if(live.nextGame && ready(stack())){live.nextGame=false;requestInstall("game")} else offerUpdate(false)
         }
     }
     private fun detail(message: String) { AlertDialog.Builder(this).setMessage(message).setPositiveButton("OK", null).show() }
     private fun menu(anchor: View, s: Stack) {
-        PopupMenu(this, anchor).apply {
-            menu.add("Game file").setOnMenuItemClickListener { gameFile(s); true }
-            if (ready(s) && prefs.getString("savedFor", null) == stamp(s))
-                menu.add("Save another copy").setOnMenuItemClickListener { savePicker(); true }
-            menu.add("Help").setOnMenuItemClickListener {
-                detail("Add a mod, sign Granny, then save the APK. Open the saved file to install your game copy.\n\nThe signing button counts mods whose settings will be used. Tap a mod to turn it off or change its priority.\n\nKeep the original game and keep 1989 installed. This installation holds the key for updates to its game copies."); true
-            }
+        PopupMenu(this,anchor).apply {
+            fun action(title:String,run:()->Unit){menu.add(title).setOnMenuItemClickListener { run();true }}
+            action("Game file"){gameFile(s)};action("Advanced settings",::advanced);action("Appearance",::appearance)
+            action("Updates",::updates);action("Links and help",::links)
         }.show()
+    }
+    private fun open(url:String){runCatching{startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE))}.onFailure{live.say("No browser is available.")}}
+    private fun links(){
+        val sites=linkedMapOf("Community mods" to MOD_SITE,"1989 on GitHub" to "https://github.com/bufferclick/1989", "Website on GitHub" to "https://github.com/bufferclick/1989roto", "Releases" to "https://github.com/bufferclick/1989/releases", "AI author readme" to "https://github.com/bufferclick/1989/releases/download/roto-compiler-26.9/AI-Guide.txt", "Original game on Game Jolt" to "https://gamejolt.com/games/grannylegacy/1011593")
+        AlertDialog.Builder(this).setTitle("Links and help").setItems((sites.keys+"How to use 1989").toTypedArray()){_,i->
+            sites.values.elementAtOrNull(i)?.let(::open) ?: detail("Add .roto files, tap a mod to reorder it, then sign. Android asks before installing the separate copy. Keep this 1989 installation and its data: it holds your game update key.")
+        }.setNegativeButton("Close",null).show()
+    }
+    private fun appearance(){
+        val choices=arrayOf("System","Light","Dark"); val idx=choices.indexOf(prefs.getString("theme","System"))
+        AlertDialog.Builder(this).setTitle("Appearance").setSingleChoiceItems(choices,idx){d,i->d.dismiss();prefs.edit().putString("theme",choices[i]).apply();recreate()}.setNegativeButton("Cancel",null).show()
+    }
+    private fun advanced(){
+        val icon=when(identity.iconMode){"stock"->"Original game";"custom"->"Your image";else->"Use mods"}
+        AlertDialog.Builder(this).setTitle("Advanced settings").setItems(arrayOf("App name: ${identity.name.ifEmpty { "Use mods" }}", "App icon: $icon")){_,i->
+            if(i==0){
+                val edit=EditText(this).apply {setSingleLine();hint="Blank: use mod or original name";setText(identity.name)}
+                val d=AlertDialog.Builder(this).setTitle("Game app name").setView(edit).setPositiveButton("Apply",null).setNeutralButton("Original game"){_,_->identity.useName("Granny: Legacy");live.say()}.setNegativeButton("Cancel",null).show()
+                d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {runCatching {identity.useName(edit.text.toString().trim())}.onSuccess{d.dismiss();live.say()}.onFailure{edit.error=it.message}}
+            }else AlertDialog.Builder(this).setTitle("Game app icon").setItems(arrayOf("Use mod icon", "Use original game icon", "Choose image")){_,k->if(k==2)pick(ICON_PICK) else {identity.useIcon(if(k==0)"mod" else "stock");live.say()}}.setNegativeButton("Cancel",null).show()
+        }.setNegativeButton("Close",null).show()
+    }
+    private fun updates(){
+        val auto=Updates.automatic(this);val ready=Updates.pending(this)!=null
+        val dlg=AlertDialog.Builder(this).setTitle("1989 updates").setMessage("Installed: $version\n${Updates.message(this)}")
+            .setPositiveButton(if(ready)"Update" else "Check now"){_,_->if(ready)requestInstall("update")else checkUpdate(true)}
+            .setNeutralButton(if(auto)"Turn auto-check off" else "Turn auto-check on"){_,_->Updates.toggle(this,false);live.say(if(auto)"Automatic checks off." else "Automatic checks on.")}.setNegativeButton("Close",null);dlg.show()
+    }
+    private fun checkUpdate(manual:Boolean){
+        live.checked=android.os.SystemClock.elapsedRealtime()
+        if(packageName.contains(".preview")){if(manual)detail("This is a side-by-side preview. In-place updates are for the owner-signed player edition.");return}
+        Updates.enqueue(this,manual){runOnUiThread{if(active && !isDestroyed && !isFinishing){if(manual && Updates.pending(this)==null)detail(Updates.message(this))else offerUpdate(manual)}}}
+    }
+    private fun offerUpdate(manual:Boolean){
+        val o=Updates.pending(this)?:return
+        if(!active || resultPending || live.busy || updateDialog?.isShowing==true || (!manual && live.offerShown==o.digest))return
+        live.offerShown=o.digest;updateDialog=AlertDialog.Builder(this).setTitle("Update 1989?").setMessage("Version ${o.version} is downloaded and verified. Android will ask before updating this app.")
+            .setPositiveButton("Update"){_,_->requestInstall("update")}.setNegativeButton("Later",null).show()
+    }
+    private fun requestInstall(kind:String){
+        if(resultPending || !active || live.busy)return
+        installKind=kind
+        try {
+            if(!packageManager.canRequestPackageInstalls()){
+                resultPending=true;startActivityForResult(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:$packageName")),ALLOW);return
+            }
+            if(kind=="update"){installKind=null;Updates.install(this){live.say(it)};return}
+            require(ready(stack())){"Your selection changed. Sign the game again."}
+            resultPending=true;startActivityForResult(GameFiles.intent(this),INSTALL_GAME)
+        }catch(e:Exception){resultPending=false;installKind=null;live.say(e.localizedMessage?:"The Android installer could not open.")}
     }
     private fun gameFile(s: Stack) {
         val original = when { uriString != null -> "Using the APK you chose in Files."; installed() != null -> "Using the installed Granny: Legacy."; else -> "No original APK selected." }
@@ -87,23 +163,18 @@ class ModStudio : Activity() {
     }
 
     private fun addMod() {
-        AlertDialog.Builder(this).setTitle("Add mod").setItems(arrayOf("Choose .roto files", "Buffer's Speedrun mod", "Legacy: Granny")) { _, i ->
-            when (i) {
-                0 -> pick(MODS)
-                1 -> example("buffer.speedrun", "Buffers-Speedrun.roto")
-                2 -> example("buffer.legacy-granny", "Legacy-Granny.roto")
-            }
-        }.setNegativeButton("Cancel", null).show()
+        AlertDialog.Builder(this).setTitle("Add mod").setItems(arrayOf("Choose .roto files", "Browse Community Mods")){_,i->if(i==0)pick(MODS) else open(MOD_SITE)}.setNegativeButton("Cancel",null).show()
     }
     private fun manage(row: Library.Item, s: Stack) {
         val options = mutableListOf(if (row.on) "Turn off" else "Turn on")
-        if (s.rows.first().id != row.id) options.add("Move to first")
+        if (s.rows.first().id != row.id) options.add("Move up")
+        if (s.rows.last().id != row.id) options.add("Move down")
         options.add("Mod details"); options.add("Remove mod")
         AlertDialog.Builder(this).setTitle(row.manifest.getString("title")).setItems(options.toTypedArray()) { _, i ->
             when (options[i]) {
                 "Remove mod" -> AlertDialog.Builder(this).setMessage("Remove this mod from 1989? Your .roto file stays in Files.")
                     .setPositiveButton("Remove") { _, _ -> lib.edit(row.id, "remove"); live.say() }.setNegativeButton("Cancel", null).show()
-                "Move to first" -> { repeat(s.rows.indexOfFirst { it.id == row.id }) { lib.edit(row.id, "up") }; live.say() }
+                "Move up", "Move down" -> { lib.edit(row.id,if(options[i]=="Move up")"up" else "down");live.say() }
                 "Mod details" -> {
                     val files = row.manifest.getJSONArray("files")
                     val lines = (0 until files.length()).map { files.getJSONObject(it).getString("path") }.map { path ->
@@ -130,18 +201,6 @@ class ModStudio : Activity() {
         try { tmp.outputStream().use { PackageFormat.transfer(input, it, PackageFormat.MAX_ARCHIVE) }; Library(c).install(tmp, Packs::validate) }
         finally { tmp.delete() }
     }
-    private fun example(id: String, file: String) {
-        val c = applicationContext
-        work("Adding mod…") {
-            val l = Library(c); val rows = l.items(); val existing = rows.firstOrNull { it.id == id }
-            if (existing == null) c.assets.open(file).use { install(c, it) }
-            else {
-                val manifest = ZipInputStream(c.assets.open(file)).use { z -> check(z.nextEntry.name == "manifest.json"); JSONObject(z.readBytes().toString(Charsets.UTF_8)) }
-                require(existing.manifest.toString() == manifest.toString()) { "A different mod uses this ID. Remove that row before adding this one." }
-                if (!existing.on) l.edit(id, "toggle"); repeat(rows.indexOf(existing)) { l.edit(id, "up") }
-            }; ""
-        }
-    }
     private fun sign(s: Stack) {
         fun start() {
             val c = applicationContext; val uri = uriString?.let(Uri::parse); val file = if (uri == null) installed() else null
@@ -150,7 +209,8 @@ class ModStudio : Activity() {
                 prefs.edit().remove("builtFor").remove("savedFor").apply()
                 val source: () -> InputStream = { if (uri != null) requireNotNull(c.contentResolver.openInputStream(uri)) else requireNotNull(file).inputStream() }
                 BuildCopy.build(c, source, StudioPlan(c, s.copy(branding = s.branding.copy(id = id))), status)
-                prefs.edit().putString("builtFor", mark).putString("file", s.branding.apk).apply(); ""
+                Files.move(BuildCopy.output(c).toPath(),GameFiles.apk(c).toPath(),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING)
+                prefs.edit().putString("builtFor",mark).apply();live.nextGame=true;""
             }
         }
         fun keepOldCopy() {
@@ -176,15 +236,19 @@ class ModStudio : Activity() {
         if (old != null && old != uri?.toString()) runCatching { contentResolver.releasePersistableUriPermission(Uri.parse(old), Intent.FLAG_GRANT_READ_URI_PERMISSION) }
     }
     private fun pick(code: Int) {
-        val i = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, code == MODS)
+        val i = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(if(code==ICON_PICK)"image/*" else "*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, code == MODS)
         runCatching { startActivityForResult(i, code) }.onFailure { live.say("Android Files is unavailable.") }
-    }
-    private fun savePicker() {
-        val i = Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/vnd.android.package-archive").putExtra(Intent.EXTRA_TITLE, prefs.getString("file", null))
-        runCatching { startActivityForResult(i, SAVE) }.onFailure { live.say("Android Files is unavailable.") }
     }
     @Deprecated("System document picker") override fun onActivityResult(code: Int, result: Int, data: Intent?) {
         super.onActivityResult(code, result, data)
+        if(code==ALLOW){
+            resultPending=false;val kind=installKind;installKind=null
+            if(kind!=null && packageManager.canRequestPackageInstalls()){afterAllow=kind;window.decorView.post {if(active && afterAllow==kind){afterAllow=null;requestInstall(kind)}}} else live.say("Installation not allowed. You can try again when ready.");return
+        }
+        if(code==INSTALL_GAME){resultPending=false;installKind=null
+            if(result==RESULT_OK){GameFiles.apk(this).delete();prefs.edit().remove("builtFor").apply();live.say("Game copy installed.")}
+            else live.say("Installation not completed. Tap Install game to try again.");return
+        }
         if (result != RESULT_OK || data == null) return
         val c = applicationContext
         if (code == MODS) {
@@ -200,13 +264,7 @@ class ModStudio : Activity() {
         when (code) {
             SOURCE -> runCatching { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION); remember(uri); live.say() }
                 .onFailure { live.say("Choose a local APK in Android Files.") }
-            SAVE -> work("Saving APK…") {
-                require(uri.toString() != uriString) { "Choose a new file, not the original APK." }
-                val f = BuildCopy.output(c); require(f.isFile)
-                val n = requireNotNull(c.contentResolver.openOutputStream(uri, "wt")).use { dst -> f.inputStream().use { it.copyTo(dst, 131072) } }
-                require(n == f.length()); prefs.edit().putString("savedFor", prefs.getString("builtFor", null)).apply()
-                "Saved signed APK. Open it in Files to install."
-            }
+            ICON_PICK -> work("Preparing app icon…"){identity.readIcon(uri);"Game icon changed. Sign again to use it."}
         }
     }
 }

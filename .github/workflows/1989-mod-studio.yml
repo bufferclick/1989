@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['1989/mod-studio/app/**','1989/mod-studio/ci/**','1989/android/app/build.gradle.kts','1989/checks/stock_surface.py','1989/wake-lab/recipe.py','1989/wake-lab/read_wake.py','1989roto/mods-src/buffers-speedrun/**','1989/title-build/app/**','1989roto/tools/projects.py','1989roto/tools/compiler.py','.github/workflows/1989-mod-studio.yml']
+    paths: ['1989/mod-studio/version.txt','1989/mod-studio/app/**','1989/mod-studio/ci/**','1989/android/app/build.gradle.kts','1989/checks/stock_surface.py','1989/wake-lab/recipe.py','1989/wake-lab/read_wake.py','1989roto/mods-src/buffers-speedrun/**','1989/title-build/app/**','1989roto/tools/projects.py','1989roto/tools/compiler.py','.github/workflows/1989-mod-studio.yml']
 permissions: {contents: read}
 jobs:
   build:
@@ -26,8 +26,12 @@ jobs:
         with: {packages: 'platforms;android-35 build-tools;35.0.0'}
       - uses: gradle/actions/setup-gradle@v4
         with: {gradle-version: '8.9', cache-read-only: false}
-      - name: Build offline Mod Studio (no daily release secrets)
+      - name: Build player and isolated upgrade fixtures (no private signing material)
+        env: {PLAYER_STABLE: "${{ secrets.ANDROID_PLAYER_SIGNING != '' }}"}
         run: bash 1989/mod-studio/ci/build.sh
+      - name: Sign only the player with its own release identity or an isolated preview identity
+        env: {PLAYER_SIGNING: '${{ secrets.ANDROID_PLAYER_SIGNING }}'}
+        run: bash 1989/mod-studio/ci/sign-player.sh
       - name: Prepare a disposable test device
         run: |
           test "$RUNNER_ENVIRONMENT" = github-hosted
@@ -65,7 +69,7 @@ jobs:
           python3 - <<'PY'
           import base64,hashlib,json,os,subprocess
           from pathlib import Path
-          names='no-game.png empty.png loaded.png add.png signed-two.png keep-game.png conflicts.png game-two.png game-plain.png last-frame.png'.split();idx={}
+          names='no-game.png loaded.png dark.png add.png advanced.png installer.png installer-update.png separate.png game-two.png after-self-update.png last-frame.png'.split();idx={}
           if os.environ['RESULT']=='success':names+=['1989.apk','record.json']
           for name in names:
               f=Path(name)

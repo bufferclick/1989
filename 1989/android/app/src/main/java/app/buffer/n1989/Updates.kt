@@ -138,9 +138,9 @@ internal object Updates {
         if (jobs.getPendingJob(JOB) == null) jobs.schedule(JobInfo.Builder(JOB, ComponentName(c, UpdateJob::class.java))
             .setRequiredNetworkType(JobInfo.NETWORK_TYPE_UNMETERED).setPeriodic(INTERVAL).setPersisted(true).build())
     }
-    fun toggle(c: Context) {
+    fun toggle(c: Context, backgroundJobs: Boolean = true) {
         val enabled = !automatic(c)
-        prefs(c).edit().putBoolean("auto", enabled).apply(); schedule(c)
+        prefs(c).edit().putBoolean("auto", enabled).apply(); if (backgroundJobs) schedule(c)
         if (enabled) enqueue(c, false) else status(c, "Automatic checks off. Use Check for update in Setup.")
     }
     fun checkOnOpen(c: Context) {

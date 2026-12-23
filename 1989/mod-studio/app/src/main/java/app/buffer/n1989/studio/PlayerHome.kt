@@ -10,7 +10,7 @@ import app.buffer.n1989.DeskUi
 import app.buffer.n1989.Library
 import app.buffer.n1989.R
 
-internal enum class Next { CHOOSE_GAME, SIGN, WORKING, SAVE }
+internal enum class Next { CHOOSE_GAME, SIGN, WORKING, INSTALL }
 
 /** The player sees a library and one next step. Pickers and advanced actions live off this screen. */
 internal class PlayerHome(private val activity: Activity) {
@@ -18,7 +18,7 @@ internal class PlayerHome(private val activity: Activity) {
 
     fun show(stack: Stack, source: String, next: Next, message: String,
              add: () -> Unit, manage: (Library.Item) -> Unit, more: (View) -> Unit,
-             details: (String) -> Unit, proceed: () -> Unit) {
+             version: String, browse: () -> Unit, details: (String) -> Unit, proceed: () -> Unit) {
         val previousY = activity.findViewById<ScrollView>(android.R.id.list)?.scrollY ?: 0
         val busy = next == Next.WORKING
         val page = ui.col().apply { setBackgroundColor(ui.white) }
@@ -26,15 +26,17 @@ internal class PlayerHome(private val activity: Activity) {
             val edges = insets.getInsets(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout())
             v.setPadding(edges.left, edges.top, edges.right, edges.bottom); insets
         }
-        val bar = ui.row().apply { setBackgroundColor(ui.black); ui.pad(this, 16, 4) }
+        val bar = ui.row().apply { setBackgroundColor(0xff111111.toInt()); ui.pad(this, 16, 4) }
         page.addView(bar, MATCH_PARENT, ui.dp(56))
-        bar.addView(ui.glyph(R.drawable.wordmark, ui.white).apply {
+        bar.addView(ui.glyph(R.drawable.wordmark, -1).apply {
             contentDescription = "1989"; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
         }, ui.dp(70), ui.dp(34))
+        ui.gap(bar, 8); bar.addView(ui.text(version, 16, -1, ui.bold)); ui.gap(bar, 8)
+        bar.addView(ui.text("made by Buffer", 13, 0xffcccccc.toInt()))
         bar.addView(View(activity), LinearLayout.LayoutParams(0, 1, 1f))
         val menu = ImageButton(activity).apply {
-            setImageResource(R.drawable.ic_more_horiz); setColorFilter(ui.white)
-            background = ui.face(ui.black, dark = true); contentDescription = "More options"
+            setImageResource(R.drawable.ic_more_horiz); setColorFilter(-1)
+            background = ui.face(0xff111111.toInt(), dark = true); contentDescription = "More options"
             isEnabled = !busy; setOnClickListener { more(it) }
         }
         bar.addView(menu, ui.dp(48), ui.dp(48))
@@ -54,7 +56,7 @@ internal class PlayerHome(private val activity: Activity) {
         ui.button(heading, "Add mod", compact = true, iconRes = R.drawable.ic_add, enabled = !busy, onClick = add)
         ui.gap(body, 10)
         if (count == 0) {
-            ui.body(body, "Choose a .roto file or try an included mod.")
+            ui.body(body, "Choose a .roto file to get started.")
         } else {
             for (row in stack.rows) {
                 val used = row.id in stack.winners.values
@@ -82,7 +84,7 @@ internal class PlayerHome(private val activity: Activity) {
         val footer = ui.col().apply { ui.pad(this, 20, 12, 16) }; page.addView(footer)
         val hint = message.ifBlank { when (next) {
             Next.CHOOSE_GAME -> "Select the original Granny: Legacy 1.3.3 APK to continue."
-            Next.SAVE -> "Your signed game is ready."
+            Next.INSTALL -> "Your signed game is ready."
             else -> ""
         } }
         if (hint.isNotBlank()) {
@@ -100,9 +102,16 @@ internal class PlayerHome(private val activity: Activity) {
         } else {
             val label = when (next) {
                 Next.CHOOSE_GAME -> "Choose original APK"
-                Next.SAVE -> "Save signed APK"
+                Next.INSTALL -> "Install game"
                 Next.SIGN -> "Sign Granny with ${stack.countText}"
                 Next.WORKING -> error("No action while working")
+            }
+            if (next == Next.SIGN) {
+                ui.text("Don't have any ROTO mods? Browse: 1989 mods", 14, ui.ink).apply {
+                    val t=android.text.SpannableString(text);val start=t.toString().lastIndexOf("1989 mods")
+                    t.setSpan(android.text.style.UnderlineSpan(),start,t.length,0);text=t
+                    minimumHeight=ui.dp(48);isFocusable=true;setOnClickListener{browse()};footer.addView(this)
+                }
             }
             ui.button(footer, label, primary = true, onClick = proceed)
         }

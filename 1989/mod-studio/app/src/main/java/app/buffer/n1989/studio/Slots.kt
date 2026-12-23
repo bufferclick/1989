@@ -15,7 +15,7 @@ internal const val EXPORT="overlay/app/export.json"
 internal const val ICON="overlay/app/icon.png"
 internal val slots=linkedMapOf(TITLE to "Menu subtitle",WAKE to "Wake-up ×10",EXPORT to "App name & filename",ICON to "Launcher icon")
 internal const val STUDIO_GAME="app.buffer.n1989.grannylegacy.modded"
-internal data class Branding(val name:String="1989: Mod Game",val apk:String="1989-Modded-Granny.apk",val id:String=STUDIO_GAME)
+internal data class Branding(val name:String="Granny: Legacy",val apk:String="1989-Modded-Granny.apk",val id:String=STUDIO_GAME)
 internal data class Stack(val rows:List<Library.Item>,val winners:Map<String,String>,val title:String?,val wake:Boolean,val branding:Branding,val icon:ByteArray?) {
     val count=winners.values.toSet().size
     val countText get()=if(count==1) "1 mod" else "$count mods"

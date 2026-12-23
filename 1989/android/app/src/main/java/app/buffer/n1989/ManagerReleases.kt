@@ -9,13 +9,20 @@ import java.net.URI
 import java.net.URL
 import javax.net.ssl.HttpsURLConnection
 
+/** Distinct namespaces: a phone player must never consume the daily manager or game feed. */
+internal object ReleaseTrack {
+    val player = BuildConfig.APPLICATION_ID.startsWith("app.buffer.n1989.player")
+    val prefix = if (player) "1989-player-v" else "v"
+    val packageId = if (player) "app.buffer.n1989.player" else "app.buffer.n1989"
+    fun apk(version: String) = if (player) "1989.apk" else "1989.$version.apk"
+}
 /** 1989 shares a repository with the game and website. /releases/latest is NOT a manager feed. */
 internal data class ManagerOffer(val version: String, val bytes: Long, val digest: String, val stable: Boolean) {
     val code = editionCode(version)
-    val name = "1989.$version.apk"
-    val url = "https://github.com/bufferclick/1989/releases/download/v$version/$name"
+    val name = ReleaseTrack.apk(version)
+    val url = "https://github.com/bufferclick/1989/releases/download/${ReleaseTrack.prefix}$version/$name"
     init { require(bytes in 1..MAX_BYTES && sha.matches(digest)) { "Invalid manager asset identity." } }
-    fun record(): String = JSONObject().put("schema", 1).put("package", "app.buffer.n1989")
+    fun record(): String = JSONObject().put("schema", 1).put("package", ReleaseTrack.packageId)
         .put("version", version).put("versionCode", code).put("channel", if (stable) "stable" else "preview")
         .put("apk", "downloads/$name").put("sha256", digest).put("bytes", bytes).toString()
 
@@ -32,7 +39,7 @@ internal data class ManagerOffer(val version: String, val bytes: Long, val diges
         }
         fun parse(text: String): ManagerOffer {
             val j = JSONObject(text); val channel = j.getString("channel")
-            require(j.get("schema") == 1 && j.getString("package") == "app.buffer.n1989" && channel in setOf("stable", "preview"))
+            require(j.get("schema") == 1 && j.getString("package") == ReleaseTrack.packageId && channel in setOf("stable", "preview"))
             val o = ManagerOffer(j.getString("version"), size(j, "bytes"), j.getString("sha256"), channel == "stable")
             require(j.get("versionCode") == o.code && j.getString("apk") == "downloads/${o.name}")
             return o
@@ -48,12 +55,12 @@ internal interface ManagerSource {
 
 internal object ManagerIndex {
     fun versions(text: String): List<String> {
-        val a = JSONArray(text); val prefix = "refs/tags/v"
+        val a = JSONArray(text); val prefix = "refs/tags/${ReleaseTrack.prefix}"
         return (0 until a.length()).map { a.getJSONObject(it).getString("ref") }
             .filter { it.startsWith(prefix) }.map { it.removePrefix(prefix) }.filter(ManagerOffer.edition::matches)
     }
     const val REF_LIMIT = 256 * 1024
-    private val tagLine = Regex("(?:[0-9a-f]{40}|[0-9a-f]{64}) refs/tags/v(${ManagerOffer.edition.pattern})")
+    private val tagLine = Regex("(?:[0-9a-f]{40}|[0-9a-f]{64}) refs/tags/${Regex.escape(ReleaseTrack.prefix)}(${ManagerOffer.edition.pattern})")
 
     // Git smart HTTP v0's read-only ref advertisement. Read names only, not packs, trees or objects.
     // Require the terminating flush before selecting the newest edition. Ignore branches and peeled tag refs.
@@ -86,10 +93,10 @@ internal object ManagerIndex {
         require(it.version == tag) { "Published update record does not match its release tag." }
     }
     fun release(version: String, text: String): ManagerOffer? {
-        val j = JSONObject(text); require(j.getString("tag_name") == "v$version")
+        val j = JSONObject(text); require(j.getString("tag_name") == "${ReleaseTrack.prefix}$version")
         if (j.get("draft") == true) return null
         require(j.get("draft") == false && j.get("prerelease") is Boolean)
-        val assets = j.getJSONArray("assets"); val name = "1989.$version.apk"
+        val assets = j.getJSONArray("assets"); val name = ReleaseTrack.apk(version)
         val matches = (0 until assets.length()).map(assets::getJSONObject).filter { it.getString("name") == name }
         if (matches.isEmpty()) return null // Tag for another product, or not yet published.
         val a = matches.single(); require(a.getString("state") == "uploaded")
@@ -108,7 +115,7 @@ internal object ManagerIndex {
             if (offer.code <= installed) break
             if (offer.stable) return ManagerChannel(newest, offer)
         }
-        return ManagerChannel(newest ?: error("No published 1989 manager release found."), null)
+        return ManagerChannel(newest ?: error(if (ReleaseTrack.player) "No stable 1989 player release published yet." else "No published 1989 manager release found."), null)
     }
     fun assetRedirect(location: String): URL {
         val u = URI(location)
@@ -148,11 +155,11 @@ internal object GitHubManager : ManagerSource {
             cache[path] = p; return p
         } finally { c.disconnect() }
     }
-    private fun apiOffer(v: String) = page("releases/tags/v$v")?.let { ManagerIndex.release(v, it.text) }
+    private fun apiOffer(v: String) = page("releases/tags/${ReleaseTrack.prefix}$v")?.let { ManagerIndex.release(v, it.text) }
     private fun apiChannel(installedCode: Int): ManagerChannel {
         val tags = mutableListOf<String>()
         for (i in 1..5) {
-            val p = page("git/matching-refs/tags/v?per_page=100&page=$i") ?: error("Manager release index unavailable.")
+            val p = page("git/matching-refs/tags/${ReleaseTrack.prefix}?per_page=100&page=$i") ?: error("Manager release index unavailable.")
             tags += ManagerIndex.versions(p.text)
             if (!p.next) return ManagerIndex.select(tags, installedCode, ::apiOffer)
         }
@@ -181,7 +188,7 @@ internal object GitHubManager : ManagerSource {
         // No account/token, repository-wide /latest, dependence on shared REST quota, or website deployment.
         return try {
             ManagerIndex.select(publicTags(), installedCode) { v ->
-                releaseFile(URL("$REPO/releases/download/v$v/latest.json"), missing = { null }) { c ->
+                releaseFile(URL("$REPO/releases/download/${ReleaseTrack.prefix}$v/latest.json"), missing = { null }) { c ->
                     ManagerIndex.publishedRecord(v, String(body(c, 8192), Charsets.UTF_8))
                 } ?: apiOffer(v) // Tags older than versioned manifests, or non-manager releases.
             }

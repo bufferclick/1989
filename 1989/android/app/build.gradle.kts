@@ -5,6 +5,13 @@ require(checkEdition == null || gradle.startParameter.taskNames == listOf(":app:
 val edition = checkEdition ?: rootProject.file("version.txt").readText().trim()
 require(edition.matches(Regex("[0-9]{2}\\.[1-9][0-9]{0,2}")))
 val (year, update) = edition.split('.').map(String::toInt)
+val playerTrack = providers.gradleProperty("playerTrack").orElse("preview").get()
+require(playerTrack in setOf("stable", "preview", "fixture"))
+val playerEdition = rootProject.file("../mod-studio/version.txt").readText().trim()
+require(playerEdition.matches(Regex("[0-9]{2}[.][1-9][0-9]{0,2}")))
+val fixtureEdition = providers.gradleProperty("playerFixtureEdition").orNull
+require(fixtureEdition == null || (playerTrack == "fixture" && fixtureEdition == "26.8"))
+val playerVersion = fixtureEdition ?: playerEdition
 android {
     namespace = "app.buffer.n1989"; compileSdk = 35
     defaultConfig {
@@ -24,13 +31,17 @@ android {
     }
     val studioFiles = rootProject.file("../mod-studio/app/src/main")
     buildTypes.create("modstudio") {
-        // The V2 preview used a one-build manager signer. Preserve its private library and game key.
-        initWith(buildTypes.getByName("release")); applicationIdSuffix = ".signed"; versionNameSuffix = "-signed.3"
+        initWith(buildTypes.getByName("release"))
+        applicationIdSuffix = when (playerTrack) {
+            "stable" -> ".player"; "fixture" -> ".player.rehearsal"; else -> ".player.preview" + playerEdition.replace(".", "")
+        }
+        manifestPlaceholders["playerNetwork"] = if (playerTrack == "fixture") "@xml/rehearsal_network" else "@xml/player_network"
         matchingFallbacks += "release"
     }
     sourceSets["modstudio"].apply {
-        java.srcDirs("src/distribution/java", builderFiles.resolve("java"), studioFiles.resolve("java"))
-        assets.srcDirs(builderFiles.resolve("assets"), studioFiles.resolve("assets"), rootProject.file("../mods"))
+        java.srcDirs(if (playerTrack == "fixture") "src/rehearsal/java" else "src/distribution/java", builderFiles.resolve("java"), studioFiles.resolve("java"))
+        res.srcDir(studioFiles.resolve("res")); if (playerTrack == "fixture") res.srcDir("src/rehearsal/res")
+        assets.srcDirs(builderFiles.resolve("assets"), studioFiles.resolve("recipes"))
         manifest.srcFile(studioFiles.resolve("AndroidManifest.xml"))
     }
     sourceSets["titlebuilder"].apply {
@@ -45,6 +56,12 @@ android {
     sourceSets["androidTest"].assets.srcDir(layout.buildDirectory.dir("generated/update-checks"))
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
+}
+androidComponents.onVariants(androidComponents.selector().withBuildType("modstudio")) { variant ->
+    variant.outputs.forEach { out ->
+        out.versionName.set(playerVersion)
+        val (y, n) = playerVersion.split('.').map(String::toInt); out.versionCode.set(y * 1000 + n)
+    }
 }
 dependencies {
     add("modstudioImplementation", "com.android.tools.build:apksig:8.7.3")

@@ -1,0 +1,11 @@
+<resources>
+    <color name="desk_black">#EEEEEE</color><color name="desk_ink">#EEEEEE</color>
+    <color name="desk_muted">#BDBDBD</color><color name="desk_rule">#404040</color>
+    <color name="desk_surface_secondary">#333333</color><color name="desk_white">#191919</color>
+    <color name="desk_page">#171717</color><color name="desk_ripple_on_light">#33FFFFFF</color>
+    <color name="desk_ripple_on_dark">#33000000</color>
+    <style name="PlayerTheme" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/desk_page</item><item name="android:colorAccent">#EEEEEE</item>
+        <item name="android:statusBarColor">#111111</item><item name="android:navigationBarColor">#111111</item>
+    </style>
+</resources>
