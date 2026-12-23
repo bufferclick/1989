@@ -18,3 +18,19 @@ class ContractTests(unittest.TestCase):
     def test_label_bounds(self):
         s=b'Custom Chase Music';encoded=b'\xff'*32+struct.pack('<I',len(s))+s+b'\0\0';self.assertEqual(final_ugui_text(encoded),s.decode())
         for b in (s,encoded+b'junk',encoded[:-1]+b'?'):self.assertIsNone(final_ugui_text(b))
+
+from text_labels import calibrate, tmp_field
+
+def label(text, offset=80):
+    raw=text.encode();return bytes(offset)+struct.pack('<I',len(raw))+raw+bytes(-len(raw)%4+16)
+
+class CalibrationTests(unittest.TestCase):
+    def test_real_screen_witnesses_required(self):
+        labels=[label(s) for s in ('PLAY','Shop','QUIT')]
+        self.assertEqual(calibrate(labels),(80,['play','quit','shop']))
+        self.assertEqual(calibrate(labels[:2]+[labels[0]]),(None,[]))
+        self.assertEqual(calibrate(labels+[label(s,100) for s in ('SHOP','Volume','Back')]),(None,[]))
+    def test_exact_field(self):
+        self.assertEqual(tmp_field(label('  <b>abc</b>  '),80),'abc')
+        self.assertIsNone(tmp_field(label('Play'),84))
+        self.assertIsNone(tmp_field(label('Play')[:-16]+b'!'*16,80))

@@ -9,16 +9,12 @@ import re
 import sys
 from plain_scenes import banks, need, Unsupported
 from public_assets import STOCK
+from text_labels import ANCHORS, SENSITIVE, calibrate, clean, readable, tmp_field
 
-AUDIO=re.compile(r'chas.{0,18}(?:music|theme|song|sound)|(?:music|theme|song).{0,18}chas|custom.?music',re.I)
-FILE_HINT=re.compile(r'\.(?:wav|ogg|mp3|roto)\b|\b(?:import|load|browse|select|choose|pick|put|place|copy)\b.{0,52}\b(?:file|folder|directory|music track|mod pack|layout code)s?\b',re.I)
-SENSITIVE=re.compile(r'passwor|token|secret|api.?key|authentic|login|leaderboard|https?://|gamejolt|account',re.I)
-UI={'Text','TextMeshProUGUI','Button','Slider','Dropdown','TMP_Dropdown','Toggle','InputField','TMP_InputField','Image'}
-ANCHORS={'play','quit','shop','game tips','visuals','controls management','custom chase music option','achievements'}
-
-def clean(s):return ' '.join(re.sub(r'<[^<>]{1,40}>','',s).split()).strip('* ').strip()
-
-def readable(s):return isinstance(s,str) and 0<len(s)<=512 and all(c.isprintable() or c in '\t\r\n' for c in s) and not SENSITIVE.search(s)
+AUDIO=re.compile(r'chas.{0,24}(?:music|theme|song|sound|track)|(?:music|theme|song|sound|track).{0,24}chas|custom.{0,16}(?:music|audio|track|song)|soundtrack', re.I)
+FILE_HINT=re.compile(r'\.(?:wav|ogg|mp3|roto|json|txt)\b|\b(?:import|export|browse|subtitle|modding|mods|translation pack|file picker|custom folder)\b|\b(?:load|select|choose|pick|put|place|copy|paste|enter)\b.{0,52}\b(?:file|folder|directory|music track|mod pack|layout code|your own|seed)s?\b', re.I)
+TITLE=re.compile(r'^_?(?:(?:main|menu|game)[ _-]?)?(?:logo|title|sub[ _-]?title)(?:[ _-]?(?:image|text|granny|legacy))?\d*$',re.I)
+UI={'Text','TextMeshProUGUI','Button','Slider','Dropdown','TMP_Dropdown','Toggle','InputField','TMP_InputField','Image','RawImage'}
 
 def final_ugui_text(data):
     """In legacy UnityEngine.UI.Text, m_Text is the final serialized aligned string.
@@ -61,7 +57,7 @@ def inspect_labels(apk):
             while go is not None and go not in seen and len(path)<40:
                 seen.add(go);path.append(nodes.get(go,'?'));go=parents.get(go)
             return path[::-1]
-        rows=[]
+        rows=[];stripped={}
         for o in sf.objects.values():
             if o.type.name!='MonoBehaviour':continue
             head=o.parse_monobehaviour_head();go=head.m_GameObject.m_PathID
@@ -76,6 +72,7 @@ def inspect_labels(apk):
             kind=refs[key]
             if not kind:continue
             counts[kind]+=1;path=ancestry(go);value=None;method=None;opts=None
+            if any(SENSITIVE.search(s) for s in path):continue
             if kind in ('Text','TextMeshProUGUI','Dropdown','TMP_Dropdown') and o.byte_size<=64*1024:
                 if o.serialized_type.node:
                     props=o.read_typetree(nodes=o.serialized_type.node)
@@ -85,27 +82,41 @@ def inspect_labels(apk):
                     if isinstance(opt,list) and 0<len(opt)<=64 and all(isinstance(e,dict) and readable(e.get('m_Text')) for e in opt):opts=[clean(e['m_Text']) for e in opt]
                 elif kind=='Text' and sf.header.endian=='<':
                     value=final_ugui_text(o.get_raw_data());method='standard Text final field'
-                if value:counts['decodedLabels']+=1
-            if value and value.lower() in ANCHORS:anchors.add(value.lower())
+                elif kind=='TextMeshProUGUI' and sf.header.endian=='<':
+                    stripped[len(rows)]=o.get_raw_data()
             rows.append((path,kind,value,method,opts))
-        # If a group has a music caption, inspect only its immediate siblings/children in the UI.
-        caption_groups={tuple(path[:-1]) for path,kind,value,_,_ in rows if value and AUDIO.search(value) and len(path)>2}
+        offset, witnesses = calibrate(stripped.values())
+        if offset is not None:
+            for i, raw in stripped.items():
+                path,kind,_,_,opts=rows[i];value=tmp_field(raw,offset)
+                rows[i]=(path,kind,value,'calibrated TMP label',opts)
+        anchors={value.casefold() for _,_,value,_,_ in rows if value and value.casefold() in ANCHORS}
+        counts['decodedLabels']=sum(bool(value) for _,_,value,_,_ in rows)
+        # Include bounded immediate UI neighbours (e.g., toggle + caption/description).
+        # Do not count an entire shop or options screen as part of an input.
+        populations=collections.Counter(tuple(path[:i]) for path,*_ in rows for i in range(1,len(path)+1))
+        groups=set()
+        for path,kind,value,_,_ in rows:
+            if not (value and AUDIO.search(value) or any(AUDIO.search(seg) for seg in path[-2:])):continue
+            for i in (len(path)-1,len(path)-2):
+                if i>=3 and 1<populations[tuple(path[:i])]<=16:groups.add(tuple(path[:i]))
         for path,kind,value,method,opts in rows:
-            if any(SENSITIVE.search(s) for s in path) or kind=='Image':continue
-            group=bool(AUDIO.search('/'.join(path)) or (len(path)>2 and tuple(path[:-1]) in caption_groups) or value and AUDIO.search(value))
+            group=bool(any(tuple(path[:i]) in groups for i in range(3,len(path)+1)) or AUDIO.search('/'.join(path)) or value and AUDIO.search(value))
             wording=bool(value and FILE_HINT.search(value))
-            if not group and not wording:continue
+            title=any(TITLE.fullmatch(seg) for seg in path[-2:])
+            edit=kind in ('InputField','TMP_InputField')
+            if not (title or edit or (group or wording) and kind not in ('Image','RawImage')):continue
             def display(seg):return seg[:56] if re.fullmatch(r'[\w .,():+\[\]/-]{1,80}',seg) and not re.search(r'[0-9a-f]{20,}',seg,re.I) else '(UI group)'
-            row={'scene':name,'uiGroup':[display(s) for s in path[-5:]],'component':kind,'match':'music group' if group else 'input wording'}
-            if value:row.update(label=value[:280],labelSource=method)
+            row={'scene':name,'uiGroup':[display(s) for s in path[-5:]],'component':kind,'match':'input wording' if wording else 'editable UI' if edit else 'title UI name' if title else 'music group'}
+            if value and not edit:row.update(label=value[:600],labelSource=method)
             if opts:row['authoredOptions']=opts
-            if row not in evidence and len(evidence)<120:evidence.append(row)
-        scenes[name]={'rectTransforms':len(rects),'counts':dict(counts),'knownScreenLabelMatches':sorted(anchors)}
+            if row not in evidence and len(evidence)<180:evidence.append(row)
+        scenes[name]={'rectTransforms':len(rects),'counts':dict(counts),'knownScreenLabelMatches':sorted(anchors),'tmpCalibration':{'offset':offset,'anchorLabels':witnesses,'eligible':len(stripped)}}
     return {'archive':archive,'scenes':scenes,'rows':evidence}
 
 def main(apk,out):
     report={'stockSha256':STOCK,'tool':'UI contract reader','source':os.environ.get('GITHUB_SHA'),'run':os.environ.get('GITHUB_RUN_ID'),
-            'scope':'Read-only serialized player UI, not a live menu or proof of file import. No game-defined method or field inspection. Stripped or dynamically generated text may be absent.'}
+            'scope':'Read-only serialized player UI, not a live menu or proof of file import. No game-defined method or field inspection. Only known renderers, fields and matched UI groups. Stripped, dynamically generated, long and sensitive labels may be absent.'}
     try:report.update(status='inspected',**inspect_labels(apk))
     except Unsupported as exc:report.update(status='unsupported',reason=str(exc))
     out.write_text(json.dumps(report,indent=2,ensure_ascii=False)+'\n')
