@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import subprocess
 import time
+import traceback
 
 from released_menu import GAME_HASH, foreground, ready_home, screenshot
 from stock_info import LISTED_BYTES, MANAGER, inspect
@@ -18,14 +19,26 @@ SHARED = '/storage/emulated/0'
 
 
 def adb(*args, timeout=40):
-    return subprocess.check_output(['adb', *args], text=True, timeout=timeout).strip()
+    r = subprocess.run(['adb', *args], capture_output=True, text=True, timeout=timeout)
+    if r.returncode:
+        raise RuntimeError(f"adb {args[0]} returned {r.returncode}: {(r.stderr or r.stdout).strip()[-500:]}")
+    return r.stdout.strip()
 
 
 def public_directories():
     # No symlink traversal. Prune Android entirely, not just Android/data, and skip hidden entries.
     # Collect directory names, not file names or contents. The scope is the root + one level below it.
-    listing = adb('shell', f"find {SHARED} -mindepth 1 -maxdepth 2 "
-                  r"\( -name Android -o -name '.*' \) -prune -o -type d -print")
+    # Expand only non-hidden public entries and never descend into a private/Android directory.
+    listing = adb('shell', f'root="{SHARED}"; ' + r'''
+        for parent in "$root"/*; do
+            [ "${parent##*/}" != Android ] && [ ! -L "$parent" ] && [ -d "$parent" ] || continue
+            printf '%s\n' "$parent"
+            for child in "$parent"/*; do
+                [ "${child##*/}" != Android ] && [ ! -L "$child" ] && [ -d "$child" ] || continue
+                printf '%s\n' "$child"
+            done
+        done
+        exit 0''')
     result = set()
     for path in listing.splitlines():
         assert path.startswith(SHARED + '/')
@@ -80,4 +93,10 @@ def observe(apk, output):
 if __name__ == '__main__':
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('apk',type=Path); cli.add_argument('out',type=Path)
-    args=cli.parse_args(); observe(args.apk,args.out)
+    args=cli.parse_args()
+    try:
+        observe(args.apk,args.out)
+    except Exception:
+        reason = ' | '.join(traceback.format_exc(limit=4).splitlines())[-2800:]
+        print('::error title=Public folder check::'+reason.replace('%','%25'), flush=True)
+        raise
