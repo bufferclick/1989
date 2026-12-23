@@ -41,9 +41,11 @@ jobs:
           emulator-options: -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -skin 720x1440
           script: bash 1989/stock-lab/experiment.sh
       - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
         with: {name: stock-lab-frames, path: '${{ runner.temp }}/stock-lab-output/', if-no-files-found: error, retention-days: 14}
   review:
     needs: test
+    if: ${{ !cancelled() && (needs.test.result == 'success' || needs.test.result == 'failure') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 4
     permissions: {contents: write}
@@ -54,12 +56,19 @@ jobs:
         env: {GH_TOKEN: '${{ github.token }}'}
         run: |
           set -euo pipefail; cd checked
+          if [[ "${{ needs.test.result }}" != success ]]; then
+            files=(diagnostic.json last-stock.png a-selected.png a-preview.png a-after-motion.png b-preview.png b-after-motion.png 01-original.png 02-profile-a.png 03-profile-b.png 04-restored.png)
+            available=(); for f in "${files[@]}"; do if test -s "$f"; then available+=("$f"); fi; done
+            ((${#available[@]} > 0)) || exit 1; files=("${available[@]}")
+          else
           case "$(jq -er .experiment record.json)" in
             interaction) files=(real-hud.png chooser.png stick-editor.png music-art-held.png music-caption-held.png music-caption-released.png);;
             layout) files=(01-original.png 02-profile-a.png 03-profile-b.png 04-restored.png);;
             *) exit 1;;
           esac
-          for f in record.json "${files[@]}"; do
+          files=(record.json "${files[@]}")
+          fi
+          for f in "${files[@]}"; do
             test -s "$f" && test "$(wc -c < "$f")" -lt 4194304
             oid=$(base64 -w0 "$f" | jq -Rs '{content:.,encoding:"base64"}' | gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input - --jq .sha)
             test "$oid" = "$(git hash-object "$f")"; echo "::notice title=Stock lab evidence::$f $oid $(sha256sum "$f" | cut -d' ' -f1)"
