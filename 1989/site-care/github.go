@@ -222,7 +222,9 @@ func propose(g service, s snapshot, p plan) (string, error) {
 	if !oidRE.MatchString(t.SHA) {
 		return "", errors.New("Invalid proposed tree")
 	}
-	branch := "site-care-" + p.Head[:10] + "-" + t.SHA[:10]
+	// Keep the downstream PR on the same named working branch as the source.
+	// verifyReview below refuses collisions and never force-updates an existing ref.
+	branch := "arena/8537d727-captest"
 	var pulls []struct {
 		URL  string `json:"html_url"`
 		Head struct {

@@ -1,3 +1,4 @@
+import { downloads, speedrunDescription } from './src/downloads.js';
 import { build } from 'esbuild';
 import { cp, readFile, writeFile, mkdir, rm, readdir, stat } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -29,15 +30,13 @@ await cp('../downloads/roto-mod-compiler.exe','dist/downloads/roto-mod-compiler.
 await cp('../downloads/Legacy-Granny.roto','dist/downloads/Legacy-Granny.roto');
 await writeFile('dist/.nojekyll',''); await writeFile('dist/CNAME','1989.ro.to\n');
 const template = await readFile('page.html','utf8');
-const homepage = (await readFile('home.html','utf8')).replaceAll('$VERSION',version)
-  .replace('$APK_INFO',offer ? `v${version} · ${(offer.bytes/1048576).toFixed(1)} MiB · ${offer.channel==='stable'?'Release':'Manager preview · fresh install if the previous manager signer differs'}` : 'The signed APK is not in this preview yet.')
-  .replace('$APK_ACTION',offer ? `<a class="button primary" href="$BASE${offer.apk}" download>Download APK</a>` : `<a class="button ghost" href="https://github.com/bufferclick/1989/releases">Release history</a>`);
-const pages={home:{title:'Downloads',hero:'1989 Mod Manager',intro:'Import and arrange .roto files on Android. Games with ROTO support can read your load order without changing their APK.'},
+const homepage = (await readFile('home.html','utf8')).replace('$PLAYER',downloads.player).replace('$COMPILER',downloads.compiler).replace('$GUIDE',downloads.guide);
+const pages={home:{title:'Downloads',hero:'1989 Mod Manager',intro:'Choose mods, sign a game copy, and install it from 1989. Create your own .roto files with the Windows compiler.'},
   mods:{title:'Mods',intro:'Browse, filter and download .roto files.'},account:{title:'Account',intro:'Your creator profile and submissions.'},admin:{title:'Staff access',intro:'Review submitted mods and announcements.'}};
 for (const [page, spec] of Object.entries(pages)) {
   const home=page==='home', base=home?'./':'../';
   const hero=`<section class="hero ${home?'':'smallhero'}"><div class="wrap hero-inner"><div><p class="eyeline">${home?'Buffer Software &nbsp; / &nbsp; Android tools':'1989 &nbsp; / &nbsp; Mod Manager'}</p><h1 id="location">${spec.hero||spec.title}</h1><p id="page-intro">${spec.intro}</p></div></div></section>`;
-  const guest = page === 'mods' ? `<div class="pane"><h2>Legacy: Granny</h2><p>A subtitle for compatible hosts. It did not appear in the stock 1.3.3 menu with 1989 v26.5.</p><a href="$BASEdownloads/Legacy-Granny.roto" download>Download .roto</a></div>` : `<div class="pane">${page==='account'?'Sign-in':'Staff access'} requires JavaScript and the configured account service.</div>`;
+  const guest = page === 'mods' ? `<div class="pane"><h2>Buffer’s Speedrun mod</h2><p>${speedrunDescription}</p><a href="${downloads.speedrun}">Download Speedrun .roto</a></div><div class="pane"><h2>Legacy: Granny</h2><p>Adds a menu subtitle to a game copy signed in 1989.</p><a href="$BASEdownloads/Legacy-Granny.roto" download>Download .roto</a></div>` : `<div class="pane">${page==='account'?'Sign-in':'Staff access'} requires JavaScript and the configured account service.</div>`;
   const side = page === 'mods' ? `<aside class="paper pane side"><h2>Creators</h2><p>Have a mod to share? Sign in to submit it for review.</p><div class="actions"><button id="submit" class="button primary" type="button">Submit a mod</button><a class="arrow" href="$BASEaccount/">My submissions</a></div></aside>` : '';
   const html = template.replace('$HERO',hero).replace('$CONTENT', home?homepage:`<div class="${side?'catalog-layout':'maincol'}"><section class="board" id="view" aria-label="${spec.title}">${guest}</section>${side}</div>`)
     .replace('$SITE_PR',String(sitePullRequest)).replaceAll('$TITLE',spec.title).replaceAll('$BASE',base).replace('$ROUTE',page).replace(`data-nav="${page==='mods'?'catalog':page}"`,`data-nav="${page==='mods'?'catalog':page}" aria-current="page"`);

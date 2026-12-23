@@ -51,7 +51,7 @@ jobs:
         env: {GOTOOLCHAIN: local, GOPROXY: 'off'}
         run: |
           set -euo pipefail
-          python3 1989/site-care/prepare.py --dist "$RUNNER_TEMP/public-site"
+          python3 1989/site-care/prepare.py --player-only --dist "$RUNNER_TEMP/public-site"
           cd 1989/site-care; python3 -m unittest test_action_gate; go test ./...; go vet ./...
           go build -trimpath -buildvcs=false -o "$RUNNER_TEMP/site-care" .
           "$RUNNER_TEMP/site-care" --self-test

@@ -12,7 +12,10 @@ SRC=HERE.parents[1]/'1989roto'
 LAYOUT = {'index.html','mods/index.html','account/index.html','admin/index.html','archive.css',
           'web/public/archive.css','web/build.mjs','web/package.json','web/check/root.mjs','web/check/board-browser.mjs'}
 
-def prepare(dist=SRC/'web/dist', *, layout_only=False):
+PLAYER = {'index.html','mods/index.html','account/index.html','admin/index.html','app.js',
+          'web/home.html','web/build.mjs','web/package.json','web/src/app.js','web/src/downloads.js','web/check/board-browser.mjs'}
+
+def prepare(dist=SRC/'web/dist', *, layout_only=False, player_only=False):
     inventory=json.loads((HERE/'inventory.json').read_text())['files']
     before=set(inventory)
     # Retire only previously audited site chunks that this release replaced.
@@ -53,6 +56,9 @@ def prepare(dist=SRC/'web/dist', *, layout_only=False):
         assert LAYOUT <= before and LAYOUT <= files.keys(), 'Layout patch requires the existing audited site'
         files={n:files[n] for n in LAYOUT}
         delete=set()
+    if player_only:
+        assert PLAYER <= files.keys()
+        files={n:files[n] for n in PLAYER|chunks};delete=set()  # Keep old chunks for already-open tabs.
     info={'retire':sorted(delete),'guard':guards,'files':{n:hashlib.sha256(files[n]).hexdigest() for n in sorted(files)}}
     with zipfile.ZipFile(HERE/'payload.zip','w') as z:
         for n,b in sorted(dict(files,**{'manifest.json':json.dumps(info,sort_keys=True).encode()}).items()):
@@ -62,4 +68,5 @@ def prepare(dist=SRC/'web/dist', *, layout_only=False):
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__); parser.add_argument('--dist',type=Path,default=SRC/'web/dist')
     parser.add_argument('--layout-only',action='store_true',help='Package only the reviewed header/layout update, no retirements')
-    args=parser.parse_args(); prepare(args.dist,layout_only=args.layout_only)
+    parser.add_argument('--player-only',action='store_true',help='Only player downloads/catalogue and their build sources')
+    args=parser.parse_args(); prepare(args.dist,layout_only=args.layout_only,player_only=args.player_only)

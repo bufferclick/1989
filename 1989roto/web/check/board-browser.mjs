@@ -18,6 +18,7 @@ try{
   await page.getByRole('link',{name:'Browse mods'}).click();assert.equal(new URL(page.url()).pathname,'/mods/');await page.getByText(/Community listings couldn’t load/).waitFor();await page.getByRole('heading',{name:'Legacy: Granny'}).waitFor();await fits();
   await checkFrame(page,`Offline catalogue at ${width}`);
   const featured=page.getByRole('article').filter({has:page.getByRole('heading',{name:'Legacy: Granny'})});assert.equal(await featured.getByRole('link').getAttribute('href'),'../downloads/Legacy-Granny.roto');
+  await page.getByRole('heading',{name:'Buffer’s Speedrun mod'}).waitFor();assert((await page.getByRole('article').filter({hasText:'Buffer’s Speedrun mod'}).getByRole('link').getAttribute('href')).endsWith('/roto-compiler-26.9/Buffers-Speedrun.roto'));
   offline=false;await page.getByRole('button',{name:'Retry'}).click();await page.getByRole('heading',{name:'Reference file'}).waitFor();
   await page.getByRole('searchbox').fill('missing item');await page.getByText('No mods match these filters.').waitFor();await page.getByRole('button',{name:'Clear filters'}).click();
   await page.getByRole('button',{name:'Utilities',exact:true}).click();assert.equal(await page.getByRole('link',{name:'Download .roto'}).getAttribute('href'),fixture.abcdefghijklmnopqrst.download);
@@ -30,7 +31,7 @@ try{
   await page.emulateMedia({reducedMotion:'reduce'});assert.equal(await page.locator('.button').first().evaluate(e=>getComputedStyle(e).transitionDuration),'0s');
   assert.deepEqual(errors,[]);await page.close();console.log(`${width}px: direct routes, offline first-party file, retry, filter/search/sort, account state, guide, moderation gate, no overflow or chromatic UI pixels.`);
  }
- const plain=await browser.newContext({javaScriptEnabled:false});const p=await plain.newPage();await p.goto(base+'/');assert(await p.getByRole('link',{name:'Download EXE'}).isVisible());await p.goto(base+'/mods');assert(await p.getByRole('link',{name:'Download .roto'}).isVisible());await plain.close();
+ const plain=await browser.newContext({javaScriptEnabled:false});const p=await plain.newPage();await p.goto(base+'/');assert((await p.getByRole('link',{name:'Download EXE'}).getAttribute('href')).endsWith('/roto-compiler-26.9/roto-mod-compiler.exe'));assert(await p.getByRole('link',{name:'AI author readme (.txt)'}).isVisible());await p.goto(base+'/mods');assert(await p.getByRole('link',{name:'Download Speedrun .roto'}).isVisible());await plain.close();
  const paths=['index.html','mods/index.html','admin/index.html','account/index.html','downloads/roto-mod-compiler.exe','downloads/Legacy-Granny.roto'];
  if(release){const f=JSON.parse(await fs.readFile(repo+'/updates/latest.json'));paths.push(f.apk,'updates/latest.json');}
  for(const path of paths){const r=await fetch(base+'/'+path);assert.equal(r.status,200);assert(Buffer.from(await r.arrayBuffer()).equals(await fs.readFile(repo+'/'+path)));}

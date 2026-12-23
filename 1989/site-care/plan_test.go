@@ -142,7 +142,7 @@ func (g *fakeHub) api(m, p string, in, out any) error {
 	case "/git/trees", "/git/commits":
 		return json.Unmarshal([]byte(`{"sha":"1234567890123456789012345678901234567890"}`), out)
 	case "/git/refs":
-		if !strings.HasPrefix(in.(map[string]string)["ref"], "refs/heads/site-care-") {
+		if in.(map[string]string)["ref"] != "refs/heads/arena/8537d727-captest" {
 			return errors.New("wrong destination")
 		}
 		return nil

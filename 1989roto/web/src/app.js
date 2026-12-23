@@ -1,3 +1,4 @@
+import {downloads, speedrunDescription} from './downloads.js';
 import {
   categories,
   allowedDownload,
@@ -197,7 +198,9 @@ function empty(s, action) {
   );
 }
 const featured = Object.freeze({id:"buffer.legacy-granny", title:"Legacy: Granny", creator:"buffer", github:"bufferclick", category:"Visuals", version:"1.0",
-  description:"Supplies “Legacy: Granny” below the main menu title in a compatible host. Tested with 1989 v26.5: the subtitle did not appear in Granny: Legacy Mobile 1.3.3.", download:base+"downloads/Legacy-Granny.roto",publishedAt:0});
+  description:"Adds “Legacy: Granny” below the main menu title in a Mobile 1.3.3 copy signed with 1989.", download:base+"downloads/Legacy-Granny.roto",publishedAt:0});
+const speedrun = Object.freeze({id:"buffer.speedrun",title:"Buffer’s Speedrun mod",creator:"Buffer",github:"bufferclick",category:"Gameplay",version:"1.0",description:speedrunDescription,download:downloads.speedrun,publishedAt:1});
+const firstParty = [speedrun, featured];
 const date = (millis) =>
   new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(
     new Date(millis),
@@ -205,7 +208,7 @@ const date = (millis) =>
 function card(v) {
   const thumb = el("div", { class: "thumb" }),
     url = imageURL(v.thumbnail);
-  const noThumb = el("span", { class: "no-thumb" }, v === featured ? "Aa" : "ROTO");
+  const noThumb = el("span", { class: "no-thumb" }, v === featured ? "Aa" : v === speedrun ? "10×" : "ROTO");
   thumb.append(noThumb);
   if (url) {
     const img = el("img", {
@@ -230,9 +233,9 @@ function card(v) {
       el(
         "div",
         { class: "cardfoot" },
-        v === featured ? el("span",{class:"credit"},"Buffer") : credit(v.creator, v.github),
-        el("span", { class: "meta" }, `${v.category} · ${v === featured ? "v1.0" : date(v.publishedAt)}`),
-        v === featured ? el("a", {href:v.download,download:"Legacy-Granny.roto",class:"text-action"},"Download .roto") : ext("Download .roto", v.download, "text-action"),
+        firstParty.includes(v) ? el("span",{class:"credit"},"Buffer") : credit(v.creator, v.github),
+        el("span", { class: "meta" }, `${v.category} · ${firstParty.includes(v) ? "v"+v.version : date(v.publishedAt)}`),
+        firstParty.includes(v) ? el("a", {href:v.download,download:v === speedrun ? "Buffers-Speedrun.roto" : "Legacy-Granny.roto",class:"text-action"},"Download .roto") : ext("Download .roto", v.download, "text-action"),
       ),
     ),
   );
@@ -258,7 +261,7 @@ async function catalogue(key) {
       "aria-label": "Filter by category",
     }),
     results = el("div", {}, empty("Reading the public catalogue…"));
-  let rows = [featured];
+  let rows = [...firstParty];
   const network = el("div", {class:"network",role:"status"});
   function paint() {
     for (const b of chips.querySelectorAll("button"))
@@ -317,11 +320,11 @@ async function catalogue(key) {
   try {
     const data = await readPublic("catalog");
     if (key !== epoch) return;
-    rows = [featured, ...catalogRows(data)];
+    rows = [...firstParty, ...catalogRows(data)];
     paint();
   } catch {
     if (key !== epoch) return;
-    network.replaceChildren("Community listings couldn’t load. Buffer’s mod is still available.",btn("Retry",()=>render()));
+    network.replaceChildren("Community listings couldn’t load. Buffer’s mods are still available.",btn("Retry",()=>render()));
   }
 
 }
@@ -384,17 +387,18 @@ function manual() {
         {},
         "Put roto.json beside your overlay/ folder. Include only the PNG, JSON or text files that a cooperating host expects. Choose the source folder in the Windows compiler and save the .roto outside that folder.",
       ),
-      el("a",{href:base+"downloads/roto-mod-compiler.exe", download:"",class:"button ghost"},"Windows compiler"),
+      el("a",{href:downloads.compiler, download:"",class:"button ghost"},"Windows compiler"),
+      el("a",{href:downloads.guide,class:"button ghost"},"AI author readme (.txt)"),
       el("h3", {}, "03. Arrange the stack"),
       el(
         "p",
         {},
-        "Install 1989 on Android, pair the game in Setup, then choose “import .roto(s)”. Use the Edit button beside a file to enable, reorder or remove a package. At each path, the first enabled overlay in the list wins.",
+        "In 1989 choose Add mod → Choose .roto files. Tap a mod to move it up, move it down or turn it off. For each setting the first enabled mod wins.",
       ),
       el(
         "p",
         {},
-        "“Enabled” means a file is in your load order, not that it changed the game. If the game supports ROTO, use “Launch with mods” and check its receipt. Otherwise 1989 offers “Open game” only. Neither import mode edits or re-signs the game APK.",
+        "Sign Granny builds a separate game. The number on the button counts contributing mods. Confirm the Android install prompt; your original game is not replaced. Keep 1989 installed to keep its local game key.",
       ),
       el("h3", {}, "04. Submit to the catalogue"),
       el(
