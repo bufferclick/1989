@@ -38,16 +38,22 @@ def meter(pkg, shot):
         im=Image.open(io.BytesIO(b)).convert('L');assert im.size==(1440,720)
         # Compact 10sp text is composited at 50% alpha. Subtract the local
         # game/background colour rather than requiring an impossible pure white glyph.
-        tile=im.crop((9,im.height-38,221,im.height-10));background=tile.filter(ImageFilter.MedianFilter(7))
-        tile=ImageOps.expand(ImageChops.subtract(tile,background).resize((848,112)).point(lambda v:0 if v>39 else 255),border=10,fill=255)
-        buf=io.BytesIO();tile.save(buf,'PNG')
-        result=subprocess.run(['tesseract','stdin','stdout','--psm','7'],input=buf.getvalue(),capture_output=True,timeout=10,check=True)
-        text=result.stdout.decode(errors='replace').strip();attempts.append(text[:60])
-        m=re.search(r'(?<![\d.])(\d+)\s*FPS\s*[^0-9]*?(\d+\.\d)\s*ms\b',text,re.I)
-        if m:
-            f,t=map(float,m.groups())
-            if f>0 and t>0 and abs(f*t-1000)<(t*.51+f*.051+1):
-                readings.append((f,t));(d.OUT/shot).write_bytes(b)
+        # Try the un-thresholded glyphs first: on small monospace text a hard
+        # threshold can erase the middle stem of “m”. Require the unit itself;
+        # a plausible number suffixed “ns” is not a millisecond reading.
+        raw=im.crop((9,im.height-40,222,im.height-8))
+        high=ImageChops.subtract(raw,raw.filter(ImageFilter.MedianFilter(13)))
+        crops=[ImageOps.invert(ImageOps.autocontrast(high)),ImageOps.invert(ImageOps.autocontrast(raw)),high.point(lambda v:0 if v>25 else 255)]
+        matched=False
+        for tile in crops:
+            tile=ImageOps.expand(tile.resize((tile.width*5,tile.height*5),Image.Resampling.LANCZOS),border=20,fill=255)
+            buf=io.BytesIO();tile.save(buf,'PNG')
+            out=subprocess.run(['tesseract','stdin','stdout','--psm','7'],input=buf.getvalue(),capture_output=True,timeout=8,check=True)
+            text=out.stdout.decode(errors='replace').strip();attempts.append(text[:60]);m=re.search(r'(?<![\d.])(\d+)\s*FPS\s*[^0-9]*?(\d+\.\d)\s*ms\b',text,re.I)
+            if not m:continue
+            f,t=map(float,m.groups());matched=f>0 and t>0 and abs(f*t-1000)<t*.51+f*.051+1
+            if matched:readings.append((f,t));(d.OUT/shot).write_bytes(b);break
+        if not matched and not readings:(d.OUT/('unread-'+shot)).write_bytes(b)
         time.sleep(.8)
     if len(set(readings))<2:
         diag=d.adb('logcat','-d','-s','RotoFrameStats:I','*:S')
