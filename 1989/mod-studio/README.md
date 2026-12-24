@@ -1,6 +1,6 @@
 # 1989 on Android
 
-[**Download stable 1989 26.13 (APK)**](https://github.com/bufferclick/1989/releases/download/1989-player-v26.13/1989.apk) · [Website](https://1989.ro.to/) · [Community mods](https://1989.ro.to/mods/)
+[**Download stable 1989 26.14 (APK, player only)**](https://github.com/bufferclick/1989/releases/download/1989-player-v26.14/1989.apk) · [Website](https://1989.ro.to/) · [Community mods](https://1989.ro.to/mods/)
 
 1. Install and open **1989**. Use your own Granny: Legacy Mobile 1.3.3 installation, or select its original APK through Android Files. The game is not included. Allow at least 1.4 GB of internal staging space plus room to install the separate game.
 2. **Add mod → Choose .roto files**, or **Browse Community Mods** to download a mod. No examples are preinstalled. Tap a mod to turn it off or move it **up or down one place**. At each setting the highest enabled mod wins. The signing button counts only contributors.
@@ -12,7 +12,9 @@
 
 ## Update a stable player
 
-If 26.12 is installed, **open it while online**. With automatic checks on (the default), it discovers 26.13 on the stable release channel, downloads it privately and checks size, SHA-256, package, version and installed signer. Tap **Update**, then confirm **Update** in Android. If prompted, allow installs from 1989. No prompt? Open **⋯ → Updates**. If it says **Verified v26.13 is ready to install**, tap **Update**; otherwise use **Check now**. This does not require a website login or a new signing key. A numbered preview is not on this channel. [Stable release](https://github.com/bufferclick/1989/releases/tag/1989-player-v26.13) · [tested upgrade with a 26.12 library](../checks/results/mod-studio/v26.13/upgrade-check.json) · [owner key backup](publish/PLAYER-KEY.md).
+If stable **26.13** is installed, open **⋯ → Updates** and tap **Check now**, or leave automatic checks on. When **Verified v26.14 is ready to install** appears, tap **Update** and confirm **Update** in Android. Installing the versioned APK above over the existing player also works. **Do not uninstall 1989 or clear its data.** A fresh installation starts empty; an update keeps the library, its order, enabled states and local game signer. The player update does not change the game already installed. To apply a new mod or renderer, **Sign Granny** and confirm Android’s game **Update**. Numbered previews are not on this channel.
+
+[Public APK and update-feed verification](../checks/results/mod-studio/v26.14/publication.json) · [26.13 → 26.14 library and game checks](../checks/results/mod-studio/v26.14/README.md) · [owner key backup](publish/PLAYER-KEY.md).
 
 ## Global settings and mod updates
 
@@ -22,12 +24,14 @@ Leave **Global settings** on to keep using the same signed game. Settings and pr
 
 ## Mods and author tools
 
-- [Fast Intro 3.2](https://github.com/bufferclick/1989/releases/download/roto-compiler-26.13/Fast-Intro.roto): 20× after the gameplay scene loads, including **Pause → Restart Run**. The base clock returns at the controls. Speeding up simulation isn't a promise of smoother rendering.
-- [Performance Stats 1.1](https://github.com/bufferclick/1989/releases/download/roto-compiler-26.13/Performance-Stats.roto): whole FPS and decimal milliseconds per delivered game frame at the **bottom left**. These aren't network or input latency. Turn the mod off and sign again to hide the meter.
-- [Pocket Menu](https://github.com/bufferclick/1989/releases/download/roto-compiler-26.13/Pocket-Menu.roto): drag **Mods**, tap to open it, then tap **+1000 gold**. Check the balance in the game's Shop. The handle position itself is not saved.
-- [Double Saturation](https://github.com/bufferclick/1989/releases/download/roto-compiler-26.13/Double-Saturation.roto): 2× saturation on game images. Turning it off and signing again restores the original colour.
+The [mods catalogue](https://1989.ro.to/mods/) lists optional `.roto` files individually. Neither the Android player nor the Windows editor comes with any mods.
 
-[Windows project compiler](https://github.com/bufferclick/1989/releases/download/roto-compiler-26.13/roto-mod-compiler.exe) · [AI author guide](https://github.com/bufferclick/1989/releases/download/roto-compiler-26.13/AI-Guide.txt). The compiler creates `.roto` data files, not game APKs. Save the editable project and its bundle UUID so later versions update the same mod. A mod ID, bundle UUID, game package ID and per-release file checksum serve different purposes.
+- **Fast Intro 3.2:** speeds up the loaded introduction, including **Pause → Restart Run**, then returns to the normal clock. It does not raise the FPS cap.
+- **Performance Stats:** FPS and decimal milliseconds per delivered game frame, not network latency. Sign and install the game with 26.14 to get the smaller translucent bottom-left meter. Turn the mod off and sign again to hide it.
+- **No Start Credits:** skips the two game-credit slides, not the Unity splash or the Day 1 intro. Requires 26.14.
+- **Granny Spawn Selector:** in separate testing. The stable 26.14 player **cannot** apply its new slot. No public mod download is offered for this player.
+
+[Windows project editor](https://1989.ro.to/downloads/compiler/) · [AI author guide](https://1989.ro.to/guide/ai/). The compiler creates `.roto` data files, not game APKs. Keep the editable project and its bundle UUID so later versions update the same mod.
 
 ## Rebuilding the Android player from source
 
@@ -52,6 +56,6 @@ The document separates integers, decimals, switches and text so editing `1` neve
 
 **No Start Credits**, `overlay/start/credits.json` with `{"skip":true}`, selects a stock-specific boot playlist edit. It removes `DVloperskylt3` and `OmGiCredit_GrannyProjects`; the other entry and engine splash settings are left alone. It neither accelerates the logos nor skips the Day 1 introduction. **Performance Stats** uses a 10sp bottom-left label with 3dp horizontal padding and 50% whole-view opacity. Existing packs use the new meter when the game is signed with this player. [Cold-launch observations and meter readings](../checks/results/mobile-settings/26.14/boot-and-meter.json).
 
-**Author handoff:** for mods targeting the current public player, give the other AI the [stable AI guide](https://github.com/bufferclick/1989/releases/download/roto-compiler-26.13/AI-Guide.txt), your installed edition and the effect you want. Ask for editable source, the compiled `.roto`, and an in-game test. For **No Start Credits** specifically, the [editable project](../../1989roto/No-Start-Credits.1989project) and [source folder](../../1989roto/mods-src/no-start-credits) go together. From this checkout use `python 1989roto/tools/compiler.py --project 1989roto/No-Start-Credits.1989project No-Start-Credits.roto` with a new output file. The [compiled pack](../mods/No-Start-Credits.roto) requires the **26.14 player changes**; neither it nor this extra slot is part of the stable 26.13 download. Turning the mod off and signing again restores the stock boot playlist.
+**Author handoff:** give your author the [AI guide](https://1989.ro.to/guide/ai/), your installed edition and the effect you want. Ask for editable source, the compiled `.roto`, and an in-game test. For **No Start Credits**, the [editable project](../../1989roto/No-Start-Credits.1989project) and [source folder](../../1989roto/mods-src/no-start-credits) go together. From this checkout use `python 1989roto/tools/compiler.py --project 1989roto/No-Start-Credits.1989project No-Start-Credits.roto` with a new output file. Turning the mod off and signing again restores the stock boot playlist.
 
 The preview test changed the exported `goldCoins` from 995 to 937 and `fieldOfViewDegrees` from 85 to 65. After import and cold launch the game showed both changes and kept the Shop purchase. A second export matched every one of the **37** entries in the imported document. Nine other entries were excluded on that test profile. This is evidence about this signed-out save, not a guarantee about every possible save or setting.
