@@ -30,16 +30,16 @@ def inspect(apk):
                 try:fields=game.typed(o)
                 except Exception:fields={}
                 targets.append([pn,kind,[k for k in fields if re.search('intro|cred|splash|start|anim|log[oa]|timer|time|dvlo|omgi|menu',k,re.I)][:50]])
-            if kind=='UnityEngine.UI.Button' and re.search('restart|replay|yes|confirm|skip',pn,re.I):
+            if kind=='UnityEngine.UI.Button' and re.search('SettingsOpened|Restart|replay|yes|confirm|skip|sure',pn,re.I):
                 try:events=game.typed(o)['m_OnClick']['m_PersistentCalls']['m_Calls']
                 except Exception:continue
                 for ev in events:
                     to=objs.get(ev['m_Target']['m_PathID']);target=to.parse_monobehaviour_head().m_GameObject.m_PathID if to and to.type.name=='MonoBehaviour' else None
-                    targets.append([pn,path(target),ev['m_MethodName'],ev['m_Mode']])
+                    targets.append([pn,path(target) if target else path(ev['m_Target']['m_PathID']),ev['m_MethodName'],ev['m_Mode']])
         report(('Game' if gameplay else 'Title')+' event targets',targets[:100])
     for o in read(data['globalgamemanagers']).objects.values():
         if o.type.name=='PlayerSettings':
-            t=o.read_typetree();logos=t['m_SplashScreenLogos'];report('Boot playlist',logos);report('Boot externals',[str(v.path) for v in o.assets_file.externals]);report('Boot splash fields',{k:(len(v) if isinstance(v,list) else v) for k,v in t.items() if re.search('splash',k,re.I) and not isinstance(v,dict)})
+            t=o.read_typetree();logos=t['m_SplashScreenLogos'];report('Boot playlist',[(r,game.scripts.objects[r['logo']['m_PathID']].peek_name()) for r in logos]);report('Boot externals',[str(v.path) for v in o.assets_file.externals]);report('Boot splash fields',{k:(len(v) if isinstance(v,list) else v) for k,v in t.items() if re.search('splash',k,re.I) and not isinstance(v,dict)})
         if o.type.name=='BuildSettings':report('Scene order',o.read_typetree().get('scenes'))
     scan(game.sf,True);scan(read(data['level0']),False)
 if __name__=='__main__':inspect(Path(sys.argv[1]))

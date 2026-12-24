@@ -19,6 +19,9 @@ def survey(apk):
     for length,offset in struct.iter_unpack('<II',b[table:table+n]):
         s=b[chars+offset:chars+offset+length]
         if simple.fullmatch(s):literals.add(s.decode())
+    # Candidate *literal names* around the authored mobile Options groups, not any player's values.
+    markers=re.compile(r'FOV|FPS|Volume|Sensitivity|^Customi[sz]ed|^Granny|^Grandpa|^Purchased|^Purchase|^Bought|^Diff|^Achiev|^Escape|^Music|^Vsync|Bloom|Occlus|Outline|Quality|Flashlight|^Slider|^Toggle|^Chase|^Version|^Preset|^Achievement|^Fog|^Extra|^Brightness|^Master|Joystick|Shadows|^Controls|^FXAA|^Effects|^Audio|^Ambient|^NMMode|^Coins$',re.I)
+    print('::notice title=Option names from stock::'+json.dumps(sorted(k for k in literals if markers.search(k) and re.fullmatch('[a-zA-Z0-9_]{2,40}',k)))[:11500])
     coords={key+axis for key in ('Main','Use','Drop','Crouch','Joystick','Settings') for axis in 'XY'}
     # The signed device run showed that deleting X/Y alone leaves the stick at a
     # non-stock position. Check for per-control custom-layout selectors as well.
