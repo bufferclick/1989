@@ -3,8 +3,7 @@ on:
   push:
     branches: [arena/8537d727-captest]
     paths:
-      - '1989/checks/results/mod-studio/v26.14/provenance.json'
-      - '1989/mod-studio/publish/upgrade_game.py'
+      - '1989/checks/results/mod-studio/v26.15/provenance.json'
   workflow_call:
     inputs:
       release_receipt:

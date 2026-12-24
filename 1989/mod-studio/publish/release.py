@@ -83,7 +83,10 @@ def check_room_proof(room, manager, source, run, pack):
           room['emptyBeforeImport'] is True and (room['bytes'],room['sha256']) == (len(pack),sha(pack)),
           'Selector did not use the selected player and separate pack')
     on,off=room['enabled'],room['disabled']
-    check(on['package']==off['package'] and on['signer']==off['signer'] and on['apk']!=off['apk'] and
+    handles=room['handleStopAndX']
+    check(on['package']==off['package']=='app.buffer.n1989.grannylegacy.modded' and len(on['signer'])==1 and on['signer']==off['signer'] and on['apk']!=off['apk'] and
+          on['verified']=='Three installed banks byte-exact, no observer' and on['bundleSha256']!=off['bundleSha256'] and
+          [n for n,_ in handles]==[3,1,4,2] and all(b[1]-a[1]>25 for a,b in zip(sorted(handles),sorted(handles)[1:])) and
           off['verified']=='Entire installed bundle identical to stock' and
           [r['stop'] for r in room['playedStops']]==[3,1,4,2] and
           all(re.fullmatch('[0-9a-f]{64}',r[k]) for r in room['playedStops']+[room['restoredPlay']] for k in ('hudSha256','pauseSha256')),
@@ -210,6 +213,10 @@ def main():
             check_stable_predecessor(version,fp,d)
             feed=dict(schema=1,channel='stable',package=package,version=version,versionCode=manager['versionCode'],bytes=len(data),apk='downloads/'+NAME,sha256=digest,signerSha256=fp)
             latest=d/'latest.json';latest.write_text(json.dumps(feed,indent=2)+'\n');assets.append(str(latest))
+        edition_notes = '''- Import **Granny Spawn Selector** separately. In Play → Options the new four-stop slider is independent of Item Preset. Disable it and sign again to restore stock. The player contains no mod packs.
+- The library shows each mod’s icon and author, including disabled and skipped entries. **View on GitHub** opens the [player repository](https://github.com/bufferclick/1989).
+- Performance Stats moves **two physical pixels right**; its height, opacity and bottom inset have not changed.
+''' if rooms else ''
         notes=d/'notes.md'
         notes.write_text(f'''[**Download 1989.apk**]({url}) · Android 9+. **Player only: no game and no mods are included.** A new installation starts with an empty mod library. An in-place update keeps the library you already have.
 
@@ -217,8 +224,8 @@ To use a mod, download its `.roto` separately from the [mods site](https://1989.
 
 **What changed in {version}**
 
-- Each eligible mod shows **UPDATE AVAILABLE**. Use the update button to replace those versions in place, then **Sign Granny** and confirm Android's game **Update**. The player update alone does not rebuild an already installed game.
-- If you use the separately downloaded **Performance Stats**, its display is smaller (10sp) at **50% opacity**, bottom left. It displays FPS and milliseconds per delivered game frame, not network latency. Keep your existing pack family and library order.
+{edition_notes}- Each eligible mod shows **UPDATE AVAILABLE**. Use the update button to replace those versions in place, then **Sign Granny** and confirm Android's game **Update**. The player update alone does not rebuild an already installed game.
+- If you use the separately downloaded **Performance Stats**, its display is 10sp at **50% opacity**, bottom left. It displays FPS and milliseconds per delivered game frame, not network latency. Keep your existing pack family and library order.
 - The optional, separately downloaded **No Start Credits** mod removes the two game credit slides; the Unity splash stays. **More options → Global settings file** exports/imports the supported local preferences as readable `global.settings`. It is not a complete save backup.
 - Leave **Global settings** on to keep using the same signed game. Do not uninstall the game or 1989 to update.
 

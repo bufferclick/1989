@@ -1,0 +1,45 @@
+{
+  "run": "https://github.com/bufferclick/1989/actions/runs/51676194403",
+  "source": "fd834a54a30ece413fc6706cebadaea532058f49",
+  "jobs": {
+    "guide": 159740228064
+  },
+  "artifacts": {
+    "guide-practice-observations": {
+      "id": 17804693311,
+      "digest": "sha256:96221542cac536955b0cbb8cf2a465b2507f9d7a91d18cebfa5c7819195562a8",
+      "size_in_bytes": 4925787
+    }
+  },
+  "observation": {
+    "player": "4449f7ed5a32781efc82d9d7e738dde1edaf0ee94f7d9733670387bce0591ad4",
+    "edition": "26.14",
+    "pack": "a79c0aaf6bd35f0c7344ec7f3537380599c88a2b34332afc80953e5b078edb1e",
+    "guide": "f886190c84a1589d24f7a8d78c8cd6b5892a252dbc789f457f1c814004ea7343",
+    "shop": [
+      0,
+      25,
+      25
+    ],
+    "gameplaySamples": [
+      [
+        1.0,
+        1047.3
+      ],
+      [
+        2.0,
+        472.5
+      ],
+      [
+        2.0,
+        463.3
+      ]
+    ],
+    "removedMenu": true,
+    "gamePackage": "app.buffer.n1989.grannylegacy.modded",
+    "signer": [
+      "32d35dba2ab0abf5ee863f4f8516482d8fc75c72b1b47fe1082d7e40f9c88f0a"
+    ],
+    "run": 51676194403
+  }
+}

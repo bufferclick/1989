@@ -3,6 +3,7 @@ import argparse,base64,hashlib,io,json
 from pathlib import Path
 from PIL import Image
 from upgrade_game import font_ink
+from upgrade_pair import edition_code
 
 
 def review(receipt,folder,shot):
@@ -11,7 +12,7 @@ def review(receipt,folder,shot):
     file=folder/(shot+'-meter.png');source=hashlib.sha256(file.read_bytes()).hexdigest()
     assert source==record['screens'][file.name]
     if shot in ('old','new'):
-        assert font_ink(file,shot=='old')==record['fonts'][shot]
+        assert font_ink(file,shot=='old' and edition_code(record['previous'])<26014)==record['fonts'][shot]
     # Full width of the older 13sp label, including the ms unit.
     box=(5,665,292,717)
     with Image.open(file) as im:

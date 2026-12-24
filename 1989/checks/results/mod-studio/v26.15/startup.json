@@ -1,0 +1,80 @@
+{
+  "run": "https://github.com/bufferclick/1989/actions/runs/51676194409",
+  "source": "fd834a54a30ece413fc6706cebadaea532058f49",
+  "jobs": {
+    "startup": 159740227983
+  },
+  "artifacts": {
+    "observed-startup": {
+      "id": 17805875464,
+      "digest": "sha256:58d2910e4c4b7fb719ed87b949ca611594e095c7a4e6bc27b03f19d40b359642",
+      "size_in_bytes": 10405680
+    }
+  },
+  "observation": {
+    "scope": "Isolated Android preview; Unity wordmark observed on both cold launches, two optional game slides on stock only; both reached title.",
+    "stockPlaylist": [
+      [
+        "",
+        2.0
+      ],
+      [
+        "DVloperskylt3",
+        2.0
+      ],
+      [
+        "OmGiCredit_GrannyProjects",
+        3.5
+      ]
+    ],
+    "installedPlaylist": [
+      [
+        "",
+        2.0
+      ]
+    ],
+    "installedSplashFlags": [
+      true,
+      true
+    ],
+    "androidSplashEnable": true,
+    "unity": {
+      "stockBox": [
+        166,
+        71,
+        211,
+        90
+      ],
+      "stockMatches": 8,
+      "signedMatches": 10,
+      "signedPeak": 1.0,
+      "signedFrames": 77
+    },
+    "scores": [
+      {
+        "stockPeak": 0.873,
+        "stockMatches": 8,
+        "signedPeak": 0.353
+      },
+      {
+        "stockPeak": 0.992,
+        "stockMatches": 21,
+        "signedPeak": 0.682
+      }
+    ],
+    "displayed": [
+      [
+        5.0,
+        200.4
+      ],
+      [
+        8.0,
+        121.9
+      ],
+      [
+        9.0,
+        111.2
+      ]
+    ]
+  }
+}

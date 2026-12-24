@@ -50,12 +50,19 @@ def resume_roundtrip(pkg,label,pid):
     assert edges(before)==edges(after) and any(v=='control' for _,v in before), 'HUD reactivation changed the intro clock'
     return True
 
-def run_take(pkg,label,point,pid):
+def run_take(pkg,label,point,pid,*,observe_ticks=False):
     remote='/sdcard/'+label+'.mp4'; raw=TMP/(label+'-raw.mp4');vid=OUT/(label+'.mp4'); d.shell('logcat','-c')
     proc=subprocess.Popen(['adb','shell','screenrecord','--size','720x360','--bit-rate','1800000','--time-limit','135',remote]);time.sleep(1.4)
     try:
         tap(pkg,*point);t=time.monotonic();time.sleep(3)
         frame(pkg,label+'-hud',HUD,STICK);matched=round(time.monotonic()-t,2);time.sleep(5.2)
+        if observe_ticks:
+            # The paired lab (never the ordinary player) emits three scaled-time
+            # ticks at the HUD. A slow emulator can take >5.2 wall seconds. Keep
+            # recording the same foreground game; never invent or duplicate a tick.
+            deadline=time.monotonic()+18
+            while sum(v=='control tick' for _,v in signals(pid))<3 and time.monotonic()<deadline:
+                time.sleep(.6)
     finally:
         rec=d.shell('pidof','screenrecord');
         if re.fullmatch(r'\d+',rec):d.shell('kill','-2',rec)
@@ -81,9 +88,9 @@ def run():
         if label=='stock':assert 'Success' in d.adb('uninstall',pkg)
         assert 'Success' in d.adb('install',build,timeout=180)
         d.title(pkg,label+'-title.png');pid=d.shell('pidof',pkg);assert re.fullmatch(r'\d+',pid)
-        results[label]={};results[label]['fresh']=run_take(pkg,label+'-fresh',start_to_tips(pkg,label),pid)
+        results[label]={};results[label]['fresh']=run_take(pkg,label+'-fresh',start_to_tips(pkg,label),pid,observe_ticks=True)
         results[label]['resumeKeptClock']=resume_roundtrip(pkg,label,pid)
-        results[label]['restart']=run_take(pkg,label+'-restart',yes(pkg,label),pid)
+        results[label]['restart']=run_take(pkg,label+'-restart',yes(pkg,label),pid,observe_ticks=True)
     for route in ('fresh','restart'):
         for label in ('stock','scoped'):
             r=results[label][route];clocks={k:[t for t,v in r['signals'] if v==k] for k in ('loaded','day','control','load tick','control tick')}

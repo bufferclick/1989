@@ -17,3 +17,8 @@ def pair():
     if edition_code(old) >= edition_code(new):
         raise ValueError('The player must advance the previous stable edition')
     return old, new
+
+
+def library_label(edition, title, creator, state):
+    parts = [title, 'By ' + creator, state] if edition_code(edition) >= 26015 else [title, state]
+    return ', '.join(parts)

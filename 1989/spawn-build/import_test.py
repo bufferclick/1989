@@ -1,5 +1,5 @@
 """Import the separate .roto via Files, play a clean signed game and sign again with it off.
-The test host is deliberately not distributed; public 26.14 has no room-selector slot.
+Use the ordinary player artifact, not a purpose-built host. Public 26.14 has no room-selector slot.
 """
 import hashlib,io,json,os,re,sys,time,traceback,zipfile
 from pathlib import Path

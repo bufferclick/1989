@@ -142,7 +142,7 @@ pub.check_player_proof(candidate)
 room=json.loads((Path(__file__).resolve().parents[2]/'checks/results/granny-spawn-selector/standalone.json').read_bytes())
 pack=b'test-only fixture';m=candidate['manager'];room.update(source=src,run=12,playerVersion='26.15',playerSha256=m['sha256'],host=m['package'],bytes=len(pack),sha256=pub.sha(pack))
 pub.check_room_proof(room,m,src,12,pack)
-for bad in (room|{'host':'previewroomtrial'},room|{'playerSha256':'0'*64},room|{'playedStops':room['playedStops'][:1]},room|{'disabled':room['enabled']}):
+for bad in (room|{'host':'previewroomtrial'},room|{'playerSha256':'0'*64},room|{'playedStops':room['playedStops'][:1]},room|{'disabled':room['enabled']},room|{'handleStopAndX':[[n,1119] for n in (3,1,4,2)]},room|{'enabled':room['enabled']|{'verified':'unchecked'}}):
     try:pub.check_room_proof(bad,m,src,12,pack)
     except ValueError:pass
     else:raise AssertionError('Accepted incompatible player, missing play or missing restore')

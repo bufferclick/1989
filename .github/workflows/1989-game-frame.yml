@@ -2,13 +2,13 @@ name: Read back the meter on both sides of the same installed-game update
 on:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['1989/checks/results/mod-studio/v26.14/handoff.json','1989/mod-studio/publish/handoff_meter.py','.github/workflows/1989-game-frame.yml']
+    paths: ['1989/checks/results/mod-studio/v26.15/handoff.json']
 permissions: {contents: read, actions: read}
 jobs:
   frames:
     runs-on: ubuntu-24.04
     timeout-minutes: 4
-    env: {RECEIPT: '1989/checks/results/mod-studio/v26.14/handoff.json'}
+    env: {RECEIPT: '1989/checks/results/mod-studio/v26.15/handoff.json'}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with: {persist-credentials: false}

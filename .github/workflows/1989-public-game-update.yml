@@ -2,7 +2,7 @@ name: Re-sign the installed game after the public player and mod updates
 on:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['1989/checks/results/website/26.14/pages.json']
+    paths: ['1989/checks/results/website/26.15/pages.json']
 permissions: {contents: read}
 jobs:
   public-game:

@@ -5,12 +5,13 @@ The fixture transport is never used here. Run only on an initially empty release
 from pathlib import Path
 import hashlib, io, json, os, re, sys, time, subprocess, zipfile
 from PIL import Image,ImageChops,ImageFilter
-from retained_library import PKG, ROOT, TMP, RESULTS, ui, verified, launch
-from upgrade_pair import pair,edition_code
+from retained_library import PKG, ROOT, TMP, RESULTS, ui, verified, launch, prior_pack
+from upgrade_pair import pair,edition_code,library_label
 
 OLD, NEW=pair()
 VIEW='app.buffer.n1989.studio.ModStudio'
-STATS='Performance Stats, In use'
+def stats(edition):return library_label(edition,'Performance Stats','bufferclick','In use')
+def fast(edition,state):return library_label(edition,'Fast Intro mod','bufferclick',state)
 FAMILY='16978da8-36a3-4a52-a854-3304743086b3'
 
 def proof(path):return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -58,11 +59,12 @@ def import_old(r):
     # Old player cannot see a newer feed while building the original game.
     for mode in ('wifi','data'):ui.shell('svc',mode,'disable')
     r.base.start(PKG,VIEW);r.own(OLD)
-    historic=json.loads((RESULTS/f'v{OLD}/record.json').read_text())['sha256']
-    for name,f in [('Fast-Intro',ROOT/'1989/mods/Fast-Intro.roto'),('Performance-Stats',ROOT/f'1989/mod-studio/ci/fixtures/Performance-Stats-{OLD}.roto')]:
-        assert proof(f)==historic[name+'.roto'];ui.push(f,f.name);r.add(f.name)
-    r.click('Fast Intro mod, In use');r.click('Turn off');r.own(r.count(1))
-    check_details(r,STATS,'1.1')
+    for name in ('Fast-Intro','Performance-Stats'):
+        f=prior_pack(OLD,name);ui.push(f,f.name);r.add(f.name)
+    r.click(fast(OLD,'In use'));r.click('Turn off');r.own(r.count(1))
+    with zipfile.ZipFile(prior_pack(OLD,'Performance-Stats')) as z:version=json.loads(z.read('manifest.json'))['version']
+    check_details(r,stats(OLD),version)
+    return version
 
 def check_details(r,row,version):
     r.click(row);r.click('Mod details');ui.wait(lambda n:n.get('package')==PKG and 'Mod ID: buffer.performance-stats · v'+version+'\n' in ui.label(n) and 'Bundle ID: '+FAMILY in ui.label(n));r.click('OK')
@@ -108,9 +110,11 @@ def sign(r,count,action,label,player):
 
 def run(public):
     r=device();before=verified(TMP/'previous-stable/1989.apk',OLD);obs={}
+    from game_settings import meter
+    compact=edition_code(OLD)>=26014
     def original_game():
-        import_old(r);obs['before']=sign(r,1,'Install','before',TMP/'previous-stable/1989.apk')
-        obs['oldSamples']=old_meter(r,r.OUT/'old-meter.png')
+        obs['statsFrom']=import_old(r);obs['before']=sign(r,1,'Install','before',TMP/'previous-stable/1989.apk')
+        obs['oldSamples']=meter(r.COPY,'old-meter.png') if compact else old_meter(r,r.OUT/'old-meter.png')
         r.shell('input','keyevent','KEYCODE_HOME');r.shell('am','force-stop',PKG)
     if public:
         import public_update
@@ -129,14 +133,16 @@ def run(public):
         h=r.adb('shell','sha256sum',path,timeout=90).split()[0]
         assert h==obs['before']['sha256'],stage+' unexpectedly rebuilt the installed game'
         obs[stage]=h
-    r.own(NEW);r.own('2 mods loaded');unchanged_game('gameAfterPlayerUpdate');row=STATS
-    if public:
+    r.own(NEW);r.own('2 mods loaded');unchanged_game('gameAfterPlayerUpdate')
+    with zipfile.ZipFile(ROOT/'1989/mods/Performance-Stats.roto') as z:target=json.loads(z.read('manifest.json'))['version']
+    offered=public and obs['statsFrom']!=target
+    row=stats(NEW)
+    if offered:
         r.own('1 mod can be updated',timeout=90,direction='down');row+=', UPDATE AVAILABLE'
-    r.click(row);r.click('Mod details');ui.wait(lambda n:'v1.1\nBundle ID: '+FAMILY in ui.label(n));r.click('OK')
-    ui.control('Fast Intro mod, Off')
-    if public:
+    check_details(r,row,obs['statsFrom']);ui.control(fast(NEW,'Off'))
+    if offered:
         r.screen('public-mod-offer.png');ui.tap(ui.control('1 mod can be updated',down=False))
-        r.own('1 updated in place. Sign and install the game again to use updated mods.');check_details(r,STATS,'1.2');ui.control('Fast Intro mod, Off')
+        r.own('1 updated in place. Sign and install the game again to use updated mods.');check_details(r,stats(NEW),target);ui.control(fast(NEW,'Off'))
         unchanged_game('gameAfterPackUpdate')
     # Include the actual released/candidate credits pack; it does not control the meter.
     credits=(TMP/'published-packs/No-Start-Credits.roto' if public else ROOT/'1989/mods/No-Start-Credits.roto')
@@ -144,14 +150,19 @@ def run(public):
     ui.push(credits,credits.name);r.add(credits.name);r.own(r.count(2));obs['after']=sign(r,2,'Update','after',TMP/('public-installed.apk' if public else 'reviewed-player.apk'))
     assert obs['after']['signerSha256']==obs['before']['signerSha256'] and obs['after']['sha256']!=obs['before']['sha256']
     assert obs['after']['hostSha256']!=obs['before']['hostSha256'],'The renderer was not replaced'
-    from game_settings import meter
     obs['newSamples']=meter(r.COPY,'new-meter.png')
-    obs['fonts']={k:font_ink(r.OUT/(k+'-meter.png'),k=='old') for k in ('old','new')};a,b=obs['fonts'].values()
-    assert b['glyphRows']<a['glyphRows'] and b['contrastP98']<a['contrastP98']*.8,('Meter must be visibly smaller and fainter',a,b)
+    obs['fonts']={k:font_ink(r.OUT/(k+'-meter.png'),k=='old' and not compact) for k in ('old','new')};a,b=obs['fonts'].values()
+    if (OLD,NEW)==('26.14','26.15'):
+        from meter_position import displacement
+        obs['position']=displacement(r.OUT/'old-meter.png',r.OUT/'new-meter.png',obs['oldSamples'][-1][0],obs['newSamples'][-1][0])
+        assert (obs['position']['dxPixels'],obs['position']['dyPixels'])==(2,0) and abs(b['glyphRows']-a['glyphRows'])<=1,('Meter must move right without resizing',obs['position'],a,b)
+    elif (OLD,NEW)==('26.13','26.14'):
+        assert b['glyphRows']<a['glyphRows'] and b['contrastP98']<a['contrastP98']*.8,('Meter must be visibly smaller and fainter',a,b)
+    else:raise ValueError('No meter comparison specified for this pair of editions')
     intro=r.intro_tools();intro.tap(r.COPY,*intro.start_to_tips(r.COPY,'new'));intro.frame(r.COPY,'updated-hud',intro.HUD,intro.STICK)
     obs['gameplaySamples']=meter(r.COPY,'new-gameplay-meter.png');intro.tap(r.COPY,63,60);intro.frame(r.COPY,'updated-pause',intro.PAUSE,intro.OPTIONS)
     obs['credits']='Verified installed game playlist: Unity splash only'
-    obs.update(channel='public OTA and production mod catalogue' if public else 'Prepublication same-key Android replacement; original 1.1 pack retained, not a public mod download',previous=OLD,edition=NEW,statsFrom='1.1',statsTo='1.2' if public else '1.1',family=FAMILY)
+    obs.update(channel='public OTA and production mod catalogue' if public else 'Prepublication same-key Android replacement; original pack retained, not a public mod download',previous=OLD,edition=NEW,statsTo=target if offered else obs['statsFrom'],family=FAMILY)
     obs['screens']={n:proof(r.OUT/n) for n in ('old-meter.png','new-meter.png','new-gameplay-meter.png','updated-pause.png')}
     (r.OUT/'joined-upgrade.json').write_text(json.dumps(obs,indent=2)+'\n');print('::notice title=Observed player to game update::'+json.dumps(obs,separators=(',',':')),flush=True)
 

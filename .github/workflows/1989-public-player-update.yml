@@ -3,7 +3,7 @@ on:
   push:
     branches: [arena/8537d727-captest]
     paths:
-      - '1989/checks/results/mod-studio/v26.14/publication.json'
+      - '1989/checks/results/mod-studio/v26.15/publication.json'
 permissions: {contents: read}
 jobs:
   public-update:
