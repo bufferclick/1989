@@ -18,6 +18,9 @@ def run():
     f=Path(os.environ['RUNNER_TEMP'])/'Practice.roto';r.ui.push(f,f.name);r.add(f.name);r.own(r.count(1))
     pkg=r.COPY; r.ui.tap(r.tap_sign(1,'Install'));r.opened_game(pkg);on=r.identity(r.installed_copy(pkg))
     def game_node(s):return r.ui.wait(lambda n:n.get('package')==pkg and s in (n.get('text'),n.get('content-desc')))
+    # Auto-open was checked above. Start the actual installed game as the reader
+    # would on a subsequent cold launch, after pulling its installed identity.
+    r.base.start(pkg,r.STATS_ACTIVITY)
     shop(pkg,'guide-before',0);handle=game_node('Mod menu');assert handle.get('text')=='Practice';r.ui.tap(handle)
     r.ui.tap(game_node('+25 gold'));r.ui.tap(game_node('Mod menu'));shop(pkg,'guide-after',25)
     intro=r.intro_tools();enter_hud(pkg,intro,'guide-hud');r.ui.tap(game_node('Mod menu'));r.ui.tap(game_node('Frame meter'))
@@ -33,4 +36,8 @@ def run():
 if __name__=='__main__':
     try:run()
     except Exception:
+        frame=r.OUT/'last-frame.png'
+        if frame.is_file():
+            sys.path.insert(0,str(ROOT/'1989/mod-studio/publish'));from read_game_frame import summary
+            summary(frame,r.base.REFS/'before-play.png')
         print('::error title=Guide-only Android check::'+' | '.join(traceback.format_exc(limit=8).splitlines())[-2200:]);raise

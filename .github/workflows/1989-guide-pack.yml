@@ -45,3 +45,4 @@ jobs:
           path: |
             ${{ runner.temp }}/studio/out/guide*.png
             ${{ runner.temp }}/studio/out/guide-check.json
+            ${{ runner.temp }}/studio/out/last-frame.png

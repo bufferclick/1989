@@ -82,7 +82,10 @@ def option_prefix(prefix):ui.tap(own(prefix,how='prefix'))
 def theme(s):more('Appearance');click(s);own(EDITION)
 def brightness():
     import io
-    im=Image.open(io.BytesIO(ui.adb('exec-out','screencap','-p'))).convert('RGB');return sum(im.getpixel((im.width//2,im.height*2//3)))/3
+    # Measure page paper, not text: a centered sample now lands on the GitHub button.
+    from statistics import median
+    im=Image.open(io.BytesIO(ui.adb('exec-out','screencap','-p'))).convert('L')
+    return median(im.getpixel((im.width//60, im.height*i//6)) for i in (2,3,4))
 
 def intro_tools():
     import importlib.util
