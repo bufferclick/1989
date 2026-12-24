@@ -15,10 +15,12 @@ LAYOUT = {'index.html','mods/index.html','account/index.html','admin/index.html'
 PLAYER = {'index.html','mods/index.html','account/index.html','admin/index.html','app.js',
           'README.md','catalogue.json','ops/pack.py','web/page.html','web/check/root.mjs','web/src/first-party.js','web/check/returning.mjs','web/test/first-party.test.mjs','web/home.html','web/build.mjs','web/package.json','web/src/app.js','web/src/downloads.js','web/check/board-browser.mjs'}
 
-EXTRA_ROUTES = 'downloads downloads/android downloads/windows downloads/compiler guide guide/install guide/authoring guide/format guide/testing guide/publishing guide/ai guide/mobile-signing mods/fast-intro mods/performance-stats creators/bufferclick announcements account/submissions submit admin/announcements/new read'.split()
+EXTRA_ROUTES = 'downloads downloads/android downloads/windows downloads/compiler guide guide/install guide/authoring guide/format guide/testing guide/publishing guide/ai guide/mobile-signing mods/fast-intro mods/performance-stats creators/bufferclick announcements account/submissions submit moderation moderation/submissions admin/announcements/new read'.split()
 PLAYER.update({'guide/ai/author-prompt.txt','guide/authoring/offline-guide.txt','roto-mod-instructions.readme','web/check/submission.mjs','web/check/complete-guide.mjs','web/src/dom.js','web/src/account.js','functions/index.js','web/check/account-browser.mjs','web/check/account-emulators.mjs','ops/FIREBASE.md'})
 PLAYER.update({n+'/index.html' for n in EXTRA_ROUTES} | {'404.html','archive.css','web/public/archive.css','art/fast-intro.svg','art/performance-stats.svg','web/public/art/fast-intro.svg','web/public/art/performance-stats.svg','web/src/catalog.js','web/src/disclosure.js','web/src/routes.js','web/serve.mjs','web/guide.mjs','functions/policy.js','functions/test/policy.test.js','functions/test/handlers-emulators.mjs'})
 SUBMISSION_FILES = {'ops/SUBMISSIONS.md','ops/submission-status.py','ops/submissions.sh','functions/test/callable-http.mjs'}
+COMMUNITY_FILES={'functions/registration.js','ops/community-rules.py','ops/community-status.py','ops/rule-history/pr11.snapshot.json'}
+PLAYER.update(COMMUNITY_FILES | {'database.rules.json','ops/profile-setup.sh','functions/profile-setup.js','functions/test/profile-setup.test.js','functions/test/upgrade-emulator-rules.mjs','web/src/community.js','web/src/hearts.js','web/src/moderation.js','web/check/rules.mjs','web/check/community-rules.mjs'})
 PLAYER.update(SUBMISSION_FILES | {'functions/package.json','functions/package-lock.json'})
 RETIRED_LEGACY={'downloads/Legacy-Granny.roto','mods-src/legacy-granny/roto.json','mods-src/legacy-granny/overlay/menu/subtitle.txt'}
 def prepare(dist=SRC/'web/dist', *, layout_only=False, player_only=False):
@@ -31,7 +33,7 @@ def prepare(dist=SRC/'web/dist', *, layout_only=False, player_only=False):
         assert not p.is_symlink() and p.is_file(); b=p.read_bytes();b.decode('utf-8');assert len(b)<600000 and b'\0' not in b and n not in files;files[n]=b
     for n in ['README.md','.firebaserc','_config.yml','database.rules.json','firebase.json','ops/FIREBASE.md','ops/bufferclick-role.sh','ops/profile-setup.sh','ops/rule-history/password-read-only.snapshot.json','ops/rule-history/pr4.snapshot.json','ops/pack.py','ops/test_pack.py','functions/package.json','functions/package-lock.json','functions/index.js','functions/grant-buffer.js','functions/profile-setup.js','functions/policy.js','functions/test/policy.test.js','functions/test/grant-buffer.test.js','functions/test/profile-setup.test.js','functions/test/upgrade-emulator-rules.mjs','functions/test/handlers-emulators.mjs']:
         add(n,SRC/n)
-    for n in sorted(SUBMISSION_FILES):add(n,SRC/n)
+    for n in sorted(SUBMISSION_FILES | COMMUNITY_FILES):add(n,SRC/n)
     tracked=set(subprocess.check_output(['git','ls-files','-z','--','web'],cwd=SRC).decode().split('\0'))
     for pattern in ('web/build.mjs','web/guide.mjs','web/serve.mjs','web/package*.json','web/home.html','web/page.html','web/src/*.js','web/public/*.css','web/public/public-config.js','web/public/art/*.svg','web/test/*.mjs','web/check/*.mjs'):
         for p in sorted(SRC.glob(pattern)):

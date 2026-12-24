@@ -3,7 +3,7 @@
 import {build} from 'esbuild';
 import {chromium} from 'playwright-core';
 import {initializeTestEnvironment} from '@firebase/rules-unit-testing';
-import {localSubmissionService} from '../../functions/test/callable-http.mjs';
+import {localAccountAdmin} from '../../functions/test/callable-http.mjs';
 import {upgradeEmulatorRules} from '../../functions/test/upgrade-emulator-rules.mjs';
 import assert from 'node:assert/strict';
 import {fileURLToPath} from 'node:url';
@@ -14,18 +14,18 @@ const projectId='demo-1989',base='http://127.0.0.1:4173';
 const env=await initializeTestEnvironment({projectId,database:{host:'127.0.0.1',port:9000,
   rules:await readFile(new URL('../../ops/rule-history/password-read-only.snapshot.json',import.meta.url),'utf8')}});
 const config={apiKey:'demo-only',appId:'1:123:web:abcd',projectId,authDomain:projectId+'.firebaseapp.com',databaseURL:`https://${projectId}.firebaseio.com`,region:'europe-west1'};
-const wire=await localSubmissionService();
+const wire=await localAccountAdmin();
 const {outputFiles}=await build({stdin:{resolveDir:fileURLToPath(new URL('../',import.meta.url)),contents:`
-import {initializeApp} from 'firebase/app';import {getAuth,connectAuthEmulator} from 'firebase/auth';import {getDatabase,connectDatabaseEmulator} from 'firebase/database';import {getFunctions,connectFunctionsEmulator} from 'firebase/functions';import {connect as realConnect} from './src/account.js';export {enter,leave,refresh,mine,queue,call} from './src/account.js';
+import {initializeApp} from 'firebase/app';import {getAuth,connectAuthEmulator} from 'firebase/auth';import {getDatabase,connectDatabaseEmulator} from 'firebase/database';import {getFunctions,connectFunctionsEmulator} from 'firebase/functions';import {connect as realConnect} from './src/account.js';export * from './src/account.js';
 export function connect(cfg,...args){if(cfg.projectId!=='demo-1989')throw Error('Demo project only');const app=initializeApp(cfg);connectAuthEmulator(getAuth(app),'http://127.0.0.1:9099',{disableWarnings:true});connectDatabaseEmulator(getDatabase(app),'127.0.0.1',9000);connectFunctionsEmulator(getFunctions(app,cfg.region),'127.0.0.1',${wire.port});return realConnect(cfg,...args);}`},bundle:true,format:'esm',write:false});
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN});
 try {
-  const ctx=await browser.newContext(),page=await ctx.newPage();let display='2-test-creator';const failures=[];page.on('pageerror',e=>failures.push(e.name));
+  const ctx=await browser.newContext(),page=await ctx.newPage();let display='2-test-creator',creatorId;const failures=[];page.on('pageerror',e=>failures.push(e.name));
   await ctx.route('**/*',r=>{
     const url=new URL(r.request().url());
     // Google's static gapi iframe library is used even by Firebase's local popup resolver.
     if(url.protocol==='https:' && ['apis.google.com','www.gstatic.com'].includes(url.hostname))return r.continue();
-    if(url.hostname==='api.github.com' && /^\/user\/\d+$/.test(url.pathname)) return r.fulfill({json:{id:url.pathname.split('/').pop(),login:display}});
+    if(url.hostname==='api.github.com' && /^\/user\/\d+$/.test(url.pathname)) return r.fulfill({json:{id:url.pathname.split('/').pop(),login:url.pathname.endsWith('/266074872')?'bufferclick':creatorId && !url.pathname.endsWith('/'+creatorId)?'Demo-'+url.pathname.split('/').pop():display}});
     if(url.hostname!=='127.0.0.1')return r.abort();
     if(url.pathname==='/public-config.js')return r.fulfill({contentType:'text/javascript',body:'window.ROTO_CONFIG='+JSON.stringify(config)});
     if(/^\/assets\/account-[A-Z0-9]+\.js$/.test(url.pathname))return r.fulfill({contentType:'text/javascript',body:outputFiles[0].text});
@@ -46,7 +46,7 @@ try {
   console.log('PASS: previously denied GitHub profile transaction recovered by changing only the RTDB rules, then Retry profile in the same browser session.');
   async function inspect(){let data;await env.withSecurityRulesDisabled(async c=>{data=(await c.database().ref('profiles').once('value')).val()});return data;}
   const all=await inspect();const fresh=Object.entries(all).filter(([uid,p])=>!['owner','staff','old'].includes(uid)&&/^\d{40}$/.test(p.githubId));assert.equal(fresh.length,1);
-  const [uid,record]=fresh[0];assert.deepEqual(Object.keys(record).sort(),['githubId','joinedAt']);assert(Number.isSafeInteger(record.joinedAt)&&record.joinedAt>0);
+  const [uid,record]=fresh[0];creatorId=record.githubId;assert.deepEqual(Object.keys(record).sort(),['githubId','joinedAt']);assert(Number.isSafeInteger(record.joinedAt)&&record.joinedAt>0);
   // The user's actual Firebase UID and provider identity must agree with the private record.
   assert.equal(uid,u.localId);assert(u.providerUserInfo.some(p=>p.providerId==='github.com'&&p.rawId===record.githubId));
   display='renamed-creator';await page.reload();await ready(display);await btn('Sign out').click();win=await chooser();await win.locator('.js-reuse-account').first().click();await ready(display);assert.deepEqual((await inspect())[uid],record);
@@ -54,13 +54,12 @@ try {
   await env.withSecurityRulesDisabled(c=>c.database().ref(`bans/${uid}`).set({at:1}));
   await page.reload();await page.getByText('The database denied access to your private profile.',{exact:false}).waitFor();
   await btn('Sign out').waitFor();assert.equal(await page.getByRole('link',{name:'Submit a mod'}).count(),0);assert.equal(await page.getByText('Member since',{exact:true}).count(),0);
-  await wire.seedDisplayClaim(uid,record.githubId,display); // Retry below refreshes this same user's token.
   await env.withSecurityRulesDisabled(c=>c.database().ref(`bans/${uid}`).remove());
   await btn('Retry profile').click();await ready(display);assert.deepEqual((await inspect())[uid],record);
   await page.goto(base+'/admin/');await page.getByText('This account does not have access.',{exact:false}).waitFor();assert.equal(await page.getByRole('link',{name:'Post announcement'}).count(),0);assert.deepEqual(failures,[]);
   console.log('PASS: actual GitHub-provider popup against demo Auth, first-time private UID/ID record, persistent session, repeat GitHub identity and unchanged join date, rename display, denied profile read/recovery without new OAuth, and non-staff denial. No production OAuth.');
   // Repeat the reported journey: an already signed-in creator opens /submit/. No mocked
-  // schema reply or submit handler; an actual Firebase onCall endpoint must return a receipt.
+  // submission endpoint is served. The actual Firebase database must acknowledge the private revision.
   await page.goto(base+'/account/');await ready(display);
   await page.getByRole('link',{name:'Submit a mod'}).click();
   const ai=page.getByLabel('Does this mod use generative AI in any way?');await ai.waitFor();
@@ -72,9 +71,25 @@ try {
   const id=new URL(page.url()).pathname.split('/').at(-2);assert.match(id,/^[-_A-Za-z0-9]{20}$/);
   await env.withSecurityRulesDisabled(async c=>{
     const v=(await c.database().ref(`submissions/${uid}/${id}`).once('value')).val();
-    assert.equal(v.status,'pending');assert.equal(v.ownerUid,uid);assert.equal(v.creator,display);assert.equal(v.draft.usesAI,false);assert.equal(v.draft.icon,'https://images.example.org/wire.png');
+    assert.equal(v.status,'pending');assert.equal(v.ownerUid,uid);assert.equal(v.githubId,record.githubId);assert.equal(v.draft.github,undefined);assert.equal(v.draft.usesAI,false);assert.equal(v.draft.icon,'https://images.example.org/wire.png');
     assert.equal((await c.database().ref(`catalog/${id}`).once('value')).exists(),false);
   });
   assert.deepEqual(failures,[]);
-  console.log('PASS: browser SDK → real regional callable over loopback HTTP → demo Auth/RTDB. Schema confirmed; private pending receipt, verified creator, icon and explicit No read back. No public listing or production write.');
+  console.log('PASS: GitHub popup → direct SDK multi-location write → private demo database receipt with immutable creator, icon and explicit No. No submission callable or production write.');
+  await page.goto(base+'/mods/fast-intro/');await btn('Like Fast Intro mod').click();await page.getByText('Liked by @'+display,{exact:true}).waitFor();
+  await btn('Likes').click();await page.getByRole('dialog').getByRole('link',{name:'@'+display}).waitFor();await page.mouse.click(3,3);assert.equal(await page.getByRole('dialog').count(),0);
+  await page.goto(base+'/moderation/');await page.getByText('This account does not have access.',{exact:false}).waitFor();assert.equal(await btn('Registration IP…').count(),0);
+  await page.goto(base+'/account/');await ready(display);await btn('Sign out').click();await wire.directoryFixtures();
+  win=await chooser();await win.locator('.js-reuse-account[data-id-token*="266074872"]').click();await page.getByRole('link',{name:'Moderation',exact:true}).waitFor();
+  await page.getByRole('link',{name:'Moderation',exact:true}).click();await page.getByText('Account ID: wire-auth-only',{exact:true}).waitFor();
+  await page.getByRole('link',{name:'All submitted mods'}).click();await page.getByRole('link',{name:/Wire test mod/}).click();
+  await btn('Accept').click();await btn('Approve this revision').click();await page.getByText('approved / revision 1',{exact:true}).waitFor();
+  await env.withSecurityRulesDisabled(async c=>{const v=(await c.database().ref('catalog/'+id).once('value')).val();assert.equal(v.github,display);assert.equal(v.githubId,creatorId);assert.equal(v.usesAI,false);});
+  await btn('Mod access…').click();await btn('Restrict submissions').click();await page.getByText('Mod submissions restricted.',{exact:true}).waitFor();
+  await page.goto(base+'/moderation/');const member=page.getByRole('listitem').filter({has:page.getByText('Account ID: '+uid,{exact:true})});await member.getByText('Mod submissions restricted',{exact:true}).waitFor();
+  await member.getByRole('button',{name:'Registration IP…'}).click();await page.getByText(/No recent server-verified/).waitFor();await page.keyboard.press('Escape');
+  await page.goto(base+'/mods/fast-intro/');await btn('Like Fast Intro mod').click();await page.getByText('Liked by @'+display+' and 1 other',{exact:true}).waitFor();
+  await btn('Likes').click();await page.getByRole('dialog').getByRole('link',{name:'@bufferclick'}).waitFor();await page.mouse.click(3,3);await btn('Unlike Fast Intro mod').click();await page.getByText('Liked by @'+display,{exact:true}).waitFor();
+  assert.deepEqual(failures,[]);
+  console.log('PASS: browser owner-only directory including Auth-only member, queue, direct approval, restrictions, distinct unavailable IP control, persistent hearts, both usernames/profile links and backdrop dismissal.');
 }finally{await browser.close();await wire.close();await env.cleanup();}

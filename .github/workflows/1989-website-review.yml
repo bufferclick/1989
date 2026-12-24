@@ -25,10 +25,10 @@ jobs:
       - name: Verify the protected historical build inputs (no publishing credential)
         env: {GH_TOKEN: '${{ github.token }}'}
         run: python3 1989/site-care/build_inputs.py
-      - name: Observe the public submission endpoint (anonymous describe only; not a submission test)
+      - name: Observe one public RTDB likes path (not a signed-in test)
         run: |
-          note=$(python3 1989roto/ops/submission-status.py)
-          echo "::notice title=Anonymous submission endpoint::$note"
+          note=$(python3 1989roto/ops/community-status.py)
+          echo "::notice title=Public community database::$note"
       - name: Test and build the real website
         working-directory: 1989roto
         run: |

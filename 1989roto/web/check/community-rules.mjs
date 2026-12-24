@@ -53,4 +53,4 @@ try {
   await assertSucceeds(staff.ref('submissionRestrictions/author').remove());await assertSucceeds(send(author,make(3,edit,await read(author,'submissionBudget/author'))));
   await assertSucceeds(send(staff,await accept()));assert.equal((await read(guest,'catalog/'+id)).usesAI,true);
   console.log('PASS: direct RTDB private creation, immutable creator, bounded writes, owner-only all profiles/queue, atomic review, stale decision denial, retained live listing, separate mod restriction, per-member hearts on all mod types.');
-} finally {await env.cleanup();}
+} finally {await env.clearDatabase();await env.cleanup();}

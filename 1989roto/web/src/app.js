@@ -1,5 +1,8 @@
+import {loginFor} from './community.js';
+import {heartMount,hearts,personCredit} from './hearts.js';
+import {moderation} from './moderation.js';
 import {pathForMod,creatorPath,dynamicRoute,slotId} from './routes.js';
-import {unpack,submission,aiLabel,serviceProblem} from './disclosure.js';
+import {unpack,submission,aiLabel} from './disclosure.js';
 import {trustedRows} from './first-party.js';
 import {
   categories,
@@ -31,7 +34,7 @@ if(entry==='reader'){
   const path=new URLSearchParams(location.search).get('page');
   if(path?.startsWith('/')&&!path.startsWith('//')&&!/[?#%\\]/.test(path)&&dynamicRoute(path))history.replaceState(null,'',path);
 }
-const item=dynamicRoute(location.pathname), adminPage=entry==='admin'||entry==='post'||item?.kind==='review';
+const item=dynamicRoute(location.pathname), adminPage=['moderation','admin','post'].includes(entry)||item?.kind==='review';
 const config = window.ROTO_CONFIG || {},
   ready = Boolean(window.isSecureContext && config.apiKey && config.appId);
 const view = $("#view"),
@@ -52,12 +55,20 @@ function toast(s) {
   toastTimer = setTimeout(() => e.classList.remove("show"), 3400);
 }
 function modal(title, ...children) {
-  $("#dialog-body").replaceChildren(el("h2", {}, title), ...children);
+  $("#dialog-body").replaceChildren(el("h2", {id:"dialog-title"}, title), ...children);
   if (!sheet.open) sheet.showModal();
 }
 sheet.addEventListener("close", () => {
   if (!sheet.open) $("#dialog-body").replaceChildren();
 });
+// A native modal keeps focus and Escape handling. Dismiss only if the gesture both
+// starts and ends on the backdrop, not when someone selects text or clicks inside.
+const outside=e=>{const b=sheet.getBoundingClientRect();return e.target===sheet && (e.clientX<b.left || e.clientX>b.right || e.clientY<b.top || e.clientY>b.bottom);};
+let fromBackdrop=false;
+sheet.addEventListener('pointerdown',e=>{fromBackdrop=outside(e)});
+sheet.addEventListener('click',e=>{if(fromBackdrop&&outside(e))sheet.close();fromBackdrop=false;});
+const syncHearts=hearts({session:()=>user,service:()=>api,modal,toast});
+const moderator=moderation({api:()=>api,session:()=>user,modal,close:()=>sheet.close(),render,toast});
 let signingIn = false;
 function githubButton(next = 'account') {
   const b = btn('Continue with GitHub', async () => {
@@ -96,7 +107,8 @@ function profile(key) {
     pane.append(canSignIn() ? githubButton() : el('p',{role:'status'},connectMessage()));
     view.append(pane); return;
   }
-  const controls = el('div',{class:'actions'}, user.admin ? el('a',{href:base+'admin/',class:'button ghost'},'Moderation desk') : null,
+  const controls = el('div',{class:'actions'}, user.admin ? el('a',{href:'/moderation/',class:'button ghost'},'Moderation') : null,
+    user.admin ? el('a',{href:'/moderation/submissions/',class:'button ghost'},'All submitted mods') : null,
     btn('Sign out',async()=>{try { await api.leave(); toast('Signed out.'); } catch(e) { toast(issue(e)); }},'button ghost'));
   const pane = el('section',{class:'profile'},el('h2',{},user.label),el('p',{},'Signed in with GitHub.'));
   if (user.ready) pane.append(el('dl',{},el('dt',{},'Member since'),el('dd',{},date(user.joinedAt))));
@@ -116,20 +128,6 @@ async function submissionForm(row) {
   if (!user || !user.ready) {
     view.append(el('p',{},user?'A confirmed creator profile is required.':canSignIn()?'Sign in with GitHub to submit a mod for review.':connectMessage()),user?el('a',{href:'/account/'},'Open account'):canSignIn()?githubButton('submit'):el('span',{}));return;
   }
-  const key=epoch, checking=el('p',{role:'status'},'Checking the submission service…');
-  view.append(checking);
-  try {
-    const info=await api.call('submitOverlayV2',{operation:'describe'},{timeout:25000});
-    if(info?.revisionSchema!==2)throw Object.assign(Error(),{code:'schema'});
-  } catch(e) {
-    if(key===epoch)checking.replaceWith(el('section',{class:'paper pane'},
-      el('p',{role:'status'},serviceProblem(e?.code)+' Nothing was sent.'),
-      el('div',{class:'actions'},btn('Check again',render),
-        ['functions/unauthenticated','functions/failed-precondition'].includes(e?.code)?el('a',{href:'/account/'},'Open account'):null)));
-    return;
-  }
-  if(key!==epoch)return; // Signed out, user changed, or another render took over.
-  checking.remove();
   const d=unpack(row?.draft??{description:''}),editing=Boolean(row);
   const f = el(
     "form",
@@ -184,21 +182,18 @@ async function submissionForm(row) {
         );
       if (!imageURL(data.icon))
         throw Error("Use a public HTTPS mod icon URL.");
-      const receipt=await api.call("submitOverlayV2", {
-        ...submission(data),
-        ...(editing ? { id: row.id, revision: row.revision } : {}),
-      }).catch(e => {
-        if (e?.code === 'functions/not-found') throw Error('Mod submissions are temporarily unavailable. Nothing was sent.');
-        if(['functions/internal','functions/unavailable','functions/deadline-exceeded'].includes(e?.code))
-          throw Error('The service did not confirm delivery. Check My submissions before sending again.');
-        throw e;
-      });
+      const receipt=await api.submitDraft(submission(data),editing?{id:row.id,revision:row.revision}:null);
       if(typeof receipt?.id!=='string'||!slotId.test(receipt.id)||(editing&&receipt.id!==row.id))
         throw Error('The service did not confirm a submission ID. Check My submissions before sending again.');
       toast("Revision sent for review.");
       goto("desk");
     }),
   );
+  // This hint is not the access control. The atomic write is always checked by RTDB.
+  api.restriction(user.uid).then(blocked=>{if(blocked && f.isConnected){
+    f.replaceWith(empty('This account is restricted from submitting new mods or edits.'));
+  }}).catch(()=>{});
+
 }
 function locked(admin) {
   return el(
@@ -235,12 +230,22 @@ function icon(v){
   if(src){const im=el('img',{class:'mod-icon',alt:'',src,loading:'lazy',referrerpolicy:'no-referrer',onerror:e=>e.target.replaceWith(tile)});return im;}return tile;
 }
 function card(v){return el('article',{class:'card'},el('a',{class:'card-link',href:pathForMod(v)},icon(v),el('div',{class:'cardbody'},
-  el('small',{},v.category+(v.curated?' · v'+v.version:'')),el('h3',{},v.title),el('p',{},v.description),el('div',{class:'cardfoot'},credit(v.github,v.github),v.usesAI===true?el('span',{class:'ai-badge'},aiLabel):null))));}
-function detail(v){view.append(el('article',{class:'manual'},el('div',{class:'detail-heading'},icon(v),el('a',{href:creatorPath(v.github)},credit(v.github,v.github)),v.usesAI===true?el('span',{class:'ai-badge'},aiLabel):null),el('p',{},v.description),ext('Download .roto',v.download,'button primary'),el('p',{},el('a',{href:'/mods/'},'Back to mods'))));}
+  el('small',{},v.category+(v.curated?' · v'+v.version:'')),el('h3',{},v.title),el('p',{},v.description),el('div',{class:'cardfoot'},credit(v.github,v.github),v.usesAI===true?el('span',{class:'ai-badge'},aiLabel):null))),heartMount(v.curated?v.slug:v.id,v.title));}
+function detail(v){view.append(el('article',{class:'manual'},el('div',{class:'detail-heading'},icon(v),el('a',{href:creatorPath(v.github)},credit(v.github,v.github)),v.usesAI===true?el('span',{class:'ai-badge'},aiLabel):null),el('p',{},v.description),ext('Download .roto',v.download,'button primary'),heartMount(v.id,v.title),el('p',{},el('a',{href:'/mods/'},'Back to mods'))));}
 function setTitle(title){$('#location').textContent=title;document.title=title+' — 1989';}
 const unavailable=(message='No published entry at this address.')=>view.append(empty(message,el('a',{href:'/mods/'},'Browse mods')));
 const notices=data=>Object.entries(data??{}).filter(([id,v])=>slotId.test(id)&&v?.creator==='buffer'&&v.github==='bufferclick'&&typeof v.title==='string'&&typeof v.body==='string'&&Number.isFinite(v.createdAt)).map(([id,v])=>({...v,id})).sort((a,b)=>b.createdAt-a.createdAt);
 async function publicDetail(key,kind){
+  if(kind==='member'){
+    const id=item.id;setTitle('GitHub #'+id);const links=el('p',{class:'pane'},'Looking up this public GitHub profile…');view.append(links);
+    const name=await loginFor(id);if(key!==epoch)return;
+    if(name){setTitle('@'+name);links.replaceChildren(ext('GitHub profile','https://github.com/'+name));}
+    else links.replaceChildren('GitHub could not confirm the current username. ',btn('Retry',render));
+    try{const all=catalogRows(await readPublic('catalog'));if(key!==epoch)return;
+      const mods=[...(id==='266074872'?firstParty:[]),...all.filter(v=>v.githubId===id || (!v.githubId && name && v.github.toLowerCase()===name.toLowerCase()))];
+      view.append(pageHead('Published mods'),...(mods.length?mods.map(card):[empty('No published mods.')]));syncHearts();
+    }catch{if(key===epoch)view.append(empty('Published mods couldn’t load.',btn('Retry',render)));}return;
+  }
   const login=item?.login||'bufferclick';
   if(kind==='creator'){setTitle('@'+login);view.append(el('p',{class:'pane'},ext('GitHub profile','https://github.com/'+login)));for(const v of firstParty.filter(v=>v.github.toLowerCase()===login.toLowerCase()))view.append(card(v));}
   try{const data=await readPublic(kind==='notice'?'announcements':'catalog');if(key!==epoch)return;
@@ -248,6 +253,7 @@ async function publicDetail(key,kind){
     const row=(kind==='notice'?notices(data):catalogRows(data)).find(v=>v.id===item.id);if(!row){unavailable();return;}setTitle(row.title);
     if(kind==='community')detail(row);else view.append(el('article',{class:'manual'},el('small',{},date(row.createdAt)),el('p',{},row.body),el('a',{href:creatorPath(row.github)},credit(row.github,row.github))));
   }catch{if(key===epoch)view.append(empty('Community service unavailable.',btn('Retry',()=>render())));}
+  finally {syncHearts();}
 }
 let filters = { query: "", category: "All", sort: "recent" };
 async function catalogue(key) {
@@ -298,6 +304,7 @@ async function catalogue(key) {
               : el("a",{class:"button primary",href:"/submit/"},"Submit a mod"),
           ),
     );
+    syncHearts();
   }
   for (const c of ["All", ...categories])
     chips.append(
@@ -381,47 +388,10 @@ function reviewDialog(row, accept) {
     );
   modal(
     accept ? "Approve submission?" : "Reject submission?",
-    el("p", {}, `${d.title} · @${row.creator} · revision ${row.revision}`),
+    el("p", {}, `${d.title} · revision ${row.revision}`),
     formFlow(f, async (data) => {
-      await api.call("reviewOverlay", {
-        ownerUid: row.ownerUid,
-        id: row.id,
-        revision: row.revision,
-        decision: accept ? "accept" : "reject",
-        reason: data.reason ?? "",
-      });
-      sheet.close();
-      render();
-    }),
-  );
-}
-function banDialog(row) {
-  const f = el(
-    "form",
-    {},
-    el(
-      "label",
-      { class: "check" },
-      el("input", { type: "checkbox", name: "network" }),
-      " Also block the most recent verified sign-in IP",
-    ),
-    el("button", { class: "button primary", type: "submit" }, "Confirm ban"),
-  );
-  modal(
-    "Ban @" + row.creator + "?",
-    el(
-      "p",
-      {},
-      "This disables the account and revokes sessions. An IP ban also blocks new registrations and sign-ins at that address, including other people on a shared network. Guest browsing remains public.",
-    ),
-    formFlow(f, async (data) => {
-      await api.call("banCreator", {
-        id: row.id,
-        ownerUid: row.ownerUid,
-        network: data.network === "on",
-      });
-      sheet.close();
-      toast("Ban recorded.");
+      await api.decide(row,accept,data.reason ?? '');
+      if(f.isConnected)sheet.close();
       render();
     }),
   );
@@ -446,6 +416,10 @@ function postNotice() {
     }),
   );
 }
+function authorCredit(row) {
+  if (row.githubId) return personCredit(row.githubId,user?.githubId===row.githubId ? user.handle : null);
+  return validGitHub(row.draft.github) ? credit(row.draft.github,row.draft.github) : el('span',{},'Legacy submission');
+}
 function submissionRow(row, admin) {
   const d = unpack(row.draft),
     controls = el("div", { class: "row-actions" });
@@ -453,10 +427,10 @@ function submissionRow(row, admin) {
     if (row.status === "pending")
       controls.append(
         btn("Accept", () => reviewDialog(row, true)),
-        btn("Reject", () => reviewDialog(row, false)),
+        btn("Deny", () => reviewDialog(row, false)),
       );
     if (row.ownerUid !== user.uid)
-      controls.append(btn("Ban creator…", () => banDialog(row)));
+      controls.append(moderator.actions(row.ownerUid));
   } else controls.append(el("a",{class:"button ghost",href:`/account/submissions/${row.id}/edit/`},"Edit submission"));
   const urls = admin
     ? el(
@@ -476,7 +450,7 @@ function submissionRow(row, admin) {
     el("div", { class: "micro" }, `${row.status} / revision ${row.revision}`),
     el("h3", {}, d.title),
     el("p", {}, d.description),
-    validGitHub(d.github) ? credit(d.github, d.github) : null,
+    authorCredit(row),
     row.status === "rejected" ? el("p", {}, "Review: " + row.reason) : null,
     d.usesAI===true ? el('span',{class:'ai-badge'},aiLabel) : admin ? el('small',{},d.usesAI===false ? 'Creator answered No.' : 'Disclosure not recorded on this older revision.') : null,
     urls,
@@ -485,7 +459,7 @@ function submissionRow(row, admin) {
 }
 async function desk(admin, key, one=false) {
   view.append(
-    pageHead(admin ? "Moderation desk" : "My submissions"),
+    pageHead(admin ? "All submitted mods" : "My submissions"),
   );
   if (!user?.ready || (admin && !user.admin)) {
     view.append(locked(admin));
@@ -495,8 +469,9 @@ async function desk(admin, key, one=false) {
     "div",
     { class: "tools" },
     admin
-      ? el("a",{class:"button primary",href:"/admin/announcements/new/"},"Post announcement")
+      ? (user.announcer ? el("a",{class:"button ghost",href:"/admin/announcements/new/"},"Post announcement") : null)
       : el("a",{class:"button primary",href:"/submit/"},"Submit a mod"),
+    admin ? el("a",{class:"button ghost",href:"/moderation/"},"All accounts") : null,
     btn("Refresh", () => render(), "button ghost"),
   );
   const list = el(
@@ -522,7 +497,7 @@ async function desk(admin, key, one=false) {
       );
     if(one){const v=rows.find(v=>v.id===item.id&&(!admin||v.ownerUid===item.uid));if(!v){list.replaceChildren(empty('No submission available to this account.'));return;}
       setTitle(v.draft.title);if(item.kind==='edit'){view.replaceChildren();submissionForm(v);}else list.replaceChildren(submissionRow(v,admin));return;}
-    list.replaceChildren(...(rows.length?rows.map(v=>el('article',{class:'chapter'},el('a',{href:admin?`/admin/submissions/${encodeURIComponent(v.ownerUid)}/${v.id}/`:`/account/submissions/${v.id}/`},el('small',{},`${v.status} · revision ${v.revision}`),el('h3',{},v.draft.title),validGitHub(v.draft.github)?credit(v.draft.github,v.draft.github):el('span',{},'Creator')))):[empty('No submissions yet.')]));
+    list.replaceChildren(...(rows.length?rows.map(v=>el('article',{class:'chapter'},el('a',{href:admin?`/moderation/submissions/${encodeURIComponent(v.ownerUid)}/${v.id}/`:`/account/submissions/${v.id}/`},el('small',{},`${v.status} · revision ${v.revision}`),el('h3',{},v.draft.title),v.githubId?el('span',{},'GitHub #'+v.githubId):validGitHub(v.draft.github)?credit(v.draft.github,v.draft.github):el('span',{},'Creator')))):[empty('No submissions yet.')]));
   } catch (e) {
     if (key === epoch)
       list.replaceChildren(
@@ -538,13 +513,15 @@ function render(){
   const current=route(),key=++epoch;
   const nav=({mod:'catalog',community:'catalog',creator:'catalog',download:'home',guide:'manual',desk:'account',submission:'account',edit:'account',review:'admin',post:'admin'})[current]||current;
   for(const a of document.querySelectorAll('[data-nav]')){if(a.dataset.nav===nav)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}
+  queueMicrotask(syncHearts);
   $('#account span').textContent=user?user.label:'Account';if(!view)return;
   view.replaceChildren();view.className='board view-enter';
   if(current==='catalog')catalogue(key);else if(current==='bulletin')bulletin(key);else if(current==='account')profile(key);
+  else if(current==='moderation'){if(user?.admin)moderator.directory(view,()=>key===epoch);else view.append(locked(true));}
   else if(current==='admin'||current==='desk')desk(current==='admin',key);else if(current==='submit')submissionForm();
-  else if(['community','creator','notice'].includes(current))publicDetail(key,current);
+  else if(['community','creator','member','notice'].includes(current))publicDetail(key,current);
   else if(['review','submission','edit'].includes(current))desk(current==='review',key,true);
-  else if(current==='post'){if(user?.admin){postNotice();view.append(el('a',{href:'/admin/'},'Back to moderation'));}else view.append(locked(true));}
+  else if(current==='post'){if(user?.announcer){postNotice();view.append(el('a',{href:'/moderation/'},'Back to moderation'));}else view.append(locked(true));}
   else unavailable();
 }
 window.addEventListener('pageshow',event=>{if(event.persisted && route()==='catalog')render();});
@@ -574,15 +551,17 @@ if (ready) {
           const old = user; authError = false;
           user = session;
           loadingAuth = false;
-          if (old && !user && sheet.open) sheet.close();
-          if (["admin","account","desk","submit","review","edit","submission","post"].includes(route())) render();
+          if (old && (old.uid!==user?.uid || (old.ready && !user?.ready)) && sheet.open) sheet.close();
+          syncHearts();
+          if (["edit","submit"].includes(route()) && old?.ready && user?.ready && old.uid===user.uid) { $("#account span").textContent=user.label;return; }
+          if (["moderation","admin","account","desk","submit","review","edit","submission","post"].includes(route())) render();
           else
             $("#account span").textContent = user
               ? user.label
               : "Account";
         },
         (message) => {
-          toast(message); authError = !api;
+          if(sheet.open)sheet.close();toast(message); authError = !api;
           user = null;
           loadingAuth = false;
           render();

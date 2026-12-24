@@ -206,3 +206,7 @@ main{padding:17px 0 22px}
 .copy-status:not(:empty) { margin-bottom: .5rem; }
 .manual pre.full-ai { white-space: pre-wrap; line-height: 1.55; overflow-wrap: anywhere; }
 .chapter-index { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 0 1rem; }
+.likes-bar:not(:empty){display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 0;font-size:.825rem;color:var(--sub)}
+.card>.likes-bar{border-top:1px solid var(--line);padding-inline:14px;background:var(--paper)}
+.heart,.likes-link{min-height:40px;border:none;background:transparent;color:var(--ink);cursor:pointer}.heart{min-width:40px;font:1.5rem/1 system-ui}.heart[aria-pressed=true]{color:var(--dark)}.heart:disabled{opacity:.55}.likes-link{text-decoration:underline;text-underline-offset:3px}.like-summary,.person-credit{overflow-wrap:anywhere}
+.people{list-style:none;padding:0;margin:8px 0}.people li{padding:9px 0;border-bottom:1px solid var(--line)}.person-credit{display:inline-flex;align-items:center;gap:.5rem}.person-credit img{object-fit:cover}.member-list li>small,.member-list li>strong{display:block;overflow-wrap:anywhere}.member-list li>small{color:var(--sub)}

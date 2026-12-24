@@ -33,7 +33,7 @@ jobs:
           # Do not supply Google credentials or connect to a real Firebase project.
           npm exec --yes --package=firebase-tools@14.25.1 -- firebase emulators:exec --project demo-1989 --only auth,database 'node web/check/rules.mjs && node web/check/community-rules.mjs && node web/check/account-emulators.mjs && node functions/test/handlers-emulators.mjs' > "$RUNNER_TEMP/emulators" 2>&1 || { tail -60 "$RUNNER_TEMP/emulators"; echo "::error title=Firebase emulator test::$(tail -32 "$RUNNER_TEMP/emulators" | tr '\n' ' ' | cut -c1-3500)"; exit 1; }
           grep -E 'RTDB emulator:|^PASS:|exited successfully' "$RUNNER_TEMP/emulators" >> "$GITHUB_STEP_SUMMARY"
-          echo '::notice title=Account verification::Old rules denied creation; the same GitHub session created and read its private profile after the rules upgrade and Retry profile. Browser SDK and actual submission callable produced a private pending receipt with creator, icon and explicit No in demo-1989. Staff/ban and database denials passed. Not a production OAuth grant or Firebase deploy.'
+          echo '::notice title=Community verification::Demo browser wrote a private pending revision directly to RTDB with immutable GitHub ID, icon and explicit No. The owner reviewed it and saw a profile-less Auth account. Restrictions, public likes and signup-only hook isolation passed. Not a production sign-in, rules publish or hook deployment.'
       - name: Check the built website, responsive pages and neutral chrome
         working-directory: 1989roto
         run: |

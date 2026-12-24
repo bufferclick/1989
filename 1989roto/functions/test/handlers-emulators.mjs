@@ -6,6 +6,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { declaredParams } from 'firebase-functions/params';
 import { getDatabase } from 'firebase-admin/database';
 import { BUFFER_GITHUB_ID, PROVIDER } from '../policy.js';
+import {changeRegistrationBlock} from '../registration.js';
 import { bufferRole } from '../grant-buffer.js';
 
 const demo = 'demo-1989';
@@ -102,6 +103,24 @@ try {
   const live = await get(`catalog/${id}`);
   assert.equal(live.ownerUid,creator.uid);assert.equal(live.creator,'Renamed-Creator');assert.equal(live.github,live.creator);assert.equal(live.usesAI,true);assert.equal(live.icon,data.icon);
 
+  await assert.rejects(handlers.listSiteAccounts.run({auth:principal,data:{}}),{code:'permission-denied'});
+  const directory=await handlers.listSiteAccounts.run({auth:admin,data:{}});assert(directory.users.some(u=>u.uid===old.uid));
+  assert(directory.users.every(u=>Object.keys(u).sort().join(',')==='githubId,joinedAt,uid'));
+  await assert.rejects(handlers.registrationBlock.run({auth:principal,data:{uid:old.uid,action:'block'}}),{code:'permission-denied'});
+  await assert.rejects(handlers.registrationBlock.run({auth:admin,data:{uid:admin.uid,action:'block'}}),{code:'failed-precondition'});
+  const obs=await get('private/lastNetwork/'+creator.uid), cmd={target:creator.uid,action:'block',by:admin.uid,observedAt:obs.at};
+  await assert.rejects(handlers.registrationBlock.run({auth:admin,data:{uid:creator.uid,action:'block',observedAt:obs.at}}),{code:'failed-precondition'}); // no registered production hook in demo
+  await assert.rejects(changeRegistrationBlock(db,{...cmd,observedAt:1},async()=>true),{code:'failed-precondition'});
+  await changeRegistrationBlock(db,cmd,async()=>true); // emulate control-plane confirmation, not a deployed hook
+  await assert.rejects(handlers.checkRegistration.run(event(old,'New')), {code:'permission-denied'});
+  await handlers.checkRegistration.run(event(old,'Other','192.0.2.101'));
+  await signIn(e);assert.equal((await auth.getUser(creator.uid)).disabled,false); // signup only: no sign-in ban
+  await handlers.registrationBlock.run({auth:admin,data:{uid:creator.uid,action:'remove'}});await handlers.checkRegistration.run(e);
+  await db.ref('submissionRestrictions/'+creator.uid).set(true);
+  await assert.rejects(handlers.submitOverlay.run({auth:renamed,data}),{code:'permission-denied'});
+  await assert.rejects(handlers.submitOverlayV2.run({auth:renamed,data}),{code:'permission-denied'});
+  await handlers.checkRegistration.run(e);await signIn(e);await db.ref('submissionRestrictions/'+creator.uid).remove();
+  console.log('PASS: owner-only Auth users including profile-less accounts; separate verified-network signup block, existing sign-in unaffected, removal, and mod restrictions on both legacy submit endpoints.');
   await handlers.banCreator.run({auth:admin, data:{ownerUid:creator.uid,id,network:true}});
   assert((await auth.getUser(creator.uid)).disabled);
   await assert.rejects(handlers.syncProfile.run({auth:renamed,data:{}}), {code:'permission-denied'});

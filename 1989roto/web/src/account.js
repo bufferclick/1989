@@ -50,6 +50,7 @@ async function session(user, current, forceToken) {
     const handle = popupName() || verifiedLogin || lookup || (validGitHub(profile?.username) ? profile.username : null);
     published = {uid:user.uid, githubId, handle, label:handle ? '@'+handle : 'GitHub #'+githubId,
       profileStatus:status, ready:status === 'ready', joinedAt:profile?.joinedAt,
+      announcer:status === 'ready' && githubId === ownerId && token.claims.bufferAdmin===true,
       admin:status === 'ready' && githubId === ownerId};
     emit(published);
   }

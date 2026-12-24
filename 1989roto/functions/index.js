@@ -1,4 +1,5 @@
-import { initializeApp } from "firebase-admin/app";
+import {changeRegistrationBlock} from './registration.js';
+import { initializeApp, getApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getDatabase } from "firebase-admin/database";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
@@ -11,7 +12,7 @@ import { onValueWritten } from "firebase-functions/v2/database";
 import { createHmac } from "node:crypto";
 import { isIP } from "node:net";
 import {
-  PROVIDER, githubPrincipal, eventIdentity, resolveLogin, profileValue, matchesProfile,
+  PROVIDER, BUFFER_GITHUB_ID, githubPrincipal, eventIdentity, resolveLogin, profileValue, matchesProfile,
   fields,
   text,
   SLOT,
@@ -103,6 +104,7 @@ export const syncProfile = call(async req => {
 });
 async function submitRevision(req) {
   const a = await actor(req);
+  if ((await db.ref(`submissionRestrictions/${a.uid}`).get()).exists()) fail('permission-denied','Mod submissions are restricted.');
   const d = req.data || {};
   const editing = d.id != null;
   const key = editing ? id(d.id) : db.ref(`submissions/${a.uid}`).push().key;
@@ -140,16 +142,17 @@ export const reviewOverlay = call(async (req) => {
     key = id(d.id);
   if (!["accept", "reject"].includes(d.decision))
     fail("invalid-argument", "Choose accept or reject.");
-  if ((await db.ref(`bans/${u}`).get()).exists() && d.decision === "accept")
+  if (d.decision === "accept" && ((await db.ref(`bans/${u}`).get()).exists() || (await db.ref(`submissionRestrictions/${u}`).get()).exists()))
     fail("failed-precondition", "This creator is banned.");
   const reason =
     d.decision === "reject" ? valid(() => text(d.reason, 240)) : "";
   const ref = db.ref(`submissions/${u}/${key}`);
+  if ((await ref.child('githubId').get()).exists()) fail('failed-precondition','Review this revision on /moderation/.');
   await ref.get();
   const r = await ref.transaction((old) =>
     !old
       ? null
-      : review(old, d.revision, d.decision === "accept", reason, Date.now()),
+      : old.githubId ? undefined : review(old, d.revision, d.decision === "accept", reason, Date.now()),
   );
   if (!r.committed || !r.snapshot.exists())
     fail("aborted", "This revision is no longer pending.");
@@ -238,10 +241,12 @@ async function checkNetwork(e) {
   return key;
 }
 const blocking = { region, secrets: [networkKeyName] };
-export const checkRegistration = beforeUserCreated(blocking, async (e) => {
+export const checkRegistration = beforeUserCreated({...blocking, labels:{roto_registration:'signup-v2'}}, async (e) => {
   if (e.additionalUserInfo?.providerId !== PROVIDER)
     throw new BlockingError('permission-denied', 'Use GitHub to create an account.');
-  await checkNetwork(e);
+  const key = await checkNetwork(e);
+  if ((await db.ref('private/registrationBlocks').orderByChild('key').equalTo(key).limitToFirst(1).get()).exists())
+    throw new BlockingError('permission-denied','New account registration is unavailable on this network.');
 });
 export const checkLogin = beforeUserSignedIn(blocking, async e => {
   const a = eventIdentity(e), u = e.data;
@@ -253,4 +258,43 @@ export const checkLogin = beforeUserSignedIn(blocking, async e => {
   await db.ref(`private/lastNetwork/${u.uid}`).set({key,at:Date.now()});
   // Verified IdP metadata only. Neither a username nor this display claim grants a role.
   if (a.login) return {sessionClaims:{rotoGithubId:a.githubId,rotoGithubLogin:a.login}};
+});
+
+// Auth-only records and platform-observed networks are not available to RTDB clients.
+// These two optional operations require the verified owner, even if the client knows a UID.
+async function ownerActor(req) {
+  const a = await actor(req);
+  if (a.githubId !== BUFFER_GITHUB_ID) fail('permission-denied','Owner access required.');
+  return a;
+}
+export const listSiteAccounts = call(async req => {
+  await ownerActor(req);
+  const page = req.data?.pageToken;
+  if (page != null && (typeof page !== 'string' || !page.length || page.length > 4096)) fail('invalid-argument','Invalid account page.');
+  const {users,pageToken}=await auth.listUsers(100,page);
+  return {users:users.map(u=>({uid:u.uid,githubId:u.providerData.find(p=>p.providerId===PROVIDER)?.uid ?? null,
+    joinedAt:Date.parse(u.metadata.creationTime)})),next:pageToken ?? null};
+});
+// Refuse to announce a working signup block based only on a successful RTDB write.
+// Check the registered beforeCreate URI and our versioned, ACTIVE function in the control plane.
+async function registrationHookActive() {
+  if(process.env.FIREBASE_AUTH_EMULATOR_HOST) return false;
+  const project='modsfor1989', name=`projects/${project}/locations/${region}/functions/checkRegistration`;
+  try {
+    const {access_token}=await getApp().options.credential.getAccessToken();
+    const query=async url=>{const r=await fetch(url,{headers:{Authorization:'Bearer '+access_token},redirect:'error',signal:AbortSignal.timeout(4500)});
+      if(!r.ok)throw Error();return r.json();};
+    const [config,fn]=await Promise.all([
+      query(`https://identitytoolkit.googleapis.com/admin/v2/projects/${project}/config?fields=blockingFunctions.triggers`),
+      query(`https://cloudfunctions.googleapis.com/v2/${name}?fields=name,state,labels,serviceConfig.uri`)]);
+    const uri=config.blockingFunctions?.triggers?.beforeCreate?.functionUri;
+    return typeof uri==='string' && fn.name===name && fn.state==='ACTIVE' && fn.labels?.roto_registration==='signup-v2' &&
+      [fn.serviceConfig?.uri,`https://${region}-${project}.cloudfunctions.net/checkRegistration`].includes(uri);
+  } catch {return false;}
+}
+export const registrationBlock = call(async req => {
+  const a=await ownerActor(req), target=uid(req.data?.uid), action=req.data?.action;
+  const person=await auth.getUser(target);
+  if (target===a.uid || person.providerData.some(p=>p.providerId===PROVIDER && p.uid===BUFFER_GITHUB_ID)) fail('failed-precondition','Cannot block the owner.');
+  return changeRegistrationBlock(db,{target,action,by:a.uid,observedAt:req.data.observedAt},registrationHookActive);
 });

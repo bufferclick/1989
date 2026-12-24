@@ -16,7 +16,7 @@ def pack(out):
     if not re.fullmatch(r'\d{2}\.[1-9]\d{0,2}', v) or meta['apk'] != f'downloads/1989.{v}.apk':
         raise ValueError('Invalid edition or APK path')
     files = set('index.html mods/index.html account/index.html admin/index.html app.js catalogue.json archive.css public-config.js CNAME .nojekyll art/1989-transparent.svg art/load-order.svg art/sigil.svg downloads/roto-mod-compiler.exe updates/latest.json'.split()) | {meta['apk']}
-    from_site = ['downloads','downloads/android','downloads/windows','downloads/compiler','guide','guide/install','guide/authoring','guide/format','guide/testing','guide/publishing','guide/ai','guide/mobile-signing','mods/fast-intro','mods/performance-stats','creators/bufferclick','announcements','account/submissions','submit','admin/announcements/new','read']
+    from_site = ['downloads','downloads/android','downloads/windows','downloads/compiler','guide','guide/install','guide/authoring','guide/format','guide/testing','guide/publishing','guide/ai','guide/mobile-signing','mods/fast-intro','mods/performance-stats','creators/bufferclick','announcements','account/submissions','submit','moderation','moderation/submissions','admin/announcements/new','read']
     files |= {n+'/index.html' for n in from_site}|{'404.html','guide/ai/author-prompt.txt','guide/authoring/offline-guide.txt','art/fast-intro.svg','art/performance-stats.svg'}
     # Include only JS chunks actually reachable from this build's entrypoint.
     todo = ['app.js']; visited = set()
