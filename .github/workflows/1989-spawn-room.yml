@@ -1,0 +1,48 @@
+name: Exercise the in-game Options slider and observe Granny's actual navigation agent
+on:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['1989/spawn-lab/**','.github/workflows/1989-spawn-room.yml']
+permissions: {contents: read}
+jobs:
+  rooms:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 26
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: android-actions/setup-android@v3
+        with: {packages: 'platforms;android-35 build-tools;35.0.0'}
+      - name: Prepare a separate, non-shipping observed game copy
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -eu
+          gh release download v1.3.3 -p granny-legacy-v1.3.3.apk -D "$RUNNER_TEMP"
+          python -m pip install -q UnityPy==1.25.4 lz4==4.4.5 Pillow==11.3.0 TypeTreeGeneratorAPI==0.0.10 imageio-ffmpeg==0.6.0
+          python3 1989/spawn-lab/selector.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" "$RUNNER_TEMP/spawn-trial.apk" 2>"$RUNNER_TEMP/author.err" || { echo "::error title=Spawn scene authoring::$(tail -10 "$RUNNER_TEMP/author.err" | tr '\n' ' ' | cut -c1-2400)"; exit 1; }
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm; sudo udevadm settle
+      - name: Open the stock Options page, change stops, enter the run and measure the actor
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          ram-size: 4096M
+          heap-size: 512M
+          disk-size: 9216M
+          disable-animations: true
+          emulator-options: -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -skin 720x1440
+          script: python3 1989/spawn-lab/on_device.py
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: spawn-observations-not-an-apk
+          path: '${{ runner.temp }}/spawn-observations/'
+          if-no-files-found: ignore
+          retention-days: 7
