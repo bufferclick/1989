@@ -1,0 +1,24 @@
+{
+  "run": 51630293361,
+  "job": 159587632334,
+  "source": "d20c9b24369a1c106333bb626bb7437744f56674",
+  "artifact": 17786761446,
+  "archiveDigest": "sha256:7c2ad2040cbd7103ab84e02e433d0029ef1bf33c321bd961148ea44a39f51cde",
+  "result": {
+    "previous": "e5b0ccceca5d7b2e2a369913eff47c5602ed97bd9ad753a0782baf7c8e78fb36",
+    "installed": "fd5b7bb7d888b1b2048392317651174bffdaa2a8b840d84e32ee1fcccfdb3adc",
+    "package": "app.buffer.n1989.player",
+    "previousVersion": "26.12",
+    "version": "26.13",
+    "versionCode": 26013,
+    "source": "Production stable channel on entry; no account, manual check, loopback server or injected APK.",
+    "automaticDownload": true,
+    "offerUi": "Already downloaded on entry; opened Updates and tapped Update (not Check now).",
+    "androidConsent": true,
+    "sha256": {
+      "public-offer.png": "8bfdec9cc0564819ad30aa7eca402ba312365c8ea9cbbc5b4b7c9d56e89bebd5",
+      "android-confirm.png": "758b767572ce730e18f266bc3c37737f9d15e12709b19d2c066ddcb3ce0868ac",
+      "updated-player.png": "7661b988160fa0b822564217f0cd03734277c1980be17cf389088204fa467cb1"
+    }
+  }
+}
