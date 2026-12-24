@@ -17,7 +17,7 @@ try{
  await offline.goto(origin+'/guide/');const nav=offline.getByRole('navigation',{name:'Main navigation'});
  assert.equal(await offline.locator('#entry-screen').isVisible(),true);
  assert.equal(await nav.isVisible(),false);await offline.clock.fastForward(12001);await nav.waitFor();
- await nav.getByRole('link',{name:'Downloads'}).click();assert.equal(new URL(offline.url()).pathname,'/downloads/');
+ await nav.getByRole('link',{name:'Downloads'}).click();await offline.waitForURL('**/downloads/',{waitUntil:'load'});assert.equal(await offline.locator('html').getAttribute('data-preparing'),null,'Static next page did not inherit ready edition');
  assert.equal(await offline.locator('#entry-screen').isVisible(),false);assert.equal(await nav.isVisible(),true);
  console.log('With the app module blocked, the static guide opened at the deadline and Downloads opened without another splash.');
 }finally{await b.close();}
