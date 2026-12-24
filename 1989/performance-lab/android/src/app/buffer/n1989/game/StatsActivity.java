@@ -48,10 +48,10 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         super.onCreate(state);
         FrameLayout content=findViewById(android.R.id.content);
         if(!game.needsImage){attachMenu(content);return;}
-        meter=new TextView(this);meter.setTextColor(Color.WHITE);meter.setBackgroundColor(0xbd141414);
-        meter.setTextSize(13);meter.setTypeface(android.graphics.Typeface.MONOSPACE);int pad=Math.round(6*getResources().getDisplayMetrics().density);
+        meter=new TextView(this);meter.setTextColor(Color.WHITE);meter.setBackgroundColor(0xff141414);meter.setAlpha(0.5f);
+        meter.setTextSize(10);meter.setIncludeFontPadding(false);meter.setTypeface(android.graphics.Typeface.MONOSPACE);int pad=Math.round(3*getResources().getDisplayMetrics().density);
         meter.setPadding(pad,pad/2,pad,pad/2);meter.setClickable(false);meter.setFocusable(false);meter.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);reset();
-        FrameLayout.LayoutParams pos=new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.LEFT);pos.setMargins(pad,pad,pad,pad);
+        FrameLayout.LayoutParams pos=new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.LEFT);pos.setMargins(pad*2,pad*2,pad*2,pad*2);
         try {
             player=findPlayer(content);if(player==null)throw new IllegalStateException();
             displayChanged=player.getClass().getMethod("displayChanged",int.class,Surface.class);

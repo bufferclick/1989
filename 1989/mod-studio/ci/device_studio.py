@@ -9,6 +9,7 @@ from device_test import ui,adb,shell,own,identity,sha256,install_stock,verify,LA
 from read_wake import verify_clips
 D=Path(os.environ['RUNNER_TEMP'])/'studio';OUT=D/'out';APK=D.parent/'granny-legacy-v1.3.3.apk';MANAGER=OUT/'1989.apk'
 STATS_ACTIVITY='app.buffer.n1989.game.StatsActivity'
+EDITION=(HERE/'mod-studio/version.txt').read_text().strip()
 M=(D/'manager-package').read_text().strip();GAME=base.GAME;COPY='app.buffer.n1989.grannylegacy.modded'
 base.M=M;base.OUT=OUT;base.D=D;base.COPY=COPY;ui.PKG=M
 INSTALLERS={'com.android.packageinstaller','com.google.android.packageinstaller','com.android.permissioncontroller','com.google.android.permissioncontroller'}
@@ -23,7 +24,7 @@ def home():
         if not any(n.get('package')=='android' and 'Pixel Launcher' in ui.label(n) and 'responding' in ui.label(n) for n in nodes):raise
         ui.tap(next(n for n in nodes if n.get('package')=='android' and n.get('resource-id','').endswith('/aerr_close')))
         base.start(M,'app.buffer.n1989.studio.ModStudio');own('1989')
-    own('26.13');own('made by Buffer')
+    own(EDITION);own('made by Buffer')
 def click(s):ui.tap(ui.control(s))
 def add(f):click('Add mod');click('Choose .roto files');ui.file_row(f)
 def more(s):click('More options');click(s)
@@ -76,7 +77,7 @@ def verify_game(pkg,line,scale,label,icons,gravity=1,intro=False,stats=False):
     return {'frameMeter':stats,'introClocks':inspect_scene(f,intro,scale),'gravityY':physics['m_Gravity']['y'],'apk':info,'title':verify(f,line),'clips':verify_clips(APK,f,False),'timeScale':scale,'icons':icons,'autoOpened':True}
 
 def option_prefix(prefix):ui.tap(own(prefix,how='prefix'))
-def theme(s):more('Appearance');click(s);own('26.13')
+def theme(s):more('Appearance');click(s);own(EDITION)
 def brightness():
     import io
     im=Image.open(io.BytesIO(ui.adb('exec-out','screencap','-p'))).convert('RGB');return sum(im.getpixel((im.width//2,im.height*2//3)))/3

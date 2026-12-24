@@ -105,7 +105,7 @@ class ModStudio : Activity() {
         }
     }
     private fun stamp(s: Stack) = hash(buildString {
-        append("26.13/global:$global\n");append(uriString ?: "installed"); append("\n"); append(target(s))
+        append("$version/global:$global\n");append(uriString ?: "installed"); append("\n"); append(target(s))
         append("\nlabel:").append(s.branding.name);append("\nicon:").append(s.icon?.let(::hash))
         for ((path, id) in s.winners) {
             val files = s.rows.single { it.id == id }.manifest.getJSONArray("files")

@@ -17,7 +17,8 @@ WORLD = {CLOCK: ('scale',(0.5,1,2,4)), GRAVITY: ('multiplier',(0.5,1,1.5,2)), IN
 STATS = 'overlay/hud/performance.json'
 SATURATION = 'overlay/visuals/saturation.json'
 MENU = 'overlay/ui/menu.json'
-SLOTS = {TITLE,WAKE,EXPORT,ICON,STATS,SATURATION,MENU,*WORLD}
+START_CREDITS = "overlay/start/credits.json"
+SLOTS = {START_CREDITS,TITLE,WAKE,EXPORT,ICON,STATS,SATURATION,MENU,*WORLD}
 
 def new():
     bundle=compiler.new_bundle()
@@ -75,6 +76,9 @@ def check_slots(parts):
             if type(x) not in (float,int) or v.keys()!={'multiplier'} or not 0<=x<=3:raise ValueError('Saturation multiplier must be between 0 and 3 (2 doubles saturation).')
         elif key==MENU:
             menu(json.loads(b.decode()))
+        elif key==START_CREDITS:
+            v=json.loads(b.decode())
+            if not isinstance(v,dict) or set(v)!={'skip'} or v['skip'] is not True:raise ValueError('Startup credits expects {"skip":true}.')
         elif key==STATS:
             v=json.loads(b.decode())
             if not isinstance(v,dict) or set(v)!={'enabled'} or v['enabled'] is not True:raise ValueError('Performance Stats expects {"enabled":true}.')

@@ -1,0 +1,63 @@
+"""Cold-launch both installations, verify the installed playlist and match actual stock
+credit artwork to the two screen recordings. No clocks changed; no data cleared.
+"""
+import json,re,subprocess,sys,time,traceback,zipfile
+from pathlib import Path
+import cv2,numpy as np
+ROOT=Path(__file__).resolve().parents[2];sys.path.insert(0,str(ROOT/'1989/mod-studio/ci'))
+import device_studio as r
+from recipe import ASSET,select,read
+from compare_video import get_ffmpeg_exe
+
+def playlist(file):
+    with zipfile.ZipFile(file) as z: banks,_=select(z.read(ASSET),re.compile(r'globalgamemanagers(?:\.assets)?'))
+    sf=read(banks['globalgamemanagers']);sprites=read(banks['globalgamemanagers.assets']);o,=[o for o in sf.objects.values() if o.type.name=='PlayerSettings'];s=o.read_typetree();return (s['m_ShowUnitySplashScreen'],s['m_ShowUnitySplashLogo'],[(sprites.objects[v['logo']['m_PathID']].peek_name(),v['duration']) for v in s['m_SplashScreenLogos']])
+
+def capture(pkg,activity,label):
+    r.shell('am','force-stop',pkg);remote='/sdcard/1989-boot-'+label+'.mp4';local=r.OUT/('boot-'+label+'.mp4');proc=subprocess.Popen(['adb','shell','screenrecord','--size','720x360','--bit-rate','2500000','--time-limit','110',remote]);time.sleep(1)
+    try:r.base.start(pkg,activity);r.base.get_frame(pkg,label+'-menu.png',r.base.REFS/'before-play.png',r.base.TITLE)
+    finally:
+        pid=r.shell('pidof','screenrecord')
+        if re.fullmatch(r'\d+',pid):r.shell('kill','-2',pid)
+        proc.wait(timeout=20);r.adb('pull',remote,local,timeout=80);r.shell('rm','-f',remote)
+    raw=subprocess.check_output([get_ffmpeg_exe(),'-loglevel','error','-i',local,'-an','-vf','fps=6,scale=320:160','-f','rawvideo','-pix_fmt','gray','pipe:1']);return np.frombuffer(raw,np.uint8).reshape(-1,160,320)
+
+def templates(apk):
+    import UnityPy
+    with zipfile.ZipFile(apk) as z:env=UnityPy.load(z.read(ASSET))
+    sf,=[s for s in env.assets if s.name=='globalgamemanagers.assets'];out=[]
+    for i in (1727,1728):
+        im=sf.objects[i].read().image.convert('RGBA');b=np.asarray(im,np.float32);g=cv2.cvtColor(b[:,:,:3],cv2.COLOR_RGB2GRAY)*(b[:,:,3]/255);g=g.astype(np.uint8);ys,xs=np.where(g>32);assert xs.size>50;out.append(g[ys.min():ys.max()+1,xs.min():xs.max()+1])
+    return out
+
+def matching(frames,t):
+    # Match the whole visible sprite, not merely OCR, an elapsed duration or a dark frame.
+    best=np.zeros(len(frames));sizes=set()
+    for scale in np.geomspace(15/max(t.shape),min(290/t.shape[1],136/t.shape[0]),55):
+        w,h=round(t.shape[1]*scale),round(t.shape[0]*scale)
+        if min(w,h)<5 or (w,h) in sizes:continue
+        sizes.add((w,h));tile=cv2.resize(t,(w,h),interpolation=cv2.INTER_AREA)
+        if tile.std()<8:continue
+        for j,frame in enumerate(frames):
+            y,x=frame.shape;area=frame[max(0,(y-h)//2-30):min(y,(y+h)//2+30),max(0,(x-w)//2-25):min(x,(x+w)//2+25)]
+            if area.shape[1]>=w and area.shape[0]>=h:best[j]=max(best[j],float(cv2.matchTemplate(area,tile,cv2.TM_CCOEFF_NORMED).max()))
+    return best
+
+def run():
+    assert r.M=='app.buffer.n1989.player.preview'+r.EDITION.replace('.','');r.install_stock(r.APK);assert 'Success' in r.adb('install',r.MANAGER);r.home()
+    a=playlist(r.APK);assert a==(True,True,[('',2.0),('DVloperskylt3',2.0),('OmGiCredit_GrannyProjects',3.5)])
+    stock=capture(r.GAME,r.LAUNCH,'stock');r.home()
+    for name in ('No-Start-Credits','Performance-Stats'):
+        f=r.OUT/(name+'.roto');r.ui.push(f,f.name);r.add(f.name)
+    r.ui.tap(r.tap_sign(2,'Install'));r.opened_game(r.COPY);copy=playlist(r.installed_copy(r.COPY));assert copy==(*a[:2],a[2][:1]);modified=capture(r.COPY,r.STATS_ACTIVITY,'skipped')
+    scores=[]
+    for t in templates(r.APK):
+        on=matching(stock,t);off=matching(modified,t);row={'stockPeak':round(float(on.max()),3),'stockMatches':int((on>.75).sum()),'signedPeak':round(float(off.max()),3)};scores.append(row)
+    print('::notice title=Original versus skipped startup sprites::'+json.dumps(scores),flush=True)
+    assert all(x['stockMatches']>=2 and x['signedPeak']<.70 for x in scores),scores
+    from game_settings import meter
+    samples=meter(r.COPY,'compact-stats.png');result={'scope':'Isolated Android preview; original and modified cold launch, unchanged Unity splash and working title in each, optional meter in title.', 'stockPlaylist':a[2],'installedPlaylist':copy[2],'scores':scores,'displayed':samples};(r.OUT/'boot-check.json').write_text(json.dumps(result,indent=2)+'\n');print('::notice title=Boot comparison::'+json.dumps(result))
+if __name__=='__main__':
+    try:run()
+    except Exception:
+        print('::error title=Boot check::'+' | '.join(traceback.format_exc(limit=7).splitlines())[-2000:],flush=True);raise

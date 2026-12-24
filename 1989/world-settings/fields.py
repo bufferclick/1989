@@ -20,8 +20,10 @@ def resolve(raw):
 
 
 def make_recipe(raw,title,wake):
-    _,_,rows,_=directory(raw);g,fields=resolve(raw);index=one((i for i,b in enumerate(rows) if b[1]==title['skip']+title['keep']),'Title window');begin=rows[index][0];end=begin+title['rawBytes'];delta=title['newBytes']-title['rawBytes'];require(all(b['pos']+b['layout'][0]<=begin or b['pos']>=end for b in g),'Overlapping settings and title');require(not({b['pos'] for b in g}&{b['pos'] for b in wake['blocks']}),'Overlapping clip block')
-    result={'schema':1,'stock':wake['stock'],'fields':fields,'blocks':g,'headers':{}}
+    _,_,rows,_=directory(raw);g,fields=resolve(raw)
+    from boot_logos import extend
+    credits=extend(raw,g);index=one((i for i,b in enumerate(rows) if b[1]==title['skip']+title['keep']),'Title window');begin=rows[index][0];end=begin+title['rawBytes'];delta=title['newBytes']-title['rawBytes'];require(all(b['pos']+b['layout'][0]<=begin or b['pos']>=end for b in g),'Overlapping settings and title');require(not({b['pos'] for b in g}&{b['pos'] for b in wake['blocks']}),'Overlapping clip block')
+    result={'schema':1,'stock':wake['stock'],'fields':fields,'removedCreditSprites':credits,'blocks':g,'headers':{}}
     for w in (False,True):
         target=g+(wake['blocks'] if w else []);result['headers']['wake' if w else 'plain']=patched_header(raw,target);result['headers']['both' if w else 'title']=patched_header(base64.b64decode(title['header']),target,(end,delta))
     return result

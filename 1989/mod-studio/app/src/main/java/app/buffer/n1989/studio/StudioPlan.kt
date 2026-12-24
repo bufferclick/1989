@@ -28,8 +28,8 @@ internal class StudioPlan(c:Context,private val stack:Stack,global:Boolean):Game
     private fun read(c:Context,n:String)=JSONObject(c.assets.open(n).bufferedReader().use{it.readText()})
     private val title=Scene(read(c,"profile.json"));private val spec=read(c,"wake.json").also{require(it.getString("stock")==STOCK_SHA && it.getInt("schema")==1)}
     override val packageId=stack.branding.id.also{require(studioPackage(it))}
-    override val editBundle=stack.title!=null || stack.wake || stack.intro || stack.world.isNotEmpty()
-    private val world=if(stack.world.isEmpty()) null else read(c,"world.json").also { require(it.getString("stock")==STOCK_SHA && it.getInt("schema")==1) }
+    override val editBundle=stack.title!=null || stack.wake || stack.intro || stack.world.isNotEmpty() || stack.noStartCredits
+    private val world=if(stack.world.isEmpty() && !stack.noStartCredits) null else read(c,"world.json").also { require(it.getString("stock")==STOCK_SHA && it.getInt("schema")==1) }
     private val intro=if(!stack.intro) null else read(c,"intro.json").also { require(it.getString("stock")==STOCK_SHA && it.getInt("schema")==1) }
     override val extraImages=if(stack.icon==null) emptySet() else spec.getJSONObject("icons").keys().asSequence().toSet()
     private val adapter=global || stack.stats || stack.menu!=null || stack.saturation!=1f
@@ -81,7 +81,17 @@ internal class StudioPlan(c:Context,private val stack:Stack,global:Boolean):Game
             require(hash(data)==r.getString("after")){"Wake curve validation failed."};data
         }
         world?.let { bank->blocks(bank){r,data->
-            val b=le(data);val edits=r.getJSONArray("edits");for(j in 0 until edits.length()){
+            val b=le(data)
+            if(stack.noStartCredits)r.optJSONArray("boot")?.let { ops->for(k in 0 until ops.length()){
+                val op=ops.getJSONArray(k);val a=op.getInt(1);val v=op.getInt(2);val n=op.getInt(3)
+                when(op.getString(0)){
+                    "int"->{require(b.getInt(a)==v);b.putInt(a,n)}
+                    "copy"->System.arraycopy(data,a,data,v,n)
+                    "zero"->data.fill(0,a,a+v)
+                    else->error("Unknown built-in boot recipe")
+                }
+            } }
+            val edits=r.getJSONArray("edits");for(j in 0 until edits.length()){
                 val e=edits.getJSONObject(j);val off=e.getInt("at");val stock=e.getDouble("stock").toFloat();require(b.getFloat(off)==stock)
                 stack.world[e.getString("key")]?.let { b.putFloat(off,stock*it) }
             };data

@@ -10,7 +10,7 @@ python 1989/intro-lab/player_recipe.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" "
 python 1989roto/tools/compiler.py 1989roto/mods-src/fast-intro "$d/out/Fast-Intro.roto"; cmp "$d/out/Fast-Intro.roto" 1989/mods/Fast-Intro.roto
 python 1989roto/tools/compiler.py 1989roto/mods-src/low-gravity "$d/out/Low-gravity.roto"
 python 1989roto/tools/compiler.py 1989roto/mods-src/performance-stats "$d/out/Performance-Stats.roto"; cmp "$d/out/Performance-Stats.roto" 1989/mods/Performance-Stats.roto
-for pair in 'double-saturation Double-Saturation' 'pocket-menu Pocket-Menu'; do
+for pair in 'double-saturation Double-Saturation' 'pocket-menu Pocket-Menu' 'no-start-credits No-Start-Credits'; do
   read -r slug name <<<"$pair"; python 1989roto/tools/compiler.py "1989roto/mods-src/$slug" "$d/out/$name.roto"; cmp "$d/out/$name.roto" "1989/mods/$name.roto"
 done
 cp 1989/mods/Legacy-Granny.roto "$d/out/"

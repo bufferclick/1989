@@ -1,6 +1,6 @@
 """Set a non-default FOV via the game UI. Read its actual slider again after a package update."""
 import io,re,time,statistics,shutil,subprocess
-from PIL import Image
+from PIL import Image,ImageChops,ImageFilter,ImageOps
 import device_test as d
 
 def visual(pkg,shot,relaunch,activity,change=False):
@@ -36,9 +36,10 @@ def meter(pkg, shot):
         if not b:
             raise AssertionError('Signed game left the foreground while sampling frames')
         im=Image.open(io.BytesIO(b)).convert('L');assert im.size==(1440,720)
-        # Bottom LEFT only. At this density the glyphs sit 19–46 px above the bottom.
-        # Exclude game artwork where possible; reject a decimal followed by a partial match.
-        tile=im.crop((8,im.height-46,265,im.height-17)).resize((771,87)).point(lambda v:0 if v>188 else 255)
+        # Compact 10sp text is composited at 50% alpha. Subtract the local
+        # game/background colour rather than requiring an impossible pure white glyph.
+        tile=im.crop((9,im.height-38,221,im.height-10));background=tile.filter(ImageFilter.MedianFilter(7))
+        tile=ImageOps.expand(ImageChops.subtract(tile,background).resize((848,112)).point(lambda v:0 if v>39 else 255),border=10,fill=255)
         buf=io.BytesIO();tile.save(buf,'PNG')
         result=subprocess.run(['tesseract','stdin','stdout','--psm','7'],input=buf.getvalue(),capture_output=True,timeout=10,check=True)
         text=result.stdout.decode(errors='replace').strip();attempts.append(text[:60])

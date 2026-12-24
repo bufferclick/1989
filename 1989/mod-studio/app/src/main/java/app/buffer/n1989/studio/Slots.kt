@@ -10,6 +10,7 @@ import java.io.File
 import java.nio.ByteBuffer
 
 internal const val TITLE="overlay/menu/subtitle.txt"
+internal const val START_CREDITS="overlay/start/credits.json"
 internal const val WAKE="overlay/player/wake.json"
 internal const val EXPORT="overlay/app/export.json"
 internal const val ICON="overlay/app/icon.png"
@@ -19,10 +20,11 @@ internal const val STATS="overlay/hud/performance.json"
 internal const val SATURATION="overlay/visuals/saturation.json"
 internal const val MENU="overlay/ui/menu.json"
 internal const val GRAVITY="overlay/world/gravity.json"
-internal val slots=linkedMapOf(TITLE to "Menu subtitle",WAKE to "Wake-up ×10",EXPORT to "App name & filename",ICON to "Launcher icon",CLOCK to "Game clock",INTRO to "Intro clock ×20",GRAVITY to "World gravity", STATS to "FPS and frame time", SATURATION to "Game colour saturation", MENU to "Interactive mod menu")
+internal val slots=linkedMapOf(START_CREDITS to "Skip two startup credits",TITLE to "Menu subtitle",WAKE to "Wake-up ×10",EXPORT to "App name & filename",ICON to "Launcher icon",CLOCK to "Game clock",INTRO to "Intro clock ×20",GRAVITY to "World gravity", STATS to "FPS and frame time", SATURATION to "Game colour saturation", MENU to "Interactive mod menu")
 internal const val STUDIO_GAME="app.buffer.n1989.grannylegacy.modded"
 internal data class Branding(val name:String="Granny: Legacy",val apk:String="1989-Modded-Granny.apk",val id:String=STUDIO_GAME)
 internal data class Stack(val rows:List<Library.Item>,val winners:Map<String,String>,val title:String?,val wake:Boolean,val intro:Boolean,val stats:Boolean,val saturation:Float,val menu:JSONObject?,val branding:Branding,val icon:ByteArray?,val world:Map<String,Float>) {
+    val noStartCredits get()=START_CREDITS in winners
     val count=winners.values.toSet().size
     val countText get()=if(count==1) "1 mod" else "$count mods"
     val names get()=rows.filter{it.id in winners.values}.joinToString(", "){it.manifest.getString("title")}
@@ -69,6 +71,7 @@ internal object Packs {
                 WAKE->{val n=objectOf(f.readBytes(),"speed").get("speed");require(n is Int && n==10){"Wake-up speed must be the integer 10."}}
                 SATURATION->saturation(f.readBytes())
                 MENU->menu(f.readBytes())
+                START_CREDITS->require(objectOf(f.readBytes(),"skip").get("skip")==true){"No Start Credits expects skip: true."}
                 STATS->require(objectOf(f.readBytes(),"enabled").get("enabled")==true){"Performance Stats expects enabled: true."}
                 INTRO->factor(f.readBytes(),"scale",setOf(20.0))
                 CLOCK->clock(f.readBytes())

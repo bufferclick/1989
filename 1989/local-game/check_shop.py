@@ -12,8 +12,8 @@ from device_test import adb,ui
 
 def run():
     info=runner.identity(runner.MANAGER)
-    assert info['versionName']=='26.13' and info['package']==runner.M
-    assert info['package']=='app.buffer.n1989.player.preview2613' and len(info['signerSha256'])==1
+    assert info['versionName']==runner.EDITION and info['package']==runner.M
+    assert info['package']=='app.buffer.n1989.player.preview'+runner.EDITION.replace('.','') and len(info['signerSha256'])==1
     runner.install_stock(runner.APK);assert 'Success' in adb('install',runner.MANAGER);runner.home()
     for pack in ['Pocket-Menu','Double-Saturation']:
         f=ROOT/'1989/mods'/(pack+'.roto');ui.push(f,f.name);runner.add(f.name)
