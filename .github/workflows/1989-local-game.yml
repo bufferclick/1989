@@ -18,4 +18,4 @@ jobs:
           gh release download v1.3.3 -p granny-legacy-v1.3.3.apk -D "$RUNNER_TEMP"
           python3 1989/local-game/fields.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk"
           python -m pip install -q UnityPy==1.25.4 lz4==4.4.5 Pillow==11.3.0 TypeTreeGeneratorAPI==0.0.10
-          python3 1989/local-game/controls.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk"
+          python3 1989/local-game/controls.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" 2>"$RUNNER_TEMP/fields.err" || { echo "::error title=Layout survey::$(tail -6 "$RUNNER_TEMP/fields.err" | tr '\n' ' ')"; exit 1; }
