@@ -4,6 +4,7 @@ import {createHash} from 'node:crypto';import {catalogue} from '../../1989roto/w
 const require=createRequire(new URL('../../1989roto/web/package.json',import.meta.url));const {chromium}=require('playwright-core');
 const [phase,cache,revision='26.10']=process.argv.slice(2),manualUpdate=['26.12-manual','26.12-creators','26.12-community'].includes(revision),edition=manualUpdate?'26.12':revision,site='https://1989.ro.to';assert(['before','after'].includes(phase)&&path.isAbsolute(cache));
 const releases={
+ '26.13':{"previousPR": 12, "oldRoute": "/mods/?edition=26.12", "oldTitle": "Fast Intro mod", "oldScript": "/app.js?v=d430090cdc4785a6", "oldAsset": "assets/account-RXPSRXGM.js"},
  '26.12-community':{previousPR:11,oldRoute:'/mods/?edition=26.12',oldTitle:'Fast Intro mod',oldScript:'/app.js?v=343ebcb39ddf39c9',oldAsset:'assets/account-FY6JRB7W.js'},
  '26.12-creators':{previousPR:10,oldRoute:'/mods/?edition=26.12',oldTitle:'Fast Intro mod',oldScript:'/app.js?v=adc4a3e812b0b7dd',oldAsset:'assets/account-6XOVHRSI.js'},
  '26.12-manual':{oldRoute:'/mods/?edition=26.12',oldTitle:'Fast Intro mod',oldScript:'/app.js?v=1c5e4e9ce6364a4c',oldAsset:'assets/account-2ZOADOMU.js'},
@@ -21,7 +22,15 @@ try{
    console.log('Warmed the actual previous catalogue and its own JavaScript in an anonymous mobile browser.');
  }else{
    await p.goto(site+'/?edition='+edition,{waitUntil:'domcontentloaded'});assert(await stillCached(),'The previous module must still be readable from disk.');
-   if(edition==='26.12'){
+   if(edition==='26.13'){
+     await p.goto(site+'/mods/?edition=26.13');
+     for(const {slug,title,download} of catalogue){
+       const link=card(title).getByRole('link');await link.waitFor();assert.equal(await link.getAttribute('href'),'/mods/'+slug+'/');
+       await link.click();assert.equal(await p.getByRole('link',{name:'Download .roto'}).getAttribute('href'),download);await p.goBack();
+     }
+     await p.goto(site+'/downloads/android/?edition=26.13');assert((await p.getByRole('link',{name:'Download APK'}).getAttribute('href')).includes('1989-player-v26.13/1989.apk'));
+     console.log('::notice title=Returning mobile browser::Previous module retained; the new edition opens all four released mod detail pages and the stable 26.13 download.');
+   }else if(edition==='26.12'){
      await p.getByRole('link',{name:/Browse mods/}).click();await card('Performance Stats').waitFor();
      for(const {title,slug,download} of catalogue){
        const c=card(title);assert.equal(await c.getByRole('link').getAttribute('href'),'/mods/'+slug+'/');
