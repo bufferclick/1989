@@ -1,0 +1,164 @@
+{
+  "run": 51658759933,
+  "workflow": ".github/workflows/1989-player-handoff.yml",
+  "source": "af0fb325550daff6d70949f235226bb557e2d712",
+  "jobs": {
+    "recordings": 159682525674,
+    "game": 159684287964
+  },
+  "archive": {
+    "id": 17797549035,
+    "name": "observed-game-upgrade",
+    "digest": "sha256:a64dd502154954e12d2af9d0000b6983abfb8afd77539b7890f1804415a527eb",
+    "size_in_bytes": 6189412
+  },
+  "selectedPlayer": "4449f7ed5a32781efc82d9d7e738dde1edaf0ee94f7d9733670387bce0591ad4",
+  "previousPlayer": "fd5b7bb7d888b1b2048392317651174bffdaa2a8b840d84e32ee1fcccfdb3adc",
+  "library": {
+    "old": "fd5b7bb7d888b1b2048392317651174bffdaa2a8b840d84e32ee1fcccfdb3adc",
+    "new": "4449f7ed5a32781efc82d9d7e738dde1edaf0ee94f7d9733670387bce0591ad4",
+    "ordered": [
+      "Performance Stats, In use",
+      "Fast Intro mod, Off",
+      "Legacy: Granny, In use"
+    ],
+    "from": "26.13",
+    "to": "26.14",
+    "retainedFamilies": [
+      [
+        "buffer.legacy-granny",
+        "1.0",
+        "legacy-87dfaf94c35cef2c6692010c92bec84d0435f9891ab5974ebe6a8ecab129d4a9"
+      ],
+      [
+        "buffer.speedrun",
+        "3.2",
+        "ab106454-62d5-439d-a57a-405263128337"
+      ],
+      [
+        "buffer.performance-stats",
+        "1.1",
+        "16978da8-36a3-4a52-a854-3304743086b3"
+      ]
+    ],
+    "scope": "Exact stable APKs. Android install -r with no data clear; Files imports, order, switches, versions and family IDs read back offline. Not the public OTA test."
+  },
+  "recordings": {
+    "signed-fresh.mp4": {
+      "sha256": "7cf92cea4a94c3653c21581a591705e05ea8b5c8dfbe28cb70b5d5bdc5fd5cb0",
+      "settledHUDFrame": 316,
+      "frames": 440,
+      "secondsSceneToControl": 5.832,
+      "pid": "9366"
+    },
+    "signed-restart.mp4": {
+      "sha256": "14befe7e4139e3f4af566482a152f978f670a71ccf7f5209e72b11c722e64c36",
+      "settledHUDFrame": 98,
+      "frames": 192,
+      "secondsSceneToControl": 2.08,
+      "pid": "9366"
+    }
+  },
+  "game": {
+    "before": {
+      "package": "app.buffer.n1989.grannylegacy.modded",
+      "sha256": "3e5bc626d4729aada643b01efe261dd74f6fa1230acc2246c7ce55494235a6d8",
+      "signerSha256": [
+        "61f3942812ca48cb387fecb393d08eb4f5e9d2a214fa766e58d9188335ce196c"
+      ],
+      "launcher": "app.buffer.n1989.game.StatsActivity",
+      "hostSha256": "89a2ebe891ae60cc640e2cd821551982d81b7fbee3e0017ecdf2eb6b89816943",
+      "playlist": [
+        [
+          "",
+          2.0
+        ],
+        [
+          "DVloperskylt3",
+          2.0
+        ],
+        [
+          "OmGiCredit_GrannyProjects",
+          3.5
+        ]
+      ]
+    },
+    "oldSamples": [
+      [
+        7.0,
+        151.0
+      ],
+      [
+        5.0,
+        183.4
+      ]
+    ],
+    "gameAfterPlayerUpdate": "3e5bc626d4729aada643b01efe261dd74f6fa1230acc2246c7ce55494235a6d8",
+    "after": {
+      "package": "app.buffer.n1989.grannylegacy.modded",
+      "sha256": "a418c4b75aa13394d55c631a8cab7985f7ccfc7c6e49038b9c0592db0c764f21",
+      "signerSha256": [
+        "61f3942812ca48cb387fecb393d08eb4f5e9d2a214fa766e58d9188335ce196c"
+      ],
+      "launcher": "app.buffer.n1989.game.StatsActivity",
+      "hostSha256": "c47ea4b69ca65e9504823376cb5b390113c0eafd78bd73281655729ef0805bba",
+      "playlist": [
+        [
+          "",
+          2.0
+        ]
+      ]
+    },
+    "newSamples": [
+      [
+        7.0,
+        134.0
+      ],
+      [
+        7.0,
+        147.4
+      ],
+      [
+        5.0,
+        197.4
+      ]
+    ],
+    "fonts": {
+      "old": {
+        "glyphRows": 17,
+        "contrastP98": 237
+      },
+      "new": {
+        "glyphRows": 12,
+        "contrastP98": 117
+      }
+    },
+    "gameplaySamples": [
+      [
+        3.0,
+        397.5
+      ],
+      [
+        1.0,
+        1179.3
+      ],
+      [
+        1.0,
+        973.8
+      ]
+    ],
+    "credits": "Verified installed game playlist: Unity splash only",
+    "channel": "Prepublication same-key Android replacement; original 1.1 pack retained, not a public mod download",
+    "previous": "26.13",
+    "edition": "26.14",
+    "statsFrom": "1.1",
+    "statsTo": "1.1",
+    "family": "16978da8-36a3-4a52-a854-3304743086b3",
+    "screens": {
+      "old-meter.png": "5d5357610692e6d22eb2c71e51e03b7fc492d68f9a0fa836d6271335d87f2056",
+      "new-meter.png": "ecc71dcf9114b694551a4a1437b01b723021c78d2cfe064b6a8d6a45fa93c1f0",
+      "new-gameplay-meter.png": "d9eb5db92d6cf7e904aa6fbc2cd05b39071efdfff87911e791ad77496b2b3465",
+      "updated-pause.png": "9d4a9881bfcfa03442f3feba0a3ef1ef7f819610a28f1e6ad296dd1a04ed1b1a"
+    }
+  }
+}

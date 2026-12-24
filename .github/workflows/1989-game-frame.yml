@@ -1,23 +1,32 @@
-name: Read the unmatched game frame in the 26.13 upgrade observation
+name: Read back the meter on both sides of the same installed-game update
 on:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['.github/workflows/1989-game-frame.yml']
+    paths: ['1989/checks/results/mod-studio/v26.14/handoff.json','1989/mod-studio/publish/handoff_meter.py','.github/workflows/1989-game-frame.yml']
 permissions: {contents: read, actions: read}
 jobs:
-  frame:
+  frames:
     runs-on: ubuntu-24.04
     timeout-minutes: 4
+    env: {RECEIPT: '1989/checks/results/mod-studio/v26.14/handoff.json'}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with: {persist-credentials: false}
-      - name: Read the fixed failed runner's screenshots (no installs or publishing)
-        uses: actions/download-artifact@v4
-        with:
-          run-id: 51656269180
-          name: observed-game-upgrade
-          github-token: ${{ github.token }}
-          path: '${{ runner.temp }}/observed'
-      - run: |
-          python3 -m pip install --user -q --break-system-packages Pillow==11.3.0
-          python3 1989/mod-studio/publish/read_game_frame.py "$RUNNER_TEMP/observed/last-frame.png"
+      - name: Identify the recorded game upgrade, not a player screenshot
+        id: select
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          python3 - <<'PY'
+          import json,os,subprocess
+          from pathlib import Path
+          r=json.loads(Path(os.environ['RECEIPT']).read_bytes());assert type(r['run']) is int
+          w=json.loads(subprocess.check_output(['gh','api',f"repos/bufferclick/1989/actions/runs/{r['run']}"]));assert (w['head_sha'],w['path'],w['conclusion'])==(r['source'],'.github/workflows/1989-player-handoff.yml','success')
+          a=r['archive'];rows=json.loads(subprocess.check_output(['gh','api',f"repos/bufferclick/1989/actions/runs/{r['run']}/artifacts"]))['artifacts'];found,=[i for i in rows if i['id']==a['id']];assert not found['expired'] and found['name']=='observed-game-upgrade' and all(found[k]==a[k] for k in a)
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f: print('run='+str(w['id']),file=f)
+          PY
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with: {run-id: '${{ steps.select.outputs.run }}', name: observed-game-upgrade, github-token: '${{ github.token }}', path: '${{ runner.temp }}/observed'}
+      - run: python3 -m pip install --user -q --break-system-packages Pillow==11.3.0
+      - run: python3 1989/mod-studio/publish/handoff_meter.py "$RECEIPT" "$RUNNER_TEMP/observed" old
+      - run: python3 1989/mod-studio/publish/handoff_meter.py "$RECEIPT" "$RUNNER_TEMP/observed" new
+      - run: python3 1989/mod-studio/publish/handoff_meter.py "$RECEIPT" "$RUNNER_TEMP/observed" new-gameplay
