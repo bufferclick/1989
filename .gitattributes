@@ -3,3 +3,8 @@
 *.pkm binary
 # The post-processing repair validates exact upstream source bytes on every OS.
 original-port/shaders/upstream/** -text
+
+# The author kits hash the authored payload bytes, not platform text files.
+1989roto/mods-src/**/overlay/**/*.json text eol=lf
+1989roto/mods-src/**/overlay/**/*.txt text eol=lf
+*.roto binary

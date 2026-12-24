@@ -19,7 +19,7 @@ const json = async path => JSON.parse(await readFile(new URL(path, import.meta.u
 
 export async function loadPolicies() {
   const expected = await json('../database.rules.json');
-  const history = {pr12:await json('../ops/rule-history/pr12.snapshot.json'),pr11:await json('../ops/rule-history/pr11.snapshot.json'), password:await json('../ops/rule-history/password-read-only.snapshot.json'),
+  const history = {pr13:await json('../ops/rule-history/pr13.snapshot.json'),pr12:await json('../ops/rule-history/pr12.snapshot.json'),pr11:await json('../ops/rule-history/pr11.snapshot.json'), password:await json('../ops/rule-history/password-read-only.snapshot.json'),
     pr4:await json('../ops/rule-history/pr4.snapshot.json')};
   return {expected,history};
 }
@@ -32,7 +32,7 @@ export async function checkRules(db, expected, isEmpty, action, history) {
     if (action === '--upgrade-profile-rules') return 'scope'; // Never broaden the old approval.
     if (action !== '--upgrade-site-rules') return prior;
     // New scope needs an explicit opt-in. A future unrelated policy cannot use this migration.
-    if (createHash('sha256').update(JSON.stringify(expected)).digest('hex') !== '2176a5e004c3c36692c92a1d8c33736e1aa43eb224f166ce820e077eee5e85c7') return 'scope';
+    if (createHash('sha256').update(JSON.stringify(expected)).digest('hex') !== '1d1c9549b09f78207a2abdff82cb193eaa7794235bee348c8a6c9e56579e8b35') return 'scope';
   } else {
     if (!locked(live)) return 'custom';
     if (action !== '--install-if-empty') return 'locked';
@@ -82,6 +82,8 @@ async function main(args) {
       current: 'The community database rules are already published and verified.',
       installed: 'Installed and verified the reviewed rules on the empty, locked database. Click Retry profile.',
       password: 'Earlier read-only policy. Use --upgrade-site-rules for the reviewed community policy.',
+      pr13: 'Prior catalogue policy. Review the new first-party mod IDs before running --upgrade-site-rules.',
+      'upgraded-pr13': 'Verified the new catalogue Like targets. No profile, vote or submission data was edited.',
       pr12: 'Earlier two-mod community policy. Review the two new mod slugs and use --upgrade-site-rules.',
       'upgraded-pr12': 'Verified the new mod slugs. No user data changed.',
       pr11: 'Earlier GitHub profile policy. Use --upgrade-site-rules.',
@@ -97,7 +99,7 @@ async function main(args) {
       unconfirmed: 'The rules write was not confirmed. Inspect the live rules before doing anything else.'
     };
     console.log(messages[result]);
-    if (!['current','installed','upgraded-pr4','upgraded-password','upgraded-pr11','upgraded-pr12'].includes(result)) {
+    if (!['current','installed','upgraded-pr4','upgraded-password','upgraded-pr11','upgraded-pr12','upgraded-pr13'].includes(result)) {
       console.log(guide); process.exitCode = 1; return;
     }
     if (action === '--upgrade-site-rules') {

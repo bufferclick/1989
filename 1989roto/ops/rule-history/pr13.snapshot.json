@@ -1,0 +1,185 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "catalog": {
+      ".read": true,
+      ".indexOn": [
+        "publishedAt",
+        "ownerUid"
+      ],
+      "$id": {
+        ".write": "auth != null && auth.token.firebase.sign_in_provider === 'github.com' && auth.token.firebase.identities['github.com'][0].matches(/^[0-9]{1,40}$/) && !root.child('bans').child(auth.uid).exists() && root.child('profiles').child(auth.uid).child('githubId').val() === auth.token.firebase.identities['github.com'][0] && auth.token.firebase.identities['github.com'][0] === '266074872' && $id.matches(/^[-_A-Za-z0-9]{20}$/) && newData.exists() && (!data.exists() || (data.child('ownerUid').val() === newData.child('ownerUid').val() && data.child('revision').val() < newData.child('revision').val()))",
+        ".validate": "newData.hasChildren(['ownerUid', 'githubId', 'revision', 'publishedAt', 'github', 'creator', 'title', 'description', 'category', 'download', 'icon', 'usesAI']) && newData.child('githubId').isString() && newData.child('githubId').val() === root.child('profiles').child(newData.child('ownerUid').val()).child('githubId').val() && newData.child('github').isString() && newData.child('github').val().matches(/^[A-Za-z0-9]([A-Za-z0-9_-]{0,37}[A-Za-z0-9])?$/) && newData.child('github').val() === newData.child('creator').val() && newData.child('publishedAt').val() === now && !root.child('bans').child(newData.child('ownerUid').val()).exists() && !root.child('submissionRestrictions').child(newData.child('ownerUid').val()).exists() && root.child('submissions').child(newData.child('ownerUid').val()).child($id).child('status').val() === 'pending' && root.child('submissions').child(newData.child('ownerUid').val()).child($id).child('revision').val() === newData.child('revision').val() && newData.parent().parent().child('submissions').child(newData.child('ownerUid').val()).child($id).child('status').val() === 'approved' && newData.child('title').val() === root.child('submissions').child(newData.child('ownerUid').val()).child($id).child('draft/title').val() && newData.child('description').val() === root.child('submissions').child(newData.child('ownerUid').val()).child($id).child('draft/description').val() && newData.child('category').val() === root.child('submissions').child(newData.child('ownerUid').val()).child($id).child('draft/category').val() && newData.child('download').val() === root.child('submissions').child(newData.child('ownerUid').val()).child($id).child('draft/download').val() && newData.child('icon').val() === root.child('submissions').child(newData.child('ownerUid').val()).child($id).child('draft/icon').val() && newData.child('usesAI').val() === root.child('submissions').child(newData.child('ownerUid').val()).child($id).child('draft/usesAI').val()",
+        "title": {
+          ".validate": true
+        },
+        "description": {
+          ".validate": true
+        },
+        "category": {
+          ".validate": true
+        },
+        "download": {
+          ".validate": true
+        },
+        "icon": {
+          ".validate": true
+        },
+        "usesAI": {
+          ".validate": true
+        },
+        "ownerUid": {
+          ".validate": true
+        },
+        "githubId": {
+          ".validate": true
+        },
+        "revision": {
+          ".validate": true
+        },
+        "publishedAt": {
+          ".validate": true
+        },
+        "github": {
+          ".validate": true
+        },
+        "creator": {
+          ".validate": true
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "announcements": {
+      ".read": true,
+      ".indexOn": [
+        "createdAt"
+      ]
+    },
+    "profiles": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider === 'github.com' && !root.child('bans').child($uid).exists() && auth.token.firebase.identities['github.com'][0].matches(/^[0-9]{1,40}$/) && (!data.exists() || data.child('githubId').val() === auth.token.firebase.identities['github.com'][0])",
+        ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider === 'github.com' && !root.child('bans').child($uid).exists() && !data.exists() && newData.exists() && !root.child('submissions').child($uid).exists()",
+        ".validate": "newData.hasChildren(['githubId', 'joinedAt'])",
+        "githubId": {
+          ".validate": "newData.isString() && newData.val().matches(/^[0-9]{1,40}$/) && newData.val() === auth.token.firebase.identities['github.com'][0]"
+        },
+        "joinedAt": {
+          ".validate": "newData.isNumber() && newData.val() === now"
+        },
+        "$other": {
+          ".validate": false
+        }
+      },
+      ".read": "auth != null && auth.token.firebase.sign_in_provider === 'github.com' && auth.token.firebase.identities['github.com'][0].matches(/^[0-9]{1,40}$/) && !root.child('bans').child(auth.uid).exists() && root.child('profiles').child(auth.uid).child('githubId').val() === auth.token.firebase.identities['github.com'][0] && auth.token.firebase.identities['github.com'][0] === '266074872'"
+    },
+    "submissions": {
+      ".read": "auth != null && auth.token.firebase.sign_in_provider === 'github.com' && auth.token.firebase.identities['github.com'][0].matches(/^[0-9]{1,40}$/) && !root.child('bans').child(auth.uid).exists() && root.child('profiles').child(auth.uid).child('githubId').val() === auth.token.firebase.identities['github.com'][0] && auth.token.firebase.identities['github.com'][0] === '266074872'",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider === 'github.com' && !root.child('bans').child($uid).exists() && auth.token.firebase.identities['github.com'][0].matches(/^[0-9]{1,40}$/) && root.child('profiles').child($uid).child('githubId').val() === auth.token.firebase.identities['github.com'][0]",
+        "$id": {
+          ".validate": "$id.matches(/^[-_A-Za-z0-9]{20}$/) && ((auth != null && auth.token.firebase.sign_in_provider === 'github.com' && auth.token.firebase.identities['github.com'][0].matches(/^[0-9]{1,40}$/) && !root.child('bans').child(auth.uid).exists() && root.child('profiles').child(auth.uid).child('githubId').val() === auth.token.firebase.identities['github.com'][0] && auth.uid === $uid && !root.child('submissionRestrictions').child($uid).exists() && newData.hasChildren(['ownerUid', 'githubId', 'draft', 'status', 'revision', 'updatedAt', 'limitSlot']) && newData.child('ownerUid').val() === $uid && newData.child('githubId').val() === auth.token.firebase.identities['github.com'][0] && newData.child('status').val() === 'pending' && newData.child('updatedAt').val() === now && ((!data.exists() && !root.child('catalog').child($id).exists() && newData.child('revision').val() === 1 && newData.child('limitSlot').val().matches(/^n[0-7]$/)) || (data.child('ownerUid').val() === $uid && newData.child('revision').val() === data.child('revision').val() + 1 && newData.child('limitSlot').val().matches(/^e([0-9]|[1-4][0-9])$/))) && newData.parent().parent().parent().child('submissionBudget').child($uid).child(newData.child('limitSlot').val()).child('id').val() === $id && newData.parent().parent().parent().child('submissionBudget').child($uid).child(newData.child('limitSlot').val()).child('revision').val() === newData.child('revision').val() && newData.parent().parent().parent().child('submissionBudget').child($uid).child(newData.child('limitSlot').val()).child('at').val() === now) || (auth != null && auth.token.firebase.sign_in_provider === 'github.com' && auth.token.firebase.identities['github.com'][0].matches(/^[0-9]{1,40}$/) && !root.child('bans').child(auth.uid).exists() && root.child('profiles').child(auth.uid).child('githubId').val() === auth.token.firebase.identities['github.com'][0] && auth.token.firebase.identities['github.com'][0] === '266074872' && data.child('status').val() === 'pending' && newData.child('revision').val() === data.child('revision').val() && newData.child('reviewRevision').val() === data.child('revision').val() && newData.child('reviewedAt').val() === now && ((newData.child('status').val() === 'approved' && newData.child('reason').val() === '' && newData.parent().parent().parent().child('catalog').child($id).child('ownerUid').val() === $uid && newData.parent().parent().parent().child('catalog').child($id).child('revision').val() === data.child('revision').val() && newData.parent().parent().parent().child('catalog').child($id).child('publishedAt').val() === now) || (newData.child('status').val() === 'rejected' && newData.child('reason').isString() && newData.child('reason').val().length > 0 && newData.child('reason').val().length <= 240))))",
+          "ownerUid": {
+            ".write": "auth != null && auth.token.firebase.sign_in_provider === 'github.com' && auth.token.firebase.identities['github.com'][0].matches(/^[0-9]{1,40}$/) && !root.child('bans').child(auth.uid).exists() && root.child('profiles').child(auth.uid).child('githubId').val() === auth.token.firebase.identities['github.com'][0] && auth.uid === $uid && !root.child('submissionRestrictions').child($uid).exists() && newData.exists()"
+          },
+          "githubId": {
+            ".write": "auth != null && auth.token.firebase.sign_in_provider === 'github.com' && auth.token.firebase.identities['github.com'][0].matches(/^[0-9]{1,40}$/) && !root.child('bans').child(auth.uid).exists() && root.child('profiles').child(auth.uid).child('githubId').val() === auth.token.firebase.identities['github.com'][0] && auth.uid === $uid && !root.child('submissionRestrictions').child($uid).exists() && newData.exists()"
+          },
+          "revision": {
+            ".write": "auth != null && auth.token.firebase.sign_in_provider === 'github.com' && auth.token.firebase.identities['github.com'][0].matches(/^[0-9]{1,40}$/) && !root.child('bans').child(auth.uid).exists() && root.child('profiles').child(auth.uid).child('githubId').val() === auth.token.firebase.identities['github.com'][0] && auth.uid === $uid && !root.child('submissionRestrictions').child($uid).exists() && newData.exists()"
+          },
+          "updatedAt": {
+            ".write": "auth != null && auth.token.firebase.sign_in_provider === 'github.com' && auth.token.firebase.identities['github.com'][0].matches(/^[0-9]{1,40}$/) && !root.child('bans').child(auth.uid).exists() && root.child('profiles').child(auth.uid).child('githubId').val() === auth.token.firebase.identities['github.com'][0] && auth.uid === $uid && !root.child('submissionRestrictions').child($uid).exists() && newData.exists()"
+          },
+          "limitSlot": {
+            ".write": "auth != null && auth.token.firebase.sign_in_provider === 'github.com' && auth.token.firebase.identities['github.com'][0].matches(/^[0-9]{1,40}$/) && !root.child('bans').child(auth.uid).exists() && root.child('profiles').child(auth.uid).child('githubId').val() === auth.token.firebase.identities['github.com'][0] && auth.uid === $uid && !root.child('submissionRestrictions').child($uid).exists() && newData.exists()"
+          },
+          "draft": {
+            ".write": "auth != null && auth.token.firebase.sign_in_provider === 'github.com' && auth.token.firebase.identities['github.com'][0].matches(/^[0-9]{1,40}$/) && !root.child('bans').child(auth.uid).exists() && root.child('profiles').child(auth.uid).child('githubId').val() === auth.token.firebase.identities['github.com'][0] && auth.uid === $uid && !root.child('submissionRestrictions').child($uid).exists() && newData.exists()",
+            ".validate": "newData.hasChildren(['title', 'description', 'category', 'icon', 'download', 'usesAI'])",
+            "title": {
+              ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 72 && !newData.val().matches(/^ *$/)"
+            },
+            "description": {
+              ".validate": "newData.isString() && newData.val().length >= 4 && newData.val().length <= 900 && !newData.val().matches(/^ *$/)"
+            },
+            "usesAI": {
+              ".validate": "newData.isBoolean()"
+            },
+            "category": {
+              ".validate": "newData.isString() && newData.val().matches(/^(Gameplay|Visuals|Utilities|Other)$/)"
+            },
+            "download": {
+              ".validate": "newData.isString() && newData.val().length <= 2048 && !newData.val().contains('\\\\') && newData.val().matches(/^https:\\/\\/karnlinks\\.pages\\.dev\\/[!-~]*$/)"
+            },
+            "icon": {
+              ".validate": "newData.isString() && newData.val().length <= 2048 && !newData.val().contains('\\\\') && newData.val().matches(/^https:\\/\\/[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)*\\.[A-Za-z][A-Za-z0-9-]*(\\/[!-~]*)?$/) && !newData.val().matches(/^https:\\/\\/[A-Za-z0-9.-]+\\.[lL][oO][cC][aA][lL](\\/.*)?$/)"
+            },
+            "$other": {
+              ".validate": false
+            }
+          },
+          "status": {
+            ".write": "((auth != null && auth.token.firebase.sign_in_provider === 'github.com' && auth.token.firebase.identities['github.com'][0].matches(/^[0-9]{1,40}$/) && !root.child('bans').child(auth.uid).exists() && root.child('profiles').child(auth.uid).child('githubId').val() === auth.token.firebase.identities['github.com'][0] && auth.uid === $uid && !root.child('submissionRestrictions').child($uid).exists()) || (auth != null && auth.token.firebase.sign_in_provider === 'github.com' && auth.token.firebase.identities['github.com'][0].matches(/^[0-9]{1,40}$/) && !root.child('bans').child(auth.uid).exists() && root.child('profiles').child(auth.uid).child('githubId').val() === auth.token.firebase.identities['github.com'][0] && auth.token.firebase.identities['github.com'][0] === '266074872')) && newData.exists()"
+          },
+          "reviewRevision": {
+            ".write": "auth != null && auth.token.firebase.sign_in_provider === 'github.com' && auth.token.firebase.identities['github.com'][0].matches(/^[0-9]{1,40}$/) && !root.child('bans').child(auth.uid).exists() && root.child('profiles').child(auth.uid).child('githubId').val() === auth.token.firebase.identities['github.com'][0] && auth.token.firebase.identities['github.com'][0] === '266074872' && newData.exists()"
+          },
+          "reviewedAt": {
+            ".write": "auth != null && auth.token.firebase.sign_in_provider === 'github.com' && auth.token.firebase.identities['github.com'][0].matches(/^[0-9]{1,40}$/) && !root.child('bans').child(auth.uid).exists() && root.child('profiles').child(auth.uid).child('githubId').val() === auth.token.firebase.identities['github.com'][0] && auth.token.firebase.identities['github.com'][0] === '266074872' && newData.exists()"
+          },
+          "reason": {
+            ".write": "auth != null && auth.token.firebase.sign_in_provider === 'github.com' && auth.token.firebase.identities['github.com'][0].matches(/^[0-9]{1,40}$/) && !root.child('bans').child(auth.uid).exists() && root.child('profiles').child(auth.uid).child('githubId').val() === auth.token.firebase.identities['github.com'][0] && auth.token.firebase.identities['github.com'][0] === '266074872' && newData.exists()"
+          }
+        }
+      }
+    },
+    "submissionBudget": {
+      "$uid": {
+        ".read": "auth != null && auth.token.firebase.sign_in_provider === 'github.com' && auth.token.firebase.identities['github.com'][0].matches(/^[0-9]{1,40}$/) && !root.child('bans').child(auth.uid).exists() && root.child('profiles').child(auth.uid).child('githubId').val() === auth.token.firebase.identities['github.com'][0] && auth.uid === $uid",
+        "$slot": {
+          ".write": "auth != null && auth.token.firebase.sign_in_provider === 'github.com' && auth.token.firebase.identities['github.com'][0].matches(/^[0-9]{1,40}$/) && !root.child('bans').child(auth.uid).exists() && root.child('profiles').child(auth.uid).child('githubId').val() === auth.token.firebase.identities['github.com'][0] && auth.uid === $uid && !root.child('submissionRestrictions').child($uid).exists() && newData.exists() && $slot.matches(/^(n[0-7]|e([0-9]|[1-4][0-9]))$/) && (!data.exists() || data.child('at').val() <= now - 3600000)",
+          ".validate": "newData.hasChildren(['id', 'revision', 'at'])",
+          "id": {
+            ".validate": "newData.isString() && newData.val().matches(/^[-_A-Za-z0-9]{20}$/)"
+          },
+          "revision": {
+            ".validate": "newData.isNumber() && newData.val() >= 1"
+          },
+          "at": {
+            ".validate": "newData.val() === now"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "submissionRestrictions": {
+      ".read": "auth != null && auth.token.firebase.sign_in_provider === 'github.com' && auth.token.firebase.identities['github.com'][0].matches(/^[0-9]{1,40}$/) && !root.child('bans').child(auth.uid).exists() && root.child('profiles').child(auth.uid).child('githubId').val() === auth.token.firebase.identities['github.com'][0] && auth.token.firebase.identities['github.com'][0] === '266074872'",
+      "$uid": {
+        ".read": "auth != null && auth.token.firebase.sign_in_provider === 'github.com' && auth.token.firebase.identities['github.com'][0].matches(/^[0-9]{1,40}$/) && !root.child('bans').child(auth.uid).exists() && root.child('profiles').child(auth.uid).child('githubId').val() === auth.token.firebase.identities['github.com'][0] && auth.uid === $uid",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider === 'github.com' && auth.token.firebase.identities['github.com'][0].matches(/^[0-9]{1,40}$/) && !root.child('bans').child(auth.uid).exists() && root.child('profiles').child(auth.uid).child('githubId').val() === auth.token.firebase.identities['github.com'][0] && auth.token.firebase.identities['github.com'][0] === '266074872' && auth.uid !== $uid && $uid.matches(/^[-_a-zA-Z0-9]{1,128}$/) && root.child('profiles').child($uid).child('githubId').val() !== '266074872'",
+        ".validate": "newData.val() === true"
+      }
+    },
+    "likes": {
+      "$mod": {
+        ".read": "($mod === 'fast-intro' || $mod === 'performance-stats' || $mod === 'pocket-menu' || $mod === 'double-saturation' || ($mod.matches(/^[-_A-Za-z0-9]{20}$/) && root.child('catalog').child($mod).exists()))",
+        "$github": {
+          ".write": "auth != null && auth.token.firebase.sign_in_provider === 'github.com' && auth.token.firebase.identities['github.com'][0].matches(/^[0-9]{1,40}$/) && !root.child('bans').child(auth.uid).exists() && root.child('profiles').child(auth.uid).child('githubId').val() === auth.token.firebase.identities['github.com'][0] && ($mod === 'fast-intro' || $mod === 'performance-stats' || $mod === 'pocket-menu' || $mod === 'double-saturation' || ($mod.matches(/^[-_A-Za-z0-9]{20}$/) && root.child('catalog').child($mod).exists())) && $github === auth.token.firebase.identities['github.com'][0] && (!newData.exists() || !data.exists())",
+          ".validate": "newData.isNumber() && newData.val() === now"
+        }
+      }
+    },
+    "private": {
+      "registrationBlocks": {
+        ".indexOn": [
+          "key"
+        ]
+      }
+    }
+  }
+}
