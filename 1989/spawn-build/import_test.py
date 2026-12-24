@@ -29,17 +29,56 @@ def read_installed(on):
         else:assert real==original,'Disabling the mod did not restore the stock bundle'
     return dict(package=pkg,apk=info['sha256'],signer=info['signerSha256'],bundleSha256=sha(real),verified='Three installed banks byte-exact, no observer' if on else 'Entire installed bundle identical to stock')
 
-def open_game(steps,action,label):
-    r.ui.tap(r.tap_sign(steps,action));r.opened_game(pkg)
+def title(label):
     try:r.base.get_frame(pkg,label+'-title.png',r.base.REFS/'before-play.png',r.base.TITLE,detect_home=True)
     except r.base.ReturnedHome:r.base.start(pkg,r.STATS_ACTIVITY);r.base.get_frame(pkg,label+'-title.png',r.base.REFS/'before-play.png',r.base.TITLE)
+
+def open_game(steps,action,label):
+    r.ui.tap(r.tap_sign(steps,action));r.opened_game(pkg);title(label)
 
 def frame():
     raw=r.base.snap(pkg);assert raw is not None
     im=Image.open(io.BytesIO(raw)).convert('L');assert im.size==(1440,720);return raw,im
 
-def options(intro,label):
-    time.sleep(2);intro.tap(pkg,340,390);intro.frame(pkg,label+'-options',r.base.REFS/'after-play-8s.png',((1170,628,1393,687),(626,25,827,67)));time.sleep(.7);return frame()
+def options(intro,label,selector):
+    time.sleep(2);intro.tap(pkg,340,390)
+    intro.frame(pkg,label+'-options',r.base.REFS/'after-play-8s.png',((1170,628,1393,687),(626,25,827,67)))
+    end=time.monotonic()+12
+    while time.monotonic()<end:
+        raw,im=frame();preset,_=handle_and_end(im,434,1119);track=track_center(im)
+        if preset is not None and ((track is not None)==selector):
+            if not selector:return raw,None,preset,None,None
+            start,right=handle_and_end(im,track,1119)
+            if start is not None and 145<=right-start<=215:return raw,track,preset,start,right
+        time.sleep(.3)
+    (r.OUT/(label+'-unmatched.png')).write_bytes(raw)
+    raise AssertionError('Expected the stock Item Preset and '+('a separate four-stop rail' if selector else 'no extra rail'))
+
+
+def choose(intro,index,label):
+    _,track,preset,start,right=options(intro,label,True)
+    x=round(start+(right-10-start)*index/3)
+    target=right+8 if index==3 else round(start)-10 if index==0 else x
+    for method in ('drag','tap'):
+        if method=='drag':r.shell('input','swipe',str(round(start)),str(track),str(target),str(track),'630')
+        else:intro.tap(pkg,x,track)
+        end=time.monotonic()+5
+        while time.monotonic()<end:
+            raw,im=frame();current,_=handle_and_end(im,track,x)
+            if current is not None and abs(current-x)<8:
+                assert handle_and_end(im,434,1119)[0]==preset,'The stock Item Preset changed'
+                (r.OUT/(label+'-selected.png')).write_bytes(raw)
+                return current
+            time.sleep(.3)
+    raise AssertionError('The independent selector did not reach '+label)
+
+
+def play(intro,label):
+    intro.tap(pkg,1280,657);ref,boxes,point=intro.SPECS['tips']
+    intro.frame(pkg,label+'-tips',ref,boxes);time.sleep(1);intro.tap(pkg,*point)
+    hud=intro.frame(pkg,label+'-hud',intro.HUD,intro.STICK)
+    intro.tap(pkg,63,60);pause=intro.frame(pkg,label+'-pause',intro.PAUSE,intro.OPTIONS)
+    return {'hudSha256':sha(hud),'pauseSha256':sha(pause)}
 
 def run():
     assert r.M=='app.buffer.n1989.player.previewroomtrial';r.install_stock(r.APK)
@@ -51,27 +90,21 @@ def run():
     with zipfile.ZipFile(r.MANAGER) as z:assert not any(p.lower().endswith(('.roto','.apk','.1989project')) for p in z.namelist())
     assert 'Success' in r.adb('install',r.MANAGER);r.home();r.own('0 mods loaded')
     r.ui.push(pack,slug);r.add(slug);r.own('1 mod loaded');r.own(row+', In use');r.screen('separate-mod-imported.png')
-    open_game(1,'Install','enabled');on=read_installed(True);intro=r.intro_tools();raw,im=options(intro,'enabled');track=track_center(im);assert track is not None
-    start,right=handle_and_end(im,track,1119);preset,_=handle_and_end(im,434,1119);assert start is not None and right-start>145 and preset is not None
-    moves=[];old=start
+    open_game(1,'Install','enabled');on=read_installed(True);intro=r.intro_tools()
+    moves=[];played=[]
+    # No re-sign, data clear, camera, or observer for the four playthroughs.
+    # Re-enter the same installed game's Options and actually continue at *each* stop.
     for index in (2,0,3,1):
-        x=round(start+(right-10-start)*index/3);target=x if index in (1,2) else (right+8 if index==3 else round(start)-10)
-        for method in ('drag','tap'):
-            if method=='drag':r.shell('input','swipe',str(round(old)),str(track),str(target),str(track),'630')
-            else:intro.tap(pkg,x,track)
-            deadline=time.monotonic()+5
-            while time.monotonic()<deadline:
-                raw,im=frame();current,_=handle_and_end(im,track,x)
-                if current is not None and abs(current-x)<8:break
-            if current is not None and abs(current-x)<8:break
-        assert current is not None and abs(current-x)<8 and handle_and_end(im,434,1119)[0]==preset,'Wrong or coupled handle'
-        moves.append([index+1,current]);old=current;(r.OUT/f'choice-{index+1}.png').write_bytes(raw)
-    intro.tap(pkg,1280,657);ref,boxes,point=intro.SPECS['tips'];intro.frame(pkg,'imported-tips',ref,boxes);intro.tap(pkg,*point)
-    intro.frame(pkg,'imported-hud',intro.HUD,intro.STICK);intro.tap(pkg,63,60);intro.frame(pkg,'imported-pause',intro.PAUSE,intro.OPTIONS)
-    r.home();r.click(row+', In use');r.click('Turn off');r.own(row+', Off');open_game(0,'Update','disabled');off=read_installed(False)
-    assert on['signer']==off['signer'] and on['apk']!=off['apk'];raw,im=options(intro,'disabled');assert track_center(im) is None and handle_and_end(im,434,1119)[0] is not None
-    (r.OUT/'restored-options.png').write_bytes(raw)
-    result=dict(mod=slug,sha256=sha(pack.read_bytes()),bytes=pack.stat().st_size,source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']),host=r.M,emptyBeforeImport=True,handleStopAndX=moves,openedPause=True,enabled=on,disabled=off,releaseCompatibility='Compatible test host only; stock public 26.14 does not implement this slot.')
+        label=f'stop-{index+1}'
+        if moves:r.base.start(pkg,r.STATS_ACTIVITY);title(label)
+        x=choose(intro,index,label);moves.append([index+1,x]);played.append({'stop':index+1,**play(intro,label)})
+        print('::notice title=Imported selector stop::'+json.dumps(played[-1]),flush=True)
+    r.home();r.click(row+', In use');r.click('Turn off');r.own(row+', Off')
+    open_game(0,'Update','disabled');off=read_installed(False)
+    assert on['signer']==off['signer'] and on['apk']!=off['apk']
+    raw,*_=options(intro,'disabled',False);(r.OUT/'restored-options.png').write_bytes(raw)
+    restored=play(intro,'restored')
+    result=dict(mod=slug,sha256=sha(pack.read_bytes()),bytes=pack.stat().st_size,source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']),host=r.M,emptyBeforeImport=True,handleStopAndX=moves,playedStops=played,openedPause=True,enabled=on,disabled=off,restoredPlay=restored,releaseCompatibility='Compatible test host only; public player 26.14 does not implement this slot.')
     (r.OUT/'standalone-mod.json').write_text(json.dumps(result,indent=2)+'\n');print('::notice title=Standalone room mod::'+json.dumps(result),flush=True)
 
 if __name__=='__main__':

@@ -2,7 +2,7 @@ name: Test the separately imported Granny Spawn Selector without publishing a te
 on:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['1989/spawn-build/**','1989/mods/Granny-Spawn-Selector.roto','1989roto/mods-src/granny-spawn-selector/**','.github/workflows/1989-standalone-room-mod.yml']
+    paths: ['1989/spawn-build/**','1989/mods/Granny-Spawn-Selector.roto','1989roto/mods-src/granny-spawn-selector/**','1989roto/Granny-Spawn-Selector.1989project','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/Slots.kt','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/StudioPlan.kt','.github/workflows/1989-standalone-room-mod.yml']
 permissions: {contents: read}
 jobs:
   separate:

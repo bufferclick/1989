@@ -9,7 +9,8 @@ python 1989/world-settings/fields.py "$apk" "$world/world.json"
 python 1989/intro-lab/player_recipe.py "$apk" "$world/world.json" "$world/intro.json"
 python 1989/spawn-build/player_recipe.py "$apk" "$world/world.json" "$world/intro.json" "$rooms/room-layouts.json"
 # The input mod never enters either assets directory, the APK, or the host's library.
-python 1989roto/tools/compiler.py 1989roto/mods-src/granny-spawn-selector "$RUNNER_TEMP/Granny-Spawn-Selector.roto"
+python 1989/spawn-build/test_pack.py
+python 1989/spawn-build/build_pack.py 1989roto/Granny-Spawn-Selector.1989project "$RUNNER_TEMP/Granny-Spawn-Selector.roto"
 cmp "$RUNNER_TEMP/Granny-Spawn-Selector.roto" 1989/mods/Granny-Spawn-Selector.roto
 if ! gradle -p 1989/android :app:assembleModstudio -PplayerTrack=preview -ProomSelectorTrial=true --console plain >"$d/compile.log" 2>&1; then
   echo "::error title=Room test host::$(grep -E '(^e:|error:|^\* What went wrong:|Execution failed)' "$d/compile.log" |tail -12|tr '\n' ' ' |cut -c1-2000)"; exit 1
