@@ -1,15 +1,11 @@
 """Publish only the tested portable Electron program and the reviewed, code-free author files."""
-import hashlib,json,os,subprocess,zipfile
+import json,os,subprocess
+from windows_candidate import BRANCH,EXE,REPO,digest,get,stage_windows
 from pathlib import Path
 
-REPO='bufferclick/1989';BRANCH='arena/8537d727-captest'
 ROOT=Path(__file__).resolve().parents[2];DIST=Path(os.environ['RUNNER_TEMP'])/'electron-release'
 VERSION=(ROOT/'1989/mod-studio/version.txt').read_text().strip();TAG='roto-compiler-'+VERSION
 def gh(*args):return subprocess.check_output(['gh',*args])
-def get(route):return json.loads(gh('api',f'repos/{REPO}/{route}'))
-def digest(path):
-    with path.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
-
 def public_player():
     """Do not release mods that need an unpublished player, even after a passing device run."""
     edition=json.loads((ROOT/'1989/mod-studio/publish/edition.json').read_text())
@@ -26,18 +22,11 @@ def public_player():
 def main():
     assert (os.environ['GITHUB_REPOSITORY'],os.environ['GITHUB_REF'],os.environ['RUNNER_ENVIRONMENT'])==(REPO,'refs/heads/'+BRANCH,'github-hosted')
     device=public_player()
-    edition=json.loads((ROOT/'1989/desktop-release/edition.json').read_text());r=get(f"actions/runs/{edition['run']}");sha=edition['source'];assert (r['head_sha'],r['conclusion'],r['path'],r['head_branch'],r['head_repository']['full_name'])==(sha,'success','.github/workflows/1989-roto-projects.yml',BRANCH,REPO)
-    subprocess.run(['git','merge-base','--is-ancestor',sha,'HEAD'],check=True)
-    subprocess.run(['git','diff','--exit-code',sha,'HEAD','--','1989roto/desktop','1989roto/tools','pc-builder/requirements-win.lock','.github/workflows/1989-roto-projects.yml'],check=True)
-    a,=get(f"actions/runs/{r['id']}/artifacts")['artifacts'];assert not a['expired'] and (a['id'],a['name'],a['digest'])==(edition['artifact'],'electron-roto-windows-x64',edition['archiveDigest']) and a['size_in_bytes']<=220*1024**2
-    DIST.mkdir();zfile=DIST/'tested.zip'
-    with zfile.open('xb') as out:subprocess.run(['gh','api',f"repos/{REPO}/actions/artifacts/{a['id']}/zip"],stdout=out,check=True)
-    assert 'sha256:'+digest(zfile)==a['digest'];exe=DIST/'roto-mod-compiler.exe'
-    with zipfile.ZipFile(zfile) as z:
-        assert sorted(z.namelist())==['From-EXE.roto','compiler.png',exe.name] and 32*1024**2<z.getinfo(exe.name).file_size<=220*1024**2
-        import shutil
-        with z.open(exe.name) as data,exe.open('xb') as out:shutil.copyfileobj(data,out,1024*1024)
-    with exe.open('rb') as f:assert f.read(2)==b'MZ'
+    edition=json.loads((ROOT/'1989/desktop-release/edition.json').read_text())
+    checked=stage_windows(edition,DIST);exe=DIST/EXE
+    # A tested Windows job is not enough: select the exact portable EXE checked before publication.
+    reviewed=json.loads((ROOT/f'1989/checks/results/compiler/{VERSION}/readback.json').read_bytes())
+    assert all(reviewed[k]==v for k,v in checked.items() if k!='formSize') and list(checked['formSize'])==reviewed['formSize']
     guide=DIST/'AI-Guide.txt';guide.write_bytes((ROOT/'1989roto/Ai knowledge.readme').read_bytes());assert ('Edition '+VERSION).encode() in guide.read_bytes()
     sys_path=ROOT/'1989roto/tools';import sys;sys.path.insert(0,str(sys_path));from catalogue import release
     import shutil
@@ -49,7 +38,7 @@ def main():
         assert row in rows and row['bundleId'] not in ids and device['sha256'][pack.name]==row['sha256'];ids.add(row['bundleId']);files.append(pack)
     sums=DIST/'SHA256SUMS.txt';sums.write_text(''.join(f'{digest(f)}  {f.name}\n' for f in files));files.append(sums)
     assert not any(v['ref']=='refs/tags/'+TAG for v in get('git/matching-refs/tags/'+TAG)),'Already released; refusing replacement'
-    notes=f"""Offline Windows x64 project editor and three released mods for stable player {VERSION}. Fast Intro 3.2 retains scoped intro/restart playback. Performance Stats 1.2 keeps the meter family ID: update the player, update the mod, then re-sign and install to see its smaller 50%-opaque display. No Start Credits 1.0 skips the two game credit slides, not the Unity splash. No game APK or keys included. [Device checks](https://github.com/{REPO}/actions/runs/{device['run']}) · [Windows compiler checks](https://github.com/{REPO}/actions/runs/{r['id']})."""
+    notes=f"""Offline Windows x64 project editor and three released mods for stable player {VERSION}. Fast Intro 3.2 retains scoped intro/restart playback. Performance Stats 1.2 keeps the meter family ID: update the player, update the mod, then re-sign and install to see its smaller 50%-opaque display. No Start Credits 1.0 skips the two game credit slides, not the Unity splash. No game APK or keys included. [Device checks](https://github.com/{REPO}/actions/runs/{device['run']}) · [Windows compiler checks](https://github.com/{REPO}/actions/runs/{checked['windowsRun']})."""
     gh('release','create',TAG,*map(str,files),'--repo',REPO,'--target',os.environ['GITHUB_SHA'],'--latest=false','--title',f'ROTO Compiler {VERSION} · Electron for Windows x64','--notes',notes)
     rel=get('releases/tags/'+TAG);assert not rel['draft'] and len(rel['assets'])==len(files)
     for f in files:

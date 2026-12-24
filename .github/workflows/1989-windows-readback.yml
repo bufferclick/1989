@@ -1,0 +1,16 @@
+name: Read back the tested portable editor without publishing
+on:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['1989/checks/results/compiler/26.14/windows.json','1989/desktop-release/windows_candidate.py','.github/workflows/1989-windows-readback.yml']
+permissions: {actions: read, contents: read}
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false, fetch-depth: 0}
+      - name: Check archive, portable EXE, editor screenshot and compiled smoke project
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: python3 1989/desktop-release/windows_candidate.py 1989/checks/results/compiler/26.14/windows.json "$RUNNER_TEMP/readback"
