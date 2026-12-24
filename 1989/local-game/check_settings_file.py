@@ -69,15 +69,13 @@ def run(after_boot=False):
         r.click('Performance Stats, In use');r.click('Turn off');r.own(r.count(1))
     else:
         r.install_stock(r.APK);assert 'Success' in r.adb('install',r.MANAGER);r.home()
-        from portable_keys import stock_names
         from audit_settings_names import read_coverage
-        ids=stock_names(r.APK)
 
     def coverage(label,document):
         if after_boot:return   # Only the separate, instrumentation-enabled workflow audits the preference store.
-        result=read_coverage(r.adb('logcat','-d','-v','raw','-s','RotoTestOptions:I','*:S'),ids,document)
+        result=read_coverage(r.adb('logcat','-d','-v','raw','-s','RotoTestOptions:I','*:S'),document)
         print('::notice title=Observed game preference coverage::'+json.dumps(result),flush=True)
-        assert not result['unmappedStockNumericNames'], 'An observed offline stock preference did not reach the document'
+        assert not result['unmappedStockNumericNames'] and not result['unmappedStockTextNames'], 'An observed offline stock preference did not reach the document'
         proofs[label]=result
 
     pack=r.OUT/'Pocket-Menu.roto';r.ui.push(pack,pack.name);r.add(pack.name)
