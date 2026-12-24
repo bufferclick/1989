@@ -29,7 +29,7 @@ async function saveAs(title,defaultPath,filters) {
 }
 function state(note='') {
   return {fields:Object.fromEntries([...fields].filter(k=>k in project).map(k=>[k,project[k]])),legacy:project.schema===1,
-    folder:project.modFolder,icon:project.iconFile?path.basename(project.iconFile):'',thumbnail,
+    bundleUuid:project.bundleUuid,folder:project.modFolder,icon:project.iconFile?path.basename(project.iconFile):'',thumbnail,
     projectFile:path.basename(projectFile),note};
 }
 async function handle(action,edits) {
@@ -46,9 +46,9 @@ async function handle(action,edits) {
     case 'folder': {
       file=await choose('Choose a mod source folder',null,true);if(!file)break;
       // Import authored metadata, but keep user-entered fields when the new folder is empty.
-      const seed=await worker({action:'folder',path:file});
+      const seed=await worker({action:'folder',path:file,project:p});
       if(project.schema===1){p.modFolder=seed.modFolder;}else{
-        const blank=await worker({action:'new'});for(const k of fields)if(seed[k]!==blank[k] || !p[k])p[k]=seed[k];p.modFolder=seed.modFolder;
+        Object.assign(p,seed);
       }
       note='Source folder connected.';break;
     }

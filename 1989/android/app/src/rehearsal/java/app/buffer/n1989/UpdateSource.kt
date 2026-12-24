@@ -19,3 +19,5 @@ internal val managerSource: ManagerSource = object : ManagerSource {
     }
     override fun <T> download(o: ManagerOffer, read: (InputStream) -> T) = get(o.name, read)
 }
+
+internal const val modCatalogueOrigin="http://127.0.0.1:18789/"

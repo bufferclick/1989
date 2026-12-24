@@ -10,6 +10,9 @@ python 1989/intro-lab/player_recipe.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" "
 python 1989roto/tools/compiler.py 1989roto/mods-src/fast-intro "$d/out/Fast-Intro.roto"; cmp "$d/out/Fast-Intro.roto" 1989/mods/Fast-Intro.roto
 python 1989roto/tools/compiler.py 1989roto/mods-src/low-gravity "$d/out/Low-gravity.roto"
 python 1989roto/tools/compiler.py 1989roto/mods-src/performance-stats "$d/out/Performance-Stats.roto"; cmp "$d/out/Performance-Stats.roto" 1989/mods/Performance-Stats.roto
+for pair in 'double-saturation Double-Saturation' 'pocket-menu Pocket-Menu'; do
+  read -r slug name <<<"$pair"; python 1989roto/tools/compiler.py "1989roto/mods-src/$slug" "$d/out/$name.roto"; cmp "$d/out/$name.roto" "1989/mods/$name.roto"
+done
 cp 1989/mods/Legacy-Granny.roto "$d/out/"
 # Consume the actual standalone Windows EXE's smoke project, not a locally reconstructed facsimile.
 # Windows run 51371309805, item From-EXE.roto in artifact 17678078648.
@@ -26,7 +29,7 @@ build -PplayerTrack="$track"; cp "$unsigned" "$d/player-unsigned.apk"
 # Exercise the real updater with TWO isolated, non-shipping versions. The retained signer never signs fixtures.
 umask 077; key="$d/fixture-signing.p12"; trap 'rm -f -- "$key"' EXIT
 export TEST_PASS="$(openssl rand -hex 24)"; keytool -genkeypair -noprompt -keystore "$key" -storepass:env TEST_PASS -storetype PKCS12 -alias fixture -keyalg RSA -keysize 2048 -validity 30 -dname 'CN=Non-shipping update fixture'
-for v in 26.11 "$version"; do
+for v in 26.12 "$version"; do
   opts=(-PplayerTrack=fixture); [[ "$v" == "$version" ]] || opts+=(-PplayerFixtureEdition="$v")
   build "${opts[@]}"; "$t/apksigner" sign --ks "$key" --ks-pass env:TEST_PASS --out "$d/fixture-$v.apk" "$unsigned"; "$t/apksigner" verify "$d/fixture-$v.apk"
   "$t/aapt" dump badging "$d/fixture-$v.apk" > "$d/fixture.txt"; grep -F "package: name='app.buffer.n1989.player.rehearsal'" "$d/fixture.txt" | grep -F "versionName='$v'"

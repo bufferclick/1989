@@ -43,6 +43,8 @@ class ModStudio : Activity() {
 
     private class Session {
         val worker = Executors.newSingleThreadExecutor()
+        val catalogueWorker=Executors.newSingleThreadExecutor()
+        var catalogueBusy=false;var catalogue=emptyList<ModUpdates.Release>()
         var nextGame = false; var checked = 0L; var offerShown = ""; var busy = false; var note = ""; var render: (() -> Unit)? = null
         fun say(message: String = "") { note = message; render?.invoke() }
     }
@@ -61,7 +63,7 @@ class ModStudio : Activity() {
     }
     override fun onCreate(saved: Bundle?) { super.onCreate(saved);gameToOpen=saved?.getString("openAfterInstall");installKind=saved?.getString("installation");resultPending=saved?.getBoolean("awaiting")==true;live.render=renderer;draw() }
     override fun onSaveInstanceState(out:Bundle){super.onSaveInstanceState(out);out.putString("openAfterInstall",gameToOpen);out.putString("installation",installKind);out.putBoolean("awaiting",resultPending)}
-    override fun onPostResume(){super.onPostResume();active=true;draw();launchInstalledGame();afterAllow?.let{afterAllow=null;requestInstall(it)};if(!live.busy && !resultPending && Updates.automatic(this) && (live.checked==0L || android.os.SystemClock.elapsedRealtime()-live.checked>45_000))checkUpdate(false)}
+    override fun onPostResume(){super.onPostResume();active=true;checkMods();draw();launchInstalledGame();afterAllow?.let{afterAllow=null;requestInstall(it)};if(!live.busy && !resultPending && Updates.automatic(this) && (live.checked==0L || android.os.SystemClock.elapsedRealtime()-live.checked>45_000))checkUpdate(false)}
     override fun onPause(){active=false;super.onPause()}
     override fun onDestroy() { if (live.render === renderer) live.render = null; super.onDestroy() }
 
@@ -70,9 +72,40 @@ class ModStudio : Activity() {
     }.getOrNull()
     // Android retains Unity PlayerPrefs (including FOV) on an in-place package update. A change
     // of pack/priority/branding must not silently move the player into a fresh data sandbox.
-    private fun target(s: Stack) = prefs.getString("sessionTarget",null) ?: prefs.getString("lastInstalledGame",null) ?: prefs.getString("separate:${s.branding.id}",null) ?: s.branding.id
+    private val global get()=prefs.getBoolean("globalSettings",true)
+    private fun freshId()="app.buffer.n1989.mods.local.p"+UUID.randomUUID().toString().replace("-","").take(24)
+    private fun target(s:Stack):String {
+        if(global)return prefs.getString("sessionTarget",null) ?: prefs.getString("lastInstalledGame",null) ?: prefs.getString("separate:${s.branding.id}",null) ?: STUDIO_GAME
+        return prefs.getString("isolatedTarget",null) ?: freshId().also { prefs.edit().putString("isolatedTarget",it).apply() }
+    }
+    private fun checkMods(manual:Boolean=false){
+        if(live.catalogueBusy)return
+        live.catalogueBusy=true
+        live.catalogueWorker.execute {
+            val result=runCatching { ModUpdates.check() }
+            Handler(Looper.getMainLooper()).post {
+                live.catalogueBusy=false
+                result.onSuccess { live.catalogue=it }
+                if(manual)live.say(if(result.isFailure) "Mod catalogue unavailable. Your library hasn't changed." else if(ModUpdates.match(live.catalogue,lib.items()).isEmpty()) "No newer catalogue versions for your mods." else "Updates available in your library.")
+                else if(result.isSuccess)live.render?.invoke()
+            }
+        }
+    }
+    private fun updateMods(){
+        val offers=ModUpdates.match(live.catalogue,lib.items());if(offers.isEmpty())return
+        val c=applicationContext
+        work("Updating mods…") { status ->
+            var done=0;val failed=mutableListOf<String>()
+            for((index,pair) in offers.withIndex()){
+                status("Updating mod ${index+1} of ${offers.size}…")
+                runCatching { ModUpdates.apply(c,lib,pair) }.onSuccess { done++ }.onFailure { failed+=pair.first.manifest.getString("title") }
+            }
+            if(done>0)prefs.edit().remove("builtFor").apply()
+            "$done updated in place."+(if(failed.isEmpty()) "" else " Not updated: ${failed.joinToString()}. Tap to retry.")
+        }
+    }
     private fun stamp(s: Stack) = hash(buildString {
-        append(uriString ?: "installed"); append("\n"); append(target(s))
+        append("26.13/global:$global\n");append(uriString ?: "installed"); append("\n"); append(target(s))
         append("\nlabel:").append(s.branding.name);append("\nicon:").append(s.icon?.let(::hash))
         for ((path, id) in s.winners) {
             val files = s.rows.single { it.id == id }.manifest.getJSONArray("files")
@@ -92,7 +125,7 @@ class ModStudio : Activity() {
             ready(s) -> Next.INSTALL
             else -> Next.SIGN
         }
-        home.show(s, source, next, live.note, ::addMod, { manage(it, s) }, { menu(it, s) }, version, originalIcon.drawable(s.icon,uriString!=null), ::advanced, { open(SITE) }, ::detail) {
+        home.show(s, source, next, live.note,global,{ on->prefs.edit().putBoolean("globalSettings",on).remove("builtFor").apply();live.say() },ModUpdates.match(live.catalogue,s.rows).size,::updateMods, ::addMod, { manage(it, s) }, { menu(it, s) }, version, originalIcon.drawable(s.icon,uriString!=null), ::advanced, { open(MOD_SITE) }, ::detail) {
             when (next) { Next.CHOOSE_GAME -> pick(SOURCE); Next.SIGN -> sign(s); Next.INSTALL -> requestInstall("game"); Next.WORKING -> Unit }
         }
         if(active && !live.busy && !resultPending) window.decorView.post {
@@ -105,7 +138,7 @@ class ModStudio : Activity() {
         PopupMenu(this,anchor).apply {
             fun action(title:String,run:()->Unit){menu.add(title).setOnMenuItemClickListener { run();true }}
             action("Game file"){gameFile(s)};action("Appearance",::appearance)
-            action("Updates",::updates);action("Links and help",::links)
+            action("Updates",::updates);action("Check mod updates"){checkMods(true)};action("Links and help",::links)
         }.show()
     }
     private fun open(url:String){runCatching{startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE))}.onFailure{live.say("No browser is available.")}}
@@ -171,7 +204,7 @@ class ModStudio : Activity() {
     }
     private fun gameFile(s: Stack) {
         val original = when { uriString != null -> "Using the APK you chose in Files."; installed() != null -> "Using the installed Granny: Legacy."; else -> "No original APK selected." }
-        val dialog = AlertDialog.Builder(this).setTitle("Game file").setMessage("$original\n\nSupported game: Mobile 1.3.3. Your original and its saves stay separate.\n\nGame copy ID: ${target(s)}. Signing again updates this same copy and keeps its saved FOV and other game settings.")
+        val dialog = AlertDialog.Builder(this).setTitle("Game file").setMessage("$original\n\nSupported game: Mobile 1.3.3. Your original and its saves stay separate.\n\nGame copy ID: ${target(s)}. ${if(global) "Signing again updates this game and keeps its local progress." else "This sign uses an isolated game with new saves."}")
             .setPositiveButton("Choose original APK") { _, _ -> pick(SOURCE) }.setNegativeButton("Close", null)
         if (uriString != null && installed() != null) dialog.setNeutralButton("Use installed game") { _, _ -> remember(null); live.say() }
         dialog.show()
@@ -196,7 +229,7 @@ class ModStudio : Activity() {
                         val state = when { !row.on -> "Off"; s.winners[path] == row.id -> "In use"; else -> "Skipped — a higher mod sets this" }
                         "${slots.getValue(path)}: $state"
                     }
-                    detail(lines.joinToString("\n") + "\n\nMod ID: ${row.id}")
+                    detail(lines.joinToString("\n") + "\n\nMod ID: ${row.id} · v${row.manifest.getString("version")}\nBundle ID: ${row.bundle ?: "Legacy pack"}")
                 }
                 else -> { lib.edit(row.id, "toggle"); live.say() }
             }
@@ -219,11 +252,11 @@ class ModStudio : Activity() {
     private fun sign(s: Stack) {
         fun start() {
             val c = applicationContext; val uri = uriString?.let(Uri::parse); val file = if (uri == null) installed() else null
-            val id = target(s); val mark = stamp(s)
+            val id = target(s); val mark = stamp(s); val shared=global
             work("Preparing game copy…") { status ->
                 prefs.edit().remove("builtFor").remove("savedFor").apply()
                 val source: () -> InputStream = { if (uri != null) requireNotNull(c.contentResolver.openInputStream(uri)) else requireNotNull(file).inputStream() }
-                BuildCopy.build(c, source, StudioPlan(c, s.copy(branding = s.branding.copy(id = id))), status)
+                BuildCopy.build(c, source, StudioPlan(c, s.copy(branding = s.branding.copy(id = id)),shared), status)
                 Files.move(BuildCopy.output(c).toPath(),GameFiles.apk(c).toPath(),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING)
                 prefs.edit().putString("builtFor",mark).apply();live.nextGame=true;""
             }
@@ -239,7 +272,7 @@ class ModStudio : Activity() {
                 .setMessage("Another installation signed the game with this ID. Make a separate copy with new saves instead? Your existing game and its saves stay as they are.")
                 .setPositiveButton("Make separate copy") { _, _ ->
                     val fresh = "app.buffer.n1989.mods.local.p" + UUID.randomUUID().toString().replace("-", "").take(20)
-                    prefs.edit().putString("sessionTarget",fresh).putString("separate:${s.branding.id}", fresh).apply(); start()
+                    if(global)prefs.edit().putString("sessionTarget",fresh).putString("separate:${s.branding.id}", fresh).apply() else prefs.edit().putString("isolatedTarget",fresh).apply(); start()
                 }.setNegativeButton("Cancel", null).show()
         }
         if (s.count == 0) AlertDialog.Builder(this).setTitle("Sign without mods?").setMessage("This makes a separate copy with the original game settings.")
@@ -262,7 +295,7 @@ class ModStudio : Activity() {
         }
         if(code==INSTALL_GAME){resultPending=false;installKind=null
             val id=prefs.getString("installTarget",null);prefs.edit().remove("installTarget").apply()
-            if(result==RESULT_OK){if(id!=null && studioPackage(id))prefs.edit().putString("lastInstalledGame",id).remove("sessionTarget").apply();GameFiles.apk(this).delete();prefs.edit().remove("builtFor").apply();gameToOpen=id;live.say("Game copy installed.");window.decorView.post {launchInstalledGame()}}
+            if(result==RESULT_OK){if(id!=null && studioPackage(id)){if(id==prefs.getString("isolatedTarget",null))prefs.edit().remove("isolatedTarget").apply() else prefs.edit().putString("lastInstalledGame",id).remove("sessionTarget").apply()};GameFiles.apk(this).delete();prefs.edit().remove("builtFor").apply();gameToOpen=id;live.say("Game copy installed.");window.decorView.post {launchInstalledGame()}}
             else live.say("Installation not completed. Tap Install game to try again.");return
         }
         if (result != RESULT_OK || data == null) return

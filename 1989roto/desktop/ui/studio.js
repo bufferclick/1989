@@ -3,7 +3,7 @@ const $=s=>document.querySelector(s), form=$('#editor'), note=$('#note');let loc
 function edits(){return Object.fromEntries(new FormData(form));}
 function name(){ $('#previewName').textContent=form.elements.appName.value.trim()||'Granny: Legacy'; }
 function paint(s){for(const [k,v] of Object.entries(s.fields))form.elements[k].value=v;$('#titleField').hidden=s.legacy;form.elements.modTitle.disabled=s.legacy;
-  $('#doc').textContent=s.projectFile||(s.legacy?'Legacy project':'Untitled');$('#folder').textContent=s.folder||'No folder selected';$('#folder').title=s.folder;
+  $('#bundleUUID').textContent=s.bundleUuid;$('#doc').textContent=s.projectFile||(s.legacy?'Legacy project':'Untitled');$('#folder').textContent=s.folder||'No folder selected';$('#folder').title=s.folder;
   $('#imageName').textContent=s.icon||'Original game icon';const image=$('#icon');if(s.thumbnail){image.src=s.thumbnail;}else{image.removeAttribute('src');}
   image.hidden=!s.thumbnail;$('#original').hidden=!!s.thumbnail;$('[data-do="clearIcon"]').hidden=!s.icon;name();if(s.note)note.textContent=s.note;}
 async function perform(action){if(locked)return;

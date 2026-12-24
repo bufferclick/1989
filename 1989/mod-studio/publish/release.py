@@ -75,9 +75,9 @@ def check_player_proof(record):
     # A future edition must not fall back to a clock-only rehearsal when shipping the meter.
     fov=record['savedFov'];chosen=fov['chosen'];updated=fov['afterUpdate']
     def varying(samples):
-        return len({tuple(v) for v in samples})>=2 and all(f>0 and ms>0 and abs(f*ms-1000)<max(15,ms*.06) for f,ms in samples)
+        return len({tuple(v) for v in samples})>=2 and all(f>0 and ms>0 and abs(f*ms-1000)<(ms*.51+f*.051+1) for f,ms in samples)
     check([b['frameMeter'] for b in builds]==[True,False,False] and builds[0]['apk']['launcher']=='app.buffer.n1989.game.StatsActivity' and
-          all(b['apk']['launcher']=='com.unity3d.player.UnityPlayerActivity' for b in builds[1:]) and
+          all(b['apk']['launcher']=='app.buffer.n1989.game.StatsActivity' for b in builds[1:]) and
           varying(record['statsSamples']) and varying(record['menuStatsSamples']) and
           len({b['apk']['package'] for b in builds})==1 and len({tuple(b['apk']['signerSha256']) for b in builds})==1 and
           all(name in record['sha256'] for name in ('Performance-Stats.roto','performance-stats.png','performance-menu.png','stats-gameplay-hud.png',chosen['screen'],updated['screen'])) and

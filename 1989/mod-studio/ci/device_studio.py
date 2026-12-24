@@ -23,7 +23,7 @@ def home():
         if not any(n.get('package')=='android' and 'Pixel Launcher' in ui.label(n) and 'responding' in ui.label(n) for n in nodes):raise
         ui.tap(next(n for n in nodes if n.get('package')=='android' and n.get('resource-id','').endswith('/aerr_close')))
         base.start(M,'app.buffer.n1989.studio.ModStudio');own('1989')
-    own('26.12');own('made by Buffer')
+    own('26.13');own('made by Buffer')
 def click(s):ui.tap(ui.control(s))
 def add(f):click('Add mod');click('Choose .roto files');ui.file_row(f)
 def more(s):click('More options');click(s)
@@ -55,12 +55,13 @@ def opened_game(pkg):
     raise AssertionError('The installer returned, but 1989 did not launch the signed package: '+str(base.foreground()))
 
 def verify_game(pkg,line,scale,label,icons,gravity=1,intro=False,stats=False):
-    f=installed_copy(pkg);info=identity(f);assert info['label']==label and info['package']==pkg and info['launcher']==(STATS_ACTIVITY if stats else LAUNCH) and info['signerSha256']!=[CERT],info
+    f=installed_copy(pkg);info=identity(f);assert info['label']==label and info['package']==pkg and info['launcher']==STATS_ACTIVITY and info['signerSha256']!=[CERT],info
     names=json.loads((HERE/'mod-studio/app/src/main/recipes/wake.json').read_text())['icons']
     with zipfile.ZipFile(APK) as stock,zipfile.ZipFile(f) as z:
         dex={n for n in stock.namelist() if re.fullmatch(r'classes[0-9]*[.]dex',n)};extra={n for n in z.namelist() if re.fullmatch(r'classes[0-9]*[.]dex',n)}-dex
-        assert all(stock.read(n)==z.read(n) for n in dex) and len(extra)==int(stats)
-        if stats:
+        assert all(stock.read(n)==z.read(n) for n in dex) and len(extra)==1
+        assert (b"meter=true" in z.read("assets/1989-game.properties"))==stats
+        if extra:
             with zipfile.ZipFile(MANAGER) as player:assert z.read(extra.pop())==player.read('assets/frame-meter.bin')
         for path in names:assert (stock.read(path)==z.read(path))==(icons=='stock'),path
         if icons=='red':
@@ -75,7 +76,7 @@ def verify_game(pkg,line,scale,label,icons,gravity=1,intro=False,stats=False):
     return {'frameMeter':stats,'introClocks':inspect_scene(f,intro,scale),'gravityY':physics['m_Gravity']['y'],'apk':info,'title':verify(f,line),'clips':verify_clips(APK,f,False),'timeScale':scale,'icons':icons,'autoOpened':True}
 
 def option_prefix(prefix):ui.tap(own(prefix,how='prefix'))
-def theme(s):more('Appearance');click(s);own('26.12')
+def theme(s):more('Appearance');click(s);own('26.13')
 def brightness():
     import io
     im=Image.open(io.BytesIO(ui.adb('exec-out','screencap','-p'))).convert('RGB');return sum(im.getpixel((im.width//2,im.height*2//3)))/3
@@ -103,6 +104,8 @@ def test():
     except base.ReturnedHome:base.start(COPY,STATS_ACTIVITY);base.get_frame(COPY,'game-two.png',base.REFS/'before-play.png',base.TITLE)  # already asserted automatic foreground handoff; Unity itself exited on first boot
     from game_settings import visual,meter
     menu_readings=meter(COPY,'performance-menu.png')
+    from local_game import award,shop,colours
+    normal=shop(COPY,'shop-off',0)
     # Do not cold-launch to imitate a restart: use the installation's auto-opened game,
     # then tap its Options > Restart Run > Yes and keep the SAME Unity process.
     import importlib.util
@@ -119,11 +122,16 @@ def test():
     click('Performance Stats, In use');click('Turn off');own(count(2))
     ui.tap(own('Edit game name and icon'));screen('advanced.png');option_prefix('App name:');edit=ui.wait(lambda n:n.get('package')==M and n.get('class')=='android.widget.EditText');ui.tap(edit);shell('input','text','NightRun');pos('Apply')
     img=D/'Red-icon.png';Image.new('RGB',(81,90),(188,32,44)).save(img);ui.push(img,img.name);ui.tap(own('Edit game name and icon'));option_prefix('App icon:');click('Choose image');ui.file_row(img.name);own('Game icon changed.',how='prefix')
-    click(speed);click('Turn off');own(count(1));ui.push(OUT/'Low-gravity.roto','Low-gravity.roto');add('Low-gravity.roto');own(count(2));ui.tap(tap_sign(2,'Update'));opened_game(COPY);saved=visual(COPY,'after-sign-fov',False,LAUNCH);assert abs(saved['after']-fov['after'])<=2;home();own('NightRun');second=verify_game(COPY,'Legacy: Granny',1,'NightRun','red',gravity=.5)
-    ui.tap(own('Edit game name and icon'));option_prefix('App icon:');click('Use original game icon');ui.tap(own('Edit game name and icon'));option_prefix('App name:');ui.tap(ui.wait(lambda n:n.get('package')==M and ui.label(n).casefold()=='original game'));click('Low gravity, In use');click('Turn off');click(title);click('Turn off');own(count(0));ui.tap(tap_sign(0,'Update'));opened_game(COPY);home();own('Granny: Legacy');third=verify_game(COPY,None,1,'Granny: Legacy','stock')
+    click(speed);click('Turn off');own(count(1));ui.push(OUT/'Low-gravity.roto','Low-gravity.roto');add('Low-gravity.roto');own(count(2))
+    for f in ('Pocket-Menu.roto','Double-Saturation.roto'):ui.push(OUT/f,f);add(f)
+    own(count(4));ui.tap(tap_sign(4,'Update'));opened_game(COPY)
+    saturated=shop(COPY,'shop-saturated',0);moved=award(COPY);shop(COPY,'shop-awarded',1000)
+    saved=visual(COPY,'after-sign-fov',False,STATS_ACTIVITY);assert abs(saved['after']-fov['after'])<=2;home();own('NightRun');second=verify_game(COPY,'Legacy: Granny',1,'NightRun','red',gravity=.5)
+    for label in ('Pocket Menu, In use','Double Saturation, In use'):click(label);click('Turn off')
+    ui.tap(own('Edit game name and icon'));option_prefix('App icon:');click('Use original game icon');ui.tap(own('Edit game name and icon'));option_prefix('App name:');ui.tap(ui.wait(lambda n:n.get('package')==M and ui.label(n).casefold()=='original game'));click('Low gravity, In use');click('Turn off');click(title);click('Turn off');own(count(0));ui.tap(tap_sign(0,'Update'));opened_game(COPY);restored=shop(COPY,'shop-restored',1000);colour=colours(normal,saturated,restored);home();own('Granny: Legacy');third=verify_game(COPY,None,1,'Granny: Legacy','stock')
     assert len({tuple(b['apk']['signerSha256']) for b in (first,second,third)})==1
     assert sha256(installed_copy(GAME))==stock['sha256'];assert not any(n.lower().endswith('.apk') for n in shell('ls','/sdcard/Download').splitlines())
-    r={'statsSamples':readings,'menuStatsSamples':menu_readings,'savedFov':{'chosen':fov,'afterUpdate':saved},'resumeKeptClock':resume,'signedGameHUD':played,'restartGameHUD':replay,'api':34,'run':int(os.environ['GITHUB_RUN_ID']),'source':os.environ['GITHUB_SHA'],'manager':identity(MANAGER),'stockStillExact':True,'noPublicGameApk':True,'themeModes':['Dark','Light','System'],'systemFollowsNight':True,'priorityMoves':['up','down'],'builds':[first,second,third],'update':update};r['sha256']={p.name:sha256(p) for p in OUT.iterdir() if p.is_file()};(OUT/'record.json').write_text(json.dumps(r,indent=2)+'\n')
+    r={'saturation':colour,'goldMenu':moved,'shopBalances':[0,1000,1000],'statsSamples':readings,'menuStatsSamples':menu_readings,'savedFov':{'chosen':fov,'afterUpdate':saved},'resumeKeptClock':resume,'signedGameHUD':played,'restartGameHUD':replay,'api':34,'run':int(os.environ['GITHUB_RUN_ID']),'source':os.environ['GITHUB_SHA'],'manager':identity(MANAGER),'stockStillExact':True,'noPublicGameApk':True,'themeModes':['Dark','Light','System'],'systemFollowsNight':True,'priorityMoves':['up','down'],'builds':[first,second,third],'update':update};r['sha256']={p.name:sha256(p) for p in OUT.iterdir() if p.is_file()};(OUT/'record.json').write_text(json.dumps(r,indent=2)+'\n')
 
 if __name__=='__main__':
     try:test()

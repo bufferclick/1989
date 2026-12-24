@@ -5,31 +5,71 @@ import android.os.ParcelFileDescriptor
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
-import java.nio.file.Files
+import java.util.UUID
+import java.util.zip.ZipFile
 
 class Library(private val c:Context) {
-    companion object { val lock=Any() }
+    companion object {
+        val lock=Any()
+        val uuid=Regex("[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}")
+        private const val PREFIX="1989.bundle/1:"
+        // Pre-UUID installs retained the validated manifest, not the source ZIP. The
+        // catalogue may adopt only these exact historical contents, never a title/slug.
+        fun legacyKey(m:JSONObject):String {
+            val a=m.getJSONArray("files")
+            val parts=listOf("id","version","title","creator","target").map(m::getString)+
+                (0 until a.length()).map(a::getJSONObject).sortedBy { it.getString("path") }.map {
+                    listOf(it.getString("path"),it.getInt("bytes"),it.getString("sha256")).joinToString("\t") }
+            return PackageFormat.digest(parts.joinToString("\n").toByteArray(Charsets.UTF_8))
+        }
+    }
     private val root=File(c.filesDir,"library").also { it.mkdirs() }
     private val prefs=c.getSharedPreferences("1989.stack",0)
-    data class Item(val id:String,val on:Boolean,val manifest:JSONObject)
+    data class Item(val id:String,val on:Boolean,val manifest:JSONObject,val bundle:String?=null,val dir:String=id)
     fun items():MutableList<Item> = synchronized(lock) {
-        val array=JSONArray(prefs.getString("ordered","[]"));(0 until array.length()).map { i -> val row=array.getJSONObject(i); val id=row.getString("id");require(PackageFormat.id.matches(id)); Item(id,row.getBoolean("on"),JSONObject(File(root,"$id/manifest.json").readText())) }.toMutableList()
+        val array=JSONArray(prefs.getString("ordered","[]"));(0 until array.length()).map { i ->
+            val row=array.getJSONObject(i);val id=row.getString("id");require(PackageFormat.id.matches(id))
+            val dir=row.optString("dir",id);require(dir==id || (dir.startsWith(".rev-") && uuid.matches(dir.removePrefix(".rev-"))))
+            val bundle=if(row.has("bundle"))row.getString("bundle").also { require(uuid.matches(it)) } else null
+            Item(id,row.getBoolean("on"),JSONObject(File(root,"$dir/manifest.json").readText()),bundle,dir)
+        }.toMutableList()
     }
-    private fun save(items:List<Item>) { val a=JSONArray();items.forEach { a.put(JSONObject().put("id",it.id).put("on",it.on)) };check(prefs.edit().putString("ordered",a.toString()).commit()) { "Could not save the stack." } }
-    fun install(file:File, validate:(File,JSONObject)->Unit={_,_->}):String = synchronized(lock) {
-        val items=items();require(items.size<32) { "Stack limit is 32 mods." };val stage=Files.createTempDirectory(root.toPath(),".stage-").toFile()
-        try { val m=PackageFormat.unpack(file,stage);validate(stage,m);val id=m.getString("id");require(items.none { it.id==id }) { "Already imported: $id. Remove the previous copy before replacing it." }
-            val dir=File(root,id);if(dir.exists()) check(dir.deleteRecursively()); check(stage.renameTo(dir));items.add(0,Item(id,true,m));try { save(items) } catch(e:Exception){dir.deleteRecursively();throw e}; m.getString("title")
-        } finally { stage.deleteRecursively() }
+    private fun save(items:List<Item>) {
+        val a=JSONArray();items.forEach { a.put(JSONObject().put("id",it.id).put("on",it.on).put("dir",it.dir).put("bundle",it.bundle)) }
+        check(prefs.edit().putString("ordered",a.toString()).commit()) { "Could not save the stack." }
     }
-    fun edit(id:String,op:String) = synchronized(lock) { val rows=items();val i=rows.indexOfFirst { it.id==id };require(i>=0);val r=rows[i];when(op){"toggle"-> rows[i]=r.copy(on=!r.on);"up"-> if(i>0){rows.removeAt(i);rows.add(i-1,r)};"down"-> if(i<rows.lastIndex){rows.removeAt(i);rows.add(i+1,r)};"remove"->rows.removeAt(i);else->error("Unknown stack operation")};save(rows);if(op=="remove")File(root,id).deleteRecursively();Unit }
-    /** Same first-enabled-file rule for diagnostics and delivery. A lookup is not a read or an ACK. */
+    fun install(file:File, validate:(File,JSONObject)->Unit={_,_->}):String = put(file,null,null,validate)
+    /** The caller has verified the archive against the reviewed catalogue. Recheck the
+     * installed row under lock; a stale offer can never insert, reorder or enable a mod. */
+    fun update(file:File, current:Item, bundle:String, version:String, validate:(File,JSONObject)->Unit):String =
+        put(file,current,bundle to version,validate)
+    private fun put(file:File, old:Item?, expected:Pair<String,String>?, validate:(File,JSONObject)->Unit):String = synchronized(lock) {
+        val rows=items();val i=if(old==null)-1 else rows.indexOfFirst { it.id==old.id && it.dir==old.dir }
+        if(old==null)require(rows.size<32){"Stack limit is 32 mods."} else require(i>=0){"The installed mod changed. Check again."}
+        val bundle=ZipFile(file).use { z -> z.comment?.takeIf(String::isNotEmpty)?.let { comment ->
+            require(comment.startsWith(PREFIX) && uuid.matches(comment.removePrefix(PREFIX))){"Invalid mod bundle ID."};comment.removePrefix(PREFIX)
+        } }
+        // A durable preference points at one immutable revision directory. Until commit
+        // readers see the old directory, including after process death during extraction.
+        val stage=File(root,".rev-"+UUID.randomUUID()).also { check(it.mkdir()) };var committed=false
+        try {
+            val m=PackageFormat.unpack(file,stage);validate(stage,m);val id=m.getString("id")
+            require(rows.withIndex().none { (n,r)-> n!=i && (r.id==id || (bundle!=null && r.bundle==bundle)) }){"This mod ID or bundle ID is already in your library."}
+            if(i>=0){
+                require(id==old!!.id && bundle!=null && bundle==expected!!.first && m.getString("version")==expected.second && (old.bundle==null || old.bundle==bundle)){"Not the selected mod release."}
+                rows[i]=Item(id,rows[i].on,m,bundle,stage.name)
+            } else rows.add(0,Item(id,true,m,bundle,stage.name))
+            save(rows);committed=true
+            val used=rows.map { it.dir }.toSet();root.listFiles()?.filter { it.name !in used && (it.name.startsWith(".rev-") || it.name==old?.dir) }?.forEach { it.deleteRecursively() }
+            m.getString("title")
+        } finally {if(!committed)stage.deleteRecursively()}
+    }
+    fun edit(id:String,op:String) = synchronized(lock) { val rows=items();val i=rows.indexOfFirst { it.id==id };require(i>=0);val r=rows[i];when(op){"toggle"-> rows[i]=r.copy(on=!r.on);"up"-> if(i>0){rows.removeAt(i);rows.add(i-1,r)};"down"-> if(i<rows.lastIndex){rows.removeAt(i);rows.add(i+1,r)};"remove"->rows.removeAt(i);else->error("Unknown stack operation")};save(rows);if(op=="remove")File(root,r.dir).deleteRecursively();Unit }
     internal fun winningId(path: String): String? = synchronized(lock) {
-        require(PackageFormat.path.matches(path))
-        items().firstOrNull { it.on && File(root, "${it.id}/$path").isFile }?.id
+        require(PackageFormat.path.matches(path));items().firstOrNull { it.on && File(root, "${it.dir}/$path").isFile }?.id
     }
     fun openWithOwner(path: String): Pair<String, ParcelFileDescriptor> = synchronized(lock) {
-        val id = winningId(path) ?: throw java.io.FileNotFoundException(path)
-        id to ParcelFileDescriptor.open(File(root, "$id/$path"), ParcelFileDescriptor.MODE_READ_ONLY)
+        require(PackageFormat.path.matches(path));val item=items().firstOrNull { it.on && File(root,"${it.dir}/$path").isFile } ?: throw java.io.FileNotFoundException(path)
+        item.id to ParcelFileDescriptor.open(File(root,"${item.dir}/$path"),ParcelFileDescriptor.MODE_READ_ONLY)
     }
 }

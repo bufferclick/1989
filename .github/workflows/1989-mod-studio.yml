@@ -3,13 +3,13 @@ on:
   workflow_dispatch:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['1989/mod-studio/version.txt','1989/mod-studio/app/**','1989/mod-studio/ci/**','1989/performance-lab/android/**','1989roto/mods-src/performance-stats/**','1989/android/app/build.gradle.kts','1989/checks/stock_surface.py','1989/wake-lab/recipe.py','1989/wake-lab/read_wake.py','1989roto/mods-src/fast-intro/**','1989/world-settings/fields.py','1989/intro-lab/*.py','1989/title-build/app/**','1989roto/tools/projects.py','1989roto/tools/compiler.py','.github/workflows/1989-mod-studio.yml']
+    paths: ['1989/android/app/src/main/java/app/buffer/n1989/Library.kt','1989/mod-studio/version.txt','1989/mod-studio/app/**','1989/mod-studio/ci/**','1989/performance-lab/android/**','1989roto/mods-src/performance-stats/**','1989/android/app/build.gradle.kts','1989/checks/stock_surface.py','1989/wake-lab/recipe.py','1989/wake-lab/read_wake.py','1989roto/mods-src/fast-intro/**','1989/world-settings/fields.py','1989/intro-lab/*.py','1989/title-build/app/**','1989roto/tools/projects.py','1989roto/tools/compiler.py','.github/workflows/1989-mod-studio.yml']
 permissions: {contents: read}
 jobs:
   build:
     if: github.repository == 'bufferclick/1989' && github.ref == 'refs/heads/arena/8537d727-captest'
     runs-on: ubuntu-24.04
-    timeout-minutes: 36
+    timeout-minutes: 48
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
@@ -71,7 +71,7 @@ jobs:
           python3 - <<'PY'
           import base64,hashlib,json,os,subprocess
           from pathlib import Path
-          names='no-game.png loaded.png dark.png add.png advanced.png installer.png installer-update.png separate.png game-two.png performance-stats.png chosen-fov.png after-sign-fov.png after-self-update.png last-frame.png'.split();idx={}
+          names='no-game.png loaded.png dark.png add.png advanced.png installer.png installer-update.png separate.png shop-off.png shop-saturated.png shop-awarded.png shop-restored.png game-two.png performance-stats.png chosen-fov.png after-sign-fov.png after-self-update.png last-frame.png'.split();idx={}
           if os.environ['RESULT']=='success':names+=['1989.apk','record.json']
           for name in names:
               f=Path(name)

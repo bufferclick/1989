@@ -17,6 +17,7 @@ internal class PlayerHome(private val activity: Activity) {
     private val ui = DeskUi(activity)
 
     fun show(stack: Stack, source: String, next: Next, message: String,
+             global:Boolean, toggleGlobal:(Boolean)->Unit, updates:Int, applyUpdates:()->Unit,
              add: () -> Unit, manage: (Library.Item) -> Unit, more: (View) -> Unit,
              version: String, preview: android.graphics.drawable.Drawable?, editBrand: () -> Unit, browse: () -> Unit, details: (String) -> Unit, proceed: () -> Unit) {
         val previousY = activity.findViewById<ScrollView>(android.R.id.list)?.scrollY ?: 0
@@ -49,6 +50,11 @@ internal class PlayerHome(private val activity: Activity) {
         ui.gap(sourceLine, 8); sourceLine.addView(ui.text(source, 14, ui.muted))
         ui.gap(body, 20)
         ui.body(body,"Advanced settings",13,ui.muted).isAccessibilityHeading=true
+        body.addView(Switch(activity).apply {
+            text="Global settings"; isChecked=global; isEnabled=!busy; minimumHeight=ui.dp(48)
+            setOnCheckedChangeListener { _,on -> toggleGlobal(on) }
+        },MATCH_PARENT,-2)
+        ui.body(body,if(global) "Keep game settings and progress between signs. Control positions reset." else "Next sign makes an isolated game. Your global game stays untouched.",13,ui.muted)
         val identity=ui.row().apply { ui.pad(this,0,6); minimumHeight=ui.dp(62) };body.addView(identity)
         identity.addView(ImageView(activity).apply {
             scaleType=ImageView.ScaleType.FIT_CENTER
@@ -67,6 +73,7 @@ internal class PlayerHome(private val activity: Activity) {
         ui.gap(heading, 8)
         ui.button(heading, "Add mod", compact = true, iconRes = R.drawable.ic_add, enabled = !busy, onClick = add)
         ui.gap(body, 10)
+        if(updates>0){ui.button(body,if(updates==1) "1 mod can be updated" else "$updates mods can be updated",enabled=!busy,onClick=applyUpdates);ui.gap(body,8)}
         if (count == 0) {
             ui.body(body, "Choose a .roto file to get started.")
         } else {

@@ -21,6 +21,7 @@ import java.util.Locale;
  * Window.FrameMetrics, the texture callback observes the game's own output, not the activity or the display refresh rate.
  */
 public final class StatsActivity extends UnityPlayerActivity implements TextureView.SurfaceTextureListener {
+    private GameSession game;
     private Object player;
     private Method displayChanged;
     private TextureView texture;
@@ -42,22 +43,29 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         // Games with a SurfaceView can render fine inside a software-composited Activity.
         // TextureView cannot: no available/updated callbacks are delivered in that case.
         // Request HWUI before the base activity installs its content, for this opt-in window only.
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED);
+        game=new GameSession(this);
+        if(game.meter || game.saturation!=1f)getWindow().addFlags(WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED);
         super.onCreate(state);
         FrameLayout content=findViewById(android.R.id.content);
+        if(!game.meter && game.saturation==1f){if(game.award!=0)RewardMenu.attach(content,game);return;}
         meter=new TextView(this);meter.setTextColor(Color.WHITE);meter.setBackgroundColor(0xbd141414);
         meter.setTextSize(13);meter.setTypeface(android.graphics.Typeface.MONOSPACE);int pad=Math.round(6*getResources().getDisplayMetrics().density);
         meter.setPadding(pad,pad/2,pad,pad/2);meter.setClickable(false);meter.setFocusable(false);meter.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);reset();
-        FrameLayout.LayoutParams pos=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.END);pos.setMargins(pad,pad,pad,pad);
+        FrameLayout.LayoutParams pos=new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.LEFT);pos.setMargins(pad,pad,pad,pad);
         try {
             player=findPlayer(content);if(player==null)throw new IllegalStateException();
             displayChanged=player.getClass().getMethod("displayChanged",int.class,Surface.class);
             texture=new TextureView(this);texture.setClickable(false);texture.setFocusable(false);texture.setOpaque(true);
             texture.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);texture.setSurfaceTextureListener(this);
+            if(game.saturation!=1f){
+                android.graphics.ColorMatrix colours=new android.graphics.ColorMatrix();colours.setSaturation(game.saturation);
+                android.graphics.Paint paint=new android.graphics.Paint();paint.setColorFilter(new android.graphics.ColorMatrixColorFilter(colours));texture.setLayerPaint(paint);
+            }
             content.addView(texture,new FrameLayout.LayoutParams(-1,-1));
             texture.post(()->Log.i("RotoFrameStats", "Texture attached; HWUI="+texture.isHardwareAccelerated()));
         } catch (ReflectiveOperationException|RuntimeException unavailable) { Log.w("RotoFrameStats", "Display adapter unavailable");meter.setText("Frame stats unavailable"); }
-        content.addView(meter,pos);
+        if(game.meter)content.addView(meter,pos);
+        if(game.award!=0)RewardMenu.attach(content,game);
     }
     private boolean route(Surface to) {
         try {return !Boolean.FALSE.equals(displayChanged.invoke(player,0,to));}
@@ -73,7 +81,7 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
     @Override public void onSurfaceTextureSizeChanged(SurfaceTexture s,int w,int h){s.setDefaultBufferSize(w,h);reset();}
     @Override public boolean onSurfaceTextureDestroyed(SurfaceTexture s){if(connected)route(null);connected=false;if(output!=null){output.release();output=null;}reset();return true;}
     @Override public void onSurfaceTextureUpdated(SurfaceTexture s){
-        if(!connected||!foreground)return;
+        if(!connected||!foreground||!game.meter)return;
         long stamp=s.getTimestamp(); // producer's unscaled monotonic ns; redraws of our text never count
         if(!seenBuffer){Log.i("RotoFrameStats", "Received first game image; positive timestamp="+(stamp>0));seenBuffer=true;}
         if(stamp<=0||stamp==last)return;
@@ -81,6 +89,6 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         last=stamp;intervals++;
         if(stamp-first<700_000_000L)return;
         double ms=(stamp-first)/(1_000_000.0*intervals);
-        meter.setText(String.format(Locale.ROOT,"%.1f FPS · %.1f ms",1000.0/ms,ms));first=stamp;intervals=0;
+        meter.setText(String.format(Locale.ROOT,"%d FPS · %.1f ms",Math.round(1000.0/ms),ms));first=stamp;intervals=0;
     }
 }

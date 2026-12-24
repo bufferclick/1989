@@ -54,7 +54,7 @@ class ProjectTests(unittest.TestCase):
         project=p.load(ROOT/'Fast-Intro.1989project');p.build(project,self.out)
         with zipfile.ZipFile(self.out) as z:
             self.assertEqual(set(z.namelist()),{'manifest.json',p.INTRO,p.EXPORT,p.ICON});self.assertEqual(json.loads(z.read(p.INTRO)),{'scale':20})
-            m=json.loads(z.read('manifest.json'));self.assertEqual((m['id'],m['version']),('buffer.speedrun','3.1'))
+            m=json.loads(z.read('manifest.json'));self.assertEqual((m['id'],m['version']),('buffer.speedrun','3.2'))
         for key,value in [(p.CLOCK,20),(p.INTRO,4),(p.INTRO,True),(p.INTRO,100)]:
             with self.assertRaises(ValueError):p.check_slots({key:json.dumps({'scale':value}).encode()})
     def test_schema2_preserves_authored_legacy_content_not_controls(self):

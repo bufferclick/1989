@@ -36,16 +36,16 @@ def meter(pkg, shot):
         if not b:
             raise AssertionError('Signed game left the foreground while sampling frames')
         im=Image.open(io.BytesIO(b)).convert('L');assert im.size==(1440,720)
-        # The fixed emulator text baseline is above the bright title. Exclude its white
-        # letters below the meter; do not count game pixels or estimate FPS from OCR speed.
-        tile=im.crop((im.width-330,19,im.width-8,45)).resize((966,78)).point(lambda v:0 if v>188 else 255)
+        # Bottom LEFT only. At this density the glyphs sit 19–46 px above the bottom.
+        # Exclude game artwork where possible; reject a decimal followed by a partial match.
+        tile=im.crop((8,im.height-46,265,im.height-17)).resize((771,87)).point(lambda v:0 if v>188 else 255)
         buf=io.BytesIO();tile.save(buf,'PNG')
         result=subprocess.run(['tesseract','stdin','stdout','--psm','7'],input=buf.getvalue(),capture_output=True,timeout=10,check=True)
         text=result.stdout.decode(errors='replace').strip();attempts.append(text[:60])
-        m=re.search(r'(\d+\.\d)\s*FPS\s*[^0-9]*?(\d+\.\d)\s*ms\b',text,re.I)
+        m=re.search(r'(?<![\d.])(\d+)\s*FPS\s*[^0-9]*?(\d+\.\d)\s*ms\b',text,re.I)
         if m:
             f,t=map(float,m.groups())
-            if f>0 and t>0 and abs(f*t-1000)<max(15,t*.06):
+            if f>0 and t>0 and abs(f*t-1000)<(t*.51+f*.051+1):
                 readings.append((f,t));(d.OUT/shot).write_bytes(b)
         time.sleep(.8)
     if len(set(readings))<2:

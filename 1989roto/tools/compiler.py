@@ -7,6 +7,7 @@ import os
 import re
 import stat
 import tempfile
+import uuid
 import zipfile
 from pathlib import Path
 
@@ -26,8 +27,18 @@ def checked_output(source, output):
     return output
 
 
+BUNDLE = re.compile(r'[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}')
+BUNDLE_PREFIX = '1989.bundle/1:'
+
+
+def new_bundle():
+    return str(uuid.uuid4())
+
+
 def validate_meta(meta):
-    if set(meta) != {'id', 'title', 'creator', 'version', 'target'}:
+    if 'bundleUuid' in meta and (not isinstance(meta['bundleUuid'], str) or not BUNDLE.fullmatch(meta['bundleUuid'])):
+        raise ValueError('Invalid generated mod bundle UUID.')
+    if set(meta) - {'bundleUuid'} != {'id', 'title', 'creator', 'version', 'target'}:
         raise ValueError('roto.json requires exactly id, title, creator, version and target.')
     if any(not isinstance(v, str) or not v.strip() or v != v.strip() or len(v.encode()) > 96 or any(ord(c) < 32 or ord(c) == 127 for c in v) for v in meta.values()):
         raise ValueError('Manifest values must be short, non-empty single-line strings.')
@@ -71,12 +82,17 @@ def make(source, output):
 
 def write_archive(output, meta, parts):
     validate_meta(meta)
+    meta = dict(meta)
+    bundle = meta.pop('bundleUuid', None)
+    if not bundle:
+        raise ValueError('Save a project or run compiler.py --init-id SOURCE once; keep that generated ID for updates.')
     parts = sorted(parts)
     rows = [dict(path=p, bytes=len(b), sha256=hashlib.sha256(b).hexdigest()) for p,b in parts]
     manifest=json.dumps(dict(schema=1, **meta, files=rows),sort_keys=True,ensure_ascii=False,separators=(',',':')).encode()
     fd,tmp=tempfile.mkstemp(dir=output.parent,suffix='.partial');os.close(fd)
     try:
         with zipfile.ZipFile(tmp,'w',allowZip64=False) as z:
+            z.comment = (BUNDLE_PREFIX + bundle).encode('ascii')
             for name,data in [('manifest.json',manifest),*parts]:
                 info=zipfile.ZipInfo(name,(1989,1,1,0,0,0));info.create_system=3;info.external_attr=0o100644<<16
                 z.writestr(info,data,compress_type=zipfile.ZIP_DEFLATED,compresslevel=6)
@@ -93,9 +109,19 @@ def write_archive(output, meta, parts):
 
 def main():
     ap=argparse.ArgumentParser(description=__doc__)
+    ap.add_argument('--init-id', metavar='SOURCE', help='Assign a stable random bundle ID to a raw source folder (once).')
     ap.add_argument('--project', metavar='FILE', help='Build a saved Mod Studio project instead of a raw source folder.')
     ap.add_argument('paths', nargs='*', metavar='PATH'); args=ap.parse_args()
     try:
+        if args.init_id and not args.project and not args.paths:
+            root=Path(args.init_id);meta=read_meta(root);spec=root/'roto.json'
+            if 'bundleUuid' not in meta:
+                meta['bundleUuid']=new_bundle()
+                with tempfile.NamedTemporaryFile('w',encoding='utf8',dir=root,delete=False) as f:
+                    path=Path(f.name);json.dump(meta,f,indent=2);f.write('\n')
+                try:os.replace(path,spec)
+                finally:path.unlink(missing_ok=True)
+            print(meta['bundleUuid']);return
         if args.project and len(args.paths)==1:
             from projects import build, load
             count=build(load(args.project),args.paths[0])

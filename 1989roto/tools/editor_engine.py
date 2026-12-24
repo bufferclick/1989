@@ -7,7 +7,7 @@ import projects
 def dispatch(req):
     op=req['action']
     if op=='new':return projects.new_editor()
-    if op=='folder':return projects.seed_editor(req['path'])
+    if op=='folder':return projects.seed_editor(req['path'],req.get('project'))
     if op=='open':return projects.load(req['path'])
     if op=='save':projects.save(req['project'],req['path']);return None
     if op=='build':return projects.build(req['project'],req['path'])

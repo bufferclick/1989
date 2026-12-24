@@ -15,10 +15,13 @@ TITLE, WAKE, EXPORT, ICON = 'overlay/menu/subtitle.txt','overlay/player/wake.jso
 CLOCK, GRAVITY, INTRO = 'overlay/game/clock.json', 'overlay/world/gravity.json', 'overlay/player/intro.json'
 WORLD = {CLOCK: ('scale',(0.5,1,2,4)), GRAVITY: ('multiplier',(0.5,1,1.5,2)), INTRO: ('scale',(20,))}
 STATS = 'overlay/hud/performance.json'
-SLOTS = {TITLE,WAKE,EXPORT,ICON,STATS,*WORLD}
+SATURATION = 'overlay/visuals/saturation.json'
+MENU = 'overlay/ui/reward-menu.json'
+SLOTS = {TITLE,WAKE,EXPORT,ICON,STATS,SATURATION,MENU,*WORLD}
 
 def new():
-    return dict(schema=1, modId='buffer.mycoolmod', creator='Buffer', version='1.0', apkName='MyCoolMod.apk', appName='', bundleId=DEFAULT_ID, iconFile='', modFolder='', addWake=False, subtitle='')
+    bundle=compiler.new_bundle()
+    return dict(schema=1, bundleUuid=bundle, modId='local.'+bundle.replace('-',''), creator='Buffer', version='1.0', apkName='MyCoolMod.apk', appName='', bundleId=DEFAULT_ID, iconFile='', modFolder='', addWake=False, subtitle='')
 
 def new_editor():
     p=new();p.pop('addWake');p.pop('subtitle');p.update(schema=2,modTitle='My mod');return p
@@ -57,6 +60,12 @@ def check_slots(parts):
         if key==TITLE:
             t=b.decode('ascii').removesuffix('\n').removesuffix('\r')
             if not 1<=len(t)<=32 or t.strip()!=t or not all(32<=ord(c)<=126 and c not in '<>' for c in t):raise ValueError('Subtitle: one trimmed line of 1–32 plain ASCII characters, without < or >.')
+        elif key==SATURATION:
+            v=json.loads(b.decode());x=v.get('multiplier') if isinstance(v,dict) else None
+            if type(x) not in (float,int) or v.keys()!={'multiplier'} or not 0<=x<=3:raise ValueError('Saturation multiplier must be between 0 and 3 (2 doubles saturation).')
+        elif key==MENU:
+            v=json.loads(b.decode());x=v.get('addGold') if isinstance(v,dict) else None
+            if type(x)!=int or v.keys()!={'addGold'} or not 1<=x<=1000:raise ValueError('Reward menu addGold must be an integer from 1 to 1000.')
         elif key==STATS:
             v=json.loads(b.decode())
             if not isinstance(v,dict) or set(v)!={'enabled'} or v['enabled'] is not True:raise ValueError('Performance Stats expects {"enabled":true}.')
@@ -83,12 +92,14 @@ def source(folder):
 
 def seed(folder):
     m,parts=source(folder);s={'modFolder':str(Path(folder).resolve()),'addWake':WAKE in parts,'subtitle':parts.get(TITLE,b'').decode().rstrip('\r\n'),'iconFile':''}
+    if m and 'bundleUuid' in m:s['bundleUuid']=m['bundleUuid']
     if m:s.update(modId=m['id'],creator=m['creator'],version=m['version'])
     if EXPORT in parts:s.update(json.loads(parts[EXPORT]))
     return s
 
-def seed_editor(folder):
-    original,parts=source(folder);p=new_editor();p['modFolder']=str(Path(folder).resolve())
+def seed_editor(folder, base=None):
+    original,parts=source(folder);p=dict(base) if base else new_editor();p['modFolder']=str(Path(folder).resolve())
+    if original and 'bundleUuid' in original:p['bundleUuid']=original['bundleUuid']
     if original:p.update(modId=original['id'],modTitle=original['title'],creator=original['creator'],version=original['version'])
     if EXPORT in parts:p.update(json.loads(parts[EXPORT]))
     return p
@@ -97,7 +108,7 @@ def validate(p):
     if not isinstance(p,dict) or type(p.get('schema'))!=int or p['schema'] not in (1,2):raise ValueError('Not a supported .1989project.')
     legacy=p['schema']==1; keys=new() if legacy else new_editor()
     if p.keys()!=keys.keys() or any(not isinstance(p[k],str) for k in keys if k not in {'schema','addWake'}) or (legacy and type(p['addWake'])!=bool):raise ValueError('Invalid project fields.')
-    brand=branding(p['appName'] or 'Granny: Legacy',p['apkName'],p['bundleId']);meta=dict(title=(p['appName'] or p['modId']) if legacy else p['modTitle'],creator=p['creator'],version=p['version'],id=p['modId'],target='granny-legacy-android');compiler.validate_meta(meta)
+    brand=branding(p['appName'] or 'Granny: Legacy',p['apkName'],p['bundleId']);meta=dict(bundleUuid=p['bundleUuid'],title=(p['appName'] or p['modId']) if legacy else p['modTitle'],creator=p['creator'],version=p['version'],id=p['modId'],target='granny-legacy-android');compiler.validate_meta(meta)
     if legacy and p['subtitle']:check_slots({TITLE:p['subtitle'].encode()})
     return brand,meta
 
@@ -127,7 +138,13 @@ def build(p,output):
 def load(filename):
     path=Path(filename)
     if regular(path).st_size>32768:raise ValueError('Project file is too large.')
-    p=json.loads(path.read_text(encoding='utf-8'));validate(p)
+    p=json.loads(path.read_text(encoding='utf-8'))
+    if isinstance(p,dict) and 'bundleUuid' not in p:
+        folder=path.parent/p.get('modFolder','');meta=compiler.read_meta(folder) if (folder/'roto.json').is_file() else {}
+        if 'bundleUuid' not in meta:
+            raise ValueError('Initialize the source with --init-id and reopen this legacy project to keep a stable update identity.')
+        p['bundleUuid']=meta['bundleUuid']
+    validate(p)
     for k in ('iconFile','modFolder'):
         if p[k]:p[k]=os.path.abspath(path.parent/p[k])
     return p

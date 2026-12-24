@@ -1,1 +1,8 @@
-{"id":"buffer.legacy-granny","title":"Legacy: Granny","creator":"Buffer","version":"1.0","target":"granny-legacy-android"}
+{
+  "id": "buffer.legacy-granny",
+  "title": "Legacy: Granny",
+  "creator": "Buffer",
+  "version": "1.0",
+  "target": "granny-legacy-android",
+  "bundleUuid": "88a37447-0413-4db0-9ad2-aba1c6130174"
+}

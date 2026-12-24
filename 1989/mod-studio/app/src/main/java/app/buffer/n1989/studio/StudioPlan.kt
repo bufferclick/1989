@@ -24,7 +24,7 @@ private fun poolString(src:ByteArray,old:String,fresh:String,utf8:Boolean):ByteA
     if(utf8){dst[end]=fresh.length.toByte();dst[end+1]=text.size.toByte()} else out.putShort(end,fresh.length.toShort())
     text.copyInto(dst,end+2);out.putInt(4,dst.size);out.putInt(pool+4,end-pool+extra);out.putInt(pool+16,flags and 1.inv());out.putInt(pool+h+idx*4,end-first);return dst
 }
-internal class StudioPlan(c:Context,private val stack:Stack):GameCopyPlan {
+internal class StudioPlan(c:Context,private val stack:Stack,global:Boolean):GameCopyPlan {
     private fun read(c:Context,n:String)=JSONObject(c.assets.open(n).bufferedReader().use{it.readText()})
     private val title=Scene(read(c,"profile.json"));private val spec=read(c,"wake.json").also{require(it.getString("stock")==STOCK_SHA && it.getInt("schema")==1)}
     override val packageId=stack.branding.id.also{require(studioPackage(it))}
@@ -32,7 +32,10 @@ internal class StudioPlan(c:Context,private val stack:Stack):GameCopyPlan {
     private val world=if(stack.world.isEmpty()) null else read(c,"world.json").also { require(it.getString("stock")==STOCK_SHA && it.getInt("schema")==1) }
     private val intro=if(!stack.intro) null else read(c,"intro.json").also { require(it.getString("stock")==STOCK_SHA && it.getInt("schema")==1) }
     override val extraImages=if(stack.icon==null) emptySet() else spec.getJSONObject("icons").keys().asSequence().toSet()
-    override val frameMeter=if(!stack.stats) null else read(c,"frame-meter.json").let { spec ->
+    private val adapter=global || stack.stats || stack.award!=0 || stack.saturation!=1f
+    override val gameConfig=if(adapter) ("meter=${stack.stats}\nsaturation=${stack.saturation}\naward=${stack.award}\n"+
+            (if(global) "layoutGeneration=${java.util.UUID.randomUUID()}\n" else "")).toByteArray(Charsets.US_ASCII) else null
+    override val frameMeter=if(!adapter) null else read(c,"frame-meter.json").let { spec ->
         val data=c.assets.open("frame-meter.bin").use { it.readBytes() };require(data.size==spec.getInt("bytes") && hash(data)==spec.getString("sha256"));spec.getString("member") to data
     }
     override fun resource(name:String,input:ByteArray):ByteArray {
@@ -44,7 +47,7 @@ internal class StudioPlan(c:Context,private val stack:Stack):GameCopyPlan {
         val b=title.renamed(name,input)
         if(name=="AndroidManifest.xml"){
             val m=poolString(b,CUSTOM,packageId,false)
-            return if(stack.stats) poolString(m,"com.unity3d.player.UnityPlayerActivity","app.buffer.n1989.game.StatsActivity",false) else m
+            return if(adapter) poolString(m,"com.unity3d.player.UnityPlayerActivity","app.buffer.n1989.game.StatsActivity",false) else m
         }
         require(name=="resources.arsc");val r=le(b);val pool=r.getShort(2).toInt();val pkg=pool+r.getInt(pool+4)
         require(r.getShort(pkg).toInt()==0x0200 && r.getShort(pkg+2)>=284);val at=pkg+12;val old=CUSTOM.toByteArray(Charsets.UTF_16LE)

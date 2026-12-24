@@ -5,31 +5,49 @@ import hashlib,json,threading,time,re
 def rehearse():
     import device_test as base
     from __main__ import D,ui,adb,shell,consent,screen,INSTALLERS,M as player
-    pkg='app.buffer.n1989.player.rehearsal';blob=(D/'fixture-26.12.apk').read_bytes();digest=hashlib.sha256(blob).hexdigest();state={'offer':False,'gets':0}
+    pkg='app.buffer.n1989.player.rehearsal';blob=(D/'fixture-26.13.apk').read_bytes();digest=hashlib.sha256(blob).hexdigest();state={'offer':False,'gets':0}
+    import sys
+    from pathlib import Path
+    root=Path(__file__).resolve().parents[3];sys.path.insert(0,str(root/'1989roto/tools'))
+    from catalogue import release
+    releases=[];files={};fixtures=root/'1989/mod-studio/ci/fixtures'
+    for name in ('Fast-Intro','Performance-Stats'):
+        file=root/'1989/mods'/(name+'.roto');row=release(file,[fixtures/(name+'-26.12.roto')]);releases.append(row);files['/'+row['file']]=file.read_bytes()
+    state['modOffer']=False
     class Handler(BaseHTTPRequestHandler):
         def log_message(self,*a):pass
         def do_GET(self):
-            v='26.12' if state['offer'] else '26.11';tag='1989-player-v'+v
-            if self.path=='/refs':b=json.dumps([{'ref':'refs/tags/'+tag},{'ref':'refs/tags/v26.1299'}]).encode()
+            v='26.13' if state['offer'] else '26.12';tag='1989-player-v'+v
+            if self.path=='/catalogue.json':b=json.dumps({'schema':1,'updates':releases if state['modOffer'] else []}).encode()
+            elif self.path in files:b=files[self.path]
+            elif self.path=='/refs':b=json.dumps([{'ref':'refs/tags/'+tag},{'ref':'refs/tags/v26.1399'}]).encode()
             elif self.path=='/releases/v'+v:b=json.dumps(dict(tag_name=tag,draft=False,prerelease=False,assets=[dict(name='1989.apk',state='uploaded',size=len(blob),digest='sha256:'+digest,browser_download_url='https://github.com/bufferclick/1989/releases/download/'+tag+'/1989.apk')])).encode()
             elif self.path=='/1989.apk':b=blob;state['gets']+=1
             else:self.send_error(404);return
             self.send_response(200);self.send_header('Content-Length',str(len(b)));self.end_headers();self.wfile.write(b)
     server=ThreadingHTTPServer(('127.0.0.1',18789),Handler);threading.Thread(target=server.serve_forever,daemon=True).start();adb('reverse','tcp:18789','tcp:18789');ui.PKG=base.M=pkg
     try:
-        assert 'Success' in adb('install',D/'fixture-26.11.apk');base.start(pkg,'app.buffer.n1989.studio.ModStudio');base.own('26.11');ui.tap(ui.control('Add mod'));ui.tap(ui.control('Choose .roto files'));ui.file_row('Legacy-Granny.roto');base.own('1 mod loaded');assert state['gets']==0
+        assert 'Success' in adb('install',D/'fixture-26.12.apk');base.start(pkg,'app.buffer.n1989.studio.ModStudio');base.own('26.12');ui.tap(ui.control('Add mod'));ui.tap(ui.control('Choose .roto files'));ui.file_row('Legacy-Granny.roto');base.own('1 mod loaded');assert state['gets']==0
         state['offer']=True;base.start(pkg,'app.buffer.n1989.studio.ModStudio');base.own('Update 1989?',timeout=75);assert state['gets']==1
         ui.tap(ui.wait(lambda n:n.get('package')==pkg and ui.label(n).lower()=='update'));ui.tap(consent('Update',True,'installer-update.png'))
         end=time.monotonic()+70
-        while time.monotonic()<end and not re.search(r'\bversionCode=26012\b',shell('dumpsys','package',pkg)):time.sleep(.5)
-        assert re.search(r'\bversionCode=26012\b',shell('dumpsys','package',pkg))
+        while time.monotonic()<end and not re.search(r'\bversionCode=26013\b',shell('dumpsys','package',pkg)):time.sleep(.5)
+        assert re.search(r'\bversionCode=26013\b',shell('dumpsys','package',pkg))
         # Finish the package installer first. On this AVD Open may dismiss to the other 1989
         # side-by-side task. Done, then the *updated package's* MAIN/LAUNCHER intent is unambiguous.
         ui.wait(lambda n:n.get('package') in INSTALLERS and ui.label(n).lower()=='app installed.')
         ui.tap(ui.wait(lambda n:n.get('package') in INSTALLERS and ui.label(n).lower()=='done' and n.get('enabled')=='true'))
         ui.wait(lambda n:n.get('package') in (pkg,player) or 'launcher' in n.get('package','').lower())
         base.start(pkg,'app.buffer.n1989.studio.ModStudio')
-        base.own('26.12');base.own('1 mod loaded');screen('after-self-update.png');assert state['gets']==1
-        return {'from':'26.11','to':'26.12','downloads':1,'userConfirmed':True,'libraryPreserved':True,'source':'runner-owned HTTP fixture; real package verifier and Android installer'}
+        base.own('26.13');base.own('1 mod loaded');screen('after-self-update.png');assert state['gets']==1
+        for name in ('Fast-Intro','Performance-Stats'):
+            f=fixtures/(name+'-26.12.roto');ui.push(f,f.name);ui.tap(ui.control('Add mod'));ui.tap(ui.control('Choose .roto files'));ui.file_row(f.name)
+        ui.tap(ui.control('Fast Intro mod, In use'));ui.tap(ui.control('Turn off'))
+        want=['Performance Stats, In use','Fast Intro mod, Off','Legacy: Granny, In use']
+        def order():return [ui.label(n) for n in ui.tree() if ui.label(n) in want]
+        assert order()==want;state['modOffer']=True;base.start(pkg,'app.buffer.n1989.studio.ModStudio');ui.tap(ui.control('2 mods can be updated'));base.own('2 updated in place.');assert order()==want
+        for index,row in enumerate(reversed(releases)):
+            ui.tap(ui.control(want[index]));ui.tap(ui.control('Mod details'));ui.wait(lambda n:row['bundleId'] in ui.label(n) and ('v'+row['version']) in ui.label(n));ui.tap(ui.control('OK'))
+        return {'modOrderAfterUpdate':order(),'updatedBundles':[r['bundleId'] for r in releases],'from':'26.12','to':'26.13','downloads':1,'userConfirmed':True,'libraryPreserved':True,'source':'runner-owned HTTP fixture; real package verifier and Android installer'}
     finally:
         ui.PKG=base.M=player;adb('reverse','--remove','tcp:18789');server.shutdown();server.server_close()

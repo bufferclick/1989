@@ -1,1 +1,8 @@
-{"id":"buffer.performance-stats","title":"Performance Stats","creator":"bufferclick","version":"1.0","target":"granny-legacy-android"}
+{
+  "id": "buffer.performance-stats",
+  "title": "Performance Stats",
+  "creator": "bufferclick",
+  "version": "1.1",
+  "target": "granny-legacy-android",
+  "bundleUuid": "16978da8-36a3-4a52-a854-3304743086b3"
+}

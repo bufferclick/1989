@@ -1,1 +1,8 @@
-{"id":"buffer.speedrun","title":"Fast Intro mod","creator":"bufferclick","version":"3.1","target":"granny-legacy-android"}
+{
+  "id": "buffer.speedrun",
+  "title": "Fast Intro mod",
+  "creator": "bufferclick",
+  "version": "3.2",
+  "target": "granny-legacy-android",
+  "bundleUuid": "ab106454-62d5-439d-a57a-405263128337"
+}

@@ -1,1 +1,8 @@
-{"id":"example.low-gravity","title":"Low gravity","creator":"Buffer","version":"1.0","target":"granny-legacy-android"}
+{
+  "id": "example.low-gravity",
+  "title": "Low gravity",
+  "creator": "Buffer",
+  "version": "1.0",
+  "target": "granny-legacy-android",
+  "bundleUuid": "6c085f86-f578-45fb-b484-1f6d916f7b75"
+}
