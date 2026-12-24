@@ -41,6 +41,13 @@ jobs:
           if ($p.ExitCode -ne 0 -or (Get-FileHash "$form/From-EXE.roto").Hash -ne (Get-FileHash "$form/Moon room.roto").Hash) { throw 'Portable output differs from the editor build.' }
           python -c "import sys,zipfile,json;z=zipfile.ZipFile(sys.argv[1]);assert z.namelist()==['manifest.json','overlay/world/gravity.json'] and json.loads(z.read('manifest.json'))['title']=='Moon room'" "$form/From-EXE.roto"
           if ($LASTEXITCODE) { exit 1 }
+          $selector = (Resolve-Path ../Granny-Spawn-Selector.1989project).Path
+          $rooms = Join-Path $form 'Granny-Spawn-Selector.roto'
+          $p = Start-Process (Resolve-Path dist/roto-mod-compiler.exe) -ArgumentList @('--project',('"'+$selector+'"'),('"'+$rooms+'"')) -Wait -PassThru
+          if ($p.ExitCode) { throw "Selector project failed in the portable EXE: $($p.ExitCode)" }
+          python -c "import sys,zipfile as z;a=z.ZipFile(sys.argv[1]);b=z.ZipFile('../../1989/mods/Granny-Spawn-Selector.roto');assert a.comment==b.comment and a.namelist()==b.namelist() and all(a.read(n)==b.read(n) for n in b.namelist())" "$rooms"
+          if ($LASTEXITCODE) { throw 'Portable EXE changed selector data, artwork, or identity' }
+          Write-Output '::notice title=Portable selector build::The EXE built the separate project with the same room data, library artwork, manifest and bundle UUID.'
           mkdir review; Copy-Item dist/roto-mod-compiler.exe,"$form/compiler.png","$form/From-EXE.roto" review/
       - uses: actions/upload-artifact@v4
         with: {name: electron-roto-windows-x64, path: 1989roto/desktop/review/, if-no-files-found: error, retention-days: 30}

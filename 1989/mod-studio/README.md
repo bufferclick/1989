@@ -33,9 +33,16 @@ The [mods catalogue](https://1989.ro.to/mods/) lists optional `.roto` files indi
 
 [Windows project editor](https://1989.ro.to/downloads/compiler/) · [AI author guide](https://1989.ro.to/guide/ai/). The compiler creates `.roto` data files, not game APKs. Keep the editable project and its bundle UUID so later versions update the same mod.
 
+## 26.15 candidate in this checkout (not the public 26.14 OTA)
+
+- The ordinary player now understands [Granny Spawn Selector](../mods/Granny-Spawn-Selector.roto). Import the separate `.roto` in Files, sign and confirm Android’s install/update. In the game, **Play → Options → Granny spawn** has four stops: **1 Basement, 2 Living room, 3 Bedroom, 4 Middle floor (stair landing)**. Item Preset is a different slider. Turn the mod off and sign again for stock behavior.
+- Each library row shows its own icon and **By _creator_**, including off and skipped rows. A pack can supply `overlay/library/icon.png` without changing the game's launcher icon. Older files use known catalogue art, their own launcher artwork, or their title initial. The creator is the pack's credit, not a verified account. **View on GitHub** opens [the player repository](https://github.com/bufferclick/1989).
+- The frame meter moves **two physical pixels right**, not up. No Start Credits requests that Unity skip its startup presentation in addition to the DVloper and OmGi slides. This changes the engine's normal startup settings, not Android’s launch window, game loading or the Day 1 intro. Both changes require signing the game again.
+- The [offline AI author guide](../../1989roto/Ai%20knowledge.readme) includes literal example files, a standalone Python packer, version checks and an in-game test. No repository access is needed for the worked example.
+
 ## Rebuilding the Android player from source
 
-The release [build script](ci/build.sh) derives `world.json` and `intro.json` from the exact supported APK **before** Gradle packages the assets. To assemble the same variant outside CI, with JDK 17, Android SDK build-tools 35.0.0, and the pinned UnityPy/lz4/Pillow and TypeTreeGeneratorAPI dependencies from the workflow installed, run the following from the repository root before `gradle -p 1989/android :app:assembleModstudio`. The generated recipes contain verified fields, scene structure, app-authored signals and block metadata, not the game. Never put the game APK in the repository.
+The release [build script](ci/build.sh) derives `world.json`, `intro.json` and `room-layouts.json` from the exact supported APK **before** Gradle packages the assets. To assemble the same variant outside CI, with JDK 17, Android SDK build-tools 35.0.0, and the pinned UnityPy/lz4/Pillow and TypeTreeGeneratorAPI dependencies from the workflow installed, run the following from the repository root before `gradle -p 1989/android :app:assembleModstudio`. The generated recipes contain verified fields, scene structure, app-authored signals and block metadata, not the game. Never put the game APK in the repository.
 
 ```sh
 export RUNNER_TEMP=/absolute/path/to/private/input-directory  # contains granny-legacy-v1.3.3.apk
@@ -44,6 +51,7 @@ mkdir -p 1989/android/app/build/generated/player-world
 bash 1989/performance-lab/android/build.sh 1989/android/app/build/generated/player-world
 python 1989/world-settings/fields.py "$apk" 1989/android/app/build/generated/player-world/world.json
 python 1989/intro-lab/player_recipe.py "$apk" 1989/android/app/build/generated/player-world/world.json 1989/android/app/build/generated/player-world/intro.json
+python 1989/spawn-build/player_recipe.py "$apk" 1989/android/app/build/generated/player-world/{world.json,intro.json,room-layouts.json}
 ```
 
 ### Portable settings and boot credits (26.14)
@@ -54,7 +62,7 @@ With **Global settings** on, sign/install the global game with the new player, o
 
 The document separates integers, decimals, switches and text so editing `1` never silently converts a saved Unity float to an integer. Offline option and progress names are compiled from the pinned stock literal table, with additional names observed on the signed-out mobile game. For example, `fieldOfViewDegrees: 85` means **85°**, not the game’s internal preset 5. The file covers sensitivity, controls, `goldCoins`, and recognized offline unlock flags. If other entries exist the export reports a count instead of promising it copied them. Missing supported keys mean the stock default. It is **not** a dump of every game file: unrecognized keys, online accounts/tokens, the mod library, signing keys and isolated games are not exported. Invalid files are rejected before any change. Only the actual global game signed by this installation can service the manager’s request to read/write the one chosen document. No cloud or broad storage permission.
 
-**No Start Credits**, `overlay/start/credits.json` with `{"skip":true}`, selects a stock-specific boot playlist edit. It removes `DVloperskylt3` and `OmGiCredit_GrannyProjects`; the other entry and engine splash settings are left alone. It neither accelerates the logos nor skips the Day 1 introduction. **Performance Stats** uses a 10sp bottom-left label with 3dp horizontal padding and 50% whole-view opacity. Existing packs use the new meter when the game is signed with this player. [Cold-launch observations and meter readings](../checks/results/mobile-settings/26.14/boot-and-meter.json).
+**In released 26.14**, No Start Credits, `overlay/start/credits.json` with `{"skip":true}`, selects a stock-specific boot playlist edit. It removes `DVloperskylt3` and `OmGiCredit_GrannyProjects`; the other entry and engine splash settings are left alone. It neither accelerates the logos nor skips the Day 1 introduction. **Performance Stats** uses a 10sp bottom-left label with 3dp horizontal padding and 50% whole-view opacity. Existing packs use the new meter when the game is signed with this player. [Cold-launch observations and meter readings](../checks/results/mobile-settings/26.14/boot-and-meter.json).
 
 **Author handoff:** give your author the [AI guide](https://1989.ro.to/guide/ai/), your installed edition and the effect you want. Ask for editable source, the compiled `.roto`, and an in-game test. For **No Start Credits**, the [editable project](../../1989roto/No-Start-Credits.1989project) and [source folder](../../1989roto/mods-src/no-start-credits) go together. From this checkout use `python 1989roto/tools/compiler.py --project 1989roto/No-Start-Credits.1989project No-Start-Credits.roto` with a new output file. Turning the mod off and signing again restores the stock boot playlist.
 

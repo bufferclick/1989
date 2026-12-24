@@ -65,7 +65,7 @@ private fun branding(b:ByteArray):Branding {
 internal object Packs {
     fun validate(dir:File,manifest:JSONObject){
         val a=manifest.getJSONArray("files")
-        require((0 until a.length()).any { a.getJSONObject(it).getString("path") in slots }) { "Library artwork alone is not a game mod." }
+        require((0 until a.length()).any { a.getJSONObject(it).getString("path") != LIBRARY_ICON }) { "Library artwork alone is not a game mod." }
         for(i in 0 until a.length()){
             val path=a.getJSONObject(i).getString("path");val f=File(dir,path)
             require(path in slots || path==LIBRARY_ICON){"This edition cannot apply $path. No mod was added."}

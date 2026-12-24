@@ -13,6 +13,13 @@ def playlist(file):
     with zipfile.ZipFile(file) as z: banks,_=select(z.read(ASSET),re.compile(r'globalgamemanagers(?:\.assets)?'))
     sf=read(banks['globalgamemanagers']);sprites=read(banks['globalgamemanagers.assets']);o,=[o for o in sf.objects.values() if o.type.name=='PlayerSettings'];s=o.read_typetree();return (s['m_ShowUnitySplashScreen'],s['m_ShowUnitySplashLogo'],[(sprites.objects[v['logo']['m_PathID']].peek_name(),v['duration']) for v in s['m_SplashScreenLogos']])
 
+def android_flag(file):
+    import os
+    tool=Path(os.environ['ANDROID_HOME'])/'build-tools/35.0.0/aapt'
+    tree=subprocess.check_output([tool,'dump','xmltree',file,'AndroidManifest.xml'],text=True)
+    val,=re.findall(r'android:name[^\n]*="unity[.]splash-enable"[^\n]*\n[^\n]*android:value[^\n]*=\(type 0x12\)0x([0-9a-f]+)',tree)
+    return int(val,16)!=0
+
 def capture(pkg,activity,label):
     r.shell('am','force-stop',pkg);remote='/sdcard/1989-boot-'+label+'.mp4';local=r.OUT/('boot-'+label+'.mp4');proc=subprocess.Popen(['adb','shell','screenrecord','--size','720x360','--bit-rate','2500000','--time-limit','110',remote]);time.sleep(1)
     try:r.base.start(pkg,activity);r.base.get_frame(pkg,label+'-menu.png',r.base.REFS/'before-play.png',r.base.TITLE)
@@ -79,7 +86,7 @@ def run():
     stock=capture(r.GAME,r.LAUNCH,'stock');r.home()
     for name in ('No-Start-Credits','Performance-Stats'):
         f=r.OUT/(name+'.roto');r.ui.push(f,f.name);r.add(f.name)
-    r.ui.tap(r.tap_sign(2,'Install'));r.opened_game(r.COPY);copy=playlist(r.installed_copy(r.COPY));assert copy==(False,False,[]),copy;modified=capture(r.COPY,r.STATS_ACTIVITY,'skipped')
+    r.ui.tap(r.tap_sign(2,'Install'));r.opened_game(r.COPY);installed=r.installed_copy(r.COPY);copy=playlist(installed);assert copy==(False,False,[]) and android_flag(r.APK) and not android_flag(installed),copy;modified=capture(r.COPY,r.STATS_ACTIVITY,'skipped')
     scores=[]
     for t in templates(r.APK):
         on=matching(stock,t);off=matching(modified,t);row={'stockPeak':round(float(on.max()),3),'stockMatches':int((on>.75).sum()),'signedPeak':round(float(off.max()),3)};scores.append(row)
@@ -87,7 +94,7 @@ def run():
     assert all(x['stockMatches']>=2 and x['signedPeak']<.70 for x in scores),scores
     from game_settings import meter
     unity=unity_comparison(stock,modified)
-    samples=meter(r.COPY,'compact-stats.png');result={'scope':'Isolated Android preview; Unity wordmark and two game slides observed on stock, absent in signed cold-launch recording; both reached title.', 'stockPlaylist':a[2],'installedPlaylist':copy[2],'installedSplashFlags':copy[:2],'unity':unity,'scores':scores,'displayed':samples};(r.OUT/'boot-check.json').write_text(json.dumps(result,indent=2)+'\n');print('::notice title=Boot comparison::'+json.dumps(result))
+    samples=meter(r.COPY,'compact-stats.png');result={'scope':'Isolated Android preview; Unity wordmark and two game slides observed on stock, absent in signed cold-launch recording; both reached title.', 'stockPlaylist':a[2],'installedPlaylist':copy[2],'installedSplashFlags':copy[:2],'androidSplashEnable':False,'unity':unity,'scores':scores,'displayed':samples};(r.OUT/'boot-check.json').write_text(json.dumps(result,indent=2)+'\n');print('::notice title=Boot comparison::'+json.dumps(result))
 if __name__=='__main__':
     try:run()
     except Exception:
