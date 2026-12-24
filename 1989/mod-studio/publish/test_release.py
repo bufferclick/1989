@@ -3,8 +3,21 @@ import contextlib,io,importlib.util,json,os,subprocess,tempfile,zipfile
 from pathlib import Path
 from unittest.mock import patch
 sp=importlib.util.spec_from_file_location('release',Path(__file__).with_name('release.py'));pub=importlib.util.module_from_spec(sp);sp.loader.exec_module(pub)
+# A minimal ZIP fixture, not a signed APK. The actual signature and package identity
+# come from the recorded Android build and the handoff job.
+def player_fixture(*extra):
+    b=io.BytesIO()
+    with zipfile.ZipFile(b,'w') as app:
+        app.writestr('AndroidManifest.xml',b'offline non-Android fixture')
+        for n in extra:app.writestr(n,b'not a real mod')
+    return b.getvalue()
+for name in ('assets/a.roto','assets/a.ROTO','assets/example.1989project','assets/game.apk','assets/private.p12'):
+    try:pub.check_standalone_player(player_fixture(name))
+    except ValueError:pass
+    else:raise AssertionError('Bundled content in the player: '+name)
+
 with tempfile.TemporaryDirectory() as temp:
-    root=Path(temp);here=root/'publish';here.mkdir();(root/'version.txt').write_text('26.13\n');src='a'*40;blob=b'non-APK fixture';sha=pub.sha(blob);fp='f'*64
+    root=Path(temp);here=root/'publish';here.mkdir();(root/'version.txt').write_text('26.13\n');src='a'*40;blob=player_fixture();sha=pub.sha(blob);fp='f'*64
     env={'GITHUB_REPOSITORY':pub.REPO,'GITHUB_REF':'refs/heads/'+pub.BRANCH,'RUNNER_ENVIRONMENT':'github-hosted','GITHUB_SHA':'b'*40,'RUNNER_TEMP':temp}
     for stable in (False,True):
         pkg='app.buffer.n1989.player'+('' if stable else '.preview2613');tag=('1989-player-v' if stable else '1989-player-preview-v')+'26.13';url=f'https://github.com/{pub.REPO}/releases/download/{tag}/1989.apk'

@@ -4,6 +4,7 @@ Do not rebuild/re-sign, publish the artifact ZIP, replace an asset or spend a da
 The explicit receipt is updated only after the Android device job and screen review have passed.
 """
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -34,6 +35,14 @@ def check(ok, reason):
 def sha(data):
     return hashlib.sha256(data).hexdigest()
 
+
+
+def check_standalone_player(data):
+    with zipfile.ZipFile(io.BytesIO(data)) as app:
+        entries=app.namelist()
+        check('AndroidManifest.xml' in entries and len(entries)==len(set(entries)) and
+              not any(p.lower().endswith(('.roto','.1989project','.apk','.p12','.jks','.keystore')) for p in entries),
+              'The player download must not contain mods, projects, another APK or signing keys')
 
 
 def check_stable_predecessor(version, signer, folder):
@@ -165,6 +174,7 @@ def main():
         from upgrade_pair import edition_code
         check(manager['versionCode']==edition_code(version),'Manager version code does not match the edition')
         check_player_proof(record)
+        check_standalone_player(data)
         file=d/NAME;file.write_bytes(data);assets=[str(file)]
         if stable:
             fp,=manager['signerSha256'];check(re.fullmatch(r'[0-9a-f]{64}',fp),'No verified signer')
@@ -172,15 +182,15 @@ def main():
             feed=dict(schema=1,channel='stable',package=package,version=version,versionCode=manager['versionCode'],bytes=len(data),apk='downloads/'+NAME,sha256=digest,signerSha256=fp)
             latest=d/'latest.json';latest.write_text(json.dumps(feed,indent=2)+'\n');assets.append(str(latest))
         notes=d/'notes.md'
-        notes.write_text(f'''[**Download 1989.apk**]({url}) · Android 9+. The game is not included.
+        notes.write_text(f'''[**Download 1989.apk**]({url}) · Android 9+. **Player only: no game and no mods are included.** A new installation starts with an empty mod library. An in-place update keeps the library you already have.
 
-**Add mod → Choose .roto files → Sign Granny**. Android prompts you to install the verified game copy directly. There is no public APK to find in Downloads. If prompted, allow installation from 1989; you still approve the install yourself.
+To use a mod, download its `.roto` separately from the [mods site](https://1989.ro.to/mods/), then choose **Add mod → Choose .roto files → Sign Granny**. Android prompts you to install the verified game copy directly. There is no public APK to find in Downloads. If prompted, allow installation from 1989; you still approve the install yourself.
 
 **What changed in {version}**
 
 - Each eligible mod shows **UPDATE AVAILABLE**. Use the update button to replace those versions in place, then **Sign Granny** and confirm Android's game **Update**. The player update alone does not rebuild an already installed game.
-- **Performance Stats** is smaller (10sp) at **50% opacity**, bottom left. It displays FPS and milliseconds per delivered game frame, not network latency. Keep your existing pack family and library order.
-- **No Start Credits** removes the two game credit slides; the Unity splash stays. **More options → Global settings file** exports/imports the supported local preferences as readable `global.settings`. It is not a complete save backup.
+- If you use the separately downloaded **Performance Stats**, its display is smaller (10sp) at **50% opacity**, bottom left. It displays FPS and milliseconds per delivered game frame, not network latency. Keep your existing pack family and library order.
+- The optional, separately downloaded **No Start Credits** mod removes the two game credit slides; the Unity splash stays. **More options → Global settings file** exports/imports the supported local preferences as readable `global.settings`. It is not a complete save backup.
 - Leave **Global settings** on to keep using the same signed game. Do not uninstall the game or 1989 to update.
 
 [Community mods](https://1989.ro.to/mods/) · [Compiler, mods and guide releases](https://github.com/{REPO}/releases). Mods are separate downloads. Tap a library entry to move it up/down. On Home, **Advanced settings → Edit** changes the game name and icon. Under **⋯**: Appearance, Updates, game file and links.
