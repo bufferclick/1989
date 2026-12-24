@@ -2,7 +2,7 @@
 Captures also include a camera at Granny for room identification. The coordinates by
  themselves do not establish that the four provisional room names are correct.
 """
-import base64,io,json,math,os,sys,time,traceback
+import io,json,math,os,sys,time,traceback
 from pathlib import Path
 from PIL import Image
 HERE=Path(__file__).resolve().parents[1]
@@ -40,14 +40,6 @@ def observed(im):
     pairs=[(x,z,y) for x,z in t for x2,y in f if abs(x2-x)<2.4]
     if len(pairs)!=1:return None
     x,z,y=pairs[0];return [-12+(x-90)*70/180,14+(90-y)*70/180,-10+(90-z)*70/180]
-
-def preview(tag,b):
-    # Small screenshots of game content on the clean AVD only; no system UI or user files.
-    im=Image.open(io.BytesIO(b)).convert('RGB')
-    if tag in ('first-choice','no-track'):im=im.crop((965,335,1435,630))
-    im.thumbnail((640,320));f=io.BytesIO();im.save(f,'JPEG',quality=69)
-    data=base64.b64encode(f.getvalue()).decode('ascii')
-    for i in range(0,len(data),2700):print('::notice title=Spawn view '+tag+'::'+str(i)+' '+data[i:i+2700],flush=True)
 
 def track_center(im):
     rows=[y for y in range(478,584) if sum(im.getpixel((x,y))>169 for x in range(1130,1290))>145]
@@ -88,22 +80,28 @@ def test():
         end=time.monotonic()+8;track=None
         while track is None and time.monotonic()<end:
             b=d.snap(pkg);assert b;track=track_center(Image.open(io.BytesIO(b)).convert('L'))
-        if track is None:preview('no-track',b);raise AssertionError('No second slider track below Item Preset')
+        (OUT/(label+'-before.png')).write_bytes(b)
+        assert track is not None,'No second slider track below Item Preset'
         initial=Image.open(io.BytesIO(b)).convert('L');start,end_x=handle_and_end(initial,track,1119)
         if start is None or not 145<=end_x-start<=215:
-            preview('no-track',b);raise AssertionError(('No initial handle and rail',start,end_x,track))
-        x=round(start+(end_x-3-start)*index/3);end=time.monotonic()+8;current=None
-        # Use a real stock-control drag (tap when returning to the leftmost value).
-        if index:d.shell('input','swipe',str(round(start)),str(track),str(x),str(track),'610')
-        else:intro.tap(pkg,x,track)
-        while time.monotonic()<end:
-            raw=d.snap(pkg);assert raw;im=Image.open(io.BytesIO(raw)).convert('L');current,_=handle_and_end(im,track,x)
-            if current is not None and abs(current-x)<9:break
-            time.sleep(.4)
+            raise AssertionError(('No initial handle and rail',index,start,end_x,track))
+        # On this stock control the white handle is inset from the far end of the
+        # grey rail by its radius. Clamp at both ends; measure the knob itself.
+        x=round(start+(end_x-10-start)*index/3)
+        target=(end_x+10 if index==3 else round(start)-12 if index==0 else x)
+        current=None
+        for mode in ('drag','tap'):
+            if mode=='drag':d.shell('input','swipe',str(round(start)),str(track),str(target),str(track),'630')
+            else:intro.tap(pkg,x,track)
+            end=time.monotonic()+5
+            while time.monotonic()<end:
+                raw=d.snap(pkg);assert raw;im=Image.open(io.BytesIO(raw)).convert('L');current,_=handle_and_end(im,track,x)
+                if current is not None and abs(current-x)<8:break
+                time.sleep(.4)
+            if current is not None and abs(current-x)<8:break
         (OUT/(label+'-selected.png')).write_bytes(raw)
-        if index==2:preview('first-choice',raw)
-        print('::notice title=Options slider geometry::'+json.dumps({'row':track,'left':start,'right':end_x,'requested':x,'observed':current}),flush=True)
-        assert current is not None and abs(current-x)<9,'The native handle did not reach the requested stop'
+        print('::notice title=Options slider geometry::'+json.dumps({'stop':index+1,'row':track,'left':start,'rightEdge':end_x,'requested':x,'observed':current,'input':mode}),flush=True)
+        assert current is not None and abs(current-x)<8,('Handle did not reach stop',index+1,track,start,end_x,x,current)
         initial_preset,_=handle_and_end(initial,434,1119);remaining_preset,_=handle_and_end(im,434,1119)
         assert initial_preset is not None and initial_preset==remaining_preset,'Item Preset changed with the spawn selector'
         intro.tap(pkg,1280,657);path,boxes,point=intro.SPECS['tips'];intro.frame(pkg,label+'-tips',path,boxes);intro.tap(pkg,*point)
@@ -117,12 +115,12 @@ def test():
                 if math.dist(pos,EXPECTED[index])<2.8:
                     matched.append(pos);(OUT/(label+'-agent.png')).write_bytes(b)
         if last:
-            (OUT/(label+'-last.png')).write_bytes(last);preview(label,last)
+            (OUT/(label+'-last.png')).write_bytes(last)
         print('::notice title=Observed Granny agent stop '+str(index+1)+'::'+json.dumps(seen),flush=True)
         assert len(matched)>=2,(ROOMS[index],'Actor did not appear at the selected marker',seen)
         intro.frame(pkg,label+'-hud',intro.HUD,intro.STICK);intro.tap(pkg,63,60);intro.frame(pkg,label+'-pause',intro.PAUSE,intro.OPTIONS)
         report.append({'stop':index+1,'candidateRoom':ROOMS[index],'expected':EXPECTED[index],'observed':matched})
-    (OUT/'observed.json').write_text(json.dumps(report,indent=2)+'\n')
+        (OUT/'observed.json').write_text(json.dumps(report,indent=2)+'\n')
 
 if __name__=='__main__':
     try:test()

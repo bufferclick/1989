@@ -39,6 +39,18 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -skin 720x1440
           script: python3 1989/spawn-lab/on_device.py
+      - name: Review observed room 1
+        if: ${{ !cancelled() }}
+        run: python3 1989/spawn-lab/view.py 1
+      - name: Review observed room 2
+        if: ${{ !cancelled() }}
+        run: python3 1989/spawn-lab/view.py 2
+      - name: Review observed room 3
+        if: ${{ !cancelled() }}
+        run: python3 1989/spawn-lab/view.py 3
+      - name: Review observed room 4
+        if: ${{ !cancelled() }}
+        run: python3 1989/spawn-lab/view.py 4
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
