@@ -51,8 +51,8 @@ def award(pkg):
     from __main__ import ui
     def node(s):return ui.wait(lambda n:n.get('package')==pkg and s in (n.get('text'),n.get('content-desc')))
     def center(n):
-        x,y,u,v=map(int,re.findall(r'\d+',n['bounds']));return ((x+u)//2,(y+v)//2)
-    first=center(node('Mod menu'));target=(1150,414);d.shell('input','swipe',*map(str,(*first,*target,500)));time.sleep(.25)
+        x,y,u,v=map(int,re.findall(r'-?\d+',n.get('bounds')));assert u>x and v>y;return ((x+u)//2,(y+v)//2)
+    first=center(node('Mod menu'));target=(890,369);d.shell('input','swipe',*map(str,(*first,*target,500)));time.sleep(.25)
     after=center(node('Mod menu'));assert abs(after[0]-first[0])+abs(after[1]-first[1])>80
     ui.tap(node('Mod menu'));ui.tap(node('+1000 gold'));ui.tap(node('Mod menu'));time.sleep(.6)
     return {'from':first,'to':after,'amount':1000}
