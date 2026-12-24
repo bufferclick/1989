@@ -1,4 +1,7 @@
 <resources>
+    <color name="player_update_ink">#C8E9FF</color>
+    <color name="player_update_paper">#244457</color>
+
     <color name="desk_black">#EEEEEE</color><color name="desk_ink">#EEEEEE</color>
     <color name="desk_muted">#BDBDBD</color><color name="desk_rule">#404040</color>
     <color name="desk_surface_secondary">#333333</color><color name="desk_white">#191919</color>

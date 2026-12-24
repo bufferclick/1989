@@ -10,7 +10,7 @@ require(playerTrack in setOf("stable", "preview", "fixture"))
 val playerEdition = rootProject.file("../mod-studio/version.txt").readText().trim()
 require(playerEdition.matches(Regex("[0-9]{2}[.][1-9][0-9]{0,2}")))
 val fixtureEdition = providers.gradleProperty("playerFixtureEdition").orNull
-require(fixtureEdition == null || (playerTrack == "fixture" && fixtureEdition == "26.12"))
+require(fixtureEdition == null || (playerTrack == "fixture" && fixtureEdition == "26.13"))
 val playerVersion = fixtureEdition ?: playerEdition
 android {
     namespace = "app.buffer.n1989"; compileSdk = 35

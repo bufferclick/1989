@@ -15,9 +15,10 @@ internal enum class Next { CHOOSE_GAME, SIGN, WORKING, INSTALL }
 /** The player sees a library and one next step. Pickers and advanced actions live off this screen. */
 internal class PlayerHome(private val activity: Activity) {
     private val ui = DeskUi(activity)
+    private val updateLabel = "UPDATE AVAILABLE"
 
     fun show(stack: Stack, source: String, next: Next, message: String,
-             global:Boolean, toggleGlobal:(Boolean)->Unit, updates:Int, applyUpdates:()->Unit,
+             global:Boolean, toggleGlobal:(Boolean)->Unit, updatableIds:Set<String>, applyUpdates:()->Unit,
              add: () -> Unit, manage: (Library.Item) -> Unit, more: (View) -> Unit,
              version: String, preview: android.graphics.drawable.Drawable?, editBrand: () -> Unit, browse: () -> Unit, details: (String) -> Unit, proceed: () -> Unit) {
         val previousY = activity.findViewById<ScrollView>(android.R.id.list)?.scrollY ?: 0
@@ -73,6 +74,7 @@ internal class PlayerHome(private val activity: Activity) {
         ui.gap(heading, 8)
         ui.button(heading, "Add mod", compact = true, iconRes = R.drawable.ic_add, enabled = !busy, onClick = add)
         ui.gap(body, 10)
+        val updates = updatableIds.size
         if(updates>0){ui.button(body,if(updates==1) "1 mod can be updated" else "$updates mods can be updated",enabled=!busy,onClick=applyUpdates);ui.gap(body,8)}
         if (count == 0) {
             ui.body(body, "Choose a .roto file to get started.")
@@ -82,15 +84,24 @@ internal class PlayerHome(private val activity: Activity) {
                 val state = when { !row.on -> "Off"; used -> "In use"; else -> "Skipped" }
                 val title = row.manifest.getString("title")
                 val duplicate = stack.rows.count { it.manifest.getString("title") == title } > 1
+                val notice = updateLabel.takeIf { row.id in updatableIds }
                 ui.rule(body)
                 val item = ui.row().apply {
                     minimumHeight = ui.dp(62); background = ui.face(ui.white); ui.pad(this, 1, 8)
-                    contentDescription = listOfNotNull(title, row.id.takeIf { duplicate }, state).joinToString(", ")
+                    contentDescription = listOfNotNull(title, row.id.takeIf { duplicate }, state, notice).joinToString(", ")
                     isFocusable = true; isEnabled = !busy; setOnClickListener { manage(row) }
                 }
                 val name = ui.col(); item.addView(name, ui.stretch())
                 name.addView(ui.text(title, 17, if (used) ui.ink else ui.muted, if (used) ui.bold else ui.normal))
                 if (duplicate) ui.body(name, row.id, 12)
+                if (notice != null) {
+                    ui.gap(name, 3)
+                    val badge = ui.text(notice, 11, activity.getColor(R.color.player_update_ink), ui.bold)
+                    badge.background = ui.shape(activity.getColor(R.color.player_update_paper), 3)
+                    ui.pad(badge, 6, 2)
+                    // Status, not an action. TalkBack hears it once in the row description.
+                    name.addView(badge, LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+                }
                 ui.gap(item, 8); item.addView(ui.text(state, 13, ui.muted))
                 ui.gap(item, 8); item.addView(ui.glyph(R.drawable.ic_arrow_forward, ui.muted), ui.dp(16), ui.dp(16))
                 for (i in 0 until item.childCount) item.getChildAt(i).importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS

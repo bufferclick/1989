@@ -71,7 +71,7 @@ jobs:
           python3 - <<'PY'
           import base64,hashlib,json,os,subprocess
           from pathlib import Path
-          names='no-game.png loaded.png dark.png add.png advanced.png installer.png installer-update.png separate.png shop-off.png shop-saturated.png shop-awarded.png shop-restored.png shop-purchased.png purchase-attempt.png layout-original.png layout-saved.png layout-attempt.png layout-moved.png layout-restored.png shop-isolated.png shop-global-again.png game-two.png performance-stats.png chosen-fov.png after-sign-fov.png after-self-update.png last-frame.png'.split();idx={}
+          names='no-game.png loaded.png mod-update-badges.png dark.png add.png advanced.png installer.png installer-update.png separate.png shop-off.png shop-saturated.png shop-awarded.png shop-restored.png shop-purchased.png purchase-attempt.png layout-original.png layout-saved.png layout-attempt.png layout-moved.png layout-restored.png shop-isolated.png shop-global-again.png game-two.png performance-stats.png chosen-fov.png after-sign-fov.png after-self-update.png last-frame.png'.split();idx={}
           if os.environ['RESULT']=='success':names+=['1989.apk','record.json']
           for name in names:
               f=Path(name)

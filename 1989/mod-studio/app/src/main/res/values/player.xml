@@ -1,1 +1,5 @@
-<resources><style name="PlayerTheme" parent="ArchiveTheme"/></resources>
+<resources>
+    <color name="player_update_ink">#1D4F6C</color>
+    <color name="player_update_paper">#D5EDFC</color>
+    <style name="PlayerTheme" parent="ArchiveTheme"/>
+</resources>

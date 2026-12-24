@@ -30,7 +30,7 @@ if [[ "${1:-}" == --preview-only ]]; then [[ "$track" == preview && $# == 1 ]]; 
 # Exercise the real updater with TWO isolated, non-shipping versions. The retained signer never signs fixtures.
 umask 077; key="$d/fixture-signing.p12"; trap 'rm -f -- "$key"' EXIT
 export TEST_PASS="$(openssl rand -hex 24)"; keytool -genkeypair -noprompt -keystore "$key" -storepass:env TEST_PASS -storetype PKCS12 -alias fixture -keyalg RSA -keysize 2048 -validity 30 -dname 'CN=Non-shipping update fixture'
-for v in 26.12 "$version"; do
+for v in 26.13 "$version"; do
   opts=(-PplayerTrack=fixture); [[ "$v" == "$version" ]] || opts+=(-PplayerFixtureEdition="$v")
   build "${opts[@]}"; "$t/apksigner" sign --ks "$key" --ks-pass env:TEST_PASS --out "$d/fixture-$v.apk" "$unsigned"; "$t/apksigner" verify "$d/fixture-$v.apk"
   "$t/aapt" dump badging "$d/fixture-$v.apk" > "$d/fixture.txt"; grep -F "package: name='app.buffer.n1989.player.rehearsal'" "$d/fixture.txt" | grep -F "versionName='$v'"

@@ -102,7 +102,8 @@ class ModStudio : Activity() {
                 runCatching { ModUpdates.apply(c,lib,pair) }.onSuccess { done++ }.onFailure { failed+=pair.first.manifest.getString("title") }
             }
             if(done>0)prefs.edit().remove("builtFor").apply()
-            "$done updated in place."+(if(failed.isEmpty()) "" else " Not updated: ${failed.joinToString()}. Tap to retry.")
+            "$done updated in place." + (if (done > 0) " Sign and install the game again to use updated mods." else "") +
+                (if (failed.isEmpty()) "" else " Not updated: ${failed.joinToString()}. Use the update button to retry.")
         }
     }
     private fun stamp(s: Stack) = hash(buildString {
@@ -126,7 +127,7 @@ class ModStudio : Activity() {
             ready(s) -> Next.INSTALL
             else -> Next.SIGN
         }
-        home.show(s, source, next, live.note,global,{ on->prefs.edit().putBoolean("globalSettings",on).remove("builtFor").apply();live.say() },ModUpdates.match(live.catalogue,s.rows).size,::updateMods, ::addMod, { manage(it, s) }, { menu(it, s) }, version, originalIcon.drawable(s.icon,uriString!=null), ::advanced, { open(MOD_SITE) }, ::detail) {
+        home.show(s, source, next, live.note,global,{ on->prefs.edit().putBoolean("globalSettings",on).remove("builtFor").apply();live.say() },ModUpdates.match(live.catalogue,s.rows).map { it.first.id }.toSet(),::updateMods, ::addMod, { manage(it, s) }, { menu(it, s) }, version, originalIcon.drawable(s.icon,uriString!=null), ::advanced, { open(MOD_SITE) }, ::detail) {
             when (next) { Next.CHOOSE_GAME -> pick(SOURCE); Next.SIGN -> sign(s); Next.INSTALL -> requestInstall("game"); Next.WORKING -> Unit }
         }
         if(active && !live.busy && !resultPending) window.decorView.post {

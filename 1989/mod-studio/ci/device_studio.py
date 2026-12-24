@@ -124,6 +124,9 @@ def test():
     for take in [played,replay]:assert take['secondsEntryToControl'] is not None and 0<take['secondsEntryToControl']<17 and take['gearResponded'] and {phase for _,phase in take['signals']}<= {'loaded','day','control'}, 'Unaccelerated intro or diagnostic signal in player build'
     intro.tap(COPY,945,493);intro.frame(COPY,'stats-gameplay-hud',intro.HUD,intro.STICK)
     readings=meter(COPY,'performance-stats.png')
+    assert update['statsFrom']=='1.1' and update['updatedBundles'][-1]=='16978da8-36a3-4a52-a854-3304743086b3'
+    with zipfile.ZipFile(OUT/'Performance-Stats.roto') as pack:
+        assert json.loads(pack.read('manifest.json'))['version']=='1.2'
     layout=None; layout_issue=None
     try:layout=position(COPY,intro)
     except (AssertionError,RuntimeError,ValueError) as err:
