@@ -9,5 +9,15 @@ try{
  await p.goto(origin+'/');const mods=p.getByRole('link',{name:'Mods',exact:true});await p.locator('#entry-screen').waitFor();assert.equal(await p.locator('nav').isVisible(),false);finish();await mods.click();
  await p.getByRole('heading',{name:'Warm listing'}).waitFor();await p.getByRole('article').filter({hasText:'Warm listing'}).getByRole('link').click();await p.getByRole('link',{name:'Download .roto'}).waitFor();assert.equal(new URL(p.url()).pathname,'/mods/community/'+id+'/');
  assert.deepEqual(reads.sort(),['/announcements.json','/catalog.json']);assert.doesNotMatch(await p.locator('#view').innerText(),/Reading|Loading/);
- console.log('One bounded entry screen; first navigation and detail used the already-warmed catalogue without private preloads.');
+ console.log('First navigation and detail used the already-warmed catalogue without private preloads.');
+ // A blocked app module cannot mark the route ready. The shell itself must reveal
+ // real content at the deadline and spare the next page a second twelve-second wait.
+ const offline=await b.newPage();await offline.clock.install();
+ await offline.route('**/app.js?*',r=>r.abort());await offline.route('https://**/*',r=>r.abort());
+ await offline.goto(origin+'/guide/');const nav=offline.getByRole('navigation',{name:'Main navigation'});
+ assert.equal(await offline.locator('#entry-screen').isVisible(),true);
+ assert.equal(await nav.isVisible(),false);await offline.clock.fastForward(12001);await nav.waitFor();
+ await nav.getByRole('link',{name:'Downloads'}).click();assert.equal(new URL(offline.url()).pathname,'/downloads/');
+ assert.equal(await offline.locator('#entry-screen').isVisible(),false);assert.equal(await nav.isVisible(),true);
+ console.log('With the app module blocked, the static guide opened at the deadline and Downloads opened without another splash.');
 }finally{await b.close();}

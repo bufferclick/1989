@@ -6,7 +6,13 @@
 // cached module) the static site stays usable; never gate on a network success.
 try { if(sessionStorage.getItem('1989.ready')!=='$BUNDLE') {
   document.documentElement.dataset.preparing='';
-  setTimeout(()=>delete document.documentElement.dataset.preparing,12000);
+  setTimeout(()=>{
+    if (!document.documentElement.hasAttribute('data-preparing')) return;
+    delete document.documentElement.dataset.preparing;
+    // If the module never loaded, the static pages still work. Don't make the
+    // reader wait through this same timeout again on the next link in this tab.
+    try { sessionStorage.setItem('1989.ready','$BUNDLE'); } catch {}
+  },12000);
 } } catch { /* storage optional */ }
 </script>
 <link rel="prefetch" href="/mods/"><link rel="prefetch" href="/announcements/"><link rel="prefetch" href="/guide/">
