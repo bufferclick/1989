@@ -25,7 +25,7 @@ public final class SettingsFileActivity extends Activity {
                 if(p==null)throw new IOException("Open and close your global game once before transferring settings.");
                 if(save){
                     byte[] json=GlobalSettings.encode(p);try(OutputStream out=getContentResolver().openOutputStream(uri,"wt")){if(out==null)throw new IOException();out.write(json);}
-                    message="Saved global.settings.";
+                    int excluded=GlobalSettings.excluded(p);message="Saved global.settings."+(excluded==0?"":" "+excluded+" unrecognized or runtime entries were not exported.");
                 }else{
                     try(InputStream in=getContentResolver().openInputStream(uri)){if(in==null)throw new IOException();GlobalSettings.stage(this,in,p);}
                     message="Imported global.settings. Close and reopen the global game to apply it.";

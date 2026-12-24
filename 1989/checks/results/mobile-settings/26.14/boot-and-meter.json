@@ -1,0 +1,59 @@
+{
+  "source": "837287f02af852a1cc4508e5bd827fdbb16e3526",
+  "run": "https://github.com/bufferclick/1989/actions/runs/51639261545",
+  "job": 159617627749,
+  "artifact": {
+    "name": "observed-startup",
+    "id": 17790995408,
+    "digest": "sha256:d59199b10f7a3a6b5e12ebef3cce6c26a62758961ef4bdb379a844c8ef47e366"
+  },
+  "result": {
+    "scope": "Isolated Android preview; original and modified cold launch, unchanged Unity splash and working title in each, optional meter in title.",
+    "stockPlaylist": [
+      [
+        "",
+        2.0
+      ],
+      [
+        "DVloperskylt3",
+        2.0
+      ],
+      [
+        "OmGiCredit_GrannyProjects",
+        3.5
+      ]
+    ],
+    "installedPlaylist": [
+      [
+        "",
+        2.0
+      ]
+    ],
+    "scores": [
+      {
+        "stockPeak": 0.872,
+        "stockMatches": 9,
+        "signedPeak": 0.352
+      },
+      {
+        "stockPeak": 0.994,
+        "stockMatches": 20,
+        "signedPeak": 0.682
+      }
+    ],
+    "displayed": [
+      [
+        6.0,
+        158.5
+      ],
+      [
+        7.0,
+        136.1
+      ],
+      [
+        8.0,
+        122.3
+      ]
+    ]
+  }
+}

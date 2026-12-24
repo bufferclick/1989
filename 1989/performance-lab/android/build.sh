@@ -6,7 +6,8 @@ android="$ANDROID_HOME/platforms/android-35/android.jar"; tools="$ANDROID_HOME/b
 javac --release 8 -d "$tmp/test" "$here/src/app/buffer/n1989/game/ControlLayout.java" "$here/test/ControlLayoutTest.java"
 java -ea -cp "$tmp/test" app.buffer.n1989.game.ControlLayoutTest
 javac --release 8 -classpath "$android" -d "$tmp/api" "$here/compile-only/com/unity3d/player/UnityPlayerActivity.java"
-javac --release 8 -classpath "$android:$tmp/api" -d "$tmp/own" "$here"/src/app/buffer/n1989/game/*.java
+python3 "$here/../../local-game/portable_keys.py" "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" "$tmp/StockSettingsNames.java"
+javac --release 8 -classpath "$android:$tmp/api" -d "$tmp/own" "$here"/src/app/buffer/n1989/game/*.java "$tmp/StockSettingsNames.java"
 jar cf "$tmp/compile-only.jar" -C "$tmp/api" .; jar cf "$tmp/stats.jar" -C "$tmp/own" .
 "$tools/d8" --min-api 28 --lib "$android" --classpath "$tmp/compile-only.jar" --output "$tmp/dex" "$tmp/stats.jar"
 python3 - "$tmp/dex/classes.dex" "$out" <<'PY'

@@ -16,14 +16,25 @@ final class GlobalSettings {
     private static final String FORMAT="1989.global.settings/1", GAME="Granny: Legacy Mobile 1.3.3";
     private static final String PENDING="1989-settings-transfer", APPLIED="app.buffer.n1989/applied-global-document";
     private static final String[] GROUPS={"integers","decimals","switches","text"};
-    private static Set<String> words(String s){return new HashSet<>(Arrays.asList(s.split(" ")));}
+    private static Set<String> words(String s){return s.isEmpty()?Collections.emptySet():new HashSet<>(Arrays.asList(s.split(" ")));}
     // Offline preferences only. A hand-edited document cannot create an arbitrary preference name.
-    private static final Set<String> KEYS=words("FOV FPSValue ModelQualityScale sensitivity volume Volume Quality Outlines Occlusion OcclusionCullingOP Vsync Music Diff difficulty Granny Grandpa GrannyWP Spider Extras SP NM Dark Trap ExTraps ExtraLocks Smooth Lights Slendrina Limping FlashLight Glitches Flash MotionBlur DepthOfField Chase ChaseEffect AmbientOcclusion Bloom ImageEff Version VersionControl Preset PresetChoosin Holiday CustomChase LavaMode Coins");
-    private static final Set<String> TEXT=words("Seed CustomSeed Language");
+    private static final Set<String> KEYS=words(StockSettingsNames.NUMBER), TEXT=words(StockSettingsNames.TEXT);
+    private static final Map<String,String> LABELS=new HashMap<>();
     static {
-        for(String control:words("Main Drop Use Settings Joystick Crouch")){KEYS.add("Customized"+control);KEYS.add(control+"X");KEYS.add(control+"Y");}
-        for(String item:words("GRANDPA EXTRAPS EXTRAS CC CH EX FLASH GR HO IM NM ROBO SH TRAP VERC LAVA"))KEYS.add(item+"_BOUGHT");
+        LABELS.put("Coins","goldCoins");LABELS.put("FOV","fieldOfViewDegrees");LABELS.put("GRANDPA_BOUGHT","grandpaOptionPurchased");
+        LABELS.put("FPSValue","fpsLimitSetting");LABELS.put("GlitchesAndShit","glitchesSetting");LABELS.put("CamSmoothness","cameraSmoothness");
     }
+    private static String internal(String label){for(Map.Entry<String,String> e:LABELS.entrySet())if(e.getValue().equals(label))return e.getKey();return label;}
+    private static Number sameType(Number original,int value){if(original instanceof Float)return Float.valueOf(value);return Integer.valueOf(value);}
+    // The actual mobile slider stores preset 0..7. Show and accept the degrees printed by the game.
+    private static Object externalValue(String k,Object v)throws IOException{
+        if(!k.equals("FOV"))return v;check(v instanceof Number);Number n=(Number)v;check(n.doubleValue()==n.intValue() && n.intValue()>=0 && n.intValue()<=7);return sameType(n,60+5*n.intValue());
+    }
+    private static Object internalValue(String label,Object v)throws IOException{
+        if(!label.equals("fieldOfViewDegrees"))return v;check(v instanceof Number);Number n=(Number)v;int degrees=n.intValue();
+        check(n.doubleValue()==degrees && degrees>=60 && degrees<=95 && (degrees-60)%5==0);return sameType(n,(degrees-60)/5);
+    }
+    static int excluded(SharedPreferences p){int count=0;for(String k:p.getAll().keySet())if(!KEYS.contains(k)&&!TEXT.contains(k)&&!k.equals(APPLIED))count++;return count;}
     private static int group(Object v){return v instanceof Integer?0:v instanceof Float?1:v instanceof Boolean?2:v instanceof String?3:-1;}
     private static void check(boolean ok)throws IOException{if(!ok)throw new IOException("Invalid global.settings");}
     private static void valid(String key,Object v)throws IOException{
@@ -41,7 +52,7 @@ final class GlobalSettings {
     private static byte[] format(Map<String,Object> values)throws IOException{
         StringWriter text=new StringWriter();try(JsonWriter w=new JsonWriter(text)){w.setIndent("  ");w.beginObject();w.name("format").value(FORMAT);w.name("game").value(GAME);
             for(int i=0;i<GROUPS.length;i++){w.name(GROUPS[i]).beginObject();for(Map.Entry<String,Object> e:values.entrySet()){
-                Object v=e.getValue();if(group(v)!=i)continue;w.name(e.getKey());if(v instanceof Number)w.value((Number)v);else if(v instanceof Boolean)w.value((boolean)v);else w.value((String)v);
+                Object v=e.getValue();if(group(v)!=i)continue;w.name(LABELS.getOrDefault(e.getKey(),e.getKey()));v=externalValue(e.getKey(),v);if(v instanceof Number)w.value((Number)v);else if(v instanceof Boolean)w.value((boolean)v);else w.value((String)v);
             }w.endObject();}w.endObject();}
         byte[] b=(text+"\n").getBytes(StandardCharsets.UTF_8);check(b.length<=LIMIT);return b;
     }
@@ -51,10 +62,10 @@ final class GlobalSettings {
             r.setLenient(false);r.beginObject();while(r.hasNext()){String field=r.nextName();check(seen.add(field));
                 if(field.equals("format")||field.equals("game")){check(r.peek()==JsonToken.STRING && r.nextString().equals(field.equals("format")?FORMAT:GAME));continue;}
                 int g=Arrays.asList(GROUPS).indexOf(field);check(g>=0);r.beginObject();while(r.hasNext()){
-                    String k=r.nextName();check(!values.containsKey(k));JsonToken tok=r.peek();Object v;
+                    String label=r.nextName(),k=internal(label);check(!values.containsKey(k));JsonToken tok=r.peek();Object v;
                     if(g==0){check(tok==JsonToken.NUMBER);v=r.nextInt();}else if(g==1){check(tok==JsonToken.NUMBER);v=(float)r.nextDouble();}
                     else if(g==2){check(tok==JsonToken.BOOLEAN);v=r.nextBoolean();}else{check(tok==JsonToken.STRING);v=r.nextString();}
-                    valid(k,v);values.put(k,v);
+                    v=internalValue(label,v);valid(k,v);if(k.equals("FOV"))externalValue(k,v);values.put(k,v);
                 }r.endObject();}r.endObject();check(seen.size()==6 && r.peek()==JsonToken.END_DOCUMENT);
         }return values;
     }

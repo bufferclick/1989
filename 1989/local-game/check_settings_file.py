@@ -14,7 +14,7 @@ def export():
     doc_button('Export');r.ui.wait(r.ui.files);r.ui.wait(lambda n:r.ui.files(n) and n.get('text')=='global.settings')
     if not any(r.ui.files(n) and (r.ui.label(n)=='Files in Downloads' or n.get('resource-id','').endswith('/breadcrumb_text') and n.get('text')=='Downloads') for n in r.ui.tree()):
         r.ui.tap(r.ui.wait(lambda n:r.ui.files(n) and n.get('content-desc') in ('Show roots','Open navigation drawer','Show locations')));r.ui.tap(r.ui.wait(lambda n:r.ui.files(n) and n.get('text')=='Downloads' and n.get('resource-id','').endswith('/title')))
-    r.ui.tap(r.ui.wait(lambda n:r.ui.files(n) and r.ui.label(n).lower()=='save' and n.get('enabled')=='true'));r.own('Saved global.settings.')
+    r.ui.tap(r.ui.wait(lambda n:r.ui.files(n) and r.ui.label(n).lower()=='save' and n.get('enabled')=='true'));r.own('Saved global.settings.',how='prefix')
     dst=r.D/'global.settings';r.adb('pull','/sdcard/Download/global.settings',dst);text=dst.read_text();assert '\n  "game"' in text;return json.loads(text)
 def select(doc,name):
     f=r.D/name;f.write_text(json.dumps(doc,indent=2)+'\n');r.ui.push(f,name);doc_button('Import');r.ui.file_row(name)
@@ -23,13 +23,14 @@ def run():
     r.ui.tap(r.tap_sign(1,'Install'));r.opened_game(r.COPY);shop(r.COPY,'before',0);award(r.COPY);shop(r.COPY,'buy',1000,buy=True)
     initial=visual(r.COPY,'chosen',True,r.STATS_ACTIVITY,True);r.home();doc=export()
     from audit_settings_names import eligible
-    identifiers=eligible(r.APK);names=set(r.adb('logcat','-d','-v','raw','-s','RotoTestOptions:I','*:S').split()) & identifiers
+    identifiers=eligible(r.APK);names={k for line in r.adb('logcat','-d','-v','raw','-s','RotoTestOptions:I','*:S').splitlines() if not line.startswith('-') for k in line.split()} & identifiers
     print('::notice title=Unmapped offline setting names::'+json.dumps(sorted(names)),flush=True)
     assert set(doc)=={'format','game','integers','decimals','switches','text'}
-    assert doc['decimals']['Coins']==995 and any(v.get('GRANDPA_BOUGHT') for v in (doc['integers'],doc['decimals'],doc['switches']));fov,=[v for v in (doc['integers'],doc['decimals']) if 'FOV' in v];preset=fov['FOV'];assert preset in (5,85),('Unexpected stored FOV for displayed 85 degrees',preset)
+    assert doc['decimals']['goldCoins']==995 and any(v.get('grandpaOptionPurchased') for v in (doc['integers'],doc['decimals'],doc['switches']))
+    fov,=[v for v in (doc['integers'],doc['decimals']) if 'fieldOfViewDegrees' in v];assert fov['fieldOfViewDegrees']==85;assert not names,('Unrepresented stock numeric preferences in the clean game',sorted(names))
     bad=json.loads(json.dumps(doc));bad['integers']['NotAnOfflineOption']=1;select(bad,'invalid.settings');r.own('Not a compatible global.settings',how='prefix')
-    doc['decimals']['Coins']=937;fov['FOV']=1 if preset==5 else 65;select(doc,'mine.settings');r.own('Imported global.settings.',how='prefix');r.base.start(r.COPY,r.STATS_ACTIVITY);shop(r.COPY,'imported',937,unlocked=True);restored=visual(r.COPY,'restored',True,r.STATS_ACTIVITY);assert initial['after']-restored['after']>65
-    record={'scope':'Android Files and game UI on an isolated preview','exported':'global.settings','backupKeys':sorted(k for g in ('integers','decimals','switches','text') for k in doc[g]),'balance':[995,937],'FOV':[85,65],'storedFov':[preset,fov['FOV']],'knobs':[initial['after'],restored['after']],'purchaseRetained':True,'unknownKeyRejected':True};print('::notice title=Portable global settings::'+json.dumps(record));(r.OUT/'settings-check.json').write_text(json.dumps(record,indent=2)+'\n')
+    doc['decimals']['goldCoins']=937;fov['fieldOfViewDegrees']=65;select(doc,'mine.settings');r.own('Imported global.settings.',how='prefix');r.base.start(r.COPY,r.STATS_ACTIVITY);shop(r.COPY,'imported',937,unlocked=True);restored=visual(r.COPY,'restored',True,r.STATS_ACTIVITY);assert initial['after']-restored['after']>65
+    record={'scope':'Android Files and game UI on an isolated preview','exported':'global.settings','backupKeys':sorted(k for g in ('integers','decimals','switches','text') for k in doc[g]),'balance':[995,937],'FOV':[85,65],'unmappedOfflineNumericKeys':sorted(names),'knobs':[initial['after'],restored['after']],'purchaseRetained':True,'unknownKeyRejected':True};print('::notice title=Portable global settings::'+json.dumps(record));(r.OUT/'settings-check.json').write_text(json.dumps(record,indent=2)+'\n')
 if __name__=='__main__':
     try:run()
     except Exception:
