@@ -1,0 +1,153 @@
+{
+  "channel": "Side-by-side preview; not a stable release or an update of installed 26.13.",
+  "source": "106db6db17259340c5105d328abf7cfcba8f34f4",
+  "package": "app.buffer.n1989.player.preview2614",
+  "testedApkSha256": "529e38ec88940c4955b6a7912eba2cbac42ab46baf3bc0b43556c57106f414e7",
+  "run": "https://github.com/bufferclick/1989/actions/runs/51644138648",
+  "job": 159633836662,
+  "artifact": {
+    "id": 17792082439,
+    "name": "1989-26.14-side-by-side-preview",
+    "digest": "sha256:f62c068791c9ca2bf3ec8ba41c83ac1af876c3cd45190e7df5d0b7f109007c96",
+    "size_in_bytes": 2407531
+  },
+  "kitDownload": "https://github.com/bufferclick/1989/actions/runs/51644138648/artifacts/17792082439",
+  "bootAndFiles": {
+    "boot": {
+      "scope": "Isolated Android preview; original and modified cold launch, unchanged Unity splash and working title in each, optional meter in title.",
+      "stockPlaylist": [
+        [
+          "",
+          2.0
+        ],
+        [
+          "DVloperskylt3",
+          2.0
+        ],
+        [
+          "OmGiCredit_GrannyProjects",
+          3.5
+        ]
+      ],
+      "installedPlaylist": [
+        [
+          "",
+          2.0
+        ]
+      ],
+      "scores": [
+        {
+          "stockPeak": 0.873,
+          "stockMatches": 8,
+          "signedPeak": 0.36
+        },
+        {
+          "stockPeak": 0.994,
+          "stockMatches": 20,
+          "signedPeak": 0.682
+        }
+      ],
+      "displayed": [
+        [
+          5.0,
+          195.8
+        ],
+        [
+          5.0,
+          204.5
+        ],
+        [
+          7.0,
+          145.0
+        ]
+      ]
+    },
+    "settings": {
+      "scope": "Android Files and signed-out game UI on an isolated preview; only settings initialized on this device.",
+      "exported": "global.settings",
+      "backupKeys": [
+        "Arachno",
+        "CURVERSION",
+        "Chase",
+        "Dark",
+        "Diff",
+        "EFFECT_CC",
+        "EL",
+        "Extras",
+        "FlashL",
+        "Grandpa",
+        "Granny",
+        "GrannyWP",
+        "Holiday",
+        "LightsHouse",
+        "Limping",
+        "MoreTraps",
+        "Music",
+        "NewPlayerJoin",
+        "NewPlayerJoinMobileUpdate",
+        "OcclusionCullingOP",
+        "Outlines",
+        "PoisonTrap",
+        "PresetChoosin",
+        "Quality",
+        "RandomSeed",
+        "RoboDesigns",
+        "SPE",
+        "SlendrinaEnemy",
+        "SmoothM",
+        "Textures",
+        "V",
+        "cameraSmoothness",
+        "fieldOfViewDegrees",
+        "fpsLimitSetting",
+        "glitchesSetting",
+        "goldCoins",
+        "grandpaOptionPurchased"
+      ],
+      "balance": [
+        995,
+        937
+      ],
+      "FOV": [
+        85,
+        65
+      ],
+      "knobs": [
+        765,
+        648
+      ],
+      "purchaseRetained": true,
+      "unknownKeyRejected": true,
+      "fullDocumentMatchedAfterColdLaunch": true,
+      "installedPreviewSha256": "529e38ec88940c4955b6a7912eba2cbac42ab46baf3bc0b43556c57106f414e7"
+    }
+  },
+  "coverage": {
+    "run": "https://github.com/bufferclick/1989/actions/runs/51644138687",
+    "job": 159633836991,
+    "artifact": {
+      "id": 17791328258,
+      "name": "observed-settings-file",
+      "digest": "sha256:baed61e4b3a1d0e6b9288c567515e651e5ed41225312591a34ba18d61214a068",
+      "size_in_bytes": 7191078
+    },
+    "result": {
+      "exportedCount": 37,
+      "excludedCount": 9,
+      "unmappedStockNumericNames": []
+    },
+    "classification": {
+      "run": "https://github.com/bufferclick/1989/actions/runs/51644404696",
+      "source": "ef93a45b99deefeb6c804205ece14f724cc4c587",
+      "result": {
+        "exportedCount": 37,
+        "excludedCount": 9,
+        "engineNamespaceCount": 4,
+        "otherTextCount": 0,
+        "otherNonTextCount": 5,
+        "unmappedStockNumericNames": []
+      }
+    }
+  },
+  "scope": "The independently named preview was installed and used for both tests. Coverage instrumentation ran separately and is not in the handed-off APK. Neither kit nor repository contains an exported player settings document. The separate preview cannot read the stable installation\u2019s private saves."
+}

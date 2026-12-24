@@ -1,0 +1,48 @@
+{
+  "scope": "Unreleased 26.14 host, same compact bottom-left view on the title and during an actual run. FPS and milliseconds per delivered frame, not network latency or a physical phone benchmark.",
+  "source": "837287f02af852a1cc4508e5bd827fdbb16e3526",
+  "run": "https://github.com/bufferclick/1989/actions/runs/51639261538",
+  "recordSha256": "ea5eb47737688adc6c06f07d9bc0d558ff51e6d86f6cf5be3af36404898f97a7",
+  "gameplayScreenshotSha256": "3552850e291a7aa374c491f4bb12a8e961f37e6fc122d6bad1797ca89c664e35",
+  "readings": {
+    "title": [
+      [
+        8.0,
+        127.1
+      ],
+      [
+        9.0,
+        109.5
+      ],
+      [
+        10.0,
+        104.3
+      ]
+    ],
+    "gameplay": [
+      [
+        3.0,
+        386.4
+      ],
+      [
+        1.0,
+        1030.4
+      ],
+      [
+        2.0,
+        539.0
+      ]
+    ]
+  },
+  "illustration": {
+    "file": "compact-meter.png",
+    "cropOf": "performance-stats.png",
+    "sourceBox": [
+      0,
+      452,
+      390,
+      720
+    ],
+    "resized": false
+  }
+}
