@@ -39,7 +39,7 @@ def inspect(apk):
         report(('Game' if gameplay else 'Title')+' event targets',targets[:100])
     for o in read(data['globalgamemanagers']).objects.values():
         if o.type.name=='PlayerSettings':
-            t=o.read_typetree();report('Boot splash fields',{k:(len(v) if isinstance(v,list) else v) for k,v in t.items() if re.search('splash',k,re.I) and not isinstance(v,dict)})
+            t=o.read_typetree();logos=t['m_SplashScreenLogos'];report('Boot playlist',logos);report('Boot externals',[str(v.path) for v in o.assets_file.externals]);report('Boot splash fields',{k:(len(v) if isinstance(v,list) else v) for k,v in t.items() if re.search('splash',k,re.I) and not isinstance(v,dict)})
         if o.type.name=='BuildSettings':report('Scene order',o.read_typetree().get('scenes'))
     scan(game.sf,True);scan(read(data['level0']),False)
 if __name__=='__main__':inspect(Path(sys.argv[1]))
