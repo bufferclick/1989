@@ -1,0 +1,51 @@
+name: Re-sign the installed game after the public player and mod updates
+on:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['1989/checks/results/website/26.14/pages.json']
+permissions: {contents: read}
+jobs:
+  public-game:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - uses: android-actions/setup-android@v3
+        with: {packages: 'platforms;android-35 build-tools;35.0.0'}
+      - name: Fetch the predecessor and pinned original, not a modified game
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -euo pipefail
+          previous=$(cat 1989/mod-studio/publish/previous-stable.txt); [[ "$previous" =~ ^[0-9]{2}\.[1-9][0-9]{0,2}$ ]]
+          gh release download "1989-player-v$previous" -p 1989.apk -D "$RUNNER_TEMP/previous-stable"
+          gh release download v1.3.3 -p granny-legacy-v1.3.3.apk -D "$RUNNER_TEMP"
+          edition=$(cat 1989/mod-studio/version.txt); [[ "$edition" =~ ^[0-9]{2}\.[1-9][0-9]{0,2}$ ]]
+          gh release download "roto-compiler-$edition" -p No-Start-Credits.roto -D "$RUNNER_TEMP/published-packs"
+          python -m pip install -q UnityPy==1.25.4 lz4==4.4.5 Pillow==11.3.0 TypeTreeGeneratorAPI==0.0.10 imageio-ffmpeg==0.6.0 opencv-python-headless==4.12.0.88
+          command -v tesseract || { sudo apt-get update -qq && sudo apt-get install -y tesseract-ocr tesseract-ocr-eng; }
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm; sudo udevadm settle
+      - name: Update the player and the same installed game; measure the actual display
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          ram-size: 4096M
+          heap-size: 512M
+          disk-size: 9216M
+          disable-animations: true
+          emulator-options: -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -skin 720x1440
+          script: python3 1989/mod-studio/publish/upgrade_game.py --public
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: observed-game-upgrade
+          retention-days: 30
+          path: |
+            ${{ runner.temp }}/studio/out/*.png
+            ${{ runner.temp }}/studio/out/joined-upgrade.json
+            ${{ runner.temp }}/public-update-check/

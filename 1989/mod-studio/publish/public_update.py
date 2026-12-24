@@ -31,7 +31,7 @@ def installer(n, label):
     return n.get('package') in INSTALLERS and ui.label(n).lower() == label and n.get('enabled') == 'true'
 
 
-def check():
+def check(after_previous_install=None):
     OUT.mkdir()
     old = TMP/'previous-stable/1989.apk'
     before = verified(old, PREVIOUS)
@@ -40,6 +40,7 @@ def check():
     assert not ui.shell('pm', 'list', 'packages', PKG).strip(), 'Expected a clean Android image'
     assert b'Success' in ui.adb('install', old)
     assert re.search(fr'\bversionCode={edition_code(PREVIOUS)}\b'.encode(), ui.shell('dumpsys', 'package', PKG))
+    if after_previous_install is not None:after_previous_install()
     ui.shell('am', 'start', '-W', '-n', PKG+'/app.buffer.n1989.studio.ModStudio')
     # Discovery and download must happen automatically. Report how the *actual* public
     # app surfaces the result; its Updates screen can already be ready even if the

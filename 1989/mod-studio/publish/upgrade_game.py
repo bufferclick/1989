@@ -1,0 +1,129 @@
+"""Measure the installed game before/after replacing the *same* stable player.
+Use only the stock APK, manager UI, Android installer, game UI and test screenshots.
+The fixture transport is never used here. Run only on an initially empty release AVD.
+"""
+from pathlib import Path
+import hashlib, io, json, os, re, sys, time, subprocess
+from PIL import Image,ImageChops,ImageFilter
+from retained_library import PKG, ROOT, TMP, RESULTS, ui, verified, launch
+from upgrade_pair import pair,edition_code
+
+OLD, NEW=pair()
+VIEW='app.buffer.n1989.studio.ModStudio'
+STATS='Performance Stats, In use'
+FAMILY='16978da8-36a3-4a52-a854-3304743086b3'
+
+def proof(path):return hashlib.sha256(path.read_bytes()).hexdigest()
+
+def font_ink(frame,older):
+    # Compare the letters "FPS" locally, not two room backgrounds or the width of
+    # a changing number. Use the interior of the meter without the panel edges.
+    im=Image.open(frame).convert('L');assert im.size==(1440,720)
+    clip=im.crop((22,668 if older else 680,137,703));ink=ImageChops.subtract(clip,clip.filter(ImageFilter.MinFilter(5)))
+    threshold=80 if older else 48
+    # Positive high-frequency glyphs in each row & high local foreground/background contrast.
+    rows=[y for y in range(ink.height) if sum(ink.getpixel((x,y))>=threshold for x in range(ink.width))>=3]
+    groups=[]
+    for y in rows:
+        if groups and groups[-1][-1]+1==y:groups[-1].append(y)
+        else:groups.append([y])
+    ys=max(groups,key=len);points=sorted(ink.getpixel((x,y)) for x in range(ink.width) for y in ys)
+    return {'glyphRows':len(ys),'contrastP98':points[round(.98*(len(points)-1))]}
+
+def old_meter(r,path):
+    seen=[];end=time.monotonic()+45
+    while time.monotonic()<end and len(set(seen))<2:
+        b=r.base.snap(r.COPY);assert b is not None
+        im=Image.open(io.BytesIO(b)).convert('L');assert im.size==(1440,720)
+        tile=im.crop((8,674,265,703)).resize((771,87)).point(lambda v:0 if v>188 else 255)
+        buf=io.BytesIO();tile.save(buf,'PNG')
+        text=subprocess.run(['tesseract','stdin','stdout','--psm','7'],input=buf.getvalue(),capture_output=True,check=True,timeout=9).stdout.decode(errors='replace')
+        m=re.search(r'(?<![\d.])(\d+)\s*FPS\s*[^0-9]*?(\d+\.\d)\s*ms\b',text,re.I)
+        if m:
+            fps,ms=map(float,m.groups())
+            if fps>0 and ms>0 and abs(fps*ms-1000)<ms*.51+fps*.051+1:
+                path.write_bytes(b);seen.append((fps,ms))
+    assert len(set(seen))>=2,'No changing visible readings in the original 26.13 game'
+    return seen
+
+def device():
+    assert os.environ['RUNNER_ENVIRONMENT']=='github-hosted' and ui.shell('getprop','ro.kernel.qemu').strip()==b'1'
+    d=TMP/'studio';d.mkdir();(d/'out').mkdir();(d/'manager-package').write_text(PKG+'\n')
+    sys.path.insert(0,str(ROOT/'1989/mod-studio/ci'))
+    import device_studio as r
+    assert r.EDITION==NEW and r.M==PKG and not ui.shell('pm','list','packages',PKG).strip()
+    r.install_stock(r.APK);return r
+
+def import_old(r):
+    # Old player cannot see a newer feed while building the original game.
+    for mode in ('wifi','data'):ui.shell('svc',mode,'disable')
+    r.base.start(PKG,VIEW);r.own(OLD)
+    historic=json.loads((RESULTS/f'v{OLD}/record.json').read_text())['sha256']
+    for name,f in [('Fast-Intro',ROOT/'1989/mods/Fast-Intro.roto'),('Performance-Stats',ROOT/f'1989/mod-studio/ci/fixtures/Performance-Stats-{OLD}.roto')]:
+        assert proof(f)==historic[name+'.roto'];ui.push(f,f.name);r.add(f.name)
+    r.click('Fast Intro mod, In use');r.click('Turn off');r.own(r.count(1))
+    check_details(r,STATS,'1.1')
+
+def check_details(r,row,version):
+    r.click(row);r.click('Mod details');ui.wait(lambda n:n.get('package')==PKG and 'Mod ID: buffer.performance-stats · v'+version+'\n' in ui.label(n) and 'Bundle ID: '+FAMILY in ui.label(n));r.click('OK')
+
+def installed(r):
+    ident=r.identity(r.installed_copy(r.COPY));assert ident['package']==r.COPY and len(ident['signerSha256'])==1
+    return {k:ident[k] for k in ('package','sha256','signerSha256','launcher')}
+
+def sign(r,count,action,label):
+    ui.tap(r.tap_sign(count,action));r.opened_game(r.COPY)
+    try:r.base.get_frame(r.COPY,label+'-title.png',r.base.REFS/'before-play.png',r.base.TITLE,detect_home=True)
+    except r.base.ReturnedHome:
+        # Automatic foreground handoff was observed above. Retry only a Unity cold-start launcher exit.
+        r.base.start(r.COPY,r.STATS_ACTIVITY);r.base.get_frame(r.COPY,label+'-title.png',r.base.REFS/'before-play.png',r.base.TITLE)
+    return installed(r)
+
+def run(public):
+    r=device();before=verified(TMP/'previous-stable/1989.apk',OLD);obs={}
+    def original_game():
+        import_old(r);obs['before']=sign(r,1,'Install','before')
+        obs['oldSamples']=old_meter(r,r.OUT/'old-meter.png')
+        r.shell('input','keyevent','KEYCODE_HOME');r.shell('am','force-stop',PKG)
+    if public:
+        import public_update
+        def seed():
+            original_game()
+            for mode in ('wifi','data'):ui.shell('svc',mode,'enable')
+        public_update.check(seed)
+    else:
+        assert b'Success' in ui.adb('install',TMP/'previous-stable/1989.apk');original_game()
+        candidate=verified(TMP/'reviewed-player.apk',NEW);assert candidate['signerSha256']==before['signerSha256']
+        assert b'Success' in ui.adb('install','-r',TMP/'reviewed-player.apk');launch(NEW,edition_code(NEW))
+    r.own(NEW);r.own('2 mods loaded');row=STATS
+    if public:
+        r.own('1 mod can be updated',timeout=90,direction='down');row+=', UPDATE AVAILABLE'
+    r.click(row);r.click('Mod details');ui.wait(lambda n:'v1.1\nBundle ID: '+FAMILY in ui.label(n));r.click('OK')
+    ui.control('Fast Intro mod, Off')
+    if public:
+        r.screen('public-mod-offer.png');ui.tap(ui.control('1 mod can be updated',down=False))
+        r.own('1 updated in place. Sign and install the game again to use updated mods.');check_details(r,STATS,'1.2');ui.control('Fast Intro mod, Off')
+    # Include the actual released/candidate credits pack; it does not control the meter.
+    credits=(TMP/'published-packs/No-Start-Credits.roto' if public else ROOT/'1989/mods/No-Start-Credits.roto')
+    assert proof(credits)==json.loads((RESULTS/f'v{NEW}/record.json').read_text())['sha256'][credits.name]
+    ui.push(credits,credits.name);r.add(credits.name);r.own(r.count(2));obs['after']=sign(r,2,'Update','after')
+    assert obs['after']['signerSha256']==obs['before']['signerSha256'] and obs['after']['sha256']!=obs['before']['sha256']
+    from game_settings import meter
+    obs['newSamples']=meter(r.COPY,'new-meter.png')
+    obs['fonts']={k:font_ink(r.OUT/(k+'-meter.png'),k=='old') for k in ('old','new')};a,b=obs['fonts'].values()
+    assert b['glyphRows']<a['glyphRows'] and b['contrastP98']<a['contrastP98']*.8,('Meter must be visibly smaller and fainter',a,b)
+    intro=r.intro_tools();intro.tap(r.COPY,*intro.start_to_tips(r.COPY,'new'));intro.frame(r.COPY,'updated-hud',intro.HUD,intro.STICK)
+    obs['gameplaySamples']=meter(r.COPY,'new-gameplay-meter.png');intro.tap(r.COPY,63,60);intro.frame(r.COPY,'updated-pause',intro.PAUSE,intro.OPTIONS)
+    from check_boot import playlist
+    assert playlist(r.installed_copy(r.COPY))==(True,True,[('',2.)]);obs['credits']='Verified installed game playlist: Unity splash only'
+    obs.update(channel='public OTA and production mod catalogue' if public else 'Prepublication same-key Android replacement; original 1.1 pack retained, not a public mod download',previous=OLD,edition=NEW,statsFrom='1.1',statsTo='1.2' if public else '1.1',family=FAMILY)
+    obs['screens']={n:proof(r.OUT/n) for n in ('old-meter.png','new-meter.png','new-gameplay-meter.png','updated-pause.png')}
+    (r.OUT/'joined-upgrade.json').write_text(json.dumps(obs,indent=2)+'\n');print('::notice title=Observed player to game update::'+json.dumps(obs,separators=(',',':')),flush=True)
+
+if __name__=='__main__':
+    sys.path.insert(0,str(ROOT/'1989/local-game'))
+    import argparse,traceback
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--public',action='store_true')
+    try:run(p.parse_args().public)
+    except Exception:
+        print('::error title=Installed-game upgrade::'+' | '.join(traceback.format_exc(limit=7).splitlines())[-2600:],flush=True);raise
