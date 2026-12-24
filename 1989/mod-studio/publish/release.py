@@ -167,7 +167,13 @@ def main():
 
 **Add mod → Choose .roto files → Sign Granny**. Android prompts you to install the verified game copy directly. There is no public APK to find in Downloads. If prompted, allow installation from 1989; you still approve the install yourself.
 
-[Community mods](https://1989.ro.to/mods/) · [Windows compiler and AI readme](https://github.com/{REPO}/releases/tag/roto-compiler-{version}). Tap a mod to move it up/down. On Home, **Advanced settings → Edit** previews and changes the game name and icon. Confirm the Android installation and 1989 opens the signed game. Under **⋯**: Appearance (System/Light/Dark), Updates, game file and links.
+**What changed in {version}**
+
+- Leave **Global settings** on to update the same signed game. Its wallet, purchases and other game data stay in place; just the six controls' positions return to the stock layout on a new sign. Reopening the same build does not reset a layout you just saved. Turn Global settings off to install an isolated game without clearing the global one.
+- Tap **“mods can be updated”** on Home to replace reviewed library versions in place. Their order and on/off switches stay unchanged. Sign again to use the updated stack. Unlisted packs are not matched by title.
+- With the matching `.roto` packs, **Pocket Menu** adds a draggable Mods button and a local +1000 gold action; **Double Saturation** changes the game image, not the launcher icon. **Performance Stats** shows whole FPS and decimal milliseconds at the bottom left. Milliseconds measure time per displayed game frame, not network ping.
+
+[Community mods](https://1989.ro.to/mods/) · [Compiler, mods and guide releases](https://github.com/{REPO}/releases). Mods are separate downloads. Tap a library entry to move it up/down. On Home, **Advanced settings → Edit** changes the game name and icon. Under **⋯**: Appearance, Updates, game file and links.
 
 Keep any earlier 1989 app and its data; different installations have different game signing keys. {"This is the retained-key update channel." if stable else "This side-by-side preview is not an in-place update to V3 or to the permanent player. Future in-place updates need the owner-signed player edition."}
 
