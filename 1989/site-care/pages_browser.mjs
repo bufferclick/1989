@@ -2,8 +2,9 @@
 // disable the cache; a new cold browser is not evidence about a returning phone.
 import {createHash} from 'node:crypto';import {catalogue} from '../../1989roto/web/src/downloads.js';import assert from 'node:assert/strict';import os from 'node:os';import path from 'node:path';import fs from 'node:fs/promises';import {createRequire} from 'node:module';
 const require=createRequire(new URL('../../1989roto/web/package.json',import.meta.url));const {chromium}=require('playwright-core');
-const [phase,cache,revision='26.10']=process.argv.slice(2),manualUpdate=revision==='26.12-manual',edition=manualUpdate?'26.12':revision,site='https://1989.ro.to';assert(['before','after'].includes(phase)&&path.isAbsolute(cache));
+const [phase,cache,revision='26.10']=process.argv.slice(2),manualUpdate=['26.12-manual','26.12-creators'].includes(revision),edition=manualUpdate?'26.12':revision,site='https://1989.ro.to';assert(['before','after'].includes(phase)&&path.isAbsolute(cache));
 const releases={
+ '26.12-creators':{previousPR:10,oldRoute:'/mods/?edition=26.12',oldTitle:'Fast Intro mod',oldScript:'/app.js?v=adc4a3e812b0b7dd',oldAsset:'assets/account-6XOVHRSI.js'},
  '26.12-manual':{oldRoute:'/mods/?edition=26.12',oldTitle:'Fast Intro mod',oldScript:'/app.js?v=1c5e4e9ce6364a4c',oldAsset:'assets/account-2ZOADOMU.js'},
  '26.10':{oldRoute:'/mods/',oldTitle:'Buffer’s Speedrun mod',oldScript:'/app.js',oldAsset:'Buffers-Speedrun.roto'},
  '26.12':{oldRoute:'/mods/?edition=26.11',oldTitle:'Fast Intro mod',oldScript:'/app.js?v=f033198ed2a453dd',oldAsset:'roto-compiler-26.11/Fast-Intro.roto'},
@@ -39,7 +40,8 @@ try{
        const text=await p.locator('#complete-ai-text').textContent();assert.equal(createHash('sha256').update(text).digest('hex'),'4540155d978ff361f6a22933469edf4d7fd4d8778296a08c7c6164363dc66d11');
        assert(!(await p.locator('script[type=module]').getAttribute('src')).endsWith(old.oldScript));
        await p.getByRole('button',{name:'Copy entire AI guide'}).waitFor();
-       console.log('::notice title=Returning mobile browser::PR #9 script still present in the HTTP cache. Verified the updated module, both mod detail pages, platform logos, Future release label and the complete released AI text on /guide/.');
+       if(revision==='26.12-creators')assert.equal(await p.locator('main a[href$="/ops/SUBMISSIONS.md"]').count(),0);
+       console.log(`::notice title=Returning mobile browser::PR #${old.previousPR??9} script still present in the HTTP cache. Verified the updated module, both mod detail pages, platform logos, Future release label and the complete released AI text on /guide/.`);
      } else console.log('::notice title=Returning mobile browser::Previous 26.11 script present in HTTP cache; both author-credited mod pages opened and reloaded, Back and old edition bookmark passed. Human author guide served without fragment links.');
    }else{
    await p.getByRole('link',{name:'Browse mods'}).click();await currentCard();assert.equal(new URL(p.url()).searchParams.get('edition'),edition);const script=await p.locator('script[type=module]').getAttribute('src');assert.match(script,/app\.js\?v=[a-f0-9]{16}$/);assert(!script.endsWith(old.oldScript));
