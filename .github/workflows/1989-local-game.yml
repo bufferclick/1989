@@ -3,7 +3,7 @@ on:
   push:
     branches: [arena/8537d727-captest]
     paths: ['1989/local-game/*.py','.github/workflows/1989-local-game.yml']
-permissions: {contents: read}
+permissions: {contents: read, actions: read}
 jobs:
   fields:
     runs-on: ubuntu-24.04
@@ -19,3 +19,20 @@ jobs:
           python3 1989/local-game/fields.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk"
           python -m pip install -q UnityPy==1.25.4 lz4==4.4.5 Pillow==11.3.0 TypeTreeGeneratorAPI==0.0.10
           python3 1989/local-game/controls.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" 2>"$RUNNER_TEMP/fields.err" || { echo "::error title=Layout survey::$(tail -6 "$RUNNER_TEMP/fields.err" | tr '\n' ' ')"; exit 1; }
+          python3 1989/local-game/shop_contract.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk"
+      - name: Diagnose the failed balance reading from its two actual Shop frames
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -euo pipefail
+          gh api repos/bufferclick/1989/actions/artifacts/17777622690/zip > "$RUNNER_TEMP/observed.zip"
+          echo "fbe69a038d5f9c7496cdef5f6317bff20d7066a7ce7d380b6508055097f2f31b  $RUNNER_TEMP/observed.zip" | sha256sum -c -
+          python3 - <<'PY'
+          from PIL import Image
+          import base64,io,os,zipfile
+          from pathlib import Path
+          with zipfile.ZipFile(Path(os.environ['RUNNER_TEMP'])/'observed.zip') as z:
+              for n in ('shop-off.png','shop-awarded.png'):
+                  im=Image.open(io.BytesIO(z.read(n))).convert('L');assert im.size==(1440,720)
+                  # White lettering only. No game data files or unrelated UI.
+                  b=io.BytesIO();im.crop((285,12,560,84)).point(lambda v:255 if v>169 else 0,'1').save(b,'PNG');print('::notice title=Shop balance glyphs::'+n+' '+base64.b64encode(b.getvalue()).decode())
+          PY
