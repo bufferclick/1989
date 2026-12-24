@@ -26,11 +26,32 @@ def run(apk):
             if name=='Title' and re.search('preset',s,re.I) or name=='Run' and re.search('(?:granny|enemy|grann).*?(?:spawn|startpos)|(?:spawn|startpos).*?(?:granny|enemy|grann)|(?:spawnpoint|positionsgrann)',s,re.I):
                 obj=trans[i];t=obj.read_typetree();v=t['m_LocalPosition'];matches.append([i,obj.path_id,s,[round(v[q],3) for q in 'xyz']]);
         note(name+' spawn and preset markers',matches[:130]);actors=[]
+        if name=='Run':
+            import math
+            def world(i):
+                # Composition of ordinary Transform TRS for classifying room landmarks, not the enemy AI.
+                import numpy as np
+                m=np.eye(4)
+                while i in trans:
+                    t=trans[i].read();p,r,h=t.m_LocalPosition,t.m_LocalRotation,t.m_LocalScale;x,y,z,w=r.x,r.y,r.z,r.w
+                    a=np.eye(4);a[:3,:3]=np.array([[1-2*y*y-2*z*z,2*x*y-2*z*w,2*x*z+2*y*w],[2*x*y+2*z*w,1-2*x*x-2*z*z,2*y*z-2*x*w],[2*x*z-2*y*w,2*y*z+2*x*w,1-2*x*x-2*y*y]])@np.diag([h.x,h.y,h.z]);a[:3,3]=p.x,p.y,p.z;m=a@m;i=owners.get(parents.get(i))
+                return m[:3,3].tolist()
+            rooms={i:world(i) for i,n in go.items() if re.search('bedroom|livingroom|basement|cellar|middlefloor|hallway|bedroom|bedframe|sofa|couch',n,re.I) and i in trans};points=[]
+            for i,n in go.items():
+                if re.fullmatch('GrannyStartPos[1-4]',n):
+                    pos=world(i);points.append([n,pos,[[path(k),round(math.dist(pos,rooms[k]),1)] for k in sorted(rooms,key=lambda k:math.dist(pos,rooms[k]))[:9]]])
+            note('Rooms nearest authored spawn markers',points)
+        else:
+            controls={}
+            for i in go:
+                if path(i) in ('UI/SecondPart','UI/SecondPart/PresetSlider','UI/SecondPart/PresetSlider/TextOption','UI/SecondPart/PresetSlider/Handle Slide Area/Handle'):
+                    tree=trans[i].read_typetree();controls[path(i)]=[go[owners[t['m_PathID']]] for t in tree['m_Children']];controls[path(i)].append({k:tree.get(k) for k in ('m_AnchoredPosition','m_SizeDelta','m_AnchorMin','m_AnchorMax','m_Pivot')})
+            note('Where to place the spawn choice',controls)
         for o in sf.objects.values():
             if o.type.name!='MonoBehaviour':continue
             kind=l.script(o)[1];i=o.parse_monobehaviour_head().m_GameObject.m_PathID
             if name=='Run' and re.search('Granny|Day|EnemySpawn',kind) and not re.search('anim|sight|sound|detec',kind,re.I) and (kind not in actors):actors.append(kind)
-            if name=='Run' and kind not in ('Days','Granny','GrannyAI','EnemySpawner') and not re.search('GrannyAI|EnemySpawn|GrannySpawn',kind):continue
+            if name=='Run' and kind not in ('Days','AI_Granny','EnemySpawner') and 'HouseEnemy_SpawnManage' not in path(i) and not re.search('GrannyAI|EnemySpawn|GrannySpawn',kind):continue
             if name=='Title' and kind!='MainMenu' and not ('Preset' in path(i) and kind=='UnityEngine.UI.Slider'):continue
             t=l.typed(o);fields={}
             def ref(v):
@@ -39,7 +60,7 @@ def run(apk):
                 if isinstance(v,dict):return str(v)[:200]
                 return v
             for k,v in t.items():
-                if re.search('spawn|startpos|resetpos|newpos|startpoint|preset|basement|livingroom|bedroom|middlefloor',k,re.I) or (kind=='Days' and re.search('Grann|Pos',k,re.I)) or kind.endswith('Slider') and k in ('m_MinValue','m_MaxValue','m_WholeNumbers','m_Value','m_OnValueChanged'):fields[k]=ref(v)
+                if 'HouseEnemy_SpawnManage' in path(i) or re.search('spawn|startpos|resetpos|newpos|startpoint|preset|basement|livingroom|bedroom|middlefloor',k,re.I) or (kind=='Days' and re.search('Grann|Pos',k,re.I)) or kind.endswith('Slider') and k in ('m_MinValue','m_MaxValue','m_WholeNumbers','m_Value','m_OnValueChanged'):fields[k]=ref(v)
             if fields:refs.append([kind,o.path_id,path(i),fields]);
         note(name+' spawn component bindings',refs[:70]);
         if actors:note('Run enemy script names',actors)
