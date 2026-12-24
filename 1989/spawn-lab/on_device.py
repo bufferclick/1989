@@ -43,9 +43,11 @@ def observed(im):
 
 def preview(tag,b):
     # Small screenshots of game content on the clean AVD only; no system UI or user files.
-    im=Image.open(io.BytesIO(b)).convert('RGB');im.thumbnail((640,320));f=io.BytesIO();im.save(f,'JPEG',quality=69)
+    im=Image.open(io.BytesIO(b)).convert('RGB')
+    if tag in ('first-choice','no-track'):im=im.crop((965,335,1435,630))
+    im.thumbnail((640,320));f=io.BytesIO();im.save(f,'JPEG',quality=69)
     data=base64.b64encode(f.getvalue()).decode('ascii')
-    for i in range(0,len(data),4900):print('::notice title=Spawn view '+tag+'::'+str(i)+' '+data[i:i+4900],flush=True)
+    for i in range(0,len(data),2700):print('::notice title=Spawn view '+tag+'::'+str(i)+' '+data[i:i+2700],flush=True)
 
 def track_center(im):
     rows=[y for y in range(478,584) if sum(im.getpixel((x,y))>169 for x in range(1130,1290))>145]
@@ -56,6 +58,22 @@ def track_center(im):
         else:groups.append([y])
     good=[g for g in groups if 5<=len(g)<=12]
     return (good[0][0]+good[0][-1])//2 if len(good)==1 else None
+
+def handle_and_end(im,y,guess):
+    # The circular white handle sticks above/below the grey rail. Require the
+    # same centre on both sides so a caption, background highlight or bar cannot pass.
+    def spans(yy):
+        out=[]
+        for x in range(995,1395):
+            if im.getpixel((x,yy))<235:continue
+            if out and out[-1][-1]+1==x:out[-1].append(x)
+            else:out.append([x])
+        return [(v[0]+v[-1])*.5 for v in out if 6<=len(v)<=27]
+    pairs=[(a+b)*.5 for a in spans(y-6) for b in spans(y+6) if abs(a-b)<=4]
+    if not pairs:return None,None
+    x=min(pairs,key=lambda v:abs(v-guess));end=round(x)
+    while end<1394 and im.getpixel((end+1,y))>162:end+=1
+    return x,end
 
 def test():
     OUT.mkdir();d.OUT=intro.OUT=OUT
@@ -71,10 +89,23 @@ def test():
         while track is None and time.monotonic()<end:
             b=d.snap(pkg);assert b;track=track_center(Image.open(io.BytesIO(b)).convert('L'))
         if track is None:preview('no-track',b);raise AssertionError('No second slider track below Item Preset')
-        x=round(1119+index*(1297-1119)/3)
-        d.shell('input','swipe','1119',str(track),str(x),str(track),'410');time.sleep(.6);raw=d.snap(pkg);assert raw;(OUT/(label+'-selected.png')).write_bytes(raw)
+        initial=Image.open(io.BytesIO(b)).convert('L');start,end_x=handle_and_end(initial,track,1119)
+        if start is None or not 145<=end_x-start<=215:
+            preview('no-track',b);raise AssertionError(('No initial handle and rail',start,end_x,track))
+        x=round(start+(end_x-3-start)*index/3);end=time.monotonic()+8;current=None
+        # Use a real stock-control drag (tap when returning to the leftmost value).
+        if index:d.shell('input','swipe',str(round(start)),str(track),str(x),str(track),'610')
+        else:intro.tap(pkg,x,track)
+        while time.monotonic()<end:
+            raw=d.snap(pkg);assert raw;im=Image.open(io.BytesIO(raw)).convert('L');current,_=handle_and_end(im,track,x)
+            if current is not None and abs(current-x)<9:break
+            time.sleep(.4)
+        (OUT/(label+'-selected.png')).write_bytes(raw)
         if index==2:preview('first-choice',raw)
-        im=Image.open(io.BytesIO(raw)).convert('L');assert any(im.getpixel((x,y))>225 for y in range(track-9,track-3)), 'No handle at requested stop'
+        print('::notice title=Options slider geometry::'+json.dumps({'row':track,'left':start,'right':end_x,'requested':x,'observed':current}),flush=True)
+        assert current is not None and abs(current-x)<9,'The native handle did not reach the requested stop'
+        initial_preset,_=handle_and_end(initial,434,1119);remaining_preset,_=handle_and_end(im,434,1119)
+        assert initial_preset is not None and initial_preset==remaining_preset,'Item Preset changed with the spawn selector'
         intro.tap(pkg,1280,657);path,boxes,point=intro.SPECS['tips'];intro.frame(pkg,label+'-tips',path,boxes);intro.tap(pkg,*point)
         end=time.monotonic()+135;seen=[];matched=[];last=None
         while time.monotonic()<end and len(matched)<2:
