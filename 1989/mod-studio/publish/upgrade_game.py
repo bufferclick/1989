@@ -3,7 +3,7 @@ Use only the stock APK, manager UI, Android installer, game UI and test screensh
 The fixture transport is never used here. Run only on an initially empty release AVD.
 """
 from pathlib import Path
-import hashlib, io, json, os, re, sys, time, subprocess
+import hashlib, io, json, os, re, sys, time, subprocess, zipfile
 from PIL import Image,ImageChops,ImageFilter
 from retained_library import PKG, ROOT, TMP, RESULTS, ui, verified, launch
 from upgrade_pair import pair,edition_code
@@ -67,22 +67,49 @@ def import_old(r):
 def check_details(r,row,version):
     r.click(row);r.click('Mod details');ui.wait(lambda n:n.get('package')==PKG and 'Mod ID: buffer.performance-stats · v'+version+'\n' in ui.label(n) and 'Bundle ID: '+FAMILY in ui.label(n));r.click('OK')
 
-def installed(r):
-    ident=r.identity(r.installed_copy(r.COPY));assert ident['package']==r.COPY and len(ident['signerSha256'])==1
-    return {k:ident[k] for k in ('package','sha256','signerSha256','launcher')}
+def installed(r, player, label):
+    # Inspect what Android has actually installed. Compare its one additional
+    # dex to the host bundled in *that* player, not to an expected filename.
+    f=r.installed_copy(r.COPY);ident=r.identity(f)
+    assert ident['package']==r.COPY and ident['launcher']==r.STATS_ACTIVITY and len(ident['signerSha256'])==1
+    with zipfile.ZipFile(r.APK) as stock, zipfile.ZipFile(f) as game, zipfile.ZipFile(player) as manager:
+        dex=lambda z:{p for p in z.namelist() if re.fullmatch(r'classes[0-9]*[.]dex',p)}
+        member,=dex(game)-dex(stock);host=manager.read('assets/frame-meter.bin')
+        assert game.read(member)==host and b'meter=true' in game.read('assets/1989-game.properties').splitlines()
+    from check_boot import playlist
+    splash,engine,entries=playlist(f)
+    expected=[('',2.)] if label=='after' else [('',2.),('DVloperskylt3',2.),('OmGiCredit_GrannyProjects',3.5)]
+    assert splash and engine and entries==expected,('Installed credit playlist',label,entries)
+    result={k:ident[k] for k in ('package','sha256','signerSha256','launcher')}
+    result.update(hostSha256=hashlib.sha256(host).hexdigest(),playlist=entries)
+    print('::notice title=Installed game host::'+json.dumps({'stage':label,**result}),flush=True)
+    return result
 
-def sign(r,count,action,label):
+def sign(r,count,action,label,player):
     ui.tap(r.tap_sign(count,action));r.opened_game(r.COPY)
-    try:r.base.get_frame(r.COPY,label+'-title.png',r.base.REFS/'before-play.png',r.base.TITLE,detect_home=True)
-    except r.base.ReturnedHome:
-        # Automatic foreground handoff was observed above. Retry only a Unity cold-start launcher exit.
-        r.base.start(r.COPY,r.STATS_ACTIVITY);r.base.get_frame(r.COPY,label+'-title.png',r.base.REFS/'before-play.png',r.base.TITLE)
-    return installed(r)
+    result=installed(r,player,label)
+    try:
+        try:r.base.get_frame(r.COPY,label+'-title.png',r.base.REFS/'before-play.png',r.base.TITLE,detect_home=True)
+        except r.base.ReturnedHome:
+            # Automatic foreground handoff was observed above. Retry only a Unity cold-start launcher exit.
+            r.base.start(r.COPY,r.STATS_ACTIVITY);r.base.get_frame(r.COPY,label+'-title.png',r.base.REFS/'before-play.png',r.base.TITLE)
+    except RuntimeError:
+        if (r.OUT/'last-frame.png').is_file():
+            # A dim or frozen title is still a failure. Don't normalize it to
+            # pass the title matcher, dismiss the installer or reset any data.
+            from read_game_frame import summary
+            summary(r.OUT/'last-frame.png',r.base.REFS/'before-play.png')
+        pid=r.shell('pidof',r.COPY)
+        if re.fullmatch(r'[0-9]+',pid):
+            power=r.shell('dumpsys','power');diag=r.adb('logcat','-d','--pid',pid,'RotoFrameStats:I','*:S')
+            print('::notice title=Game display state::'+json.dumps({'stage':label,'pid':pid,'foreground':r.base.foreground()==r.COPY,'awake':'mWakefulness=Awake' in power,'displayOn':'Display Power: state=ON' in power,'hwui':'HWUI=true' in diag,'routed':'routed=true' in diag,'receivedBuffer':'positive timestamp=true' in diag}),flush=True)
+        raise
+    return result
 
 def run(public):
     r=device();before=verified(TMP/'previous-stable/1989.apk',OLD);obs={}
     def original_game():
-        import_old(r);obs['before']=sign(r,1,'Install','before')
+        import_old(r);obs['before']=sign(r,1,'Install','before',TMP/'previous-stable/1989.apk')
         obs['oldSamples']=old_meter(r,r.OUT/'old-meter.png')
         r.shell('input','keyevent','KEYCODE_HOME');r.shell('am','force-stop',PKG)
     if public:
@@ -114,16 +141,16 @@ def run(public):
     # Include the actual released/candidate credits pack; it does not control the meter.
     credits=(TMP/'published-packs/No-Start-Credits.roto' if public else ROOT/'1989/mods/No-Start-Credits.roto')
     assert proof(credits)==json.loads((RESULTS/f'v{NEW}/record.json').read_text())['sha256'][credits.name]
-    ui.push(credits,credits.name);r.add(credits.name);r.own(r.count(2));obs['after']=sign(r,2,'Update','after')
+    ui.push(credits,credits.name);r.add(credits.name);r.own(r.count(2));obs['after']=sign(r,2,'Update','after',TMP/('public-installed.apk' if public else 'reviewed-player.apk'))
     assert obs['after']['signerSha256']==obs['before']['signerSha256'] and obs['after']['sha256']!=obs['before']['sha256']
+    assert obs['after']['hostSha256']!=obs['before']['hostSha256'],'The renderer was not replaced'
     from game_settings import meter
     obs['newSamples']=meter(r.COPY,'new-meter.png')
     obs['fonts']={k:font_ink(r.OUT/(k+'-meter.png'),k=='old') for k in ('old','new')};a,b=obs['fonts'].values()
     assert b['glyphRows']<a['glyphRows'] and b['contrastP98']<a['contrastP98']*.8,('Meter must be visibly smaller and fainter',a,b)
     intro=r.intro_tools();intro.tap(r.COPY,*intro.start_to_tips(r.COPY,'new'));intro.frame(r.COPY,'updated-hud',intro.HUD,intro.STICK)
     obs['gameplaySamples']=meter(r.COPY,'new-gameplay-meter.png');intro.tap(r.COPY,63,60);intro.frame(r.COPY,'updated-pause',intro.PAUSE,intro.OPTIONS)
-    from check_boot import playlist
-    assert playlist(r.installed_copy(r.COPY))==(True,True,[('',2.)]);obs['credits']='Verified installed game playlist: Unity splash only'
+    obs['credits']='Verified installed game playlist: Unity splash only'
     obs.update(channel='public OTA and production mod catalogue' if public else 'Prepublication same-key Android replacement; original 1.1 pack retained, not a public mod download',previous=OLD,edition=NEW,statsFrom='1.1',statsTo='1.2' if public else '1.1',family=FAMILY)
     obs['screens']={n:proof(r.OUT/n) for n in ('old-meter.png','new-meter.png','new-gameplay-meter.png','updated-pause.png')}
     (r.OUT/'joined-upgrade.json').write_text(json.dumps(obs,indent=2)+'\n');print('::notice title=Observed player to game update::'+json.dumps(obs,separators=(',',':')),flush=True)
