@@ -37,6 +37,8 @@ def references():
 
 
 class Probe:
+    chooser_boxes = CHOOSER_BOXES
+
     def __init__(self, out):
         self.out=out;self.ref=references();self.events=[];self.last=None
 
@@ -50,7 +52,7 @@ class Probe:
 
     def state(self,b):
         view=image(b)
-        if purple_choice(view) and labels_match(b,self.ref['chooser'],CHOOSER_BOXES):return 'chooser'
+        if purple_choice(view) and labels_match(b,self.ref['chooser'],self.chooser_boxes):return 'chooser'
         if labels_match(b,self.ref['pause'],PAUSE_BOXES):return 'pause'
         if labels_match(b,self.ref['hud'],HUD_BOXES):return 'hud'
         return 'other'

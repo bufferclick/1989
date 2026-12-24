@@ -21,7 +21,12 @@ final class GameSession {
     private SharedPreferences unityStore() {
         java.io.File dir=new java.io.File(context.getDataDir(), "shared_prefs");
         String[] stores=dir.list((d,n)->n.endsWith(UNITY_STORE+".xml"));
-        if(stores!=null && stores.length>1)throw new IllegalStateException("Ambiguous Unity preferences");
+        if(stores!=null && stores.length>1){
+            // Prefer playing with no adapter write over guessing a store or crashing on
+            // launch. Never combine, rename or delete an older game's preferences.
+            android.util.Log.w("RotoLocalGame", "Multiple Unity stores; leaving game preferences unchanged");
+            return null;
+        }
         String name=stores!=null && stores.length==1 ? stores[0].substring(0,stores[0].length()-4) : context.getPackageName()+UNITY_STORE;
         return context.getSharedPreferences(name,Context.MODE_PRIVATE);
     }
@@ -46,7 +51,9 @@ final class GameSession {
         String generation = config.getProperty("layoutGeneration", "");
         SharedPreferences book = context.getSharedPreferences("1989-build",Context.MODE_PRIVATE);
         if(!generation.isEmpty() && !generation.equals(book.getString(ControlLayout.GENERATION,""))){
-            SharedPreferences player=unityStore();SharedPreferences.Editor edit=player.edit();
+            SharedPreferences player=unityStore();
+            if(player==null)return;
+            SharedPreferences.Editor edit=player.edit();
             // On a fresh install do not create a competing Unity prefs file before Unity
             // has chosen its name. No changes are made in the store if no axis exists.
             int[] removed={0};
@@ -61,6 +68,7 @@ final class GameSession {
         if (award<1 || award>1000) return false;
         try {
             SharedPreferences player=unityStore();
+            if(player==null)return false;
             // Stock Shop prices and the displayed balance are floats, although the button
             // grants a whole amount. A Java integer entry is not a Unity float preference.
             float current;

@@ -19,12 +19,13 @@ def balance(image):
     word=mask.crop(box);word=ImageOps.expand(ImageOps.invert(word.resize((4*word.width,4*word.height))),border=24,fill=255)
     b=io.BytesIO();word.save(b,'PNG')
     for mode in (7,8,6):
-        text=subprocess.run(['tesseract','stdin','stdout','--psm',str(mode),'-c','tessedit_char_whitelist=0123456789'],input=b.getvalue(),capture_output=True,check=True).stdout.decode().strip()
+        text=subprocess.run(['tesseract','stdin','stdout','--psm',str(mode),'-c','tessedit_char_whitelist=0123456789'],input=b.getvalue(),capture_output=True,check=True,timeout=10).stdout.decode().strip()
         if text.isdecimal():return text
     return ''
 
 def shop(pkg,label,expected,*,buy=False,unlocked=False):
-    title(pkg);tap(pkg,278,64);b,_=d.get_frame(pkg,label+'.png',SHOP,((181,34,276,72),(665,607,787,664)))
+    boxes=((181,34,276,72),(665,607,787,664))
+    title(pkg);tap(pkg,278,64);b,_=d.get_frame(pkg,label+'.png',SHOP,boxes)
     t=balance(b)
     if expected==0:
         # Compare the stock glyph for zero; OCR sometimes drops a lone italic zero.
@@ -33,6 +34,17 @@ def shop(pkg,label,expected,*,buy=False,unlocked=False):
         a,c=glyph(Image.open(SHOP)),glyph(Image.open(io.BytesIO(b)));u=ImageChops.logical_or(a,c).histogram()[-1]
         assert u>30 and ImageChops.logical_and(a,c).histogram()[-1]/u>.86,('Wrong starting balance',t)
     elif t!=str(expected):
+        # The page can appear before its counter refreshes. Observe the same foreground
+        # Shop for a few frames without another tap, credit, restart or preference write.
+        deadline=time.monotonic()+10
+        with Image.open(SHOP) as im:reference=im.convert('L')
+        while time.monotonic()<deadline:
+            time.sleep(.45);frame=d.snap(pkg)
+            if frame and d.labels_match(frame,reference,boxes):
+                t=balance(frame)
+                if t==str(expected):
+                    b=frame;(d.OUT/(label+'.png')).write_bytes(b);break
+    if expected and t!=str(expected):
         # Diagnose a cold-only write separately. A reload must not count as a live credit.
         diag=d.adb('logcat','-d','-s','RotoLocalGame:I','*:S')[-350:]
         d.shell('input','keyevent','KEYCODE_HOME');time.sleep(2);d.start(pkg,'app.buffer.n1989.game.StatsActivity')
@@ -60,7 +72,7 @@ def shop(pkg,label,expected,*,buy=False,unlocked=False):
     tap(pkg,168,626);title(pkg);return b
 
 def award(pkg):
-    from __main__ import ui
+    ui=d.ui
     def node(s):return ui.wait(lambda n:n.get('package')==pkg and s in (n.get('text'),n.get('content-desc')))
     def center(n):
         x,y,u,v=map(int,re.findall(r'-?\d+',n.get('bounds')));assert u>x and v>y;return ((x+u)//2,(y+v)//2)
@@ -108,11 +120,14 @@ def position(pkg,intro):
     ref=d.REFS.parent/'layout-menu/layout-after-7s.png'
 
     class SignedProbe(Probe):
+        # Match the title, purple selector and the top of Back. The bottom of the
+        # stock Back crop is occupied by the optional meter in signed game frames.
+        chooser_boxes=(CHOOSER_BOXES[0],(28,622,165,667))
         def frame(self):return d.snap(pkg)
         def tap(self,xy,description):intro.tap(pkg,*xy)
         def open_editor(self):
             intro.tap(pkg,63,60);intro.frame(pkg,'layout-options',intro.PAUSE,intro.OPTIONS)
-            intro.tap(pkg,719,383);intro.frame(pkg,'layout-select',ref,CHOOSER_BOXES)
+            intro.tap(pkg,719,383);intro.frame(pkg,'layout-select',ref,self.chooser_boxes)
 
     original=_stick(intro.frame(pkg,'layout-original',intro.HUD,intro.STICK))
     probe=SignedProbe(d.OUT);profile=HERE/'packs/Left-Middle.roto'

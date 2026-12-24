@@ -1,0 +1,56 @@
+{
+  "scope": "Independent Android 14 Shop regression in an isolated preview player. The ordinary signed game was installed and updated from the phone UI; no game files were seeded. Not a stable APK, layout, stock achievement, self-update or release receipt.",
+  "source": "88de8c8a8c53a68f13f79fab13308d1746ca0d12",
+  "run": 51611563325,
+  "job": 159524852774,
+  "artifact": {
+    "id": 17777878884,
+    "name": "observed-shop",
+    "digest": "sha256:82c1571281696948a2e9d40ea21501bab3f4ac2a064807db2a16627028f70efe",
+    "size_in_bytes": 4174692
+  },
+  "result": {
+    "player": "e0bc7101349b12a81e7ed6506e23550b9731f0f2de2c975a98c6fd5261763a72",
+    "balance": [
+      0,
+      1000,
+      995,
+      995,
+      995
+    ],
+    "handle": {
+      "from": [
+        1228,
+        403
+      ],
+      "to": [
+        909,
+        371
+      ],
+      "amount": 1000
+    },
+    "saturation": {
+      "pixels": 2577,
+      "off": 0,
+      "vsDouble": 0.625,
+      "vsUnchanged": 39
+    }
+  },
+  "purchase": {
+    "start": 0,
+    "credit": 1000,
+    "spent": 5,
+    "after": 995,
+    "handle": {
+      "from": [
+        1228,
+        403
+      ],
+      "to": [
+        909,
+        371
+      ],
+      "amount": 1000
+    }
+  }
+}
