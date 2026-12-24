@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
-# Build one tiny fixed display adapter against Android's SDK. Packs contain only {"enabled":true}.
+# Build the fixed in-game host; the .roto supplies only validated declarative settings.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd); out=$1; mkdir -p "$out"; tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 android="$ANDROID_HOME/platforms/android-35/android.jar"; tools="$ANDROID_HOME/build-tools/35.0.0"; mkdir -p "$tmp"/{api,own,dex}
+javac --release 8 -d "$tmp/test" "$here/src/app/buffer/n1989/game/ControlLayout.java" "$here/test/ControlLayoutTest.java"
+java -ea -cp "$tmp/test" app.buffer.n1989.game.ControlLayoutTest
 javac --release 8 -classpath "$android" -d "$tmp/api" "$here/compile-only/com/unity3d/player/UnityPlayerActivity.java"
 javac --release 8 -classpath "$android:$tmp/api" -d "$tmp/own" "$here"/src/app/buffer/n1989/game/*.java
 jar cf "$tmp/compile-only.jar" -C "$tmp/api" .; jar cf "$tmp/stats.jar" -C "$tmp/own" .

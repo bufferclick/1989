@@ -90,8 +90,10 @@ def check_player_proof(record):
           len(set(record['update']['updatedBundles']))==2 and all(f==int(f) for f,_ in record['statsSamples']+record['menuStatsSamples']) and
           all(name in record['sha256'] for name in ['Pocket-Menu.roto','Double-Saturation.roto','shop-off.png','shop-saturated.png','shop-awarded.png','shop-restored.png','shop-purchased.png','layout-moved.png','layout-restored.png','shop-global-again.png','shop-isolated.png']),
           'Missing observed gold, rendered colour, whole FPS or in-place library verification')
-    layout=record['controlPosition'];check(layout['stockScore']<.65 and layout['movedScore']>.70 and layout['movedAt']!=layout['stockAt'] and
-        layout['restored'] in record['sha256'] and record['isolatedPackage']!=builds[0]['apk']['package'],
+    from math import dist
+    layout=record['controlPosition'];check(layout['control']=='movement stick' and dist(layout['stockAt'],layout['movedAt'])>120 and
+        dist(layout['movedAt'],layout['sameSignCold'])<=6 and dist(layout['stockAt'],layout['afterSign'])<=6 and
+        'layout-saved.png' in record['sha256'] and record['isolatedPackage']!=builds[0]['apk']['package'],
         'Missing controlled layout reset or isolated profile')
     for hud in (fresh,restart):
         stamps={name:[t for t,phase in hud['signals'] if phase==name] for name in ('loaded','day','control')}

@@ -26,6 +26,7 @@ build() {
 }
 unsigned=1989/android/app/build/outputs/apk/modstudio/app-modstudio-unsigned.apk
 build -PplayerTrack="$track"; cp "$unsigned" "$d/player-unsigned.apk"
+if [[ "${1:-}" == --preview-only ]]; then [[ "$track" == preview && $# == 1 ]]; exit; fi
 # Exercise the real updater with TWO isolated, non-shipping versions. The retained signer never signs fixtures.
 umask 077; key="$d/fixture-signing.p12"; trap 'rm -f -- "$key"' EXIT
 export TEST_PASS="$(openssl rand -hex 24)"; keytool -genkeypair -noprompt -keystore "$key" -storepass:env TEST_PASS -storetype PKCS12 -alias fixture -keyalg RSA -keysize 2048 -validity 30 -dname 'CN=Non-shipping update fixture'

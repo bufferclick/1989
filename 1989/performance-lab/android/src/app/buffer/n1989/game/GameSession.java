@@ -13,7 +13,18 @@ final class GameSession {
     final float saturation;
     final org.json.JSONObject menu;
     final boolean needsImage;
-    private final SharedPreferences player;
+    private static final String UNITY_STORE = ".v2.playerprefs";
+    private final Context context;
+
+    // A rebranded installation can still use the original Unity application identifier
+    // for its store name. Resolve only Unity’s ordinary preferences INSIDE this game.
+    private SharedPreferences unityStore() {
+        java.io.File dir=new java.io.File(context.getDataDir(), "shared_prefs");
+        String[] stores=dir.list((d,n)->n.endsWith(UNITY_STORE+".xml"));
+        if(stores!=null && stores.length>1)throw new IllegalStateException("Ambiguous Unity preferences");
+        String name=stores!=null && stores.length==1 ? stores[0].substring(0,stores[0].length()-4) : context.getPackageName()+UNITY_STORE;
+        return context.getSharedPreferences(name,Context.MODE_PRIVATE);
+    }
 
     GameSession(Context c) {
         Properties config = new Properties();
@@ -29,24 +40,37 @@ final class GameSession {
             needsImage=image;
         }catch(org.json.JSONException bad){throw new IllegalStateException("Invalid signed menu",bad);}
         if (!(saturation>=0 && saturation<=3))throw new IllegalStateException("Invalid colour setting");
-        player = c.getSharedPreferences(c.getPackageName()+".v2.playerprefs", Context.MODE_PRIVATE);
+        context=c.getApplicationContext();
         // Run before Unity creates its cached PlayerPrefs. Reset exactly the six controls,
         // once per new sign, NOT each time Android resumes or recreates the activity.
         String generation = config.getProperty("layoutGeneration", "");
-        SharedPreferences bookkeeping = c.getSharedPreferences("1989-build", Context.MODE_PRIVATE);
-        if (!generation.isEmpty() && !generation.equals(bookkeeping.getString("layoutGeneration", null))) {
-            SharedPreferences.Editor edit = player.edit();
-            for (String key : new String[]{"Crouch", "Drop", "Use", "Settings", "Joystick", "Main"})
-                edit.remove(key+"X").remove(key+"Y");
-            if (edit.commit()) bookkeeping.edit().putString("layoutGeneration", generation).apply();
+        SharedPreferences book = context.getSharedPreferences("1989-build",Context.MODE_PRIVATE);
+        if(!generation.isEmpty() && !generation.equals(book.getString(ControlLayout.GENERATION,""))){
+            SharedPreferences player=unityStore();SharedPreferences.Editor edit=player.edit();
+            // On a fresh install do not create a competing Unity prefs file before Unity
+            // has chosen its name. No changes are made in the store if no axis exists.
+            int[] removed={0};
+            ControlLayout.onNewSign(generation,book.getString(ControlLayout.GENERATION,""), key->{
+                if(player.contains(key)){edit.remove(key);removed[0]++;}
+            });
+            if(removed[0]==0 || edit.commit())book.edit().putString(ControlLayout.GENERATION,generation).commit();
         }
     }
 
     boolean awardGold(int award) {
         if (award<1 || award>1000) return false;
         try {
-            int current = player.getInt("Coins", 0);
-            return current >= 0 && player.edit().putInt("Coins", Math.addExact(current, award)).commit();
-        } catch (ArithmeticException | ClassCastException incompatible) { return false; }
+            SharedPreferences player=unityStore();
+            // Stock Shop prices and the displayed balance are floats, although the button
+            // grants a whole amount. A Java integer entry is not a Unity float preference.
+            float current;
+            try { current=player.getFloat("Coins",0f); }
+            catch(ClassCastException oldInt){current=player.getInt("Coins",0);}
+            float next=current+award;
+            if(!Float.isFinite(current) || current<0 || next-current!=award)return false;
+            boolean saved=player.edit().putFloat("Coins",next).commit();
+            android.util.Log.i("RotoLocalGame", "Local float credit committed="+saved);
+            return saved;
+        } catch (ClassCastException | IllegalStateException incompatible) {return false;}
     }
 }

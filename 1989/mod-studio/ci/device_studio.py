@@ -1,5 +1,5 @@
 """Actual player flows on an empty Android 14 AVD. Only Android's own button installs an exported game."""
-import json,os,re,sys,traceback,time,zipfile
+import json,math,os,re,sys,traceback,time,zipfile
 from pathlib import Path
 from PIL import Image
 HERE=Path(__file__).resolve().parents[2];sys.path[:0]=[str(HERE/'title-build/ci'),str(HERE/'wake-lab')]
@@ -119,7 +119,7 @@ def test():
     readings=meter(COPY,'performance-stats.png')
     layout=None; layout_issue=None
     try:layout=position(COPY,intro)
-    except (AssertionError,RuntimeError) as err:
+    except (AssertionError,RuntimeError,ValueError) as err:
         # Layout, wallet and rendering are independent. Retain every observation but
         # never mark the run releasable if a real layout move/reset was not observed.
         layout_issue=str(err);screen('layout-attempt.png');print('::warning title=Control position check::'+layout_issue[:700],flush=True)
@@ -147,7 +147,9 @@ def test():
         time.sleep(.4)
     assert isolated and isolated!=COPY;shop(isolated,'shop-isolated',0);home();ui.tap(ui.control('Global settings',down=False));more('Game file');own('Using the installed Granny: Legacy.',how='prefix');assert any(('Game copy ID: '+COPY+'.') in n.get('text','') for n in ui.tree());shell('input','keyevent','KEYCODE_BACK')
     base.start(COPY,STATS_ACTIVITY);shop(COPY,'shop-global-again',995,unlocked=True)
-    assert layout and not layout_issue,layout_issue or 'Missing moved control';layout['restored']=restored_control
+    assert layout and not layout_issue,layout_issue or 'Missing moved control'
+    assert math.dist(layout['stockAt'],restored_control)<=6,('Control survived a new sign',layout,restored_control)
+    layout['afterSign']=restored_control
     r={'controlPosition':layout,'isolatedPackage':isolated,'saturation':colour,'goldMenu':moved,'shopBalances':[0,1000,995,995],'purchase':{'item':'Grandpa Option','cost':5,'restoredBalance':995},'statsSamples':readings,'menuStatsSamples':menu_readings,'savedFov':{'chosen':fov,'afterUpdate':saved},'resumeKeptClock':resume,'signedGameHUD':played,'restartGameHUD':replay,'api':34,'run':int(os.environ['GITHUB_RUN_ID']),'source':os.environ['GITHUB_SHA'],'manager':identity(MANAGER),'stockStillExact':True,'noPublicGameApk':True,'themeModes':['Dark','Light','System'],'systemFollowsNight':True,'priorityMoves':['up','down'],'builds':[first,second,third],'update':update};r['sha256']={p.name:sha256(p) for p in OUT.iterdir() if p.is_file()};(OUT/'record.json').write_text(json.dumps(r,indent=2)+'\n')
 
 if __name__=='__main__':

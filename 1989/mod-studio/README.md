@@ -22,6 +22,14 @@ The stable phone player checks its own channel on entry, downloads privately, ve
 
 **Keep FOV:** set it in the signed game's **Play → Visuals**, go back, and use the same player and signed game when changing the stack. Confirm **Update** in Android, not a fresh install. The [two screenshots](../checks/results/mod-studio/v26.12/README.md) both show 85f and an unchanged FPS Limit (60). A public preview and the new stable player are separate installations; to keep using the older game's settings, keep the preview that signed it. Never clear data to force an update.
 
+## 26.13 candidate in this checkout
+
+The download links above describe the last verified release, **26.12**. In the candidate, switch **Global settings** before signing: on keeps one signed game and its data (including changes made in play); off creates an isolated game without clearing the global game. A new global sign resets only the six stock controls’ X/Y positions. Keeping 1989 and its signing key is still essential.
+
+The candidate meter is **bottom left**, with whole FPS and decimal milliseconds. [Pocket Menu source](../../1989roto/mods-src/pocket-menu) declares a movable menu with a +1000 local gold action. [Double Saturation source](../../1989roto/mods-src/double-saturation) requests 2× saturation of delivered game frames. These are player capabilities, not instructions inferred from filenames. See [the device checks](../local-game/README.md).
+
+On entry, 1989 compares the library against the public mods catalogue. **“2 mods can be updated”** is an action: each validated newer revision replaces the old one at the same priority, keeping its enabled state. The publisher must provide a reviewed release; a community landing page or matching title alone never authorizes an update. After updating, sign again to use it in the game.
+
 ## Rebuilding the Android player from source
 
 The release [build script](ci/build.sh) derives `world.json` and `intro.json` from the exact supported APK **before** Gradle packages the assets. To assemble the same variant outside CI, with JDK 17, Android SDK build-tools 35.0.0, and the pinned UnityPy/lz4/Pillow and TypeTreeGeneratorAPI dependencies from the workflow installed, run the following from the repository root before `gradle -p 1989/android :app:assembleModstudio`. The generated recipes contain verified fields, scene structure, app-authored signals and block metadata, not the game. Never put the game APK in the repository.

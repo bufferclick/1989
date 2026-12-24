@@ -2,38 +2,37 @@ name: Verify the menu, local purchase and rendered colour in a signed game
 on:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['1989/local-game/check_shop.py', '.github/workflows/1989-shop-check.yml']
-permissions: {contents: read, actions: read}
+    paths: ['1989/local-game/check_shop.py','1989/performance-lab/android/src/**','1989/mod-studio/ci/local_game.py','.github/workflows/1989-shop-check.yml']
+permissions: {contents: read}
 jobs:
   shop:
     if: github.repository == 'bufferclick/1989' && github.ref == 'refs/heads/arena/8537d727-captest'
     runs-on: ubuntu-24.04
-    timeout-minutes: 22
+    timeout-minutes: 28
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
-      # Diagnostic replay only (not an APK release source). The full release check
-      # always builds the current tree. Pin what the emulator will actually install.
-      - name: Fetch exact player fixture and separate stock input
+      - name: Fetch the separate pinned stock input
         env: {GH_TOKEN: '${{ github.token }}'}
-        run: |
-          set -euo pipefail
-          md="$RUNNER_TEMP/studio"; mkdir -p "$md/out"
-          gh api repos/bufferclick/1989/actions/artifacts/17777507897/zip > "$RUNNER_TEMP/fixture.zip"
-          echo "4afd44bb1d299366d9dd1e81eddcde889c00fd303368d02e59a08428ea006055  $RUNNER_TEMP/fixture.zip" | sha256sum -c -
-          unzip -p "$RUNNER_TEMP/fixture.zip" 1989.apk > "$md/out/1989.apk"
-          echo app.buffer.n1989.player > "$md/manager-package"
-          gh release download v1.3.3 -p granny-legacy-v1.3.3.apk -D "$RUNNER_TEMP"
+        run: gh release download v1.3.3 -p granny-legacy-v1.3.3.apk -D "$RUNNER_TEMP"
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
       - uses: actions/setup-python@v5
         with: {python-version: '3.11'}
       - name: Prepare disposable device
         run: |
-          set -euo pipefail; python -m pip install -q UnityPy==1.25.4 lz4==4.4.5 Pillow==11.3.0
+          set -euo pipefail; python -m pip install -q UnityPy==1.25.4 lz4==4.4.5 Pillow==11.3.0 TypeTreeGeneratorAPI==0.0.10
           command -v tesseract || { sudo apt-get update -qq && sudo apt-get install -y tesseract-ocr tesseract-ocr-eng; }
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm; sudo udevadm settle
       - uses: android-actions/setup-android@v3
         with: {packages: 'platforms;android-35 build-tools;35.0.0'}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {gradle-version: '8.9'}
+      - name: Assemble a fresh preview with an isolated test signer
+        run: |
+          bash 1989/mod-studio/ci/build.sh --preview-only
+          bash 1989/mod-studio/ci/sign-player.sh
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34

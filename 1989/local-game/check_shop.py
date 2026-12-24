@@ -1,6 +1,6 @@
 """Short, independent Android regression for the local Shop. Use the same manager, Files
 picker, signing flow and real game as release CI; no private files or balances are seeded.
-Unlike release CI this can replay a pinned player artifact while its UI checks are being fixed.
+Builds the current checkout with an isolated preview identity; it can never publish a release.
 """
 import json,os,sys,traceback
 from pathlib import Path
@@ -13,8 +13,7 @@ from device_test import adb,ui
 def run():
     info=runner.identity(runner.MANAGER)
     assert info['versionName']=='26.13' and info['package']==runner.M
-    predecessor=json.loads((ROOT/'1989/checks/results/mod-studio/v26.12/record.json').read_text())['manager']
-    assert info['signerSha256']==predecessor['signerSha256']
+    assert info['package']=='app.buffer.n1989.player.preview2613' and len(info['signerSha256'])==1
     runner.install_stock(runner.APK);assert 'Success' in adb('install',runner.MANAGER);runner.home()
     for pack in ['Pocket-Menu','Double-Saturation']:
         f=ROOT/'1989/mods'/(pack+'.roto');ui.push(f,f.name);runner.add(f.name)
