@@ -18,10 +18,11 @@ const wire=await localAccountAdmin();
 const {outputFiles}=await build({stdin:{resolveDir:fileURLToPath(new URL('../',import.meta.url)),contents:`
 import {initializeApp} from 'firebase/app';import {getAuth,connectAuthEmulator} from 'firebase/auth';import {getDatabase,connectDatabaseEmulator} from 'firebase/database';import {getFunctions,connectFunctionsEmulator} from 'firebase/functions';import {connect as realConnect} from './src/account.js';export * from './src/account.js';
 export function connect(cfg,...args){if(cfg.projectId!=='demo-1989')throw Error('Demo project only');const app=initializeApp(cfg);connectAuthEmulator(getAuth(app),'http://127.0.0.1:9099',{disableWarnings:true});connectDatabaseEmulator(getDatabase(app),'127.0.0.1',9000);connectFunctionsEmulator(getFunctions(app,cfg.region),'127.0.0.1',${wire.port});return realConnect(cfg,...args);}`},bundle:true,format:'esm',write:false});
+let diagnosticPage;
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN});
 try {
-  const ctx=await browser.newContext(),page=await ctx.newPage();let display='2-test-creator',creatorId;const failures=[];page.on('pageerror',e=>failures.push(e.name));
-  await ctx.route('**/*',r=>{
+  const ctx=await browser.newContext(),page=diagnosticPage=await ctx.newPage();let display='2-test-creator',creatorId;const failures=[];page.on('pageerror',e=>failures.push(e.name));
+  await ctx.route('**/*',async r=>{
     const url=new URL(r.request().url());
     // Google's static gapi iframe library is used even by Firebase's local popup resolver.
     if(url.protocol==='https:' && ['apis.google.com','www.gstatic.com'].includes(url.hostname))return r.continue();
@@ -95,4 +96,4 @@ try {
   await btn('Likes').click();await page.getByRole('dialog').getByRole('link',{name:'@bufferclick'}).waitFor();await page.mouse.click(3,3);await btn('Unlike Fast Intro mod').click();await page.getByText('Liked by @'+display,{exact:true}).waitFor();
   assert.deepEqual(failures,[]);
   console.log('PASS: browser owner-only directory including Auth-only member, queue, direct approval, restrictions, distinct unavailable IP control, persistent hearts, both usernames/profile links and backdrop dismissal.');
-}finally{await browser.close();await wire.close();await env.cleanup();}
+}catch(e){if(diagnosticPage?.url().startsWith(base+'/'))console.error('Demo page status:',(await diagnosticPage.locator('main').innerText()).slice(-480));throw e;}finally{await browser.close();await wire.close();await env.cleanup();}
