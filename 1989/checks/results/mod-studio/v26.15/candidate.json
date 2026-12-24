@@ -1,0 +1,42 @@
+{
+  "run": "https://github.com/bufferclick/1989/actions/runs/51676194470",
+  "source": "fd834a54a30ece413fc6706cebadaea532058f49",
+  "jobs": {
+    "build": 159740228407,
+    "review": 159749550777,
+    "rooms / separate": 159749550985
+  },
+  "artifacts": {
+    "separate-mod-observations": {
+      "id": 17806772248,
+      "digest": "sha256:c012cd0368f69b62331b70abf283a5c0f5fa5490764fc8b1cc63763c64ab6c4b",
+      "size_in_bytes": 18637865
+    },
+    "mod-studio-output": {
+      "id": 17806068249,
+      "digest": "sha256:aabab25ba45570db8dae693c83c405829fcf435ac63ff923da1f9cdf42ecef8d",
+      "size_in_bytes": 34044552
+    }
+  },
+  "player": {
+    "package": "app.buffer.n1989.player",
+    "versionCode": 26015,
+    "versionName": "26.15",
+    "bytes": 6331426,
+    "sha256": "9257d8bbac87a59fee450c690abf3858950d044e51fcdc15aa929f80b98e6281",
+    "signerSha256": [
+      "daae45e497b57f124ac5ab5cca1a355c18e8d0e757a5520a118d0516f362917d"
+    ],
+    "label": "1989",
+    "minSdk": "28",
+    "targetSdk": "35",
+    "launcher": "app.buffer.n1989.studio.ModStudio",
+    "packagedAbis": [],
+    "unityLibrary": false,
+    "il2cppLibrary": false,
+    "rotoMetadataNamePresent": false,
+    "menuSubtitleMetadataNamePresent": false
+  },
+  "selectorSha256": "d826ac5479b1c284dd47ab5190c14a7dbe7a98bd3802648fa9913874d4f6717b",
+  "status": "Tested standalone Android candidate. Not a release tag, public feed or OTA."
+}

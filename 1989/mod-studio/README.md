@@ -35,6 +35,8 @@ The [mods catalogue](https://1989.ro.to/mods/) lists optional `.roto` files indi
 
 ## 26.15 candidate in this checkout (not the public 26.14 OTA)
 
+[**Tested APK, separate `.roto`, install steps and exact Android results**](../checks/results/mod-studio/v26.15/README.md). This updates the permanent player on a test phone; it is not a side-by-side installation or a public OTA.
+
 - The ordinary player now understands [Granny Spawn Selector](../mods/Granny-Spawn-Selector.roto). Import the separate `.roto` in Files, sign and confirm Android’s install/update. In the game, **Play → Options → Granny spawn** has four stops: **1 Basement, 2 Living room, 3 Bedroom, 4 Middle floor (stair landing)**. Item Preset is a different slider. Turn the mod off and sign again for stock behavior.
 - Each library row shows its own icon and **By _creator_**, including off and skipped rows. A pack can supply `overlay/library/icon.png` without changing the game's launcher icon. Older files use known catalogue art, their own launcher artwork, or their title initial. The creator is the pack's credit, not a verified account. **View on GitHub** opens [the player repository](https://github.com/bufferclick/1989).
 - The frame meter moves **two physical pixels right**, not up. No Start Credits still skips the DVloper and OmGi slides only. Turning off both the native splash and the Android launch metadata [still showed the Unity wordmark on a cold launch](https://github.com/bufferclick/1989/actions/runs/51674859733). No engine patch or replacement splash is included. Sign again to apply a changed player or pack.

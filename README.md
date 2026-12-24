@@ -16,7 +16,7 @@ Use your own Granny: Legacy Mobile 1.3.3 installation. Download a mod individual
 
 [Standalone Windows compiler](https://1989.ro.to/downloads/compiler/) · [AI author guide](https://1989.ro.to/guide/ai/). **Granny Spawn Selector** was [built and tested separately](1989/checks/results/granny-spawn-selector/README.md). The released 26.14 player cannot apply its new control, so its catalogue page has no download.
 
-**Testing the next player?** See the [26.15 candidate notes](1989/mod-studio/README.md#2615-candidate-in-this-checkout-not-the-public-2614-ota) and the [self-contained AI author guide](1989roto/Ai%20knowledge.readme). The public downloads above remain 26.14.
+**Testing the next player?** The selector **works on the tested 26.15 candidate**, not the public app above. See [the candidate APK, separate `.roto` and four-stop Android test](1989/checks/results/mod-studio/v26.15/README.md) and the [self-contained AI author guide](1989roto/Ai%20knowledge.readme). The public downloads above remain 26.14.
 
 ## Earlier regular manager: 26.8 tested candidate
 

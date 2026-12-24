@@ -13,6 +13,8 @@ The first **585-byte, v1.0** `Granny-Spawn-Selector.roto` contains a manifest an
 
 The ordinary candidate player now includes the tested recipe; there is no special selector host or separate test-only build flag. The new standalone v1.1 mod keeps its original bundle UUID and adds the **1-4** library badge. This artwork does not change the game icon. Existing public 26.14 installations still cannot apply either version. The table above describes v1.0, not a production release of v1.1.
 
+**Now verified on the ordinary candidate:** [actual APK, separate mod, and instructions](../mod-studio/v26.15/README.md). [Android run](https://github.com/bufferclick/1989/actions/runs/51676194470): one sign, four plays in the order **3 → 1 → 4 → 2**, then off → sign → update → stock slider and stock bundle. [On/off receipts](../mod-studio/v26.15/selector.json). This is not an update for 26.14 itself.
+
 ### Reproduce v1.1 from source
 
 From the repository root, using Python 3.11+ and a new output filename:
