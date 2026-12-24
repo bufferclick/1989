@@ -38,7 +38,12 @@ const item=dynamicRoute(location.pathname), adminPage=['moderation','admin','pos
 const config = window.ROTO_CONFIG || {},
   ready = Boolean(window.isSecureContext && config.apiKey && config.appId);
 let tabStorage;try{tabStorage=sessionStorage;}catch{/* storage is optional */}
-const published=publications({storage:tabStorage});void published.warm();
+const published=publications({storage:tabStorage}), publicReady=published.warm();
+let viewReady;const initialView=new Promise(resolve=>{viewReady=resolve});
+void Promise.all([publicReady,initialView]).then(()=>{
+  delete document.documentElement.dataset.preparing;
+  try{tabStorage?.setItem('1989.ready',document.documentElement.dataset.edition);}catch{}
+});
 const host = $("#view"),
   sheet = $("#sheet");
 let api,
@@ -514,7 +519,7 @@ async function render(refresh=false){
   const nav=({mod:'catalog',community:'catalog',creator:'catalog',download:'home',guide:'manual',desk:'account',submission:'account',edit:'account',review:'admin',post:'admin'})[current]||current;
   for(const a of document.querySelectorAll('[data-nav]')){if(a.dataset.nav===nav)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}
   queueMicrotask(syncHearts);
-  $('#account span').textContent=user?user.label:'Account';if(!host)return;
+  $('#account span').textContent=user?user.label:'Account';if(!host){viewReady();return;}
   // Construct away from the live document. Keep a usable public page during refresh;
   // private views are revoked immediately before awaiting an auth/read transition.
   host.setAttribute('aria-busy','true');
@@ -534,7 +539,7 @@ async function render(refresh=false){
     else if(current==='post'){if(user?.announcer){postNotice(view);view.append(el('a',{href:'/moderation/'},'Back to moderation'));}else view.append(locked(true));}
     else unavailable(view);
   }catch(e){view.replaceChildren(empty(issue(e),btn('Retry',()=>render(true))));}
-  if(key!==epoch)return;host.replaceChildren(view);host.removeAttribute('aria-busy');syncHearts();
+  if(key!==epoch)return;host.replaceChildren(view);host.removeAttribute('aria-busy');syncHearts();viewReady();
 }
 function refreshPublic(){if(['catalog','bulletin','community','creator','notice','member'].includes(route()))void render(true);}
 window.addEventListener('pageshow',event=>{if(event.persisted)refreshPublic();});

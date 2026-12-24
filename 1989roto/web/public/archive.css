@@ -215,3 +215,7 @@ main{padding:17px 0 22px}
 #view[aria-busy="true"]:empty::before{content:"";display:block;height:4.5rem;border-radius:.4rem;background:linear-gradient(100deg,#eee,#f8f8f8,#eee)}
 
 .mod-description{white-space:pre-line}
+
+#entry-screen{display:none}
+html[data-preparing] body>:not(#entry-screen){visibility:hidden}
+html[data-preparing] #entry-screen{display:grid;place-items:center;position:fixed;inset:0;background:#111;color:white;z-index:20}

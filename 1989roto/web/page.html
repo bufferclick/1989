@@ -1,10 +1,18 @@
 <!doctype html>
-<html lang="en" data-base="$BASE" data-route="$ROUTE"><head>
+<html lang="en" data-base="$BASE" data-route="$ROUTE" data-edition="$BUNDLE"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#111111"><meta name="referrer" content="no-referrer">
+<script>
+// One finite entry screen per tab and site edition. Without JS (or with an older
+// cached module) the static site stays usable; never gate on a network success.
+try { if(sessionStorage.getItem('1989.ready')!=='$BUNDLE') {
+  document.documentElement.dataset.preparing='';
+  setTimeout(()=>delete document.documentElement.dataset.preparing,12000);
+} } catch { /* storage optional */ }
+</script>
 <link rel="prefetch" href="/mods/"><link rel="prefetch" href="/announcements/"><link rel="prefetch" href="/guide/">
 $CANONICAL<title>$TITLE — 1989</title><link rel="icon" href="$BASEart/sigil.svg"><link rel="stylesheet" href="$BASEarchive.css?v=$STYLE">
 <script defer src="$BASEpublic-config.js"></script><script type="module" src="$BASEapp.js?v=$BUNDLE"></script>$FIRST_PARTY</head>
-<body><button class="skip" type="button">Skip to content</button>
+<body><div id="entry-screen" role="status" aria-label="Preparing 1989"><img alt="1989" src="/art/1989-transparent.svg" width="98" height="65"></div><button class="skip" type="button">Skip to content</button>
 <header class="toolbar"><div class="wrap head-inner">
 <a class="brand" href="$BASE" aria-label="1989 home"><img src="$BASEart/1989-transparent.svg" width="65" height="43" alt="1989"></a>
 <nav aria-label="Main navigation"><a href="/downloads/" data-nav="home">Downloads</a><a href="$BASEmods/" data-nav="catalog">Mods</a><a href="/guide/" data-nav="manual">Guide</a></nav>
