@@ -155,7 +155,10 @@ def calls(bank,proto,slider):
 
 def author(z,raw,witness=False):
     level=Level(z,raw);extra,_=select(raw,re.compile(r'level0|sharedassets0\.assets'))
-    title=Bank(read(extra['level0']),level);run=Bank(level.sf,level);common=Bank(read(extra[COMMON]),level,title.sf,scene=False)
+    return author_banks(level,extra['level0'],level.sf,extra[COMMON],witness)
+
+def author_banks(level,title_bytes,run_scene,common_bytes,witness=False):
+    title=Bank(read(title_bytes),level);run=Bank(run_scene,level);common=Bank(read(common_bytes),level,title.sf,scene=False)
     markers=[run.named('Entities/Granny-Stuff/Granny_SpawnPoints/'+name).path_id for name in POINTS];points=[run.world(t) for t in markers]
     sid,visible=clone_slider(title);proto,slider=title.rows[sid];listen=calls(title,proto,slider)
     _,parent=common.trans('1989 spawn origin',pos=points[0]);center=xy(0,.5);origin=xy(0,0)

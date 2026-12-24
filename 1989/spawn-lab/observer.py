@@ -1,9 +1,10 @@
 """Test-only views of the real nav agent, NOT the requested/assigned destination.
 A cube is parented to GrannyParent. Two orthographic cameras see only that cube,
-not a waypoint or GUI label; their pixels give X/Z and X/Y in game units. A small
-third view from the agent supplies room imagery for human review. None belong in
+not a waypoint or GUI label; their pixels give X/Z and X/Y in game units. Three eye-level
+views from the agent supply room imagery for human review. None belong in
 a shipping game or mod. Never derive a room name from the proximity of a prop.
 """
+import math
 from selector import ref,one,require,vec,quat,normal,empty
 
 
@@ -28,7 +29,12 @@ def add_observer(b):
     def camera(name,holder,pos,rotation,rect,ortho,depth):
         go,_=b.trans(name,holder,pos=pos,rotation=rotation);t=cam.read_typetree()
         t.update(m_GameObject=ref(go),m_Enabled=True,m_ClearFlags=2,m_BackGroundColor={'r':0.,'g':1.,'b':0.,'a':1.},m_projectionMatrixMode=1,m_NormalizedViewPortRect=dict(zip(('x','y','width','height'),rect)),orthographic=ortho,m_Depth=depth,m_CullingMask={'m_Bits':1<<layer if ortho else (2**32-1)^(1<<layer)},m_TargetTexture=ref(0),m_TargetDisplay=0,m_HDR=False,m_AllowMSAA=False,m_OcclusionCulling=False)
-        t.update({'orthographic size':35.,'near clip plane':.1,'far clip plane':180.,'field of view':75.});b.component(go,b.insert(cam,t))
+        t.update({'orthographic size':35.,'near clip plane':.1 if ortho else .6,'far clip plane':180.,'field of view':88.});b.component(go,b.insert(cam,t))
     for name,world,rot,x in [('XZ',(-12,60,-10),quat((.5**.5,0,0,.5**.5)),.37),('XY',(-12,14,-60),quat((0,0,0,1)),.50)]:
         camera('1989 '+name,root,tuple(a-b for a,b in zip(world,p0)),rot,(x,.72,.125,.25),True,70.)
-    camera('1989 room review',host,(0,1.8,-1),quat((0,0,0,1)),(.70,.65,.28,.30),False,71.)
+    # Looking at the agent from behind fills the picture with her dress. Look
+    # *out* from eye height instead. Three bearings in the same frame avoid
+    # calling a patch of wall a bedroom. Keep HUD and pause witnesses uncovered.
+    for i,yaw in enumerate((0,120,240)):
+        a=math.radians(yaw)/2
+        camera('1989 room bearing '+str(yaw),host,(0,1.8,0),quat((0,math.sin(a),0,math.cos(a))),(.71,.65-i*.31,.27,.30),False,71.+i)

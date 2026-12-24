@@ -1,0 +1,33 @@
+name: Check composed spawn layouts without shipping a player or a mod
+on:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['1989/spawn-build/**','1989/spawn-lab/selector.py','.github/workflows/1989-spawn-layout.yml']
+permissions: {contents: read}
+jobs:
+  layouts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - name: Compose the stock-relative layouts with no observer or signing key
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -euo pipefail
+          python 1989/spawn-build/test_splices.py
+          gh release download v1.3.3 -p granny-legacy-v1.3.3.apk -D "$RUNNER_TEMP"
+          python -m pip install -q UnityPy==1.25.4 lz4==4.4.5 Pillow==11.3.0 TypeTreeGeneratorAPI==0.0.10
+          stock="$RUNNER_TEMP/granny-legacy-v1.3.3.apk"; world="$RUNNER_TEMP/world.json"; intro="$RUNNER_TEMP/intro.json"; spawn="$RUNNER_TEMP/spawn.json"
+          python 1989/world-settings/fields.py "$stock" "$world"
+          python 1989/intro-lab/player_recipe.py "$stock" "$world" "$intro"
+          python 1989/spawn-build/player_recipe.py "$stock" "$world" "$intro" "$spawn" 2>"$RUNNER_TEMP/author.err" || { echo "::error title=Spawn layout::$(tail -9 "$RUNNER_TEMP/author.err" | tr '\n' ' ' | cut -c1-2000)"; exit 1; }
+          python - "$spawn" <<'PY'
+          import json,sys,hashlib
+          from pathlib import Path
+          data=Path(sys.argv[1]).read_bytes();v=json.loads(data)['variants']
+          assert set(v)=={'--','t-','-i','ti'} and all(set(r['headers'])=={'--','w-','-g','wg'} for r in v.values())
+          print('::notice title=Spawn layout check::'+json.dumps({'scope':'16 stock-relative directory layouts. No APK or mod is published by this job.','bytes':len(data),'sha256':hashlib.sha256(data).hexdigest(),'editedBlockCounts':{k:len(x['blocks']) for k,x in v.items()}}))
+          PY

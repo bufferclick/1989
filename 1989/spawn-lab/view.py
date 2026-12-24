@@ -16,7 +16,10 @@ for shot in ('agent','selected','last','before'):
     if f.is_file():break
 else:sys.exit(0)
 with Image.open(f) as im:
-    box=(1009,36,1410,251) if shot in ('agent','last') else (960,335,1435,605)
-    im=im.crop(box).convert('RGB');im.thumbnail((398,226));buf=io.BytesIO();im.save(buf,'JPEG',quality=65)
-b=buf.getvalue();s=base64.b64encode(b).decode();assert len(s)<=8*2700
+    box=(1023,36,1410,699) if shot in ('agent','last') else (960,335,1435,605)
+    im=im.crop(box).convert('RGB');im.thumbnail((348,594))
+    for quality in (67,55,44,35):
+        buf=io.BytesIO();im.save(buf,'JPEG',quality=quality,optimize=True);s=base64.b64encode(buf.getvalue()).decode()
+        if len(s)<=8*2700:break
+    else:raise ValueError('Review crop exceeded its annotation budget')
 for i in range(0,len(s),2700):print(f'::notice title=Spawn view {n}-{shot}::{i} {s[i:i+2700]}')
