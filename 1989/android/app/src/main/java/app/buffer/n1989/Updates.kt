@@ -30,15 +30,24 @@ internal object Updates {
     private var checking = false
     private var checkAgain = false
     private var manualAgain = false
+    private val waiting = mutableListOf<() -> Unit>()
+    private val checkScreen get() = if (ReleaseTrack.player) "Updates" else "Setup"
     private fun prefs(c: Context) = c.getSharedPreferences(STORE, 0)
     private fun dir(c: Context) = File(c.filesDir, "verified-update").also { it.mkdirs() }
     private fun file(c: Context, o: ManagerOffer) = File(dir(c), "${o.code}-${o.digest}.apk")
     fun automatic(c: Context) = prefs(c).getBoolean("auto", true)
     fun message(c: Context) = prefs(c).getString("status", null) ?: "No update check yet."
     private fun status(c: Context, text: String) { prefs(c).edit().putString("status", text).apply() }
-    fun pending(c: Context): ManagerOffer? = runCatching { ManagerOffer.parse(prefs(c).getString("offer", null) ?: return null) }.getOrNull()?.takeIf {
-        it.stable && it.code > BuildConfig.VERSION_CODE && file(c, it).length() == it.bytes
+    private fun newer(c: Context, key: String): ManagerOffer? = prefs(c).getString(key, null)?.let { raw ->
+        runCatching { ManagerOffer.parse(raw) }.getOrNull()?.takeIf { it.stable && it.code > BuildConfig.VERSION_CODE }
     }
+    // Discovery is metadata, NOT permission to install. Only stage() writes "offer" after verification.
+    fun pending(c: Context) = newer(c, "offer")?.takeIf { staged ->
+        val current = newer(c, "available")
+        (current == null || current == staged) && file(c, staged).length() == staged.bytes
+    }
+    fun available(c: Context) = newer(c, "available") ?: pending(c) // migrate a verified older installation
+    fun retryable(c: Context, o: ManagerOffer) = prefs(c).getString("failedOffer", null) == o.digest
     private fun verify(c: Context, f: File, offer: ManagerOffer) {
         val pm = c.packageManager; val flags = PackageManager.GET_SIGNING_CERTIFICATES
         require(offer.stable && offer.code > BuildConfig.VERSION_CODE && f.length() == offer.bytes) { "Not a newer stable APK." }
@@ -64,26 +73,28 @@ internal object Updates {
             verify(c, tmp, o)
             check(active()) { "Update check stopped." }
             Files.move(tmp.toPath(), file(c,o).toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
-            check(prefs(c).edit().putString("offer",text).commit())
+            check(prefs(c).edit().putString("available",text).putString("offer",text).remove("failedOffer").commit())
             dir.listFiles()?.filter { it != file(c,o) }?.forEach { it.delete() }
             return o
         } finally { tmp.delete() }
     }
-    @Synchronized private fun discard(c: Context) {
-        prefs(c).edit().remove("offer").apply()
+    @Synchronized private fun discard(c: Context, forgetDiscovery: Boolean = false) {
+        val edit = prefs(c).edit().remove("offer")
+        if (forgetDiscovery) edit.remove("available").remove("failedOffer")
+        edit.apply()
         dir(c).listFiles()?.forEach { it.delete() }
     }
 
     private fun check(c: Context, manual: Boolean, cancelled: () -> Boolean) {
         fun active() = !cancelled() && (manual || automatic(c))
         if (!active()) return
-        status(c, "Checking for a newer 1989…")
+        prefs(c).edit().remove("failedOffer").putString("status", "Checking for a newer 1989…").apply()
         try {
             val channel = managerSource.channel(BuildConfig.VERSION_CODE)
             if (!active()) return
             val latest = channel.newest; val upgrade = channel.upgrade
             if (upgrade == null) {
-                discard(c)
+                discard(c, forgetDiscovery = true)
                 status(c, when {
                     latest.code == BuildConfig.VERSION_CODE -> "Up to date · v${latest.version}" + if (latest.stable) "" else " (preview)"
                     latest.code < BuildConfig.VERSION_CODE -> "Installed v${BuildConfig.VERSION_NAME} · latest published v${latest.version}"
@@ -92,6 +103,9 @@ internal object Updates {
                 return
             }
             require(upgrade.stable && upgrade.code > BuildConfig.VERSION_CODE)
+            // Notify the foreground *before* reading APK bytes. Remember this offer across launches
+            // (including a failed/offline download). The installer still requires the verified file.
+            prefs(c).edit().putString("available", upgrade.record()).apply()
             // Do not present a superseded or corrupt staged file as today's update.
             val cached = pending(c) == upgrade && runCatching { verify(c, file(c, upgrade), upgrade) }.isSuccess
             if (!cached) {
@@ -100,21 +114,23 @@ internal object Updates {
             }
             if (active()) status(c, "Verified v${upgrade.version} is ready to install.")
         } catch (e: Exception) {
-            if (active()) status(c, when (e) {
+            if (!active()) return
+            prefs(c).edit().putString("failedOffer", available(c)?.digest).apply()
+            status(c, when (e) {
                 is IllegalArgumentException, is IllegalStateException -> e.message?.take(130) ?: "Update rejected."
                 is java.net.UnknownHostException -> "Release service unreachable. Check your connection, then reopen 1989."
-                is java.net.SocketTimeoutException -> "Release service timed out. Check again in Setup or on your next entry."
-                else -> "Update check unavailable. Try again in Setup."
+                is java.net.SocketTimeoutException -> "Release service timed out. Check again in $checkScreen or on your next entry."
+                else -> "Update check unavailable. Try again in $checkScreen."
             })
         }
     }
     fun enqueue(c: Context, manual: Boolean, foreground: Boolean = true,
-                cancelled: () -> Boolean = { false }, finished: () -> Unit = {}): Boolean {
+                cancelled: () -> Boolean = { false }, finished: (() -> Unit)? = null): Boolean {
         if (!manual && !automatic(c)) return false
         synchronized(queueLock) {
             if (checking) {
                 // A foreground return during an older network request must not be lost. Queue at most one recheck.
-                if (foreground) { checkAgain = true; manualAgain = manualAgain || manual }
+                if (foreground) { checkAgain = true; manualAgain = manualAgain || manual; if (finished != null) waiting += finished }
                 return false
             }
             checking = true
@@ -125,9 +141,10 @@ internal object Updates {
                 synchronized(queueLock) {
                     checking = false
                     val again = checkAgain; val force = manualAgain; checkAgain = false; manualAgain = false
-                    if (again) enqueue(app, force)
+                    val callbacks = waiting.toList(); waiting.clear()
+                    if (again) enqueue(app, force) { callbacks.forEach { it() } }
                 }
-                finished()
+                finished?.invoke()
             }
         }
         return true
@@ -141,7 +158,7 @@ internal object Updates {
     fun toggle(c: Context, backgroundJobs: Boolean = true) {
         val enabled = !automatic(c)
         prefs(c).edit().putBoolean("auto", enabled).apply(); if (backgroundJobs) schedule(c)
-        if (enabled) enqueue(c, false) else status(c, "Automatic checks off. Use Check for update in Setup.")
+        if (enabled) enqueue(c, false) else status(c, "Automatic checks off. Check manually in $checkScreen.")
     }
     fun checkOnOpen(c: Context) {
         schedule(c)

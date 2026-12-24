@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
@@ -37,6 +38,13 @@ class ModStudio : Activity() {
     private var resultPending = false
     private var afterAllow:String?=null
     private var updateDialog: AlertDialog? = null
+    private var lastOffered: String? = null
+    private var manualOffer = false
+    private var opening = true
+    private var leavingForAction = false
+    private val updatePrefs by lazy { getSharedPreferences(Updates.STORE, 0) }
+    // SharedPreferences dispatches on the main thread, including progress from coalesced checks.
+    private val updateListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> offerUpdate() }
     private val lib by lazy { Library(applicationContext) }
     private val renderer: () -> Unit = { draw() }
     private val uriString get() = prefs.getString("uri", null)
@@ -45,7 +53,7 @@ class ModStudio : Activity() {
         val worker = Executors.newSingleThreadExecutor()
         val catalogueWorker=Executors.newSingleThreadExecutor()
         var catalogueBusy=false;var catalogue=emptyList<ModUpdates.Release>()
-        var nextGame = false; var checked = 0L; var offerShown = ""; var busy = false; var note = ""; var render: (() -> Unit)? = null
+        var nextGame = false; var busy = false; var note = ""; var render: (() -> Unit)? = null
         fun say(message: String = "") { note = message; render?.invoke() }
     }
     companion object {
@@ -63,11 +71,22 @@ class ModStudio : Activity() {
             uiMode=(uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or night
         }))
     }
-    override fun onCreate(saved: Bundle?) { super.onCreate(saved);gameToOpen=saved?.getString("openAfterInstall");installKind=saved?.getString("installation");resultPending=saved?.getBoolean("awaiting")==true;live.render=renderer;draw() }
-    override fun onSaveInstanceState(out:Bundle){super.onSaveInstanceState(out);out.putString("openAfterInstall",gameToOpen);out.putString("installation",installKind);out.putBoolean("awaiting",resultPending)}
-    override fun onPostResume(){super.onPostResume();active=true;checkMods();draw();launchInstalledGame();afterAllow?.let{afterAllow=null;requestInstall(it)};if(!live.busy && !resultPending && Updates.automatic(this) && (live.checked==0L || android.os.SystemClock.elapsedRealtime()-live.checked>45_000))checkUpdate(false)}
+    override fun onCreate(saved: Bundle?) { super.onCreate(saved);lastOffered=saved?.getString("dismissedOffer");gameToOpen=saved?.getString("openAfterInstall");installKind=saved?.getString("installation");resultPending=saved?.getBoolean("awaiting")==true;live.render=renderer;draw() }
+    override fun onSaveInstanceState(out:Bundle){super.onSaveInstanceState(out);if(updateDialog?.isShowing!=true)out.putString("dismissedOffer",lastOffered);out.putString("openAfterInstall",gameToOpen);out.putString("installation",installKind);out.putBoolean("awaiting",resultPending)}
+    override fun onStart(){super.onStart();opening=true;updatePrefs.registerOnSharedPreferenceChangeListener(updateListener)}
+    override fun onPostResume(){
+        super.onPostResume();active=true;leavingForAction=false
+        if(opening){opening=false;if(Updates.automatic(this))checkUpdate(false)}
+        checkMods();draw();launchInstalledGame();afterAllow?.let{afterAllow=null;requestInstall(it)}
+    }
+    override fun startActivityForResult(intent:Intent, requestCode:Int, options:Bundle?){
+        leavingForAction=true
+        try{super.startActivityForResult(intent,requestCode,options)}catch(e:RuntimeException){leavingForAction=false;throw e}
+    }
+    override fun onUserLeaveHint(){super.onUserLeaveHint();if(!leavingForAction)lastOffered=null}
     override fun onPause(){active=false;super.onPause()}
-    override fun onDestroy() { if (live.render === renderer) live.render = null; super.onDestroy() }
+    override fun onStop(){updatePrefs.unregisterOnSharedPreferenceChangeListener(updateListener);super.onStop()}
+    override fun onDestroy() { updateDialog?.dismiss();if (live.render === renderer) live.render = null; super.onDestroy() }
 
     private fun installed(): File? = runCatching {
         File(packageManager.getApplicationInfo(STOCK, 0).sourceDir).takeIf { it.isFile && it.canRead() }
@@ -133,7 +152,7 @@ class ModStudio : Activity() {
         }
         if(active && !live.busy && !resultPending) window.decorView.post {
             if(!active || live.busy || resultPending || isDestroyed || isFinishing)return@post
-            if(live.nextGame && ready(stack())){live.nextGame=false;requestInstall("game")} else offerUpdate(false)
+            if(live.nextGame && ready(stack())){live.nextGame=false;requestInstall("game")} else offerUpdate()
         }
     }
     private fun detail(message: String) { AlertDialog.Builder(this).setMessage(message).setPositiveButton("OK", null).show() }
@@ -185,21 +204,50 @@ class ModStudio : Activity() {
         }.setNegativeButton("Close",null).show()
     }
     private fun updates(){
+        if(packageName.contains(".preview")){detail("This is a side-by-side preview, not the stable player update channel.");return}
         val auto=Updates.automatic(this);val ready=Updates.pending(this)!=null
         val dlg=AlertDialog.Builder(this).setTitle("1989 updates").setMessage("Installed: $version\n${Updates.message(this)}")
             .setPositiveButton(if(ready)"Update" else "Check now"){_,_->if(ready)requestInstall("update")else checkUpdate(true)}
             .setNeutralButton(if(auto)"Turn auto-check off" else "Turn auto-check on"){_,_->Updates.toggle(this,false);live.say(if(auto)"Automatic checks off." else "Automatic checks on.")}.setNegativeButton("Close",null);dlg.show()
     }
     private fun checkUpdate(manual:Boolean){
-        live.checked=android.os.SystemClock.elapsedRealtime()
         if(packageName.contains(".preview")){if(manual)detail("This is a side-by-side preview. In-place updates are for the owner-signed player edition.");return}
-        Updates.enqueue(this,manual){runOnUiThread{if(active && !isDestroyed && !isFinishing){if(manual && Updates.pending(this)==null)detail(Updates.message(this))else offerUpdate(manual)}}}
+        if(manual){
+            manualOffer=true;lastOffered=null
+            Updates.enqueue(this,true){runOnUiThread{
+                if(active && !isDestroyed && !isFinishing && Updates.available(this)==null)detail(Updates.message(this))
+                offerUpdate();manualOffer=false
+            }}
+        }else Updates.enqueue(this,false)
+        offerUpdate()
     }
-    private fun offerUpdate(manual:Boolean){
-        val o=Updates.pending(this)?:return
-        if(!active || resultPending || live.busy || updateDialog?.isShowing==true || (!manual && live.offerShown==o.digest))return
-        live.offerShown=o.digest;updateDialog=AlertDialog.Builder(this).setTitle("Update 1989?").setMessage("Version ${o.version} is downloaded and verified. Android will ask before updating this app.")
-            .setPositiveButton("Update"){_,_->requestInstall("update")}.setNegativeButton("Later",null).show()
+    private fun offerUpdate(){
+        if(!active || resultPending || live.busy || live.nextGame || afterAllow!=null || gameToOpen!=null || isFinishing || isDestroyed || packageName.contains(".preview"))return
+        val offer=Updates.available(this)
+        if(offer==null){updateDialog?.dismiss();return}
+        if(!manualOffer && !Updates.automatic(this) && updateDialog==null)return
+        val showing=updateDialog
+        if(showing==null && offer.digest==lastOffered)return
+        val dialog=showing ?: AlertDialog.Builder(this).setTitle("New update available")
+            .setMessage("Checking update…").setPositiveButton("Update",null).setNegativeButton("Later",null).create().also { d ->
+                updateDialog=d;d.setOnDismissListener { if(updateDialog===d)updateDialog=null;manualOffer=false };d.show()
+            }
+        lastOffered=offer.digest
+        val ready=Updates.pending(this)==offer
+        val retry=!ready && Updates.retryable(this,offer)
+        dialog.setMessage(when {
+            ready -> "Version ${offer.version} is downloaded and verified. Android will ask before updating this app."
+            retry -> "Version ${offer.version} is available. ${Updates.message(this)}"
+            else -> "Downloading and verifying 1989 v${offer.version}… You can keep using the app."
+        })
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).apply {
+            text=if(retry)"Retry" else "Update";isEnabled=ready || retry
+            setOnClickListener {
+                if(Updates.available(this@ModStudio)!=offer){offerUpdate();return@setOnClickListener}
+                if(Updates.pending(this@ModStudio)==offer){dialog.dismiss();requestInstall("update")}
+                else if(retry){isEnabled=false;checkUpdate(true)}
+            }
+        }
     }
     private fun requestInstall(kind:String){
         if(resultPending || !active || live.busy)return

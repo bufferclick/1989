@@ -152,7 +152,8 @@ def run(public):
     assert proof(credits)==json.loads((RESULTS/f'v{NEW}/record.json').read_text())['sha256'][credits.name]
     ui.push(credits,credits.name);r.add(credits.name);r.own(r.count(2));obs['after']=sign(r,2,'Update','after',TMP/('public-installed.apk' if public else 'reviewed-player.apk'))
     assert obs['after']['signerSha256']==obs['before']['signerSha256'] and obs['after']['sha256']!=obs['before']['sha256']
-    assert obs['after']['hostSha256']!=obs['before']['hostSha256'],'The renderer was not replaced'
+    if edition_code(OLD)<26015:
+        assert obs['after']['hostSha256']!=obs['before']['hostSha256'],'The renderer was not replaced'
     obs['newSamples']=meter(r.COPY,'new-meter.png')
     if compact:
         width=lambda samples:len(str(int(samples[-1][0])))
@@ -166,6 +167,10 @@ def run(public):
         assert (obs['position']['dxPixels'],obs['position']['dyPixels'])==(2,0) and abs(b['glyphRows']-a['glyphRows'])<=1,('Meter must move right without resizing',obs['position'],a,b)
     elif (OLD,NEW)==('26.13','26.14'):
         assert b['glyphRows']<a['glyphRows'] and b['contrastP98']<a['contrastP98']*.8,('Meter must be visibly smaller and fainter',a,b)
+    elif edition_code(OLD)>=26015:
+        from meter_position import displacement
+        obs['position']=displacement(r.OUT/'old-meter.png',r.OUT/'new-meter.png',obs['oldSamples'][-1][0],obs['newSamples'][-1][0])
+        assert (obs['position']['dxPixels'],obs['position']['dyPixels'])==(0,0) and abs(b['glyphRows']-a['glyphRows'])<=1,'Unexpected meter geometry change'
     else:raise ValueError('No meter comparison specified for this pair of editions')
     intro=r.intro_tools();intro.tap(r.COPY,*intro.start_to_tips(r.COPY,'new'));intro.frame(r.COPY,'updated-hud',intro.HUD,intro.STICK)
     obs['gameplaySamples']=meter(r.COPY,'new-gameplay-meter.png');intro.tap(r.COPY,63,60);intro.frame(r.COPY,'updated-pause',intro.PAUSE,intro.OPTIONS)

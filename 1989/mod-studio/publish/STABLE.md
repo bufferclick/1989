@@ -1,0 +1,12 @@
+# Shipping a player update
+
+A candidate attachment, a Windows compiler tag and a website version label **do not update an installed Android player**. A public update needs a strictly higher Android version code, the permanent `app.buffer.n1989.player` package, the retained owner signing identity, and a non-draft, non-preview `1989-player-vYY.N` release with `1989.apk` and its own `latest.json`.
+
+## Normal path
+
+1. Set `previous-stable.txt` to the latest public stable edition. Set `../version.txt` to the new edition in the same push. If an earlier APK was handed out, never issue different bytes at that edition: use the next number. Keep any changed predecessor pack needed for the retained-library test in `../ci/fixtures/`.
+2. The version bump starts the Android player/rooms tests, independent clock comparison and **Ship a new player edition and verify the public update**. The last workflow waits for both exact-source runs, validates the recorded stable APK/pack identities and runs the installed-game, recordings and offline library checks. No separate “publish this candidate” request is required. Keep the release-request commit at the branch tip until the publisher has tagged it.
+3. Only the publishing job can create a release. It re-reads the tested APK (does not rebuild or re-sign), verifies continuity with the prior public signer, refuses an existing tag or superseded tip and compares the anonymous public downloads with the staged bytes. Automatically issued editions include the original small `tested-player.json` so the next update can verify its predecessor; never distribute the test game.
+4. Finally an Android device starts with **only the previous public APK**. It discovers the new release over the live channel, downloads it itself and installs through Android’s confirmation screen. The check reads back the installed APK and compares its digest. Discovery, publication and this production OTA are separate results: check all three before saying an update reached phones.
+
+If checks fail, inspect the job that failed. A failed check is not a public release. Fix/re-test on this branch; for a corrected same-edition candidate use `select_stable.py PLAYER_RUN CLOCK_RUN NEW_FOLDER`, review its output, then select the exact receipt via `edition.json` and the versioned results directory. Both paths use the same handoff and publisher. Do not replace an existing tag or asset, change keys, or advertise unfinished downloads on Pages. Mod releases and their compatible catalogue entries are verified separately.

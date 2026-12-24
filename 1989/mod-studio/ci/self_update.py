@@ -15,22 +15,38 @@ def rehearse():
         file=root/'1989/mods'/(name+'.roto');row=release(file,[fixtures/(name+'-26.12.roto')],'roto-compiler-'+EDITION);releases.append(row);files['/'+file.name]=file.read_bytes()
         if name=='Performance-Stats':row['requiresPlayer']=EDITION
     state['modOffer']=False
+    send_apk=threading.Event(); send_refs=threading.Event(); send_refs.set()
+    ref_requested=threading.Event(); apk_requested=threading.Event()
     class Handler(BaseHTTPRequestHandler):
         def log_message(self,*a):pass
         def do_GET(self):
             v=EDITION if state['offer'] else '26.13';tag='1989-player-v'+v
             if self.path=='/catalogue.json':b=json.dumps({'schema':1,'updates':[],'playerUpdates':releases if state['modOffer'] else []}).encode()
             elif self.path in files:b=files[self.path]
-            elif self.path=='/refs':b=json.dumps([{'ref':'refs/tags/'+tag},{'ref':'refs/tags/v26.1399'}]).encode()
+            elif self.path=='/refs':
+                ref_requested.set()
+                if not send_refs.wait(30):self.send_error(503);return
+                b=json.dumps([{'ref':'refs/tags/'+tag},{'ref':'refs/tags/v26.1399'}]).encode()
             elif self.path=='/releases/v'+v:b=json.dumps(dict(tag_name=tag,draft=False,prerelease=False,assets=[dict(name='1989.apk',state='uploaded',size=len(blob),digest='sha256:'+digest,browser_download_url='https://github.com/bufferclick/1989/releases/download/'+tag+'/1989.apk')])).encode()
-            elif self.path=='/1989.apk':b=blob;state['gets']+=1
+            elif self.path=='/1989.apk':
+                apk_requested.set()
+                if not send_apk.wait(30):self.send_error(503);return
+                b=blob;state['gets']+=1
             else:self.send_error(404);return
             self.send_response(200);self.send_header('Content-Length',str(len(b)));self.end_headers();self.wfile.write(b)
     server=ThreadingHTTPServer(('127.0.0.1',18789),Handler);threading.Thread(target=server.serve_forever,daemon=True).start();adb('reverse','tcp:18789','tcp:18789');ui.PKG=base.M=pkg
     try:
         assert 'Success' in adb('install',D/'fixture-26.13.apk');base.start(pkg,'app.buffer.n1989.studio.ModStudio');base.own('26.13');ui.tap(ui.control('Add mod'));ui.tap(ui.control('Choose .roto files'));ui.file_row('Legacy-Granny.roto');base.own('1 mod loaded');assert state['gets']==0
-        state['offer']=True;base.start(pkg,'app.buffer.n1989.studio.ModStudio');base.own('Update 1989?',timeout=75);assert state['gets']==1
-        ui.tap(ui.wait(lambda n:n.get('package')==pkg and ui.label(n).lower()=='update'));ui.tap(consent('Update',True,'installer-update.png'))
+        activity='app.buffer.n1989.studio.ModStudio'
+        # A slow APK must NOT delay discovery, and discovery must NOT enable the installer.
+        state['offer']=True;base.start(pkg,activity);base.own('New update available',timeout=25)
+        def button(enabled):return ui.wait(lambda n:n.get('package')==pkg and ui.label(n).lower()=='update' and n.get('enabled')==enabled)
+        assert apk_requested.wait(3) and state['gets']==0;button('false');screen('available-before-download.png')
+        send_apk.set();button('true');base.own('Version '+EDITION+' is downloaded and verified.',how='prefix')
+        # Same known release on cold entry, even with the entire discovery request withheld.
+        ui.tap(ui.wait(lambda n:n.get('package')==pkg and ui.label(n).lower()=='later'));ref_requested.clear();send_refs.clear();base.start(pkg,activity)
+        base.own('New update available',timeout=20);assert ref_requested.wait(3);button('true');send_refs.set()
+        assert state['gets']==1;ui.tap(button('true'));ui.tap(consent('Update',True,'installer-update.png'))
         end=time.monotonic()+70
         while time.monotonic()<end and not re.search(rf'\bversionCode={int(EDITION[:2])*1000+int(EDITION[3:])}\b',shell('dumpsys','package',pkg)):time.sleep(.5)
         assert re.search(rf'\bversionCode={int(EDITION[:2])*1000+int(EDITION[3:])}\b',shell('dumpsys','package',pkg))
@@ -56,6 +72,15 @@ def rehearse():
         assert not any('UPDATE AVAILABLE' in ui.label(n) for n in ui.tree())
         for index,row in enumerate(reversed(releases)):
             ui.tap(ui.control(want[index]));ui.tap(ui.control('Mod details'));ui.wait(lambda n:row['bundleId'] in ui.label(n) and ('v'+row['version']) in ui.label(n));ui.tap(ui.control('OK'))
-        return {'modOrderAfterUpdate':order(),'updatedBundles':[r['bundleId'] for r in releases],'markedBeforeUpdate':marked,'statsFrom':'1.1','from':'26.13','to':EDITION,'downloads':1,'userConfirmed':True,'libraryPreserved':True,'source':'runner-owned HTTP fixture; real package verifier and Android installer'}
+        final_order=order();assert final_order==want
+        def update_setting(label):
+            ui.tap(ui.control('More options'));ui.tap(ui.control('Updates'))
+            ui.tap(ui.wait(lambda n:n.get('package')==pkg and ui.label(n).lower()==label))
+        update_setting('turn auto-check off');ref_requested.clear();base.start(pkg,activity);base.own(EDITION)
+        assert not ref_requested.wait(1.5),'Checked automatically while opted out'
+        update_setting('check now');base.own('Up to date · v'+EDITION);assert ref_requested.is_set()
+        ui.tap(ui.wait(lambda n:n.get('package')==pkg and ui.label(n).lower()=='ok'))
+        print('::notice title=Early player update::New update available preceded APK bytes with Update disabled; the verified offer survived a cold launch with discovery blocked. Opt-out and manual check observed.')
+        return {'optOutAndManual':True,'announcedBeforeApk':True,'installDisabledUntilVerified':True,'knownOfferOnColdEntry':True,'modOrderAfterUpdate':final_order,'updatedBundles':[r['bundleId'] for r in releases],'markedBeforeUpdate':marked,'statsFrom':'1.1','from':'26.13','to':EDITION,'downloads':1,'userConfirmed':True,'libraryPreserved':True,'source':'runner-owned HTTP fixture; real package verifier and Android installer'}
     finally:
-        ui.PKG=base.M=player;adb('reverse','--remove','tcp:18789');server.shutdown();server.server_close()
+        send_apk.set();send_refs.set();ui.PKG=base.M=player;adb('reverse','--remove','tcp:18789');server.shutdown();server.server_close()

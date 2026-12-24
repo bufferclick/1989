@@ -45,9 +45,13 @@ def check(after_previous_install=None):
     # Discovery and download must happen automatically. Report how the *actual* public
     # app surfaces the result; its Updates screen can already be ready even if the
     # foreground dialog was missed. Opening that screen does not start a manual check.
+    frames = {}
+    early=edition_code(PREVIOUS)>=26016
+    title='New update available' if early else 'Update 1989?'
     try:
-        ui.wait(lambda n: n.get('package') == PKG and ui.label(n) == 'Update 1989?', timeout=120)
+        ui.wait(lambda n: n.get('package') == PKG and ui.label(n) == title, timeout=120)
     except AssertionError:
+        if early:raise  # The new player must surface discovery without opening settings.
         ui.tap(ui.control('More options')); ui.tap(ui.control('Updates'))
         status = ui.wait(lambda n: n.get('package') == PKG and ui.label(n).startswith('Installed:'))
         message = ui.label(status)
@@ -55,9 +59,10 @@ def check(after_previous_install=None):
         ui.wait(lambda n: n.get('package') == PKG and ui.label(n).lower() == 'turn auto-check off')
         offer_ui = 'Already downloaded on entry; opened Updates and tapped Update (not Check now).'
     else:
-        ui.wait(lambda n: n.get('package') == PKG and f'Version {EDITION} is downloaded and verified.' in ui.label(n))
-        offer_ui = 'Automatic Update 1989? dialog on entry.'
-    frames = {'public-offer.png': capture('public-offer.png')}
+        if early:frames['public-discovery.png'] = capture('public-discovery.png')
+        ui.wait(lambda n: n.get('package') == PKG and f'Version {EDITION} is downloaded and verified.' in ui.label(n), timeout=120)
+        offer_ui = f'Automatic {title} dialog on entry.'
+    frames['public-offer.png'] = capture('public-offer.png')
     print('::notice title=Public update offer::'+offer_ui, flush=True)
     ui.tap(ui.wait(lambda n: n.get('package') == PKG and ui.label(n).lower() == 'update' and n.get('enabled') == 'true'))
     node = ui.wait(lambda n: installer(n, 'update') or (n.get('package') == 'com.android.settings' and ui.label(n) == 'Allow from this source'), timeout=65)

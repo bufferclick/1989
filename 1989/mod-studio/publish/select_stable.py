@@ -15,7 +15,7 @@ ROOT=Path(__file__).resolve().parents[3]
 RESULTS=ROOT/'1989/checks/results/mod-studio'
 
 
-def prep(build, clock, dest):
+def prep(build, clock, dest, *, prior=None):
     previous, edition=pair()
     def workflow(run, name):
         route=f'actions/runs/{run}'; record=api(route)
@@ -32,7 +32,7 @@ def prep(build, clock, dest):
     idx=obs(notes(jobs['review']),'1989 Android index');oid,h=idx['record.json'];assert re.fullmatch('[0-9a-f]{40}',oid) and re.fullmatch('[0-9a-f]{64}',h)
     b=api('git/blobs/'+oid);assert b['sha']==oid and b['encoding']=='base64' and 0<b['size']<128*1024
     raw=base64.b64decode(''.join(b['content'].split()),validate=True);assert hashlib.sha256(raw).hexdigest()==h and len(raw)==b['size']
-    rec=json.loads(raw);check_player_proof(rec);m=rec['manager'];old=json.loads((RESULTS/f'v{previous}/record.json').read_bytes())['manager']
+    rec=json.loads(raw);check_player_proof(rec);m=rec['manager'];old=json.loads(prior if prior is not None else (RESULTS/f'v{previous}/record.json').read_bytes())['manager']
     assert (rec['source'],rec['run'],m['versionName'],m['versionCode'],m['package'],m['signerSha256'],m['sha256'])==(source,build,edition,edition_code(edition),'app.buffer.n1989.player',old['signerSha256'],idx['1989.apk'][1])
     room=obs(notes(jobs['rooms / separate']),'Standalone room mod');check_room_proof(room,m,source,build,(ROOT/'1989/mods/Granny-Spawn-Selector.roto').read_bytes())
     times=notes(cj['compare']);clocks={}

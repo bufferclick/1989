@@ -1,0 +1,33 @@
+name: Ship a new player edition and verify the public update
+# A deliberate new version requests a public release. Ordinary code/test commits
+# do not publish anything. Neither an APK attachment nor a green build is an OTA.
+on:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['1989/mod-studio/version.txt']
+permissions: {}
+concurrency: {group: public-player-version-bump, cancel-in-progress: false}
+jobs:
+  select:
+    if: github.repository == 'bufferclick/1989' && github.ref == 'refs/heads/arena/8537d727-captest'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 92
+    permissions: {actions: read, checks: read, contents: read}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false, fetch-depth: 0}
+      - name: Select passing Android, room and clock observations from this commit
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: python3 1989/mod-studio/publish/automatic.py select "$RUNNER_TEMP/selection"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with: {name: stable-player-selection, path: '${{ runner.temp }}/selection/*.json', if-no-files-found: error, retention-days: 30}
+  release:
+    needs: select
+    permissions: {actions: read, checks: read, contents: write}
+    uses: ./.github/workflows/1989-phone-release.yml
+    with: {automatic: true}
+  public-update:
+    needs: release
+    permissions: {actions: read, contents: read}
+    uses: ./.github/workflows/1989-public-player-update.yml
+    with: {automatic: true}

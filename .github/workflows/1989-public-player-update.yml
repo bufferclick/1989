@@ -1,10 +1,13 @@
 name: Open the previous public player and accept its automatic stable update
 on:
+  workflow_call:
+    inputs:
+      automatic: {type: boolean, default: false}
   push:
     branches: [arena/8537d727-captest]
     paths:
       - '1989/checks/results/mod-studio/v26.15/publication.json'
-permissions: {contents: read}
+permissions: {contents: read, actions: read}
 jobs:
   public-update:
     runs-on: ubuntu-24.04
@@ -12,6 +15,8 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with: {persist-credentials: false}
+      - if: inputs.automatic == true
+        uses: ./.github/actions/restore-player-selection
       - name: Fetch only the previous stable APK; the phone fetches its own update
         env: {GH_TOKEN: '${{ github.token }}'}
         run: |

@@ -78,11 +78,18 @@ class CompatibilityTest {
         fun offer(bytes:ByteArray) = JSONObject().put("schema",1).put("channel","stable").put("package",ctx.packageName)
             .put("version",version).put("versionCode",code).put("apk","downloads/1989.$version.apk").put("bytes",bytes.size).put("sha256",PackageFormat.digest(bytes))
         try {
+            // Learning that an edition exists must never enable installation on its own.
+            val settings=ctx.getSharedPreferences(Updates.STORE,0)
+            settings.edit().putString("available",offer(same).toString()).commit()
+            assertEquals(version,Updates.available(ctx)?.version);assertNull(Updates.pending(ctx))
             for(j in listOf(offer(same).put("channel","preview"),offer(same).put("apk","https://other.invalid/update.apk"),offer(same).put("versionCode",code-1),offer(same).put("sha256","0".repeat(64)),offer(same).put("bytes",same.size+5))){
                 assertThrows(IllegalArgumentException::class.java){Updates.stage(ctx,j.toString(),same.inputStream())}
             }
             val err=assertThrows(IllegalArgumentException::class.java){Updates.stage(ctx,offer(other).toString(),other.inputStream())};assertTrue(err.message.orEmpty().contains("Different signing key"))
             assertNull(Updates.pending(ctx));val ok=Updates.stage(ctx,offer(same).toString(),same.inputStream());assertEquals(ok,Updates.pending(ctx))
+            // A superseding record cannot silently offer the previous staged file under its name.
+            settings.edit().putString("available",offer(other).toString()).commit()
+            assertEquals(PackageFormat.digest(other),Updates.available(ctx)?.digest);assertNull(Updates.pending(ctx))
         } finally {ctx.getSharedPreferences(Updates.STORE,0).edit().clear().commit();File(ctx.filesDir,"verified-update").deleteRecursively()}
     }
 }

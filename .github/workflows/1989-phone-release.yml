@@ -1,5 +1,8 @@
 name: Publish the reviewed 1989 phone APK to Releases
 on:
+  workflow_call:
+    inputs:
+      automatic: {type: boolean, default: false}
   push:
     branches: [arena/8537d727-captest]
     paths: ['1989/mod-studio/publish/edition.json']
@@ -8,20 +11,23 @@ jobs:
   recordings:
     uses: ./.github/workflows/1989-player-handoff.yml
     permissions: {actions: read, contents: read}
-    with: {release_receipt: true}
+    with: {release_receipt: true, automatic: '${{ inputs.automatic || false }}'}
   publish:
     needs: recordings
     if: github.repository == 'bufferclick/1989' && github.ref == 'refs/heads/arena/8537d727-captest'
     runs-on: ubuntu-24.04
     timeout-minutes: 8
-    permissions: {actions: read, contents: write}
+    permissions: {actions: read, checks: read, contents: write}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with: {persist-credentials: false, fetch-depth: 0}
+      - if: inputs.automatic == true
+        uses: ./.github/actions/restore-player-selection
       - name: Rehearse refused inputs, stable signing continuity and the version channels offline
         run: |
           python3 1989/mod-studio/publish/test_release.py
           python3 1989/mod-studio/publish/test_setup.py
+          python3 1989/mod-studio/publish/test_automatic.py
       - name: Publish the exact Android-tested APK and download it without credentials
         env: {GH_TOKEN: '${{ github.token }}'}
         run: |

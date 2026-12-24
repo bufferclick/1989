@@ -3,6 +3,7 @@ on:
   workflow_dispatch: {} # Optional preflight. Every public release calls these same device checks.
   workflow_call:
     inputs:
+      automatic: {type: boolean, default: false}
       release_receipt:
         required: true
         type: boolean
@@ -14,6 +15,8 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with: {persist-credentials: false}
+      - if: inputs.automatic == true
+        uses: ./.github/actions/restore-player-selection
       - uses: actions/setup-python@v5
         with: {python-version: '3.11'}
       - run: python3 -m pip install -q Pillow==11.3.0 imageio-ffmpeg==0.6.0
@@ -54,6 +57,8 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with: {persist-credentials: false}
+      - if: inputs.automatic == true
+        uses: ./.github/actions/restore-player-selection
       - uses: actions/download-artifact@v4
         with: {name: reviewed-manager, path: '${{ runner.temp }}'}
       - uses: actions/setup-python@v5

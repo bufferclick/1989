@@ -147,3 +147,13 @@ for bad in (room|{'host':'previewroomtrial'},room|{'playerSha256':'0'*64},room|{
     except ValueError:pass
     else:raise AssertionError('Accepted incompatible player, missing play or missing restore')
 print('26.15 requires visible row authors and all four plays plus restoration on the exact player.')
+
+# A green legacy update rehearsal does not prove that the new foreground prompt is early.
+entry=copy.deepcopy(candidate);entry['manager'].update(versionName='26.16',versionCode=26016);entry['update']['to']='26.16';entry['sha256']['available-before-download.png']=sha
+for key in ('announcedBeforeApk','installDisabledUntilVerified','knownOfferOnColdEntry','optOutAndManual'):
+    try:pub.check_player_proof(entry)
+    except ValueError:pass
+    else:raise AssertionError('Missing 26.16 launch proof: '+key)
+    entry['update'][key]=True
+pub.check_player_proof(entry)
+print('26.16 must announce before download, gate installation, remember the verified offer and respect opt-out.')

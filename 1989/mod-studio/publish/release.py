@@ -45,7 +45,7 @@ def check_standalone_player(data):
               'The player download must not contain mods, projects, another APK or signing keys')
 
 
-def check_stable_predecessor(version, signer, folder):
+def check_stable_predecessor(version, signer, folder, expected=None):
     """Do not publish an apparently newer in-place update if a prior stable owner key differs."""
     prefix = '1989-player-v'
     code = lambda v: tuple(map(int, v.split('.')))
@@ -55,8 +55,10 @@ def check_stable_predecessor(version, signer, folder):
         if match:
             old.append(match[1])
     if not old:
+        check(expected is None, 'No stable predecessor for this handoff')
         return  # First stable issuance is explicitly separate from V3 and the previews.
     previous = max(old, key=code)
+    check(expected is None or expected == previous, 'The public predecessor changed during verification')
     check(code(previous) < code(version), 'Stable release must advance the installed version')
     tag = prefix + previous
     rel = api('releases/tags/' + tag)
@@ -128,6 +130,10 @@ def check_player_proof(record):
               update['updatedBundles'][-1]=='16978da8-36a3-4a52-a854-3304743086b3' and
               'mod-update-badges.png' in record['sha256'] and 'No-Start-Credits.roto' in record['sha256'],
               'Missing the 26.13 library, distinct update notices or retained meter family')
+    if tuple(map(int, record['manager']['versionName'].split('.'))) >= (26,16):
+        check('available-before-download.png' in record['sha256'] and
+              all(record['update'].get(k) is True for k in ('announcedBeforeApk','installDisabledUntilVerified','knownOfferOnColdEntry','optOutAndManual')),
+              'Missing discovery-before-download, verified install, cached launch or opt-out check')
     from math import dist
     layout=record['controlPosition'];check(layout['control']=='movement stick' and dist(layout['stockAt'],layout['movedAt'])>120 and
         dist(layout['movedAt'],layout['sameSignCold'])<=6 and dist(layout['stockAt'],layout['afterSign'])<=6 and
@@ -192,7 +198,7 @@ def main():
             check(len(z.namelist()) == len(set(z.namelist())) and 0 < z.getinfo(NAME).file_size < 16 * 1024**2
                   and z.getinfo('record.json').file_size < 512 * 1024, 'Invalid members')
             data = z.read(NAME)
-            record = json.loads(z.read('record.json'))
+            device_bytes = z.read('record.json'); record = json.loads(device_bytes)
         manager = record['manager']
         check((record['source'],record['run'],record['api'],record['noPublicGameApk'],record['stockStillExact']) ==
               (src,run,34,True,True) and record['update']['userConfirmed'] and record['update']['libraryPreserved'] and len(record['builds'])>=3, 'Player/device record mismatch')
@@ -210,13 +216,19 @@ def main():
         file=d/NAME;file.write_bytes(data);assets=[str(file)]
         if stable:
             fp,=manager['signerSha256'];check(re.fullmatch(r'[0-9a-f]{64}',fp),'No verified signer')
-            check_stable_predecessor(version,fp,d)
+            expected=(HERE/'previous-stable.txt').read_text().strip() if (HERE/'previous-stable.txt').is_file() else None
+            check_stable_predecessor(version,fp,d,expected)
             feed=dict(schema=1,channel='stable',package=package,version=version,versionCode=manager['versionCode'],bytes=len(data),apk='downloads/'+NAME,sha256=digest,signerSha256=fp)
             latest=d/'latest.json';latest.write_text(json.dumps(feed,indent=2)+'\n');assets.append(str(latest))
+        if stable and tuple(map(int,version.split('.'))) >= (26,16):
+            # Public device evidence for the next automatic handoff. Never distribute a game or a test archive.
+            proof=d/'tested-player.json';proof.write_bytes(device_bytes);assets.append(str(proof))
         edition_notes = '''- Import **Granny Spawn Selector** separately. In Play → Options the new four-stop slider is independent of Item Preset. Disable it and sign again to restore stock. The player contains no mod packs.
 - The library shows each mod’s icon and author, including disabled and skipped entries. **View on GitHub** opens the [player repository](https://github.com/bufferclick/1989).
 - Performance Stats moves **two physical pixels right**; its height, opacity and bottom inset have not changed.
-''' if rooms else ''
+''' if version=='26.15' else ''
+        if version=='26.16':
+            edition_notes = '- **New update available** appears on entry as soon as a newer stable release is known. The APK downloads automatically. **Update** becomes available only after verification; Android still asks before installing. **Later** and the auto-check setting are respected.\n'
         notes=d/'notes.md'
         notes.write_text(f'''[**Download 1989.apk**]({url}) · Android 9+. **Player only: no game and no mods are included.** A new installation starts with an empty mod library. An in-place update keeps the library you already have.
 
@@ -233,7 +245,7 @@ To use a mod, download its `.roto` separately from the [mods site](https://1989.
 
 Keep any earlier 1989 app and its data; different installations have different game signing keys. {"This is the retained-key update channel." if stable else "This side-by-side preview is not an in-place update to V3 or to the permanent player. Future in-place updates need the owner-signed player edition."}
 
-[Android 14 checks, including a same-key self-update rehearsal](https://github.com/{REPO}/actions/runs/{run}). Tested [APK source](https://github.com/{REPO}/commit/{src}) · manager SHA-256 `{digest}`. The release tag points at the reviewed handoff, which contains the receipt for those exact bytes.
+[Android 14 checks, including a same-key self-update rehearsal](https://github.com/{REPO}/actions/runs/{run}). Tested [APK source](https://github.com/{REPO}/commit/{src}) · manager SHA-256 `{digest}`. The release uses those exact tested bytes; the versioned update record identifies this APK.
 ''')
         # New-release-only: `gh release create` refuses an existing release. Never clobber or retag.
         refs = api('git/matching-refs/tags/' + tag)
