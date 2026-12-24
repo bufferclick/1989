@@ -1,0 +1,52 @@
+name: Verify the tested Android player without publishing
+on:
+  push:
+    branches: [arena/8537d727-captest]
+    paths:
+      - '1989/checks/results/mod-studio/v26.13/provenance.json'
+      - '1989/mod-studio/publish/retained_library.py'
+      - '1989/intro-lab/review/installed_video.py'
+      - '.github/workflows/1989-player-handoff.yml'
+  workflow_call:
+    inputs:
+      release_receipt:
+        required: true
+        type: boolean
+permissions: {actions: read, contents: read}
+jobs:
+  recordings:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: python3 -m pip install -q Pillow==11.3.0 imageio-ffmpeg==0.6.0
+      - name: Verify both recordings and read back the tested APK
+        id: review
+        env:
+          GH_TOKEN: '${{ github.token }}'
+          RELEASE_RECEIPT: '${{ inputs.release_receipt || false }}'
+        run: |
+          args=()
+          if [[ "$RELEASE_RECEIPT" != true ]]; then args+=(--candidate); fi
+          python3 1989/intro-lab/review/installed_video.py "${args[@]}" \
+            2>"$RUNNER_TEMP/review.err" || { echo "::error title=Recording check::$(tail -7 "$RUNNER_TEMP/review.err" | tr '\n' ' ')"; exit 1; }
+      - name: Fetch the actual public predecessor; prepare a disposable device
+        if: steps.review.outputs.stable == 'true'
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          gh release download 1989-player-v26.12 -p 1989.apk -D "$RUNNER_TEMP/previous-stable"
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm; sudo udevadm settle
+      - name: Open the public 26.12 library in the exact reviewed 26.13 APK
+        if: steps.review.outputs.stable == 'true'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none
+          script: python3 1989/mod-studio/publish/retained_library.py
