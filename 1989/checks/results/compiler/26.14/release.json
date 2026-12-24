@@ -1,0 +1,42 @@
+{
+  "release": "https://github.com/bufferclick/1989/releases/tag/roto-compiler-26.14",
+  "target": "d659770619297a0d48efb19e7998dfee1220a9b3",
+  "publisher": 51666165459,
+  "jobs": {
+    "publish": 159707059997
+  },
+  "windowsTest": 51654096744,
+  "assets": {
+    "AI-Guide.txt": {
+      "size": 14428,
+      "digest": "sha256:3d81da4abc86da0c63f37bea4a62ffb49c36bdbdda03a6a820db9fac8387c69b",
+      "browser_download_url": "https://github.com/bufferclick/1989/releases/download/roto-compiler-26.14/AI-Guide.txt"
+    },
+    "Fast-Intro.roto": {
+      "size": 3242,
+      "digest": "sha256:a49d0baefc9163d6e74e226874b1041f51ad6ff05be932a6bce0e4344789ec37",
+      "browser_download_url": "https://github.com/bufferclick/1989/releases/download/roto-compiler-26.14/Fast-Intro.roto"
+    },
+    "No-Start-Credits.roto": {
+      "size": 524,
+      "digest": "sha256:3e515f18156274bef00397d955af06b2a466f3d6a980b5fc5a356d3e7c07e689",
+      "browser_download_url": "https://github.com/bufferclick/1989/releases/download/roto-compiler-26.14/No-Start-Credits.roto"
+    },
+    "Performance-Stats.roto": {
+      "size": 531,
+      "digest": "sha256:29bd15a96f37deec9ea3ee2befcac6203184793d85305e231a4b79fb103b7822",
+      "browser_download_url": "https://github.com/bufferclick/1989/releases/download/roto-compiler-26.14/Performance-Stats.roto"
+    },
+    "roto-mod-compiler.exe": {
+      "size": 125627533,
+      "digest": "sha256:de7a26099d06cba82f0ba54c59400ca862bed34f0588c45c4f2632c584b9bb63",
+      "browser_download_url": "https://github.com/bufferclick/1989/releases/download/roto-compiler-26.14/roto-mod-compiler.exe"
+    },
+    "SHA256SUMS.txt": {
+      "size": 426,
+      "digest": "sha256:48f70d7fa01cf9c7881f8c44cd68b1bc3b7c6798e5c215d3ab02849ffc233672",
+      "browser_download_url": "https://github.com/bufferclick/1989/releases/download/roto-compiler-26.14/SHA256SUMS.txt"
+    }
+  },
+  "scope": "Individual asset URLs downloaded anonymously and compared by the publisher. The EXE is the standalone editor; the guide and optional mods are separate files, not in the installer."
+}

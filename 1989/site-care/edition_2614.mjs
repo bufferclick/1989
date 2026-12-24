@@ -15,6 +15,13 @@ export async function checkEdition2614(page) {
   await expectPath('/downloads/android/');
   await page.getByRole('link',{name:'Download APK'}).waitFor();
   assert.equal(await page.locator('[data-player-apk]').getAttribute('href'),downloads.player);
+  assert.equal(await page.locator('main a[href$=".roto"], main a[href$=".zip"]').count(),0);
+  await page.getByRole('navigation').getByRole('link',{name:'Downloads',exact:true}).click();
+  await page.getByRole('link',{name:/ROTO Mod Compiler/}).click();
+  await expectPath('/downloads/compiler/');
+  const exe=page.getByRole('link',{name:'Download EXE',exact:true});await exe.waitFor();
+  assert.equal(await exe.getAttribute('href'),downloads.compiler);
+  assert.equal(await page.locator('main a[href$=".roto"], main a[href$=".zip"]').count(),0);
   await page.getByRole('navigation').getByRole('link',{name:'Mods',exact:true}).click();
   await expectPath('/mods/');
   for (const {slug,title,version,download,showAIBadge} of catalogue) {
