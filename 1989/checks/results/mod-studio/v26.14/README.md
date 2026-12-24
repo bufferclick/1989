@@ -13,3 +13,9 @@ The rehearsal uses runner-owned transport. It is not a public OTA. The separate 
 **[Completed prepublication handoff](handoff.json) · [Android run](https://github.com/bufferclick/1989/actions/runs/51658759933)**. The same candidate and real 26.13 APK passed on another empty Android 14 device. Updating 1989 left the installed game’s APK hash unchanged. Choosing **Sign Granny → Update** then replaced the same game package, under the same game signing certificate. Its installed host matched the new player's embedded renderer, not the old one. With the retained Stats **1.1** pack enabled, the meter changed from 17 to 12 glyph rows and from 237 to 117 in measured local contrast (P98). The test read changing FPS and frame time during gameplay and opened Pause. With No Start Credits also enabled, the installed playlist kept only the Unity splash entry.
 
 This test does not claim that the public updater or a production Stats 1.1 → 1.2 download has run. The [Windows artifact read-back](../../compiler/26.14/readback.json) is also prepublication. Neither test selects a release tag.
+
+| 26.13 game, title | Same game after re-sign, title | Re-signed game, playing |
+| --- | --- | --- |
+| ![5 FPS and 183.4 ms](old-meter-crop.png) | ![5 FPS and 197.4 ms](new-meter-crop.png) | ![1 FPS and 973.8 ms](new-gameplay-meter-crop.png) |
+
+These are [unscaled, lossless luminance crops](meter-crops.json) of the same 287 × 52 rectangle. No brightness or contrast adjustment. The samples describe the test emulator, not expected phone performance.
