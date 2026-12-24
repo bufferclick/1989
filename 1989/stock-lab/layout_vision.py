@@ -41,11 +41,12 @@ def purple_choice(view):
     return sum(1 for r,g,b in box.getdata() if r>95 and g<55 and b>150) > .9*box.width*box.height
 
 
-def white_disk(view):
+def white_disk(view, *, full_screen=False):
     # 4px sample grid. Reject non-round furniture or multiple candidates. Absolute
     # white, near-circular filled region and size, not screen difference or just a tap.
     small = view.resize((360,180), Image.Resampling.NEAREST)
-    mask = { (x,y) for y in range(65,176) for x in range(10,305)
+    xs,ys=(range(small.width),range(small.height)) if full_screen else (range(10,305),range(65,176))
+    mask = { (x,y) for y in ys for x in xs
             if min(small.getpixel((x,y))) >= 230 and max(small.getpixel((x,y)))-min(small.getpixel((x,y))) <= 12 }
     candidates = []
     while mask:

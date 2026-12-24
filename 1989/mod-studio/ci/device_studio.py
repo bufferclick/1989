@@ -81,6 +81,11 @@ def brightness():
     import io
     im=Image.open(io.BytesIO(ui.adb('exec-out','screencap','-p'))).convert('RGB');return sum(im.getpixel((im.width//2,im.height*2//3)))/3
 
+def intro_tools():
+    import importlib.util
+    path=HERE/'intro-lab';sys.path.insert(0,str(path));spec=importlib.util.spec_from_file_location('intro_device',path/'device.py');intro=importlib.util.module_from_spec(spec);spec.loader.exec_module(intro);intro.OUT=OUT
+    return intro
+
 def test():
     def missing():
         assert 'Success' in adb('install',MANAGER,timeout=150);home();own('0 mods loaded');own('Choose original APK');screen('no-game.png')
@@ -108,8 +113,7 @@ def test():
     normal=shop(COPY,'shop-off',0)
     # Do not cold-launch to imitate a restart: use the installation's auto-opened game,
     # then tap its Options > Restart Run > Yes and keep the SAME Unity process.
-    import importlib.util
-    path=HERE/'intro-lab';sys.path.insert(0,str(path));spec=importlib.util.spec_from_file_location('intro_device',path/'device.py');intro=importlib.util.module_from_spec(spec);spec.loader.exec_module(intro);intro.OUT=OUT
+    intro=intro_tools()
     pid=shell('pidof',COPY);assert re.fullmatch(r'\d+',pid)
     played=intro.run_take(COPY,'signed-fresh',intro.start_to_tips(COPY,'signed'),pid)
     resume=intro.resume_roundtrip(COPY,'signed',pid)

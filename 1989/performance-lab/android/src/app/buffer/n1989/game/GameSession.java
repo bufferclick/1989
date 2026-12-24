@@ -55,7 +55,7 @@ final class GameSession {
             if(player==null)return;
             SharedPreferences.Editor edit=player.edit();
             // On a fresh install do not create a competing Unity prefs file before Unity
-            // has chosen its name. No changes are made in the store if no axis exists.
+            // has chosen its name. No changes are made in the store if no saved layout entry exists.
             int[] removed={0};
             ControlLayout.onNewSign(generation,book.getString(ControlLayout.GENERATION,""), key->{
                 if(player.contains(key)){edit.remove(key);removed[0]++;}

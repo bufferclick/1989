@@ -1,7 +1,8 @@
 """Compare the actual Shop balance and colour of matching static Shop pixels, not an
 adapter counter or file contents. No stock game data or paid purchases are touched."""
 import io,re,time,subprocess
-from PIL import Image,ImageOps
+from itertools import groupby
+from PIL import Image,ImageOps,ImageChops
 import device_test as d
 
 SHOP=d.REFS.parent/'content-menus/shop-12s.png'
@@ -13,14 +14,18 @@ def title(pkg):
     d.get_frame(pkg,'current-title.png',d.REFS/'before-play.png',d.TITLE);time.sleep(.8)
 
 def balance(image):
-    mask=Image.open(io.BytesIO(image)).convert('L').crop((365,25,535,76)).point(lambda p:255 if p>168 else 0)
+    # Italic numerals are white in every rendering mode. Exclude saturated scenery
+    # and count the distinct glyphs before OCR (a '1' must not be read as '17').
+    r,g,b=Image.open(io.BytesIO(image)).convert('RGB').crop((365,25,535,76)).split()
+    mask=ImageChops.darker(r,ImageChops.darker(g,b)).point(lambda p:255 if p>190 else 0)
+    digits=sum(bool(value) for value,_ in groupby(mask.getprojection()[0]))
     box=mask.getbbox()
     if not box:return ''
     word=mask.crop(box);word=ImageOps.expand(ImageOps.invert(word.resize((4*word.width,4*word.height))),border=24,fill=255)
     b=io.BytesIO();word.save(b,'PNG')
     for mode in (7,8,6):
         text=subprocess.run(['tesseract','stdin','stdout','--psm',str(mode),'-c','tessedit_char_whitelist=0123456789'],input=b.getvalue(),capture_output=True,check=True,timeout=10).stdout.decode().strip()
-        if text.isdecimal():return text
+        if text.isdecimal() and len(text)==digits:return text
     return ''
 
 def shop(pkg,label,expected,*,buy=False,unlocked=False):
@@ -100,10 +105,10 @@ def colours(before,on,after):
 
 def _stick(frame):
     from layout_vision import image,white_disk
-    return white_disk(image(frame))['center']
+    return white_disk(image(frame),full_screen=True)['center']
 
 
-def _enter_hud(pkg,intro,label):
+def enter_hud(pkg,intro,label):
     title(pkg);intro.tap(pkg,*intro.start_to_tips(pkg,label))
     return intro.frame(pkg,label,intro.HUD,intro.STICK)
 
@@ -134,10 +139,10 @@ def position(pkg,intro):
     frame=probe.profile('layout',profile);(d.OUT/'layout-moved.png').write_bytes(frame);moved=_stick(frame)
     assert math.dist(original,moved)>120 and math.dist(point(profile),moved)<40,(original,moved)
     d.shell('input','keyevent','KEYCODE_HOME');time.sleep(2);d.start(pkg,'app.buffer.n1989.game.StatsActivity')
-    saved=_stick(_enter_hud(pkg,intro,'layout-saved'))
+    saved=_stick(enter_hud(pkg,intro,'layout-saved'))
     assert math.dist(saved,moved)<=6,('Not saved by the game before signing',moved,saved)
     return dict(control='movement stick',stockAt=original,movedAt=moved,sameSignCold=saved)
 
 
 def default_position(pkg,intro):
-    return _stick(_enter_hud(pkg,intro,'layout-restored'))
+    return _stick(enter_hud(pkg,intro,'layout-restored'))

@@ -24,6 +24,7 @@ def survey(apk):
     # non-stock position. Check for per-control custom-layout selectors as well.
     flags=sorted(s for s in literals if re.fullmatch('Customi[sz]ed[A-Za-z]{1,32}',s,re.I))
     print('::notice title=Custom layout selectors::'+json.dumps(flags))
+    assert set(flags)=={'Customized'+name for name in ('Main','Use','Drop','Crouch','Joystick','Settings')}
     assert coords|{'Coins'} <= literals
     print('::notice title=Local game candidates::'+json.dumps(sorted(coords|{'Coins'})))
 
