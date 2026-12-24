@@ -1,0 +1,47 @@
+{
+  "release": "https://github.com/bufferclick/1989/releases/tag/roto-compiler-26.15",
+  "target": "1c2535b7c111db193c99b90ef49603119d80d7c9",
+  "publisher": 51684286715,
+  "jobs": {
+    "publish": 159766945524
+  },
+  "windowsTest": 51674859732,
+  "assets": {
+    "AI-Guide.txt": {
+      "size": 26234,
+      "digest": "sha256:4151e218325d4cab8d31ab4f42f2ae0c761734f4b0bc61f000f2c82086630fe3",
+      "browser_download_url": "https://github.com/bufferclick/1989/releases/download/roto-compiler-26.15/AI-Guide.txt"
+    },
+    "Fast-Intro.roto": {
+      "size": 3242,
+      "digest": "sha256:a49d0baefc9163d6e74e226874b1041f51ad6ff05be932a6bce0e4344789ec37",
+      "browser_download_url": "https://github.com/bufferclick/1989/releases/download/roto-compiler-26.15/Fast-Intro.roto"
+    },
+    "Granny-Spawn-Selector.roto": {
+      "size": 8062,
+      "digest": "sha256:d826ac5479b1c284dd47ab5190c14a7dbe7a98bd3802648fa9913874d4f6717b",
+      "browser_download_url": "https://github.com/bufferclick/1989/releases/download/roto-compiler-26.15/Granny-Spawn-Selector.roto"
+    },
+    "No-Start-Credits.roto": {
+      "size": 524,
+      "digest": "sha256:3e515f18156274bef00397d955af06b2a466f3d6a980b5fc5a356d3e7c07e689",
+      "browser_download_url": "https://github.com/bufferclick/1989/releases/download/roto-compiler-26.15/No-Start-Credits.roto"
+    },
+    "Performance-Stats.roto": {
+      "size": 531,
+      "digest": "sha256:29bd15a96f37deec9ea3ee2befcac6203184793d85305e231a4b79fb103b7822",
+      "browser_download_url": "https://github.com/bufferclick/1989/releases/download/roto-compiler-26.15/Performance-Stats.roto"
+    },
+    "roto-mod-compiler.exe": {
+      "size": 125631117,
+      "digest": "sha256:a723522ee1b32753baa33435292eee10a61cb9d983b8c5fd3c4c011c0e17523d",
+      "browser_download_url": "https://github.com/bufferclick/1989/releases/download/roto-compiler-26.15/roto-mod-compiler.exe"
+    },
+    "SHA256SUMS.txt": {
+      "size": 519,
+      "digest": "sha256:3982729428907892331be449fe2a46438e6a4edf05d175ca8a2a0f6763aef117",
+      "browser_download_url": "https://github.com/bufferclick/1989/releases/download/roto-compiler-26.15/SHA256SUMS.txt"
+    }
+  },
+  "scope": "Individual asset URLs downloaded anonymously and compared by the publisher. The EXE is the standalone editor; the guide and optional mods are separate files, not in the installer."
+}
