@@ -1,0 +1,53 @@
+name: Read back the candidate library and browser link after replacing public 26.14
+on:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['1989/checks/results/mod-studio/v26.15/record.json','1989/mod-studio/publish/home_art.py','.github/workflows/1989-player-library.yml']
+permissions: {actions: read, contents: read}
+jobs:
+  library:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false}
+      - name: Select the observed build, not a rebuild or a release tag
+        id: select
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          python3 - <<'PY'
+          import json,os,subprocess
+          from pathlib import Path
+          rec=json.loads(Path('1989/checks/results/mod-studio/v26.15/record.json').read_bytes());m=rec['manager'];n=rec['run'];assert type(n)==int and (m['versionName'],m['package'])==('26.15','app.buffer.n1989.player')
+          get=lambda p:json.loads(subprocess.check_output(['gh','api','repos/bufferclick/1989/'+p]));path=f'actions/runs/{n}';r=get(path)
+          assert (r['path'],r['head_sha'],r['head_repository']['full_name'],r['head_branch'])==('.github/workflows/1989-mod-studio.yml',rec['source'],'bufferclick/1989','arena/8537d727-captest')
+          assert {j['name'] for j in get(path+'/jobs')['jobs'] if j['conclusion']=='success'}>={'build','review'}
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:print(f'run={n}',file=f)
+          PY
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with: {run-id: '${{ steps.select.outputs.run }}', name: mod-studio-output, github-token: '${{ github.token }}', path: '${{ runner.temp }}/tested'}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - name: Prepare the offline in-place update
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -euo pipefail
+          cmp "$RUNNER_TEMP/tested/record.json" 1989/checks/results/mod-studio/v26.15/record.json
+          cp "$RUNNER_TEMP/tested/1989.apk" "$RUNNER_TEMP/reviewed-player.apk"
+          gh release download 1989-player-v26.14 -p 1989.apk -D "$RUNNER_TEMP/previous-stable"
+          python3 -m pip install -q Pillow==11.3.0
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm; sudo udevadm settle
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none
+          script: |
+            python3 1989/mod-studio/publish/retained_library.py
+            python3 1989/mod-studio/publish/home_art.py
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with: {name: home-readback, path: '${{ runner.temp }}/home-review', retention-days: 14, if-no-files-found: warn}
