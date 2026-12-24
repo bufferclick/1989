@@ -1,0 +1,75 @@
+{
+  "scope": "Signed API 34 preview, in-game tap/press/shake and a cold launch before the immediate next Android package update. No game-private writes by the driver, no achievement test and no stable release claim.",
+  "source": "3dd7067fe55803e688c5c9365610ede38e679ae1",
+  "run": 51618635443,
+  "job": 159548610919,
+  "artifact": {
+    "id": 17782278227,
+    "name": "observed-shop",
+    "digest": "sha256:58775c2cb4861eec228ec3123fd7f8dd5b6de8353d8efa918d39f84c61982055",
+    "size_in_bytes": 15689803
+  },
+  "result": {
+    "player": "2dc0a08984bfb412fec9762d83e6a09d61fc8fb5cc70b135842c0c3462f17b21",
+    "balance": [
+      0,
+      1000,
+      995,
+      995,
+      995
+    ],
+    "handle": {
+      "from": [
+        1228,
+        403
+      ],
+      "to": [
+        906,
+        371
+      ],
+      "amount": 1000
+    },
+    "saturation": {
+      "pixels": 2577,
+      "off": 0,
+      "vsDouble": 0.625,
+      "vsUnchanged": 39
+    },
+    "controlPosition": {
+      "control": "movement stick",
+      "stockAt": [
+        210,
+        522
+      ],
+      "movedAt": [
+        414,
+        462
+      ],
+      "sameSignCold": [
+        414,
+        462
+      ],
+      "afterSign": [
+        209,
+        522
+      ]
+    }
+  },
+  "purchase": {
+    "start": 0,
+    "credit": 1000,
+    "spent": 5,
+    "after": 995,
+    "handle": {
+      "from": [
+        1228,
+        403
+      ],
+      "to": [
+        906,
+        371
+      ],
+      "amount": 1000
+    }
+  }
+}
