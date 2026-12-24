@@ -1,0 +1,17 @@
+name: Identify local game settings and offline reward interfaces
+on:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['1989/local-game/fields.py','.github/workflows/1989-local-game.yml']
+permissions: {contents: read}
+jobs:
+  fields:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          gh release download v1.3.3 -p granny-legacy-v1.3.3.apk -D "$RUNNER_TEMP"
+          python3 1989/local-game/fields.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk"
