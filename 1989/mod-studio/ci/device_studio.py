@@ -34,7 +34,9 @@ def count(n):return 'Sign Granny with '+('1 mod' if n==1 else f'{n} mods')
 def pos(s):ui.tap(ui.wait(lambda n:n.get('package')==M and n.get('resource-id','').endswith('/button1') and ui.label(n).casefold()==s.casefold()))
 def installer(n,text):return n.get('package') in INSTALLERS and ui.label(n).lower()==text.lower() and n.get('enabled')=='true'
 def consent(label,allow=False,photo=None):
-    node=ui.wait(lambda n:installer(n,label) or (allow and n.get('package')=='com.android.settings' and ui.label(n)=='Allow from this source'),timeout=320)
+    def failed(n):return n.get('package')==M and ui.label(n).startswith('Could not finish:')
+    node=ui.wait(lambda n:failed(n) or installer(n,label) or (allow and n.get('package')=='com.android.settings' and ui.label(n)=='Allow from this source'),timeout=320)
+    if failed(node):raise AssertionError('Manager stopped before the Android installer: '+ui.label(node))
     if node.get('package')=='com.android.settings':
         ui.tap(node);shell('input','keyevent','KEYCODE_BACK');node=ui.wait(lambda n:installer(n,label),timeout=65)
     if photo:screen(photo)

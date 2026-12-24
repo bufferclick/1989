@@ -1,5 +1,6 @@
 package app.buffer.n1989.title
 
+import app.buffer.n1989.BuildConfig
 import android.content.Context
 import android.content.pm.PackageManager
 import android.security.keystore.KeyGenParameterSpec
@@ -126,7 +127,8 @@ internal object BuildCopy {
                         out.putNextEntry(ZipEntry(name));out.write(data);out.closeEntry()
                     }
                     plan.frameMeter?.let { (member, bytes) ->
-                        require(member.matches(Regex("classes[2-9][.]dex")) && zip.getEntry(member)==null && bytes.size in 1024..32768)
+                        require(member.matches(Regex("classes[2-9][.]dex")) && zip.getEntry(member)==null) { "The built-in game host conflicts with a stock entry." }
+                        require(bytes.size in 1024..BuildConfig.MAX_GAME_HOST_BYTES) { "The built-in game host is outside its packaging limit." }
                         out.putNextEntry(ZipEntry(member).also { it.time=1_577_836_800_000L });out.write(bytes);out.closeEntry()
                     }
                 }

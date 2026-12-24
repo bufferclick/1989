@@ -2,7 +2,7 @@ name: Round-trip global.settings through the manager, Files and actual game sett
 on:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['1989/local-game/check_settings_file.py','1989/local-game/audit_settings_names.py','1989/local-game/portable_keys.py','1989/local-game/offline-options.json','1989/performance-lab/android/src/app/buffer/n1989/game/*Settings*.java','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/SettingsComponent.kt','.github/workflows/1989-settings-file.yml']
+    paths: ['1989/local-game/check_settings_file.py','1989/local-game/audit_settings_names.py','1989/performance-lab/android/host-max-bytes.txt','1989/performance-lab/android/build.sh','1989/title-build/app/src/main/java/app/buffer/n1989/title/BuildCopy.kt','1989/local-game/portable_keys.py','1989/local-game/offline-options.json','1989/performance-lab/android/src/app/buffer/n1989/game/*Settings*.java','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/SettingsComponent.kt','.github/workflows/1989-settings-file.yml']
 permissions: {contents: read}
 jobs:
   settings:
