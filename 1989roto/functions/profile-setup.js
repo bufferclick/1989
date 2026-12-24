@@ -32,7 +32,7 @@ export async function checkRules(db, expected, isEmpty, action, history) {
     if (action === '--upgrade-profile-rules') return 'scope'; // Never broaden the old approval.
     if (action !== '--upgrade-site-rules') return prior;
     // New scope needs an explicit opt-in. A future unrelated policy cannot use this migration.
-    if (createHash('sha256').update(JSON.stringify(expected)).digest('hex') !== 'e278728409d0c7b8e3613fed48770686341cb78ccc5024b669cac47a2b0257c5') return 'scope';
+    if (createHash('sha256').update(JSON.stringify(expected)).digest('hex') !== '58d8a6f689e59cf86bc3e87fbc7d75f70b927f7900966a30003218485c0c03a8') return 'scope';
   } else {
     if (!locked(live)) return 'custom';
     if (action !== '--install-if-empty') return 'locked';

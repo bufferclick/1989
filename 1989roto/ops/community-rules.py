@@ -31,7 +31,7 @@ def validate(expr):
 
 def bound_text(lo, hi):
     return validate(f'newData.isString() && newData.val().length >= {lo} && newData.val().length <= {hi} && '
-                    r'newData.val().matches(/[\s\S]*\S[\s\S]*/)')
+                    r'!newData.val().matches(/^ *$/)')
 
 
 def build():
@@ -62,8 +62,8 @@ def build():
     row['draft'].update({'.validate': has('title description category icon download usesAI'),
         'title':bound_text(2,72), 'description':bound_text(4,900), 'usesAI':validate('newData.isBoolean()'),
         'category': validate('newData.isString() && newData.val().matches(/^(Gameplay|Visuals|Utilities|Other)$/)'),
-        'download': validate(r'newData.isString() && newData.val().length <= 2048 && newData.val().matches(/^https:\/\/karnlinks\.pages\.dev\/[^\s\\]*$/)'),
-        'icon': validate(r'newData.isString() && newData.val().length <= 2048 && newData.val().matches(/^https:\/\/[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+([\/?#][^\s\\]*)?$/) && !newData.val().matches(/^https:\/\/[0-9.]+([\/?#].*)?$/) && !newData.val().matches(/^https:\/\/[^\/]+\.[lL][oO][cC][aA][lL]([\/?#].*)?$/)'),
+        'download': validate(r"newData.isString() && newData.val().length <= 2048 && !newData.val().contains('\\') && newData.val().matches(/^https:\/\/karnlinks\.pages\.dev\/[!-~]*$/)"),
+        'icon': validate(r"newData.isString() && newData.val().length <= 2048 && !newData.val().contains('\\') && newData.val().matches(/^https:\/\/[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z][A-Za-z0-9-]*(\/[!-~]*)?$/) && !newData.val().matches(/^https:\/\/[A-Za-z0-9.-]+\.[lL][oO][cC][aA][lL](\/.*)?$/)"),
         '$other':validate(False)})
     rules['submissionBudget'] = {'$uid': {'.read':SELF, '$slot':{
         '.write': AUTHOR + " && newData.exists() && $slot.matches(/^(n[0-7]|e([0-9]|[1-4][0-9]))$/) && (!data.exists() || data.child('at').val() <= now - 3600000)",
@@ -81,7 +81,8 @@ def build():
             "!root.child('bans').child(newData.child('ownerUid').val()).exists()", "!root.child('submissionRestrictions').child(newData.child('ownerUid').val()).exists()",
             f"{REQUEST}.child('status').val() === 'pending'", f"{REQUEST}.child('revision').val() === newData.child('revision').val()", f"{final_request}.child('status').val() === 'approved'"])}
     for field in ['title','description','category','download','icon','usesAI']:
-        pub[field] = validate(f"newData.val() === {REQUEST}.child('draft/{field}').val()")
+        pub['.validate'] += f" && newData.child('{field}').val() === {REQUEST}.child('draft/{field}').val()"
+        pub[field] = validate(True)
     for field in ['ownerUid','githubId','revision','publishedAt','github','creator']:
         pub[field] = validate(True)
     pub['$other'] = validate(False)
