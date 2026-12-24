@@ -11,7 +11,8 @@ import java.util.Properties;
 final class GameSession {
     final boolean meter;
     final float saturation;
-    final int award;
+    final org.json.JSONObject menu;
+    final boolean needsImage;
     private final SharedPreferences player;
 
     GameSession(Context c) {
@@ -20,9 +21,14 @@ final class GameSession {
         catch (IOException e) { throw new IllegalStateException("Missing signed game configuration", e); }
         meter = "true".equals(config.getProperty("meter"));
         saturation = Float.parseFloat(config.getProperty("saturation"));
-        award = Integer.parseInt(config.getProperty("award"));
-        if (!(saturation >= 0 && saturation <= 3 && award >= 0 && award <= 1000))
-            throw new IllegalStateException("Invalid signed game configuration");
+        String encoded=config.getProperty("menu", "");
+        try {
+            menu=encoded.isEmpty()?null:new org.json.JSONObject(new String(android.util.Base64.decode(encoded,android.util.Base64.NO_WRAP),java.nio.charset.StandardCharsets.UTF_8));
+            boolean image=meter || saturation!=1f;
+            if(menu!=null){org.json.JSONArray buttons=menu.getJSONArray("buttons");for(int i=0;i<buttons.length();i++)image |= !"addGold".equals(buttons.getJSONObject(i).getString("action"));}
+            needsImage=image;
+        }catch(org.json.JSONException bad){throw new IllegalStateException("Invalid signed menu",bad);}
+        if (!(saturation>=0 && saturation<=3))throw new IllegalStateException("Invalid colour setting");
         player = c.getSharedPreferences(c.getPackageName()+".v2.playerprefs", Context.MODE_PRIVATE);
         // Run before Unity creates its cached PlayerPrefs. Reset exactly the six controls,
         // once per new sign, NOT each time Android resumes or recreates the activity.
@@ -36,8 +42,8 @@ final class GameSession {
         }
     }
 
-    boolean awardGold() {
-        if (award == 0) return false;
+    boolean awardGold(int award) {
+        if (award<1 || award>1000) return false;
         try {
             int current = player.getInt("Coins", 0);
             return current >= 0 && player.edit().putInt("Coins", Math.addExact(current, award)).commit();

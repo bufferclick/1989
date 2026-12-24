@@ -9,6 +9,19 @@ class ProjectTests(unittest.TestCase):
     def setUp(self):
         tmp=tempfile.TemporaryDirectory();self.addCleanup(tmp.cleanup);self.root=Path(tmp.name);self.source=self.root/'mod';self.source.mkdir();self.out=self.root/'mod.roto'
         self.v=p.new()|{'modFolder':str(self.source),'appName':"Buffer's Speedrun mod",'bundleId':'app.buffer.n1989.mods.speedrun','addWake':True}
+    def test_stable_bundle_identity_and_collision_resistant_defaults(self):
+        a,b=p.new_editor(),p.new_editor();self.assertNotEqual(a['modId'],b['modId']);self.assertNotEqual(a['bundleUuid'],b['bundleUuid'])
+        a['modFolder']=str(self.source);project=self.root/'A.1989project';p.save(a,project);p.build(p.load(project),self.out)
+        with zipfile.ZipFile(self.out) as z:self.assertEqual(z.comment.decode(),compiler.BUNDLE_PREFIX+a['bundleUuid'])
+        other=self.root/'update.roto';p.build(p.load(project)|{'version':'1.10'},other)
+        with zipfile.ZipFile(other) as z:self.assertEqual(z.comment.decode(),compiler.BUNDLE_PREFIX+a['bundleUuid'])
+    def test_composable_menu_and_runtime_colour_limits(self):
+        good={'title':'Game tools','buttons':[{'label':'+25','action':'addGold','value':25},{'label':'Normal','action':'setSaturation','value':1},{'label':'Meter','action':'toggleStats'}]}
+        p.check_slots({p.MENU:json.dumps(good).encode(),p.SATURATION:b'{"multiplier":2}'})
+        for bad in ([{'label':'No','action':'call','value':'method'}],[{'label':'Bad','action':'addGold','value':True}],[],good['buttons']*3):
+            with self.assertRaises(ValueError):p.check_slots({p.MENU:json.dumps(good|{'buttons':bad}).encode()})
+        for v in (-1,4,True,'2'):
+            with self.assertRaises(ValueError):p.check_slots({p.SATURATION:json.dumps({'multiplier':v}).encode()})
     def test_performance_slot_is_a_switch_not_executable_input(self):
         import projects
         projects.check_slots({projects.STATS:b'{"enabled":true}'})

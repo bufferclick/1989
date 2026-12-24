@@ -17,12 +17,12 @@ internal const val CLOCK="overlay/game/clock.json"
 internal const val INTRO="overlay/player/intro.json"
 internal const val STATS="overlay/hud/performance.json"
 internal const val SATURATION="overlay/visuals/saturation.json"
-internal const val REWARD="overlay/ui/reward-menu.json"
+internal const val MENU="overlay/ui/menu.json"
 internal const val GRAVITY="overlay/world/gravity.json"
-internal val slots=linkedMapOf(TITLE to "Menu subtitle",WAKE to "Wake-up ×10",EXPORT to "App name & filename",ICON to "Launcher icon",CLOCK to "Game clock",INTRO to "Intro clock ×20",GRAVITY to "World gravity", STATS to "FPS and frame time", SATURATION to "Game colour saturation", REWARD to "Movable gold menu")
+internal val slots=linkedMapOf(TITLE to "Menu subtitle",WAKE to "Wake-up ×10",EXPORT to "App name & filename",ICON to "Launcher icon",CLOCK to "Game clock",INTRO to "Intro clock ×20",GRAVITY to "World gravity", STATS to "FPS and frame time", SATURATION to "Game colour saturation", MENU to "Interactive mod menu")
 internal const val STUDIO_GAME="app.buffer.n1989.grannylegacy.modded"
 internal data class Branding(val name:String="Granny: Legacy",val apk:String="1989-Modded-Granny.apk",val id:String=STUDIO_GAME)
-internal data class Stack(val rows:List<Library.Item>,val winners:Map<String,String>,val title:String?,val wake:Boolean,val intro:Boolean,val stats:Boolean,val saturation:Float,val award:Int,val branding:Branding,val icon:ByteArray?,val world:Map<String,Float>) {
+internal data class Stack(val rows:List<Library.Item>,val winners:Map<String,String>,val title:String?,val wake:Boolean,val intro:Boolean,val stats:Boolean,val saturation:Float,val menu:JSONObject?,val branding:Branding,val icon:ByteArray?,val world:Map<String,Float>) {
     val count=winners.values.toSet().size
     val countText get()=if(count==1) "1 mod" else "$count mods"
     val names get()=rows.filter{it.id in winners.values}.joinToString(", "){it.manifest.getString("title")}
@@ -40,8 +40,14 @@ private fun factor(bytes: ByteArray, key: String, allowed: Set<Double>): Float {
 private fun saturation(b:ByteArray):Float {
     val v=objectOf(b,"multiplier").get("multiplier");require(v is Number && v.toDouble() in 0.0..3.0){"Saturation multiplier must be between 0 and 3."};return v.toFloat()
 }
-private fun award(b:ByteArray):Int {
-    val n=objectOf(b,"addGold").get("addGold");require(n is Int && n in 1..1000){"addGold must be an integer from 1 to 1000."};return n
+private fun menu(b:ByteArray):JSONObject {
+    fun label(v:Any)=v is String && v.isNotBlank() && v==v.trim() && v.toByteArray().size<=48 && v.none { it.code<32 || it.code==127 }
+    val spec=objectOf(b,"title","buttons");val buttons=spec.getJSONArray("buttons");require(label(spec.get("title")) && buttons.length() in 1..6)
+    for(i in 0 until buttons.length()){
+        val j=buttons.getJSONObject(i);val op=j.getString("action");require(label(j.get("label")))
+        val keys=if(op=="toggleStats")setOf("label","action") else setOf("label","action","value");require(j.keys().asSequence().toSet()==keys)
+        val v=j.opt("value");require(when(op){"addGold" -> v is Int && v in 1..1000; "setSaturation" -> v is Number && v.toDouble() in 0.0..3.0; "toggleStats" -> true;else -> false}) { "Unsupported menu action or value." }
+    };return spec
 }
 private fun clock(b:ByteArray) = factor(b,"scale",setOf(0.5,1.0,2.0,4.0))
 private fun gravity(b:ByteArray) = factor(b,"multiplier",setOf(0.5,1.0,1.5,2.0))
@@ -62,7 +68,7 @@ internal object Packs {
                 TITLE->subtitle(utf(f.readBytes()))
                 WAKE->{val n=objectOf(f.readBytes(),"speed").get("speed");require(n is Int && n==10){"Wake-up speed must be the integer 10."}}
                 SATURATION->saturation(f.readBytes())
-                REWARD->award(f.readBytes())
+                MENU->menu(f.readBytes())
                 STATS->require(objectOf(f.readBytes(),"enabled").get("enabled")==true){"Performance Stats expects enabled: true."}
                 INTRO->factor(f.readBytes(),"scale",setOf(20.0))
                 CLOCK->clock(f.readBytes())
@@ -78,7 +84,7 @@ internal object Packs {
         val rows=lib.items();val win=linkedMapOf<String,String>()
         for(r in rows.filter{it.on}){val files=r.manifest.getJSONArray("files");for(i in 0 until files.length()){val p=files.getJSONObject(i).getString("path");if(p in slots)win.putIfAbsent(p,r.id)}}
         fun bytes(path:String):ByteArray? {if(path !in win)return null;val (id,fd)=lib.openWithOwner(path);check(id==win[path]);return ParcelFileDescriptor.AutoCloseInputStream(fd).use{it.readBytes()}}
-        Stack(rows,win,bytes(TITLE)?.let{subtitle(utf(it))},WAKE in win,INTRO in win,STATS in win,bytes(SATURATION)?.let(::saturation)?:1f,bytes(REWARD)?.let(::award)?:0,bytes(EXPORT)?.let(::branding)?:Branding(),bytes(ICON),buildMap {
+        Stack(rows,win,bytes(TITLE)?.let{subtitle(utf(it))},WAKE in win,INTRO in win,STATS in win,bytes(SATURATION)?.let(::saturation)?:1f,bytes(MENU)?.let(::menu),bytes(EXPORT)?.let(::branding)?:Branding(),bytes(ICON),buildMap {
             bytes(CLOCK)?.let { put("scale",clock(it)) };bytes(GRAVITY)?.let { put("gravity",gravity(it)) }
         })
     }

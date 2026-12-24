@@ -12,7 +12,7 @@ def rehearse():
     from catalogue import release
     releases=[];files={};fixtures=root/'1989/mod-studio/ci/fixtures'
     for name in ('Fast-Intro','Performance-Stats'):
-        file=root/'1989/mods'/(name+'.roto');row=release(file,[fixtures/(name+'-26.12.roto')]);releases.append(row);files['/'+row['file']]=file.read_bytes()
+        file=root/'1989/mods'/(name+'.roto');row=release(file,[fixtures/(name+'-26.12.roto')]);releases.append(row);files['/'+file.name]=file.read_bytes()
     state['modOffer']=False
     class Handler(BaseHTTPRequestHandler):
         def log_message(self,*a):pass

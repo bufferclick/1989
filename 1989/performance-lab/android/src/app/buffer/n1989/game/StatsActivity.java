@@ -44,10 +44,10 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         // TextureView cannot: no available/updated callbacks are delivered in that case.
         // Request HWUI before the base activity installs its content, for this opt-in window only.
         game=new GameSession(this);
-        if(game.meter || game.saturation!=1f)getWindow().addFlags(WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED);
+        if(game.needsImage)getWindow().addFlags(WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED);
         super.onCreate(state);
         FrameLayout content=findViewById(android.R.id.content);
-        if(!game.meter && game.saturation==1f){if(game.award!=0)RewardMenu.attach(content,game);return;}
+        if(!game.needsImage){attachMenu(content);return;}
         meter=new TextView(this);meter.setTextColor(Color.WHITE);meter.setBackgroundColor(0xbd141414);
         meter.setTextSize(13);meter.setTypeface(android.graphics.Typeface.MONOSPACE);int pad=Math.round(6*getResources().getDisplayMetrics().density);
         meter.setPadding(pad,pad/2,pad,pad/2);meter.setClickable(false);meter.setFocusable(false);meter.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);reset();
@@ -57,15 +57,27 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
             displayChanged=player.getClass().getMethod("displayChanged",int.class,Surface.class);
             texture=new TextureView(this);texture.setClickable(false);texture.setFocusable(false);texture.setOpaque(true);
             texture.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);texture.setSurfaceTextureListener(this);
-            if(game.saturation!=1f){
-                android.graphics.ColorMatrix colours=new android.graphics.ColorMatrix();colours.setSaturation(game.saturation);
-                android.graphics.Paint paint=new android.graphics.Paint();paint.setColorFilter(new android.graphics.ColorMatrixColorFilter(colours));texture.setLayerPaint(paint);
-            }
+            setSaturation(game.saturation);
             content.addView(texture,new FrameLayout.LayoutParams(-1,-1));
             texture.post(()->Log.i("RotoFrameStats", "Texture attached; HWUI="+texture.isHardwareAccelerated()));
         } catch (ReflectiveOperationException|RuntimeException unavailable) { Log.w("RotoFrameStats", "Display adapter unavailable");meter.setText("Frame stats unavailable"); }
-        if(game.meter)content.addView(meter,pos);
-        if(game.award!=0)RewardMenu.attach(content,game);
+        meter.setVisibility(game.meter?View.VISIBLE:View.GONE);content.addView(meter,pos);
+        attachMenu(content);
+    }
+    private void setSaturation(float amount){
+        android.graphics.ColorMatrix matrix=new android.graphics.ColorMatrix();matrix.setSaturation(amount);
+        android.graphics.Paint paint=new android.graphics.Paint();paint.setColorFilter(new android.graphics.ColorMatrixColorFilter(matrix));texture.setLayerPaint(paint);
+    }
+    private void attachMenu(FrameLayout content){
+        if(game.menu==null)return;
+        RewardMenu.attach(content,game,button->{
+            switch(button.optString("action")){
+                case "setSaturation": if(texture!=null)setSaturation((float)button.optDouble("value"));break;
+                case "toggleStats": if(meter!=null){reset();meter.setVisibility(meter.getVisibility()==View.VISIBLE?View.GONE:View.VISIBLE);}break;
+                case "addGold":int n=button.optInt("value");boolean saved=game.awardGold(n);
+                    android.widget.Toast.makeText(this,saved?"Added "+n+" gold":"Gold was not changed",android.widget.Toast.LENGTH_SHORT).show();break;
+            }
+        });
     }
     private boolean route(Surface to) {
         try {return !Boolean.FALSE.equals(displayChanged.invoke(player,0,to));}
@@ -81,7 +93,7 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
     @Override public void onSurfaceTextureSizeChanged(SurfaceTexture s,int w,int h){s.setDefaultBufferSize(w,h);reset();}
     @Override public boolean onSurfaceTextureDestroyed(SurfaceTexture s){if(connected)route(null);connected=false;if(output!=null){output.release();output=null;}reset();return true;}
     @Override public void onSurfaceTextureUpdated(SurfaceTexture s){
-        if(!connected||!foreground||!game.meter)return;
+        if(!connected||!foreground||meter.getVisibility()!=View.VISIBLE)return;
         long stamp=s.getTimestamp(); // producer's unscaled monotonic ns; redraws of our text never count
         if(!seenBuffer){Log.i("RotoFrameStats", "Received first game image; positive timestamp="+(stamp>0));seenBuffer=true;}
         if(stamp<=0||stamp==last)return;

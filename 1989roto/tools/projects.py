@@ -16,7 +16,7 @@ CLOCK, GRAVITY, INTRO = 'overlay/game/clock.json', 'overlay/world/gravity.json',
 WORLD = {CLOCK: ('scale',(0.5,1,2,4)), GRAVITY: ('multiplier',(0.5,1,1.5,2)), INTRO: ('scale',(20,))}
 STATS = 'overlay/hud/performance.json'
 SATURATION = 'overlay/visuals/saturation.json'
-MENU = 'overlay/ui/reward-menu.json'
+MENU = 'overlay/ui/menu.json'
 SLOTS = {TITLE,WAKE,EXPORT,ICON,STATS,SATURATION,MENU,*WORLD}
 
 def new():
@@ -52,6 +52,16 @@ def image(b,resize):
         tile=ImageOps.exif_transpose(im).convert('RGBA');tile.thumbnail((256,256),Image.Resampling.LANCZOS)
         icon=Image.new('RGBA',(256,256));icon.paste(tile,((256-tile.width)//2,(256-tile.height)//2));out=io.BytesIO();icon.save(out,'PNG');return out.getvalue()
 
+def menu(v):
+    def label(s):return isinstance(s,str) and bool(s) and s.strip()==s and len(s.encode())<=48 and all(ord(c)>=32 and ord(c)!=127 for c in s)
+    if not isinstance(v,dict) or v.keys()!={'title','buttons'} or not label(v['title']) or not isinstance(v['buttons'],list) or not 1<=len(v['buttons'])<=6:raise ValueError('A menu needs a title and 1–6 labelled buttons.')
+    for b in v['buttons']:
+        if not isinstance(b,dict) or not label(b.get('label')):raise ValueError('Invalid button label.')
+        op=b.get('action');x=b.get('value')
+        if op=='toggleStats' and b.keys()=={'label','action'}:continue
+        if b.keys()=={'label','action','value'} and (op=='addGold' and type(x)==int and 1<=x<=1000 or op=='setSaturation' and type(x) in (int,float) and 0<=x<=3):continue
+        raise ValueError('Invalid menu action/value. Use addGold, setSaturation or toggleStats.')
+
 def check_slots(parts):
     for key,b in parts.items():
         if key not in SLOTS:raise ValueError('Mod Studio cannot apply '+key+'. No mod file was built.')
@@ -64,8 +74,7 @@ def check_slots(parts):
             v=json.loads(b.decode());x=v.get('multiplier') if isinstance(v,dict) else None
             if type(x) not in (float,int) or v.keys()!={'multiplier'} or not 0<=x<=3:raise ValueError('Saturation multiplier must be between 0 and 3 (2 doubles saturation).')
         elif key==MENU:
-            v=json.loads(b.decode());x=v.get('addGold') if isinstance(v,dict) else None
-            if type(x)!=int or v.keys()!={'addGold'} or not 1<=x<=1000:raise ValueError('Reward menu addGold must be an integer from 1 to 1000.')
+            menu(json.loads(b.decode()))
         elif key==STATS:
             v=json.loads(b.decode())
             if not isinstance(v,dict) or set(v)!={'enabled'} or v['enabled'] is not True:raise ValueError('Performance Stats expects {"enabled":true}.')

@@ -6,20 +6,22 @@ import android.view.View;
 import android.view.ViewConfiguration;
 import android.widget.Button;
 import android.widget.FrameLayout;
-import android.widget.Toast;
 
 /** A tap opens the reward; dragging never grants or toggles. Coordinates are window-local
  * and deliberately not written to preferences or instance state. The rest passes touch to Unity. */
 final class RewardMenu {
     private static float clamp(float v, int max) { return Math.max(0, Math.min(v, Math.max(0,max))); }
-    static void attach(FrameLayout root, GameSession game) {
-        Button handle = new Button(root.getContext()), grant = new Button(root.getContext());
-        handle.setText("Mods"); handle.setContentDescription("Mod menu");
-        grant.setText("+" + game.award + " gold"); grant.setVisibility(View.GONE);
-        for (Button b : new Button[]{handle,grant}) {
-            b.setAllCaps(false); b.setSaveEnabled(false);
-            root.addView(b,new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.LEFT));
+    interface Controls {void invoke(org.json.JSONObject button);}
+    static void attach(FrameLayout root, GameSession game, Controls controls) {
+        Button handle=new Button(root.getContext());handle.setText(game.menu.optString("title"));handle.setContentDescription("Mod menu");handle.setAllCaps(false);handle.setSaveEnabled(false);
+        android.widget.ScrollView grant=new android.widget.ScrollView(root.getContext());
+        android.widget.LinearLayout buttons=new android.widget.LinearLayout(root.getContext());buttons.setOrientation(android.widget.LinearLayout.VERTICAL);grant.addView(buttons);
+        org.json.JSONArray actions=game.menu.optJSONArray("buttons");
+        for(int i=0;i<actions.length();i++){
+            org.json.JSONObject action=actions.optJSONObject(i);Button b=new Button(root.getContext());b.setAllCaps(false);b.setText(action.optString("label"));b.setOnClickListener(v->controls.invoke(action));buttons.addView(b);
         }
+        grant.setVisibility(View.GONE);grant.setSaveEnabled(false);
+        root.addView(handle,new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.LEFT));root.addView(grant,new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.LEFT));
         Runnable placeGrant = () -> {
             grant.setX(clamp(handle.getX(), root.getWidth()-grant.getWidth()));
             float below = handle.getY()+handle.getHeight();
@@ -30,7 +32,7 @@ final class RewardMenu {
             handle.setX(clamp(handle.getX(),root.getWidth()-handle.getWidth()));handle.setY(clamp(handle.getY(),root.getHeight()-handle.getHeight()));placeGrant.run();
         });
         handle.setOnClickListener(v->{boolean open=grant.getVisibility()!=View.VISIBLE;grant.setVisibility(open?View.VISIBLE:View.GONE);if(open)grant.post(placeGrant);});
-        grant.setOnClickListener(v->{boolean saved=game.awardGold();Toast.makeText(root.getContext(),saved?"Added "+game.award+" gold":"Gold was not changed",Toast.LENGTH_SHORT).show();});
+
         handle.setOnTouchListener(new View.OnTouchListener(){
             final int slop=ViewConfiguration.get(root.getContext()).getScaledTouchSlop();float x,y,startX,startY;boolean dragged;
             @Override public boolean onTouch(View v, MotionEvent e) {

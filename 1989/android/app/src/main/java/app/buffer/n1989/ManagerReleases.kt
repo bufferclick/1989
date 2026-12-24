@@ -213,6 +213,12 @@ internal object GitHubManager : ManagerSource {
         }
         error("Too many release redirects.")
     }
+    /** Same bounded HTTPS redirect policy as the manager, but never an APK endpoint. */
+    fun <T> modFile(url:String,read:(InputStream)->T):T {
+        require(modAsset.matches(url)) { "Unreviewed mod release URL." }
+        return releaseFile(URL(url),missing={ error("Mod release missing.") }) { c -> c.inputStream.use(read) }
+    }
+    val modAsset=Regex("https://github[.]com/bufferclick/1989/releases/download/roto-compiler-[0-9]{2}[.][0-9]{1,3}/[A-Za-z0-9-]{1,80}[.]roto")
     override fun <T> download(o: ManagerOffer, read: (InputStream) -> T): T =
         releaseFile(URL(o.url), missing = { error("This release APK is no longer available.") }) { c ->
             require(c.contentLengthLong == -1L || c.contentLengthLong == o.bytes) { "Unexpected APK length." }

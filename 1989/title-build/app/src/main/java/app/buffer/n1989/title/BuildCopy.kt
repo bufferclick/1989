@@ -122,7 +122,7 @@ internal object BuildCopy {
                         when{data!=null->out.write(data);edited->bundle.inputStream().use{it.copyTo(out,131072)};else->zip.getInputStream(e).use{it.copyTo(out,131072)}};out.closeEntry()
                     }
                     plan.gameConfig?.let { data ->
-                        val name="assets/1989-game.properties";require(zip.getEntry(name)==null && data.size in 1..512)
+                        val name="assets/1989-game.properties";require(zip.getEntry(name)==null && data.size in 1..2048)
                         out.putNextEntry(ZipEntry(name));out.write(data);out.closeEntry()
                     }
                     plan.frameMeter?.let { (member, bytes) ->

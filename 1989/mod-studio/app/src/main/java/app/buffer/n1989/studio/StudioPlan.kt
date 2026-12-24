@@ -32,8 +32,8 @@ internal class StudioPlan(c:Context,private val stack:Stack,global:Boolean):Game
     private val world=if(stack.world.isEmpty()) null else read(c,"world.json").also { require(it.getString("stock")==STOCK_SHA && it.getInt("schema")==1) }
     private val intro=if(!stack.intro) null else read(c,"intro.json").also { require(it.getString("stock")==STOCK_SHA && it.getInt("schema")==1) }
     override val extraImages=if(stack.icon==null) emptySet() else spec.getJSONObject("icons").keys().asSequence().toSet()
-    private val adapter=global || stack.stats || stack.award!=0 || stack.saturation!=1f
-    override val gameConfig=if(adapter) ("meter=${stack.stats}\nsaturation=${stack.saturation}\naward=${stack.award}\n"+
+    private val adapter=global || stack.stats || stack.menu!=null || stack.saturation!=1f
+    override val gameConfig=if(adapter) ("meter=${stack.stats}\nsaturation=${stack.saturation}\nmenu=${stack.menu?.let { android.util.Base64.encodeToString(it.toString().toByteArray(Charsets.UTF_8),android.util.Base64.NO_WRAP) } ?: ""}\n"+
             (if(global) "layoutGeneration=${java.util.UUID.randomUUID()}\n" else "")).toByteArray(Charsets.US_ASCII) else null
     override val frameMeter=if(!adapter) null else read(c,"frame-meter.json").let { spec ->
         val data=c.assets.open("frame-meter.bin").use { it.readBytes() };require(data.size==spec.getInt("bytes") && hash(data)==spec.getString("sha256"));spec.getString("member") to data

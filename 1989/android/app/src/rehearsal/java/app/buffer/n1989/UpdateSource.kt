@@ -21,3 +21,7 @@ internal val managerSource: ManagerSource = object : ManagerSource {
 }
 
 internal const val modCatalogueOrigin="http://127.0.0.1:18789/"
+internal fun <T> readModRelease(url:String,read:(InputStream)->T):T {
+    require(GitHubManager.modAsset.matches(url));val c=URL(modCatalogueOrigin+url.substringAfterLast('/')).openConnection() as HttpURLConnection
+    try{c.instanceFollowRedirects=false;c.connectTimeout=3000;c.readTimeout=8000;require(c.responseCode==200);return c.inputStream.use(read)}finally{c.disconnect()}
+}
