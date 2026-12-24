@@ -2,7 +2,7 @@ name: Verify the deployed navigation with the anonymous pre-deployment browser c
 on:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['.github/workflows/1989-navigation-live.yml','1989/site-care/check_live_navigation.mjs']
+    paths: ['.github/workflows/1989-navigation-live.yml','1989/site-care/pages_browser.mjs']
 permissions: {contents: read, actions: read}
 jobs:
   browse:

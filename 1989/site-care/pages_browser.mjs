@@ -28,6 +28,7 @@ try{
      assert.equal(await p.locator('.site-revision').textContent(),'PR #14');await p.evaluate(()=>window.__rotoLiveTab=1);
      await p.getByRole('link',{name:/1989 for Android/}).click();await p.getByRole('link',{name:'Download APK'}).waitFor();assert((await p.locator('[data-player-apk]').getAttribute('href')).endsWith('/1989-player-v26.13/1989.apk'));
      await p.getByRole('navigation').getByRole('link',{name:'Mods',exact:true}).click();const stats=card('Performance Stats');await stats.getByRole('button',{name:'Likes',exact:true}).waitFor();await stats.getByRole('link').click();
+     await p.waitForURL('**/mods/performance-stats/');await p.getByRole('link',{name:'Download .roto',exact:true}).waitFor();
      await p.getByRole('button',{name:'Likes',exact:true}).click();await p.getByRole('dialog',{name:'Likes',exact:true}).waitFor();await p.keyboard.press('Escape');await p.goBack();await card('Pocket Menu').getByRole('link').waitFor();
      assert.equal(await p.evaluate(()=>window.__rotoLiveTab),1);assert.equal(await p.locator('#account span').textContent(),'Account');
      console.log('::notice title=Returning mobile browser::Cached PR 13 module retained. Canonical live home, stable APK, catalogue, heart detail and Back used a single PR 14 document; no private sign-in or writes.');
