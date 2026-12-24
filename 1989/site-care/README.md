@@ -2,11 +2,13 @@
 
 ## From GitHub Actions — no local EXE or GitHub CLI
 
+**PR #12 (live):** [Moderation](https://1989.ro.to/moderation/) · [All submitted mods](https://1989.ro.to/moderation/submissions/) · [Submit](https://1989.ro.to/submit/). The [release receipt](../checks/results/website/26.12/community.json) records the exact Pages merge, the direct RTDB browser/permission tests and the separate production database observation. A guest opened and dismissed Likes; the private moderation desk stayed locked. No Google credentials, production submission, IP ban or Firebase deployment were part of the Pages release. The publishing transaction retained every existing file and reconciled to 134 untouched.
+
 **PR #11:** [The public creator guide](https://1989.ro.to/guide/publishing/) no longer includes deployment instructions. [Live receipt](../checks/results/website/26.12/creator-guide.json): 26 public responses matched the merge; 121 untouched in the follow-up.
 
 **Previous manual release: [complete manual](https://1989.ro.to/guide/) · [AI author guide](https://1989.ro.to/guide/ai/) · [platform downloads](https://1989.ro.to/downloads/) · [PR #10](https://github.com/bufferclick/1989roto/pull/10).** The [Pages check](https://github.com/bufferclick/1989/actions/runs/51585837729) matched 25 public responses to the merged tree. Mobile and desktop browsers with JavaScript off read every human chapter and all 11,314 bytes of the released AI text. Both monochrome platform logos are visible; the Windows manager is still a future release. A returning browser retained its PR #9 module. The [receipt](../checks/results/website/26.12/inline-manual.json) and reconciled inventory cover 7 additions, 44 updates, no removals, and a no-op follow-up plan (119 untouched).
 
-**Submission service:** the anonymous check from the live job got **HTTP 404** at the configured `europe-west1/submitOverlayV2` endpoint. The [signed-in browser and actual callable](https://github.com/bufferclick/1989/actions/runs/51576362191) stored and read a private pending revision in demo Auth/RTDB. Pages did not deploy Firebase or send a production mod. An authorized Firebase operator can [check and deploy just the review functions](https://github.com/bufferclick/1989roto/blob/main/ops/SUBMISSIONS.md).
+**Historical callable check (through PR #11):** HTTP 404 at `submitOverlayV2`. The PR #12 submission form does not use this endpoint. [Current database rules and operator reference](../../1989roto/ops/SUBMISSIONS.md).
 
 **Publishing preference:** for website updates requested by the owner, publish after the checks pass without pausing for another chat confirmation. Still use a fresh plan ticket and a separate head-pinned merge ticket; stop on conflicts or an unexpected tree. This applies to Pages, not Firebase deployment, account grants or Android signing.
 

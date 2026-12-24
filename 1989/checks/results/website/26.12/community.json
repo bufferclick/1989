@@ -1,0 +1,41 @@
+{
+  "website": "https://1989.ro.to/",
+  "moderation": "https://1989.ro.to/moderation/",
+  "submissions": "https://1989.ro.to/submit/",
+  "pullRequest": "https://github.com/bufferclick/1989roto/pull/12",
+  "reviewedHead": "c4c61c5f655901697a47b9f8cbb17676a86bd6f0",
+  "mergedCommit": "62fe4e09a27bbefe3fab5e749cb5fe30661824bd",
+  "pagesBuild": "built",
+  "deployRun": "https://github.com/bufferclick/1989/actions/runs/51594701910",
+  "publicChecks": {
+    "Public community UI": "Guest can open and dismiss the Likes menu. Moderation is locked; no private account or draft was queried as an operator.",
+    "Public community database": "HTTP 401 on public likes: the community read is denied. The checked-in rules are not confirmed live.",
+    "Published manual": "Public mobile and desktop browsers without JavaScript read every human chapter and all 11,314 bytes of the 26.12 AI guide. The public guide contains no Firebase deployment instructions for creators.",
+    "Returning mobile browser": "PR #11 script still present in the HTTP cache. Verified the updated module, both mod detail pages, platform logos, Future release label and the complete released AI text on /guide/.",
+    "Verified live Pages deployment": "https://1989.ro.to/ PR #12 62fe4e09a27bbefe3fab5e749cb5fe30661824bd, 29 public responses match the reviewed tree"
+  },
+  "reviewPlan": {
+    "add": 13,
+    "update": 53,
+    "remove": 0,
+    "untouched": 68,
+    "conflicts": 0
+  },
+  "emulator": {
+    "run": "https://github.com/bufferclick/1989/actions/runs/51593932473",
+    "result": "Demo browser wrote a private pending revision directly to RTDB with immutable GitHub ID, icon and explicit No. The owner reviewed it and saw a profile-less Auth account. Restrictions, public likes and signup-only hook isolation passed. Not a production sign-in, rules publish or hook deployment."
+  },
+  "production": {
+    "rulesDeployedByThisUpdate": false,
+    "authFunctionsDeployedByThisUpdate": false,
+    "signedInSubmissionTested": false,
+    "realAccountOrNetworkBlocked": false
+  },
+  "postMergePlan": {
+    "add": 0,
+    "update": 0,
+    "remove": 0,
+    "untouched": 134,
+    "conflicts": 0
+  }
+}
