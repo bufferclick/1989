@@ -40,6 +40,18 @@ class ProjectTests(unittest.TestCase):
         for value in (b'{"enabled":1}',b'{"enabled":false}',b'{"code":"anything"}'):
             with self.assertRaises(ValueError):projects.check_slots({projects.STATS:value})
 
+    def test_no_start_credits_project_uses_only_the_boot_playlist_slot(self):
+        p.build(p.load(ROOT/'No-Start-Credits.1989project'), self.out)
+        with zipfile.ZipFile(ROOT.parent/'1989/mods/No-Start-Credits.roto') as ref, zipfile.ZipFile(self.out) as z:
+            self.assertEqual(z.namelist(), ['manifest.json', p.START_CREDITS])
+            self.assertEqual(z.comment, ref.comment)
+            for name in z.namelist():
+                self.assertEqual(z.read(name), ref.read(name))
+            self.assertEqual(json.loads(z.read('manifest.json'))['title'], 'No Start Credits')
+        for value in (b'{"scale":20}', b'{"skip":1}', b'{"skip":"true"}', b'{"skip":false}', b'{"skip":true,"callback":"custom"}'):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                p.check_slots({p.START_CREDITS:value})
+
     def test_legacy_bytes(self):
         compiler.make(ROOT/'mods-src/legacy-granny',self.out)
         # Deflate bitstreams can differ across bundled zlib implementations. Authors need

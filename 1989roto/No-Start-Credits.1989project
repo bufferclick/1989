@@ -1,0 +1,13 @@
+{
+  "schema": 2,
+  "bundleUuid": "9a541bb9-3688-46f3-9add-12e3051acc94",
+  "modId": "buffer.no-start-credits",
+  "creator": "bufferclick",
+  "version": "1.0",
+  "apkName": "MyCoolMod.apk",
+  "appName": "",
+  "bundleId": "app.buffer.n1989.grannylegacy.modded",
+  "iconFile": "",
+  "modFolder": "mods-src/no-start-credits",
+  "modTitle": "No Start Credits"
+}
