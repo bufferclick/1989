@@ -1,0 +1,26 @@
+"""Release metadata failures are a hard stop, not a reason to drop a download."""
+import subprocess
+import unittest
+from unittest.mock import patch
+
+from check_downloads import release_metadata, targets, ROOT
+
+class CandidateDownloads(unittest.TestCase):
+    def test_missing_editions_name_every_blocked_file(self):
+        rows=targets((ROOT/'1989roto/web/src/downloads.js').read_text())
+        missing=subprocess.CompletedProcess([],1,'','gh: Not Found (HTTP 404)')
+        with patch('subprocess.run',return_value=missing) as get:
+            with self.assertRaises(ValueError) as error:release_metadata(rows)
+        self.assertEqual(get.call_count,len(set(tag for _,tag,_ in rows)))
+        self.assertIn('site publication blocked',str(error.exception))
+        for _,tag,name in rows:
+            self.assertIn(tag+' (HTTP 404)',str(error.exception));self.assertIn(name,str(error.exception))
+
+    def test_single_failed_tag_is_not_a_partial_success(self):
+        rows=[('player','1989-player-v26.13','1989.apk'),('intro','roto-compiler-26.13','Fast-Intro.roto')]
+        ready=subprocess.CompletedProcess([],0,'{"tag_name":"1989-player-v26.13"}','')
+        denied=subprocess.CompletedProcess([],1,'','gh: access denied (HTTP 403)')
+        with patch('subprocess.run',side_effect=[ready,denied]):
+            with self.assertRaisesRegex(ValueError,r'roto-compiler-26\.13 \(HTTP 403\)'):release_metadata(rows)
+
+if __name__=='__main__':unittest.main()

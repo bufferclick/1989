@@ -59,7 +59,9 @@ jobs:
           ROTO_TEST_ORIGIN=http://127.0.0.1:4182 check_browser check/complete-guide.mjs
       - name: Download and verify the first-party URLs shown to players
         env: {GH_TOKEN: '${{ github.token }}'}
-        run: python3 1989/site-care/check_downloads.py
+        run: |
+          python3 1989/site-care/test_check_downloads.py
+          python3 1989/site-care/check_downloads.py
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with: {name: 'public-site-${{ github.run_attempt }}', path: 1989roto/web/dist/, if-no-files-found: error, retention-days: 1}
 

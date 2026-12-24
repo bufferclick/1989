@@ -20,11 +20,29 @@ def targets(text):
         if t not in ({'1989-player-v'+edition,'1989-player-preview-v'+edition} if k=='player' else {'roto-compiler-'+edition}):raise ValueError('Unexpected release tag: '+t)
     return rows
 
+class UnverifiedReleases(ValueError):
+    pass
+
+
+def release_metadata(rows):
+    # A candidate's URLs can be prepared before publication. Report *all* tags
+    # that could not be verified without leaking CLI diagnostics or signing URLs.
+    tags={};blocked=[]
+    for tag in dict.fromkeys(tag for _,tag,_ in rows):
+        response=subprocess.run(['gh','api',f'repos/{REPO}/releases/tags/{tag}'],capture_output=True,text=True,timeout=40)
+        if response.returncode:
+            status=re.search(r'HTTP [1-5][0-9]{2}',response.stderr)
+            names=', '.join(name for _,t,name in rows if t==tag)
+            blocked.append(f'{tag} ({status[0] if status else "metadata unavailable"}): {names}')
+        else:tags[tag]=json.loads(response.stdout)
+    if blocked:raise UnverifiedReleases('First-party downloads not verified; site publication blocked. '+'; '.join(blocked))
+    return tags
+
+
 def run():
-    get=lambda p:json.loads(subprocess.check_output(['gh','api',f'repos/{REPO}/'+p],timeout=40));tags={};sha=lambda b:hashlib.sha256(b).hexdigest()
+    rows=targets((ROOT/'1989roto/web/src/downloads.js').read_text());tags=release_metadata(rows);sha=lambda b:hashlib.sha256(b).hexdigest()
     with tempfile.TemporaryDirectory() as tmp:
-        for k,tag,name in targets((ROOT/'1989roto/web/src/downloads.js').read_text()):
-            if tag not in tags:tags[tag]=get('releases/tags/'+tag)
+        for k,tag,name in rows:
             rel=tags[tag];assert rel['tag_name']==tag and rel['draft'] is False;asset,=[v for v in rel['assets'] if v['name']==name]
             url=BASE+tag+'/'+name;size=asset['size'];assert 0<size<=(220 if k=='compiler' else 32)*1024**2 and asset['browser_download_url']==url and asset['state']=='uploaded'
             f=Path(tmp)/name;subprocess.run(['curl','--fail','--silent','--show-error','--location','--proto','=https','--proto-redir','=https','--retry','2','--max-time','120','--max-filesize',str(size),'--output',f,url],check=True);data=f.read_bytes();digest=sha(data);assert len(data)==size and asset['digest']=='sha256:'+digest
@@ -44,4 +62,7 @@ def run():
                             row,=[v for v in json.loads((ROOT/'1989roto/web/src/mod-releases.json').read_text()) if v['file']==url];assert (row['bytes'],row['sha256'])==(size,digest)
             print(f'Verified public {k}: {url} · {size} bytes · {digest}',flush=True)
 
-if __name__=='__main__':run()
+if __name__=='__main__':
+    try:run()
+    except UnverifiedReleases as e:
+        print('::error title=Unverified release downloads::'+str(e),flush=True);raise SystemExit(1)
