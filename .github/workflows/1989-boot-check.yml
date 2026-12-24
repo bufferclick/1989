@@ -2,13 +2,13 @@ name: Compare the two actual startup logos on stock and signed Android cold laun
 on:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['1989/local-game/check_boot.py','1989/performance-lab/android/host-max-bytes.txt','1989/performance-lab/android/src/app/buffer/n1989/game/StatsActivity.java','1989/mod-studio/ci/game_settings.py','1989/world-settings/boot_logos.py','1989roto/mods-src/no-start-credits/**','.github/workflows/1989-boot-check.yml']
+    paths: ['1989/local-game/check_boot.py','1989/local-game/check_settings_file.py','1989/local-game/preview_kit.py','1989/local-game/PREVIEW.txt','1989/performance-lab/android/host-max-bytes.txt','1989/performance-lab/android/src/app/buffer/n1989/game/StatsActivity.java','1989/mod-studio/ci/game_settings.py','1989/world-settings/boot_logos.py','1989roto/mods-src/no-start-credits/**','.github/workflows/1989-boot-check.yml']
 permissions: {contents: read}
 jobs:
   startup:
     if: github.repository == 'bufferclick/1989' && github.ref == 'refs/heads/arena/8537d727-captest'
     runs-on: ubuntu-24.04
-    timeout-minutes: 28
+    timeout-minutes: 38
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
@@ -43,12 +43,22 @@ jobs:
           disk-size: 9216M
           disable-animations: true
           emulator-options: -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -skin 720x1440
-          script: python 1989/local-game/check_boot.py
+          script: |
+            python 1989/local-game/check_boot.py
+            python 1989/local-game/check_settings_file.py --after-boot
+      - name: Collect the exact playable side-by-side build, not the coverage build
+        run: python 1989/local-game/preview_kit.py "$RUNNER_TEMP/studio/out" "$RUNNER_TEMP/preview-kit"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 1989-26.14-side-by-side-preview
+          path: ${{ runner.temp }}/preview-kit/
+          if-no-files-found: error
+          retention-days: 30
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
           name: observed-startup
           path: |
             ${{ runner.temp }}/studio/out/*.png
-            ${{ runner.temp }}/studio/out/boot-check.json
+            ${{ runner.temp }}/studio/out/*-check.json
             ${{ runner.temp }}/studio/out/boot-*.mp4
