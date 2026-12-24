@@ -1,0 +1,20 @@
+{
+  "site": "https://1989.ro.to/",
+  "pullRequest": "https://github.com/bufferclick/1989roto/pull/16",
+  "stateAtReview": "open",
+  "base": "db1f2ebd1d353b2cd6f2aa57dcbec28de6e140e8",
+  "head": "3939a3cd4115e0df4ad266fc8fe8fbc944a3180b",
+  "tree": "7c2a118976ff5f423b9e650903bb0cc1010bdd04",
+  "sourceProposalCommit": "b9268bcd8eadfbda614eaaeedaaf7e21a292efd1",
+  "sourceProposalRun": 51684738023,
+  "plan": {
+    "added": 0,
+    "updated": 48,
+    "removed": 0,
+    "untouched": 111,
+    "conflicts": 0
+  },
+  "publicPlayer": "https://github.com/bufferclick/1989/releases/tag/1989-player-v26.15",
+  "publicCompiler": "https://github.com/bufferclick/1989/releases/tag/roto-compiler-26.15",
+  "scope": "Versioned individual APK, EXE, guide and four optional packs, including Granny Spawn Selector 1.1 for 26.15+. Exact proposed tree and protected historical assets checked. No Pages deployment or Firebase change implied."
+}
