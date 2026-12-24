@@ -37,7 +37,16 @@ const styleId = createHash('sha256').update(await readFile('dist/archive.css')).
 const registry={schema:1,mods:catalogue.filter(v=>v.download!==null),preview:catalogue.filter(v=>v.download===null)};
 const updates=JSON.parse(await readFile('src/mod-releases.json','utf8'));
 assert(new Set(updates.map(r=>r.bundleId)).size===updates.length && new Set(updates.map(r=>r.id)).size===updates.length);
-for(const r of updates){const row=registry.mods.find(v=>v.id===r.id);assert(row?.version===r.version && row.download===r.file && /^[0-9a-f]{64}$/.test(r.sha256) && Number.isInteger(r.bytes) && r.bytes>0,'Pack not bound to this catalogue release: '+r.id);}
+const listingKeys=new Set();
+for(const r of updates){
+  assert(/^[a-z][a-z0-9]*(?:[.-][a-z0-9]+){1,6}$/.test(r.id) && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(r.bundleId) && /^\d{1,4}(?:\.\d{1,4}){1,2}$/.test(r.version));
+  assert(/^[0-9a-f]{64}$/.test(r.sha256) && Number.isInteger(r.bytes) && r.bytes>0 && r.bytes<=17*1024*1024 && Array.isArray(r.legacy) && r.legacy.every(h=>/^[0-9a-f]{64}$/.test(h)));
+  const row=registry.mods.find(v=>v.id===r.id);
+  if(r.community){const {listing,githubId,revision,download}=r.community;
+    assert(!row && !listingKeys.has(listing) && /^[-_A-Za-z0-9]{20}$/.test(listing) && /^\d{1,40}$/.test(githubId) && Number.isSafeInteger(revision) && revision>0 && download.startsWith('https://karnlinks.pages.dev/'));listingKeys.add(listing);
+    assert(/^https:\/\/github\.com\/bufferclick\/1989\/releases\/download\/roto-(?:mods|compiler)-\d{2}\.\d{1,3}\/[A-Za-z0-9-]{1,80}\.roto$/.test(r.file));
+  }else assert(row?.version===r.version && row.download===r.file,'Pack not bound to this catalogue release: '+r.id);
+}
 registry.updates=updates;
 trustedRows(registry);const feed=JSON.stringify(registry);
 await mkdir('dist/guide/ai',{recursive:true});await mkdir('dist/guide/authoring',{recursive:true});

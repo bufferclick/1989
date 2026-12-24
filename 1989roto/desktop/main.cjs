@@ -55,7 +55,9 @@ async function handle(action,edits) {
     case 'icon': file=await choose('Choose a game icon',filter('Still image','png','jpg','jpeg','webp'));if(file){thumbnail=await worker({action:'thumbnail',path:file});p.iconFile=file;note='Game icon selected.';}break;
     case 'clearIcon':p.iconFile='';thumbnail='';note='The original game icon will be used.';break;
     case 'save': file=await saveAs('Save project',projectFile||'Untitled.1989project',filter('1989 project','1989project'));if(file){await worker({action:'save',project:p,path:file});projectFile=file;note='Saved '+path.basename(file);}break;
-    case 'build':file=await saveAs('Build a new ROTO file',p.modId+'.roto',filter('ROTO mod','roto'));if(file){const n=await worker({action:'build',project:p,path:file});note='Built '+path.basename(file)+' · '+n+' overlay '+(n===1?'file.':'files.');}break;
+    case 'build':
+      if(!projectFile){const saved=await saveAs('Save this mod’s update identity first','Untitled.1989project',filter('1989 project','1989project'));if(!saved)break;await worker({action:'save',project:p,path:saved});projectFile=saved;}
+      file=await saveAs('Build a new ROTO file',p.modId+'.roto',filter('ROTO mod','roto'));if(file){const n=await worker({action:'build',project:p,path:file});note='Built '+path.basename(file)+' · '+n+' overlay '+(n===1?'file.':'files.');}break;
     default:throw Error('Unknown action.');
   }
   project=p;return state(note);

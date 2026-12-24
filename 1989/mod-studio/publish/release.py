@@ -83,6 +83,16 @@ def check_player_proof(record):
           all(name in record['sha256'] for name in ('Performance-Stats.roto','performance-stats.png','performance-menu.png','stats-gameplay-hud.png',chosen['screen'],updated['screen'])) and
           abs(chosen['fpsLimitKnob']-1004)<=2 and abs(updated['fpsLimitKnob']-1004)<=2 and
           chosen['after']-chosen['before']>=75 and abs(chosen['after']-updated['after'])<=2, 'Missing real frame samples or persisted FOV on game update')
+    colour=record['saturation'];order=record['update']['modOrderAfterUpdate'];menu=record['goldMenu']
+    check(colour['pixels']>250 and colour['vsDouble']<8 and colour['vsDouble']+12<colour['vsUnchanged'] and
+          menu['from']!=menu['to'] and menu['amount']==1000 and record['shopBalances']==[0,1000,995,995] and record['purchase']['restoredBalance']==995 and
+          order==['Performance Stats, In use','Fast Intro mod, Off','Legacy: Granny, In use'] and
+          len(set(record['update']['updatedBundles']))==2 and all(f==int(f) for f,_ in record['statsSamples']+record['menuStatsSamples']) and
+          all(name in record['sha256'] for name in ['Pocket-Menu.roto','Double-Saturation.roto','shop-off.png','shop-saturated.png','shop-awarded.png','shop-restored.png','shop-purchased.png','layout-moved.png','layout-restored.png','shop-global-again.png','shop-isolated.png']),
+          'Missing observed gold, rendered colour, whole FPS or in-place library verification')
+    layout=record['controlPosition'];check(layout['stockScore']<.65 and layout['movedScore']>.70 and layout['movedAt']!=layout['stockAt'] and
+        layout['restored'] in record['sha256'] and record['isolatedPackage']!=builds[0]['apk']['package'],
+        'Missing controlled layout reset or isolated profile')
     for hud in (fresh,restart):
         stamps={name:[t for t,phase in hud['signals'] if phase==name] for name in ('loaded','day','control')}
         check(len(stamps['control'])==1 and bool(stamps['day']), 'No single causal control handoff')

@@ -15,6 +15,18 @@ class ProjectTests(unittest.TestCase):
         with zipfile.ZipFile(self.out) as z:self.assertEqual(z.comment.decode(),compiler.BUNDLE_PREFIX+a['bundleUuid'])
         other=self.root/'update.roto';p.build(p.load(project)|{'version':'1.10'},other)
         with zipfile.ZipFile(other) as z:self.assertEqual(z.comment.decode(),compiler.BUNDLE_PREFIX+a['bundleUuid'])
+    def test_pre_uuid_project_migrates_once_not_on_each_build(self):
+        project=self.root/'Old.1989project';p.save(self.v,project);obj=json.loads(project.read_bytes());del obj['bundleUuid'];project.write_text(json.dumps(obj))
+        first=p.load(project);second=p.load(project);self.assertEqual(first['bundleUuid'],second['bundleUuid']);self.assertEqual(json.loads(project.read_bytes())['bundleUuid'],first['bundleUuid'])
+
+    def test_release_rows_bind_exact_bytes_identity_and_approved_community_listing(self):
+        from catalogue import release,community_release
+        official=ROOT.parent/'1989/mods/Pocket-Menu.roto';obj=release(official);expected=json.loads((ROOT/'web/src/mod-releases.json').read_bytes());self.assertIn(obj,expected)
+        # A valid .roto alone cannot claim an approved listing or specify an arbitrary update server.
+        copy=self.root/'My-Menu.roto';p.build(self.v,copy);listing='a'*20;approved=dict(githubId='123',revision=2,download='https://karnlinks.pages.dev/example',publishedAt=10);url='https://github.com/bufferclick/1989/releases/download/roto-mods-26.13/'+copy.name
+        reg=community_release(copy,[],listing,approved,url);self.assertEqual(reg['file'],url);self.assertEqual(reg['community']['githubId'],'123');self.assertEqual(reg['sha256'],hashlib.sha256(copy.read_bytes()).hexdigest())
+        for a,u in [(approved,'https://example.org/roto-mods-26.13/'+copy.name),(approved|{'revision':False},url),(approved|{'download':'https://example.org/'},url)]:
+            with self.assertRaises((ValueError,AssertionError)):community_release(copy,[],listing,a,u)
     def test_composable_menu_and_runtime_colour_limits(self):
         good={'title':'Game tools','buttons':[{'label':'+25','action':'addGold','value':25},{'label':'Normal','action':'setSaturation','value':1},{'label':'Meter','action':'toggleStats'}]}
         p.check_slots({p.MENU:json.dumps(good).encode(),p.SATURATION:b'{"multiplier":2}'})

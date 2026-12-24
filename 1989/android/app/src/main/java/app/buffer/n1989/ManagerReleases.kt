@@ -218,7 +218,7 @@ internal object GitHubManager : ManagerSource {
         require(modAsset.matches(url)) { "Unreviewed mod release URL." }
         return releaseFile(URL(url),missing={ error("Mod release missing.") }) { c -> c.inputStream.use(read) }
     }
-    val modAsset=Regex("https://github[.]com/bufferclick/1989/releases/download/roto-compiler-[0-9]{2}[.][0-9]{1,3}/[A-Za-z0-9-]{1,80}[.]roto")
+    val modAsset=Regex("https://github[.]com/bufferclick/1989/releases/download/roto-(?:compiler|mods)-[0-9]{2}[.][0-9]{1,3}/[A-Za-z0-9-]{1,80}[.]roto")
     override fun <T> download(o: ManagerOffer, read: (InputStream) -> T): T =
         releaseFile(URL(o.url), missing = { error("This release APK is no longer available.") }) { c ->
             require(c.contentLengthLong == -1L || c.contentLengthLong == o.bytes) { "Unexpected APK length." }

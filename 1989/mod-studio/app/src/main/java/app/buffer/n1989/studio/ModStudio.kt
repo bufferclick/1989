@@ -85,9 +85,9 @@ class ModStudio : Activity() {
             val result=runCatching { ModUpdates.check() }
             Handler(Looper.getMainLooper()).post {
                 live.catalogueBusy=false
-                result.onSuccess { live.catalogue=it }
+                val feed=result.getOrDefault(emptyList());val changed=feed!=live.catalogue;live.catalogue=feed
                 if(manual)live.say(if(result.isFailure) "Mod catalogue unavailable. Your library hasn't changed." else if(ModUpdates.match(live.catalogue,lib.items()).isEmpty()) "No newer catalogue versions for your mods." else "Updates available in your library.")
-                else if(result.isSuccess)live.render?.invoke()
+                else if(changed)live.render?.invoke()
             }
         }
     }
@@ -143,7 +143,7 @@ class ModStudio : Activity() {
     }
     private fun open(url:String){runCatching{startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE))}.onFailure{live.say("No browser is available.")}}
     private fun links(){
-        val sites=linkedMapOf("Community mods" to MOD_SITE,"1989 on GitHub" to "https://github.com/bufferclick/1989", "Website on GitHub" to "https://github.com/bufferclick/1989roto", "Releases" to "https://github.com/bufferclick/1989/releases", "AI author readme" to "https://github.com/bufferclick/1989/releases/download/roto-compiler-26.12/AI-Guide.txt", "Original game on Game Jolt" to "https://gamejolt.com/games/grannylegacy/1011593")
+        val sites=linkedMapOf("Community mods" to MOD_SITE,"1989 on GitHub" to "https://github.com/bufferclick/1989", "Website on GitHub" to "https://github.com/bufferclick/1989roto", "Releases" to "https://github.com/bufferclick/1989/releases", "AI author readme" to "https://github.com/bufferclick/1989/releases/download/roto-compiler-26.13/AI-Guide.txt", "Original game on Game Jolt" to "https://gamejolt.com/games/grannylegacy/1011593")
         AlertDialog.Builder(this).setTitle("Links and help").setItems((sites.keys+"How to use 1989").toTypedArray()){_,i->
             sites.values.elementAtOrNull(i)?.let(::open) ?: detail("Add .roto files, tap a mod to reorder it, then sign. Android asks before installing the separate copy. Keep this 1989 installation and its data: it holds your game update key.")
         }.setNegativeButton("Close",null).show()
@@ -229,7 +229,7 @@ class ModStudio : Activity() {
                         val state = when { !row.on -> "Off"; s.winners[path] == row.id -> "In use"; else -> "Skipped — a higher mod sets this" }
                         "${slots.getValue(path)}: $state"
                     }
-                    detail(lines.joinToString("\n") + "\n\nMod ID: ${row.id} · v${row.manifest.getString("version")}\nBundle ID: ${row.bundle ?: "Legacy pack"}")
+                    detail(lines.joinToString("\n") + "\n\nMod ID: ${row.id} · v${row.manifest.getString("version")}\nBundle ID: ${row.bundle ?: "legacy-"+Library.legacyKey(row.manifest)}")
                 }
                 else -> { lib.edit(row.id, "toggle"); live.say() }
             }

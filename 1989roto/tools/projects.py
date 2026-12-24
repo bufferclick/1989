@@ -148,14 +148,17 @@ def load(filename):
     path=Path(filename)
     if regular(path).st_size>32768:raise ValueError('Project file is too large.')
     p=json.loads(path.read_text(encoding='utf-8'))
-    if isinstance(p,dict) and 'bundleUuid' not in p:
+    migrate=isinstance(p,dict) and 'bundleUuid' not in p
+    if migrate:
         folder=path.parent/p.get('modFolder','');meta=compiler.read_meta(folder) if (folder/'roto.json').is_file() else {}
-        if 'bundleUuid' not in meta:
-            raise ValueError('Initialize the source with --init-id and reopen this legacy project to keep a stable update identity.')
-        p['bundleUuid']=meta['bundleUuid']
+        p['bundleUuid']=meta.get('bundleUuid') or compiler.new_bundle()
     validate(p)
     for k in ('iconFile','modFolder'):
         if p[k]:p[k]=os.path.abspath(path.parent/p[k])
+    if migrate:
+        # One-time upgrade, atomically and only after validating every old field. A
+        # read-only original must be copied first; do not silently mint new IDs per build.
+        save(p,path)
     return p
 
 def save(p,filename):
