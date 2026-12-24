@@ -95,7 +95,14 @@ def run(public):
         assert b'Success' in ui.adb('install',TMP/'previous-stable/1989.apk');original_game()
         candidate=verified(TMP/'reviewed-player.apk',NEW);assert candidate['signerSha256']==before['signerSha256']
         assert b'Success' in ui.adb('install','-r',TMP/'reviewed-player.apk');launch(NEW,edition_code(NEW))
-    r.own(NEW);r.own('2 mods loaded');row=STATS
+    def unchanged_game(stage):
+        # Hash the package Android is actually launching, not the manager's staged file.
+        path=r.shell('pm','path',r.COPY).removeprefix('package:')
+        assert re.fullmatch(r'/data/app/[^\s]+/base[.]apk',path)
+        h=r.adb('shell','sha256sum',path,timeout=90).split()[0]
+        assert h==obs['before']['sha256'],stage+' unexpectedly rebuilt the installed game'
+        obs[stage]=h
+    r.own(NEW);r.own('2 mods loaded');unchanged_game('gameAfterPlayerUpdate');row=STATS
     if public:
         r.own('1 mod can be updated',timeout=90,direction='down');row+=', UPDATE AVAILABLE'
     r.click(row);r.click('Mod details');ui.wait(lambda n:'v1.1\nBundle ID: '+FAMILY in ui.label(n));r.click('OK')
@@ -103,6 +110,7 @@ def run(public):
     if public:
         r.screen('public-mod-offer.png');ui.tap(ui.control('1 mod can be updated',down=False))
         r.own('1 updated in place. Sign and install the game again to use updated mods.');check_details(r,STATS,'1.2');ui.control('Fast Intro mod, Off')
+        unchanged_game('gameAfterPackUpdate')
     # Include the actual released/candidate credits pack; it does not control the meter.
     credits=(TMP/'published-packs/No-Start-Credits.roto' if public else ROOT/'1989/mods/No-Start-Credits.roto')
     assert proof(credits)==json.loads((RESULTS/f'v{NEW}/record.json').read_text())['sha256'][credits.name]
