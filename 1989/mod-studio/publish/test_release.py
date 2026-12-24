@@ -131,3 +131,19 @@ for step in ('wrong edition','missing badges','missing families','valid'):
     except ValueError:assert step!='valid'
     else:assert step=='valid'
 print('The 26.14 gate additionally checks the marked rows, previous edition and published meter family.')
+
+candidate['manager'].update(versionName='26.15',versionCode=26015);candidate['update']['to']='26.15'
+try:pub.check_player_proof(candidate)
+except ValueError:pass
+else:raise AssertionError('Missing row authors accepted')
+order=['Performance Stats, By bufferclick, In use','Fast Intro mod, By bufferclick, Off','Legacy: Granny, By Buffer, In use']
+candidate['update'].update(modOrderAfterUpdate=order,markedBeforeUpdate=[x+', UPDATE AVAILABLE' for x in order[:2]])
+pub.check_player_proof(candidate)
+room=json.loads((Path(__file__).resolve().parents[2]/'checks/results/granny-spawn-selector/standalone.json').read_bytes())
+pack=b'test-only fixture';m=candidate['manager'];room.update(source=src,run=12,playerVersion='26.15',playerSha256=m['sha256'],host=m['package'],bytes=len(pack),sha256=pub.sha(pack))
+pub.check_room_proof(room,m,src,12,pack)
+for bad in (room|{'host':'previewroomtrial'},room|{'playerSha256':'0'*64},room|{'playedStops':room['playedStops'][:1]},room|{'disabled':room['enabled']}):
+    try:pub.check_room_proof(bad,m,src,12,pack)
+    except ValueError:pass
+    else:raise AssertionError('Accepted incompatible player, missing play or missing restore')
+print('26.15 requires visible row authors and all four plays plus restoration on the exact player.')

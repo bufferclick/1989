@@ -43,9 +43,5 @@ def changed(z,raw,wake):
     chunks,_=select(bytes(out),re.compile('globalgamemanagers'));sf=read(chunks['globalgamemanagers']);t=one((o.read_typetree() for o in sf.objects.values() if o.type.name=='TimeManager'),'TimeManager');assert t['m_TimeScale']==4.;return bytes(out)
 
 if __name__=='__main__':
-    from android_splash import recipe as android_splash
-    with stock_zip(Path(sys.argv[1])) as z:
-        raw=z.read(ASSET);launch=android_splash(z.read('AndroidManifest.xml'))
-    print('::notice title=Stock Android splash setting::'+json.dumps(launch),flush=True)
-    p=ROOT/'mod-studio/app/src/main/recipes';r=make_recipe(raw,json.loads((ROOT/'title-build/app/src/main/assets/profile.json').read_text()),json.loads((p/'wake.json').read_text()));r['androidSplash']=launch
-    Path(sys.argv[2]).write_text(json.dumps(r,separators=(',',':'))+'\n');print(r['fields'])
+    with stock_zip(Path(sys.argv[1])) as z:raw=z.read(ASSET)
+    p=ROOT/'mod-studio/app/src/main/recipes';r=make_recipe(raw,json.loads((ROOT/'title-build/app/src/main/assets/profile.json').read_text()),json.loads((p/'wake.json').read_text()));Path(sys.argv[2]).write_text(json.dumps(r,separators=(',',':'))+'\n');print(r['fields'])

@@ -66,9 +66,10 @@ Supported overlay paths (case-sensitive; check the edition for each)
   overlay/start/credits.json    {"skip":true}
     Player 26.14+. Only the JSON boolean true. Skip the DVloper and OmGi
     presentations on cold game start; preserve the Unity splash and title.
-    It does not speed up the bed intro. The 26.15 candidate requests no native
-    Unity splash or custom slides. Not an Android system launch-screen switch;
-    don't promise that loading time disappears. Source: mods-src/no-start-credits.
+    It does not speed up the bed intro. In two 26.15 experiments, disabling
+    the normal splash settings still left "Made with Unity" visible in actual
+    cold-launch recordings. The shipped slot contract remains two game slides,
+    not an engine or Android launch-screen skip. Source: mods-src/no-start-credits.
 
   overlay/options/granny-spawn.json
     {"rooms":["basement","living-room","bedroom","middle-floor"]}

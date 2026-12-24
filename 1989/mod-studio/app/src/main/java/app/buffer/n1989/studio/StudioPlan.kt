@@ -48,15 +48,6 @@ internal class StudioPlan(c:Context,private val stack:Stack,private val global:B
             val scaled=Bitmap.createScaledBitmap(bmp,dims.getInt(0),dims.getInt(1),true)
             try{return ByteArrayOutputStream().also{check(scaled.compress(Bitmap.CompressFormat.PNG,100,it))}.toByteArray()}finally{if(scaled!==bmp)scaled.recycle();bmp.recycle()}
         }
-        if(name=="AndroidManifest.xml" && stack.noStartCredits){
-            // The Android startup presentation is separate from the native playlist.
-            // This recipe is built from the original typed application meta-data entry.
-            val setting=requireNotNull(world).getJSONObject("androidSplash")
-            require(setting.getString("key")=="unity.splash-enable" && hash(input)==setting.getString("manifest"))
-            val at=setting.getInt("at");val b=le(input)
-            require(at in 4..input.size-4 && b.getInt(at-4)==0x12000008 && b.getInt(at)==setting.getInt("stock"))
-            b.putInt(at,0)
-        }
         val b=title.renamed(name,input)
         if(name=="AndroidManifest.xml"){
             val m=poolString(b,CUSTOM,packageId,false)
@@ -101,7 +92,6 @@ internal class StudioPlan(c:Context,private val stack:Stack,private val global:B
                 val op=ops.getJSONArray(k);val a=op.getInt(1);val v=op.getInt(2);val n=op.getInt(3)
                 when(op.getString(0)){
                     "int"->{require(b.getInt(a)==v);b.putInt(a,n)}
-                    "byte"->{require(data[a].toInt()==v && v==1 && n==0);data[a]=0}
                     "copy"->System.arraycopy(data,a,data,v,n)
                     "zero"->data.fill(0,a,a+v)
                     else->error("Unknown built-in boot recipe")

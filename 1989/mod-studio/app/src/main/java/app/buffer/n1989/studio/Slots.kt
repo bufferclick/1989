@@ -22,7 +22,7 @@ internal const val STATS="overlay/hud/performance.json"
 internal const val SATURATION="overlay/visuals/saturation.json"
 internal const val MENU="overlay/ui/menu.json"
 internal const val GRAVITY="overlay/world/gravity.json"
-internal val slots=linkedMapOf(GRANNY_ROOMS to "Four Granny spawn rooms",START_CREDITS to "Skip startup presentations",TITLE to "Menu subtitle",WAKE to "Wake-up ×10",EXPORT to "App name & filename",ICON to "Launcher icon",CLOCK to "Game clock",INTRO to "Intro clock ×20",GRAVITY to "World gravity", STATS to "FPS and frame time", SATURATION to "Game colour saturation", MENU to "Interactive mod menu")
+internal val slots=linkedMapOf(GRANNY_ROOMS to "Four Granny spawn rooms",START_CREDITS to "Skip two startup credits",TITLE to "Menu subtitle",WAKE to "Wake-up ×10",EXPORT to "App name & filename",ICON to "Launcher icon",CLOCK to "Game clock",INTRO to "Intro clock ×20",GRAVITY to "World gravity", STATS to "FPS and frame time", SATURATION to "Game colour saturation", MENU to "Interactive mod menu")
 internal const val STUDIO_GAME="app.buffer.n1989.grannylegacy.modded"
 internal data class Branding(val name:String="Granny: Legacy",val apk:String="1989-Modded-Granny.apk",val id:String=STUDIO_GAME)
 internal data class Stack(val rows:List<Library.Item>,val winners:Map<String,String>,val title:String?,val wake:Boolean,val intro:Boolean,val stats:Boolean,val saturation:Float,val menu:JSONObject?,val branding:Branding,val icon:ByteArray?,val world:Map<String,Float>) {

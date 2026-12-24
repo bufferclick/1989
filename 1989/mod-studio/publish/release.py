@@ -72,6 +72,23 @@ def check_stable_predecessor(version, signer, folder):
     check((record['package'],record['version'],record['channel'],record['signerSha256']) ==
           ('app.buffer.n1989.player',previous,'stable',signer), 'Stable player key changed. Restore the original owner backup; no tag created.')
 
+def has_library_art(version):
+    return tuple(map(int,version.split('.'))) >= (26,15)
+
+
+def check_room_proof(room, manager, source, run, pack):
+    # An old preview with the same mod title is not proof for a new player APK.
+    check((room['source'],room['run'],room['host'],room['playerVersion'],room['playerSha256']) ==
+          (source,run,manager['package'],manager['versionName'],manager['sha256']) and
+          room['emptyBeforeImport'] is True and (room['bytes'],room['sha256']) == (len(pack),sha(pack)),
+          'Selector did not use the selected player and separate pack')
+    on,off=room['enabled'],room['disabled']
+    check(on['package']==off['package'] and on['signer']==off['signer'] and on['apk']!=off['apk'] and
+          off['verified']=='Entire installed bundle identical to stock' and
+          [r['stop'] for r in room['playedStops']]==[3,1,4,2] and
+          all(re.fullmatch('[0-9a-f]{64}',r[k]) for r in room['playedStops']+[room['restoredPlay']] for k in ('hudSha256','pauseSha256')),
+          'Selector playthroughs or disabled-game restore missing')
+
 def check_player_proof(record):
     builds=record['builds'];fresh=record['signedGameHUD'];restart=record['restartGameHUD']
     phases={'GameManager/Days':20.,'UI_Elements/DaysUITexts/Day1Text':20.,'UI_Elements/MainUIElements':1.}
@@ -92,16 +109,18 @@ def check_player_proof(record):
           all(name in record['sha256'] for name in ('Performance-Stats.roto','performance-stats.png','performance-menu.png','stats-gameplay-hud.png',chosen['screen'],updated['screen'])) and
           abs(chosen['fpsLimitKnob']-1004)<=2 and abs(updated['fpsLimitKnob']-1004)<=2 and
           chosen['after']-chosen['before']>=75 and abs(chosen['after']-updated['after'])<=2, 'Missing real frame samples or persisted FOV on game update')
+    art=has_library_art(record['manager']['versionName'])
+    expected=['Performance Stats, By bufferclick, In use','Fast Intro mod, By bufferclick, Off','Legacy: Granny, By Buffer, In use'] if art else ['Performance Stats, In use','Fast Intro mod, Off','Legacy: Granny, In use']
     colour=record['saturation'];order=record['update']['modOrderAfterUpdate'];menu=record['goldMenu']
     check(colour['pixels']>250 and colour['vsDouble']<8 and colour['vsDouble']+12<colour['vsUnchanged'] and
           menu['from']!=menu['to'] and menu['amount']==1000 and record['shopBalances']==[0,1000,995,995] and record['purchase']=={'item':'Grandpa Option','cost':5,'restoredBalance':995} and
-          order==['Performance Stats, In use','Fast Intro mod, Off','Legacy: Granny, In use'] and
+          order==expected and
           len(set(record['update']['updatedBundles']))==2 and all(f==int(f) for f,_ in record['statsSamples']+record['menuStatsSamples']) and
           all(name in record['sha256'] for name in ['Pocket-Menu.roto','Double-Saturation.roto','shop-off.png','shop-saturated.png','shop-awarded.png','shop-restored.png','shop-purchased.png','layout-moved.png','layout-restored.png','shop-global-again.png','shop-isolated.png']),
           'Missing observed gold, rendered colour, whole FPS or in-place library verification')
-    if record['manager']['versionName']=='26.14':
+    if record['manager']['versionName']=='26.14' or art:
         update=record['update']
-        check(update.get('from')=='26.13' and update.get('to')=='26.14' and update.get('statsFrom')=='1.1' and
+        check(update.get('from')=='26.13' and update.get('to')==record['manager']['versionName'] and update.get('statsFrom')=='1.1' and
               update.get('markedBeforeUpdate')==[label+', UPDATE AVAILABLE' for label in order[:2]] and
               update['updatedBundles'][-1]=='16978da8-36a3-4a52-a854-3304743086b3' and
               'mod-update-badges.png' in record['sha256'] and 'No-Start-Credits.roto' in record['sha256'],
@@ -150,9 +169,14 @@ def main():
     check((r['conclusion'], r['head_sha'], r['head_branch'], r['head_repository']['full_name'], r['path']) ==
           ('success', src, BRANCH, REPO, '.github/workflows/1989-mod-studio.yml'), 'Wrong Android build')
     jobs = api(route + '/jobs')['jobs']
-    check(len(jobs) == 2 and {j['name'] for j in jobs} == {'build', 'review'} and
-          all(j['conclusion'] == 'success' for j in jobs), 'Android checks did not pass')
-    art, = api(route + '/artifacts')['artifacts']
+    rooms = has_library_art(version)
+    expected_jobs = {'build','review','rooms / separate'} if rooms else {'build','review'}
+    check(len(jobs)==len(expected_jobs) and {j['name'] for j in jobs}==expected_jobs and
+          all(j['conclusion']=='success' for j in jobs), 'Android checks did not pass')
+    artifacts=api(route+'/artifacts')['artifacts']
+    expected_names={'mod-studio-output','separate-mod-observations'} if rooms else {'mod-studio-output'}
+    check(len(artifacts)==len(expected_names) and {a['name'] for a in artifacts}==expected_names,'Unexpected player artifacts')
+    art, = [a for a in artifacts if a['name']=='mod-studio-output']
     check(art['id'] == artifact and art['name'] == 'mod-studio-output' and not art['expired'] and
           art['size_in_bytes'] <= 64 * 1024**2, 'Not the reviewed artifact')
     with tempfile.TemporaryDirectory(dir=os.environ['RUNNER_TEMP']) as temp:
@@ -175,6 +199,11 @@ def main():
         check(manager['versionCode']==edition_code(version),'Manager version code does not match the edition')
         check_player_proof(record)
         check_standalone_player(data)
+        if rooms:
+            job,=[j for j in jobs if j['name']=='rooms / separate']
+            notes=api(f"check-runs/{job['id']}/annotations?per_page=100")
+            room,=[json.loads(n['message']) for n in notes if n['title']=='Standalone room mod']
+            check_room_proof(room,manager,src,run,(HERE.parents[1]/'mods/Granny-Spawn-Selector.roto').read_bytes())
         file=d/NAME;file.write_bytes(data);assets=[str(file)]
         if stable:
             fp,=manager['signerSha256'];check(re.fullmatch(r'[0-9a-f]{64}',fp),'No verified signer')
