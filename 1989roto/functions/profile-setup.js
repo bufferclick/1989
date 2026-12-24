@@ -1,5 +1,6 @@
 // Operator-only RTDB setup. Never bundled in Pages or deployed as a Function.
 import { readFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { isDeepStrictEqual as same } from 'node:util';
@@ -18,7 +19,7 @@ const json = async path => JSON.parse(await readFile(new URL(path, import.meta.u
 
 export async function loadPolicies() {
   const expected = await json('../database.rules.json');
-  const history = {password:await json('../ops/rule-history/password-read-only.snapshot.json'),
+  const history = {pr11:await json('../ops/rule-history/pr11.snapshot.json'), password:await json('../ops/rule-history/password-read-only.snapshot.json'),
     pr4:await json('../ops/rule-history/pr4.snapshot.json')};
   return {expected,history};
 }
@@ -28,11 +29,10 @@ export async function checkRules(db, expected, isEmpty, action, history) {
   if (same(live, expected)) return 'current';
   const prior = Object.keys(history).find(k => same(live,history[k]));
   if (prior) {
-    if (action !== '--upgrade-profile-rules') return prior;
-    // On a populated site only the two private account branches may change. Never
-    // migrate a merely similar policy or expose another collection in a future version.
-    const {profiles,submissions} = expected.rules;
-    if (!same({rules:{...live.rules, profiles, submissions}}, expected)) return 'scope';
+    if (action === '--upgrade-profile-rules') return 'scope'; // Never broaden the old approval.
+    if (action !== '--upgrade-site-rules') return prior;
+    // New scope needs an explicit opt-in. A future unrelated policy cannot use this migration.
+    if (createHash('sha256').update(JSON.stringify(expected)).digest('hex') !== 'e278728409d0c7b8e3613fed48770686341cb78ccc5024b669cac47a2b0257c5') return 'scope';
   } else {
     if (!locked(live)) return 'custom';
     if (action !== '--install-if-empty') return 'locked';
@@ -62,7 +62,7 @@ export async function ownerProfileStatus(auth, db, isEmpty) {
 
 async function main(args) {
   const [action] = args;
-  if (args.length !== 1 || !['--check','--install-if-empty','--upgrade-profile-rules'].includes(action)) throw Error('usage');
+  if (args.length !== 1 || !['--check','--install-if-empty','--upgrade-profile-rules','--upgrade-site-rules'].includes(action)) throw Error('usage');
   if (process.env.FIREBASE_DATABASE_EMULATOR_HOST || process.env.FIREBASE_AUTH_EMULATOR_HOST ||
       process.env.GOOGLE_CLOUD_PROJECT !== projectId) throw Error('project');
   const {expected,history} = await loadPolicies();
@@ -79,24 +79,26 @@ async function main(args) {
     };
     const result = await checkRules(db, expected, isEmpty, action, history);
     const messages = {
-      current: 'The rewritten GitHub profile rules are already published and verified.',
+      current: 'The community database rules are already published and verified.',
       installed: 'Installed and verified the reviewed rules on the empty, locked database. Click Retry profile.',
-      password: 'The old read-only/password policy is published. It denies GitHub profile creation. Use --upgrade-profile-rules.',
-      pr4: 'The earlier PR #4 rules are published. For the reviewed rewrite and owner diagnosis, use --upgrade-profile-rules.',
+      password: 'Earlier read-only policy. Use --upgrade-site-rules for the reviewed community policy.',
+      pr11: 'Earlier GitHub profile policy. Use --upgrade-site-rules.',
+      'upgraded-pr11': 'Verified the new community rules. No user data changed.',
+      pr4: 'The earlier PR #4 rules are published. Use --upgrade-site-rules.',
       'upgraded-password': 'Replaced the old read-only/password policy. The new GitHub profile rules are published and verified.',
       'upgraded-pr4': 'Replaced the previous PR #4 policy. The rewritten GitHub profile rules are published and verified.',
       locked: 'The database has locked rules, not the site rules. For first-time setup on an empty, dedicated database use --install-if-empty.',
       custom: 'Unrecognized live rules. No change made. Compare them in the Rules editor; do not overwrite another app’s policy.',
-      scope: 'The requested update is not limited to profile/submission rules. No change made.',
+      scope: 'Not the authorized migration for this policy. No change made. Review the site rules, then use --upgrade-site-rules.',
       populated: 'The database already contains data. No change made. Review its data and rules before publishing the site policy.',
       changed: 'The rules changed during setup. Nothing was written. Review the current rules.',
       unconfirmed: 'The rules write was not confirmed. Inspect the live rules before doing anything else.'
     };
     console.log(messages[result]);
-    if (!['current','installed','upgraded-pr4','upgraded-password'].includes(result)) {
+    if (!['current','installed','upgraded-pr4','upgraded-password','upgraded-pr11'].includes(result)) {
       console.log(guide); process.exitCode = 1; return;
     }
-    if (action === '--upgrade-profile-rules') {
+    if (action === '--upgrade-site-rules') {
       try {
         const status = await ownerProfileStatus(getAuth(app), db, isEmpty);
         const advice = {

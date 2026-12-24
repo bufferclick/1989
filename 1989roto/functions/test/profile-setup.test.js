@@ -7,10 +7,10 @@ import { BUFFER_GITHUB_ID, PROVIDER } from '../policy.js';
 const load = async path => JSON.parse(await readFile(new URL(path,import.meta.url)));
 const expected = await load('../../database.rules.json');
 const history = {password:await load('../../ops/rule-history/password-read-only.snapshot.json'),
-  pr4:await load('../../ops/rule-history/pr4.snapshot.json')};
+  pr11:await load('../../ops/rule-history/pr11.snapshot.json'), pr4:await load('../../ops/rule-history/pr4.snapshot.json')};
 const locked = {rules:{'.read':false,'.write':false}};
 const custom = {rules:{...history.password.rules, other:{'.read':'auth != null'}}};
-const check='--check', install='--install-if-empty', upgrade='--upgrade-profile-rules';
+const check='--check', install='--install-if-empty', upgrade='--upgrade-site-rules';
 function fixture(states, empty = true) {
   const calls = [];
   const db = {async getRulesJSON() { calls.push('read rules'); assert(states.length); return states.shift(); },
@@ -46,6 +46,7 @@ test('upgrade recognizes the whole site policy and verifies the write, even on a
   }
 });
 test('refuse a future migration with public access changes even from a recognized policy',async () => {
+  const prior=fixture([history.pr11]);assert.equal(await prior.run('--upgrade-profile-rules'),'scope');
   const f=fixture([history.password]); assert.equal(await f.run(upgrade,{rules:{...expected.rules,'.read':true}}),'scope');
   assert.deepEqual(f.calls,['read rules']);
 });

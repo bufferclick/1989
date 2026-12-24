@@ -14,7 +14,7 @@ try {
   await env.withSecurityRulesDisabled(c=>c.database().ref('submissions/owner/mod').set({status:'pending'}));
   await assertSucceeds(read(owner,'profiles/owner'));await assertSucceeds(read(owner,'submissions/owner'));await assertSucceeds(read(staff,'submissions'));
   await assertFails(read(other,'profiles/owner'));await assertFails(read(other,'submissions/owner'));await assertFails(read(guest,'submissions'));
-  for(const bad of [who('owner','12',true),who('owner','12',true,'password'),who('staff','266074872'),who('staff','13',true)]) await assertFails(read(bad,'submissions'));
+  for(const bad of [who('owner','12',true),who('owner','12',true,'password'),who('staff','266074872',true,'password'),who('staff','13',true)]) await assertFails(read(bad,'submissions'));
   await assertFails(read(who('owner','13'),'profiles/owner'));await assertFails(read(who('owner','13'),'submissions/owner'));
   for(const key of ['username','email','accessToken','bufferAdmin']) await assertFails(other.ref('profiles/other').set({...record('13'),[key]:'not allowed'}));
   for(const invalid of [{githubId:'13'},{joinedAt:{'.sv':'timestamp'}},{...record('13'),githubId:13}]) await assertFails(other.ref('profiles/other').set(invalid));

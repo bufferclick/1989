@@ -20,7 +20,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 1989/site-care/build_inputs.py
-          cd 1989roto; npm ci --prefix web; npm ci --prefix functions; npm test --prefix web; npm test --prefix functions
+          cd 1989roto; python3 ops/community-rules.py --check; npm ci --prefix web; npm ci --prefix functions; npm test --prefix web; npm test --prefix functions
           node web/build.mjs --release; python3 ops/test_pack.py
       - name: Verify Auth, UID-keyed profiles and RTDB denials with a disposable demo project
         working-directory: 1989roto
@@ -31,7 +31,7 @@ jobs:
           web/node_modules/.bin/playwright-core install --only-shell chromium
           node web/serve.mjs & server=$!; trap 'kill "$server" || true' EXIT
           # Do not supply Google credentials or connect to a real Firebase project.
-          npm exec --yes --package=firebase-tools@14.25.1 -- firebase emulators:exec --project demo-1989 --only auth,database 'node web/check/rules.mjs && node web/check/account-emulators.mjs && node functions/test/handlers-emulators.mjs' > "$RUNNER_TEMP/emulators" 2>&1 || { tail -60 "$RUNNER_TEMP/emulators"; echo "::error title=Firebase emulator test::$(tail -32 "$RUNNER_TEMP/emulators" | tr '\n' ' ' | cut -c1-3500)"; exit 1; }
+          npm exec --yes --package=firebase-tools@14.25.1 -- firebase emulators:exec --project demo-1989 --only auth,database 'node web/check/rules.mjs && node web/check/community-rules.mjs && node web/check/account-emulators.mjs && node functions/test/handlers-emulators.mjs' > "$RUNNER_TEMP/emulators" 2>&1 || { tail -60 "$RUNNER_TEMP/emulators"; echo "::error title=Firebase emulator test::$(tail -32 "$RUNNER_TEMP/emulators" | tr '\n' ' ' | cut -c1-3500)"; exit 1; }
           grep -E 'RTDB emulator:|^PASS:|exited successfully' "$RUNNER_TEMP/emulators" >> "$GITHUB_STEP_SUMMARY"
           echo '::notice title=Account verification::Old rules denied creation; the same GitHub session created and read its private profile after the rules upgrade and Retry profile. Browser SDK and actual submission callable produced a private pending receipt with creator, icon and explicit No in demo-1989. Staff/ban and database denials passed. Not a production OAuth grant or Firebase deploy.'
       - name: Check the built website, responsive pages and neutral chrome

@@ -11,7 +11,7 @@ export async function upgradeEmulatorRules() {
     credential:{getAccessToken:async () => ({access_token:'owner',expires_in:3600})}}, 'rules-test');
   try {
     const {expected,history} = await loadPolicies();
-    const run = () => checkRules(getDatabase(app), expected, () => assert.fail('Upgrade should only touch rules'), '--upgrade-profile-rules', history);
+    const run = () => checkRules(getDatabase(app), expected, () => assert.fail('Upgrade should only touch rules'), '--upgrade-site-rules', history);
     assert.equal(await run(), 'upgraded-password');
     assert.equal(await run(), 'current'); // exact read-back, no second write
   } finally { await deleteApp(app); }

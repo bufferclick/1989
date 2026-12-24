@@ -2,7 +2,8 @@ import { initializeApp } from 'firebase/app';
 import { getAuth, setPersistence, browserLocalPersistence, onIdTokenChanged, GithubAuthProvider,
   signInWithPopup, getAdditionalUserInfo, signOut } from 'firebase/auth';
 import { getFunctions, httpsCallable } from 'firebase/functions';
-import { getDatabase, ref, get, runTransaction, serverTimestamp } from 'firebase/database';
+import { getDatabase, ref, get, update, set, push, onValue, runTransaction, serverTimestamp } from 'firebase/database';
+import { loginFor, writeRevision, reviewRevision, firebaseUid, likeRows } from './community.js';
 import { validGitHub } from './catalog.js';
 import { confirmProfile, observeProfile, permissionDenied } from './creator-profile.js';
 
@@ -30,15 +31,6 @@ function savedProfile(user, githubId, current) {
     bootstrap: () => httpsCallable(functions, 'syncProfile', {timeout:10000})({})
   });
 }
-async function publicLogin(githubId) {
-  // Display only. Private reads, submissions, bans and staff access never trust this response.
-  try {
-    const r = await fetch(`https://api.github.com/user/${githubId}`, {credentials:'omit', redirect:'error',
-      referrerPolicy:'no-referrer', signal:AbortSignal.timeout(3500)});
-    if (r.ok) { const u = await r.json(); if (String(u.id) === githubId && validGitHub(u.login)) return u.login; }
-  } catch { /* Offline/rate-limited: the verified numeric identity still works. */ }
-  return null;
-}
 async function session(user, current, forceToken) {
   if (!user) { if (current()) { hint = null; emit(null); } return null; }
   const token = await user.getIdTokenResult(forceToken);
@@ -58,11 +50,11 @@ async function session(user, current, forceToken) {
     const handle = popupName() || verifiedLogin || lookup || (validGitHub(profile?.username) ? profile.username : null);
     published = {uid:user.uid, githubId, handle, label:handle ? '@'+handle : 'GitHub #'+githubId,
       profileStatus:status, ready:status === 'ready', joinedAt:profile?.joinedAt,
-      admin:status === 'ready' && githubId === ownerId && token.claims.bufferAdmin === true};
+      admin:status === 'ready' && githubId === ownerId};
     emit(published);
   }
   publish(); // Keep sign-out available even while the private database is slow or offline.
-  if (!popupName() && !verifiedLogin) void publicLogin(githubId).then(name => { if (name) { lookup = name; publish(); } });
+  if (!popupName() && !verifiedLogin) void loginFor(githubId).then(name => { if (name) { lookup = name; publish(); } });
   await observeProfile(savedProfile(user, githubId, current), result => { outcome = result; publish(); });
   return current() ? published : null;
 }
@@ -96,3 +88,46 @@ export const refresh = () => settle(auth.currentUser, true);
 export const leave = () => signOut(auth);
 export const mine = async () => (await get(ref(db, `submissions/${auth.currentUser.uid}`))).val() ?? {};
 export const queue = async () => (await get(ref(db, 'submissions'))).val() ?? {};
+const read = async path => (await get(ref(db, path))).val();
+export const restriction = async uid => Boolean(await read('submissionRestrictions/'+uid));
+export async function setRestriction(uid, restricted) {
+  if (!firebaseUid(uid)) throw Error('Unknown account.');
+  await set(ref(db,'submissionRestrictions/'+uid),restricted ? true : null);
+}
+export async function members() {
+  const [profiles, restricted] = await Promise.all([read('profiles'),read('submissionRestrictions')]);
+  return {profiles:profiles ?? {}, restricted:restricted ?? {}};
+}
+export async function submitDraft(fields, previous) {
+  const person = auth.currentUser, uid = person?.uid;
+  if (!uid) throw Error('Sign in with GitHub.');
+  const authorId = person.providerData.find(p=>p.providerId===providerId)?.uid;
+  const id = previous?.id ?? push(ref(db,`submissions/${uid}`)).key;
+  const [budget,offset] = await Promise.all([read('submissionBudget/'+uid),read('.info/serverTimeOffset')]);
+  if (auth.currentUser !== person) throw Error('Sign-in changed.');
+  const updates = writeRevision(uid,authorId,id,previous?.revision ?? 0,fields,budget ?? {},Date.now()+(offset ?? 0),serverTimestamp());
+  try { await update(ref(db), updates); } // Resolves only after server acknowledgement, not a local change event.
+  catch(e) {
+    if (permissionDenied(e)) {
+      if (await restriction(uid).catch(()=>false)) throw Error('This account is restricted from submitting mods.');
+      throw Error('The database did not accept this revision. Check My submissions for changes before trying again.');
+    }
+    throw e;
+  }
+  return {id};
+}
+export async function decide(row, accept, reason) {
+  let id, login;
+  if (accept) {
+    id = (await read('profiles/'+row.ownerUid))?.githubId;
+    login = await loginFor(id); // Resolve on the moderator's device, never from a draft's display string.
+  }
+  try { await update(ref(db),reviewRevision(row,accept,reason,id,login,serverTimestamp())); }
+  catch (e) { if (permissionDenied(e)) throw Error('Review not saved. Refresh to check the latest revision and the creator’s access.'); throw e; }
+}
+export const watchLikes = (mod, changed, unavailable) => onValue(ref(db,'likes/'+mod), snap=>changed(likeRows(snap.val())), unavailable);
+export async function toggleLike(mod, liked) {
+  const id = auth.currentUser?.providerData.find(p=>p.providerId===providerId)?.uid;
+  if (!id) throw Error('Sign in with GitHub to like mods.');
+  await set(ref(db,`likes/${mod}/${id}`),liked ? serverTimestamp() : null);
+}

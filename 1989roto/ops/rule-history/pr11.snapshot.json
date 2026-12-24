@@ -1,0 +1,26 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "catalog": { ".read": true, ".indexOn": ["publishedAt", "ownerUid"] },
+    "announcements": { ".read": true, ".indexOn": ["createdAt"] },
+    "profiles": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider === 'github.com' && !root.child('bans').child($uid).exists() && auth.token.firebase.identities['github.com'][0].matches(/^[0-9]{1,40}$/) && (!data.exists() || data.child('githubId').val() === auth.token.firebase.identities['github.com'][0])",
+        ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider === 'github.com' && !root.child('bans').child($uid).exists() && !data.exists() && newData.exists() && !root.child('submissions').child($uid).exists()",
+        ".validate": "newData.hasChildren(['githubId', 'joinedAt'])",
+        "githubId": {
+          ".validate": "newData.isString() && newData.val().matches(/^[0-9]{1,40}$/) && newData.val() === auth.token.firebase.identities['github.com'][0]"
+        },
+        "joinedAt": { ".validate": "newData.isNumber() && newData.val() === now" },
+        "$other": { ".validate": false }
+      }
+    },
+    "submissions": {
+      ".read": "auth != null && auth.token.firebase.sign_in_provider === 'github.com' && auth.token.bufferAdmin === true && auth.token.firebase.identities['github.com'][0] === '266074872' && !root.child('bans').child(auth.uid).exists() && root.child('profiles').child(auth.uid).child('githubId').val() === '266074872'",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider === 'github.com' && !root.child('bans').child($uid).exists() && auth.token.firebase.identities['github.com'][0].matches(/^[0-9]{1,40}$/) && root.child('profiles').child($uid).child('githubId').val() === auth.token.firebase.identities['github.com'][0]"
+      }
+    }
+  }
+}
