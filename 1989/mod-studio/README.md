@@ -42,9 +42,9 @@ python 1989/world-settings/fields.py "$apk" 1989/android/app/build/generated/pla
 python 1989/intro-lab/player_recipe.py "$apk" 1989/android/app/build/generated/player-world/world.json 1989/android/app/build/generated/player-world/intro.json
 ```
 
-### Try portable settings and boot credits (26.14 side-by-side preview)
+### Portable settings and boot credits (26.14)
 
-[**Download the tested preview kit**](https://github.com/bufferclick/1989/actions/runs/51644138648/artifacts/17792082439) · [test results and SHA-256](../checks/results/mobile-settings/26.14/preview-kit.json). This GitHub Actions artifact contains the separate `1989-26.14-preview.apk`, three `.roto` files and `START-HERE.txt`. It is not an OTA or the 26.13 stable download. It cannot read the stable game’s private saves. Keep your installed player and game; if the game signer differs, use **Make separate copy** to test without disturbing them.
+The [side-by-side Android test](../checks/results/mobile-settings/26.14/boot-and-meter.json) was an isolated test of these controls, not an update for stable installations. Install the standalone stable APK for updates; get optional mods separately. Do not uninstall the manager or your game.
 
 With **Global settings** on, sign/install the global game with the new player, open it and let the game save. In 1989 choose **More options → Global settings file → Export**. Android Files suggests exactly `global.settings` (not `global.settings.json`). This is indented UTF-8 JSON. **Import** accepts your own document; fully quit and reopen the same signed game to apply it *before* Unity loads its preferences. Normal in-place updates still retain the whole private game sandbox. Do not uninstall either app to restore a document.
 

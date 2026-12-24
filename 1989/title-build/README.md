@@ -8,13 +8,13 @@ This is a build type of the Android **1989 manager**. It reads an enabled `.roto
 | 1989 Title Builder | `app.buffer.n1989.titlebuilder` |
 | Exported game, **1989: Subtitle** | `app.buffer.n1989.grannylegacy.custom` |
 
-[Download the tested builder and compare the actual game frames](../checks/results/title-builder/v1/README.md).
+[Historical subtitle-builder test and game frames](../checks/results/title-builder/v1/README.md).
 
 ## On your phone
 
 1. Install **1989 Title Builder** (not the 26.8 daily-manager candidate). **Do not uninstall the game or the regular manager.** Have at least 1.4 GB free internally for build staging, plus room for the exported file and installed copy.
 2. Open **Setup → Build signed game copy**. If the exact original is installed, the builder uses its public APK; otherwise **Choose original APK** in Android Files. The supported input is the [single Mobile 1.3.3 release APK](https://github.com/bufferclick/1989/releases/tag/v1.3.3), SHA-256 `1ae4c210feedbbb12aab7341bc8b3f5a5ad73f887d2d60e97409346c4160844c`. Split installs, other versions and already modified APKs are not inputs.
-3. Tap **Use Legacy-Granny.roto** (the original example is included), or **Choose subtitle .roto**. Check the **Subtitle** line. The first enabled `overlay/menu/subtitle.txt` in the builder's own Library wins. A pack can supply one plain line of 1–32 printable ASCII characters, no `<` or `>`; one final line ending is allowed. No mod-provided code, keys, offsets, arbitrary file replacements or network addresses are accepted.
+3. Download a subtitle mod separately and tap **Choose subtitle .roto**. New builds contain no example mods. Check the **Subtitle** line. The first enabled `overlay/menu/subtitle.txt` in the builder's own Library wins. A pack can supply one plain line of 1–32 printable ASCII characters, no `<` or `>`; one final line ending is allowed. No mod-provided code, keys, offsets, arbitrary file replacements or network addresses are accepted.
 4. Tap **Build signed APK**, wait for verification, then **Save signed APK** to a new document in Downloads. Open that APK in Android Files and use Android's normal installation confirmation. Launch **1989: Subtitle**, **not** the original game. The copy has its **own** app data and saves.
 5. For another line, import a second pack, or change the stack in Library. For no extra line, choose **Use original title**. **Build, save and install again** to update only the copy. Toggling a pack alone does not alter an installed APK. Keeping or removing the exported game never requires uninstalling stock.
 
@@ -24,7 +24,7 @@ Every build produced by the **same installation** of the builder uses its own no
 
 - The exact input file is privately snapshotted, size/SHA-256 and Android package/signer checked. Build outputs are new files. Android still verifies signatures normally. The new application ID and label distinguish it from the original in the launcher and installer.
 - `tools/profile.py` and `tools/scene.py` compile an **input-relative** layout recipe from the plain UnityFS directory and the specific menu scene. `Scene.kt` copies the caller's unchanged compressed blocks, reconstructs just the scene's block window, and fills the new label's serialized text field. Original `GrannyText` and `LegacyText` are retained; no code is added to the game. The blank build copies the original scene file verbatim.
-- `BuildCopy.kt` packages the updated menu asset and identity resources, preserving stored-entry alignment, and uses Google's `apksig` with a per-installation Android Keystore key. The builder includes the recipe and example pack, **not** the game, its executable code, a publisher certificate's private key or anyone else's saves. The standard manager build does not contain this builder.
+- `BuildCopy.kt` packages the updated menu asset and identity resources, preserving stored-entry alignment, and uses Google's `apksig` with a per-installation Android Keystore key. The builder includes the recipe, **not** an example pack, the game, its executable code, a publisher certificate's private key or anyone else's saves. The standard manager build does not contain this builder.
 
 ## Rebuild from source
 

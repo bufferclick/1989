@@ -57,7 +57,7 @@ android {
     }
     sourceSets["titlebuilder"].apply {
         java.srcDirs("src/distribution/java", builderFiles.resolve("java"))
-        assets.srcDirs(builderFiles.resolve("assets"), rootProject.file("../mods"))
+        assets.srcDir(builderFiles.resolve("assets"))
         manifest.srcFile(builderFiles.resolve("AndroidManifest.xml"))
     }
     sourceSets["release"].java.srcDir("src/distribution/java")

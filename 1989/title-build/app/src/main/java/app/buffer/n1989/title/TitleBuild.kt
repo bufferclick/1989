@@ -58,8 +58,7 @@ class TitleBuild : Activity() {
         if(uri!=null && installed()!=null){ui.gap(form,4);ui.button(form,"Use installed game",enabled=!session.busy){remember(null);session.message("Using the installed game as source.")}}
         val w=runCatching { winner() };val plain=prefs.getBoolean("plain",false);val selected=w.getOrNull()
         ui.gap(form,14);ui.body(form,when{plain->"Title: original (no new line)";w.isFailure->"Subtitle error: ${w.exceptionOrNull()?.message}";selected==null->"Title: original (no subtitle enabled)";else->"Subtitle: ${selected.second}\n${selected.first}"},15,ui.ink)
-        ui.gap(form,6);ui.button(form,"Use Legacy-Granny.roto",enabled=!session.busy) { example() }
-        ui.gap(form,4);ui.button(form,"Choose subtitle .roto",enabled=!session.busy){pick(MOD)}
+        ui.gap(form,6);ui.button(form,"Choose subtitle .roto",enabled=!session.busy){pick(MOD)}
         if(selected!=null || plain){ui.gap(form,4);ui.button(form,if(plain)"Use enabled subtitle" else "Use original title",enabled=!session.busy){prefs.edit().putBoolean("plain",!plain).apply();draw()}}
         ui.gap(form,14);ui.button(form,"Build signed APK",primary=true,enabled=!session.busy&&(uri!=null||installed()!=null)&&(plain||w.isSuccess)){ build(if(plain)null else selected?.second) }
         val msg=session.note.ifBlank { prefs.getString("last",null) ?: "Uses a private key kept on this device. Allow about 1.4 GB free for the build. No automatic installation." }
@@ -89,24 +88,6 @@ class TitleBuild : Activity() {
         job("Starting local build…") { status ->
             val cert=BuildCopy.run(c,source,line,status);val last="Verified APK: ${line ?: "original title"}\nSigner: ${cert.take(16)}… · $CUSTOM"
             c.getSharedPreferences("title-build",0).edit().putString("last",last).putString("built-line",line).apply();last
-        }
-    }
-    private fun example(){
-        val c=applicationContext;job("Opening the example pack…") {
-            synchronized(Library.lock) {
-                val id="buffer.legacy-granny";val name=lib.items().firstOrNull{ it.id==id }
-                if(name==null){c.assets.open("Legacy-Granny.roto").use{ install(it) }}
-                else {
-                    val rows=name.manifest.getJSONArray("files")
-                    require(rows.length()==1 && rows.getJSONObject(0).getString("path")==path &&
-                        rows.getJSONObject(0).getString("sha256")==PackageFormat.digest("Legacy: Granny".toByteArray())) {
-                        "A different pack uses the example ID. Remove it from Library before selecting the example."
-                    }
-                    if(!name.on)lib.edit(id,"toggle")
-                }
-                repeat(lib.items().indexOfFirst{it.id==id}.coerceAtLeast(0)){lib.edit(id,"up")}
-            }
-            prefs.edit().putBoolean("plain",false).apply();"Selected the Legacy Granny pack. Build to apply the current subtitle."
         }
     }
     private fun install(src:InputStream){val tmp=File.createTempFile("subtitle-",".roto",cacheDir)

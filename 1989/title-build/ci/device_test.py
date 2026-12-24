@@ -115,9 +115,12 @@ def changed(apk,plain):
 def run():
     stock=install_stock(ORIGINAL);assert not shell('pm','list','packages',COPY) and not shell('pm','list','packages',M)
     r={'run':int(os.environ['GITHUB_RUN_ID']),'source':os.environ['GITHUB_SHA'],'api':34,'stock':stock,'manager':identity(MANAGER),'region':BELOW,'conditions':[],'builds':[],
-       'packSha256':{k:sha256(p) for k,p in [('example',OUT/'Legacy-Granny.roto'),('alternate',D/'North-Window.roto')]}}
+       'packSha256':{k:sha256(p) for k,p in [('example',D/'Legacy-Granny.roto'),('alternate',D/'North-Window.roto')]}}
     a,_=title(GAME,'00-stock.png');assert a['belowTitleBright']<60;r['conditions'].append(a)
-    assert 'Success' in adb('install',MANAGER,timeout=150);ui.PKG=M;ui.push(D/'North-Window.roto','North-Window.roto')
+    with zipfile.ZipFile(MANAGER) as z:
+        assert not any(n.lower().endswith(('.roto','.1989project','.apk')) for n in z.namelist()), 'The builder must not contain a mod or a game'
+    assert 'Success' in adb('install',MANAGER,timeout=150);ui.PKG=M
+    for name in ('Legacy-Granny.roto','North-Window.roto'):ui.push(D/name,name)
     ui.push(MANAGER,'Not-the-game.apk');ui.push(ORIGINAL,'Original-1.3.3.apk')
     # A genuine but wrong APK must not produce an installable output, even for the no-subtitle build.
     open_builder();ui.tap(own('Choose original APK'));ui.file_row('Not-the-game.apk');own('Source: Selected APK document');ui.tap(own('Build signed APK',direction='down'))
@@ -127,7 +130,7 @@ def run():
     signer=None;masks=[]
     for i,(value,name) in enumerate([('Legacy: Granny','01-subtitle.png'),('North Window','02-second.png'),(None,'03-plain.png')]):
         open_builder()
-        if i==0:ui.tap(own('Use Legacy-Granny.roto'))
+        if i==0:ui.tap(own('Choose subtitle .roto'));ui.file_row('Legacy-Granny.roto')
         elif i==1:
             ui.tap(own('Choose original APK'));ui.file_row('Original-1.3.3.apk');own('Source: Selected APK document')
             ui.tap(own('Choose subtitle .roto'));ui.file_row('North-Window.roto')

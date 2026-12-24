@@ -2,7 +2,7 @@
 set -euo pipefail
 p=1989/title-build; d="$RUNNER_TEMP/title"; mkdir -p "$d/out" "$p/app/src/main/assets"
 if test -f "$p/app/src/main/assets/profile.json"; then cmp "$p/app/src/main/assets/profile.json" "$RUNNER_TEMP/profile.json"; else cp "$RUNNER_TEMP/profile.json" "$p/app/src/main/assets/profile.json"; fi
-cp 1989/mods/Legacy-Granny.roto "$d/out"
+cp 1989/mods/Legacy-Granny.roto "$d/"
 cp -r 1989roto/mods-src/legacy-granny "$d/second"
 python3 - "$d/second" <<'PY'
 import json,sys
