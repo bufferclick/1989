@@ -13,12 +13,17 @@ def targets(text):
     match=re.search(r"^export const playerEdition = '(\d{2}\.\d{1,3})';$",text,re.M)
     if not match:raise ValueError('Missing player edition')
     edition=match[1];files=dict(FILES)
-    if edition=='26.14':files.update(credits='No-Start-Credits.roto')
-    if edition=='26.13':files.update(menu='Pocket-Menu.roto',saturation='Double-Saturation.roto')
-    if edition=='26.11':del files['stats']  # No public compatible meter yet; never invent its release URL.
+    compiler=re.search(r"^export const compilerEdition = '(\d{2}\.\d{1,3})';$",text,re.M)
+    compiler=compiler[1] if compiler else edition
+    if tuple(map(int,compiler.split('.'))) >= (26,15):files.update(selector='Granny-Spawn-Selector.roto')
+    if tuple(map(int,compiler.split('.'))) >= (26,14):files.update(credits='No-Start-Credits.roto')
+    if compiler=='26.13':files.update(menu='Pocket-Menu.roto',saturation='Double-Saturation.roto')
+    if compiler=='26.11':del files['stats']  # No public compatible meter yet; never invent its release URL.
     if len(rows)!=len(files) or {k:n for k,_,n in rows}!=files:raise ValueError('Mismatch between edition and published downloads')
+    players={'1989-player-v'+edition}
+    if tuple(map(int,edition.split('.'))) < (26,12):players.add('1989-player-preview-v'+edition)
     for k,t,n in rows:
-        if t not in ({'1989-player-v'+edition,'1989-player-preview-v'+edition} if k=='player' else {'roto-compiler-'+edition}):raise ValueError('Unexpected release tag: '+t)
+        if t not in (players if k=='player' else {'roto-compiler-'+compiler}):raise ValueError('Unexpected release tag: '+t)
     return rows
 
 class UnverifiedReleases(ValueError):
@@ -59,9 +64,9 @@ def run():
                     # The online author manual can evolve independently. Check the immutable
                     # EXE release guide against its own publication receipt (above), not a draft.
                     if k=='guide':assert ('Edition '+edition).encode() in data
-                    if k in ('intro','stats','menu','saturation','credits'):
+                    if k in ('intro','stats','menu','saturation','credits','selector'):
                         assert data==(ROOT/'1989/mods'/name).read_bytes()
-                        if edition in ('26.13','26.14'):
+                        if tuple(map(int,edition.split('.'))) >= (26,13):
                             row,=[v for v in json.loads((ROOT/'1989roto/web/src/mod-releases.json').read_text()) if v['file']==url];assert (row['bytes'],row['sha256'])==(size,digest)
             print(f'Verified public {k}: {url} · {size} bytes · {digest}',flush=True)
 

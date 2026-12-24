@@ -83,7 +83,7 @@ add('downloads/windows','download','1989 for Windows','Desktop manager · Future
 // No fetch, client-side renderer, truncation or closed disclosure is needed to read the book.
 const fullAI = `<h2>Complete AI author guide</h2>
 <p>Yes: give this guide to an AI and describe a mod. Ask for the editable project and compiled .roto for your installed edition. For example: “Make a draggable Practice menu with a +100 gold button for 1989 26.14.” A guide can author supported actions; it cannot add a new game interface by itself.</p>
-<p>The current handbook includes a copyable offline builder. Use your installed player edition; candidate-only features are marked. The released compiler guide remains available separately.</p>
+<p>The current handbook includes a copyable offline builder. Choose the documented contract for your installed player. The room selector requires 26.15 or later. The released compiler guide remains available separately.</p>
 <div class="manual-actions"><button type="button" class="button primary" data-copy-ai hidden aria-controls="complete-ai-text">Copy entire AI guide</button>${link('/guide/ai/author-prompt.txt','Plain text','button ghost')} ${link(downloads.guide,'Download released guide','button ghost')}</div>
 <p role="status" class="copy-status" data-copy-status></p><pre class="full-ai" aria-label="Complete AI author guide"><code id="complete-ai-text">${escape(prompt)}</code></pre>`;
 const humanDownload=link('/guide/authoring/offline-guide.txt','Save the complete non-AI manual (.txt)','button ghost');

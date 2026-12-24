@@ -1,4 +1,4 @@
-1989 / AI mod author guide                                      Edition 26.15 (candidate notes; public baseline 26.14)
+1989 / AI mod author guide                                      Edition 26.15 (player slot contracts: 26.14 and 26.15)
 =============================================================================
 Target: Granny: Legacy Mobile 1.3.3 for Android, imported by 1989. Menus, colour grading and bundle updates require 26.13+.
 
@@ -73,12 +73,12 @@ Supported overlay paths (case-sensitive; check the edition for each)
 
   overlay/options/granny-spawn.json
     {"rooms":["basement","living-room","bedroom","middle-floor"]}
-    26.15 candidate only, NOT public 26.14. An independent four-stop Options
+    Requires 26.15+. Not supported by 26.14. An independent four-stop Options
     slider below Item Preset. Stops are 1 Basement, 2 Living room, 3 Bedroom,
     4 Middle floor (stair landing). No other order, coordinates or callbacks.
 
   overlay/library/icon.png
-    26.15 candidate only. Optional 256 x 256 still PNG, max 320 KiB. Display
+    Requires 26.15+. Optional 256 x 256 still PNG, max 320 KiB. Display
     art for THIS library row, even if disabled; it neither changes the game
     launcher nor competes for stack priority. Include at least one game effect.
     The byline comes from roto.json creator, not a bundled profile or URL.
@@ -269,8 +269,8 @@ Build outside the source folder:
 The tool saves a new bundleUuid in roto.json only if one is missing. Keep that
 file. For 1.1 change version, change a button, and choose a NEW output. To
 make another mod, use a different readable ID and generate a different UUID.
-The two target choices below mean the released 26.14 contract and the 26.15
-candidate contract. They are explicit; it never guesses your phone's edition.
+The argument selects a slot contract: 26.14 or 26.15. Use the documented
+contract for your player; this writer does not guess future capabilities.
 
 BEGIN FILE: author.py
 """Small offline reference writer for this guide. Python 3.11+ standard library."""
@@ -381,7 +381,7 @@ When the request doesn't fit a slot
 ----------------------------------
 Example: "spawn Granny in the bedroom" is not a clock or Item Preset change.
 26.14: no supported slot; explain that rather than inventing coordinates.
-26.15 candidate: use the exact four-room payload above. The user chooses stop
+26.15+: use the exact four-room payload above. The user chooses stop
 3 in Options; it is NOT an API to pick an arbitrary room, enemy or position.
 Example: "make the character fly" is not a low-gravity mod. Offer the smaller
 supported effect only if the user wants it. Do not label it flight.

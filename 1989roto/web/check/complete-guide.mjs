@@ -12,7 +12,7 @@ const here = rel=>new URL(rel, import.meta.url);
 if(live){
   // Live checks describe the deployed PR, NOT a working branch's unpublished guide.
   const {createHash}=await import('node:crypto');
-  assert.equal(createHash('sha256').update(text).digest('hex'),'3d81da4abc86da0c63f37bea4a62ffb49c36bdbdda03a6a820db9fac8387c69b');
+  assert.equal(createHash('sha256').update(text).digest('hex'),'4151e218325d4cab8d31ab4f42f2ae0c761734f4b0bc61f000f2c82086630fe3');
 }else{
   const source=await readFile(here('../../Ai knowledge.readme'),'utf8').catch(e=>{if(e.code!=='ENOENT')throw e;return readFile(here('../../roto-mod-instructions.readme'),'utf8')});
   assert.equal(text,source);

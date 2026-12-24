@@ -5,7 +5,7 @@ from deploy_pr6 import REPO,SOURCE,BRANCH,SITE,api,git,require,site_settings,liv
 
 
 def run(mode,number):
-    editions={7:'26.10',8:'26.11',9:'26.12',10:'26.12',11:'26.12',12:'26.12',13:'26.13',14:'26.13',15:'26.14'};edition=editions[number];ticket=f'.github/website-deploy-pr{number}.txt'
+    editions={7:'26.10',8:'26.11',9:'26.12',10:'26.12',11:'26.12',12:'26.12',13:'26.13',14:'26.13',15:'26.14',16:'26.15'};edition=editions[number];ticket=f'.github/website-deploy-pr{number}.txt'
     spec=json.loads(Path(__file__).with_name(f'pr{number}.json').read_text());base,head,tree=(spec[k] for k in ('base','head','tree'))
     require(spec['pr']==number and all(re.fullmatch('[a-f0-9]{40}',v) for v in (base,head,tree)), 'Unexpected review spec')
     if mode=='ticket':
@@ -79,7 +79,19 @@ def run(mode,number):
         for mod in feed['mods']:require(mod['download'].encode() in routes['mods/'+mod['slug']+'/'],'Wrong released mod link')
         name='guide/ai/author-prompt.txt';routes[name]=blob(name);require(routes[name]==Path('1989roto/Ai knowledge.readme').read_bytes(),'Not the matching author guide')
         require(b'Download not available yet.' in routes['mods/granny-spawn-selector/'] and b'Granny-Spawn-Selector.roto"' not in routes['mods/granny-spawn-selector/'],'Unreleased selector offered')
-    if number in (14,15):
+    if number==16:
+        feed=json.loads(routes['catalogue.json']);source=Path('1989roto/web/src');rows=json.loads((source/'mod-releases.json').read_bytes())
+        fast,stats,credits,rooms=rows;prior=json.loads((source/'legacy-stats.json').read_bytes())
+        require(feed['playerUpdates']==rows and feed['updates']==[fast,prior] and stats['bundleId']==prior['bundleId'] and
+                (prior['version'],stats['version'],stats['requiresPlayer'],credits['requiresPlayer'],rooms['version'],rooms['requiresPlayer'])==('1.1','1.2','26.14','26.14','1.1','26.15'),'Wrong per-player mod editions')
+        require(not feed['preview'] and [m['download'] for m in feed['mods']]==[r['file'] for r in rows],'Expected four released packs')
+        for name in ['downloads/','downloads/android/','downloads/compiler/','guide/ai/','guide/authoring/']+['mods/'+m['slug']+'/' for m in feed['mods']]:
+            routes[name]=blob(name+'index.html')
+        require(b'PR #16' in routes[''] and b'1989-player-v26.15/1989.apk' in routes['downloads/android/'] and b'roto-compiler-26.15/roto-mod-compiler.exe' in routes['downloads/compiler/'],'Incorrect downloads')
+        for m in feed['mods']:require(b'href="'+m['download'].encode()+b'"' in routes['mods/'+m['slug']+'/'],'Missing released pack')
+        require(b'2 pixels right' in routes['mods/performance-stats/'] and b'1 Basement' in routes['mods/granny-spawn-selector/'],'Missing mod instructions')
+        name='guide/ai/author-prompt.txt';routes[name]=blob(name);require(routes[name]==Path('1989roto/Ai knowledge.readme').read_bytes(),'Guide mismatch')
+    if number in (14,15,16):
         require(b'data-player-edition' in routes[''] and b'data-player-apk' in routes['downloads/android/'] and b'id="site-routes"' in index,'Missing stable edition or shell')
         for name in set(re.findall(rb'\./(assets/(?:account|chunk)-[A-Z0-9]+\.js)',routes[entry.decode()])):routes[name.decode()]=blob(name.decode())
     end=time.monotonic()+560
@@ -93,4 +105,4 @@ def run(mode,number):
         time.sleep(8)
     raise RuntimeError('Pages did not serve the exact reviewed edition in time')
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('mode',choices=['ticket','preview','live']);p.add_argument('number',type=int,choices=[7,8,9,10,11,12,13,14,15]);args=p.parse_args();run(args.mode,args.number)
+    p=argparse.ArgumentParser();p.add_argument('mode',choices=['ticket','preview','live']);p.add_argument('number',type=int,choices=[7,8,9,10,11,12,13,14,15,16]);args=p.parse_args();run(args.mode,args.number)

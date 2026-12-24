@@ -5,7 +5,7 @@ on:
     paths:
       - '1989roto/**'
       - '1989/site-care/**'
-      - '1989/checks/results/compiler/26.14/release.json'
+      - '1989/checks/results/compiler/26.15/release.json'
       - '.github/website-pr.txt'
       - '.github/workflows/1989-website-review.yml'
   workflow_dispatch: {} # Preview only. The separate approval commit works without installing this workflow on main.

@@ -16,6 +16,14 @@ class CandidateDownloads(unittest.TestCase):
         for _,tag,name in rows:
             self.assertIn(tag+' (HTTP 404)',str(error.exception));self.assertIn(name,str(error.exception))
 
+    def test_compatible_packs_and_stable_player_are_independent(self):
+        text=(ROOT/'1989roto/web/src/downloads.js').read_text()
+        rows=targets(text.replace("playerEdition = '26.15'", "playerEdition = '26.16'").replace('1989-player-v26.15/','1989-player-v26.16/'))
+        self.assertIn(('selector','roto-compiler-26.15','Granny-Spawn-Selector.roto'),rows)
+        self.assertIn(('player','1989-player-v26.16','1989.apk'),rows)
+        with self.assertRaises(ValueError):targets(text.replace('1989-player-v26.15/', '1989-player-preview-v26.15/'))
+        with self.assertRaises(ValueError):targets(text.replace("Granny-Spawn-Selector.roto',", "wrong.roto',"))
+
     def test_single_failed_tag_is_not_a_partial_success(self):
         rows=[('player','1989-player-v26.13','1989.apk'),('intro','roto-compiler-26.13','Fast-Intro.roto')]
         ready=subprocess.CompletedProcess([],0,'{"tag_name":"1989-player-v26.13"}','')
