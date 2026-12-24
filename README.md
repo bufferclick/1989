@@ -2,22 +2,21 @@
 
 **By Buffer · Android 9 or later**
 
-[**Download 1989 26.13 for Android**](https://github.com/bufferclick/1989/releases/download/1989-player-v26.13/1989.apk) · [Stable release and update feed](https://github.com/bufferclick/1989/releases/tag/1989-player-v26.13)
+[**Download 1989 26.14 for Android (APK)**](https://github.com/bufferclick/1989/releases/download/1989-player-v26.14/1989.apk) · [Stable release and update feed](https://github.com/bufferclick/1989/releases/tag/1989-player-v26.14) · [Optional mods](https://1989.ro.to/mods/)
 
-**Already on stable 26.12?** Open 1989 while online. With automatic checks on, the app downloads and verifies the same-key 26.13 APK. Tap **Update** and confirm in Android. If no prompt appears, open **⋯ → Updates**. Tap **Update** if it is ready, or **Check now** if it is not. Don't uninstall or clear data: the player keeps your mod library and the key for your signed games. Numbered preview apps are separate installations; keep them for the games they signed.
+**The APK is the player only.** It contains neither the game nor any mod. On a fresh install, the library starts empty. If you already have stable **26.13**, open 1989 online and accept **Update** in the app and then in Android. You can also use **⋯ → Updates → Check now**. **Do not uninstall or clear data:** the update keeps your library, its priority, on/off states and the signing key for your game. [Public player and mod update test](1989/checks/results/mod-studio/v26.14/public-game.json).
 
-Use your own Granny: Legacy Mobile 1.3.3 installation. **Add mod → Choose .roto files → Sign Granny → confirm Install or Update.** Leave **Global settings** on to keep the same signed game and its progress. On a new sign the controls return to stock positions; a cold launch of the same build keeps your edited layout. Turn Global settings off for a separate game with fresh saves. The original game is not included or replaced. [Phone instructions](1989/mod-studio/README.md) · [Device results](1989/checks/results/mod-studio/v26.13/README.md).
+Use your own Granny: Legacy Mobile 1.3.3 installation. Download a mod individually, then choose **Add mod → Choose .roto files → Sign Granny** and confirm **Install** or **Update**. Updating the player or a library entry does not change an installed game until you sign and install it again. Leave **Global settings** on to update the same signed game. [Phone instructions](1989/mod-studio/README.md) · [Device results](1989/checks/results/mod-studio/v26.14/README.md).
 
-| Mod for 26.13 | What changes after signing |
+| Optional download for 26.14 | What changes after signing |
 |---|---|
-| [Fast Intro 3.2](https://github.com/bufferclick/1989/releases/download/roto-compiler-26.13/Fast-Intro.roto) | Speeds up the loaded intro on first play and **Restart Run**, then restores the normal game clock. It does not raise the FPS cap. |
-| [Performance Stats 1.1](https://github.com/bufferclick/1989/releases/download/roto-compiler-26.13/Performance-Stats.roto) | Shows whole FPS and decimal milliseconds per delivered game frame at the bottom left; not network ping. |
-| [Pocket Menu 1.0](https://github.com/bufferclick/1989/releases/download/roto-compiler-26.13/Pocket-Menu.roto) | Adds a draggable **Mods** handle with a **+1000 gold** button for the local game's Shop. |
-| [Double Saturation 1.0](https://github.com/bufferclick/1989/releases/download/roto-compiler-26.13/Double-Saturation.roto) | Doubles the saturation of game images, not the launcher icon. |
+| [Fast Intro 3.2](https://1989.ro.to/mods/fast-intro/) | Shortens the loaded intro on first play and Restart Run, then restores the normal game clock. |
+| [Performance Stats 1.2](https://1989.ro.to/mods/performance-stats/) | Displays FPS and frame time in a smaller, translucent bottom-left meter. The milliseconds measure delivered game frames, not network ping. |
+| [No Start Credits 1.0](https://1989.ro.to/mods/no-start-credits/) | Skips the two game-credit slides. The Unity splash and Day 1 intro remain. |
 
-[Windows compiler and AI author guide](https://github.com/bufferclick/1989/releases/tag/roto-compiler-26.13) · [Community mods](https://1989.ro.to/mods/). When a reviewed library update appears on Home, tap **mods can be updated**, then sign again. Updates preserve each entry's priority and on/off state.
+[Standalone Windows compiler](https://1989.ro.to/downloads/compiler/) · [AI author guide](https://1989.ro.to/guide/ai/). **Granny Spawn Selector** was [built and tested separately](1989/checks/results/granny-spawn-selector/README.md). The released 26.14 player cannot apply its new control, so its catalogue page has no download.
 
-**Regular manager · 26.8 tested candidate**
+## Earlier regular manager: 26.8 tested candidate
 
 1989 imports, validates and orders **`.roto`**, its custom mod filename extension. An enabled file can supply a resource to a game that reads it. “Enabled” is a library state, not proof the game displayed a mod.
 

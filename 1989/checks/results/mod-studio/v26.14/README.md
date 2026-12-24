@@ -2,7 +2,21 @@
 
 [**Download the standalone Android APK**](https://github.com/bufferclick/1989/releases/download/1989-player-v26.14/1989.apk) · [public release receipt](publication.json) · [publisher and anonymous read-back](https://github.com/bufferclick/1989/actions/runs/51664738256). Only `1989.apk` and `latest.json` are release assets. The following candidate and handoff results describe the exact bytes that were published.
 
-**[Public automatic update](public-update.json) · [Android 14 run](https://github.com/bufferclick/1989/actions/runs/51666165454).** The previous public 26.13 player fetched 26.14 from the production stable channel on entry. The **Update 1989?** dialog appeared without a manual check. Android installed it after confirmation; the installed APK matched the published checksum. The in-place library retention check above is a separate device test.
+## Verified on the public update feeds
+
+[Android 14 end-to-end run](https://github.com/bufferclick/1989/actions/runs/51667939108) · [Installed APK hashes, meter measurements and capture checksums](public-game.json).
+
+| User action | What happened on the same Android 14 emulator |
+| --- | --- |
+| Open the public 26.13 player online, then accept the update | The app offered 26.14 without a manual check. After Android confirmation, the installed player matched the released APK. The already-installed game's SHA-256 did not change. |
+| Tap **1 mod can be updated** | The production catalogue replaced Performance Stats **1.1 → 1.2** in the same library entry. Fast Intro remained off. The installed game was still byte-for-byte unchanged. |
+| Add the separately downloaded No Start Credits, then **Sign Granny → Update** | Android updated the same game package with the same signer. The game contained the 26.14 renderer and only the Unity splash in its boot playlist. It reached the gameplay HUD and opened Pause. |
+
+The bottom-left meter changed from **17 to 12 pixel rows** of text and its measured local contrast (P98) fell from **237 to 117**. It showed changing FPS and frame times during play. These are display measurements on the emulator, not a benchmark for a physical phone.
+
+A separate [player-only run](https://github.com/bufferclick/1989/actions/runs/51666165454) also verified the automatic download and Android confirmation against the [public release bytes](public-update.json).
+
+## Candidate and prepublication checks
 
 [Player device check](https://github.com/bufferclick/1989/actions/runs/51653090516) · [paired clock comparison](clocks.json) · [device record](record.json) · [artifact provenance](provenance.json).
 
@@ -16,7 +30,7 @@ The rehearsal uses runner-owned transport. It is not a public OTA. The separate 
 
 **[Completed prepublication handoff](handoff.json) · [Android run](https://github.com/bufferclick/1989/actions/runs/51658759933)**. The same candidate and real 26.13 APK passed on another empty Android 14 device. Updating 1989 left the installed game’s APK hash unchanged. Choosing **Sign Granny → Update** then replaced the same game package, under the same game signing certificate. Its installed host matched the new player's embedded renderer, not the old one. With the retained Stats **1.1** pack enabled, the meter changed from 17 to 12 glyph rows and from 237 to 117 in measured local contrast (P98). The test read changing FPS and frame time during gameplay and opened Pause. With No Start Credits also enabled, the installed playlist kept only the Unity splash entry.
 
-This test does not claim that the public updater or a production Stats 1.1 → 1.2 download has run. The [Windows artifact read-back](../../compiler/26.14/readback.json) is also prepublication. Neither test selects a release tag.
+This earlier test retained Stats 1.1; the public-feed run above tested the 1.2 replacement. The separate [Windows artifact read-back](../../compiler/26.14/readback.json) checked the candidate before its [public release](../../compiler/26.14/release.json).
 
 | 26.13 game, title | Same game after re-sign, title | Re-signed game, playing |
 | --- | --- | --- |

@@ -20,7 +20,7 @@ If stable **26.13** is installed, open **⋯ → Updates** and tap **Check now**
 
 Leave **Global settings** on to keep using the same signed game. Settings and progress are saved by the game during play. On a new sign only the six control positions are reset; reopening the same build does not reset a layout you just edited. Turn the switch off to make an isolated game without touching the global one. The [Android 14 test](../checks/results/mod-studio/v26.13/README.md) observed that the FOV stayed at **85f**, a **995** balance and purchase survived, and the isolated game started at **0**. It did not earn an achievement.
 
-1989 checks its library against the public mod catalogue. Tap **“2 mods can be updated”** when available to replace the reviewed releases **in place**; it keeps their priority and on/off switches. Sign again to use the replacements. Community updates require a reviewed release, not just a matching title or a landing page.
+1989 checks its library against the [public mod catalogue](https://1989.ro.to/mods/). On Home, tap **1 mod can be updated** (or the count shown). This updates the library entries in place and keeps their priority and on/off switches. **Sign Granny** again and confirm **Update** in Android to change the installed game. In the [public Android 14 test](../checks/results/mod-studio/v26.14/public-game.json), neither updating the player nor replacing Stats 1.1 with 1.2 changed a byte of the installed game before that last step. Community updates require a reviewed release, not just a matching title or a landing page.
 
 ## Mods and author tools
 
