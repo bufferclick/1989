@@ -39,6 +39,9 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -skin 720x1440
           script: python3 1989/spawn-lab/on_device.py
+      - name: Review the two independent Options controls and four room labels
+        if: ${{ !cancelled() }}
+        run: python3 1989/spawn-lab/view.py 3 --choice
       - name: Review observed room 1
         if: ${{ !cancelled() }}
         run: python3 1989/spawn-lab/view.py 1
