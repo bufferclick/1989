@@ -1,5 +1,5 @@
 import {el,btn} from './dom.js';
-import {githubId,loginFor} from './community.js';
+import {githubId,knownLogin,loginFor} from './community.js';
 import {validGitHub} from './catalog.js';
 
 // A public credit, never an authority. Only send the provider's public numeric ID to GitHub.
@@ -8,11 +8,11 @@ export function personCredit(id, knownName) {
   const wrap=el('span',{class:'person-credit'}), name=el('a',{href:`/members/${id}/`},'GitHub #'+id);
   wrap.append(el('img',{class:'avatar',alt:'',loading:'lazy',referrerpolicy:'no-referrer',src:`https://avatars.githubusercontent.com/u/${id}?s=48`,onerror:e=>e.target.hidden=true}),name);
   const label=login=>{ if (validGitHub(login)) name.textContent='@'+login; };
-  if (knownName) label(knownName); else void loginFor(id).then(label);
+  if (knownName || knownLogin(id)) label(knownName || knownLogin(id)); else void loginFor(id).then(label);
   return wrap;
 }
 export function heartMount(mod,title) {return el('div',{'data-like-mod':mod,'data-like-title':title,class:'likes-bar'});}
-export function hearts({session,pending,service,modal,toast}) {
+export function hearts({session,pending,service,modal,toast,cache}) {
   const mounted=new Map();
   function mount(node) {
     const mod=node.dataset.likeMod,title=node.dataset.likeTitle;
@@ -42,15 +42,15 @@ export function hearts({session,pending,service,modal,toast}) {
       show.disabled=!rows && !failed;summary.textContent=!rows ? failed?'Likes unavailable':'' : !rows.length ? 'No likes yet' : '';
       if (rows?.length) {
         const first=rows[0], n=rows.length-1, label=name=>{ if(v===version)summary.textContent='Liked by '+(name?'@'+name:'GitHub #'+first)+(n?' and '+n+(n===1?' other':' others'):''); };
-        label(me?.githubId===first ? me.handle : null);void loginFor(first).then(name=>{if(name)label(name)});
+        const name=(me?.githubId===first && me.handle)||knownLogin(first);label(name);if(!name)void loginFor(first).then(name=>{if(name)label(name)});
       }
       list();
     }
     function subscribe() {
-      clearTimeout(timer);stop?.();stop=null;failed=false;rows=null;
+      clearTimeout(timer);stop?.();stop=null;failed=false;rows=cache.peek(mod);
       if(service()?.watchLikes) {
         timer=setTimeout(()=>{if(!rows){failed=true;paint();}},8000);
-        stop=service().watchLikes(mod,ids=>{clearTimeout(timer);rows=ids;failed=false;paint();},()=>{clearTimeout(timer);rows=null;failed=true;paint();});
+        stop=service().watchLikes(mod,ids=>{clearTimeout(timer);cache.put(mod,ids);rows=ids;failed=false;paint();},()=>{clearTimeout(timer);cache.put(mod,null);rows=null;failed=true;paint();});
       } else failed=true;
       paint();
     }

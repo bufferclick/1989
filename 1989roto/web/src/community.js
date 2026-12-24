@@ -4,7 +4,8 @@ import {slotId} from './routes.js';
 
 export const githubId = value => typeof value === 'string' && /^\d{1,40}$/.test(value);
 export const firebaseUid = value => typeof value === 'string' && /^[-_A-Za-z0-9]{1,128}$/.test(value);
-const lookup = new Map();
+const lookup = new Map(), names=new Map();
+export const knownLogin=id=>names.get(id);
 export async function loginFor(id) {
   if (!githubId(id)) return null;
   if (!lookup.has(id)) lookup.set(id, (async () => {
@@ -16,7 +17,7 @@ export async function loginFor(id) {
     return null;
   })());
   const name = await lookup.get(id);
-  if (!name) lookup.delete(id);
+  if (!name) lookup.delete(id);else {names.set(id,name);if(names.size>256){const old=names.keys().next().value;names.delete(old);lookup.delete(old);}}
   return name;
 }
 

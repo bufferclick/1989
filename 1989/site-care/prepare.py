@@ -21,7 +21,7 @@ PLAYER.update({n+'/index.html' for n in EXTRA_ROUTES} | {'404.html','archive.css
 SUBMISSION_FILES = {'ops/SUBMISSIONS.md','ops/submission-status.py','ops/submissions.sh','functions/test/callable-http.mjs'}
 COMMUNITY_FILES={'functions/registration.js','ops/community-rules.py','ops/community-status.py','ops/rule-history/pr11.snapshot.json','ops/rule-history/pr12.snapshot.json'}
 PLAYER.update(COMMUNITY_FILES | {'database.rules.json','ops/profile-setup.sh','functions/profile-setup.js','functions/test/profile-setup.test.js','functions/test/upgrade-emulator-rules.mjs','web/src/community.js','web/src/hearts.js','web/src/moderation.js','web/check/rules.mjs','web/check/community-rules.mjs'})
-PLAYER.update({'web/src/publication.js','web/test/publication.test.mjs','web/check/prepared.mjs','web/src/mod-releases.json','art/pocket-menu.svg','art/double-saturation.svg','web/public/art/pocket-menu.svg','web/public/art/double-saturation.svg'})
+PLAYER.update({'web/src/navigation.js','web/src/like-cache.js','web/src/stable-player.js','web/test/entry.test.mjs','web/src/publication.js','web/test/publication.test.mjs','web/check/prepared.mjs','web/src/mod-releases.json','art/pocket-menu.svg','art/double-saturation.svg','web/public/art/pocket-menu.svg','web/public/art/double-saturation.svg'})
 PLAYER.update(SUBMISSION_FILES | {'functions/package.json','functions/package-lock.json'})
 RETIRED_LEGACY={'downloads/Legacy-Granny.roto','mods-src/legacy-granny/roto.json','mods-src/legacy-granny/overlay/menu/subtitle.txt'}
 def prepare(dist=SRC/'web/dist', *, layout_only=False, player_only=False):

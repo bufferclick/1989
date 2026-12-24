@@ -219,3 +219,5 @@ main{padding:17px 0 22px}
 #entry-screen{display:none}
 html[data-preparing] body>:not(#entry-screen){visibility:hidden}
 html[data-preparing] #entry-screen{display:grid;place-items:center;position:fixed;inset:0;background:#111;color:white;z-index:20}
+
+html[data-session-pending] #account span{visibility:hidden}

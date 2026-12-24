@@ -127,6 +127,7 @@ export async function decide(row, accept, reason) {
   try { await update(ref(db),reviewRevision(row,accept,reason,id,login,serverTimestamp())); }
   catch (e) { if (permissionDenied(e)) throw Error('Review not saved. Refresh to check the latest revision and the creator’s access.'); throw e; }
 }
+export const readLikes = async mod => likeRows(await read('likes/'+mod));
 export const watchLikes = (mod, changed, unavailable) => onValue(ref(db,'likes/'+mod), snap=>changed(likeRows(snap.val())), unavailable);
 export async function toggleLike(mod, liked) {
   const id = auth.currentUser?.providerData.find(p=>p.providerId===providerId)?.uid;
