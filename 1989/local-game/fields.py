@@ -20,6 +20,10 @@ def survey(apk):
         s=b[chars+offset:chars+offset+length]
         if simple.fullmatch(s):literals.add(s.decode())
     coords={key+axis for key in ('Main','Use','Drop','Crouch','Joystick','Settings') for axis in 'XY'}
+    # The signed device run showed that deleting X/Y alone leaves the stick at a
+    # non-stock position. Check for per-control custom-layout selectors as well.
+    flags=sorted(s for s in literals if re.fullmatch('Customi[sz]ed[A-Za-z]{1,32}',s,re.I))
+    print('::notice title=Custom layout selectors::'+json.dumps(flags))
     assert coords|{'Coins'} <= literals
     print('::notice title=Local game candidates::'+json.dumps(sorted(coords|{'Coins'})))
 
