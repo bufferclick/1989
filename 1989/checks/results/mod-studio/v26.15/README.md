@@ -21,3 +21,5 @@ The release is the **same 6,331,426-byte APK** as the earlier candidate (`9257d8
 ## Public release selection
 
 The [same-source player run](https://github.com/bufferclick/1989/actions/runs/51678646622) and its [clock comparison](https://github.com/bufferclick/1989/actions/runs/51678646604) both passed. The selected APK hash is **identical** to the candidate above. The [publisher’s device record](record.json), [four-stop readback](release-selector.json), [clocks](clocks.json) and [provenance](provenance.json) belong to this second run, not the original screenshot session. The [completed publisher](publication.json) verified the predecessor handoff and both public asset downloads. The [production OTA](public-update.json) ran separately.
+
+[Production website → installed-game check](public-game.json): the public player update and catalogue did not change the installed game. Re-signing and confirming the Android game update kept its package/signer and moved the unchanged Stats 1.2 meter exactly two pixels right.

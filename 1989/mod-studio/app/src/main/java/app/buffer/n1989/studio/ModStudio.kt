@@ -208,7 +208,10 @@ class ModStudio : Activity() {
         val auto=Updates.automatic(this);val ready=Updates.pending(this)!=null
         val dlg=AlertDialog.Builder(this).setTitle("1989 updates").setMessage("Installed: $version\n${Updates.message(this)}")
             .setPositiveButton(if(ready)"Update" else "Check now"){_,_->if(ready)requestInstall("update")else checkUpdate(true)}
-            .setNeutralButton(if(auto)"Turn auto-check off" else "Turn auto-check on"){_,_->Updates.toggle(this,false);live.say(if(auto)"Automatic checks off." else "Automatic checks on.")}.setNegativeButton("Close",null);dlg.show()
+            .setNeutralButton(if(auto)"Turn auto-check off" else "Turn auto-check on"){_,_->
+                val saved=Updates.toggle(this,false)
+                live.say(if(!saved)"Could not save the automatic check setting." else if(auto)"Automatic checks off." else "Automatic checks on.")
+            }.setNegativeButton("Close",null);dlg.show()
     }
     private fun checkUpdate(manual:Boolean){
         if(packageName.contains(".preview")){if(manual)detail("This is a side-by-side preview. In-place updates are for the owner-signed player edition.");return}

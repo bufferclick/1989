@@ -16,12 +16,14 @@ def rehearse():
         if name=='Performance-Stats':row['requiresPlayer']=EDITION
     state['modOffer']=False
     send_apk=threading.Event(); send_refs=threading.Event(); send_refs.set()
-    ref_requested=threading.Event(); apk_requested=threading.Event()
+    ref_requested=threading.Event(); apk_requested=threading.Event(); catalogue_requested=threading.Event()
     class Handler(BaseHTTPRequestHandler):
         def log_message(self,*a):pass
         def do_GET(self):
             v=EDITION if state['offer'] else '26.13';tag='1989-player-v'+v
-            if self.path=='/catalogue.json':b=json.dumps({'schema':1,'updates':[],'playerUpdates':releases if state['modOffer'] else []}).encode()
+            if self.path=='/catalogue.json':
+                catalogue_requested.set()
+                b=json.dumps({'schema':1,'updates':[],'playerUpdates':releases if state['modOffer'] else []}).encode()
             elif self.path in files:b=files[self.path]
             elif self.path=='/refs':
                 ref_requested.set()
@@ -73,12 +75,18 @@ def rehearse():
         for index,row in enumerate(reversed(releases)):
             ui.tap(ui.control(want[index]));ui.tap(ui.control('Mod details'));ui.wait(lambda n:row['bundleId'] in ui.label(n) and ('v'+row['version']) in ui.label(n));ui.tap(ui.control('OK'))
         final_order=order();assert final_order==want
-        def update_setting(label):
+        def open_settings():
             ui.tap(ui.control('More options'));ui.tap(ui.control('Updates'))
-            ui.tap(ui.wait(lambda n:n.get('package')==pkg and ui.label(n).lower()==label))
-        update_setting('turn auto-check off');ref_requested.clear();base.start(pkg,activity);base.own(EDITION)
-        assert not ref_requested.wait(1.5),'Checked automatically while opted out'
-        update_setting('check now');base.own('Up to date · v'+EDITION);assert ref_requested.is_set()
+        def setting(label):return ui.wait(lambda n:n.get('package')==pkg and ui.label(n).lower()==label and n.get('enabled')=='true')
+        open_settings();ui.tap(setting('turn auto-check off'))
+        # input tap only injects a touch; wait for the visible acknowledgement before
+        # deliberately killing the process. Don't race the settings click handler.
+        base.own('Automatic checks off.');ref_requested.clear();catalogue_requested.clear()
+        base.start(pkg,activity);base.own(EDITION)
+        assert catalogue_requested.wait(5),'Cold entry did not reach the fixture server'
+        open_settings();setting('turn auto-check on')  # persisted across process death
+        assert not ref_requested.wait(1.5),'Checked the player channel on cold entry while opted out'
+        ui.tap(setting('check now'));base.own('Up to date · v'+EDITION);assert ref_requested.is_set()
         ui.tap(ui.wait(lambda n:n.get('package')==pkg and ui.label(n).lower()=='ok'))
         print('::notice title=Early player update::New update available preceded APK bytes with Update disabled; the verified offer survived a cold launch with discovery blocked. Opt-out and manual check observed.')
         return {'optOutAndManual':True,'announcedBeforeApk':True,'installDisabledUntilVerified':True,'knownOfferOnColdEntry':True,'modOrderAfterUpdate':final_order,'updatedBundles':[r['bundleId'] for r in releases],'markedBeforeUpdate':marked,'statsFrom':'1.1','from':'26.13','to':EDITION,'downloads':1,'userConfirmed':True,'libraryPreserved':True,'source':'runner-owned HTTP fixture; real package verifier and Android installer'}

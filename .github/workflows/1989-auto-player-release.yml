@@ -4,7 +4,7 @@ name: Ship a new player edition and verify the public update
 on:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['1989/mod-studio/version.txt']
+    paths: ['1989/mod-studio/version.txt','1989/mod-studio/publish/retry.json']
 permissions: {}
 concurrency: {group: public-player-version-bump, cancel-in-progress: false}
 jobs:

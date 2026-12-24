@@ -69,8 +69,28 @@ def previous_record(edition):
     return raw
 
 
+def request(before, sha, edition):
+    # Retry a failed, never-issued edition without a dummy version change. A stale
+    # ticket cannot reuse green runs or turn an unrelated edit into a release.
+    version_path = '1989/mod-studio/version.txt'
+    def version_at(commit):
+        check(re.fullmatch('[0-9a-f]{40}', commit), 'Invalid request commit')
+        return subprocess.check_output(['git','show',commit+':'+version_path],text=True).strip()
+    old = version_at(before)
+    if edition_code(old) < edition_code(edition): return
+    ticket = json.loads((HERE/'retry.json').read_bytes()); run = ticket['retryOf']
+    check(old == edition == ticket['edition'] and type(run) is int and run > 0, 'Not a request for this edition')
+    failed = api(f'actions/runs/{run}'); src = failed['head_sha']
+    check(failed['path'] == '.github/workflows/1989-auto-player-release.yml' and failed['event'] == 'push' and
+          failed['conclusion'] == 'failure' and failed['head_branch'] == BRANCH and failed['head_repository']['full_name'] == REPO and
+          src != sha and version_at(src) == edition, 'Expected the failed automatic request for this edition')
+    subprocess.run(['git','merge-base','--is-ancestor',src,sha],check=True)
+
+
 def select(folder):
-    sha = identity(); previous, _ = pair(); prior = previous_record(previous)
+    sha = identity(); previous, edition = pair()
+    request(json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_bytes())['before'],sha,edition)
+    prior = previous_record(previous)
     deadline = time.monotonic() + 180
     while True:
         runs = runs_for(api(f'actions/runs?head_sha={sha}&event=push&per_page=100')['workflow_runs'], sha)

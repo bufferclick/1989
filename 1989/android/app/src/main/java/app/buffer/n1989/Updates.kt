@@ -155,10 +155,16 @@ internal object Updates {
         if (jobs.getPendingJob(JOB) == null) jobs.schedule(JobInfo.Builder(JOB, ComponentName(c, UpdateJob::class.java))
             .setRequiredNetworkType(JobInfo.NETWORK_TYPE_UNMETERED).setPeriodic(INTERVAL).setPersisted(true).build())
     }
-    fun toggle(c: Context, backgroundJobs: Boolean = true) {
+    fun toggle(c: Context, backgroundJobs: Boolean = true): Boolean {
         val enabled = !automatic(c)
-        prefs(c).edit().putBoolean("auto", enabled).apply(); if (backgroundJobs) schedule(c)
-        if (enabled) enqueue(c, false) else status(c, "Automatic checks off. Check manually in $checkScreen.")
+        val edit = prefs(c).edit().putBoolean("auto", enabled)
+        if (!enabled) edit.putString("status", "Automatic checks off. Check manually in $checkScreen.")
+        // An explicit opt-out must be durable before we acknowledge it, even if the
+        // user immediately closes the process. This is a user action, not an entry read.
+        val saved = edit.commit()
+        if (backgroundJobs) schedule(c)
+        if (enabled && saved) enqueue(c, false)
+        return saved
     }
     fun checkOnOpen(c: Context) {
         schedule(c)

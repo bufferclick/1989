@@ -16,6 +16,21 @@ class Promotion(unittest.TestCase):
         self.assertEqual(a.runs_for([r],r['head_sha']),{'mod-studio':12})
         with self.assertRaises(ValueError):a.runs_for([r,r|dict(id=13)],r['head_sha'])
 
+    def test_release_request_and_corrected_edition(self):
+        before,sha,failed_sha='a'*40,'b'*40,'c'*40
+        with patch.object(a.subprocess,'check_output',return_value='26.15'),patch.object(a,'api',side_effect=AssertionError):
+            a.request(before,sha,'26.16')  # ordinary bump needs no retry ticket or API lookup
+        with tempfile.TemporaryDirectory() as t,patch.object(a.subprocess,'check_output',return_value='26.16'),patch.object(a,'HERE',Path(t)):
+            p=Path(t)/'retry.json'; p.write_text(json.dumps({'edition':'26.16','retryOf':321}))
+            r=dict(head_sha=failed_sha,path='.github/workflows/1989-auto-player-release.yml',event='push',conclusion='failure',head_branch=a.BRANCH,head_repository={'full_name':a.REPO})
+            for change in ({'path':'other.yml'},{'conclusion':'success'},{'head_sha':sha},{'head_branch':'main'},{'head_repository':{'full_name':'other/repo'}}):
+                with patch.object(a,'api',return_value=r|change),self.assertRaises(ValueError):a.request(before,sha,'26.16')
+            with patch.object(a,'api',return_value=r) as api,patch.object(a.subprocess,'run') as git:
+                a.request(before,sha,'26.16');api.assert_called_once_with('actions/runs/321')
+                git.assert_called_once_with(['git','merge-base','--is-ancestor',failed_sha,sha],check=True)
+                p.write_text(json.dumps({'edition':'26.17','retryOf':321}))
+                with self.assertRaises(ValueError):a.request(before,sha,'26.16')
+
     def test_materialize_only_bound_receipts(self):
         # Non-Android JSON fixture. No APK or signing material can cross this selection.
         with tempfile.TemporaryDirectory() as t:
