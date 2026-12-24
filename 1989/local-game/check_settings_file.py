@@ -21,11 +21,15 @@ def select(doc,name):
 def run():
     assert r.M.endswith('preview'+r.EDITION.replace('.',''));r.install_stock(r.APK);assert 'Success' in r.adb('install',r.MANAGER);r.home();pack=r.OUT/'Pocket-Menu.roto';r.ui.push(pack,pack.name);r.add(pack.name)
     r.ui.tap(r.tap_sign(1,'Install'));r.opened_game(r.COPY);shop(r.COPY,'before',0);award(r.COPY);shop(r.COPY,'buy',1000,buy=True)
-    initial=visual(r.COPY,'chosen',True,r.STATS_ACTIVITY,True);r.home();doc=export();assert set(doc)=={'format','game','integers','decimals','switches','text'}
-    assert doc['decimals']['Coins']==995 and any(v.get('GRANDPA_BOUGHT') for v in (doc['integers'],doc['decimals'],doc['switches']));fov,=[v for v in (doc['integers'],doc['decimals']) if 'FOV' in v];assert fov['FOV']==85
+    initial=visual(r.COPY,'chosen',True,r.STATS_ACTIVITY,True);r.home();doc=export()
+    from audit_settings_names import eligible
+    identifiers=eligible(r.APK);names=set(r.adb('logcat','-d','-v','raw','-s','RotoTestOptions:I','*:S').split()) & identifiers
+    print('::notice title=Unmapped offline setting names::'+json.dumps(sorted(names)),flush=True)
+    assert set(doc)=={'format','game','integers','decimals','switches','text'}
+    assert doc['decimals']['Coins']==995 and any(v.get('GRANDPA_BOUGHT') for v in (doc['integers'],doc['decimals'],doc['switches']));fov,=[v for v in (doc['integers'],doc['decimals']) if 'FOV' in v];preset=fov['FOV'];assert preset in (5,85),('Unexpected stored FOV for displayed 85 degrees',preset)
     bad=json.loads(json.dumps(doc));bad['integers']['NotAnOfflineOption']=1;select(bad,'invalid.settings');r.own('Not a compatible global.settings',how='prefix')
-    doc['decimals']['Coins']=937;fov['FOV']=65;select(doc,'mine.settings');r.own('Imported global.settings.',how='prefix');r.base.start(r.COPY,r.STATS_ACTIVITY);shop(r.COPY,'imported',937,unlocked=True);restored=visual(r.COPY,'restored',True,r.STATS_ACTIVITY);assert initial['after']-restored['after']>65
-    record={'scope':'Android Files and game UI on an isolated preview','exported':'global.settings','backupKeys':sorted(k for g in ('integers','decimals','switches','text') for k in doc[g]),'balance':[995,937],'FOV':[85,65],'knobs':[initial['after'],restored['after']],'purchaseRetained':True,'unknownKeyRejected':True};print('::notice title=Portable global settings::'+json.dumps(record));(r.OUT/'settings-check.json').write_text(json.dumps(record,indent=2)+'\n')
+    doc['decimals']['Coins']=937;fov['FOV']=1 if preset==5 else 65;select(doc,'mine.settings');r.own('Imported global.settings.',how='prefix');r.base.start(r.COPY,r.STATS_ACTIVITY);shop(r.COPY,'imported',937,unlocked=True);restored=visual(r.COPY,'restored',True,r.STATS_ACTIVITY);assert initial['after']-restored['after']>65
+    record={'scope':'Android Files and game UI on an isolated preview','exported':'global.settings','backupKeys':sorted(k for g in ('integers','decimals','switches','text') for k in doc[g]),'balance':[995,937],'FOV':[85,65],'storedFov':[preset,fov['FOV']],'knobs':[initial['after'],restored['after']],'purchaseRetained':True,'unknownKeyRejected':True};print('::notice title=Portable global settings::'+json.dumps(record));(r.OUT/'settings-check.json').write_text(json.dumps(record,indent=2)+'\n')
 if __name__=='__main__':
     try:run()
     except Exception:
