@@ -1,16 +1,19 @@
 name: Verify the deployed navigation with the anonymous pre-deployment browser cache
 on:
+  workflow_dispatch:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['.github/workflows/1989-navigation-live.yml','1989/site-care/pages_browser.mjs']
+    paths: ['.github/workflows/1989-navigation-live.yml']
 permissions: {contents: read, actions: read}
 jobs:
   browse:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
+      # Historical PR 13 -> PR 14 replay only. Its catalogue, guide and cache
+      # must all come from that edition, not from whatever is being prepared next.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with: {ref: '${{ github.sha }}', persist-credentials: false}
+        with: {ref: '3b3c9c7d88674e2c8f901e0be2fda8ce97937419', persist-credentials: false}
       - name: Read back the merged tree and Pages bytes again
         env: {GH_TOKEN: '${{ github.token }}'}
         run: python3 1989/site-care/reviewed_pages.py live 14
