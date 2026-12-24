@@ -552,8 +552,12 @@ function refreshPublic(){if(['catalog','bulletin','community','creator','notice'
 window.addEventListener('pageshow',event=>{if(event.persisted)refreshPublic();});
 // Do not discard a search field or focus just because the user switched tabs.
 let hiddenAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(hiddenAt&&Date.now()-hiddenAt>45000)refreshPublic();});
-async function warmLikes(path){
-  if(!api?.readLikes)return;
+let warmAt=0, warming;
+function warmLikes(path){
+  if(!api?.readLikes || Date.now()-warmAt<30000)return warming;
+  warmAt=Date.now();return warming=prepareLikes(path).catch(()=>{});
+}
+async function prepareLikes(path){
   const [a,b]=await Promise.allSettled([published.get('curated'),published.get('catalog')]);
   const leaf=path.split('/').filter(Boolean).pop(), keys=[...(a.value?.mods??[]).map(v=>v.slug),...Object.keys(b.value??{})];
   // Prioritise the requested detail if there are more rows than the warm budget.
@@ -609,7 +613,7 @@ if (ready) {
           user = session;
           loadingAuth = false;
           if (old && (old.uid!==user?.uid || (old.ready && !user?.ready) || (old.admin && !user?.admin)) && sheet.open) sheet.close();
-          if(old?.uid!==user?.uid)likes.reset();
+          if(old?.uid!==user?.uid){likes.reset();warmAt=0;}
           syncHearts();if(!user || user.handle || user.profileStatus!=='checking')settled();
           if (["edit","submit"].includes(route()) && old?.ready && user?.ready && old.uid===user.uid) { $("#account span").textContent=user.label;return; }
           if (["moderation","admin","account","desk","submit","review","edit","submission","post"].includes(route())) render();
