@@ -1,3 +1,4 @@
+import {publications,notices} from './publication.js';
 import {loginFor} from './community.js';
 import {heartMount,hearts,personCredit} from './hearts.js';
 import {moderation} from './moderation.js';
@@ -11,7 +12,6 @@ import {
   validGitHub,
   catalogRows,
   filterRows,
-  readPublic,
 } from "./catalog.js";
 import {
   $,
@@ -37,7 +37,9 @@ if(entry==='reader'){
 const item=dynamicRoute(location.pathname), adminPage=['moderation','admin','post'].includes(entry)||item?.kind==='review';
 const config = window.ROTO_CONFIG || {},
   ready = Boolean(window.isSecureContext && config.apiKey && config.appId);
-const view = $("#view"),
+let tabStorage;try{tabStorage=sessionStorage;}catch{/* storage is optional */}
+const published=publications({storage:tabStorage});void published.warm();
+const host = $("#view"),
   sheet = $("#sheet");
 let api,
   user = null,
@@ -100,7 +102,7 @@ const profileMessages = {
   offline: 'The profile database could not be reached. Check your connection, then retry. You don’t need to sign in again.',
   unconfirmed: 'The database did not confirm a saved creator profile. Please retry or contact the site owner.'
 };
-function profile(key) {
+function profile(view) {
   if (!user) {
     const pane = el('section',{class:'profile'},el('h2',{},'Creator account'),
       el('p',{},'Use your GitHub account to submit mods and track reviews. Your first sign-in creates your 1989 account.'));
@@ -124,7 +126,7 @@ function profile(key) {
   if (user.ready) controls.prepend(el('a',{class:'button primary',href:'/submit/'},'Submit a mod'),el('a',{class:'button ghost',href:'/account/submissions/'},'My submissions'));
   pane.append(controls); view.append(pane);
 }
-async function submissionForm(row) {
+async function submissionForm(view,row) {
   if (!user || !user.ready) {
     view.append(el('p',{},user?'A confirmed creator profile is required.':canSignIn()?'Sign in with GitHub to submit a mod for review.':connectMessage()),user?el('a',{href:'/account/'},'Open account'):canSignIn()?githubButton('submit'):el('span',{}));return;
   }
@@ -190,7 +192,7 @@ async function submissionForm(row) {
     }),
   );
   // This hint is not the access control. The atomic write is always checked by RTDB.
-  api.restriction(user.uid).then(blocked=>{if(blocked && f.isConnected){
+  await timed(api.restriction(user.uid)).then(blocked=>{if(blocked && f.parentNode){
     f.replaceWith(empty('This account is restricted from submitting new mods or edits.'));
   }}).catch(()=>{});
 
@@ -231,32 +233,31 @@ function icon(v){
 }
 function card(v){return el('article',{class:'card'},el('a',{class:'card-link',href:pathForMod(v)},icon(v),el('div',{class:'cardbody'},
   el('small',{},v.category+(v.curated?' · v'+v.version:'')),el('h3',{},v.title),el('p',{},v.description),el('div',{class:'cardfoot'},credit(v.github,v.github),v.usesAI===true?el('span',{class:'ai-badge'},aiLabel):null))),heartMount(v.curated?v.slug:v.id,v.title));}
-function detail(v){view.append(el('article',{class:'manual'},el('div',{class:'detail-heading'},icon(v),el('a',{href:creatorPath(v.github)},credit(v.github,v.github)),v.usesAI===true?el('span',{class:'ai-badge'},aiLabel):null),el('p',{},v.description),ext('Download .roto',v.download,'button primary'),heartMount(v.id,v.title),el('p',{},el('a',{href:'/mods/'},'Back to mods'))));}
+function detail(view,v){view.append(el('article',{class:'manual'},el('div',{class:'detail-heading'},icon(v),el('a',{href:creatorPath(v.github)},credit(v.github,v.github)),v.usesAI===true?el('span',{class:'ai-badge'},aiLabel):null),el('p',{class:'mod-description'},v.description),ext('Download .roto',v.download,'button primary'),heartMount(v.id,v.title),el('p',{},el('a',{href:'/mods/'},'Back to mods'))));}
 function setTitle(title){$('#location').textContent=title;document.title=title+' — 1989';}
-const unavailable=(message='No published entry at this address.')=>view.append(empty(message,el('a',{href:'/mods/'},'Browse mods')));
-const notices=data=>Object.entries(data??{}).filter(([id,v])=>slotId.test(id)&&v?.creator==='buffer'&&v.github==='bufferclick'&&typeof v.title==='string'&&typeof v.body==='string'&&Number.isFinite(v.createdAt)).map(([id,v])=>({...v,id})).sort((a,b)=>b.createdAt-a.createdAt);
-async function publicDetail(key,kind){
+const unavailable=(view,message='No published entry at this address.')=>view.append(empty(message,el('a',{href:'/mods/'},'Browse mods')));
+async function publicDetail(view,key,kind,refresh){
   if(kind==='member'){
-    const id=item.id;setTitle('GitHub #'+id);const links=el('p',{class:'pane'},'Looking up this public GitHub profile…');view.append(links);
-    const name=await loginFor(id);if(key!==epoch)return;
+    const id=item.id;setTitle('GitHub #'+id);const links=el('p',{class:'pane'});view.append(links);
+    const [name,publication]=await Promise.all([loginFor(id),published.get('catalog',refresh).then(value=>({value}),error=>({error}))]);if(key!==epoch)return;
     if(name){setTitle('@'+name);links.replaceChildren(ext('GitHub profile','https://github.com/'+name));}
-    else links.replaceChildren('GitHub could not confirm the current username. ',btn('Retry',render));
-    try{const all=catalogRows(await readPublic('catalog'));if(key!==epoch)return;
+    else links.replaceChildren('GitHub could not confirm the current username. ',btn('Retry',()=>render(true)));
+    try{if(publication.error)throw publication.error;const all=catalogRows(publication.value);if(key!==epoch)return;
       const mods=[...(id==='266074872'?firstParty:[]),...all.filter(v=>v.githubId===id || (!v.githubId && name && v.github.toLowerCase()===name.toLowerCase()))];
       view.append(pageHead('Published mods'),...(mods.length?mods.map(card):[empty('No published mods.')]));syncHearts();
-    }catch{if(key===epoch)view.append(empty('Published mods couldn’t load.',btn('Retry',render)));}return;
+    }catch{if(key===epoch)view.append(empty('Published mods couldn’t load.',btn('Retry',()=>render(true))));}return;
   }
   const login=item?.login||'bufferclick';
   if(kind==='creator'){setTitle('@'+login);view.append(el('p',{class:'pane'},ext('GitHub profile','https://github.com/'+login)));for(const v of firstParty.filter(v=>v.github.toLowerCase()===login.toLowerCase()))view.append(card(v));}
-  try{const data=await readPublic(kind==='notice'?'announcements':'catalog');if(key!==epoch)return;
-    if(kind==='creator'){const list=catalogRows(data).filter(v=>v.github.toLowerCase()===login.toLowerCase());for(const v of list)view.append(card(v));if(!list.length&&!firstParty.some(v=>v.github===login.toLowerCase()))unavailable('No published mods from this creator.');return;}
-    const row=(kind==='notice'?notices(data):catalogRows(data)).find(v=>v.id===item.id);if(!row){unavailable();return;}setTitle(row.title);
-    if(kind==='community')detail(row);else view.append(el('article',{class:'manual'},el('small',{},date(row.createdAt)),el('p',{},row.body),el('a',{href:creatorPath(row.github)},credit(row.github,row.github))));
+  try{const data=await published.get(kind==='notice'?'announcements':'catalog',refresh);if(key!==epoch)return;
+    if(kind==='creator'){const list=catalogRows(data).filter(v=>v.github.toLowerCase()===login.toLowerCase());for(const v of list)view.append(card(v));if(!list.length&&!firstParty.some(v=>v.github===login.toLowerCase()))unavailable(view,'No published mods from this creator.');return;}
+    const row=(kind==='notice'?notices(data):catalogRows(data)).find(v=>v.id===item.id);if(!row){unavailable(view);return;}setTitle(row.title);
+    if(kind==='community')detail(view,row);else view.append(el('article',{class:'manual'},el('small',{},date(row.createdAt)),el('p',{},row.body),el('a',{href:creatorPath(row.github)},credit(row.github,row.github))));
   }catch{if(key===epoch)view.append(empty('Community service unavailable.',btn('Retry',()=>render())));}
   finally {syncHearts();}
 }
 let filters = { query: "", category: "All", sort: "recent" };
-async function catalogue(key) {
+async function catalogue(view,key,refresh) {
   const q = el("input", {
     type: "search",
     "aria-label": "Search approved mods",
@@ -275,7 +276,7 @@ async function catalogue(key) {
       class: "filter-row",
       "aria-label": "Filter by category",
     }),
-    results = el("div", {}, empty("Reading the public catalogue…"));
+    results = el("div", {});
   let community=[];
   const rows=()=>[...firstParty,...community];
   const network = el("div", {class:"network",role:"status"});
@@ -332,28 +333,20 @@ async function catalogue(key) {
     chips,
     network, results,
   );
+  const [curated,list]=await Promise.allSettled([published.get('curated',refresh),published.get('catalog',refresh)]);
+  if(key!==epoch)return;
+  if(curated.status==='fulfilled')firstParty=trustedRows(curated.value,base);
+  if(list.status==='fulfilled')community=catalogRows(list.value);
+  else network.append('Community listings couldn’t load. Buffer’s mods are still available.',btn('Retry',()=>render(true)));
   paint();
-  // Render the page's own curated data immediately. Revalidate it independently from account/database state.
-  fetch(base+'catalogue.json',{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(6500)}).then(async r=>{
-    if(!r.ok)return;const fresh=trustedRows(await r.json(),base);if(key===epoch){ firstParty=fresh;paint(); }
-  }).catch(()=>{}); // An offline or malformed refresh must never erase the HTML fallback.
-  try {
-    const data = await readPublic("catalog");
-    if (key !== epoch) return;
-    community = catalogRows(data);
-    paint();
-  } catch {
-    if (key !== epoch) return;
-    network.replaceChildren("Community listings couldn’t load. Buffer’s mods are still available.",btn("Retry",()=>render()));
-  }
 
 }
-async function bulletin(key) {
+async function bulletin(view,key,refresh) {
   view.append(pageHead("Announcements"));
-  const list = el("div", { class: "stack" }, empty("Reading announcements…"));
+  const list = el("div", { class: "stack" });
   view.append(list);
   try {
-    const obj = await readPublic("announcements");
+    const obj = await published.get('announcements',refresh);
     if (key !== epoch) return;
     const rows=notices(obj);
     list.replaceChildren(...(rows.length?rows.map(v=>el('article',{class:'chapter'},el('a',{href:'/announcements/'+v.id+'/'},el('h3',{},v.title),el('small',{},date(v.createdAt)),credit(v.github,v.github))))
@@ -396,7 +389,7 @@ function reviewDialog(row, accept) {
     }),
   );
 }
-function postNotice() {
+function postNotice(view) {
   const f = el(
     "form",
     {},
@@ -457,7 +450,7 @@ function submissionRow(row, admin) {
     controls,
   );
 }
-async function desk(admin, key, one=false) {
+async function desk(view, admin, key, one=false) {
   view.append(
     pageHead(admin ? "All submitted mods" : "My submissions"),
   );
@@ -477,11 +470,11 @@ async function desk(admin, key, one=false) {
   const list = el(
     "div",
     { class: "stack desk-list" },
-    empty("Reading submissions…"),
+
   );
   if(!one)view.append(tools);view.append(list);
   try {
-    const raw = await (admin ? api.queue() : api.mine());
+    const raw = await timed(admin ? api.queue() : api.mine());
     if (key !== epoch) return;
     const groups = admin ? Object.entries(raw) : [[user.uid, raw]];
     const rows = groups
@@ -496,7 +489,7 @@ async function desk(admin, key, one=false) {
           b.updatedAt - a.updatedAt,
       );
     if(one){const v=rows.find(v=>v.id===item.id&&(!admin||v.ownerUid===item.uid));if(!v){list.replaceChildren(empty('No submission available to this account.'));return;}
-      setTitle(v.draft.title);if(item.kind==='edit'){view.replaceChildren();submissionForm(v);}else list.replaceChildren(submissionRow(v,admin));return;}
+      setTitle(v.draft.title);if(item.kind==='edit'){view.replaceChildren();await submissionForm(view,v);}else list.replaceChildren(submissionRow(v,admin));return;}
     list.replaceChildren(...(rows.length?rows.map(v=>el('article',{class:'chapter'},el('a',{href:admin?`/moderation/submissions/${encodeURIComponent(v.ownerUid)}/${v.id}/`:`/account/submissions/${v.id}/`},el('small',{},`${v.status} · revision ${v.revision}`),el('h3',{},v.draft.title),v.githubId?el('span',{},'GitHub #'+v.githubId):validGitHub(v.draft.github)?credit(v.draft.github,v.draft.github):el('span',{},'Creator')))):[empty('No submissions yet.')]));
   } catch (e) {
     if (key === epoch)
@@ -509,23 +502,56 @@ async function desk(admin, key, one=false) {
   }
 }
 function route(){return item?.kind||(entry==='mods'?'catalog':entry);}
-function render(){
+const privateRoutes=new Set(['moderation','admin','account','desk','submit','review','edit','submission','post']);
+function timed(work,ms=11000){let id;return Promise.race([work,new Promise((_,reject)=>id=setTimeout(()=>reject(Error('The service did not respond. Please retry.')),ms))]).finally(()=>clearTimeout(id));}
+async function render(refresh=false){
   const current=route(),key=++epoch;
   const nav=({mod:'catalog',community:'catalog',creator:'catalog',download:'home',guide:'manual',desk:'account',submission:'account',edit:'account',review:'admin',post:'admin'})[current]||current;
   for(const a of document.querySelectorAll('[data-nav]')){if(a.dataset.nav===nav)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}
   queueMicrotask(syncHearts);
-  $('#account span').textContent=user?user.label:'Account';if(!view)return;
-  view.replaceChildren();view.className='board view-enter';
-  if(current==='catalog')catalogue(key);else if(current==='bulletin')bulletin(key);else if(current==='account')profile(key);
-  else if(current==='moderation'){if(user?.admin)moderator.directory(view,()=>key===epoch);else view.append(locked(true));}
-  else if(current==='admin'||current==='desk')desk(current==='admin',key);else if(current==='submit')submissionForm();
-  else if(['community','creator','member','notice'].includes(current))publicDetail(key,current);
-  else if(['review','submission','edit'].includes(current))desk(current==='review',key,true);
-  else if(current==='post'){if(user?.announcer){postNotice();view.append(el('a',{href:'/moderation/'},'Back to moderation'));}else view.append(locked(true));}
-  else unavailable();
+  $('#account span').textContent=user?user.label:'Account';if(!host)return;
+  // Construct away from the live document. Keep a usable public page during refresh;
+  // private views are revoked immediately before awaiting an auth/read transition.
+  host.setAttribute('aria-busy','true');
+  if(privateRoutes.has(current)){
+    host.replaceChildren();if(loadingAuth || user?.profileStatus==='checking')return;
+  }
+  const view=document.createDocumentFragment();
+  try {
+    if(current==='catalog')await catalogue(view,key,refresh===true);
+    else if(current==='bulletin')await bulletin(view,key,refresh===true);
+    else if(current==='account')profile(view);
+    else if(current==='moderation'){if(user?.admin)await timed(moderator.directory(view,()=>key===epoch),20000);else view.append(locked(true));}
+    else if(current==='admin'||current==='desk')await desk(view,current==='admin',key);
+    else if(current==='submit')await submissionForm(view);
+    else if(['community','creator','member','notice'].includes(current))await publicDetail(view,key,current,refresh===true);
+    else if(['review','submission','edit'].includes(current))await desk(view,current==='review',key,true);
+    else if(current==='post'){if(user?.announcer){postNotice(view);view.append(el('a',{href:'/moderation/'},'Back to moderation'));}else view.append(locked(true));}
+    else unavailable(view);
+  }catch(e){view.replaceChildren(empty(issue(e),btn('Retry',()=>render(true))));}
+  if(key!==epoch)return;host.replaceChildren(view);host.removeAttribute('aria-busy');syncHearts();
 }
-window.addEventListener('pageshow',event=>{if(event.persisted && route()==='catalog')render();});
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible' && route()==='catalog')render();});
+function refreshPublic(){if(['catalog','bulletin','community','creator','notice','member'].includes(route()))void render(true);}
+window.addEventListener('pageshow',event=>{if(event.persisted)refreshPublic();});
+// Do not discard a search field or focus just because the user switched tabs.
+let hiddenAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(hiddenAt&&Date.now()-hiddenAt>45000)refreshPublic();});
+// Resolve known dynamic paths through the static reader directly, avoiding a 404 round trip.
+// Preserve real hrefs, modifier clicks, history, reload and no-script navigation.
+let navigation=0;
+document.addEventListener('click',async e=>{
+  if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+  const a=e.target.closest?.('a[href]');if(!a||a.target||a.hasAttribute('download'))return;
+  const u=new URL(a.href);if(u.origin!==location.origin||u.search||u.hash)return;
+  const kind=dynamicRoute(u.pathname)?.kind,reader=kind&&u.pathname!=='/creators/bufferclick/';
+  const areas=(u.pathname==='/mods/'||['creator','member','community'].includes(kind))?['catalog','curated']:
+    (u.pathname==='/announcements/'||kind==='notice')?['announcements']:[];
+  if(!reader&&!areas.length)return;
+  e.preventDefault();const visit=++navigation;a.setAttribute('aria-busy','true');
+  // If the visitor beats the warm-up, finish it on the current page, not on an empty destination.
+  await Promise.allSettled(areas.map(area=>published.get(area)));
+  if(visit===navigation && a.isConnected)location.assign(reader?'/read/?page='+encodeURIComponent(u.pathname):u.href);
+  a.removeAttribute('aria-busy');
+});
 
 $(".skip").addEventListener("click", (event) => {
   event.preventDefault(); $("#content").focus(); $("#content").scrollIntoView();
@@ -542,16 +568,17 @@ if(copyAI && navigator.clipboard?.writeText){
 }
 render();
 if (ready) {
+  const authTimer=setTimeout(()=>{if(loadingAuth){loadingAuth=false;authError=true;render();}},12000);
   import("./account.js")
     .then(async (module) => {
       api = module;
       await module.connect(
         config,
         (session) => {
-          const old = user; authError = false;
+          clearTimeout(authTimer);const old = user; authError = false;
           user = session;
           loadingAuth = false;
-          if (old && (old.uid!==user?.uid || (old.ready && !user?.ready)) && sheet.open) sheet.close();
+          if (old && (old.uid!==user?.uid || (old.ready && !user?.ready) || (old.admin && !user?.admin)) && sheet.open) sheet.close();
           syncHearts();
           if (["edit","submit"].includes(route()) && old?.ready && user?.ready && old.uid===user.uid) { $("#account span").textContent=user.label;return; }
           if (["moderation","admin","account","desk","submit","review","edit","submission","post"].includes(route())) render();
@@ -561,7 +588,7 @@ if (ready) {
               : "Account";
         },
         (message) => {
-          if(sheet.open)sheet.close();toast(message); authError = !api;
+          clearTimeout(authTimer);if(sheet.open)sheet.close();toast(message); authError = !api;
           user = null;
           loadingAuth = false;
           render();

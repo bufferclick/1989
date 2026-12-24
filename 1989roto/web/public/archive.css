@@ -210,3 +210,8 @@ main{padding:17px 0 22px}
 .card>.likes-bar{border-top:1px solid var(--line);padding-inline:14px;background:var(--paper)}
 .heart,.likes-link{min-height:40px;border:none;background:transparent;color:var(--ink);cursor:pointer}.heart{min-width:40px;font:1.5rem/1 system-ui}.heart[aria-pressed=true]{color:var(--dark)}.heart:disabled{opacity:.55}.likes-link{text-decoration:underline;text-underline-offset:3px}.like-summary,.person-credit{overflow-wrap:anywhere}
 .people{list-style:none;padding:0;margin:8px 0}.people li{padding:9px 0;border-bottom:1px solid var(--line)}.person-credit{display:inline-flex;align-items:center;gap:.5rem}.person-credit img{object-fit:cover}.member-list li>small,.member-list li>strong{display:block;overflow-wrap:anywhere}.member-list li>small{color:var(--sub)}
+
+/* One neutral, non-blocking placeholder, and only if no usable content exists yet. */
+#view[aria-busy="true"]:empty::before{content:"";display:block;height:4.5rem;border-radius:.4rem;background:linear-gradient(100deg,#eee,#f8f8f8,#eee)}
+
+.mod-description{white-space:pre-line}

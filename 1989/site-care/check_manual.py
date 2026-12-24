@@ -70,8 +70,13 @@ def check():
         (project / 'roto.json').write_text(identity, encoding='utf-8')
         (project / path).write_text(payload, encoding='utf-8')
         output = project.with_suffix('.roto')
-        subprocess.run([sys.executable, ROOT / '1989roto/tools/compiler.py', project, output], check=True)
+        packer=ROOT/'1989roto/tools/compiler.py'
+        assert 'compiler.py --init-id' in manual
+        subprocess.run([sys.executable,packer,'--init-id',project],check=True)
+        bundle=json.loads((project/'roto.json').read_text())['bundleUuid']
+        subprocess.run([sys.executable, packer, project, output], check=True)
         with zipfile.ZipFile(output) as pack:
+            assert pack.comment.decode()=='1989.bundle/1:'+bundle
             assert pack.namelist() == ['manifest.json', path] and pack.testzip() is None
             data = pack.read(path)
             assert data == payload.encode('utf-8') and json.loads(data) == {'multiplier': 0.5}

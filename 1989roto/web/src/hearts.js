@@ -28,7 +28,7 @@ export function hearts({session,pending,service,modal,toast}) {
     },'heart');
     function list() {
       if (!panel?.isConnected) return;
-      if (!rows) {panel.replaceChildren(el('p',{},failed?'Likes couldn’t load.':'Loading likes…'),btn('Retry',subscribe));return;}
+      if (!rows) {panel.replaceChildren(el('p',{},'Likes couldn’t load.'),btn('Retry',subscribe));return;}
       if (!rows.length) {panel.replaceChildren(el('p',{},'No likes yet.'));return;}
       const ul=el('ul',{class:'people'});panel.replaceChildren(ul);
       const me=session();
@@ -39,7 +39,7 @@ export function hearts({session,pending,service,modal,toast}) {
       const me=session(),pressed=Boolean(rows?.includes(me?.githubId)),v=++version;
       heart.textContent=pressed?'♥':'♡';heart.setAttribute('aria-pressed',String(pressed));
       heart.setAttribute('aria-label',(pressed?'Unlike ':'Like ')+title);heart.disabled=busy || pending() || Boolean(me?.ready&&!rows);
-      summary.textContent=!rows ? failed?'Likes unavailable':'Loading likes…' : !rows.length ? 'No likes yet' : '';
+      show.disabled=!rows && !failed;summary.textContent=!rows ? failed?'Likes unavailable':'' : !rows.length ? 'No likes yet' : '';
       if (rows?.length) {
         const first=rows[0], n=rows.length-1, label=name=>{ if(v===version)summary.textContent='Liked by '+(name?'@'+name:'GitHub #'+first)+(n?' and '+n+(n===1?' other':' others'):''); };
         label(me?.githubId===first ? me.handle : null);void loginFor(first).then(name=>{if(name)label(name)});

@@ -1,6 +1,6 @@
-1989 / AI mod author guide                                      Edition 26.12
+1989 / AI mod author guide                                      Edition 26.13
 =============================================================================
-Target: Granny: Legacy Mobile 1.3.3 for Android, imported by 1989 26.12+.
+Target: Granny: Legacy Mobile 1.3.3 for Android, imported by 1989. Menus, colour grading and bundle updates require 26.13+.
 
 Repositories to visit before answering:
   https://github.com/bufferclick/1989       player implementation, slots and device tests
@@ -20,12 +20,12 @@ capability is missing, name it; don't generate a pretend package.
 
 What you can promise
 --------------------
-A .roto is a ZIP of declarative data. It is not a plugin system and it is not an
-APK. An AI can make a working mod when the request maps to a slot below. It
-cannot make ANY imaginable Granny mod just by inventing files. New levels,
-new enemies, custom scripts, login changes and arbitrary asset replacements
-are not supported. Explain the missing capability instead of simulating the
-request with a title change. Do not include any original game, keys or logins.
+A .roto describes changes to apply to the locally signed game. For a custom
+in-game tool, compose a menu of labelled actions. For a game-image effect,
+use a rendering parameter. These are actual player interfaces, not placeholder
+paths or instructions to upload an APK. For new effects outside these APIs,
+extend and test the player or integrate with the developer's Unity source.
+The player does not execute arbitrary downloaded APKs, scripts or callbacks.
 
 What to give the player
 -----------------------
@@ -49,13 +49,27 @@ Supported overlay paths (case-sensitive; no others in this player)
     In the released 26.11 paired Android 14 test: loaded scene -> controls: fresh 21.76 s stock / 7.83 s mod;
     same-process restart 18.62 s / 1.70 s. Normal-play probe also checked.
     https://github.com/bufferclick/1989/actions/runs/51429061970
-    Remove the old library entry (same ID), import the new version, then sign.
+    Use the Home catalogue update, then sign again. The old slot stays put.
 
   overlay/hud/performance.json  {"enabled":true}
     Player 26.12+. The only accepted value is the JSON boolean true. An optional,
     fixed player-owned Android display adapter measures timestamps of actual
     game buffers and displays FPS and average ms per delivered frame. This is
-    not ping, input latency or the configured FPS cap. Packs contain no code.
+    not ping, input latency or the configured FPS cap. In 26.13 the meter is
+    bottom left: whole FPS, decimal ms. Packs contain no code.
+
+  overlay/visuals/saturation.json  {"multiplier":2}
+    Player 26.13+. Number 0–3; 1 is neutral, 2 is +100% saturation. This is
+    applied to the delivered game texture, not the icon or system controls.
+
+  overlay/ui/menu.json
+    {"title":"Mods","buttons":[{"label":"+1000 gold","action":"addGold","value":1000},{"label":"2x colour","action":"setSaturation","value":2},{"label":"FPS","action":"toggleStats"}]}
+    Player 26.13+. Drag the handle; tap without dragging to open or close it.
+    Give the menu a title and 1–6 buttons, each with a plain label (up to 48
+    UTF-8 bytes). addGold credits 1–1000 integer coins in the signed game's
+    local wallet; check the SHOP balance, not a second text counter. A
+    setSaturation button accepts 0–3; toggleStats has NO value field. The
+    menu cannot name a package, preference key, class, function or URL.
 
   overlay/game/clock.json       {"scale":4}
     A number: 0.5, 1, 2 or 4. The starting simulation clock, NOT an intro
@@ -129,8 +143,19 @@ Build the file
 
 Automated build from saved settings: roto-mod-compiler.exe --project
 "Project.1989project" "New-file.roto" (put the command on one line).
-For raw sources in a checkout: python 1989roto/tools/compiler.py SOURCE NEW.roto
+For raw sources: python 1989roto/tools/compiler.py --init-id SOURCE (once).
+Then: python 1989roto/tools/compiler.py SOURCE NEW.roto
 The raw packer is not a game feature validator; use the slot list above.
+
+Every new project has a random bundle UUID. Save it with the editable source;
+never generate a new one just to publish another version. The compiler embeds
+it in the ZIP comment as 1989.bundle/1:<lowercase UUIDv4>. The id in the
+manifest is the readable mod ID; export.json.bundleId is an Android package
+hint, not an update identity. Release SHA-256 identifies ONE set of bytes,
+not the mod family. Different mods must use different IDs. The 26.13 player
+checks the site's catalogue on entry. "X mods can be updated" replaces only
+matched, newer, verified packs, keeping their exact positions and on/off flags.
+Pre-UUID packs can migrate only from a reviewed prior manifest fingerprint.
 
 Package contract for a tool-writing AI
 -------------------------------------
@@ -178,7 +203,10 @@ The player remembers the last confirmed signed game's identity for subsequent
 signs. Android preserves its private settings only on updates of the SAME
 installed game by the same signing identity. Never recommend clearing data.
 
-There is no arbitrary pause menu, movable widget or grant-coins slot. Do not
-simulate any of them with a title, a guessed path, or an APK inside the pack.
+With Global settings on (default), re-signing updates one installed game.
+Settings and progress written while playing stay in its normal Android data
+directory, including local gold, purchases and achievements. Only button
+coordinates reset on the next signed build. Turn it off before signing for
+a fresh isolated copy. Turning it back on returns to the shared game.
 For submission supply a square mod icon, verified GitHub author and an honest
 Yes/No generative AI disclosure. Public mod pages use paths, not fragments.

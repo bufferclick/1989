@@ -7,22 +7,29 @@ export function moderation({api, session, modal, close, render, toast}) {
   function actions(uid, restricted) {
     const tools=el('div',{class:'row-actions'});
     if (session()?.uid===uid || !firebaseUid(uid)) return tools;
-    tools.append(btn(restricted===true?'Restore mod access…':'Mod access…',()=>modAccess(uid)),btn('Registration IP…',()=>registration(uid)));
+    tools.append(btn(restricted===true?'Restore mod access…':'Mod access…',e=>present(e,'Mod access',b=>modAccess(uid,b))),btn('Registration IP…',e=>present(e,'Registration IP',b=>registration(uid,b))));
     return tools;
   }
-  async function modAccess(uid) {
-    const box=el('div',{},'Checking submission access…');modal('Mod access',box);
+  async function present(event,title,prepare) {
+    const button=event.currentTarget,operator=session()?.uid,box=el('div',{});if(!session()?.admin)return;
+    button.disabled=true;button.setAttribute('aria-busy','true');let timeout;
     try {
-      const blocked=await api().restriction(uid);if(!box.isConnected)return;
+      await Promise.race([prepare(box),new Promise((_,reject)=>timeout=setTimeout(()=>reject(Error('Account service unavailable. Please retry.')),13000))]);
+      if(button.isConnected && session()?.admin && session().uid===operator)modal(title,box);
+    }catch(e){if(button.isConnected)toast(issue(e));}
+    finally{clearTimeout(timeout);button.removeAttribute('aria-busy');button.disabled=false;}
+  }
+  async function modAccess(uid,box) {
+    try {
+      const blocked=await api().restriction(uid);
       const f=el('form',{},el('button',{type:'submit',class:'button primary'},blocked?'Restore submissions':'Restrict submissions'));
       box.replaceChildren(el('p',{},blocked?'This account cannot submit new mods or edits.':'Stop this account from submitting new mods or editing its listings. It can still sign in and like mods.'),
         formFlow(f,async()=>{await api().setRestriction(uid,!blocked);if(box.isConnected)close();toast(blocked?'Mod access restored.':'Mod submissions restricted.');render();}));
     } catch(e) {box.textContent=issue(e);}
   }
-  async function registration(uid) {
-    const box=el('div',{},'Checking the registration service…');modal('Registration IP',box);
+  async function registration(uid,box) {
     try {
-      const status=await api().call('registrationBlock',{uid,action:'status'},{timeout:12000});if(!box.isConnected)return;
+      const status=await api().call('registrationBlock',{uid,action:'status'},{timeout:12000});
       if(!status?.blocked && !status?.canBlock){box.textContent='No recent server-verified sign-in network, or the registration hook is not active. No IP block was added.';return;}
       const blocked=status.blocked===true;
       const f=el('form',{},el('button',{type:'submit',class:'button primary'},blocked?'Remove registration block':'Block new accounts from this IP'));
