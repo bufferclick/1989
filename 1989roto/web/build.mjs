@@ -81,9 +81,9 @@ add('downloads/compiler','download','ROTO Mod Compiler','Offline Electron editor
 add('downloads/windows','download','1989 for Windows','Desktop manager · Future release',body('<p>No desktop mod manager download is available. The <a href="/downloads/compiler/">Windows compiler</a> is available for creating mods; the Android player signs the game.</p>'));
 // Build visible HTML from the very same chapters and released text as the offline guides.
 // No fetch, client-side renderer, truncation or closed disclosure is needed to read the book.
-const fullAI = `<h2>Complete AI author guide · ${playerEdition}</h2>
+const fullAI = `<h2>Complete AI author guide</h2>
 <p>Yes: give this guide to an AI and describe a mod. Ask for the editable project and compiled .roto for your installed edition. For example: “Make a draggable Practice menu with a +100 gold button for 1989 26.14.” A guide can author supported actions; it cannot add a new game interface by itself.</p>
-<p>Read or copy the full text shipped with the compiler. The plain-text file is also available for offline use.</p>
+<p>The current handbook includes a copyable offline builder. Use your installed player edition; candidate-only features are marked. The released compiler guide remains available separately.</p>
 <div class="manual-actions"><button type="button" class="button primary" data-copy-ai hidden aria-controls="complete-ai-text">Copy entire AI guide</button>${link('/guide/ai/author-prompt.txt','Plain text','button ghost')} ${link(downloads.guide,'Download released guide','button ghost')}</div>
 <p role="status" class="copy-status" data-copy-status></p><pre class="full-ai" aria-label="Complete AI author guide"><code id="complete-ai-text">${escape(prompt)}</code></pre>`;
 const humanDownload=link('/guide/authoring/offline-guide.txt','Save the complete non-AI manual (.txt)','button ghost');

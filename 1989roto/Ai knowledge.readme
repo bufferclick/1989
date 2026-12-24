@@ -1,22 +1,23 @@
-1989 / AI mod author guide                                      Edition 26.14
+1989 / AI mod author guide                                      Edition 26.15 (candidate notes; public baseline 26.14)
 =============================================================================
 Target: Granny: Legacy Mobile 1.3.3 for Android, imported by 1989. Menus, colour grading and bundle updates require 26.13+.
 
-Repositories to visit before answering:
+Use this guide offline. The worked lab below includes a complete Python writer,
+a real example and checks. No access to the repositories is needed to build it.
+Optional implementation references when you have access:
   https://github.com/bufferclick/1989       player implementation, slots and device tests
   https://github.com/bufferclick/1989roto   actual catalogue and site sources
 Human author guide (no AI): https://1989.ro.to/guide/authoring/
 
 Copyable request for an AI
 -------------------------
-My mod idea: [describe the effect]. My installed 1989 player edition: [version].
-Read https://github.com/bufferclick/1989 for the matching player and recipes,
-and https://github.com/bufferclick/1989roto for the public site and author tools.
-Check the actual release, not just the newest working branch. Identify the
-supported slot(s) before writing anything. If supported, provide the source
-folder, commands, compiled .roto if available, and an off/on/off device test.
-Separate archive validation from what was observed in the game. If a game
-capability is missing, name it; don't generate a pretend package.
+My mod idea: [observable change]. Creator credit: [name]. My installed 1989
+edition: [version]. Use the guide, including its offline lab. Map each part of
+the idea to an exact supported slot and show the editable files, not just a
+proposal. Omit unused slots. Build and reopen the .roto if you can run Python;
+if not, give the literal files and command, not invented bytes or checksums.
+Give an on/off test and say what you actually ran. If a new player capability
+is required, explain which one instead of relabelling a different effect.
 
 What you can promise
 --------------------
@@ -35,7 +36,7 @@ source, not a tested download. If you cannot run the game, distinguish format
 checks from observed behaviour. A ZIP opening successfully proves neither an
 earlier playable start nor that a particular physics object uses gravity.
 
-Supported overlay paths (case-sensitive; no others in this player)
+Supported overlay paths (case-sensitive; check the edition for each)
 ------------------------------------------------------------------
   overlay/player/intro.json     {"scale":20}
     The intro slot exists in 26.11+. Use player 26.12+ for paced physics.
@@ -60,15 +61,28 @@ Supported overlay paths (case-sensitive; no others in this player)
     50% opacity and 10sp. Install the stable player update, apply the pack
     update in Home, then sign and confirm the game update. The installed game
     cannot change merely because the library or website now shows v1.2.
+    In 26.15 the host moves the same meter two physical pixels right.
 
   overlay/start/credits.json    {"skip":true}
     Player 26.14+. Only the JSON boolean true. Skip the DVloper and OmGi
     presentations on cold game start; preserve the Unity splash and title.
-    It does not speed up the bed intro. Source: mods-src/no-start-credits.
+    It does not speed up the bed intro. The 26.15 candidate requests no native
+    Unity splash or custom slides. Not an Android system launch-screen switch;
+    don't promise that loading time disappears. Source: mods-src/no-start-credits.
 
-  Spawn-room selector: NOT a released slot in this edition. Item Preset is a
-    stock Options slider, not an extension API for enemy placement. Do not
-    invent a callbacks field or distribute an empty .roto as a spawn mod.
+  overlay/options/granny-spawn.json
+    {"rooms":["basement","living-room","bedroom","middle-floor"]}
+    26.15 candidate only, NOT public 26.14. An independent four-stop Options
+    slider below Item Preset. Stops are 1 Basement, 2 Living room, 3 Bedroom,
+    4 Middle floor (stair landing). No other order, coordinates or callbacks.
+
+  overlay/library/icon.png
+    26.15 candidate only. Optional 256 x 256 still PNG, max 320 KiB. Display
+    art for THIS library row, even if disabled; it neither changes the game
+    launcher nor competes for stack priority. Include at least one game effect.
+    The byline comes from roto.json creator, not a bundled profile or URL.
+    Older packs don't need repackaging: available catalogue art, their own
+    launcher art or a title initial is shown. Do not invent a manifest icon key.
 
   overlay/visuals/saturation.json  {"multiplier":2}
     Player 26.13+. Number 0–3; 1 is neutral, 2 is +100% saturation. This is
@@ -228,3 +242,159 @@ player’s More options menu for a game signed with Global settings on. It
 includes supported local preferences, not all progress, accounts or keys.
 For submission supply a square mod icon, verified GitHub author and an honest
 Yes/No generative AI disclosure. Public mod pages use paths, not fragments.
+
+Offline lab: build a real mod with only this guide
+=================================================
+This section needs Python 3.11+, no checkout, network, AI plug-in or EXE.
+Save the file blocks below without the BEGIN/END lines. Put author.py next to
+Practice/, not inside it. A blank line at the end of a JSON file is fine: its
+actual UTF-8 bytes are what the tool hashes. Replace 'Your name' with the
+human creator's chosen credit. Don't claim someone's verified GitHub identity.
+
+Request: "Give me a practice menu with a +25 gold button and a frame meter."
+Decision: menu.json with two buttons is enough. The meter starts off; the
+second button toggles it. No global clock, launcher icon, APK or script.
+For a meter that starts on, also supply performance.json from the slot list.
+
+BEGIN FILE: Practice/roto.json
+{"id":"example.practice-menu","title":"Practice menu","creator":"Your name","version":"1.0","target":"granny-legacy-android"}
+END FILE
+BEGIN FILE: Practice/overlay/ui/menu.json
+{"title":"Practice","buttons":[{"label":"+25 gold","action":"addGold","value":25},{"label":"Frame meter","action":"toggleStats"}]}
+END FILE
+
+Build outside the source folder:
+  python author.py 26.14 Practice Practice-1.0.roto
+The tool saves a new bundleUuid in roto.json only if one is missing. Keep that
+file. For 1.1 change version, change a button, and choose a NEW output. To
+make another mod, use a different readable ID and generate a different UUID.
+The two target choices below mean the released 26.14 contract and the 26.15
+candidate contract. They are explicit; it never guesses your phone's edition.
+
+BEGIN FILE: author.py
+"""Small offline reference writer for this guide. Python 3.11+ standard library."""
+import hashlib, io, json, re, stat, struct, sys, uuid, zipfile
+from pathlib import Path
+
+BASE = 'app.buffer.n1989.grannylegacy.modded'
+ROOMS = ['basement', 'living-room', 'bedroom', 'middle-floor']
+FACTORS = {'game/clock.json': ('scale', (.5,1,2,4)),
+           'player/intro.json': ('scale', (20,)),
+           'world/gravity.json': ('multiplier', (.5,1,1.5,2))}
+
+def need(condition, message):
+    if not condition: raise ValueError(message)
+
+def line(s, limit):
+    return type(s) is str and bool(s) and s == s.strip() and len(s.encode()) <= limit and all(ord(c) >= 32 and ord(c) != 127 for c in s)
+
+def check(path, data, edition):
+    slot = path.removeprefix('overlay/')
+    need(slot != path, 'Payload outside overlay/: '+path)
+    if slot in ('app/icon.png','library/icon.png'):
+        need(slot != 'library/icon.png' or edition == '26.15', 'Library artwork requires 26.15')
+        need(24 <= len(data) <= 320*1024 and data.startswith(b'\x89PNG\r\n\x1a\n\0\0\0\rIHDR') and struct.unpack('>II',data[16:24]) == (256,256), 'Use a real 256 x 256 still PNG; the player checks decoding')
+        return
+    need(0 < len(data) <= 1024, 'Text/JSON must fit 1024 bytes: '+path)
+    text = data.decode('utf-8')
+    if slot == 'menu/subtitle.txt':
+        t = text.removesuffix('\n').removesuffix('\r')
+        need(line(t,32) and t.isascii() and '<' not in t and '>' not in t, 'Invalid subtitle'); return
+    v = json.loads(text)
+    need(type(v) is dict, 'Expected a JSON object: '+path)
+    if slot in FACTORS:
+        k, allowed = FACTORS[slot]; need(set(v)=={k} and type(v[k]) in (int,float) and v[k] in allowed, 'Invalid '+slot)
+    elif slot in ('hud/performance.json','start/credits.json'):
+        k = 'enabled' if slot.startswith('hud/') else 'skip'; need(set(v)=={k} and v[k] is True, k+' must be true')
+    elif slot == 'player/wake.json': need(v=={'speed':10} and type(v['speed']) is int, 'Wake expects integer 10')
+    elif slot == 'options/granny-spawn.json': need(edition=='26.15' and v=={'rooms':ROOMS}, 'Four fixed rooms require 26.15')
+    elif slot == 'visuals/saturation.json': need(set(v)=={'multiplier'} and type(v['multiplier']) in (int,float) and 0<=v['multiplier']<=3, 'Invalid saturation')
+    elif slot == 'ui/menu.json':
+        need(set(v)=={'title','buttons'} and line(v['title'],48) and type(v['buttons']) is list and 1<=len(v['buttons'])<=6, 'Invalid menu')
+        for b in v['buttons']:
+            need(type(b) is dict and line(b.get('label'),48),'Invalid button')
+            op=b.get('action'); x=b.get('value')
+            if op=='toggleStats': need(set(b)=={'label','action'},'No value for toggleStats')
+            else: need(set(b)=={'label','action','value'} and ((op=='addGold' and type(x) is int and 1<=x<=1000) or (op=='setSaturation' and type(x) in (int,float) and 0<=x<=3)), 'Unknown action or invalid value')
+    elif slot == 'app/export.json':
+        need(set(v)=={'apkName','appName','bundleId'} and all(type(x) is str for x in v.values()) and line(v['appName'],64),'Invalid branding')
+        n,b=v['apkName'],v['bundleId'];need(re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9 _.\-]{0,55}\.apk',n) and '..' not in n and not re.fullmatch('con|prn|aux|nul|com[1-9]|lpt[1-9]',n.partition('.')[0].rstrip(),re.I),'Invalid APK filename')
+        need(b==BASE or (len(b)<=96 and re.fullmatch(r'app\.buffer\.n1989\.mods(?:\.[a-z][a-z0-9_]{0,30}){1,4}',b)),'Invalid package ID')
+    else: raise ValueError('No supported effect for '+path)
+
+def build(edition, folder, output):
+    need(edition in ('26.14','26.15'),'Specify 26.14 or 26.15')
+    raw, dst = Path(folder), Path(output)
+    need(not raw.is_symlink() and raw.is_dir(), 'Expected a source folder'); root = raw.resolve()
+    need(not dst.is_symlink() and not dst.exists() and dst.suffix=='.roto' and not dst.resolve().is_relative_to(root), 'Use a new .roto outside the source folder')
+    meta=root/'roto.json'; need(not meta.is_symlink() and meta.is_file() and meta.stat().st_size<=8192,'Missing or oversized roto.json')
+    m=json.loads(meta.read_text(encoding='utf-8')); keys={'id','title','creator','version','target'}
+    need(isinstance(m,dict) and set(m) in (keys,keys|{'bundleUuid'}) and all(line(m[k],96) for k in keys),'Invalid mod metadata')
+    need(re.fullmatch(r'[a-z][a-z0-9]*(?:[.-][a-z0-9]+){1,6}',m['id']) and len(m['id'])<=64 and re.fullmatch(r'[0-9]{1,4}(?:\.[0-9]{1,4}){1,2}',m['version']) and m['target']=='granny-legacy-android','Invalid id, target or version')
+    family=m.get('bundleUuid',str(uuid.uuid4())); need(isinstance(family,str) and re.fullmatch(r'[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}',family),'Expected a lowercase UUIDv4')
+    parts={}
+    for p in sorted(root.rglob('*')):
+        st=p.lstat(); need(not p.is_symlink() and not getattr(st,'st_file_attributes',0)&1024,'No links or reparse points')
+        if p==meta or p.is_dir(): continue
+        need(stat.S_ISREG(st.st_mode) and 0<st.st_size<=320*1024 and len(parts)<64,'Invalid input')
+        name=p.relative_to(root).as_posix(); data=p.read_bytes(); check(name,data,edition); parts[name]=data
+    need(set(parts)-{'overlay/library/icon.png'},'A mod needs a game effect, not just library art')
+    sha=lambda data: hashlib.sha256(data).hexdigest()
+    rows=[dict(path=n,bytes=len(d),sha256=sha(d)) for n,d in sorted(parts.items())]
+    compact=lambda x: json.dumps(x,sort_keys=True,ensure_ascii=False,separators=(',',':')).encode()
+    manifest=compact(dict(schema=1,files=rows,**{k:m[k] for k in keys})); comment=('1989.bundle/1:'+family).encode('ascii')
+    payload={'manifest.json':manifest,**dict(sorted(parts.items()))}; buf=io.BytesIO()
+    with zipfile.ZipFile(buf,'w',allowZip64=False) as z:
+        z.comment=comment
+        for n,d in payload.items():
+            i=zipfile.ZipInfo(n,(1989,1,1,0,0,0)); i.create_system=3; i.external_attr=0o100644<<16
+            z.writestr(i,d,compress_type=zipfile.ZIP_DEFLATED,compresslevel=6)
+    with zipfile.ZipFile(buf) as z:
+        need(z.comment==comment and z.namelist()==list(payload) and all(z.read(n)==d for n,d in payload.items()),'Archive read-back failed')
+    if 'bundleUuid' not in m: meta.write_text(json.dumps(dict(m,bundleUuid=family),indent=2)+'\n',encoding='utf-8')
+    with dst.open('xb') as f: f.write(buf.getvalue())
+    print(dst.name, len(buf.getvalue()), sha(buf.getvalue()), 'archive verified; gameplay not tested')
+
+if __name__=='__main__':
+    if len(sys.argv)!=4: sys.exit('Usage: python author.py PLAYER SOURCE NEW.roto')
+    try: build(*sys.argv[1:])
+    except (OSError,ValueError,TypeError,KeyError) as error: sys.exit(str(error))
+END FILE
+
+What to hand back
+-----------------
+Give the actual .roto (if you ran the build), its source including roto.json
+with the saved UUID, player edition, creator, version, and the expected visible
+effect. No game APK. An editable source folder is enough; to make a Windows
+project, choose that folder in the editor and Save project outside it. Use a
+real still PNG for art; this small writer checks its header, not pixel decoding.
+
+Test this example: import in Files. The library row should read Practice menu,
+By Your name on 26.15. Sign and confirm the game install/update. Open Practice,
+note the actual Shop balance, tap +25 once, revisit Shop (+25). Toggle Frame
+meter while playing; look for changing FPS and ms. Turn the mod off, sign and
+confirm Update again: the handle should disappear, not erase earned progress.
+Report each stage as built / imported / observed / not tested, as applicable.
+
+When the request doesn't fit a slot
+----------------------------------
+Example: "spawn Granny in the bedroom" is not a clock or Item Preset change.
+26.14: no supported slot; explain that rather than inventing coordinates.
+26.15 candidate: use the exact four-room payload above. The user chooses stop
+3 in Options; it is NOT an API to pick an arbitrary room, enemy or position.
+Example: "make the character fly" is not a low-gravity mod. Offer the smaller
+supported effect only if the user wants it. Do not label it flight.
+
+Working with player source is a different job from writing a .roto. To add a
+capability with a maintainer: define the observable change, stock baseline,
+input limits, off state and supported game version first. Implement one bounded
+recipe in the player; the downloaded mod should select data, not supply code.
+In bufferclick/1989, see 1989/mod-studio/app/src/main/java/app/buffer/n1989/
+studio/Slots.kt (validation and priority), StudioPlan.kt (applies winners),
+1989/spawn-build/player_recipe.py (composition with title/intro/world),
+1989roto/tools/projects.py (matching editor contract), and
+1989/spawn-build/import_test.py (Files → sign → play four stops → off → restore).
+Test missing, malformed, overlapping and disabled inputs. Test on/off effects
+in the installed game, not just a preview screen. Keep original and signed game
+separate. Only offer a catalogue update to compatible released players. A
+future capability is not a working mod for the user's current installation.

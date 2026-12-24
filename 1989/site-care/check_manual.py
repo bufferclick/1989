@@ -84,6 +84,8 @@ def check():
             assert meta == dict(schema=1, **json.loads(identity), files=[
                 dict(path=path, bytes=len(data), sha256=sha256(data).hexdigest())])
             assert meta['id'] == 'example.soft-fall' and meta['title'] == 'Soft Fall'
+    from check_guide_only import check as check_copied_guide
+    check_copied_guide(GUIDES/'ai/author-prompt.txt')
     print('The HTML tutorial and offline manual build the documented Soft Fall pack; the AI prompt matches its source.')
 
 

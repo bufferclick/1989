@@ -56,7 +56,9 @@ def run():
                 assert not rel['prerelease'] and (checked['size'],checked['digest'],checked['browser_download_url'])==(size,'sha256:'+digest,url)
                 if k=='compiler':assert data.startswith(b'MZ')
                 if edition!='26.11':
-                    if k=='guide':assert data==(ROOT/'1989roto/Ai knowledge.readme').read_bytes()
+                    # The online author manual can evolve independently. Check the immutable
+                    # EXE release guide against its own publication receipt (above), not a draft.
+                    if k=='guide':assert ('Edition '+edition).encode() in data
                     if k in ('intro','stats','menu','saturation','credits'):
                         assert data==(ROOT/'1989/mods'/name).read_bytes()
                         if edition in ('26.13','26.14'):
