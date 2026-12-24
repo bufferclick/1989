@@ -131,15 +131,16 @@ def clone_slider(bank):
             return {k:remap(w) for k,w in v.items()}
         return v
     for i,o in nodes.items():bank.rows[ids[i]]=(o,remap(o.read_typetree(nodes=bank.node(o),check_read=True)))
-    newroot=ids[root.path_id];r=bank.existing(newroot);r['m_AnchoredPosition']['y']-=83
+    newroot=ids[root.path_id];r=bank.existing(newroot);r['m_AnchoredPosition']['y']-=83;r['m_LocalPosition']['y']-=83
     bank.existing(root.read().m_Father.m_PathID)['m_Children'].append(ref(newroot))
-    bank.existing(ids[go])['m_Name']='1989 Granny spawn';sid=ids[one((i for i,k in scripts.items() if k==SLIDER),'Expected one slider')]
-    slider=bank.existing(sid);slider.update(m_MinValue=0.,m_MaxValue=3.,m_Value=0.,m_WholeNumbers=True)
+    print('::notice title=Stock preset activation::'+str(nodes[go].read().m_IsActive),flush=True)
+    bank.existing(ids[go]).update(m_Name='1989 Granny spawn',m_IsActive=True);sid=ids[one((i for i,k in scripts.items() if k==SLIDER),'Expected one slider')]
+    slider=bank.existing(sid);slider.update(m_MinValue=0.,m_MaxValue=3.,m_Value=0.,m_WholeNumbers=True,m_Interactable=True,m_Enabled=1)
     labels=[ids[i] for i,k in scripts.items() if k=='TMPro.TextMeshProUGUI'];label=one(labels,'Expected a single Item Preset caption')
-    cap=bank.existing(label);cap['m_text']='Granny spawn';cap['m_raycastTarget']=False
+    cap=bank.existing(label);cap['m_text']='Granny spawn';cap['m_RaycastTarget']=False
     # Two unobtrusive lines below the track pair the four left-to-right stops with their room names.
     # Keep the item control and stock Continue button unchanged and independently reachable.
-    src=sf.objects[next(i for i,k in scripts.items() if k=='TMPro.TextMeshProUGUI')];i=src.parse_monobehaviour_head().m_GameObject.m_PathID
+    src=sf.objects[next(i for i,k in scripts.items() if k=='TMPro.TextMeshProUGUI')]
     g,t=bank.trans('Room names',newroot,rect=True,layer=bank.existing(ids[go])['m_Layer'],m_AnchorMin=xy(.5,.5),m_AnchorMax=xy(.5,.5),m_AnchoredPosition=xy(0,-34),m_SizeDelta=xy(325,39),m_Pivot=xy(.5,.5))
     rr=bank.body('CanvasRenderer',m_GameObject=ref(g),m_CullTransparentMesh=True);bank.component(g,rr)
     txt=copy.deepcopy(cap);txt.update(m_GameObject=ref(g),m_text='1 Basement  ·  2 Living room\n3 Bedroom  ·  4 Middle floor',m_enableAutoSizing=False,m_fontSize=15.,m_fontSizeBase=15.)

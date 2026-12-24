@@ -2,7 +2,7 @@
 Captures also include a camera at Granny for room identification. The coordinates by
  themselves do not establish that the four provisional room names are correct.
 """
-import io,json,math,os,re,statistics,sys,time,traceback
+import base64,io,json,math,os,sys,time,traceback
 from pathlib import Path
 from PIL import Image
 HERE=Path(__file__).resolve().parents[1]
@@ -41,6 +41,22 @@ def observed(im):
     if len(pairs)!=1:return None
     x,z,y=pairs[0];return [-12+(x-90)*70/180,14+(90-y)*70/180,-10+(90-z)*70/180]
 
+def preview(tag,b):
+    # Small screenshots of game content on the clean AVD only; no system UI or user files.
+    im=Image.open(io.BytesIO(b)).convert('RGB');im.thumbnail((640,320));f=io.BytesIO();im.save(f,'JPEG',quality=69)
+    data=base64.b64encode(f.getvalue()).decode('ascii')
+    for i in range(0,len(data),4900):print('::notice title=Spawn view '+tag+'::'+str(i)+' '+data[i:i+4900],flush=True)
+
+def track_center(im):
+    rows=[y for y in range(478,584) if sum(im.getpixel((x,y))>169 for x in range(1130,1290))>145]
+    # A stock-style track has a band 5–11 px high; one incidental white line is not a slider.
+    groups=[]
+    for y in rows:
+        if groups and groups[-1][-1]==y-1:groups[-1].append(y)
+        else:groups.append([y])
+    good=[g for g in groups if 5<=len(g)<=12]
+    return (good[0][0]+good[0][-1])//2 if len(good)==1 else None
+
 def test():
     OUT.mkdir();d.OUT=intro.OUT=OUT
     d.install_stock(TMP/'granny-legacy-v1.3.3.apk');f=TMP/'spawn-trial.apk';info=d.identity(f);pkg=d.COPY
@@ -51,11 +67,13 @@ def test():
         label=f'stop-{index+1}';d.title(pkg,label+'-title.png');intro.tap(pkg,340,390)
         intro.frame(pkg,label+'-options',d.REFS/'after-play-8s.png',((1170,628,1393,687),(626,25,827,67)))
         # At stock 288 dpi the Item Preset handle centers at y434. The new control is 83 Canvas units below it.
-        before=Image.open(io.BytesIO(d.snap(pkg))).convert('L');track=None
-        for y in range(480,584):
-            if sum(before.getpixel((x,y))>169 for x in range(1130,1290))>145:track=y;break
-        assert track is not None,'No second slider track below Item Preset';x=round(1119+index*(1297-1119)/3)
+        end=time.monotonic()+8;track=None
+        while track is None and time.monotonic()<end:
+            b=d.snap(pkg);assert b;track=track_center(Image.open(io.BytesIO(b)).convert('L'))
+        if track is None:preview('no-track',b);raise AssertionError('No second slider track below Item Preset')
+        x=round(1119+index*(1297-1119)/3)
         d.shell('input','swipe','1119',str(track),str(x),str(track),'410');time.sleep(.6);raw=d.snap(pkg);assert raw;(OUT/(label+'-selected.png')).write_bytes(raw)
+        if index==2:preview('first-choice',raw)
         im=Image.open(io.BytesIO(raw)).convert('L');assert any(im.getpixel((x,y))>225 for y in range(track-9,track-3)), 'No handle at requested stop'
         intro.tap(pkg,1280,657);path,boxes,point=intro.SPECS['tips'];intro.frame(pkg,label+'-tips',path,boxes);intro.tap(pkg,*point)
         end=time.monotonic()+135;seen=[];matched=[];last=None
@@ -67,7 +85,8 @@ def test():
                 if len(seen)<20:seen.append([round(v,2) for v in pos])
                 if math.dist(pos,EXPECTED[index])<2.8:
                     matched.append(pos);(OUT/(label+'-agent.png')).write_bytes(b)
-        if last:(OUT/(label+'-last.png')).write_bytes(last)
+        if last:
+            (OUT/(label+'-last.png')).write_bytes(last);preview(label,last)
         print('::notice title=Observed Granny agent stop '+str(index+1)+'::'+json.dumps(seen),flush=True)
         assert len(matched)>=2,(ROOMS[index],'Actor did not appear at the selected marker',seen)
         intro.frame(pkg,label+'-hud',intro.HUD,intro.STICK);intro.tap(pkg,63,60);intro.frame(pkg,label+'-pause',intro.PAUSE,intro.OPTIONS)
