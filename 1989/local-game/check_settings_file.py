@@ -64,6 +64,9 @@ def run(after_boot=False):
         assert (r.OUT/'boot-check.json').is_file()
         proofs['installedPreviewSha256']=installed_preview()
         r.home();r.own('2 mods loaded')
+        # The first half has already read the live meter. Stop its continuous text
+        # updates before UIAutomator waits for the accessibility tree of Pocket Menu.
+        r.click('Performance Stats, In use');r.click('Turn off');r.own(r.count(1))
     else:
         r.install_stock(r.APK);assert 'Success' in r.adb('install',r.MANAGER);r.home()
         from portable_keys import stock_names
@@ -78,7 +81,7 @@ def run(after_boot=False):
         proofs[label]=result
 
     pack=r.OUT/'Pocket-Menu.roto';r.ui.push(pack,pack.name);r.add(pack.name)
-    r.ui.tap(r.tap_sign(3,'Update') if after_boot else r.tap_sign(1,'Install'))
+    r.ui.tap(r.tap_sign(2,'Update') if after_boot else r.tap_sign(1,'Install'))
     r.opened_game(r.COPY);shop(r.COPY,'before',0);award(r.COPY);shop(r.COPY,'buy',1000,buy=True)
     initial=visual(r.COPY,'chosen',True,r.STATS_ACTIVITY,True)
     r.home();doc=export();coverage('firstCoverage',doc)
@@ -114,4 +117,7 @@ if __name__=='__main__':
     try:run(parser.parse_args().after_boot)
     except Exception:
         print('::error title=Settings file check::'+' | '.join(traceback.format_exc(limit=6).splitlines())[-2600:],flush=True)
-        r.screen('settings-failure.png');raise
+        r.screen('settings-failure.png')
+        from read_settings_screen import read
+        read(r.OUT/'settings-failure.png')
+        raise
