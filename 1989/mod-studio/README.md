@@ -1,6 +1,6 @@
 # 1989 on Android
 
-[**Download stable 1989 26.12 (APK)**](https://github.com/bufferclick/1989/releases/download/1989-player-v26.12/1989.apk) · [Website](https://1989.ro.to/) · [Community mods](https://1989.ro.to/mods/)
+[**Download stable 1989 26.13 (APK)**](https://github.com/bufferclick/1989/releases/download/1989-player-v26.13/1989.apk) · [Website](https://1989.ro.to/) · [Community mods](https://1989.ro.to/mods/)
 
 1. Install and open **1989**. Use your own Granny: Legacy Mobile 1.3.3 installation, or select its original APK through Android Files. The game is not included. Allow at least 1.4 GB of internal staging space plus room to install the separate game.
 2. **Add mod → Choose .roto files**, or **Browse Community Mods** to download a mod. No examples are preinstalled. Tap a mod to turn it off or move it **up or down one place**. At each setting the highest enabled mod wins. The signing button counts only contributors.
@@ -22,11 +22,11 @@ The stable phone player checks its own channel on entry, downloads privately, ve
 
 **Keep FOV:** set it in the signed game's **Play → Visuals**, go back, and use the same player and signed game when changing the stack. Confirm **Update** in Android, not a fresh install. The [two screenshots](../checks/results/mod-studio/v26.12/README.md) both show 85f and an unchanged FPS Limit (60). A public preview and the new stable player are separate installations; to keep using the older game's settings, keep the preview that signed it. Never clear data to force an update.
 
-## 26.13 candidate in this checkout
+## 26.13 global settings and mod updates
 
-The download links above describe the last verified release, **26.12**. In the candidate, switch **Global settings** before signing: on keeps one signed game and its data (including changes made in play); off creates an isolated game without clearing the global game. A new global sign resets only the six stock controls’ X/Y positions. Keeping 1989 and its signing key is still essential.
+In **26.13**, switch **Global settings** before signing: on keeps one signed game and its data (including changes made in play); off creates an isolated game without clearing the global game. A new global sign resets only the six stock controls’ X/Y positions. Keeping 1989 and its signing key is still essential.
 
-The candidate meter is **bottom left**, with whole FPS and decimal milliseconds. [Pocket Menu source](../../1989roto/mods-src/pocket-menu) declares a movable menu with a +1000 local gold action. [Double Saturation source](../../1989roto/mods-src/double-saturation) requests 2× saturation of delivered game frames. These are player capabilities, not instructions inferred from filenames. See the [signed Shop and layout checks](../local-game/README.md) and the [26.13 Android device review](../checks/results/mod-studio/v26.13/README.md).
+In 26.13 the meter is **bottom left**, with whole FPS and decimal milliseconds. [Pocket Menu source](../../1989roto/mods-src/pocket-menu) declares a movable menu with a +1000 local gold action. [Double Saturation source](../../1989roto/mods-src/double-saturation) requests 2× saturation of delivered game frames. These are player capabilities, not instructions inferred from filenames. See the [signed Shop and layout checks](../local-game/README.md) and the [26.13 Android device review](../checks/results/mod-studio/v26.13/README.md).
 
 On entry, 1989 compares the library against the public mods catalogue. **“2 mods can be updated”** is an action: each validated newer revision replaces the old one at the same priority, keeping its enabled state. The publisher must provide a reviewed release; a community landing page or matching title alone never authorizes an update. After updating, sign again to use it in the game.
 
