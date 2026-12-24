@@ -143,7 +143,7 @@ def main():
     # The tag identifies the commit containing this reviewed receipt. The binary still comes
     # exclusively from the pinned ancestor's tested artifact, never a rebuild of the tag.
     target=os.environ['GITHUB_SHA']
-    check(receipt['tagTarget']=='reviewed-handoff' and re.fullmatch('[0-9a-f]{40}',target), 'Invalid handoff target')
+    check(receipt['tagTarget']=='reviewed-branch-head' and re.fullmatch('[0-9a-f]{40}',target), 'Invalid handoff target')
     subprocess.run(['git','merge-base','--is-ancestor',src,target],check=True)
     route = f'actions/runs/{run}'
     r = api(route)
@@ -202,6 +202,11 @@ Keep any earlier 1989 app and its data; different installations have different g
         # New-release-only: `gh release create` refuses an existing release. Never clobber or retag.
         refs = api('git/matching-refs/tags/' + tag)
         check(not any(ref['ref'] == 'refs/tags/' + tag for ref in refs), 'Release tag already exists; not modifying it')
+        # Keep the tested binary pinned to its artifact but issue the *tag* only
+        # at the current reviewed handoff. Never ask for a token that can tag a
+        # superseded workflow commit or silently retarget to an unreviewed tip.
+        check(api('git/ref/heads/'+BRANCH)['object']['sha']==target,
+              'Publishing commit is no longer the branch head; no release created')
         gh('release', 'create', tag, *assets, '--repo', REPO, '--target', target, *([] if stable else ['--prerelease']), '--latest=false',
            '--title', f'1989 {version} for Android · Sign and install', '--notes-file', str(notes))
         hosted = api('releases/tags/' + tag)

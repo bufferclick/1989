@@ -6,5 +6,5 @@
   "artifact": 17796648519,
   "apkSha256": "4449f7ed5a32781efc82d9d7e738dde1edaf0ee94f7d9733670387bce0591ad4",
   "clockComparison": 51653090404,
-  "tagTarget": "reviewed-handoff"
+  "tagTarget": "reviewed-branch-head"
 }
