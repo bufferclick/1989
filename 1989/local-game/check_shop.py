@@ -18,7 +18,7 @@ def run():
     for pack in ['Pocket-Menu','Double-Saturation']:
         f=ROOT/'1989/mods'/(pack+'.roto');ui.push(f,f.name);runner.add(f.name)
     def toggle(label,enabled):
-        runner.click(label+(', Off' if enabled else ', In use'));runner.click('Turn on' if enabled else 'Turn off')
+        runner.click(label+', By bufferclick'+(', Off' if enabled else ', In use'));runner.click('Turn on' if enabled else 'Turn off')
     def sign(n,kind):ui.tap(runner.tap_sign(n,kind));runner.opened_game(runner.COPY)
     toggle('Double Saturation',False);sign(1,'Install');pkg=runner.COPY
     before=shop(pkg,'shop-off',0);moved=award(pkg);shop(pkg,'shop-awarded',1000,buy=True)

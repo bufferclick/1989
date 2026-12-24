@@ -66,7 +66,7 @@ def run(after_boot=False):
         r.home();r.own('2 mods loaded')
         # The first half has already read the live meter. Stop its continuous text
         # updates before UIAutomator waits for the accessibility tree of Pocket Menu.
-        r.click('Performance Stats, In use');r.click('Turn off');r.own(r.count(1))
+        r.click('Performance Stats, By bufferclick, In use');r.click('Turn off');r.own(r.count(1))
     else:
         r.install_stock(r.APK);assert 'Success' in r.adb('install',r.MANAGER);r.home()
         from audit_settings_names import read_coverage

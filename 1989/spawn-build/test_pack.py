@@ -22,7 +22,7 @@ class SelectorPack(unittest.TestCase):
     def test_project_round_trip(self):
         build(self.project, self.pack)
         with zipfile.ZipFile(self.pack) as z, zipfile.ZipFile(ROOT / '1989/mods/Granny-Spawn-Selector.roto') as expected:
-            self.assertEqual(z.namelist(), ['manifest.json', SLOT])
+            self.assertEqual(z.namelist(), ['manifest.json', projects.LIBRARY_ICON, SLOT])
             self.assertEqual(z.comment, expected.comment)
             self.assertEqual([(n, z.read(n)) for n in z.namelist()], [(n, expected.read(n)) for n in expected.namelist()])
             self.assertEqual(json.loads(z.read(SLOT)), {'rooms': ROOMS})
@@ -32,10 +32,14 @@ class SelectorPack(unittest.TestCase):
         with self.assertRaises(ValueError):
             build(self.project, self.pack)
 
-    def test_stable_editor_does_not_claim_compatibility(self):
-        with self.assertRaisesRegex(ValueError, 'cannot apply'):
-            projects.build(projects.load(self.project), self.pack)
-        self.assertFalse(self.pack.exists())
+    def test_ordinary_editor_builds_same_data_without_game_branding(self):
+        projects.build(projects.load(self.project), self.pack)
+        with zipfile.ZipFile(self.pack) as z:
+            self.assertEqual(set(z.namelist()), {'manifest.json', SLOT, projects.LIBRARY_ICON})
+            self.assertEqual(z.read(projects.LIBRARY_ICON), (self.source/projects.LIBRARY_ICON).read_bytes())
+            self.assertEqual(json.loads(z.read('manifest.json'))['creator'], 'bufferclick')
+        with self.assertRaisesRegex(ValueError, 'alone'):
+            projects.check_slots({projects.LIBRARY_ICON:(self.source/projects.LIBRARY_ICON).read_bytes()})
 
     def test_wrong_or_extra_content_never_builds(self):
         for bad in ({'rooms': ROOMS[::-1]}, {'rooms': ROOMS[:3]}, {'rooms': ROOMS, 'callback': 'x'}, {'offset': 0}):
@@ -45,7 +49,7 @@ class SelectorPack(unittest.TestCase):
             self.assertFalse(self.pack.exists())
         (self.source / SLOT).write_text(json.dumps({'rooms': ROOMS}))
         (self.source / 'overlay/options/another.json').write_text('{}')
-        with self.assertRaisesRegex(ValueError, 'only'):
+        with self.assertRaisesRegex(ValueError, 'cannot apply'):
             build(self.project, self.pack)
         self.assertFalse(self.pack.exists())
 

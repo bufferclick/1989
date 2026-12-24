@@ -44,8 +44,8 @@ def rehearse():
         for name in ('Fast-Intro','Performance-Stats'):
             v='26.13' if name=='Performance-Stats' else '26.12'
             f=fixtures/(name+'-'+v+'.roto');ui.push(f,f.name);ui.tap(ui.control('Add mod'));ui.tap(ui.control('Choose .roto files'));ui.file_row(f.name)
-        ui.tap(ui.control('Fast Intro mod, In use'));ui.tap(ui.control('Turn off'))
-        want=['Performance Stats, In use','Fast Intro mod, Off','Legacy: Granny, In use']
+        ui.tap(ui.control('Fast Intro mod, By bufferclick, In use'));ui.tap(ui.control('Turn off'))
+        want=['Performance Stats, By bufferclick, In use','Fast Intro mod, By bufferclick, Off','Legacy: Granny, By Buffer, In use']
         def order():return [ui.label(n) for n in ui.tree() if ui.label(n) in want]
         assert order()==want;state['modOffer']=True;base.start(pkg,'app.buffer.n1989.studio.ModStudio')
         ui.control('2 mods can be updated');marked=[s+', UPDATE AVAILABLE' for s in want[:2]]

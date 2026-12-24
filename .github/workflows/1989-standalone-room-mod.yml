@@ -1,8 +1,5 @@
-name: Test the separately imported Granny Spawn Selector without publishing a test player
-on:
-  push:
-    branches: [arena/8537d727-captest]
-    paths: ['1989/spawn-build/**','1989/mods/Granny-Spawn-Selector.roto','1989roto/mods-src/granny-spawn-selector/**','1989roto/Granny-Spawn-Selector.1989project','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/Slots.kt','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/StudioPlan.kt','.github/workflows/1989-standalone-room-mod.yml']
+name: Play each room with the exact newly built player and the separate project-built mod
+on: workflow_call
 permissions: {contents: read}
 jobs:
   separate:
@@ -17,15 +14,20 @@ jobs:
         with: {distribution: temurin, java-version: '17'}
       - uses: android-actions/setup-android@v3
         with: {packages: 'platforms;android-35 build-tools;35.0.0'}
-      - uses: gradle/actions/setup-gradle@v4
-        with: {gradle-version: '8.9'}
-      - name: Fetch the exact separate stock input, build only a disposable test host
+      - uses: actions/download-artifact@v4
+        with: {name: mod-studio-output, path: '${{ runner.temp }}/candidate'}
+      - name: Verify the tested candidate and compile the separate mod from its editable project
         env: {GH_TOKEN: '${{ github.token }}'}
         run: |
-          set -eu
+          set -euo pipefail
           gh release download v1.3.3 -p granny-legacy-v1.3.3.apk -D "$RUNNER_TEMP"
           python -m pip install -q UnityPy==1.25.4 lz4==4.4.5 Pillow==11.3.0 TypeTreeGeneratorAPI==0.0.10 imageio-ffmpeg==0.6.0
-          bash 1989/spawn-build/test_host.sh
+          python 1989/spawn-build/test_pack.py
+          python 1989roto/tools/compiler.py --project 1989roto/Granny-Spawn-Selector.1989project "$RUNNER_TEMP/Granny-Spawn-Selector.roto"
+          cmp 1989/mods/Granny-Spawn-Selector.roto "$RUNNER_TEMP/Granny-Spawn-Selector.roto"
+          cd "$RUNNER_TEMP/candidate"; d="$RUNNER_TEMP/studio"; mkdir -p "$d/out"
+          jq -er --arg sha "$GITHUB_SHA" 'select(.source==$sha) | .manager.sha256 + "  1989.apk"' record.json | sha256sum --check -
+          cp 1989.apk "$d/out/"; jq -er .manager.package record.json > "$d/manager-package"
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm; sudo udevadm settle
       - name: Start with no mods; import from Files, sign, play, turn off, re-sign and check stock

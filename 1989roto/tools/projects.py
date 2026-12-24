@@ -18,7 +18,10 @@ STATS = 'overlay/hud/performance.json'
 SATURATION = 'overlay/visuals/saturation.json'
 MENU = 'overlay/ui/menu.json'
 START_CREDITS = "overlay/start/credits.json"
-SLOTS = {START_CREDITS,TITLE,WAKE,EXPORT,ICON,STATS,SATURATION,MENU,*WORLD}
+ROOM_SELECTOR = 'overlay/options/granny-spawn.json'
+ROOMS = ['basement','living-room','bedroom','middle-floor']
+LIBRARY_ICON = 'overlay/library/icon.png'  # presentation only; never a launcher or a winning game slot
+SLOTS = {ROOM_SELECTOR,LIBRARY_ICON,START_CREDITS,TITLE,WAKE,EXPORT,ICON,STATS,SATURATION,MENU,*WORLD}
 
 def new():
     bundle=compiler.new_bundle()
@@ -64,9 +67,10 @@ def menu(v):
         raise ValueError('Invalid menu action/value. Use addGold, setSaturation or toggleStats.')
 
 def check_slots(parts):
+    if set(parts)=={LIBRARY_ICON}:raise ValueError("Library artwork alone is not a game mod.")
     for key,b in parts.items():
         if key not in SLOTS:raise ValueError('Mod Studio cannot apply '+key+'. No mod file was built.')
-        if key==ICON:image(b,False);continue
+        if key in (ICON,LIBRARY_ICON):image(b,False);continue
         if not 1<=len(b)<=1024:raise ValueError('Text/JSON slot exceeds 1 KiB: '+key)
         if key==TITLE:
             t=b.decode('ascii').removesuffix('\n').removesuffix('\r')
@@ -76,6 +80,8 @@ def check_slots(parts):
             if type(x) not in (float,int) or v.keys()!={'multiplier'} or not 0<=x<=3:raise ValueError('Saturation multiplier must be between 0 and 3 (2 doubles saturation).')
         elif key==MENU:
             menu(json.loads(b.decode()))
+        elif key==ROOM_SELECTOR:
+            if json.loads(b.decode()) != {'rooms': ROOMS}:raise ValueError('Use exactly the four supported Granny spawn rooms in stop order.')
         elif key==START_CREDITS:
             v=json.loads(b.decode())
             if not isinstance(v,dict) or set(v)!={'skip'} or v['skip'] is not True:raise ValueError('Startup credits expects {"skip":true}.')

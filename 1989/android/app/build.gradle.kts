@@ -12,10 +12,6 @@ require(playerEdition.matches(Regex("[0-9]{2}[.][1-9][0-9]{0,2}")))
 val fixtureEdition = providers.gradleProperty("playerFixtureEdition").orNull
 require(fixtureEdition == null || (playerTrack == "fixture" && fixtureEdition == "26.13"))
 val playerVersion = fixtureEdition ?: playerEdition
-// An independently installed test host for the standalone room mod. Never put
-// the lab recipe in an ordinary player or give this build the stable package ID.
-val roomTrial = providers.gradleProperty("roomSelectorTrial").orNull == "true"
-require(!roomTrial || (playerTrack == "preview" && gradle.startParameter.taskNames == listOf(":app:assembleModstudio")))
 android {
     namespace = "app.buffer.n1989"; compileSdk = 35
     defaultConfig {
@@ -26,7 +22,6 @@ android {
         val hostLimit = rootProject.file("../performance-lab/android/host-max-bytes.txt").readText().trim().toInt()
         require(hostLimit in 1024..65536)
         buildConfigField("int", "MAX_GAME_HOST_BYTES", hostLimit.toString())
-        buildConfigField("boolean", "ROOM_SELECTOR_TRIAL", roomTrial.toString())
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildTypes.create("rehearsal") {
@@ -43,7 +38,7 @@ android {
     buildTypes.create("modstudio") {
         initWith(buildTypes.getByName("release"))
         applicationIdSuffix = when (playerTrack) {
-            "stable" -> ".player"; "fixture" -> ".player.rehearsal"; else -> if(roomTrial) ".player.previewroomtrial" else ".player.preview" + playerEdition.replace(".", "")
+            "stable" -> ".player"; "fixture" -> ".player.rehearsal"; else -> ".player.preview" + playerEdition.replace(".", "")
         }
         manifestPlaceholders["playerNetwork"] = if (playerTrack == "fixture") "@xml/rehearsal_network" else "@xml/player_network"
         matchingFallbacks += "release"
@@ -52,7 +47,6 @@ android {
         java.srcDirs(if (playerTrack == "fixture") "src/rehearsal/java" else "src/distribution/java", builderFiles.resolve("java"), studioFiles.resolve("java"))
         res.srcDir(studioFiles.resolve("res")); if (playerTrack == "fixture") res.srcDir("src/rehearsal/res")
         assets.srcDirs(builderFiles.resolve("assets"), studioFiles.resolve("recipes"), layout.buildDirectory.dir("generated/player-world"))
-        if(roomTrial) assets.srcDir(layout.buildDirectory.dir("generated/test-room-selector"))
         manifest.srcFile(studioFiles.resolve("AndroidManifest.xml"))
     }
     sourceSets["titlebuilder"].apply {

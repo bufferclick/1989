@@ -11,7 +11,7 @@ from on_device import handle_and_end,track_center
 from selector import COMMON,author,apply_edits
 from recipe import ASSET,select,stock_zip
 
-slug='Granny-Spawn-Selector.roto';row='Granny Spawn Selector';tmp=Path(os.environ['RUNNER_TEMP']);pkg=r.COPY
+slug='Granny-Spawn-Selector.roto';row='Granny Spawn Selector, By bufferclick';tmp=Path(os.environ['RUNNER_TEMP']);pkg=r.COPY
 sha=lambda b:hashlib.sha256(b).hexdigest()
 
 def read_installed(on):
@@ -81,13 +81,18 @@ def play(intro,label):
     return {'hudSha256':sha(hud),'pauseSha256':sha(pause)}
 
 def run():
-    assert r.M=='app.buffer.n1989.player.previewroomtrial';r.install_stock(r.APK)
+    player=r.identity(r.MANAGER);assert player['versionName']==r.EDITION and player['package']==r.M and r.M in {'app.buffer.n1989.player','app.buffer.n1989.player.preview'+r.EDITION.replace('.','')}
+    r.install_stock(r.APK)
     for mode in ('wifi','data'):r.shell('svc',mode,'disable')
     pack=tmp/slug;assert pack.read_bytes()==(ROOT/'mods'/slug).read_bytes()
     with zipfile.ZipFile(pack) as z:
-        slot='overlay/options/granny-spawn.json';assert z.namelist()==['manifest.json',slot];m=json.loads(z.read('manifest.json'));body=z.read(slot)
-        assert m['id']=='buffer.granny-spawn-selector' and m['files']==[dict(path=slot,bytes=len(body),sha256=sha(body))] and json.loads(body)=={'rooms':['basement','living-room','bedroom','middle-floor']}
-    with zipfile.ZipFile(r.MANAGER) as z:assert not any(p.lower().endswith(('.roto','.apk','.1989project')) for p in z.namelist())
+        slot='overlay/options/granny-spawn.json';icon='overlay/library/icon.png'
+        assert z.namelist()==['manifest.json',icon,slot]
+        m=json.loads(z.read('manifest.json'));assert m['id']=='buffer.granny-spawn-selector' and m['creator']=='bufferclick'
+        assert all(rec==dict(path=n,bytes=len(z.read(n)),sha256=sha(z.read(n))) for rec,n in zip(m['files'],[icon,slot],strict=True))
+        assert json.loads(z.read(slot))=={'rooms':['basement','living-room','bedroom','middle-floor']}
+    with zipfile.ZipFile(r.MANAGER) as z:
+        assert 'assets/room-layouts.json' in z.namelist() and not any(p.lower().endswith(('.roto','.apk','.1989project')) for p in z.namelist())
     assert 'Success' in r.adb('install',r.MANAGER);r.home();r.own('0 mods loaded')
     r.ui.push(pack,slug);r.add(slug);r.own('1 mod loaded');r.own(row+', In use');r.screen('separate-mod-imported.png')
     open_game(1,'Install','enabled');on=read_installed(True);intro=r.intro_tools()
@@ -104,7 +109,7 @@ def run():
     assert on['signer']==off['signer'] and on['apk']!=off['apk']
     raw,*_=options(intro,'disabled',False);(r.OUT/'restored-options.png').write_bytes(raw)
     restored=play(intro,'restored')
-    result=dict(mod=slug,sha256=sha(pack.read_bytes()),bytes=pack.stat().st_size,source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']),host=r.M,emptyBeforeImport=True,handleStopAndX=moves,playedStops=played,openedPause=True,enabled=on,disabled=off,restoredPlay=restored,releaseCompatibility='Compatible test host only; public player 26.14 does not implement this slot.')
+    result=dict(mod=slug,sha256=sha(pack.read_bytes()),bytes=pack.stat().st_size,source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']),host=r.M,emptyBeforeImport=True,handleStopAndX=moves,playedStops=played,openedPause=True,enabled=on,disabled=off,restoredPlay=restored,playerSha256=player['sha256'],playerVersion=player['versionName'],releaseCompatibility='Ordinary candidate player; separate mod imported through Files. Not a publication test.')
     (r.OUT/'standalone-mod.json').write_text(json.dumps(result,indent=2)+'\n');print('::notice title=Standalone room mod::'+json.dumps(result),flush=True)
 
 if __name__=='__main__':

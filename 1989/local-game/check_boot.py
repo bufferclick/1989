@@ -1,5 +1,5 @@
-"""Cold-launch both installations, verify the installed playlist and match actual stock
-credit artwork to the two screen recordings. No clocks changed; no data cleared.
+"""Cold-launch both installations, verify PlayerSettings and compare visible
+Unity branding and actual stock credit artwork against both screen recordings. No clocks changed; no data cleared.
 """
 import json,re,subprocess,sys,time,traceback,zipfile
 from pathlib import Path
@@ -43,20 +43,51 @@ def matching(frames,t):
             if area.shape[1]>=w and area.shape[0]>=h:best[j]=max(best[j],float(cv2.matchTemplate(area,tile,cv2.TM_CCOEFF_NORMED).max()))
     return best
 
+def unity_template(frames):
+    """Find the word Unity on the stock display. Don't infer absence from a faster launch
+    or an OCR miss on the modded recording: match the stock pixels in BOTH recordings."""
+    import csv,io
+    last=None
+    for frame in frames:
+        if frame.std()<4 or (last is not None and cv2.absdiff(frame,last).mean()<1):continue
+        last=frame
+        big=cv2.resize(frame,None,fx=4,fy=4,interpolation=cv2.INTER_CUBIC)
+        img=cv2.normalize(big,None,0,255,cv2.NORM_MINMAX)
+        data=cv2.imencode('.png',img)[1].tobytes()
+        text=subprocess.run(['tesseract','stdin','stdout','--psm','11','tsv'],input=data,capture_output=True,check=True,timeout=10).stdout.decode()
+        for word in csv.DictReader(io.StringIO(text),delimiter='\t'):
+            if not re.search(r'un[i1l]ty',word['text'] or '',re.I):continue
+            x,y,w,h=[int(word[k]) for k in ('left','top','width','height')]
+            box=(max(0,x//4-2),max(0,y//4-2),min(frame.shape[1],(x+w+3)//4+2),min(frame.shape[0],(y+h+3)//4+2))
+            l,t,r,b=box;tile=frame[t:b,l:r]
+            if w>=38 and tile.std()>10:return box,tile.copy()
+    raise AssertionError('Did not identify the Unity wordmark in the stock control recording')
+
+
+def unity_comparison(stock,signed):
+    box,tile=unity_template(stock);x,y,r,b=box
+    def scores(frames):return [float(cv2.matchTemplate(f[max(0,y-4):b+4,max(0,x-4):r+4],tile,cv2.TM_CCOEFF_NORMED).max()) for f in frames]
+    on,off=scores(stock),scores(signed)
+    result=dict(stockBox=box,stockMatches=sum(v>.85 for v in on),signedPeak=round(max(off),3),signedFrames=len(off))
+    print('::notice title=Unity wordmark on cold launch::'+json.dumps(result),flush=True)
+    assert result['stockMatches']>=2 and max(off)<.75,result
+    return result
+
 def run():
     assert r.M=='app.buffer.n1989.player.preview'+r.EDITION.replace('.','');r.install_stock(r.APK);assert 'Success' in r.adb('install',r.MANAGER);r.home()
     a=playlist(r.APK);assert a==(True,True,[('',2.0),('DVloperskylt3',2.0),('OmGiCredit_GrannyProjects',3.5)])
     stock=capture(r.GAME,r.LAUNCH,'stock');r.home()
     for name in ('No-Start-Credits','Performance-Stats'):
         f=r.OUT/(name+'.roto');r.ui.push(f,f.name);r.add(f.name)
-    r.ui.tap(r.tap_sign(2,'Install'));r.opened_game(r.COPY);copy=playlist(r.installed_copy(r.COPY));assert copy==(*a[:2],a[2][:1]);modified=capture(r.COPY,r.STATS_ACTIVITY,'skipped')
+    r.ui.tap(r.tap_sign(2,'Install'));r.opened_game(r.COPY);copy=playlist(r.installed_copy(r.COPY));assert copy==(False,False,[]),copy;modified=capture(r.COPY,r.STATS_ACTIVITY,'skipped')
     scores=[]
     for t in templates(r.APK):
         on=matching(stock,t);off=matching(modified,t);row={'stockPeak':round(float(on.max()),3),'stockMatches':int((on>.75).sum()),'signedPeak':round(float(off.max()),3)};scores.append(row)
     print('::notice title=Original versus skipped startup sprites::'+json.dumps(scores),flush=True)
     assert all(x['stockMatches']>=2 and x['signedPeak']<.70 for x in scores),scores
     from game_settings import meter
-    samples=meter(r.COPY,'compact-stats.png');result={'scope':'Isolated Android preview; original and modified cold launch, unchanged Unity splash and working title in each, optional meter in title.', 'stockPlaylist':a[2],'installedPlaylist':copy[2],'scores':scores,'displayed':samples};(r.OUT/'boot-check.json').write_text(json.dumps(result,indent=2)+'\n');print('::notice title=Boot comparison::'+json.dumps(result))
+    unity=unity_comparison(stock,modified)
+    samples=meter(r.COPY,'compact-stats.png');result={'scope':'Isolated Android preview; Unity wordmark and two game slides observed on stock, absent in signed cold-launch recording; both reached title.', 'stockPlaylist':a[2],'installedPlaylist':copy[2],'installedSplashFlags':copy[:2],'unity':unity,'scores':scores,'displayed':samples};(r.OUT/'boot-check.json').write_text(json.dumps(result,indent=2)+'\n');print('::notice title=Boot comparison::'+json.dumps(result))
 if __name__=='__main__':
     try:run()
     except Exception:

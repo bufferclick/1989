@@ -13,14 +13,14 @@ import app.buffer.n1989.R
 internal enum class Next { CHOOSE_GAME, SIGN, WORKING, INSTALL }
 
 /** The player sees a library and one next step. Pickers and advanced actions live off this screen. */
-internal class PlayerHome(private val activity: Activity) {
+internal class PlayerHome(private val activity: Activity, private val artwork: ModArtwork) {
     private val ui = DeskUi(activity)
     private val updateLabel = "UPDATE AVAILABLE"
 
     fun show(stack: Stack, source: String, next: Next, message: String,
              global:Boolean, toggleGlobal:(Boolean)->Unit, updatableIds:Set<String>, applyUpdates:()->Unit,
              add: () -> Unit, manage: (Library.Item) -> Unit, more: (View) -> Unit,
-             version: String, preview: android.graphics.drawable.Drawable?, editBrand: () -> Unit, browse: () -> Unit, details: (String) -> Unit, proceed: () -> Unit) {
+             version: String, preview: android.graphics.drawable.Drawable?, editBrand: () -> Unit, browse: () -> Unit, viewRepo: () -> Unit, details: (String) -> Unit, proceed: () -> Unit) {
         val previousY = activity.findViewById<ScrollView>(android.R.id.list)?.scrollY ?: 0
         val busy = next == Next.WORKING
         val page = ui.col().apply { setBackgroundColor(ui.white) }
@@ -83,16 +83,19 @@ internal class PlayerHome(private val activity: Activity) {
                 val used = row.id in stack.winners.values
                 val state = when { !row.on -> "Off"; used -> "In use"; else -> "Skipped" }
                 val title = row.manifest.getString("title")
+                val byline = "By ${row.manifest.getString("creator")}"
                 val duplicate = stack.rows.count { it.manifest.getString("title") == title } > 1
                 val notice = updateLabel.takeIf { row.id in updatableIds }
                 ui.rule(body)
                 val item = ui.row().apply {
                     minimumHeight = ui.dp(62); background = ui.face(ui.white); ui.pad(this, 1, 8)
-                    contentDescription = listOfNotNull(title, row.id.takeIf { duplicate }, state, notice).joinToString(", ")
+                    contentDescription = listOfNotNull(title, row.id.takeIf { duplicate }, byline, state, notice).joinToString(", ")
                     isFocusable = true; isEnabled = !busy; setOnClickListener { manage(row) }
                 }
+                item.addView(artwork.badge(row, ui), ui.dp(40), ui.dp(40)); ui.gap(item, 10)
                 val name = ui.col(); item.addView(name, ui.stretch())
                 name.addView(ui.text(title, 17, if (used) ui.ink else ui.muted, if (used) ui.bold else ui.normal))
+                name.addView(ui.text(byline, 13, ui.muted).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END })
                 if (duplicate) ui.body(name, row.id, 12)
                 if (notice != null) {
                     ui.gap(name, 3)
@@ -109,6 +112,9 @@ internal class PlayerHome(private val activity: Activity) {
             }
             ui.rule(body)
         }
+
+        ui.gap(body, 12)
+        ui.button(body, "View on GitHub", enabled = !busy, onClick = viewRepo)
 
         ui.rule(page)
         val footer = ui.col().apply { ui.pad(this, 20, 12, 16) }; page.addView(footer)

@@ -2,7 +2,6 @@ package app.buffer.n1989.studio
 
 import android.graphics.BitmapFactory
 import android.os.ParcelFileDescriptor
-import app.buffer.n1989.BuildConfig
 import app.buffer.n1989.Library
 import app.buffer.n1989.title.studioPackage
 import app.buffer.n1989.title.subtitle
@@ -15,6 +14,7 @@ internal const val START_CREDITS="overlay/start/credits.json"
 internal const val GRANNY_ROOMS="overlay/options/granny-spawn.json"
 internal const val WAKE="overlay/player/wake.json"
 internal const val EXPORT="overlay/app/export.json"
+internal const val LIBRARY_ICON="overlay/library/icon.png"
 internal const val ICON="overlay/app/icon.png"
 internal const val CLOCK="overlay/game/clock.json"
 internal const val INTRO="overlay/player/intro.json"
@@ -22,9 +22,7 @@ internal const val STATS="overlay/hud/performance.json"
 internal const val SATURATION="overlay/visuals/saturation.json"
 internal const val MENU="overlay/ui/menu.json"
 internal const val GRAVITY="overlay/world/gravity.json"
-internal val slots=linkedMapOf(START_CREDITS to "Skip two startup credits",TITLE to "Menu subtitle",WAKE to "Wake-up ×10",EXPORT to "App name & filename",ICON to "Launcher icon",CLOCK to "Game clock",INTRO to "Intro clock ×20",GRAVITY to "World gravity", STATS to "FPS and frame time", SATURATION to "Game colour saturation", MENU to "Interactive mod menu").apply {
-    if(BuildConfig.ROOM_SELECTOR_TRIAL) put(GRANNY_ROOMS, "Four Granny spawn rooms")
-}
+internal val slots=linkedMapOf(GRANNY_ROOMS to "Four Granny spawn rooms",START_CREDITS to "Skip startup presentations",TITLE to "Menu subtitle",WAKE to "Wake-up ×10",EXPORT to "App name & filename",ICON to "Launcher icon",CLOCK to "Game clock",INTRO to "Intro clock ×20",GRAVITY to "World gravity", STATS to "FPS and frame time", SATURATION to "Game colour saturation", MENU to "Interactive mod menu")
 internal const val STUDIO_GAME="app.buffer.n1989.grannylegacy.modded"
 internal data class Branding(val name:String="Granny: Legacy",val apk:String="1989-Modded-Granny.apk",val id:String=STUDIO_GAME)
 internal data class Stack(val rows:List<Library.Item>,val winners:Map<String,String>,val title:String?,val wake:Boolean,val intro:Boolean,val stats:Boolean,val saturation:Float,val menu:JSONObject?,val branding:Branding,val icon:ByteArray?,val world:Map<String,Float>) {
@@ -67,10 +65,11 @@ private fun branding(b:ByteArray):Branding {
 internal object Packs {
     fun validate(dir:File,manifest:JSONObject){
         val a=manifest.getJSONArray("files")
+        require((0 until a.length()).any { a.getJSONObject(it).getString("path") in slots }) { "Library artwork alone is not a game mod." }
         for(i in 0 until a.length()){
             val path=a.getJSONObject(i).getString("path");val f=File(dir,path)
-            require(path in slots){"This edition cannot apply $path. No mod was added."}
-            require(f.length() in 1..(if(path==ICON) 320L*1024 else 1024L)){"$path exceeds its slot limit."}
+            require(path in slots || path==LIBRARY_ICON){"This edition cannot apply $path. No mod was added."}
+            require(f.length() in 1..(if(path==ICON || path==LIBRARY_ICON) 320L*1024 else 1024L)){"$path exceeds its slot limit."}
             when(path){
                 TITLE->subtitle(utf(f.readBytes()))
                 WAKE->{val n=objectOf(f.readBytes(),"speed").get("speed");require(n is Int && n==10){"Wake-up speed must be the integer 10."}}
@@ -86,7 +85,7 @@ internal object Packs {
                 CLOCK->clock(f.readBytes())
                 GRAVITY->gravity(f.readBytes())
                 EXPORT->branding(f.readBytes())
-                ICON->{val b=f.readBytes();val opt=BitmapFactory.Options().apply{inJustDecodeBounds=true};BitmapFactory.decodeByteArray(b,0,b.size,opt)
+                ICON, LIBRARY_ICON->{val b=f.readBytes();val opt=BitmapFactory.Options().apply{inJustDecodeBounds=true};BitmapFactory.decodeByteArray(b,0,b.size,opt)
                     require(opt.outMimeType=="image/png" && opt.outWidth==256 && opt.outHeight==256){"Use a 256 × 256 PNG icon."}
                     requireNotNull(BitmapFactory.decodeByteArray(b,0,b.size)){"Cannot read icon pixels."}.recycle()}
             }

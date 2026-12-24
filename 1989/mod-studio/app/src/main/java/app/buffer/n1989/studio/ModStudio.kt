@@ -25,7 +25,7 @@ import java.util.UUID
 import java.util.concurrent.Executors
 
 class ModStudio : Activity() {
-    private val home by lazy { PlayerHome(this) }
+    private val home by lazy { PlayerHome(this, ModArtwork(this, lib)) }
     private val prefs by lazy { getSharedPreferences("studio", 0) }
     private val identity by lazy { BrandChoices(applicationContext) }
     private val version by lazy { packageManager.getPackageInfo(packageName,0).versionName.orEmpty() }
@@ -53,6 +53,7 @@ class ModStudio : Activity() {
         private const val SOURCE=1; private const val MODS=2; private const val ICON_PICK=3
         private const val ALLOW=4; private const val INSTALL_GAME=5
         private const val SETTINGS_SAVE=6; private const val SETTINGS_LOAD=7; private const val SETTINGS_TRANSFER=8
+        private const val PLAYER_REPO="https://github.com/bufferclick/1989"
         private const val SITE="https://1989.ro.to/"; private const val MOD_SITE=SITE+"mods/"
     }
     override fun attachBaseContext(base: Context) {
@@ -127,7 +128,7 @@ class ModStudio : Activity() {
             ready(s) -> Next.INSTALL
             else -> Next.SIGN
         }
-        home.show(s, source, next, live.note,global,{ on->prefs.edit().putBoolean("globalSettings",on).remove("builtFor").apply();live.say() },ModUpdates.match(live.catalogue,s.rows).map { it.first.id }.toSet(),::updateMods, ::addMod, { manage(it, s) }, { menu(it, s) }, version, originalIcon.drawable(s.icon,uriString!=null), ::advanced, { open(MOD_SITE) }, ::detail) {
+        home.show(s, source, next, live.note,global,{ on->prefs.edit().putBoolean("globalSettings",on).remove("builtFor").apply();live.say() },ModUpdates.match(live.catalogue,s.rows).map { it.first.id }.toSet(),::updateMods, ::addMod, { manage(it, s) }, { menu(it, s) }, version, originalIcon.drawable(s.icon,uriString!=null), ::advanced, { open(MOD_SITE) }, { open(PLAYER_REPO) }, ::detail) {
             when (next) { Next.CHOOSE_GAME -> pick(SOURCE); Next.SIGN -> sign(s); Next.INSTALL -> requestInstall("game"); Next.WORKING -> Unit }
         }
         if(active && !live.busy && !resultPending) window.decorView.post {
@@ -145,7 +146,7 @@ class ModStudio : Activity() {
     }
     private fun open(url:String){runCatching{startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE))}.onFailure{live.say("No browser is available.")}}
     private fun links(){
-        val sites=linkedMapOf("Community mods" to MOD_SITE,"1989 on GitHub" to "https://github.com/bufferclick/1989", "Website on GitHub" to "https://github.com/bufferclick/1989roto", "Releases" to "https://github.com/bufferclick/1989/releases", "AI author readme" to SITE+"guide/ai/author-prompt.txt", "Original game on Game Jolt" to "https://gamejolt.com/games/grannylegacy/1011593")
+        val sites=linkedMapOf("Community mods" to MOD_SITE,"View on GitHub" to PLAYER_REPO, "Website on GitHub" to "https://github.com/bufferclick/1989roto", "Releases" to "https://github.com/bufferclick/1989/releases", "AI author readme" to SITE+"guide/ai/author-prompt.txt", "Original game on Game Jolt" to "https://gamejolt.com/games/grannylegacy/1011593")
         AlertDialog.Builder(this).setTitle("Links and help").setItems((sites.keys+"How to use 1989").toTypedArray()){_,i->
             sites.values.elementAtOrNull(i)?.let(::open) ?: detail("Add .roto files, tap a mod to reorder it, then sign. Android asks before installing the separate copy. Keep this 1989 installation and its data: it holds your game update key.")
         }.setNegativeButton("Close",null).show()
@@ -247,10 +248,11 @@ class ModStudio : Activity() {
                 "Mod details" -> {
                     val files = row.manifest.getJSONArray("files")
                     val lines = (0 until files.length()).map { files.getJSONObject(it).getString("path") }.map { path ->
+                        if (path == LIBRARY_ICON) return@map "Library icon (display only)"
                         val state = when { !row.on -> "Off"; s.winners[path] == row.id -> "In use"; else -> "Skipped — a higher mod sets this" }
                         "${slots.getValue(path)}: $state"
                     }
-                    detail(lines.joinToString("\n") + "\n\nMod ID: ${row.id} · v${row.manifest.getString("version")}\nBundle ID: ${row.bundle ?: "legacy-"+Library.legacyKey(row.manifest)}")
+                    detail("By ${row.manifest.getString("creator")}\n" + lines.joinToString("\n") + "\n\nMod ID: ${row.id} · v${row.manifest.getString("version")}\nBundle ID: ${row.bundle ?: "legacy-"+Library.legacyKey(row.manifest)}")
                 }
                 else -> { lib.edit(row.id, "toggle"); live.say() }
             }

@@ -91,7 +91,7 @@ def intro_tools():
 
 def test():
     def missing():
-        assert 'Success' in adb('install',MANAGER,timeout=150);home();own('0 mods loaded');own('Choose original APK');screen('no-game.png')
+        assert 'Success' in adb('install',MANAGER,timeout=150);home();own('0 mods loaded');own('Choose original APK');own('View on GitHub',direction='down');screen('no-game.png')
     stock=install_stock(APK,before_install=missing)
     from self_update import rehearse
     ui.push(OUT/'Legacy-Granny.roto','Legacy-Granny.roto');update=rehearse()
@@ -99,7 +99,7 @@ def test():
     click('Add mod');own('Choose .roto files');own('Browse Community Mods');assert not any(ui.label(n) in ('Legacy: Granny',"Fast Intro mod") for n in ui.tree());screen('add.png');shell('input','keyevent','KEYCODE_BACK')
     for f in ('Legacy-Granny.roto','Fast-Intro.roto'):ui.push(OUT/f,f);add(f)
     own('2 mods loaded');own(count(2));own('Fast Intro');screen('loaded.png')
-    title='Legacy: Granny, In use';speed="Fast Intro mod, In use"
+    title='Legacy: Granny, By Buffer, In use';speed="Fast Intro mod, By bufferclick, In use"
     def order():return [ui.label(n) for n in ui.tree() if ui.label(n) in (title,speed)]
     assert order()==[speed,title];click(title);click('Move up');assert order()==[title,speed];click(title);click('Move down');assert order()==[speed,title]
     theme('Dark');assert brightness()<70;screen('dark.png');theme('Light');assert brightness()>190;theme('System');shell('cmd','uimode','night','yes');home();assert brightness()<70;shell('cmd','uimode','night','no');home();assert brightness()>190
@@ -135,7 +135,7 @@ def test():
         layout_issue=str(err);screen('layout-attempt.png');print('::warning title=Control position check::'+layout_issue[:700],flush=True)
     fov=visual(COPY,'chosen-fov',True,STATS_ACTIVITY,True)
     home();first=verify_game(COPY,'Legacy: Granny',1,'Fast Intro','mod',intro=True,stats=True)
-    click('Performance Stats, In use');click('Turn off');own(count(2))
+    click('Performance Stats, By bufferclick, In use');click('Turn off');own(count(2))
     ui.tap(own('Edit game name and icon'));screen('advanced.png');option_prefix('App name:');edit=ui.wait(lambda n:n.get('package')==M and n.get('class')=='android.widget.EditText');ui.tap(edit);shell('input','text','NightRun');pos('Apply')
     img=D/'Red-icon.png';Image.new('RGB',(81,90),(188,32,44)).save(img);ui.push(img,img.name);ui.tap(own('Edit game name and icon'));option_prefix('App icon:');click('Choose image');ui.file_row(img.name);own('Game icon changed.',how='prefix')
     click(speed);click('Turn off');own(count(1));ui.push(OUT/'Low-gravity.roto','Low-gravity.roto');add('Low-gravity.roto');own(count(2))
@@ -143,8 +143,8 @@ def test():
     own(count(4));ui.tap(tap_sign(4,'Update'));opened_game(COPY)
     saturated=shop(COPY,'shop-saturated',0);moved=award(COPY);shop(COPY,'shop-awarded',1000,buy=True)
     saved=visual(COPY,'after-sign-fov',False,STATS_ACTIVITY);assert abs(saved['after']-fov['after'])<=2;home();own('NightRun');second=verify_game(COPY,'Legacy: Granny',1,'NightRun','red',gravity=.5)
-    for label in ('Pocket Menu, In use','Double Saturation, In use'):click(label);click('Turn off')
-    ui.tap(own('Edit game name and icon'));option_prefix('App icon:');click('Use original game icon');ui.tap(own('Edit game name and icon'));option_prefix('App name:');ui.tap(ui.wait(lambda n:n.get('package')==M and ui.label(n).casefold()=='original game'));click('Low gravity, In use');click('Turn off');click(title);click('Turn off');own(count(0));ui.tap(tap_sign(0,'Update'));opened_game(COPY);restored=shop(COPY,'shop-restored',995,unlocked=True);colour=colours(normal,saturated,restored);restored_control=default_position(COPY,intro);home();own('Granny: Legacy');third=verify_game(COPY,None,1,'Granny: Legacy','stock')
+    for label in ('Pocket Menu, By bufferclick, In use','Double Saturation, By bufferclick, In use'):click(label);click('Turn off')
+    ui.tap(own('Edit game name and icon'));option_prefix('App icon:');click('Use original game icon');ui.tap(own('Edit game name and icon'));option_prefix('App name:');ui.tap(ui.wait(lambda n:n.get('package')==M and ui.label(n).casefold()=='original game'));click('Low gravity, By Buffer, In use');click('Turn off');click(title);click('Turn off');own(count(0));ui.tap(tap_sign(0,'Update'));opened_game(COPY);restored=shop(COPY,'shop-restored',995,unlocked=True);colour=colours(normal,saturated,restored);restored_control=default_position(COPY,intro);home();own('Granny: Legacy');third=verify_game(COPY,None,1,'Granny: Legacy','stock')
     assert len({tuple(b['apk']['signerSha256']) for b in (first,second,third)})==1
     assert sha256(installed_copy(GAME))==stock['sha256'];assert not any(n.lower().endswith('.apk') for n in shell('ls','/sdcard/Download').splitlines())
     # OFF gets an independent empty game, not a data wipe. Returning to ON must

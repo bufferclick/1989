@@ -65,6 +65,12 @@ class Library(private val c:Context) {
         } finally {if(!committed)stage.deleteRecursively()}
     }
     fun edit(id:String,op:String) = synchronized(lock) { val rows=items();val i=rows.indexOfFirst { it.id==id };require(i>=0);val r=rows[i];when(op){"toggle"-> rows[i]=r.copy(on=!r.on);"up"-> if(i>0){rows.removeAt(i);rows.add(i-1,r)};"down"-> if(i<rows.lastIndex){rows.removeAt(i);rows.add(i+1,r)};"remove"->rows.removeAt(i);else->error("Unknown stack operation")};save(rows);if(op=="remove")File(root,r.dir).deleteRecursively();Unit }
+    /** Read one row's own imported artwork, including disabled and shadowed rows.
+     * Do not use the stack winner for a library thumbnail. Revision directories are immutable. */
+    internal fun artwork(row: Item, path: String) = synchronized(lock) {
+        require(path == "overlay/library/icon.png" || path == "overlay/app/icon.png")
+        File(root, "${row.dir}/$path").takeIf { it.isFile && it.length() in 1..320L*1024 }?.readBytes()
+    }
     internal fun winningId(path: String): String? = synchronized(lock) {
         require(PackageFormat.path.matches(path));items().firstOrNull { it.on && File(root, "${it.dir}/$path").isFile }?.id
     }

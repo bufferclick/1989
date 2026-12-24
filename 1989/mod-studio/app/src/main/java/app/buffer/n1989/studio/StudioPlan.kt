@@ -92,6 +92,7 @@ internal class StudioPlan(c:Context,private val stack:Stack,private val global:B
                 val op=ops.getJSONArray(k);val a=op.getInt(1);val v=op.getInt(2);val n=op.getInt(3)
                 when(op.getString(0)){
                     "int"->{require(b.getInt(a)==v);b.putInt(a,n)}
+                    "byte"->{require(data[a].toInt()==v && v==1 && n==0);data[a]=0}
                     "copy"->System.arraycopy(data,a,data,v,n)
                     "zero"->data.fill(0,a,a+v)
                     else->error("Unknown built-in boot recipe")

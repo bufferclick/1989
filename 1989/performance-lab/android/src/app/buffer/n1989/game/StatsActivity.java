@@ -51,7 +51,8 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         meter=new TextView(this);meter.setTextColor(Color.WHITE);meter.setBackgroundColor(0xff141414);meter.setAlpha(0.5f);
         meter.setTextSize(10);meter.setIncludeFontPadding(false);meter.setTypeface(android.graphics.Typeface.MONOSPACE);int pad=Math.round(3*getResources().getDisplayMetrics().density);
         meter.setPadding(pad,pad/2,pad,pad/2);meter.setClickable(false);meter.setFocusable(false);meter.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);reset();
-        FrameLayout.LayoutParams pos=new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.LEFT);pos.setMargins(pad*2,pad*2,pad*2,pad*2);
+        FrameLayout.LayoutParams pos=new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.LEFT);// Two physical pixels to the right of the 26.14 meter. Preserve its bottom inset, size and opacity.
+        pos.setMargins(pad*2+2,pad*2,pad*2,pad*2);
         try {
             player=findPlayer(content);if(player==null)throw new IllegalStateException();
             displayChanged=player.getClass().getMethod("displayChanged",int.class,Surface.class);
