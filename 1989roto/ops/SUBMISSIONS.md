@@ -1,25 +1,40 @@
-# Enable mod submissions
+# Turn on mod submissions
 
-`1989.ro.to` serves static pages. GitHub sign-in, a saved creator profile, and a deployed review service are three separate things. Publishing Pages does not deploy `submitOverlayV2`. If the service check fails, **no submission was sent**. Don't create another account, clear data, include credentials in a mod, or make database paths publicly writable.
+This is a one-time Firebase deployment for `modsfor1989`. Use the Google account you use in [Firebase Console → Functions](https://console.firebase.google.com/project/modsfor1989/functions). The project needs the **Blaze (pay-as-you-go)** plan to deploy Cloud Functions. If you don’t want to enable billing, stop here; switching terminals won’t change that requirement. The script does not change your plan. You don’t need your Android signing key.
 
-**For the Google account authorized to deploy Functions in `modsfor1989`:** [open the website repository in Google Cloud Shell](https://shell.cloud.google.com/cloudshell/editor?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fbufferclick%2F1989roto.git&project=modsfor1989&show=terminal). In the repository root (the directory containing `firebase.json`), first run:
+## From your Android phone
 
-```sh
-bash ops/submissions.sh --check
-```
-
-This makes one anonymous, read-only `describe` request to the exact regional callable. It sends no draft, user ID or token. **404** means the URL wasn't found; check **Firebase Console → Functions → europe-west1**. **403**, missing CORS or a transport error are different: check invocation policy, the network and the function logs. A callable **401 UNAUTHENTICATED** response with site CORS is expected when signed out; it proves reachability, not that an authenticated user can submit.
-
-To install the reviewed service, use **Node 22**, an authorized Google account and a Firebase project with billing enabled for Cloud Functions. This operation can incur Cloud Functions/Build/Artifact Registry usage. It does not change your billing plan or grant you permissions. Use Google's own sign-in/authorization in your private terminal; never send a token or service-account key to the site or chat.
+**1. In Termux**, run this block. It opens a small Debian environment with Node 22 already installed, without rooting your phone. Use a current Termux and PRoot-Distro 5 or later.
 
 ```sh
-# In Cloud Shell if necessary:
-nvm install 22 && nvm use 22
-bash ops/submissions.sh --deploy
+pkg update && pkg install -y proot-distro &&
+proot-distro install --name roto-submit node:22-bookworm-slim &&
+proot-distro login --isolated roto-submit
 ```
 
-Run this in an interactive terminal. Review the Firebase CLI's retry-billing and artifact-retention prompts; **cancel** if it proposes deleting functions or asks for an unrelated secret. Do not add `--force`.
+**2. At the new Linux prompt**, run this block. It uses the public **1989roto** repository, not the Android app repository.
 
-The helper installs the locked dependencies, runs policy tests, and deploys only **submitOverlayV2**, **reviewOverlay** and **publishRevision** in codebase `roto`. It does not deploy RTDB rules, unrelated functions or authentication hooks, or modify the Android signer. If deployment fails, resolve the reported project/billing/permission issue with the project owner; `Check again` in the browser cannot install a missing endpoint. If an operator deploys from the primary `1989` repository instead, run `cd 1989roto` first.
+```sh
+apt-get update && apt-get install -y --no-install-recommends ca-certificates git python3 &&
+git clone --depth 1 https://github.com/bufferclick/1989roto.git "$HOME/1989roto" &&
+bash "$HOME/1989roto/ops/submissions.sh" --phone-deploy
+```
 
-**Verify in your own account:** open [Submit a mod](https://1989.ro.to/submit/), click **Check again**, and send the mod you actually intend to submit. [My submissions](https://1989.ro.to/account/submissions/) should show the new private **pending** revision with its icon and AI answer. Accept it in moderation only if you intend to publish it. An edit must not replace an approved public listing until approved again. A Firebase emulator run is not a production submission receipt. See [the backend guide](FIREBASE.md) for sign-in, profile and staff setup.
+Open the Firebase CLI’s sign-in link in your phone’s browser. Choose your Google account for `modsfor1989`. Enter the returned code **only in your own terminal**. Review Firebase’s deployment prompts. It deploys just `submitOverlayV2`, `reviewOverlay` and `publishRevision` in `europe-west1`. It does not change database rules. If it asks to delete functions, cancel rather than adding `--force`.
+
+**3. After deployment**, go to [Submit a mod](https://1989.ro.to/submit/) and tap **Check again**. Submit the mod you actually want reviewed. **Pending** in [My submissions](https://1989.ro.to/account/submissions/) is your receipt; it’s not a public listing yet. You don’t need to republish the website.
+
+**Returning to the setup?** Don’t reinstall or clone again. In Termux run `proot-distro login --isolated roto-submit`. Inside, `bash "$HOME/1989roto/ops/submissions.sh" --check` checks the endpoint without sending a mod. Only rerun `--phone-deploy` if deployment is still needed. If your checkout predates these instructions, update it with `git -C "$HOME/1989roto" pull --ff-only` first.
+
+## If you already have the checkout in Cloud Shell
+
+From the `1989roto` directory containing `firebase.json`, select Node 22 (`nvm install 22 && nvm use 22`) and run `bash ops/submissions.sh --deploy`. Use the interactive terminal, not the editor’s output panel. There is no need to do both this and the phone setup.
+
+## If something fails
+
+- **Billing / Blaze required:** check the billing plan for `modsfor1989`. Neither Termux nor another GitHub sign-in fixes a billing requirement.
+- **Not authenticated / project access denied:** check which Google account the Firebase CLI signed in. It must be the one you use for this project, not your website’s GitHub session.
+- **`--check` reports HTTP 404:** no function answered at the configured URL. Check the deploy output and the `europe-west1` region in Firebase Console. **HTTP 401 UNAUTHENTICATED with site CORS** is the expected response to this anonymous check after deployment; it is not a signed-in test. Other errors do not prove the function is missing.
+- **Something else:** share the first `Error:` line and which command printed it, not the full debug log, sign-in URL, tokens, or authorization code.
+
+[Backend and moderation reference](FIREBASE.md) · [PRoot-Distro install and login commands](https://github.com/termux/proot-distro#commands-reference).

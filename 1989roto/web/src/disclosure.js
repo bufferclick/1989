@@ -16,12 +16,10 @@ export function submission({ disclosure, title, description, category, icon, dow
 // browser/network/CORS failure; it isn't proof of a missing server or a bad account.
 export function serviceProblem(code) {
   switch (code) {
-    case 'functions/not-found': return 'The review endpoint was not found. The site owner needs to deploy submitOverlayV2 in europe-west1.';
-    case 'schema': return 'The review service answered but does not support this form’s icon and AI disclosure. The owner needs to update it.';
-    case 'functions/unauthenticated': return 'The review service could not verify this session. Open Account and sign in with GitHub again.';
-    case 'functions/permission-denied': return 'The service refused access. Check Account and ask the site owner to verify your access; nothing was submitted.';
-    case 'functions/failed-precondition': return 'The service could not confirm your saved creator profile. Open Account to check it.';
-    case 'functions/deadline-exceeded': case 'functions/unavailable': return 'The review service did not respond in time. Check your connection, then try again.';
-    default: return 'The browser could not confirm the review service. The site owner can check whether the Firebase endpoint is deployed and reachable from this site.';
+    case 'functions/unauthenticated': return 'Your session expired. Open Account and sign in again.';
+    case 'functions/permission-denied': return 'This account doesn’t have access to submit mods.';
+    case 'functions/failed-precondition': return 'Open Account to check your creator profile.';
+    case 'functions/deadline-exceeded': case 'functions/unavailable': return 'Couldn’t reach submissions. Check your connection and try again.';
+    default: return 'Mod submissions are temporarily unavailable.';
   }
 }

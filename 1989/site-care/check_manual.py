@@ -49,6 +49,8 @@ class CodeBlocks(HTMLParser):
 def check():
     html = (GUIDES / 'authoring/index.html').read_text()
     manual = (GUIDES / 'authoring/offline-guide.txt').read_text()
+    for page in [html, manual, (GUIDES / 'index.html').read_text(), (GUIDES / 'publishing/index.html').read_text()]:
+        assert 'Signed in but can’t submit?' not in page and '/ops/SUBMISSIONS.md' not in page
     parser = CodeBlocks()
     parser.feed(html)
     chapters = ['authoring','format','install','testing','publishing']

@@ -22,6 +22,8 @@ const b=await pixelBrowser();try{
     }
     for(const path of ['/guide/','/guide/ai/','/guide/authoring/']){
       await p.goto(origin+path);const ids=await p.locator('[data-chapter]').evaluateAll(nodes=>nodes.map(n=>n.dataset.chapter));
+      assert.equal(await p.locator('a[href$="/ops/SUBMISSIONS.md"]').count(),0);
+      assert.equal(await p.getByText('Signed in but can’t submit?',{exact:true}).count(),0);
       if(path!=='/guide/ai/')assert.deepEqual(ids,path==='/guide/'?[...chapters,'mobile-signing','ai']:chapters);
       // Check every chapter's content, not just the presence of its heading or chapter link.
       for(const key of ids.filter(id=>id!=='ai')){

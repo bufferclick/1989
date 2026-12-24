@@ -1,29 +1,35 @@
 #!/usr/bin/env bash
-# For the Firebase project operator. A Pages update doesn't install Cloud Functions.
 set -euo pipefail
 root=$(cd -- "$(dirname -- "$0")/.." && pwd)
-case "${1:-}" in
-  --check) [[ $# == 1 ]] || exit 2; exec python3 "$root/ops/submission-status.py" ;;
-  --deploy) [[ $# == 1 ]] || exit 2 ;;
-  *) echo 'Use --check (read-only) or --deploy (install the three review functions in modsfor1989).' >&2; exit 2 ;;
+usage(){ echo 'Use --check (read-only), --deploy, or --phone-deploy (Google sign-in, then deploy).' >&2; exit 2; }
+[[ $# == 1 ]] || usage
+case "$1" in
+  --check) exec python3 "$root/ops/submission-status.py" ;;
+  --deploy|--phone-deploy) ;;
+  *) usage ;;
 esac
-[[ -t 0 && -t 1 ]] || { echo 'Use an interactive terminal in your own Firebase project so you can review deployment prompts.' >&2; exit 2; }
+[[ -t 0 && -t 1 ]] || { echo 'Run this in an interactive terminal so you can review the Firebase prompts.' >&2; exit 2; }
 cd "$root"
-# Hosted backend requires billing and operator permissions; don't change the plan or grant roles here.
-node -e 'if (process.versions.node.split(".")[0] !== "22") { console.error("Select Node 22 (Cloud Shell: nvm install 22 && nvm use 22)."); process.exit(1); }'
-if [[ ${CLOUD_SHELL:-} == true ]]; then
+for tool in node npm python3; do command -v "$tool" >/dev/null || { echo "Missing $tool. See ops/SUBMISSIONS.md for the setup commands." >&2; exit 2; }; done
+node -e 'if (process.versions.node.split(".")[0] !== "22") { console.error("Use Node 22. On Android, use the Termux steps in ops/SUBMISSIONS.md."); process.exit(1); }'
+cli=(npm exec --yes --package=firebase-tools@14.25.1 -- firebase)
+if [[ $1 == --phone-deploy ]]; then
+  echo 'Sign in with the Google account you use for modsfor1989. Open the Firebase CLI link on your phone; enter its authorization code only in this terminal.'
+  "${cli[@]}" login --no-localhost
+  # Source discovery on a phone under PRoot can take longer than the desktop default.
+  export FUNCTIONS_DISCOVERY_TIMEOUT="${FUNCTIONS_DISCOVERY_TIMEOUT:-60}"
+elif [[ ${CLOUD_SHELL:-} == true ]]; then
   gcloud projects describe modsfor1989 --format='value(projectId)' >/dev/null
 fi
 npm ci --prefix functions --ignore-scripts --no-audit --no-fund
 npm test --prefix functions
-# Fixed codebase + function selectors. Do not deploy Auth blocking hooks, change rules,
-# delete unrelated functions, change Secrets, or generate credentials on the user's behalf.
-printf '%s\n' 'Review the CLI prompts, including retry billing. Cancel if it asks to delete functions or provision an unrelated secret.'
-printf '%s\n' 'Deploying submitOverlayV2, reviewOverlay and publishRevision to modsfor1989.'
-npm exec --yes --package=firebase-tools@14.25.1 -- firebase deploy --project modsfor1989 --config firebase.json \
+# No --force, billing-plan change, auth hooks, RTDB rule edits, role grants or signer access.
+printf '%s\n' 'Deploying submitOverlayV2, reviewOverlay and publishRevision to modsfor1989 (Blaze billing required).' \
+  'Review the CLI prompts, including retry billing. Cancel if it asks to delete functions or provision an unrelated secret.'
+"${cli[@]}" deploy --project modsfor1989 --config firebase.json \
   --only functions:roto:submitOverlayV2,functions:roto:reviewOverlay,functions:roto:publishRevision
 python3 ops/submission-status.py --expect-auth-wall || {
-  echo 'The CLI finished, but reachability is not confirmed. Check the regional function in Firebase Console, then run --check; do not resubmit your mod yet.' >&2
+  echo 'The deploy command finished, but the endpoint is not confirmed yet. Run --check before attempting another deploy.' >&2
   exit 1
 }
-printf '%s\n' 'Now visit https://1989.ro.to/submit/ in your own signed-in browser. A submission is confirmed only by its private revision in My submissions.'
+printf '%s\n' 'Open https://1989.ro.to/submit/ and tap Check again. After submitting, look for Pending in My submissions.'

@@ -2,7 +2,7 @@ name: Test companion accounts with Firebase emulators
 on:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['1989roto/web/**','1989roto/functions/**','1989roto/ops/rule-history/**','1989roto/database.rules.json','1989roto/firebase.json','1989/site-care/build_inputs.py','.github/workflows/1989-companion-accounts.yml']
+    paths: ['1989roto/web/**','1989roto/functions/**','1989roto/ops/rule-history/**','1989roto/ops/submissions.sh','1989roto/ops/SUBMISSIONS.md','1989roto/database.rules.json','1989roto/firebase.json','1989/site-care/build_inputs.py','.github/workflows/1989-companion-accounts.yml']
 permissions: {contents: read}
 jobs:
   accounts:
@@ -40,3 +40,35 @@ jobs:
           set -euo pipefail
           node web/serve.mjs & server=$!; trap 'kill "$server" || true' EXIT
           { node web/check/board-browser.mjs --release && node web/check/account-browser.mjs; } > "$RUNNER_TEMP/browser-check" 2>&1 || { tail -40 "$RUNNER_TEMP/browser-check"; echo "::error title=Browser regression::$(tail -25 "$RUNNER_TEMP/browser-check" | tr '\n' ' ' | cut -c1-3000)"; exit 1; }
+
+  phone-tools:
+    # Test the same Linux guest image as the Termux recipe, not a claimed Android or live OAuth test.
+    runs-on: ubuntu-24.04-arm
+    container: node:22-bookworm-slim
+    timeout-minutes: 8
+    steps:
+      - name: Install the phone recipe's guest prerequisites
+        run: apt-get update -qq && apt-get install -y --no-install-recommends ca-certificates git python3
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false}
+      - name: Check the mobile login option and discover the three regional functions without credentials
+        working-directory: 1989roto
+        shell: bash
+        env: {GCLOUD_PROJECT: demo-1989, FIREBASE_CONFIG: '{"projectId":"demo-1989","databaseURL":"https://demo-1989.firebaseio.com"}', FIREBASE_DATABASE_EMULATOR_HOST: '127.0.0.1:9000'}
+        run: |
+          set -euo pipefail
+          test "$(node -p 'process.platform+"/"+process.arch+"/"+process.versions.node.split(".")[0]')" = 'linux/arm64/22'
+          bash -n ops/submissions.sh
+          npm exec --yes --package=firebase-tools@14.25.1 -- firebase help login > "$RUNNER_TEMP/firebase-login-help"
+          grep -F -- '--no-localhost' "$RUNNER_TEMP/firebase-login-help"
+          npm ci --prefix functions --ignore-scripts --no-audit --no-fund
+          npm test --prefix functions
+          export FUNCTIONS_MANIFEST_OUTPUT_PATH="$RUNNER_TEMP/functions.json"
+          (cd functions && node_modules/.bin/firebase-functions)
+          python3 - <<'PYTHON'
+          import json, os
+          endpoints = json.load(open(os.environ['FUNCTIONS_MANIFEST_OUTPUT_PATH']))['endpoints']
+          for name, trigger in [('submitOverlayV2','callableTrigger'), ('reviewOverlay','callableTrigger'), ('publishRevision','eventTrigger')]:
+              assert endpoints[name]['region'] == ['europe-west1'] and trigger in endpoints[name]
+          PYTHON
+          echo '::notice title=Phone setup tools::Node 22 on ARM64 Debian: Firebase CLI login option, dependency install, policy tests and regional function discovery passed. No phone login or production deployment.'

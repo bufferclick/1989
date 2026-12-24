@@ -14,11 +14,12 @@ try {
   const paused=await b.newPage();await paused.route('https://**/*',r=>r.abort());
   await paused.route('**/assets/account-*.js',r=>r.fulfill({contentType:'text/javascript',body:module}));
   await paused.addInitScript(()=>{sessionStorage.paused='functions/not-found'});await paused.goto(origin+'/submit/');
-  await paused.getByText('The review endpoint was not found.',{exact:false}).waitFor();
+  const unavailable=paused.getByRole('status').filter({hasText:'Mod submissions are temporarily unavailable. Nothing was sent.'});
+  await unavailable.waitFor();
   assert(!await paused.getByRole('button',{name:'Continue with GitHub'}).count());
-  assert((await paused.getByRole('link',{name:'Site owner: enable submissions'}).getAttribute('href')).endsWith('/ops/SUBMISSIONS.md'));
+  assert.equal(await paused.locator('a[href*="/ops/"]').count(),0);
   await paused.evaluate(()=>{sessionStorage.paused='schema'});await paused.getByRole('button',{name:'Check again'}).click();
-  await paused.getByText('The review service answered but does not support',{exact:false}).waitFor();
+  await unavailable.waitFor();
   assert.equal(await paused.getByRole('button',{name:'Submit for review'}).count(),0);
   assert.equal(await paused.evaluate(()=>sessionStorage.getItem('submitted')),null);
   await paused.evaluate(()=>sessionStorage.removeItem('paused'));await paused.getByRole('button',{name:'Check again'}).click();

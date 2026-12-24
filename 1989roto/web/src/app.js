@@ -123,10 +123,9 @@ async function submissionForm(row) {
     if(info?.revisionSchema!==2)throw Object.assign(Error(),{code:'schema'});
   } catch(e) {
     if(key===epoch)checking.replaceWith(el('section',{class:'paper pane'},
-      el('h2',{},'Submissions unavailable'),el('p',{role:'status'},serviceProblem(e?.code)),
-      el('p',{},'No revision was sent. Checking again does not create a submission.'),
-      el('div',{class:'manual-actions'},btn('Check again',render),el('a',{href:'/account/'},'Open account'),
-        ext('Site owner: enable submissions','https://github.com/bufferclick/1989roto/blob/main/ops/SUBMISSIONS.md'))));
+      el('p',{role:'status'},serviceProblem(e?.code)+' Nothing was sent.'),
+      el('div',{class:'actions'},btn('Check again',render),
+        ['functions/unauthenticated','functions/failed-precondition'].includes(e?.code)?el('a',{href:'/account/'},'Open account'):null)));
     return;
   }
   if(key!==epoch)return; // Signed out, user changed, or another render took over.
@@ -189,7 +188,7 @@ async function submissionForm(row) {
         ...submission(data),
         ...(editing ? { id: row.id, revision: row.revision } : {}),
       }).catch(e => {
-        if (e?.code === 'functions/not-found') throw Error('Submissions are waiting for the updated review service. No revision was sent. Please try again later.');
+        if (e?.code === 'functions/not-found') throw Error('Mod submissions are temporarily unavailable. Nothing was sent.');
         if(['functions/internal','functions/unavailable','functions/deadline-exceeded'].includes(e?.code))
           throw Error('The service did not confirm delivery. Check My submissions before sending again.');
         throw e;
