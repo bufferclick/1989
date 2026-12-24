@@ -251,9 +251,12 @@ async function publicDetail(view,key,kind,refresh){
   if(kind==='creator'){setTitle('@'+login);view.append(el('p',{class:'pane'},ext('GitHub profile','https://github.com/'+login)));for(const v of firstParty.filter(v=>v.github.toLowerCase()===login.toLowerCase()))view.append(card(v));}
   try{const data=await published.get(kind==='notice'?'announcements':'catalog',refresh);if(key!==epoch)return;
     if(kind==='creator'){const list=catalogRows(data).filter(v=>v.github.toLowerCase()===login.toLowerCase());for(const v of list)view.append(card(v));if(!list.length&&!firstParty.some(v=>v.github===login.toLowerCase()))unavailable(view,'No published mods from this creator.');return;}
-    const row=(kind==='notice'?notices(data):catalogRows(data)).find(v=>v.id===item.id);if(!row){unavailable(view);return;}setTitle(row.title);
+    const rows=kind==='notice'?notices:catalogRows;let row=rows(data).find(v=>v.id===item.id);
+    // A shared link may be newer than this tab’s warm list. Confirm a miss before a 404.
+    if(!row&&!refresh){row=rows(await published.get(kind==='notice'?'announcements':'catalog',true)).find(v=>v.id===item.id);if(key!==epoch)return;}
+    if(!row){unavailable(view);return;}setTitle(row.title);
     if(kind==='community')detail(view,row);else view.append(el('article',{class:'manual'},el('small',{},date(row.createdAt)),el('p',{},row.body),el('a',{href:creatorPath(row.github)},credit(row.github,row.github))));
-  }catch{if(key===epoch)view.append(empty('Community service unavailable.',btn('Retry',()=>render())));}
+  }catch{if(key===epoch)view.append(empty('Community service unavailable.',btn('Retry',()=>render(true))));}
   finally {syncHearts();}
 }
 let filters = { query: "", category: "All", sort: "recent" };
@@ -357,7 +360,7 @@ async function bulletin(view,key,refresh) {
       list.replaceChildren(
         empty(
           "The bulletin could not be reached.",
-          btn("Retry", () => render()),
+          btn("Retry", () => render(true)),
         ),
       );
   }
@@ -384,6 +387,7 @@ function reviewDialog(row, accept) {
     el("p", {}, `${d.title} · revision ${row.revision}`),
     formFlow(f, async (data) => {
       await api.decide(row,accept,data.reason ?? '');
+      if(accept)await published.afterWrite('catalog').catch(()=>{});
       if(f.isConnected)sheet.close();
       render();
     }),
@@ -405,6 +409,7 @@ function postNotice(view) {
     pageHead("Post to the bulletin"),
     formFlow(f, async (data) => {
       await api.call("announce", data);
+      await published.afterWrite('announcements').catch(()=>{});
       goto("bulletin");
     }),
   );
@@ -496,7 +501,7 @@ async function desk(view, admin, key, one=false) {
       list.replaceChildren(
         empty(
           issue(e),
-          btn("Retry", () => render()),
+          btn("Retry", () => render(true)),
         ),
       );
   }

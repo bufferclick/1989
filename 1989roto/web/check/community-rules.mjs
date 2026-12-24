@@ -42,7 +42,7 @@ try {
   await assertFails(author.ref('submissionRestrictions/author').remove());await assertFails(send(staff,await accept()));
   await assertSucceeds(send(staff,reviewRevision(await row(),false,'Please revise.',null,null,ts)));
   assert.equal((await read(author,path)).status,'rejected');assert.equal((await read(guest,'catalog/'+id)).revision,1);
-  for(const mod of [id,'fast-intro','performance-stats']) {
+  for(const mod of [id,'fast-intro','performance-stats','pocket-menu','double-saturation']) {
     const p='likes/'+mod;await assertFails(guest.ref(p+'/123').set(ts));await assertFails(idle.ref(p+'/123').set(ts));
     await assertSucceeds(author.ref(p+'/123').set(ts));await assertSucceeds(idle.ref(p+'/456').set(ts));
     assert.deepEqual(likeRows(await read(guest,p)),['123','456']);await assertFails(author.ref(p+'/123').set(ts));

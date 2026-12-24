@@ -14,20 +14,44 @@ export function publications({load=readPublic,storage,now=Date.now,curated=async
   const r=await fetch('/catalogue.json',{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(6500)});
   if(!r.ok)throw Error('Catalogue unavailable');return r.json();
 }}={}) {
-  const pending=new Map(),saved=new Map(),ttl=45000;
-  const codecs={catalog:data=>publicFields(catalogRows(data)),announcements:data=>Object.fromEntries(notices(data).map(({id,...v})=>[id,v])),curated:data=>{trustedRows(data);return {schema:1,mods:data.mods,preview:data.preview??[]}}};
+  const pending=new Map(), saved=new Map(), ttl=45000;
+  const prefix='1989.public.v13.';
+  const codecs={
+    catalog:data=>publicFields(catalogRows(data)),
+    announcements:data=>Object.fromEntries(notices(data).map(({id,...row})=>[id,row])),
+    curated:data=>{
+      const clean=trustedRows(data,'').map(({creator,curated,publishedAt,...row})=>row);
+      return {schema:1,mods:clean.filter(r=>r.download),preview:clean.filter(r=>!r.download)};
+    }
+  };
   function get(area,refresh=false){
     if(!Object.hasOwn(codecs,area))throw Error('Not a public publication');
     if(pending.has(area))return pending.get(area);
-    const key='1989.public.v13.'+area;let old=saved.get(area);
-    if(!refresh){try{const failed=Number(storage?.getItem(key+'.failed'));if(failed>0 && now()-failed>=0 && now()-failed<4000)return Promise.reject(Error('Publication unavailable'));}catch{}}
-    if(!refresh&&!old){try{const raw=storage?.getItem(key);if(raw&&raw.length<260000){const v=JSON.parse(raw);old={at:v.at,data:codecs[area](v.data)};}}catch{/* denied, invalid or evicted */}}
-    if(!refresh&&old&&old.at<=now()&&now()-old.at<ttl)return Promise.resolve(old.data);
+    const key=prefix+area;
+    if(!refresh){
+      let old=saved.get(area);
+      if(!old)try {
+        const raw=storage?.getItem(key);
+        if(raw&&raw.length<260000){const v=JSON.parse(raw);old={at:v.at,data:codecs[area](v.data)};}
+      }catch{/* storage denied or invalid */}
+      if(old&&old.at<=now()&&now()-old.at<ttl)return Promise.resolve(old.data);
+    }
+    // Cache only successful reads. An offline warm-up must not prevent a later
+    // visit after connectivity returns, including a Retry from a different page.
     const work=(async()=>{
-      const data=codecs[area](await (area==='curated'?curated():load(area)));const record={at:now(),data};saved.set(area,record);
-      try{storage?.removeItem?.(key+'.failed');const s=JSON.stringify(record);if(s.length<260000)storage?.setItem(key,s);else storage?.removeItem(key);}catch{/* private browsing/quota */}
+      const data=codecs[area](await (area==='curated'?curated():load(area)));
+      const record={at:now(),data};saved.set(area,record);
+      try{const s=JSON.stringify(record);if(s.length<260000)storage?.setItem(key,s);else storage?.removeItem(key);}
+      catch{/* private browsing or quota */}
       return data;
-    })().catch(e=>{try{storage?.setItem(key+'.failed',String(now()));}catch{}throw e;}).finally(()=>pending.delete(area));pending.set(area,work);return work;
+    })().finally(()=>pending.delete(area));
+    pending.set(area,work);return work;
   }
-  return {get,warm:()=>Promise.allSettled(Object.keys(codecs).map(k=>get(k)))};
+  async function afterWrite(area){
+    // Never let a pre-write request win a race with a just-approved publication.
+    await pending.get(area)?.catch(()=>{});
+    saved.delete(area);try{storage?.removeItem(prefix+area);}catch{}
+    return get(area,true);
+  }
+  return {get,afterWrite,warm:()=>Promise.allSettled(Object.keys(codecs).map(k=>get(k)))};
 }

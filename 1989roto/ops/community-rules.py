@@ -86,7 +86,7 @@ def build():
     for field in ['ownerUid','githubId','revision','publishedAt','github','creator']:
         pub[field] = validate(True)
     pub['$other'] = validate(False)
-    visible = f"($mod === 'fast-intro' || $mod === 'performance-stats' || ($mod.matches({ID}) && root.child('catalog').child($mod).exists()))"
+    visible = f"($mod === 'fast-intro' || $mod === 'performance-stats' || $mod === 'pocket-menu' || $mod === 'double-saturation' || ($mod.matches({ID}) && root.child('catalog').child($mod).exists()))"
     # No UID, IP address, private profile or client-selected name in public likes.
     rules['likes'] = {'$mod':{'.read':visible, '$github':{
         '.write': f'{MEMBER} && {visible} && $github === {GITHUB} && (!newData.exists() || !data.exists())', '.validate':'newData.isNumber() && newData.val() === now'}}}

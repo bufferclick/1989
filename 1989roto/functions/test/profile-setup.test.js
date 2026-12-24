@@ -7,7 +7,7 @@ import { BUFFER_GITHUB_ID, PROVIDER } from '../policy.js';
 const load = async path => JSON.parse(await readFile(new URL(path,import.meta.url)));
 const expected = await load('../../database.rules.json');
 const history = {password:await load('../../ops/rule-history/password-read-only.snapshot.json'),
-  pr11:await load('../../ops/rule-history/pr11.snapshot.json'), pr4:await load('../../ops/rule-history/pr4.snapshot.json')};
+  pr12:await load('../../ops/rule-history/pr12.snapshot.json'),pr11:await load('../../ops/rule-history/pr11.snapshot.json'), pr4:await load('../../ops/rule-history/pr4.snapshot.json')};
 const locked = {rules:{'.read':false,'.write':false}};
 const custom = {rules:{...history.password.rules, other:{'.read':'auth != null'}}};
 const check='--check', install='--install-if-empty', upgrade='--upgrade-site-rules';

@@ -167,9 +167,9 @@
     },
     "likes": {
       "$mod": {
-        ".read": "($mod === 'fast-intro' || $mod === 'performance-stats' || ($mod.matches(/^[-_A-Za-z0-9]{20}$/) && root.child('catalog').child($mod).exists()))",
+        ".read": "($mod === 'fast-intro' || $mod === 'performance-stats' || $mod === 'pocket-menu' || $mod === 'double-saturation' || ($mod.matches(/^[-_A-Za-z0-9]{20}$/) && root.child('catalog').child($mod).exists()))",
         "$github": {
-          ".write": "auth != null && auth.token.firebase.sign_in_provider === 'github.com' && auth.token.firebase.identities['github.com'][0].matches(/^[0-9]{1,40}$/) && !root.child('bans').child(auth.uid).exists() && root.child('profiles').child(auth.uid).child('githubId').val() === auth.token.firebase.identities['github.com'][0] && ($mod === 'fast-intro' || $mod === 'performance-stats' || ($mod.matches(/^[-_A-Za-z0-9]{20}$/) && root.child('catalog').child($mod).exists())) && $github === auth.token.firebase.identities['github.com'][0] && (!newData.exists() || !data.exists())",
+          ".write": "auth != null && auth.token.firebase.sign_in_provider === 'github.com' && auth.token.firebase.identities['github.com'][0].matches(/^[0-9]{1,40}$/) && !root.child('bans').child(auth.uid).exists() && root.child('profiles').child(auth.uid).child('githubId').val() === auth.token.firebase.identities['github.com'][0] && ($mod === 'fast-intro' || $mod === 'performance-stats' || $mod === 'pocket-menu' || $mod === 'double-saturation' || ($mod.matches(/^[-_A-Za-z0-9]{20}$/) && root.child('catalog').child($mod).exists())) && $github === auth.token.firebase.identities['github.com'][0] && (!newData.exists() || !data.exists())",
           ".validate": "newData.isNumber() && newData.val() === now"
         }
       }
