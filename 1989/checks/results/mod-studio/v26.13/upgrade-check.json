@@ -1,0 +1,36 @@
+{
+  "run": 51622995765,
+  "job": 159563203331,
+  "source": "52ec18134e455a0e248ab3943b007f0d66dee19d",
+  "deviceRun": 51618635681,
+  "oldVersion": "26.12",
+  "testedVersion": "26.13",
+  "package": "app.buffer.n1989.player",
+  "stableLibraryUpgrade": {
+    "old": "e5b0ccceca5d7b2e2a369913eff47c5602ed97bd9ad753a0782baf7c8e78fb36",
+    "new": "fd5b7bb7d888b1b2048392317651174bffdaa2a8b840d84e32ee1fcccfdb3adc",
+    "ordered": [
+      "Performance Stats, In use",
+      "Fast Intro mod, Off",
+      "Legacy: Granny, In use"
+    ],
+    "legacyManifests": 3,
+    "scope": "Actual stable APKs; files imported by 26.12; Android install -r with no data clear; offline read-back in 26.13. Public mod downloads are checked separately."
+  },
+  "recordings": {
+    "signed-fresh.mp4": {
+      "sha256": "95a3f521f094655c1d110dc7fee56cec8cc9054f5807541ef564078fd1c2faa7",
+      "settledHUDFrame": 390,
+      "frames": 526,
+      "secondsSceneToControl": 7.979,
+      "pid": "9504"
+    },
+    "signed-restart.mp4": {
+      "sha256": "a94ab7e0c4b0d3245e74080b1ed54b51229000c55438f903c017003c0bd25aa3",
+      "settledHUDFrame": 126,
+      "frames": 223,
+      "secondsSceneToControl": 3.115,
+      "pid": "9504"
+    }
+  }
+}

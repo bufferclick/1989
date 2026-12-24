@@ -11,7 +11,7 @@ The exact `1989.apk` in the linked device run is `app.buffer.n1989.player` / 260
 | [Isolated sign](shop-isolated.png) | Global settings off: separate package, empty wallet. Switching back to [the global game](shop-global-again.png) showed the original 995 and unlock. |
 | [Before](layout-original.png) → [moved](layout-moved.png) → [cold launch](layout-saved.png) → [re-sign](layout-restored.png) | Visible movement-stick centers: [209, 522] → [414, 462] → [414, 462] → [209, 522] px (independent full-resolution disk measurement). A cold launch is not a new sign. |
 | [Chosen FOV](chosen-fov.png) · [after re-sign](after-sign-fov.png) | FOV knob moved from x=648 to 765; after update x=765. Both captures show **85f** and the unchanged FPS Limit of **60**. |
-| [Original colour](shop-off.png) · [double](shop-saturated.png) · [restored](shop-restored.png) | 2580 stable chromatic Shop samples. Median error 0.62 against predicted 2× versus 39.0 against unchanged. Median off/off difference 0.0. |
+| [Original colour](shop-off.png) · [double](shop-saturated.png) · [restored](shop-restored.png) | 2580 stable chromatic Shop samples. Median error 0.625 against predicted 2× versus 39.0 against unchanged. Median off/off difference 0.0. |
 | [Performance Stats](performance-stats.png) | Bottom-left, whole FPS and decimal milliseconds per delivered game frame. The display changed from **2 FPS · 446.3 ms** to **1 FPS · 842.0 ms**, then **1 FPS · 1091.8 ms**. Not network latency or a promise about physical-phone FPS. |
 
 The Android package updater was also exercised with **isolated, same-key 26.12 → 26.13 rehearsal builds**. Two reviewed pre-UUID mods were then updated in place. The observed order was Performance Stats on, Fast Intro off, Legacy: Granny on. This was not a live community submission or a production upgrade on anyone’s phone.
@@ -19,3 +19,7 @@ The Android package updater was also exercised with **isolated, same-key 26.12 �
 The signed Fast Intro stack reached control in 7.979 s on fresh entry and 3.115 s on the in-process Restart Run path. Pausing/resuming did not re-arm the intro. No achievement was granted or separately earned by this test.
 
 The separate [preview run](../../local-game/preview-controls-26.13.json) also measured the stick on the *immediately following* sign, not just the later plain sign. This folder is device evidence. It does not by itself publish an APK, update a phone, or put any mod on the public website.
+
+## Library from the public 26.12 player
+
+A [separate read-only Android 14 run](https://github.com/bufferclick/1989/actions/runs/51622995765) downloaded the public **26.12** APK, verified its digest, and imported three pre-UUID packs through Android Files. It turned Fast Intro off in **26.12**, then installed the **exact 26.13 candidate** over it with `adb install -r`. No uninstall, data clear, fixture player, or private-file copying. With the network off, 26.13 opened all three mod details and showed the same IDs, versions and manifest fingerprints. Their order and states were **Performance Stats on → Fast Intro off → Legacy: Granny on**. The same job reanalysed both recordings from the tested artifact. [Inputs and measured results](upgrade-check.json).
