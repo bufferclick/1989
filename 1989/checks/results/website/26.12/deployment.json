@@ -1,0 +1,128 @@
+{
+  "url": "https://1989.ro.to/",
+  "catalogue": "https://1989.ro.to/mods/",
+  "deployRun": "https://github.com/bufferclick/1989/actions/runs/51566002304",
+  "pullRequest": "https://github.com/bufferclick/1989roto/pull/9",
+  "mergedCommit": "755eea23e12701aadc35eadf08a392d9947fba0e",
+  "headReviewed": "488c1b3024239049138c4e7c5f7ab022cf355ddd",
+  "pagesBuild": "built",
+  "pagesSource": {
+    "branch": "main",
+    "path": "/"
+  },
+  "publicChecks": {
+    "Returning mobile browser": "Previous 26.11 script present in HTTP cache; both author-credited mod pages opened and reloaded, Back and old edition bookmark passed. Human author guide served without fragment links.",
+    "Verified live Pages deployment": "https://1989.ro.to/ PR #9 755eea23e12701aadc35eadf08a392d9947fba0e, 19 public responses match the reviewed tree"
+  },
+  "added": [
+    "404.html",
+    "account/submissions/index.html",
+    "admin/announcements/new/index.html",
+    "announcements/index.html",
+    "art/fast-intro.svg",
+    "art/performance-stats.svg",
+    "assets/account-2ZOADOMU.js",
+    "assets/chunk-YTZP4ASS.js",
+    "creators/bufferclick/index.html",
+    "downloads/android/index.html",
+    "downloads/compiler/index.html",
+    "downloads/index.html",
+    "downloads/windows/index.html",
+    "guide/ai/author-prompt.txt",
+    "guide/ai/index.html",
+    "guide/authoring/index.html",
+    "guide/authoring/offline-guide.txt",
+    "guide/format/index.html",
+    "guide/index.html",
+    "guide/install/index.html",
+    "guide/mobile-signing/index.html",
+    "guide/publishing/index.html",
+    "guide/testing/index.html",
+    "mods/fast-intro/index.html",
+    "mods/performance-stats/index.html",
+    "read/index.html",
+    "submit/index.html",
+    "web/check/submission.mjs",
+    "web/guide.mjs",
+    "web/public/art/fast-intro.svg",
+    "web/public/art/performance-stats.svg",
+    "web/src/disclosure.js",
+    "web/src/routes.js"
+  ],
+  "updated": [
+    "README.md",
+    "account/index.html",
+    "admin/index.html",
+    "app.js",
+    "archive.css",
+    "catalogue.json",
+    "functions/index.js",
+    "functions/policy.js",
+    "functions/test/handlers-emulators.mjs",
+    "functions/test/policy.test.js",
+    "index.html",
+    "mods/index.html",
+    "ops/FIREBASE.md",
+    "ops/pack.py",
+    "roto-mod-instructions.readme",
+    "web/build.mjs",
+    "web/check/account-browser.mjs",
+    "web/check/account-emulators.mjs",
+    "web/check/board-browser.mjs",
+    "web/check/returning.mjs",
+    "web/check/root.mjs",
+    "web/home.html",
+    "web/package.json",
+    "web/page.html",
+    "web/public/archive.css",
+    "web/serve.mjs",
+    "web/src/app.js",
+    "web/src/catalog.js",
+    "web/src/dom.js",
+    "web/src/downloads.js",
+    "web/src/first-party.js",
+    "web/test/first-party.test.mjs"
+  ],
+  "removed": [
+    "downloads/Legacy-Granny.roto",
+    "mods-src/legacy-granny/overlay/menu/subtitle.txt",
+    "mods-src/legacy-granny/roto.json"
+  ],
+  "untouched": 47,
+  "protectedInputsUnchanged": true,
+  "assets": {
+    "1989.apk": {
+      "size": 6150796,
+      "digest": "sha256:e5b0ccceca5d7b2e2a369913eff47c5602ed97bd9ad753a0782baf7c8e78fb36",
+      "browser_download_url": "https://github.com/bufferclick/1989/releases/download/1989-player-v26.12/1989.apk"
+    },
+    "roto-mod-compiler.exe": {
+      "size": 125525304,
+      "digest": "sha256:27ff35cbb226d4b7acf785acb4005c36f82a25acf732f819e7e2935ba0b6a6d6",
+      "browser_download_url": "https://github.com/bufferclick/1989/releases/download/roto-compiler-26.12/roto-mod-compiler.exe"
+    },
+    "AI-Guide.txt": {
+      "size": 11314,
+      "digest": "sha256:4540155d978ff361f6a22933469edf4d7fd4d8778296a08c7c6164363dc66d11",
+      "browser_download_url": "https://github.com/bufferclick/1989/releases/download/roto-compiler-26.12/AI-Guide.txt"
+    },
+    "Fast-Intro.roto": {
+      "size": 3192,
+      "digest": "sha256:09da0c536136ac5007cecd6d4e8a226ac44da26f609446cc1237875d7427f063",
+      "browser_download_url": "https://github.com/bufferclick/1989/releases/download/roto-compiler-26.12/Fast-Intro.roto"
+    },
+    "Performance-Stats.roto": {
+      "size": 481,
+      "digest": "sha256:ae2547a61a8b3202003b964ccbba787b8e0eb21d8749149fab42269bebf2e508",
+      "browser_download_url": "https://github.com/bufferclick/1989/releases/download/roto-compiler-26.12/Performance-Stats.roto"
+    }
+  },
+  "submissions": "Page/contract implemented. Demo Firebase emulator checked, not a production OAuth or Functions deployment. The form waits for the versioned review service before accepting drafts.",
+  "followUpPlan": {
+    "add": 0,
+    "update": 0,
+    "remove": 0,
+    "untouched": 112,
+    "conflicts": 0
+  }
+}
