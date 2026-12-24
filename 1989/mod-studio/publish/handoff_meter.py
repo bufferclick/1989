@@ -12,7 +12,8 @@ def review(receipt,folder,shot):
     assert source==record['screens'][file.name]
     if shot in ('old','new'):
         assert font_ink(file,shot=='old')==record['fonts'][shot]
-    box=(5,665,219,717)
+    # Full width of the older 13sp label, including the ms unit.
+    box=(5,665,292,717)
     with Image.open(file) as im:
         assert im.size==(1440,720);buf=io.BytesIO();im.crop(box).convert('L').save(buf,'PNG')
     crop=buf.getvalue();payload=base64.b64encode(crop).decode();assert len(payload)<=8*2700
