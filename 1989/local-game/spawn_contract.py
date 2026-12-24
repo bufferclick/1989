@@ -1,0 +1,46 @@
+"""Inspect the serialized options controls and authored enemy spawn markers in the pinned mobile scenes.
+Read-only: names/positions/references, never game executables or an input recording in an installable pack.
+"""
+import json,re,sys
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'intro-lab'))
+from survey import Level,ASSET,stock_zip,select,read
+
+def note(name,data):print('::notice title='+name+'::'+json.dumps(data,separators=(',',':'))[:12500],flush=True)
+def run(apk):
+    with stock_zip(apk) as z:
+        raw=z.read(ASSET);l=Level(z,raw);banks,_=select(raw,re.compile('level0'));menu=read(banks['level0'])
+    for name,sf in [('Title',menu),('Run',l.sf)]:
+        go={o.path_id:o.peek_name() for o in sf.objects.values() if o.type.name=='GameObject'};trans={};parents={};owners={}
+        for o in sf.objects.values():
+            if o.type.name not in ('Transform','RectTransform'):continue
+            t=o.read();i=t.m_GameObject.m_PathID;trans[i]=o;parents[i]=t.m_Father.m_PathID;owners[o.path_id]=i
+        def path(i):
+            parts=[]
+            while i in go and len(parts)<60:parts.append(go[i]);i=owners.get(parents.get(i))
+            return '/'.join(reversed(parts))
+        def label(i):return path(i) if i in go else path(owners[i]) if i in owners else str(i)
+        matches=[];refs=[]
+        for i,n in go.items():
+            s=path(i)
+            if name=='Title' and re.search('preset',s,re.I) or name=='Run' and re.search('(?:granny|enemy|grann).*?(?:spawn|startpos)|(?:spawn|startpos).*?(?:granny|enemy|grann)|(?:spawnpoint|positionsgrann)',s,re.I):
+                obj=trans[i];t=obj.read_typetree();v=t['m_LocalPosition'];matches.append([i,obj.path_id,s,[round(v[q],3) for q in 'xyz']]);
+        note(name+' spawn and preset markers',matches[:130]);actors=[]
+        for o in sf.objects.values():
+            if o.type.name!='MonoBehaviour':continue
+            kind=l.script(o)[1];i=o.parse_monobehaviour_head().m_GameObject.m_PathID
+            if name=='Run' and re.search('Granny|Day|EnemySpawn',kind) and not re.search('anim|sight|sound|detec',kind,re.I) and (kind not in actors):actors.append(kind)
+            if name=='Run' and kind not in ('Days','Granny','GrannyAI','EnemySpawner') and not re.search('GrannyAI|EnemySpawn|GrannySpawn',kind):continue
+            if name=='Title' and kind!='MainMenu' and not ('Preset' in path(i) and kind=='UnityEngine.UI.Slider'):continue
+            t=l.typed(o);fields={}
+            def ref(v):
+                if isinstance(v,dict) and 'm_PathID' in v:return [v['m_PathID'],label(v['m_PathID'])] if v['m_FileID']==0 else [v['m_FileID'],v['m_PathID']]
+                if isinstance(v,list):return [ref(x) for x in v[:16]]
+                if isinstance(v,dict):return str(v)[:200]
+                return v
+            for k,v in t.items():
+                if re.search('spawn|startpos|resetpos|newpos|startpoint|preset|basement|livingroom|bedroom|middlefloor',k,re.I) or (kind=='Days' and re.search('Grann|Pos',k,re.I)) or kind.endswith('Slider') and k in ('m_MinValue','m_MaxValue','m_WholeNumbers','m_Value','m_OnValueChanged'):fields[k]=ref(v)
+            if fields:refs.append([kind,o.path_id,path(i),fields]);
+        note(name+' spawn component bindings',refs[:70]);
+        if actors:note('Run enemy script names',actors)
+if __name__=='__main__':run(Path(sys.argv[1]))

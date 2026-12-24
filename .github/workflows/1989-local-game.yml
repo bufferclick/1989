@@ -22,3 +22,5 @@ jobs:
           python3 1989/local-game/shop_contract.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk"
       - name: Confirm stock boot and restart assets
         run: python3 1989/local-game/mobile_frontend.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk"
+      - name: Trace the authored Item Preset control and actual enemy spawn references
+        run: python3 1989/local-game/spawn_contract.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk"
