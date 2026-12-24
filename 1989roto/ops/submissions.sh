@@ -3,6 +3,7 @@ set -euo pipefail
 root=$(cd -- "$(dirname -- "$0")/.." && pwd)
 usage(){ echo 'Use --check (read-only), --deploy, or --phone-deploy (Google sign-in, then deploy).' >&2; exit 2; }
 [[ $# == 1 ]] || usage
+echo 'Legacy callable tool for PR #11 and earlier. Current submissions use RTDB, not this deploy. See ops/SUBMISSIONS.md.' >&2
 case "$1" in
   --check) exec python3 "$root/ops/submission-status.py" ;;
   --deploy|--phone-deploy) ;;
@@ -32,4 +33,4 @@ python3 ops/submission-status.py --expect-auth-wall || {
   echo 'The deploy command finished, but the endpoint is not confirmed yet. Run --check before attempting another deploy.' >&2
   exit 1
 }
-printf '%s\n' 'Open https://1989.ro.to/submit/ and tap Check again. After submitting, look for Pending in My submissions.'
+printf '%s\n' 'Legacy service verified. This did not change the current site’s database rules.'

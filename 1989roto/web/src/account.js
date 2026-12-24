@@ -9,7 +9,7 @@ import { confirmProfile, observeProfile, permissionDenied } from './creator-prof
 
 const providerId = GithubAuthProvider.PROVIDER_ID;
 const ownerId = '266074872'; // public numeric ID of bufferclick, NOT a username-based role
-let auth, functions, db, emit, flight, hint, generation = 0;
+let auth, functions, db, emit, flight, hint, generation = 0, serverOffset = 0;
 export const call = async (name, data, options) => (await httpsCallable(functions, name, options)(data)).data;
 
 function savedProfile(user, githubId, current) {
@@ -71,6 +71,7 @@ function settle(user, forceToken = false) {
 export async function connect(config, changed, onError) {
   const app = initializeApp(config); auth = getAuth(app); db = getDatabase(app);
   functions = getFunctions(app, config.region); emit = changed;
+  onValue(ref(db,'.info/serverTimeOffset'),snap=>{serverOffset=Number(snap.val())||0;});
   await setPersistence(auth, browserLocalPersistence);
   onIdTokenChanged(auth, user => { settle(user).catch(async e => {
     if (auth.currentUser !== user) return;
@@ -104,9 +105,9 @@ export async function submitDraft(fields, previous) {
   if (!uid) throw Error('Sign in with GitHub.');
   const authorId = person.providerData.find(p=>p.providerId===providerId)?.uid;
   const id = previous?.id ?? push(ref(db,`submissions/${uid}`)).key;
-  const [budget,offset] = await Promise.all([read('submissionBudget/'+uid),read('.info/serverTimeOffset')]);
+  const budget = await read('submissionBudget/'+uid);
   if (auth.currentUser !== person) throw Error('Sign-in changed.');
-  const updates = writeRevision(uid,authorId,id,previous?.revision ?? 0,fields,budget ?? {},Date.now()+(offset ?? 0),serverTimestamp());
+  const updates = writeRevision(uid,authorId,id,previous?.revision ?? 0,fields,budget ?? {},Date.now()+serverOffset,serverTimestamp());
   try { await update(ref(db), updates); } // Resolves only after server acknowledgement, not a local change event.
   catch(e) {
     if (permissionDenied(e)) {

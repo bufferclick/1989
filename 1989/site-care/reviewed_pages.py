@@ -5,7 +5,7 @@ from deploy_pr6 import REPO,SOURCE,BRANCH,SITE,api,git,require,site_settings,liv
 
 
 def run(mode,number):
-    editions={7:'26.10',8:'26.11',9:'26.12',10:'26.12',11:'26.12'};edition=editions[number];ticket=f'.github/website-deploy-pr{number}.txt'
+    editions={7:'26.10',8:'26.11',9:'26.12',10:'26.12',11:'26.12',12:'26.12'};edition=editions[number];ticket=f'.github/website-deploy-pr{number}.txt'
     spec=json.loads(Path(__file__).with_name(f'pr{number}.json').read_text());base,head,tree=(spec[k] for k in ('base','head','tree'))
     require(spec['pr']==number and all(re.fullmatch('[a-f0-9]{40}',v) for v in (base,head,tree)), 'Unexpected review spec')
     if mode=='ticket':
@@ -28,7 +28,7 @@ def run(mode,number):
     require(json.loads(routes['catalogue.json'])['mods'][0]['title']=='Fast Intro mod' and entry.decode().endswith(hashlib.sha256(routes[entry.decode()]).hexdigest()[:16]),'Bad release identity')
     if number==8:
         mod=json.loads(routes['catalogue.json'])['mods'][0];require((mod['version'],mod['badge'])==('3.0','20×') and mod['download'].endswith('/roto-compiler-26.11/Fast-Intro.roto'),'Not the scoped intro download')
-    if number in (9,10,11):
+    if number in (9,10,11,12):
         feed=json.loads(routes['catalogue.json']);mods=feed['mods']
         require(not feed.get('preview') and [(v['slug'],v['github'],v['usesAI'],v['version']) for v in mods]==[('fast-intro','bufferclick',True,'3.1'),('performance-stats','bufferclick',True,'1.0')],'Wrong public catalogue')
         for name in ['mods/fast-intro/','mods/performance-stats/','creators/bufferclick/','guide/authoring/','guide/mobile-signing/','guide/ai/','downloads/android/','downloads/compiler/','submit/','announcements/']:
@@ -38,7 +38,7 @@ def run(mode,number):
             require(mod['download']==u and f'href="{u}"'.encode() in routes['mods/'+mod['slug']+'/'], 'Missing released mod download')
         for name in ['guide/ai/author-prompt.txt','guide/authoring/offline-guide.txt']:
             routes[name]=blob(name)
-    if number in (10,11):
+    if number in (10,11,12):
         for name in ['guide/','downloads/','downloads/windows/']:
             routes[name]=blob(name+'index.html')
         require(b'id="complete-ai-text"' in routes['guide/ai/'] and b'id="complete-ai-text"' in routes['guide/'] and b'data-chapter="publishing"' in routes['guide/authoring/'], 'Not the inline manuals')
@@ -48,10 +48,15 @@ def run(mode,number):
         chunks=set(re.findall(rb'\./(assets/(?:account|chunk)-[A-Z0-9]+\.js)',routes[entry.decode()]))
         require(len(chunks)==2, 'Missing compiled account or shared module')
         for name in chunks:routes[name.decode()]=blob(name.decode())
-    if number==11:
+    if number in (11,12):
         routes['guide/publishing/']=blob('guide/publishing/index.html')
         for name in ['guide/','guide/authoring/','guide/publishing/','guide/authoring/offline-guide.txt',entry.decode()]:
             require(b'/ops/SUBMISSIONS.md' not in routes[name] and 'Signed in but can’t submit?'.encode() not in routes[name], 'Deployment instructions leaked into the creator guide or form')
+    if number==12:
+        for path in ['moderation/','moderation/submissions/','account/submissions/']:
+            routes[path]=blob(path+'index.html')
+        require(b'All submitted mods' in routes['moderation/submissions/'] and b'data-like-mod="fast-intro"' in routes['mods/fast-intro/'] and b'data-like-mod="performance-stats"' in routes['mods/performance-stats/'],'Missing reviewed community controls')
+        require(b'submitOverlayV2' not in routes[entry.decode()], 'Unexpected legacy submission gate')
     end=time.monotonic()+560
     while time.monotonic()<end:
         status=api('pages/builds/latest');require(not(status['commit']==merge and status['status'] in ('errored','error','failed')),'Pages build failed')
@@ -63,4 +68,4 @@ def run(mode,number):
         time.sleep(8)
     raise RuntimeError('Pages did not serve the exact reviewed edition in time')
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('mode',choices=['ticket','preview','live']);p.add_argument('number',type=int,choices=[7,8,9,10,11]);args=p.parse_args();run(args.mode,args.number)
+    p=argparse.ArgumentParser();p.add_argument('mode',choices=['ticket','preview','live']);p.add_argument('number',type=int,choices=[7,8,9,10,11,12]);args=p.parse_args();run(args.mode,args.number)

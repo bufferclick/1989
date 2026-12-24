@@ -2,8 +2,9 @@
 // disable the cache; a new cold browser is not evidence about a returning phone.
 import {createHash} from 'node:crypto';import {catalogue} from '../../1989roto/web/src/downloads.js';import assert from 'node:assert/strict';import os from 'node:os';import path from 'node:path';import fs from 'node:fs/promises';import {createRequire} from 'node:module';
 const require=createRequire(new URL('../../1989roto/web/package.json',import.meta.url));const {chromium}=require('playwright-core');
-const [phase,cache,revision='26.10']=process.argv.slice(2),manualUpdate=['26.12-manual','26.12-creators'].includes(revision),edition=manualUpdate?'26.12':revision,site='https://1989.ro.to';assert(['before','after'].includes(phase)&&path.isAbsolute(cache));
+const [phase,cache,revision='26.10']=process.argv.slice(2),manualUpdate=['26.12-manual','26.12-creators','26.12-community'].includes(revision),edition=manualUpdate?'26.12':revision,site='https://1989.ro.to';assert(['before','after'].includes(phase)&&path.isAbsolute(cache));
 const releases={
+ '26.12-community':{previousPR:11,oldRoute:'/mods/?edition=26.12',oldTitle:'Fast Intro mod',oldScript:'/app.js?v=343ebcb39ddf39c9',oldAsset:'assets/account-FY6JRB7W.js'},
  '26.12-creators':{previousPR:10,oldRoute:'/mods/?edition=26.12',oldTitle:'Fast Intro mod',oldScript:'/app.js?v=adc4a3e812b0b7dd',oldAsset:'assets/account-6XOVHRSI.js'},
  '26.12-manual':{oldRoute:'/mods/?edition=26.12',oldTitle:'Fast Intro mod',oldScript:'/app.js?v=1c5e4e9ce6364a4c',oldAsset:'assets/account-2ZOADOMU.js'},
  '26.10':{oldRoute:'/mods/',oldTitle:'Buffer’s Speedrun mod',oldScript:'/app.js',oldAsset:'Buffers-Speedrun.roto'},
@@ -41,6 +42,12 @@ try{
        assert(!(await p.locator('script[type=module]').getAttribute('src')).endsWith(old.oldScript));
        await p.getByRole('button',{name:'Copy entire AI guide'}).waitFor();
        if(revision==='26.12-creators')assert.equal(await p.locator('main a[href$="/ops/SUBMISSIONS.md"]').count(),0);
+       if(revision==='26.12-community'){
+         await p.goto(site+'/mods/fast-intro/');await p.getByRole('button',{name:'Likes',exact:true}).click();await p.getByRole('dialog',{name:'Likes',exact:true}).waitFor();
+         await p.touchscreen.tap(2,2);await p.getByRole('dialog').waitFor({state:'hidden'});
+         await p.goto(site+'/moderation/');await p.getByText('Restricted staff area.',{exact:false}).waitFor();assert.equal(await p.getByRole('button',{name:'Registration IP…'}).count(),0);
+         console.log('::notice title=Public community UI::Guest can open and dismiss the Likes menu. Moderation is locked; no private account or draft was queried as an operator.');
+       }
        console.log(`::notice title=Returning mobile browser::PR #${old.previousPR??9} script still present in the HTTP cache. Verified the updated module, both mod detail pages, platform logos, Future release label and the complete released AI text on /guide/.`);
      } else console.log('::notice title=Returning mobile browser::Previous 26.11 script present in HTTP cache; both author-credited mod pages opened and reloaded, Back and old edition bookmark passed. Human author guide served without fragment links.');
    }else{

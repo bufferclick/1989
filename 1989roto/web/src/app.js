@@ -67,7 +67,7 @@ const outside=e=>{const b=sheet.getBoundingClientRect();return e.target===sheet 
 let fromBackdrop=false;
 sheet.addEventListener('pointerdown',e=>{fromBackdrop=outside(e)});
 sheet.addEventListener('click',e=>{if(fromBackdrop&&outside(e))sheet.close();fromBackdrop=false;});
-const syncHearts=hearts({session:()=>user,service:()=>api,modal,toast});
+const syncHearts=hearts({session:()=>user,pending:()=>loadingAuth || user?.profileStatus==='checking',service:()=>api,modal,toast});
 const moderator=moderation({api:()=>api,session:()=>user,modal,close:()=>sheet.close(),render,toast});
 let signingIn = false;
 function githubButton(next = 'account') {
@@ -94,8 +94,8 @@ function canSignIn() { return ready && api && !authError && !loadingAuth; }
 const profileMessages = {
   checking: 'Checking your saved creator profile…',
   slow: 'Still waiting for the profile database. You can leave this page open; your tools will appear when your profile is confirmed.',
-  'read-denied': 'The database denied access to your private profile. Ask the site owner to check the published Realtime Database rules and your account access, then retry.',
-  'create-denied': 'The database has no profile for this account, and profile creation was not confirmed. Ask the site owner to check the profile rules and setup, then retry.',
+  'read-denied': 'The database denied access to your private profile. Check your account access and retry.',
+  'create-denied': 'The database has no profile for this account, and profile creation was not confirmed. Retry after the site rules are published.',
   conflict: 'The saved account needs review. Contact the site owner; existing profiles and submissions will not be reassigned.',
   offline: 'The profile database could not be reached. Check your connection, then retry. You don’t need to sign in again.',
   unconfirmed: 'The database did not confirm a saved creator profile. Please retry or contact the site owner.'

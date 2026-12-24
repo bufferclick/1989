@@ -26,6 +26,7 @@ try {
     // Google's static gapi iframe library is used even by Firebase's local popup resolver.
     if(url.protocol==='https:' && ['apis.google.com','www.gstatic.com'].includes(url.hostname))return r.continue();
     if(url.hostname==='api.github.com' && /^\/user\/\d+$/.test(url.pathname)) return r.fulfill({json:{id:url.pathname.split('/').pop(),login:url.pathname.endsWith('/266074872')?'bufferclick':creatorId && !url.pathname.endsWith('/'+creatorId)?'Demo-'+url.pathname.split('/').pop():display}});
+    if(url.hostname==='modsfor1989-default-rtdb.europe-west1.firebasedatabase.app' && url.pathname==='/catalog.json') return r.fulfill({response:await ctx.request.get('http://127.0.0.1:9000/catalog.json?ns=demo-1989')});
     if(url.hostname!=='127.0.0.1')return r.abort();
     if(url.pathname==='/public-config.js')return r.fulfill({contentType:'text/javascript',body:'window.ROTO_CONFIG='+JSON.stringify(config)});
     if(/^\/assets\/account-[A-Z0-9]+\.js$/.test(url.pathname))return r.fulfill({contentType:'text/javascript',body:outputFiles[0].text});
@@ -66,7 +67,8 @@ try {
   await page.getByLabel(/Download URL/).fill('https://karnlinks.pages.dev/wire-fixture');
   await page.getByLabel(/Mod icon URL/).fill('https://images.example.org/wire.png');
   await page.getByLabel('Mod title').fill('Wire test mod');await page.getByLabel('Description').fill('A private test in the demo project.');
-  await ai.selectOption('No');await btn('Submit for review').click();await page.waitForURL('**/account/submissions/');
+  await ai.selectOption('No');await btn('Submit for review').click();
+  await Promise.race([page.waitForURL('**/account/submissions/'),page.locator('form .error:not(:empty)').waitFor().then(async()=>{throw Error('Demo form rejected write: '+await page.locator('form .error').innerText())})]);
   await page.getByRole('link',{name:/Wire test mod/}).click();await page.getByRole('link',{name:'Edit submission'}).waitFor();
   const id=new URL(page.url()).pathname.split('/').at(-2);assert.match(id,/^[-_A-Za-z0-9]{20}$/);
   await env.withSecurityRulesDisabled(async c=>{
@@ -85,6 +87,7 @@ try {
   await page.getByRole('link',{name:'All submitted mods'}).click();await page.getByRole('link',{name:/Wire test mod/}).click();
   await btn('Accept').click();await btn('Approve this revision').click();await page.getByText('approved / revision 1',{exact:true}).waitFor();
   await env.withSecurityRulesDisabled(async c=>{const v=(await c.database().ref('catalog/'+id).once('value')).val();assert.equal(v.github,display);assert.equal(v.githubId,creatorId);assert.equal(v.usesAI,false);});
+  const reviewURL=page.url();await page.goto(base+'/mods/community/'+id+'/');await btn('Like Wire test mod').click();await btn('Unlike Wire test mod').waitFor();await page.goto(reviewURL);
   await btn('Mod access…').click();await btn('Restrict submissions').click();await page.getByText('Mod submissions restricted.',{exact:true}).waitFor();
   await page.goto(base+'/moderation/');const member=page.getByRole('listitem').filter({has:page.getByText('Account ID: '+uid,{exact:true})});await member.getByText('Mod submissions restricted',{exact:true}).waitFor();
   await member.getByRole('button',{name:'Registration IP…'}).click();await page.getByText(/No recent server-verified/).waitFor();await page.keyboard.press('Escape');

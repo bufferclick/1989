@@ -1,40 +1,15 @@
-# Turn on mod submissions
+# Submissions use Realtime Database
 
-This is a one-time Firebase deployment for `modsfor1989`. Use the Google account you use in [Firebase Console → Functions](https://console.firebase.google.com/project/modsfor1989/functions). The project needs the **Blaze (pay-as-you-go)** plan to deploy Cloud Functions. If you don’t want to enable billing, stop here; switching terminals won’t change that requirement. The script does not change your plan. You don’t need your Android signing key.
+The current `/submit/` writes directly to `modsfor1989-default-rtdb`. **No Cloud Function, billing upgrade or additional sign-in is required for submissions, reviews, mod restrictions or likes.** A creator sees a receipt only after the database acknowledges the write. The legacy `submitOverlayV2` endpoint is not a health check for this site.
 
-## From your Android phone
+**Production switch (once):** In the [Firebase Rules editor](https://console.firebase.google.com/project/modsfor1989/database/modsfor1989-default-rtdb/rules), compare the published policy with this repository’s [database.rules.json](../database.rules.json). On this dedicated site database, publish the complete reviewed rules. Back up and review any custom rules first; never switch to public test mode. The editor works in a phone browser. A Pages merge does not publish Firebase rules.
 
-**1. In Termux**, run this block. It opens a small Debian environment with Node 22 already installed, without rooting your phone. Use a current Termux and PRoot-Distro 5 or later.
+For an authorized Cloud Shell session, `bash ops/profile-setup.sh --upgrade-site-rules` compares the entire live policy against known site policies, writes the reviewed replacement only on a match, and verifies it. `--check` is read-only. Unknown policies are left alone. These operations do not alter user data. The older `--upgrade-profile-rules` approval cannot authorize this broader change.
 
-```sh
-pkg update && pkg install -y proot-distro &&
-proot-distro install --name roto-submit node:22-bookworm-slim &&
-proot-distro login --isolated roto-submit
-```
+`/account/submissions/` shows a creator’s private revisions; `/moderation/submissions/` shows the owner’s review queue. Approval changes the status and writes the exact reviewed revision to `catalog` in a single database update. Denial or a pending edit does not remove the last approved download.
 
-**2. At the new Linux prompt**, run this block. It uses the public **1989roto** repository, not the Android app repository.
+The owner can also open [Moderation](https://1989.ro.to/moderation/) to manage accounts that never submitted a mod. See [Firebase operations](FIREBASE.md) for the separate, optional **Auth-only account directory and registration-IP** services. An unavailable IP service does not disable submissions.
 
-```sh
-apt-get update && apt-get install -y --no-install-recommends ca-certificates git python3 &&
-git clone --depth 1 https://github.com/bufferclick/1989roto.git "$HOME/1989roto" &&
-bash "$HOME/1989roto/ops/submissions.sh" --phone-deploy
-```
+## Older installations only
 
-Open the Firebase CLI’s sign-in link in your phone’s browser. Choose your Google account for `modsfor1989`. Enter the returned code **only in your own terminal**. Review Firebase’s deployment prompts. It deploys just `submitOverlayV2`, `reviewOverlay` and `publishRevision` in `europe-west1`. It does not change database rules. If it asks to delete functions, cancel rather than adding `--force`.
-
-**3. After deployment**, go to [Submit a mod](https://1989.ro.to/submit/) and tap **Check again**. Submit the mod you actually want reviewed. **Pending** in [My submissions](https://1989.ro.to/account/submissions/) is your receipt; it’s not a public listing yet. You don’t need to republish the website.
-
-**Returning to the setup?** Don’t reinstall or clone again. In Termux run `proot-distro login --isolated roto-submit`. Inside, `bash "$HOME/1989roto/ops/submissions.sh" --check` checks the endpoint without sending a mod. Only rerun `--phone-deploy` if deployment is still needed. If your checkout predates these instructions, update it with `git -C "$HOME/1989roto" pull --ff-only` first.
-
-## If you already have the checkout in Cloud Shell
-
-From the `1989roto` directory containing `firebase.json`, select Node 22 (`nvm install 22 && nvm use 22`) and run `bash ops/submissions.sh --deploy`. Use the interactive terminal, not the editor’s output panel. There is no need to do both this and the phone setup.
-
-## If something fails
-
-- **Billing / Blaze required:** check the billing plan for `modsfor1989`. Neither Termux nor another GitHub sign-in fixes a billing requirement.
-- **Not authenticated / project access denied:** check which Google account the Firebase CLI signed in. It must be the one you use for this project, not your website’s GitHub session.
-- **`--check` reports HTTP 404:** no function answered at the configured URL. Check the deploy output and the `europe-west1` region in Firebase Console. **HTTP 401 UNAUTHENTICATED with site CORS** is the expected response to this anonymous check after deployment; it is not a signed-in test. Other errors do not prove the function is missing.
-- **Something else:** share the first `Error:` line and which command printed it, not the full debug log, sign-in URL, tokens, or authorization code.
-
-[Backend and moderation reference](FIREBASE.md) · [PRoot-Distro install and login commands](https://github.com/termux/proot-distro#commands-reference).
+PR #11 and earlier used `submitOverlayV2`, `reviewOverlay` and `publishRevision`. The old [phone deployment help](https://github.com/bufferclick/1989roto/blob/b970df91a27bbdbcbba35e1a8a21c1f8e77ddca0/ops/SUBMISSIONS.md) describes only those clients. `ops/submissions.sh --phone-deploy` is still scoped to those three Functions; **do not use it to enable current submissions**. If older Admin SDK handlers are still deployed, update or retire them before relying on the new submission restriction. Admin SDK writes bypass RTDB rules.

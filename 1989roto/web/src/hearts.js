@@ -12,11 +12,11 @@ export function personCredit(id, knownName) {
   return wrap;
 }
 export function heartMount(mod,title) {return el('div',{'data-like-mod':mod,'data-like-title':title,class:'likes-bar'});}
-export function hearts({session,service,modal,toast}) {
+export function hearts({session,pending,service,modal,toast}) {
   const mounted=new Map();
   function mount(node) {
     const mod=node.dataset.likeMod,title=node.dataset.likeTitle;
-    let rows=null,failed=false,busy=false,stop,panel,version=0;
+    let rows=null,failed=false,busy=false,stop,panel,timer,version=0;
     const summary=el('span',{class:'like-summary'}),heart=btn('♡',async()=>{
       const me=session();
       if (!me?.ready) { modal(me?'Creator profile required':'Sign in to like this mod',el('p',{},'Likes are saved to your GitHub-linked account.'),el('a',{class:'button primary',href:'/account/'},'Open account'));return; }
@@ -38,7 +38,7 @@ export function hearts({session,service,modal,toast}) {
     function paint() {
       const me=session(),pressed=Boolean(rows?.includes(me?.githubId)),v=++version;
       heart.textContent=pressed?'♥':'♡';heart.setAttribute('aria-pressed',String(pressed));
-      heart.setAttribute('aria-label',(pressed?'Unlike ':'Like ')+title);heart.disabled=busy || Boolean(me?.ready&&!rows);
+      heart.setAttribute('aria-label',(pressed?'Unlike ':'Like ')+title);heart.disabled=busy || pending() || Boolean(me?.ready&&!rows);
       summary.textContent=!rows ? failed?'Likes unavailable':'Loading likes…' : !rows.length ? 'No likes yet' : '';
       if (rows?.length) {
         const first=rows[0], n=rows.length-1, label=name=>{ if(v===version)summary.textContent='Liked by '+(name?'@'+name:'GitHub #'+first)+(n?' and '+n+(n===1?' other':' others'):''); };
@@ -47,13 +47,15 @@ export function hearts({session,service,modal,toast}) {
       list();
     }
     function subscribe() {
-      stop?.();stop=null;failed=false;rows=null;
-      if(service()?.watchLikes) stop=service().watchLikes(mod,ids=>{rows=ids;failed=false;paint();},()=>{rows=null;failed=true;paint();});
-      else failed=true;
+      clearTimeout(timer);stop?.();stop=null;failed=false;rows=null;
+      if(service()?.watchLikes) {
+        timer=setTimeout(()=>{if(!rows){failed=true;paint();}},8000);
+        stop=service().watchLikes(mod,ids=>{clearTimeout(timer);rows=ids;failed=false;paint();},()=>{clearTimeout(timer);rows=null;failed=true;paint();});
+      } else failed=true;
       paint();
     }
     node.replaceChildren(heart,summary,show);subscribe();
-    return {paint,service:service(),dispose:()=>{++version;stop?.();}};
+    return {paint,service:service(),dispose:()=>{++version;clearTimeout(timer);stop?.();}};
   }
   return () => {
     const nodes=new Set(document.querySelectorAll('[data-like-mod]'));
