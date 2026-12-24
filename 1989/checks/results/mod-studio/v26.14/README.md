@@ -2,6 +2,8 @@
 
 [**Download the standalone Android APK**](https://github.com/bufferclick/1989/releases/download/1989-player-v26.14/1989.apk) · [public release receipt](publication.json) · [publisher and anonymous read-back](https://github.com/bufferclick/1989/actions/runs/51664738256). Only `1989.apk` and `latest.json` are release assets. The following candidate and handoff results describe the exact bytes that were published.
 
+**[Public automatic update](public-update.json) · [Android 14 run](https://github.com/bufferclick/1989/actions/runs/51666165454).** The previous public 26.13 player fetched 26.14 from the production stable channel on entry. The **Update 1989?** dialog appeared without a manual check. Android installed it after confirmation; the installed APK matched the published checksum. The in-place library retention check above is a separate device test.
+
 [Player device check](https://github.com/bufferclick/1989/actions/runs/51653090516) · [paired clock comparison](clocks.json) · [device record](record.json) · [artifact provenance](provenance.json).
 
 The released APK is `app.buffer.n1989.player` / 26014, with the same signer as public 26.13. APK SHA-256: `4449f7ed5a32781efc82d9d7e738dde1edaf0ee94f7d9733670387bce0591ad4`. No game, mod pack or signing material is included.
