@@ -27,6 +27,11 @@ def run(apk):
                 obj=trans[i];t=obj.read_typetree();v=t['m_LocalPosition'];matches.append([i,obj.path_id,s,[round(v[q],3) for q in 'xyz']]);
         note(name+' spawn and preset markers',matches[:130]);actors=[]
         if name=='Run':
+            scripts=l.scripts
+            note('Scene and shared asset bindings', {'externals':{n:[e.path for e in f.externals] for n,f in [('title',menu),('run',l.sf)]},'sharedTypes':sorted({o.type.name for o in scripts.objects.values()}),'sharedFormat':[scripts.header.version,scripts._enable_type_tree]})
+            for o in sf.objects.values():
+                if o.type.name=='MonoBehaviour' and l.script(o)[1]=='EnemyController':
+                    tree=l.typed(o); note('Authored Granny spawn controller fields', {k:[l.node(o).m_Children[[q.m_Name for q in l.node(o).m_Children].index(k)].m_Type,v] for k,v in tree.items() if re.fullmatch('Pos[1-4]Granny',k)})
             import math
             def world(i):
                 # Composition of ordinary Transform TRS for classifying room landmarks, not the enemy AI.
