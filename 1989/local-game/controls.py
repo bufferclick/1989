@@ -19,10 +19,15 @@ def inspect(apk):
                 for val in v.values():yield from calls(val)
         elif isinstance(v,list):
             for val in v:yield from calls(val)
+    summary=[]
     for c in l.sf.objects.values():
-        if c.type.name!='MonoBehaviour' or l.script(c)[1] not in ('UnityEngine.UI.Button','UnityEngine.UI.Slider','UnityEngine.EventSystems.EventTrigger'):continue
-        i=c.parse_monobehaviour_head().m_GameObject.m_PathID;t=l.typed(c);events=[e['m_MethodName'] for e in calls(t) if e['m_Target']['m_PathID']==o.path_id]
-        if events:print('::notice title=Control UI::'+json.dumps([l.path(i),events,coord(i)]))
+        if c.type.name!='MonoBehaviour':continue
+        head=c.parse_monobehaviour_head();i=head.m_GameObject.m_PathID;path=l.path(i)
+        if 'UI_Elements/ControlsManagement/' not in path:continue
+        kind=l.script(c)[1];t=l.typed(c)
+        words=t.get('m_text',t.get('m_Text'));events=[e['m_MethodName'] for e in calls(t) if e['m_Target']['m_PathID']==o.path_id]
+        if isinstance(words,str) and words or events:summary.append([path,words,events])
+    print('::notice title=Layout editor content::'+json.dumps(summary,separators=(',',':'))[:9000])
     for key in ('mainPreviewUI','joystickPreviewUI','leaveText','buttonsActivation'):
         val=f[key];ref=val.get('m_PathID') if isinstance(val,dict) else None
         if ref in l.sf.objects:
