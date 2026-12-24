@@ -104,3 +104,17 @@ for missing in ('autoOpened','game clock','gravity','restore','restart','control
     except ValueError:pass
     else:raise AssertionError('Accepted invalid proof: '+missing)
 print('26.13 publisher rejected incomplete Shop, colour, layout, library and isolation fixtures. No live release or device involved.')
+
+# A complete 26.13 record still does not attest to a 26.14 family replacement.
+candidate=copy.deepcopy(r)
+candidate['manager'].update(versionName='26.14',versionCode=26014)
+for step in ('wrong edition','missing badges','missing families','valid'):
+    if step=='missing badges':candidate['update'].update({'from':'26.13','to':'26.14','statsFrom':'1.1'})
+    if step=='missing families':candidate['update']['markedBeforeUpdate']=[x+', UPDATE AVAILABLE' for x in candidate['update']['modOrderAfterUpdate'][:2]]
+    if step=='valid':
+        candidate['update']['updatedBundles'][-1]='16978da8-36a3-4a52-a854-3304743086b3'
+        candidate['sha256'].update({'No-Start-Credits.roto':sha,'mod-update-badges.png':sha})
+    try:pub.check_player_proof(candidate)
+    except ValueError:assert step!='valid'
+    else:assert step=='valid'
+print('The 26.14 gate additionally checks the marked rows, previous edition and published meter family.')

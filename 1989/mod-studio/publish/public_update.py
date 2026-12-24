@@ -1,5 +1,5 @@
 """Live smoke test on an empty AVD. Only install the previous public APK with adb.
-The shipping 26.12 player must discover, download, and verify 26.13 by itself.
+The previous shipping player must discover, download, and verify the new one by itself.
 Accept the two visible Update prompts; pull back the installed APK for comparison.
 """
 import hashlib
@@ -11,8 +11,10 @@ import time
 
 from retained_library import PKG, RESULTS, TMP, ui, verified
 
-EDITION = '26.13'
-CODE = 26013
+from upgrade_pair import pair, edition_code
+
+PREVIOUS, EDITION = pair()
+CODE = edition_code(EDITION)
 INSTALLERS = {'com.android.packageinstaller', 'com.google.android.packageinstaller',
               'com.android.permissioncontroller', 'com.google.android.permissioncontroller'}
 OUT = TMP/'public-update-check'
@@ -32,12 +34,12 @@ def installer(n, label):
 def check():
     OUT.mkdir()
     old = TMP/'previous-stable/1989.apk'
-    before = verified(old, '26.12')
-    candidate = json.loads((RESULTS/'v26.13/record.json').read_bytes())['manager']
+    before = verified(old, PREVIOUS)
+    candidate = json.loads((RESULTS/f'v{EDITION}/record.json').read_bytes())['manager']
     assert candidate['package'] == PKG and candidate['versionCode'] == CODE and candidate['signerSha256'] == before['signerSha256']
     assert not ui.shell('pm', 'list', 'packages', PKG).strip(), 'Expected a clean Android image'
     assert b'Success' in ui.adb('install', old)
-    assert re.search(rb'\bversionCode=26012\b', ui.shell('dumpsys', 'package', PKG))
+    assert re.search(fr'\bversionCode={edition_code(PREVIOUS)}\b'.encode(), ui.shell('dumpsys', 'package', PKG))
     ui.shell('am', 'start', '-W', '-n', PKG+'/app.buffer.n1989.studio.ModStudio')
     # Discovery and download must happen automatically. Report how the *actual* public
     # app surfaces the result; its Updates screen can already be ready even if the
@@ -48,11 +50,11 @@ def check():
         ui.tap(ui.control('More options')); ui.tap(ui.control('Updates'))
         status = ui.wait(lambda n: n.get('package') == PKG and ui.label(n).startswith('Installed:'))
         message = ui.label(status)
-        assert 'Installed: 26.12' in message and 'Verified v26.13 is ready to install.' in message, message
+        assert f'Installed: {PREVIOUS}' in message and f'Verified v{EDITION} is ready to install.' in message, message
         ui.wait(lambda n: n.get('package') == PKG and ui.label(n).lower() == 'turn auto-check off')
         offer_ui = 'Already downloaded on entry; opened Updates and tapped Update (not Check now).'
     else:
-        ui.wait(lambda n: n.get('package') == PKG and 'Version 26.13 is downloaded and verified.' in ui.label(n))
+        ui.wait(lambda n: n.get('package') == PKG and f'Version {EDITION} is downloaded and verified.' in ui.label(n))
         offer_ui = 'Automatic Update 1989? dialog on entry.'
     frames = {'public-offer.png': capture('public-offer.png')}
     print('::notice title=Public update offer::'+offer_ui, flush=True)
@@ -64,7 +66,7 @@ def check():
     frames['android-confirm.png'] = capture('android-confirm.png'); ui.tap(node)
     ui.wait(lambda n: n.get('package') in INSTALLERS and ui.label(n).lower() == 'app installed.', timeout=90)
     # Check the actual installation *before* leaving Android's result screen.
-    assert re.search(rb'\bversionCode=26013\b', ui.shell('dumpsys', 'package', PKG))
+    assert re.search(fr'\bversionCode={CODE}\b'.encode(), ui.shell('dumpsys', 'package', PKG))
     path = ui.shell('pm', 'path', PKG).decode().strip()
     assert re.fullmatch(r'package:/data/app/[^\n]+/base\.apk', path), 'Unexpected installed package layout'
     pulled = TMP/'public-installed.apk'; ui.adb('pull', path.removeprefix('package:'), pulled, timeout=70)
@@ -90,7 +92,7 @@ def check():
     else: raise AssertionError('Android installer did not return to the player or launcher')
     ui.own(EDITION)
     frames['updated-player.png'] = capture('updated-player.png')
-    report = dict(previous=before['sha256'], installed=after['sha256'], package=PKG, previousVersion='26.12',
+    report = dict(previous=before['sha256'], installed=after['sha256'], package=PKG, previousVersion=PREVIOUS,
                   version=EDITION, versionCode=CODE, source='Production stable channel on entry; no account, manual check, loopback server or injected APK.',
                   automaticDownload=True, offerUi=offer_ui, androidConsent=True, sha256=frames)
     (OUT/'public-update.json').write_text(json.dumps(report, indent=2)+'\n')

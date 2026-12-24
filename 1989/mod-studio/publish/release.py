@@ -90,6 +90,13 @@ def check_player_proof(record):
           len(set(record['update']['updatedBundles']))==2 and all(f==int(f) for f,_ in record['statsSamples']+record['menuStatsSamples']) and
           all(name in record['sha256'] for name in ['Pocket-Menu.roto','Double-Saturation.roto','shop-off.png','shop-saturated.png','shop-awarded.png','shop-restored.png','shop-purchased.png','layout-moved.png','layout-restored.png','shop-global-again.png','shop-isolated.png']),
           'Missing observed gold, rendered colour, whole FPS or in-place library verification')
+    if record['manager']['versionName']=='26.14':
+        update=record['update']
+        check(update.get('from')=='26.13' and update.get('to')=='26.14' and update.get('statsFrom')=='1.1' and
+              update.get('markedBeforeUpdate')==[label+', UPDATE AVAILABLE' for label in order[:2]] and
+              update['updatedBundles'][-1]=='16978da8-36a3-4a52-a854-3304743086b3' and
+              'mod-update-badges.png' in record['sha256'] and 'No-Start-Credits.roto' in record['sha256'],
+              'Missing the 26.13 library, distinct update notices or retained meter family')
     from math import dist
     layout=record['controlPosition'];check(layout['control']=='movement stick' and dist(layout['stockAt'],layout['movedAt'])>120 and
         dist(layout['movedAt'],layout['sameSignCold'])<=6 and dist(layout['stockAt'],layout['afterSign'])<=6 and
@@ -155,6 +162,8 @@ def main():
               (src,run,34,True,True) and record['update']['userConfirmed'] and record['update']['libraryPreserved'] and len(record['builds'])>=3, 'Player/device record mismatch')
         check((manager['package'],manager['label'],manager['versionName'],manager['bytes'],manager['sha256'],record['sha256'][NAME],sha(data)) ==
               (package,'1989',version,len(data),digest,digest,digest), 'Not the tested player APK')
+        from upgrade_pair import edition_code
+        check(manager['versionCode']==edition_code(version),'Manager version code does not match the edition')
         check_player_proof(record)
         file=d/NAME;file.write_bytes(data);assets=[str(file)]
         if stable:
@@ -169,9 +178,10 @@ def main():
 
 **What changed in {version}**
 
-- Leave **Global settings** on to update the same signed game. Its wallet, purchases and other game data stay in place; just the six controls' positions return to the stock layout on a new sign. Reopening the same build does not reset a layout you just saved. Turn Global settings off to install an isolated game without clearing the global one.
-- Tap **“mods can be updated”** on Home to replace reviewed library versions in place. Their order and on/off switches stay unchanged. Sign again to use the updated stack. Unlisted packs are not matched by title.
-- With the matching `.roto` packs, **Pocket Menu** adds a draggable Mods button and a local +1000 gold action; **Double Saturation** changes the game image, not the launcher icon. **Performance Stats** shows whole FPS and decimal milliseconds at the bottom left. Milliseconds measure time per displayed game frame, not network ping.
+- Each eligible mod shows **UPDATE AVAILABLE**. Use the update button to replace those versions in place, then **Sign Granny** and confirm Android's game **Update**. The player update alone does not rebuild an already installed game.
+- **Performance Stats** is smaller (10sp) at **50% opacity**, bottom left. It displays FPS and milliseconds per delivered game frame, not network latency. Keep your existing pack family and library order.
+- **No Start Credits** removes the two game credit slides; the Unity splash stays. **More options → Global settings file** exports/imports the supported local preferences as readable `global.settings`. It is not a complete save backup.
+- Leave **Global settings** on to keep using the same signed game. Do not uninstall the game or 1989 to update.
 
 [Community mods](https://1989.ro.to/mods/) · [Compiler, mods and guide releases](https://github.com/{REPO}/releases). Mods are separate downloads. Tap a library entry to move it up/down. On Home, **Advanced settings → Edit** changes the game name and icon. Under **⋯**: Appearance, Updates, game file and links.
 

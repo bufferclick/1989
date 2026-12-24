@@ -3,10 +3,7 @@ on:
   push:
     branches: [arena/8537d727-captest]
     paths:
-      - '1989/checks/results/mod-studio/v26.13/provenance.json'
-      - '1989/mod-studio/publish/retained_library.py'
-      - '1989/intro-lab/review/installed_video.py'
-      - '.github/workflows/1989-player-handoff.yml'
+      - '1989/checks/results/mod-studio/v26.14/provenance.json'
   workflow_call:
     inputs:
       release_receipt:
@@ -35,12 +32,12 @@ jobs:
             2>"$RUNNER_TEMP/review.err" || { echo "::error title=Recording check::$(tail -7 "$RUNNER_TEMP/review.err" | tr '\n' ' ')"; exit 1; }
       - name: Fetch the actual public predecessor; prepare a disposable device
         if: steps.review.outputs.stable == 'true'
-        env: {GH_TOKEN: '${{ github.token }}'}
+        env: {GH_TOKEN: '${{ github.token }}', PREVIOUS: '${{ steps.review.outputs.previous_tag }}'}
         run: |
-          gh release download 1989-player-v26.12 -p 1989.apk -D "$RUNNER_TEMP/previous-stable"
+          gh release download "$PREVIOUS" -p 1989.apk -D "$RUNNER_TEMP/previous-stable"
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm; sudo udevadm settle
-      - name: Open the public 26.12 library in the exact reviewed 26.13 APK
+      - name: Read the prior public library in the exact reviewed same-key update
         if: steps.review.outputs.stable == 'true'
         uses: reactivecircus/android-emulator-runner@v2
         with:

@@ -4,16 +4,18 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2];sys.path[:0]=[str(ROOT/'intro-lab'),str(ROOT/'mod-studio/tools'),str(ROOT/'mod-studio/publish')]
 from landmarks import analyze_intro
 from release import check_player_proof
+from upgrade_pair import pair, edition_code
 
 def main():
     repo='bufferclick/1989';assert os.environ['GITHUB_REPOSITORY']==repo and os.environ['RUNNER_ENVIRONMENT']=='github-hosted'
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--candidate',action='store_true',help='Review the collected 26.13 device result without a release receipt.')
-    candidate=ROOT/'checks/results/mod-studio/v26.13'
+    parser.add_argument('--candidate',action='store_true',help='Review the current player candidate without a release receipt.')
+    previous,version=pair()
+    candidate=ROOT/f'checks/results/mod-studio/v{version}'
     observed=json.loads((candidate/'provenance.json').read_text());raw=(candidate/'record.json').read_bytes();device=json.loads(raw)
     assert hashlib.sha256(raw).hexdigest()==observed['sha256']['record.json']
     assert (device['run'],device['source'])==(observed['run'],observed['source'])
-    m=device['manager'];assert m['versionName']=='26.13' and m['package'] in ('app.buffer.n1989.player','app.buffer.n1989.player.preview2613')
+    m=device['manager'];assert (m['versionName'],m['versionCode'])==(version,edition_code(version)) and m['package']=='app.buffer.n1989.player', 'Stable update requires the permanent player, never a preview'
     evidence={k:observed[k] for k in ('run','source','artifact','clockComparison')}
     evidence.update(apkSha256=m['sha256'],channel='stable' if m['package']=='app.buffer.n1989.player' else 'preview')
     if not parser.parse_args().candidate:
@@ -43,5 +45,6 @@ def main():
                 (Path(os.environ['RUNNER_TEMP'])/'reviewed-player.apk').write_bytes(b)
             print('::notice title=Installed game recordings::'+json.dumps(summary,separators=(',',':')))
     with Path(os.environ['GITHUB_OUTPUT']).open('a') as out:
+        print('previous_tag=1989-player-v'+previous,file=out)
         print('stable='+str(p['channel']=='stable').lower(),file=out)
 if __name__=='__main__':main()
