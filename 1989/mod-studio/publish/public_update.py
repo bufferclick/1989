@@ -39,16 +39,23 @@ def check():
     assert b'Success' in ui.adb('install', old)
     assert re.search(rb'\bversionCode=26012\b', ui.shell('dumpsys', 'package', PKG))
     ui.shell('am', 'start', '-W', '-n', PKG+'/app.buffer.n1989.studio.ModStudio')
-    # Do not tap Check now, inject an offer or redirect the phone's release transport.
+    # Discovery and download must happen automatically. Report how the *actual* public
+    # app surfaces the result; its Updates screen can already be ready even if the
+    # foreground dialog was missed. Opening that screen does not start a manual check.
     try:
-        ui.wait(lambda n: n.get('package') == PKG and ui.label(n) == 'Update 1989?', timeout=160)
+        ui.wait(lambda n: n.get('package') == PKG and ui.label(n) == 'Update 1989?', timeout=120)
     except AssertionError:
-        # The normal UI can explain a rate limit, network error, etc. No retry via a fixture.
         ui.tap(ui.control('More options')); ui.tap(ui.control('Updates'))
         status = ui.wait(lambda n: n.get('package') == PKG and ui.label(n).startswith('Installed:'))
-        raise AssertionError('No automatic offer: '+ui.label(status)[:240]) from None
-    ui.wait(lambda n: n.get('package') == PKG and 'Version 26.13 is downloaded and verified.' in ui.label(n))
+        message = ui.label(status)
+        assert 'Installed: 26.12' in message and 'Verified v26.13 is ready to install.' in message, message
+        ui.wait(lambda n: n.get('package') == PKG and ui.label(n).lower() == 'turn auto-check off')
+        offer_ui = 'Already downloaded on entry; opened Updates and tapped Update (not Check now).'
+    else:
+        ui.wait(lambda n: n.get('package') == PKG and 'Version 26.13 is downloaded and verified.' in ui.label(n))
+        offer_ui = 'Automatic Update 1989? dialog on entry.'
     frames = {'public-offer.png': capture('public-offer.png')}
+    print('::notice title=Public update offer::'+offer_ui, flush=True)
     ui.tap(ui.wait(lambda n: n.get('package') == PKG and ui.label(n).lower() == 'update' and n.get('enabled') == 'true'))
     node = ui.wait(lambda n: installer(n, 'update') or (n.get('package') == 'com.android.settings' and ui.label(n) == 'Allow from this source'), timeout=65)
     if node.get('package') == 'com.android.settings':
@@ -85,7 +92,7 @@ def check():
     frames['updated-player.png'] = capture('updated-player.png')
     report = dict(previous=before['sha256'], installed=after['sha256'], package=PKG, previousVersion='26.12',
                   version=EDITION, versionCode=CODE, source='Production stable channel on entry; no account, manual check, loopback server or injected APK.',
-                  automaticOffer=True, androidConsent=True, sha256=frames)
+                  automaticDownload=True, offerUi=offer_ui, androidConsent=True, sha256=frames)
     (OUT/'public-update.json').write_text(json.dumps(report, indent=2)+'\n')
     print('::notice title=Live stable player update::'+json.dumps(report), flush=True)
 

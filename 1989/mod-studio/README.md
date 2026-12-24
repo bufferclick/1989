@@ -12,7 +12,7 @@
 
 ## Update a stable player
 
-If 26.12 is installed, **open it while online**. With automatic checks on (the default), it discovers 26.13 on the stable release channel, downloads it privately and checks size, SHA-256, package, version and installed signer. Tap **Update**, then confirm **Update** in Android. If prompted, allow installs from 1989. If you turned automatic checks off, use **⋯ → Updates → Check now**. This does not require a website login or a new signing key. A numbered preview is not on this channel. [Stable release](https://github.com/bufferclick/1989/releases/tag/1989-player-v26.13) · [tested upgrade with a 26.12 library](../checks/results/mod-studio/v26.13/upgrade-check.json) · [owner key backup](publish/PLAYER-KEY.md).
+If 26.12 is installed, **open it while online**. With automatic checks on (the default), it discovers 26.13 on the stable release channel, downloads it privately and checks size, SHA-256, package, version and installed signer. Tap **Update**, then confirm **Update** in Android. If prompted, allow installs from 1989. No prompt? Open **⋯ → Updates**. If it says **Verified v26.13 is ready to install**, tap **Update**; otherwise use **Check now**. This does not require a website login or a new signing key. A numbered preview is not on this channel. [Stable release](https://github.com/bufferclick/1989/releases/tag/1989-player-v26.13) · [tested upgrade with a 26.12 library](../checks/results/mod-studio/v26.13/upgrade-check.json) · [owner key backup](publish/PLAYER-KEY.md).
 
 ## Global settings and mod updates
 

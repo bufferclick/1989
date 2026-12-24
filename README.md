@@ -4,7 +4,7 @@
 
 [**Download 1989 26.13 for Android**](https://github.com/bufferclick/1989/releases/download/1989-player-v26.13/1989.apk) · [Stable release and update feed](https://github.com/bufferclick/1989/releases/tag/1989-player-v26.13)
 
-**Already on stable 26.12?** Open 1989 while online. With automatic checks on, the app downloads and verifies the same-key 26.13 APK. Tap **Update** and confirm in Android. If automatic checks are off, use **⋯ → Updates → Check now**. Don't uninstall or clear data: the player keeps your mod library and the key for your signed games. Numbered preview apps are separate installations; keep them for the games they signed.
+**Already on stable 26.12?** Open 1989 while online. With automatic checks on, the app downloads and verifies the same-key 26.13 APK. Tap **Update** and confirm in Android. If no prompt appears, open **⋯ → Updates**. Tap **Update** if it is ready, or **Check now** if it is not. Don't uninstall or clear data: the player keeps your mod library and the key for your signed games. Numbered preview apps are separate installations; keep them for the games they signed.
 
 Use your own Granny: Legacy Mobile 1.3.3 installation. **Add mod → Choose .roto files → Sign Granny → confirm Install or Update.** Leave **Global settings** on to keep the same signed game and its progress. On a new sign the controls return to stock positions; a cold launch of the same build keeps your edited layout. Turn Global settings off for a separate game with fresh saves. The original game is not included or replaced. [Phone instructions](1989/mod-studio/README.md) · [Device results](1989/checks/results/mod-studio/v26.13/README.md).
 

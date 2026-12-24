@@ -1,0 +1,62 @@
+{
+  "site": "https://1989.ro.to/",
+  "pullRequest": "https://github.com/bufferclick/1989roto/pull/13",
+  "stateAtReview": "open",
+  "base": "62fe4e09a27bbefe3fab5e749cb5fe30661824bd",
+  "head": "7918845037b72e77d47b8dcaa1a5d5878d382729",
+  "tree": "68f8df76af51a03604dd68ea489686c7f79fde11",
+  "sourceProposalCommit": "1355e5203c73ec611c0fb86c7582f62818be3eb3",
+  "sourceProposalRun": 51629538463,
+  "plan": {
+    "added": 11,
+    "updated": 53,
+    "removed": 0,
+    "untouched": 81,
+    "conflicts": 0
+  },
+  "publicPlayer": "https://github.com/bufferclick/1989/releases/tag/1989-player-v26.13",
+  "publicCompiler": "https://github.com/bufferclick/1989/releases/tag/roto-compiler-26.13",
+  "catalogueUpdates": {
+    "Fast-Intro.roto": {
+      "id": "buffer.speedrun",
+      "version": "3.2",
+      "bundleId": "ab106454-62d5-439d-a57a-405263128337",
+      "bytes": 3242,
+      "sha256": "a49d0baefc9163d6e74e226874b1041f51ad6ff05be932a6bce0e4344789ec37",
+      "file": "https://github.com/bufferclick/1989/releases/download/roto-compiler-26.13/Fast-Intro.roto",
+      "legacy": [
+        "500c0d86d9b21a1a1ec56a8f97d840b39c693712e27f9597cfa92168c4f1443c"
+      ]
+    },
+    "Performance-Stats.roto": {
+      "id": "buffer.performance-stats",
+      "version": "1.1",
+      "bundleId": "16978da8-36a3-4a52-a854-3304743086b3",
+      "bytes": 531,
+      "sha256": "c21a70cc6885d7db54614aa63820a2ff090090771f6f143ae063e8207bfc9d16",
+      "file": "https://github.com/bufferclick/1989/releases/download/roto-compiler-26.13/Performance-Stats.roto",
+      "legacy": [
+        "48293a675dd0278556be2c9a8bbfca66b9751885e86eaa0a627239d4946273ac"
+      ]
+    },
+    "Pocket-Menu.roto": {
+      "id": "buffer.pocket-menu",
+      "version": "1.0",
+      "bundleId": "02a9315c-1379-44e4-ae65-7ab3e0a45705",
+      "bytes": 566,
+      "sha256": "0decdf2d830583ffccc9f16ea926b28d1e335bf09ded6cb80b0c2a1ef68b932b",
+      "file": "https://github.com/bufferclick/1989/releases/download/roto-compiler-26.13/Pocket-Menu.roto",
+      "legacy": []
+    },
+    "Double-Saturation.roto": {
+      "id": "buffer.double-saturation",
+      "version": "1.0",
+      "bundleId": "c92504d8-b1c5-4b35-aec2-6f8bd419963b",
+      "bytes": 539,
+      "sha256": "262fda7c2120c6fd92881aae387d1511366ce7d639c1fba822d61964caaf4963",
+      "file": "https://github.com/bufferclick/1989/releases/download/roto-compiler-26.13/Double-Saturation.roto",
+      "legacy": []
+    }
+  },
+  "scope": "Exact proposed tree, modes, reviewed file digests and retained legacy downloads compared against companion main. Not a Pages deployment or Firebase policy change."
+}
