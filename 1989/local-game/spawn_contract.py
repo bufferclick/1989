@@ -1,7 +1,7 @@
 """Inspect the serialized options controls and authored enemy spawn markers in the pinned mobile scenes.
 Read-only: names/positions/references, never game executables or an input recording in an installable pack.
 """
-import json,re,sys
+import json,re,sys,struct
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'intro-lab'))
 from survey import Level,ASSET,stock_zip,select,read
@@ -45,6 +45,29 @@ def run(apk):
                 if re.fullmatch('GrannyStartPos[1-4]',n):
                     pos=world(i);points.append([n,pos,[[path(k),round(math.dist(pos,rooms[k]),1)] for k in sorted(rooms,key=lambda k:math.dist(pos,rooms[k]))[:9]]])
             note('Rooms nearest authored spawn markers',points)
+            # Check every serialized script reference to these exact GameObjects/Transforms,
+            # not just fields whose name contains "spawn". Keep shared-asset IDs separate.
+            marks={k for i,n in go.items() if re.fullmatch('GrannyStartPos[1-4]',n) for k in (i,trans[i].path_id)}
+            needles=[struct.pack('<iq',0,k) for k in marks];links=[]
+            def walk(v,p):
+                if isinstance(v,dict):
+                    if v.get('m_FileID')==0 and v.get('m_PathID') in marks:yield [p,label(v['m_PathID'])]
+                    else:
+                        for k,w in v.items():yield from walk(w,p+'.'+k)
+                elif isinstance(v,list):
+                    for k,w in enumerate(v):yield from walk(w,p+'['+str(k)+']')
+            for o in sf.objects.values():
+                if o.type.name!='MonoBehaviour':continue
+                body=o.get_raw_data()
+                if not any(needle in body for needle in needles):continue
+                found=list(walk(l.typed(o),l.script(o)[1]))
+                if found:links.append([path(o.parse_monobehaviour_head().m_GameObject.m_PathID),found])
+            note('Serialized scripts referencing Granny marker objects',links)
+            agents=[]
+            for o in sf.objects.values():
+                if o.type.name!='NavMeshAgent':continue
+                i=o.read().m_GameObject.m_PathID;agents.append([path(i),world(i)])
+            note('Gameplay navigation agents',agents[:70])
         else:
             controls={}
             for i in go:
