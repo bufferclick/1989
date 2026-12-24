@@ -1,5 +1,8 @@
 # 1989.ro.to repository updates
 
+**Live: [26.14 Android](https://1989.ro.to/downloads/android/), [Windows compiler](https://1989.ro.to/downloads/compiler/) and [individual optional mods](https://1989.ro.to/mods/).** [PR 15](https://github.com/bufferclick/1989roto/pull/15) updated the catalogue and its matching player feed. [Public Pages receipt](../checks/results/website/26.14/pages.json): 21 responses matched the merge and a returning mobile browser retained the PR 14 cache. The selector has a test-status page, no download. No installer includes mods, and no Firebase deployment is part of this receipt.
+
+
 ## From GitHub Actions — no local EXE or GitHub CLI
 
 **PR #12 (live):** [Moderation](https://1989.ro.to/moderation/) · [All submitted mods](https://1989.ro.to/moderation/submissions/) · [Submit](https://1989.ro.to/submit/). The [release receipt](../checks/results/website/26.12/community.json) records the exact Pages merge, the direct RTDB browser/permission tests and the separate production database observation. A guest opened and dismissed Likes; the private moderation desk stayed locked. No Google credentials, production submission, IP ban or Firebase deployment were part of the Pages release. The publishing transaction retained every existing file and reconciled to 134 untouched.

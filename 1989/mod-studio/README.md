@@ -26,10 +26,10 @@ Leave **Global settings** on to keep using the same signed game. Settings and pr
 
 The [mods catalogue](https://1989.ro.to/mods/) lists optional `.roto` files individually. Neither the Android player nor the Windows editor comes with any mods.
 
-- **Fast Intro 3.2:** speeds up the loaded introduction, including **Pause → Restart Run**, then returns to the normal clock. It does not raise the FPS cap.
-- **Performance Stats:** FPS and decimal milliseconds per delivered game frame, not network latency. Sign and install the game with 26.14 to get the smaller translucent bottom-left meter. Turn the mod off and sign again to hide it.
-- **No Start Credits:** skips the two game-credit slides, not the Unity splash or the Day 1 intro. Requires 26.14.
-- **Granny Spawn Selector:** in separate testing. The stable 26.14 player **cannot** apply its new slot. No public mod download is offered for this player.
+- [**Fast Intro 3.2**](https://1989.ro.to/mods/fast-intro/): speeds up the loaded introduction, including **Pause → Restart Run**, then returns to the normal clock. It does not raise the FPS cap.
+- [**Performance Stats 1.2**](https://1989.ro.to/mods/performance-stats/): FPS and decimal milliseconds per delivered game frame, not network latency. Sign and install the game with 26.14 to get the smaller translucent bottom-left meter. Turn the mod off and sign again to hide it.
+- [**No Start Credits 1.0**](https://1989.ro.to/mods/no-start-credits/): skips the two game-credit slides, not the Unity splash or the Day 1 intro. Requires 26.14.
+- [**Granny Spawn Selector**](https://1989.ro.to/mods/granny-spawn-selector/): [tested separately](../checks/results/granny-spawn-selector/README.md). The stable 26.14 player **cannot** apply its new slot. No public mod download is offered for this player.
 
 [Windows project editor](https://1989.ro.to/downloads/compiler/) · [AI author guide](https://1989.ro.to/guide/ai/). The compiler creates `.roto` data files, not game APKs. Keep the editable project and its bundle UUID so later versions update the same mod.
 
