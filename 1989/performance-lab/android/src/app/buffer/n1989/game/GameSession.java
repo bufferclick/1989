@@ -18,7 +18,7 @@ final class GameSession {
 
     // A rebranded installation can still use the original Unity application identifier
     // for its store name. Resolve only Unity’s ordinary preferences INSIDE this game.
-    private SharedPreferences unityStore() {
+    static SharedPreferences unityStore(Context context, boolean allowNew) {
         java.io.File dir=new java.io.File(context.getDataDir(), "shared_prefs");
         String[] stores=dir.list((d,n)->n.endsWith(UNITY_STORE+".xml"));
         if(stores!=null && stores.length>1){
@@ -27,6 +27,7 @@ final class GameSession {
             android.util.Log.w("RotoLocalGame", "Multiple Unity stores; leaving game preferences unchanged");
             return null;
         }
+        if(!allowNew && (stores==null || stores.length!=1))return null;
         String name=stores!=null && stores.length==1 ? stores[0].substring(0,stores[0].length()-4) : context.getPackageName()+UNITY_STORE;
         return context.getSharedPreferences(name,Context.MODE_PRIVATE);
     }
@@ -51,7 +52,7 @@ final class GameSession {
         String generation = config.getProperty("layoutGeneration", "");
         SharedPreferences book = context.getSharedPreferences("1989-build",Context.MODE_PRIVATE);
         if(!generation.isEmpty() && !generation.equals(book.getString(ControlLayout.GENERATION,""))){
-            SharedPreferences player=unityStore();
+            SharedPreferences player=unityStore(context,true);
             if(player==null)return;
             SharedPreferences.Editor edit=player.edit();
             // On a fresh install do not create a competing Unity prefs file before Unity
@@ -62,12 +63,13 @@ final class GameSession {
             });
             if(removed[0]==0 || edit.commit())book.edit().putString(ControlLayout.GENERATION,generation).commit();
         }
+        if(!generation.isEmpty())GlobalSettings.applyPending(context,unityStore(context,false));
     }
 
     boolean awardGold(int award) {
         if (award<1 || award>1000) return false;
         try {
-            SharedPreferences player=unityStore();
+            SharedPreferences player=unityStore(context,true);
             if(player==null)return false;
             // Stock Shop prices and the displayed balance are floats, although the button
             // grants a whole amount. A Java integer entry is not a Unity float preference.

@@ -52,6 +52,7 @@ class ModStudio : Activity() {
         private val live = Session()
         private const val SOURCE=1; private const val MODS=2; private const val ICON_PICK=3
         private const val ALLOW=4; private const val INSTALL_GAME=5
+        private const val SETTINGS_SAVE=6; private const val SETTINGS_LOAD=7; private const val SETTINGS_TRANSFER=8
         private const val SITE="https://1989.ro.to/"; private const val MOD_SITE=SITE+"mods/"
     }
     override fun attachBaseContext(base: Context) {
@@ -137,7 +138,7 @@ class ModStudio : Activity() {
     private fun menu(anchor: View, s: Stack) {
         PopupMenu(this,anchor).apply {
             fun action(title:String,run:()->Unit){menu.add(title).setOnMenuItemClickListener { run();true }}
-            action("Game file"){gameFile(s)};action("Appearance",::appearance)
+            action("Game file"){gameFile(s)};action("Global settings file",::settingsFile);action("Appearance",::appearance)
             action("Updates",::updates);action("Check mod updates"){checkMods(true)};action("Links and help",::links)
         }.show()
     }
@@ -147,6 +148,25 @@ class ModStudio : Activity() {
         AlertDialog.Builder(this).setTitle("Links and help").setItems((sites.keys+"How to use 1989").toTypedArray()){_,i->
             sites.values.elementAtOrNull(i)?.let(::open) ?: detail("Add .roto files, tap a mod to reorder it, then sign. Android asks before installing the separate copy. Keep this 1989 installation and its data: it holds your game update key.")
         }.setNegativeButton("Close",null).show()
+    }
+    private fun settingsGame():String {
+        require(global){"Turn Global settings on to access the global game."}
+        val id=requireNotNull(prefs.getString("lastInstalledGame",null)){"Sign and install a global game first."}
+        require(studioPackage(id) && !BuildCopy.otherGameSigner(this,id)){"This game is not signed by your 1989 installation."}
+        require(runCatching { packageManager.getActivityInfo(android.content.ComponentName(id,SETTINGS_ACTIVITY),0).exported }.getOrDefault(false)){"Sign and install the global game with this edition first. Keep its data."};return id
+    }
+    private fun settingsFile(){
+        runCatching{settingsGame()}.onFailure{detail(it.localizedMessage?:"Global game unavailable.");return}
+        AlertDialog.Builder(this).setTitle("Global settings file").setMessage("Export supported offline game preferences, including FOV, controls and Shop balance, to a readable JSON file. Import replaces the backed-up settings on the next cold game launch. Accounts, keys and isolated games are not transferred.")
+            .setPositiveButton("Export"){_,_->runCatching{startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE,"global.settings"),SETTINGS_SAVE)}.onFailure{live.say("Android Files is unavailable.")}}
+            .setNeutralButton("Import"){_,_->pick(SETTINGS_LOAD)}.setNegativeButton("Cancel",null).show()
+    }
+    private fun transferSettings(uri:Uri,save:Boolean){
+        runCatching{
+            val id=settingsGame();val i=Intent(if(save)"app.buffer.n1989.EXPORT_GLOBAL" else "app.buffer.n1989.IMPORT_GLOBAL").setClassName(id,SETTINGS_ACTIVITY).setData(uri)
+            i.clipData=android.content.ClipData.newRawUri("global.settings",uri);i.addFlags(if(save) Intent.FLAG_GRANT_WRITE_URI_PERMISSION else Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            startActivityForResult(i,SETTINGS_TRANSFER)
+        }.onFailure{live.say(it.localizedMessage?:"Cannot open the global game's settings.")}
     }
     private fun appearance(){
         val choices=arrayOf("System","Light","Dark"); val idx=choices.indexOf(prefs.getString("theme","System"))
@@ -289,6 +309,7 @@ class ModStudio : Activity() {
     }
     @Deprecated("System document picker") override fun onActivityResult(code: Int, result: Int, data: Intent?) {
         super.onActivityResult(code, result, data)
+        if(code==SETTINGS_TRANSFER){live.say(data?.getStringExtra("message")?:"Settings transfer cancelled.");return}
         if(code==ALLOW){
             resultPending=false;val kind=installKind;installKind=null
             if(kind!=null && packageManager.canRequestPackageInstalls()){afterAllow=kind;window.decorView.post {if(active && afterAllow==kind){afterAllow=null;requestInstall(kind)}}} else live.say("Installation not allowed. You can try again when ready.");return
@@ -311,6 +332,7 @@ class ModStudio : Activity() {
         }
         val uri = data.data?.takeIf { it.scheme == "content" } ?: return
         when (code) {
+            SETTINGS_SAVE,SETTINGS_LOAD ->transferSettings(uri,code==SETTINGS_SAVE)
             SOURCE -> runCatching { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION); work("Checking original game…") { try { originalIcon.fromDocument(uri);remember(uri);"" } catch(e:Exception){if(uriString!=uri.toString())runCatching { c.contentResolver.releasePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) };throw e} } }
                 .onFailure { live.say("Choose a local APK in Android Files.") }
             ICON_PICK -> work("Preparing app icon…"){identity.readIcon(uri);"Game icon changed. Sign again to use it."}

@@ -24,7 +24,7 @@ private fun poolString(src:ByteArray,old:String,fresh:String,utf8:Boolean):ByteA
     if(utf8){dst[end]=fresh.length.toByte();dst[end+1]=text.size.toByte()} else out.putShort(end,fresh.length.toShort())
     text.copyInto(dst,end+2);out.putInt(4,dst.size);out.putInt(pool+4,end-pool+extra);out.putInt(pool+16,flags and 1.inv());out.putInt(pool+h+idx*4,end-first);return dst
 }
-internal class StudioPlan(c:Context,private val stack:Stack,global:Boolean):GameCopyPlan {
+internal class StudioPlan(c:Context,private val stack:Stack,private val global:Boolean):GameCopyPlan {
     private fun read(c:Context,n:String)=JSONObject(c.assets.open(n).bufferedReader().use{it.readText()})
     private val title=Scene(read(c,"profile.json"));private val spec=read(c,"wake.json").also{require(it.getString("stock")==STOCK_SHA && it.getInt("schema")==1)}
     override val packageId=stack.branding.id.also{require(studioPackage(it))}
@@ -34,7 +34,7 @@ internal class StudioPlan(c:Context,private val stack:Stack,global:Boolean):Game
     override val extraImages=if(stack.icon==null) emptySet() else spec.getJSONObject("icons").keys().asSequence().toSet()
     private val adapter=global || stack.stats || stack.menu!=null || stack.saturation!=1f
     override val gameConfig=if(adapter) ("meter=${stack.stats}\nsaturation=${stack.saturation}\nmenu=${stack.menu?.let { android.util.Base64.encodeToString(it.toString().toByteArray(Charsets.UTF_8),android.util.Base64.NO_WRAP) } ?: ""}\n"+
-            (if(global) "layoutGeneration=${java.util.UUID.randomUUID()}\n" else "")).toByteArray(Charsets.US_ASCII) else null
+            (if(global) "layoutGeneration=${java.util.UUID.randomUUID()}\nsettingsManager=${c.packageName}\nsettingsSigner=${hash(requireNotNull(c.packageManager.getPackageInfo(c.packageName,android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES).signingInfo).apkContentsSigners.single().toByteArray())}\n" else "")).toByteArray(Charsets.US_ASCII) else null
     override val frameMeter=if(!adapter) null else read(c,"frame-meter.json").let { spec ->
         val data=c.assets.open("frame-meter.bin").use { it.readBytes() };require(data.size==spec.getInt("bytes") && hash(data)==spec.getString("sha256"));spec.getString("member") to data
     }
@@ -47,7 +47,8 @@ internal class StudioPlan(c:Context,private val stack:Stack,global:Boolean):Game
         val b=title.renamed(name,input)
         if(name=="AndroidManifest.xml"){
             val m=poolString(b,CUSTOM,packageId,false)
-            return if(adapter) poolString(m,"com.unity3d.player.UnityPlayerActivity","app.buffer.n1989.game.StatsActivity",false) else m
+            val manifest=if(adapter) poolString(m,"com.unity3d.player.UnityPlayerActivity","app.buffer.n1989.game.StatsActivity",false) else m
+            return if(global)withSettingsComponent(manifest) else manifest
         }
         require(name=="resources.arsc");val r=le(b);val pool=r.getShort(2).toInt();val pkg=pool+r.getInt(pool+4)
         require(r.getShort(pkg).toInt()==0x0200 && r.getShort(pkg+2)>=284);val at=pkg+12;val old=CUSTOM.toByteArray(Charsets.UTF_16LE)

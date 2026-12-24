@@ -1,0 +1,77 @@
+package app.buffer.n1989.game;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.util.JsonReader;
+import android.util.JsonToken;
+import android.util.JsonWriter;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+
+/** Local game preferences, not an archive of the app sandbox. Never serialize arbitrary
+ * Unity/SDK keys, identity, sessions, URIs or signing data. Absent entries mean stock default. */
+final class GlobalSettings {
+    static final int LIMIT=65536;
+    private static final String FORMAT="1989.global.settings/1", GAME="Granny: Legacy Mobile 1.3.3";
+    private static final String PENDING="1989-settings-transfer", APPLIED="app.buffer.n1989/applied-global-document";
+    private static final String[] GROUPS={"integers","decimals","switches","text"};
+    private static Set<String> words(String s){return new HashSet<>(Arrays.asList(s.split(" ")));}
+    // Offline preferences only. A hand-edited document cannot create an arbitrary preference name.
+    private static final Set<String> KEYS=words("FOV FPSValue ModelQualityScale sensitivity volume Volume Quality Outlines Occlusion OcclusionCullingOP Vsync Music Diff difficulty Granny Grandpa GrannyWP Spider Extras SP NM Dark Trap ExTraps ExtraLocks Smooth Lights Slendrina Limping FlashLight Glitches Flash MotionBlur DepthOfField Chase ChaseEffect AmbientOcclusion Bloom ImageEff Version VersionControl Preset PresetChoosin Holiday CustomChase LavaMode Coins");
+    private static final Set<String> TEXT=words("Seed CustomSeed Language");
+    static {
+        for(String control:words("Main Drop Use Settings Joystick Crouch")){KEYS.add("Customized"+control);KEYS.add(control+"X");KEYS.add(control+"Y");}
+        for(String item:words("GRANDPA EXTRAPS EXTRAS CC CH EX FLASH GR HO IM NM ROBO SH TRAP VERC LAVA"))KEYS.add(item+"_BOUGHT");
+    }
+    private static int group(Object v){return v instanceof Integer?0:v instanceof Float?1:v instanceof Boolean?2:v instanceof String?3:-1;}
+    private static void check(boolean ok)throws IOException{if(!ok)throw new IOException("Invalid global.settings");}
+    private static void valid(String key,Object v)throws IOException{
+        int group=group(v);check(group>=0 && (group==3?TEXT.contains(key):KEYS.contains(key)||TEXT.contains(key)));
+        if(group==1)check(Float.isFinite((Float)v));
+        if(group==3){String s=(String)v;check(s.length()<=128 && !s.matches("(?s).*[\\p{Cntrl}].*"));}
+    }
+    static byte[] encode(SharedPreferences player)throws IOException{
+        Map<String,Object> settings=new TreeMap<>();
+        for(Map.Entry<String,?> e:player.getAll().entrySet())if(KEYS.contains(e.getKey())||TEXT.contains(e.getKey())){
+            valid(e.getKey(),e.getValue());settings.put(e.getKey(),e.getValue());
+        }
+        return format(settings);
+    }
+    private static byte[] format(Map<String,Object> values)throws IOException{
+        StringWriter text=new StringWriter();try(JsonWriter w=new JsonWriter(text)){w.setIndent("  ");w.beginObject();w.name("format").value(FORMAT);w.name("game").value(GAME);
+            for(int i=0;i<GROUPS.length;i++){w.name(GROUPS[i]).beginObject();for(Map.Entry<String,Object> e:values.entrySet()){
+                Object v=e.getValue();if(group(v)!=i)continue;w.name(e.getKey());if(v instanceof Number)w.value((Number)v);else if(v instanceof Boolean)w.value((boolean)v);else w.value((String)v);
+            }w.endObject();}w.endObject();}
+        byte[] b=(text+"\n").getBytes(StandardCharsets.UTF_8);check(b.length<=LIMIT);return b;
+    }
+    private static Map<String,Object> parse(byte[] doc)throws IOException{
+        check(doc.length>0&&doc.length<=LIMIT);Map<String,Object> values=new TreeMap<>();Set<String> seen=new HashSet<>();
+        try(JsonReader r=new JsonReader(new InputStreamReader(new ByteArrayInputStream(doc),StandardCharsets.UTF_8.newDecoder()))){
+            r.setLenient(false);r.beginObject();while(r.hasNext()){String field=r.nextName();check(seen.add(field));
+                if(field.equals("format")||field.equals("game")){check(r.peek()==JsonToken.STRING && r.nextString().equals(field.equals("format")?FORMAT:GAME));continue;}
+                int g=Arrays.asList(GROUPS).indexOf(field);check(g>=0);r.beginObject();while(r.hasNext()){
+                    String k=r.nextName();check(!values.containsKey(k));JsonToken tok=r.peek();Object v;
+                    if(g==0){check(tok==JsonToken.NUMBER);v=r.nextInt();}else if(g==1){check(tok==JsonToken.NUMBER);v=(float)r.nextDouble();}
+                    else if(g==2){check(tok==JsonToken.BOOLEAN);v=r.nextBoolean();}else{check(tok==JsonToken.STRING);v=r.nextString();}
+                    valid(k,v);values.put(k,v);
+                }r.endObject();}r.endObject();check(seen.size()==6 && r.peek()==JsonToken.END_DOCUMENT);
+        }return values;
+    }
+    static void stage(Context c,InputStream in,SharedPreferences player)throws IOException{
+        ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] buf=new byte[4096];int n;
+        while((n=in.read(buf))!=-1){check(n>0&&out.size()+n<=LIMIT);out.write(buf,0,n);}Map<String,Object> v=parse(out.toByteArray());
+        for(Map.Entry<String,?> e:player.getAll().entrySet())if(v.containsKey(e.getKey()))check(group(v.get(e.getKey()))==group(e.getValue()));
+        check(c.getSharedPreferences(PENDING,0).edit().putString("document",new String(format(v),StandardCharsets.UTF_8)).putString("id",UUID.randomUUID().toString()).commit());
+    }
+    static void applyPending(Context c,SharedPreferences player){
+        if(player==null)return;SharedPreferences p=c.getSharedPreferences(PENDING,0);String doc=p.getString("document",null),id=p.getString("id",null);
+        if(doc==null||id==null)return;
+        try{if(!id.equals(player.getString(APPLIED,""))){Map<String,Object> v=parse(doc.getBytes(StandardCharsets.UTF_8));SharedPreferences.Editor e=player.edit();
+            for(String k:KEYS)if(!v.containsKey(k))e.remove(k);for(String k:TEXT)if(!v.containsKey(k))e.remove(k);
+            for(Map.Entry<String,Object> row:v.entrySet()){String k=row.getKey();Object val=row.getValue();switch(group(val)){
+                case 0:e.putInt(k,(Integer)val);break;case 1:e.putFloat(k,(Float)val);break;case 2:e.putBoolean(k,(Boolean)val);break;case 3:e.putString(k,(String)val);break;default:throw new IOException();}}
+            if(!e.putString(APPLIED,id).commit())return;
+        }p.edit().remove("document").remove("id").commit();}catch(IOException|RuntimeException invalid){android.util.Log.w("RotoGlobalSettings","Saved import was not applied");}
+    }
+}

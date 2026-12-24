@@ -12,7 +12,7 @@ jar cf "$tmp/compile-only.jar" -C "$tmp/api" .; jar cf "$tmp/stats.jar" -C "$tmp
 python3 - "$tmp/dex/classes.dex" "$out" <<'PY'
 import hashlib,json,sys,struct,zipfile,os
 from pathlib import Path
-b=Path(sys.argv[1]).read_bytes(); dest=Path(sys.argv[2]);assert b.startswith(b'dex\n') and len(b)<32768
+b=Path(sys.argv[1]).read_bytes(); dest=Path(sys.argv[2]);assert b.startswith(b'dex\n') and len(b)<65536
 with zipfile.ZipFile(Path(os.environ['RUNNER_TEMP'])/'granny-legacy-v1.3.3.apk') as z:
     import re
     dex=[n for n in z.namelist() if re.fullmatch(r'classes(?:[2-9][0-9]*)?\.dex',n)];assert 0<len(dex)<9

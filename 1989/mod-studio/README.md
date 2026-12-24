@@ -41,3 +41,11 @@ bash 1989/performance-lab/android/build.sh 1989/android/app/build/generated/play
 python 1989/world-settings/fields.py "$apk" 1989/android/app/build/generated/player-world/world.json
 python 1989/intro-lab/player_recipe.py "$apk" 1989/android/app/build/generated/player-world/world.json 1989/android/app/build/generated/player-world/intro.json
 ```
+
+### Next player: portable settings and boot credits (not the 26.13 download)
+
+With **Global settings** on, sign/install the global game with the new player, open it and let the game save. In 1989 choose **More options → Global settings file → Export**. Android Files suggests exactly `global.settings` (not `global.settings.json`). This is indented UTF-8 JSON. **Import** accepts your own document; fully quit and reopen the same signed game to apply it *before* Unity loads its preferences. Normal in-place updates still retain the whole private game sandbox. Do not uninstall either app to restore a document.
+
+The document separates integers, decimals, switches and text so editing `1` never silently converts a saved Unity float to an integer. It covers the offline preference names in `GlobalSettings.java` (including FOV, sensitivity, control positions, local coins and recognized unlock flags). Missing supported keys mean the stock default. It is **not** a dump of every game file: unrecognized keys, online accounts/tokens, the mod library, signing keys and isolated games are not exported. Invalid files are rejected before any change. Only the actual global game signed by this installation can service the manager’s request to read/write the one chosen document. No cloud or broad storage permission.
+
+**No Start Credits**, `overlay/start/credits.json` with `{"skip":true}`, selects a stock-specific boot playlist edit. It removes `DVloperskylt3` and `OmGiCredit_GrannyProjects`; the other entry and engine splash settings are left alone. It neither accelerates the logos nor skips the Day 1 introduction. **Performance Stats** uses a 10sp bottom-left label with 3dp horizontal padding and 50% whole-view opacity. Existing packs use the new meter when the game is signed with this player.
