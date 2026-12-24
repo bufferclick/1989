@@ -24,5 +24,10 @@ def main():
                 assert r[key]['recording']==n and 0<z.getinfo(n).file_size<=24<<20;f=d/n;f.write_bytes(z.read(n));assert digest(f)==r['sha256'][n]
                 v=analyze_intro(f,ROOT/'checks/results/mobile-1.3.3/catalog-pages/after-tips-15.png');assert 2*15<v['hud']<v['frames'] and v['frames']==r[key]['frames']
                 summary[n]=dict(sha256=digest(f),settledHUDFrame=v['hud'],frames=v['frames'],secondsSceneToControl=r[key]['secondsEntryToControl'],pid=r[key]['pid'])
+            if p['channel']=='stable':
+                # Only the already-reviewed APK goes into the separate compatibility test.
+                assert 0<z.getinfo('1989.apk').file_size==r['manager']['bytes']<16<<20
+                b=z.read('1989.apk');assert hashlib.sha256(b).hexdigest()==p['apkSha256']==r['sha256']['1989.apk']
+                (Path(os.environ['RUNNER_TEMP'])/'reviewed-player.apk').write_bytes(b)
             print('::notice title=Installed game recordings::'+json.dumps(summary,separators=(',',':')))
 if __name__=='__main__':main()
