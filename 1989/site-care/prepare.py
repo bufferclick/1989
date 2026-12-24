@@ -15,13 +15,13 @@ LAYOUT = {'index.html','mods/index.html','account/index.html','admin/index.html'
 PLAYER = {'index.html','mods/index.html','account/index.html','admin/index.html','app.js',
           'README.md','catalogue.json','ops/pack.py','web/page.html','web/check/root.mjs','web/src/first-party.js','web/check/returning.mjs','web/test/first-party.test.mjs','web/home.html','web/build.mjs','web/package.json','web/src/app.js','web/src/downloads.js','web/check/board-browser.mjs'}
 
-EXTRA_ROUTES = 'downloads downloads/android downloads/windows downloads/compiler guide guide/install guide/authoring guide/format guide/testing guide/publishing guide/ai guide/mobile-signing mods/fast-intro mods/performance-stats mods/pocket-menu mods/double-saturation creators/bufferclick announcements account/submissions submit moderation moderation/submissions admin/announcements/new read'.split()
+EXTRA_ROUTES = 'downloads downloads/android downloads/windows downloads/compiler guide guide/install guide/authoring guide/format guide/testing guide/publishing guide/ai guide/mobile-signing mods/fast-intro mods/performance-stats mods/no-start-credits mods/granny-spawn-selector mods/pocket-menu mods/double-saturation creators/bufferclick announcements account/submissions submit moderation moderation/submissions admin/announcements/new read'.split()
 PLAYER.update({'guide/ai/author-prompt.txt','guide/authoring/offline-guide.txt','roto-mod-instructions.readme','web/check/submission.mjs','web/check/complete-guide.mjs','web/src/dom.js','web/src/account.js','functions/index.js','web/check/account-browser.mjs','web/check/account-emulators.mjs','ops/FIREBASE.md'})
 PLAYER.update({n+'/index.html' for n in EXTRA_ROUTES} | {'404.html','archive.css','web/public/archive.css','art/fast-intro.svg','art/performance-stats.svg','web/public/art/fast-intro.svg','web/public/art/performance-stats.svg','web/src/catalog.js','web/src/disclosure.js','web/src/routes.js','web/serve.mjs','web/guide.mjs','functions/policy.js','functions/test/policy.test.js','functions/test/handlers-emulators.mjs'})
 SUBMISSION_FILES = {'ops/SUBMISSIONS.md','ops/submission-status.py','ops/submissions.sh','functions/test/callable-http.mjs'}
 COMMUNITY_FILES={'functions/registration.js','ops/community-rules.py','ops/community-status.py','ops/rule-history/pr11.snapshot.json','ops/rule-history/pr12.snapshot.json'}
 PLAYER.update(COMMUNITY_FILES | {'database.rules.json','ops/profile-setup.sh','functions/profile-setup.js','functions/test/profile-setup.test.js','functions/test/upgrade-emulator-rules.mjs','web/src/community.js','web/src/hearts.js','web/src/moderation.js','web/check/rules.mjs','web/check/community-rules.mjs'})
-PLAYER.update({'web/src/navigation.js','web/src/like-cache.js','web/src/stable-player.js','web/test/entry.test.mjs','web/src/publication.js','web/test/publication.test.mjs','web/check/prepared.mjs','web/src/mod-releases.json','art/pocket-menu.svg','art/double-saturation.svg','web/public/art/pocket-menu.svg','web/public/art/double-saturation.svg'})
+PLAYER.update({'web/src/navigation.js','web/src/like-cache.js','web/src/stable-player.js','web/test/entry.test.mjs','web/src/publication.js','web/test/publication.test.mjs','web/check/prepared.mjs','web/src/mod-releases.json','web/src/legacy-stats.json','art/no-start-credits.svg','art/granny-spawn-selector.svg','web/public/art/no-start-credits.svg','web/public/art/granny-spawn-selector.svg','art/pocket-menu.svg','art/double-saturation.svg','web/public/art/pocket-menu.svg','web/public/art/double-saturation.svg'})
 PLAYER.update(SUBMISSION_FILES | {'functions/package.json','functions/package-lock.json'})
 RETIRED_LEGACY={'downloads/Legacy-Granny.roto','mods-src/legacy-granny/roto.json','mods-src/legacy-granny/overlay/menu/subtitle.txt'}
 def prepare(dist=SRC/'web/dist', *, layout_only=False, player_only=False):
@@ -36,7 +36,7 @@ def prepare(dist=SRC/'web/dist', *, layout_only=False, player_only=False):
         add(n,SRC/n)
     for n in sorted(SUBMISSION_FILES | COMMUNITY_FILES):add(n,SRC/n)
     tracked=set(subprocess.check_output(['git','ls-files','-z','--','web'],cwd=SRC).decode().split('\0'))
-    for pattern in ('web/build.mjs','web/guide.mjs','web/serve.mjs','web/package*.json','web/home.html','web/page.html','web/src/*.js','web/src/mod-releases.json','web/public/*.css','web/public/public-config.js','web/public/art/*.svg','web/test/*.mjs','web/check/*.mjs'):
+    for pattern in ('web/build.mjs','web/guide.mjs','web/serve.mjs','web/package*.json','web/home.html','web/page.html','web/src/*.js','web/src/mod-releases.json','web/src/legacy-stats.json','web/public/*.css','web/public/public-config.js','web/public/art/*.svg','web/test/*.mjs','web/check/*.mjs'):
         for p in sorted(SRC.glob(pattern)):
             n=p.relative_to(SRC).as_posix()
             if n in tracked:add(n,p)

@@ -27,7 +27,7 @@ if (hasFeed) {
 await rm('dist',{force:true,recursive:true});
 for(const dir of ['admin','account','mods','art','downloads']) await mkdir('dist/'+dir,{recursive:true});
 if (offer) { await mkdir('dist/updates'); await cp('../updates/latest.json','dist/updates/latest.json'); await writeFile('dist/'+offer.apk,apk); }
-for (const asset of ['archive.css','public-config.js','art/sigil.svg','art/1989-transparent.svg','art/load-order.svg','art/fast-intro.svg','art/performance-stats.svg','art/pocket-menu.svg','art/double-saturation.svg']) await cp('public/'+asset,'dist/'+asset);
+for (const asset of ['archive.css','public-config.js','art/sigil.svg','art/1989-transparent.svg','art/load-order.svg','art/pocket-menu.svg','art/double-saturation.svg',...catalogue.map(row=>row.icon)]) await cp('public/'+asset,'dist/'+asset);
 await cp('../downloads/roto-mod-compiler.exe','dist/downloads/roto-mod-compiler.exe');
 await writeFile('dist/.nojekyll',''); await writeFile('dist/CNAME','1989.ro.to\n');
 await build({absWorkingDir:process.cwd(),entryPoints:['src/app.js'],outdir:'dist',format:'esm',bundle:true,splitting:true,minify:true,target:'es2022',chunkNames:'assets/[name]-[hash]',legalComments:'eof'});
@@ -47,7 +47,15 @@ for(const r of updates){
     assert(/^https:\/\/github\.com\/bufferclick\/1989\/releases\/download\/roto-(?:mods|compiler)-\d{2}\.\d{1,3}\/[A-Za-z0-9-]{1,80}\.roto$/.test(r.file));
   }else assert(row?.version===r.version && row.download===r.file,'Pack not bound to this catalogue release: '+r.id);
 }
-registry.updates=updates;
+// The shipping 26.13 parser does not understand a minimum edition. Do not offer
+// its users a meter update whose appearance requires the new renderer. Preserve
+// the verified legacy→1.1 adoption path in the backwards-compatible array.
+for(const r of updates)if(r.requiresPlayer!==undefined)assert(/^\d{2}\.[1-9]\d{0,2}$/.test(r.requiresPlayer));
+const previousStats=JSON.parse(await readFile('src/legacy-stats.json','utf8'));
+assert.equal(previousStats.id,'buffer.performance-stats');assert.equal(previousStats.version,'1.1');
+assert.equal(previousStats.bundleId,updates.find(r=>r.id===previousStats.id).bundleId);
+registry.updates=[...updates.filter(r=>r.requiresPlayer===undefined && r.id!==previousStats.id),previousStats];
+registry.playerUpdates=updates;
 trustedRows(registry);const feed=JSON.stringify(registry);
 await mkdir('dist/guide/ai',{recursive:true});await mkdir('dist/guide/authoring',{recursive:true});
 // The companion retains its public source filename; the player repo names the same guide separately.
@@ -64,7 +72,7 @@ const link=(href,label,cls='button primary')=>`<a class="${cls}" href="${escape(
 const chapter=(href,title,summary='')=>`<article class="chapter"><a href="${href}"><h3>${escape(title)}</h3>${summary?`<p>${escape(summary)}</p>`:''}<span class="visually-hidden">Open page</span></a></article>`;
 const credit=`<span class="credit"><img class="avatar" src="https://github.com/bufferclick.png?size=48" alt="" referrerpolicy="no-referrer">@bufferclick</span>`;
 const mark='<span class="ai-badge">Made with Generative Ai</span>';
-const modCard=row=>`<article class="card"><a class="card-link" href="/mods/${row.slug}/"><img class="mod-icon" src="/${row.icon}" alt=""><div class="cardbody"><small>${escape(row.category)} · v${escape(row.version)}</small><h3>${escape(row.title)}</h3><p>${escape(row.description)}</p><div class="cardfoot">${credit}${row.usesAI?mark:''}</div></div></a></article>`;
+const modCard=row=>`<article class="card"><a class="card-link" href="/mods/${row.slug}/"><img class="mod-icon" src="/${row.icon}" alt=""><div class="cardbody"><small>${escape(row.category)} · v${escape(row.version)}</small><h3>${escape(row.title)}</h3><p>${escape(row.description)}</p><div class="cardfoot">${credit}${row.usesAI&&row.showAIBadge!==false?mark:''}</div></div></a></article>`;
 const body=html=>`<article class="paper manual">${html}</article>`;
 add('','home','1989 Mod Manager','Choose mods, sign a separate game and make your own .roto files.',homepage);
 add('downloads','home','Downloads','Players and tools by Buffer.',homepage);
@@ -74,7 +82,7 @@ add('downloads/windows','download','1989 for Windows','Desktop manager · Future
 // Build visible HTML from the very same chapters and released text as the offline guides.
 // No fetch, client-side renderer, truncation or closed disclosure is needed to read the book.
 const fullAI = `<h2>Complete AI author guide · ${playerEdition}</h2>
-<p>Yes: give this guide to an AI and describe a mod. Ask for the editable project and compiled .roto for your installed edition. For example: “Make a draggable Practice menu with a +100 gold button for 1989 26.13.” A guide can author supported actions; it cannot add a new game interface by itself.</p>
+<p>Yes: give this guide to an AI and describe a mod. Ask for the editable project and compiled .roto for your installed edition. For example: “Make a draggable Practice menu with a +100 gold button for 1989 26.14.” A guide can author supported actions; it cannot add a new game interface by itself.</p>
 <p>Read or copy the full text shipped with the compiler. The plain-text file is also available for offline use.</p>
 <div class="manual-actions"><button type="button" class="button primary" data-copy-ai hidden aria-controls="complete-ai-text">Copy entire AI guide</button>${link('/guide/ai/author-prompt.txt','Plain text','button ghost')} ${link(downloads.guide,'Download released guide','button ghost')}</div>
 <p role="status" class="copy-status" data-copy-status></p><pre class="full-ai" aria-label="Complete AI author guide"><code id="complete-ai-text">${escape(prompt)}</code></pre>`;
@@ -94,7 +102,10 @@ for(const [slug,[title,html]] of Object.entries(topics)) {
   add('guide/'+slug,'guide',title,'1989 field manual',body(content+'<p><a href="/guide/">Read the complete manual</a></p>'));
 }
 add('mods','mods','Mods','Browse the catalogue. Open a card for details and its download.',catalogue.map(modCard).join(''),true);
-for(const v of catalogue)add('mods/'+v.slug,'mod',v.title,`v${v.version} · ${v.category}`,body(`<div class="detail-heading"><img class="mod-icon" src="/${v.icon}" alt=""><a href="/creators/bufferclick/">${credit}</a>${v.usesAI?mark:''}</div><p class="mod-description">${escape(v.description)}</p><div class="likes-bar" data-like-mod="${v.slug}" data-like-title="${escape(v.title)}"></div>${v.download?link(v.download,'Download .roto')+' '+link('/guide/install/','How to install','button ghost'):'<p><b>Download not available yet.</b> Keep your installed player. This page will carry the file when the compatible player and mod are verified.</p>'}<dl><dt>Game</dt><dd>Granny: Legacy Mobile 1.3.3</dd><dt>Mod ID</dt><dd>${v.id}</dd><dt>Maintainer</dt><dd><a href="https://github.com/bufferclick">@bufferclick on GitHub</a></dd></dl><p><a href="/mods/">Back to mods</a></p>`));
+for(const v of catalogue)add('mods/'+v.slug,'mod',v.title,`v${v.version} · ${v.category}`,body(`<div class="detail-heading"><img class="mod-icon" src="/${v.icon}" alt=""><a href="/creators/bufferclick/">${credit}</a>${v.usesAI&&v.showAIBadge!==false?mark:''}</div><p class="mod-description">${escape(v.description)}</p><div class="likes-bar" data-like-mod="${v.slug}" data-like-title="${escape(v.title)}"></div>${v.download?link(v.download,'Download .roto')+' '+link('/guide/install/','How to install','button ghost'):'<p><b>Download not available yet.</b> Keep your installed player. This page will carry the file when the compatible player and mod are verified.</p>'}<dl><dt>Game</dt><dd>Granny: Legacy Mobile 1.3.3</dd><dt>Mod ID</dt><dd>${v.id}</dd><dt>Maintainer</dt><dd><a href="https://github.com/bufferclick">@bufferclick on GitHub</a></dd></dl><p><a href="/mods/">Back to mods</a></p>`));
+// Keep bookmarked detail URLs clear without re-listing retired mods or touching any phone library.
+for (const [slug,title] of [['pocket-menu','Pocket Menu'],['double-saturation','Double Saturation']])
+  add('mods/'+slug,'archive',title,'No longer listed',body('<p>This mod has been removed from the catalogue. Existing installations are unchanged.</p>'+link('/mods/','Browse current mods','button ghost')));
 add('creators/bufferclick','creator','@bufferclick','Creator profile',body(`${credit}<p><a href="https://github.com/bufferclick">GitHub profile</a></p>`)+catalogue.map(modCard).join(''),true);
 for(const [route,kind,title,intro] of [['announcements','bulletin','Announcements','News and release notes from Buffer.'],['account','account','Account','Your GitHub creator profile.'],['account/submissions','desk','My submissions','Review the status of your own listings.'],['submit','submit','Submit a mod','Send a private revision to Buffer for review.'],['moderation','moderation','Moderation','Account and submission controls for @bufferclick.'],['moderation/submissions','admin','All submitted mods','Review private revisions.'],['admin','admin','Staff access','Restricted moderation desk.'],['admin/announcements/new','post','Post announcement','Staff access required.']])add(route,kind,title,intro,'<noscript><p class="pane">Enable JavaScript to use the configured account or catalogue service.</p></noscript>',true);
 // GitHub Pages has no wildcard rewrite. Unknown, well-formed community paths travel via a

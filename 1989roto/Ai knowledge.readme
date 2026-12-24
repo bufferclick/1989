@@ -1,4 +1,4 @@
-1989 / AI mod author guide                                      Edition 26.13
+1989 / AI mod author guide                                      Edition 26.14
 =============================================================================
 Target: Granny: Legacy Mobile 1.3.3 for Android, imported by 1989. Menus, colour grading and bundle updates require 26.13+.
 
@@ -56,7 +56,19 @@ Supported overlay paths (case-sensitive; no others in this player)
     fixed player-owned Android display adapter measures timestamps of actual
     game buffers and displays FPS and average ms per delivered frame. This is
     not ping, input latency or the configured FPS cap. In 26.13 the meter is
-    bottom left: whole FPS, decimal ms. Packs contain no code.
+    bottom left: whole FPS, decimal ms. Player 26.14 draws the entire meter at
+    50% opacity and 10sp. Install the stable player update, apply the pack
+    update in Home, then sign and confirm the game update. The installed game
+    cannot change merely because the library or website now shows v1.2.
+
+  overlay/start/credits.json    {"skip":true}
+    Player 26.14+. Only the JSON boolean true. Skip the DVloper and OmGi
+    presentations on cold game start; preserve the Unity splash and title.
+    It does not speed up the bed intro. Source: mods-src/no-start-credits.
+
+  Spawn-room selector: NOT a released slot in this edition. Item Preset is a
+    stock Options slider, not an extension API for enemy placement. Do not
+    invent a callbacks field or distribute an empty .roto as a spawn mod.
 
   overlay/visuals/saturation.json  {"multiplier":2}
     Player 26.13+. Number 0–3; 1 is neutral, 2 is +100% saturation. This is
@@ -179,6 +191,9 @@ Use the current phone app
    Browse Community Mods opens the live catalogue. Tap a mod to reorder it
    with Move up / Move down, turn it off, or remove it. The first enabled mod
    wins per slot. Sign Granny counts contributing mods, not all imported rows.
+   UPDATE AVAILABLE belongs only to a matched installed row. It is not a
+   button. Apply the aggregate update above the rows; order and switches stay.
+   Sign again and confirm Android's game update to see the changed result.
 2. Home → Advanced settings shows the resulting game name and icon. Tap Edit
    to use the mod choice, original branding or your own name/image. Personal
    choices take precedence. ⋯ has appearance, updates, game file and links.
@@ -208,5 +223,8 @@ Settings and progress written while playing stay in its normal Android data
 directory, including local gold, purchases and achievements. Only button
 coordinates reset on the next signed build. Turn it off before signing for
 a fresh isolated copy. Turning it back on returns to the shared game.
+26.14 also exports/imports a readable file named global.settings from the
+player’s More options menu for a game signed with Global settings on. It
+includes supported local preferences, not all progress, accounts or keys.
 For submission supply a square mod icon, verified GitHub author and an honest
 Yes/No generative AI disclosure. Public mod pages use paths, not fragments.

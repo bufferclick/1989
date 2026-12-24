@@ -12,7 +12,7 @@ def legacy_key(m):
     return hashlib.sha256('\n'.join(parts).encode()).hexdigest()
 
 
-def release(path,prior=(),tag="roto-compiler-26.13"):
+def release(path,prior=(),tag="roto-compiler-26.14"):
     assert re.fullmatch(r"roto-(?:compiler|mods)-\d{2}\.\d{1,3}",tag) and re.fullmatch(r"[A-Za-z0-9-]{1,80}\.roto",path.name)
     raw=path.read_bytes();h=hashlib.sha256(raw).hexdigest()
     with zipfile.ZipFile(path) as z:

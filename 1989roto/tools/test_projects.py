@@ -21,7 +21,16 @@ class ProjectTests(unittest.TestCase):
 
     def test_release_rows_bind_exact_bytes_identity_and_approved_community_listing(self):
         from catalogue import release,community_release
-        official=ROOT.parent/'1989/mods/Pocket-Menu.roto';obj=release(official);expected=json.loads((ROOT/'web/src/mod-releases.json').read_bytes());self.assertIn(obj,expected)
+        official=ROOT.parent/'1989/mods';fixtures=ROOT.parent/'1989/mod-studio/ci/fixtures'
+        expected=json.loads((ROOT/'web/src/mod-releases.json').read_bytes());actual=[]
+        for name in ('Fast-Intro','Performance-Stats','No-Start-Credits'):
+            old=fixtures/(name+'-26.12.roto');row=release(official/(name+'.roto'),[old] if old.exists() else [])
+            if name!='Fast-Intro':row['requiresPlayer']='26.14'
+            actual.append(row)
+        self.assertEqual(actual,expected)
+        old=json.loads((ROOT/'web/src/legacy-stats.json').read_bytes())
+        self.assertEqual(old['bundleId'],actual[1]['bundleId']);self.assertEqual(old['version'],'1.1')
+        self.assertEqual(old['sha256'],hashlib.sha256((fixtures/'Performance-Stats-26.13.roto').read_bytes()).hexdigest())
         # A valid .roto alone cannot claim an approved listing or specify an arbitrary update server.
         copy=self.root/'My-Menu.roto';p.build(self.v,copy);listing='a'*20;approved=dict(githubId='123',revision=2,download='https://karnlinks.pages.dev/example',publishedAt=10);url='https://github.com/bufferclick/1989/releases/download/roto-mods-26.13/'+copy.name
         reg=community_release(copy,[],listing,approved,url);self.assertEqual(reg['file'],url);self.assertEqual(reg['community']['githubId'],'123');self.assertEqual(reg['sha256'],hashlib.sha256(copy.read_bytes()).hexdigest())

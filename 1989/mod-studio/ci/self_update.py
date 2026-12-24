@@ -12,13 +12,14 @@ def rehearse():
     from catalogue import release
     releases=[];files={};fixtures=root/'1989/mod-studio/ci/fixtures'
     for name in ('Fast-Intro','Performance-Stats'):
-        file=root/'1989/mods'/(name+'.roto');row=release(file,[fixtures/(name+'-26.12.roto')]);releases.append(row);files['/'+file.name]=file.read_bytes()
+        file=root/'1989/mods'/(name+'.roto');row=release(file,[fixtures/(name+'-26.12.roto')],'roto-compiler-'+EDITION);releases.append(row);files['/'+file.name]=file.read_bytes()
+        if name=='Performance-Stats':row['requiresPlayer']=EDITION
     state['modOffer']=False
     class Handler(BaseHTTPRequestHandler):
         def log_message(self,*a):pass
         def do_GET(self):
             v=EDITION if state['offer'] else '26.13';tag='1989-player-v'+v
-            if self.path=='/catalogue.json':b=json.dumps({'schema':1,'updates':releases if state['modOffer'] else []}).encode()
+            if self.path=='/catalogue.json':b=json.dumps({'schema':1,'updates':[],'playerUpdates':releases if state['modOffer'] else []}).encode()
             elif self.path in files:b=files[self.path]
             elif self.path=='/refs':b=json.dumps([{'ref':'refs/tags/'+tag},{'ref':'refs/tags/v26.1399'}]).encode()
             elif self.path=='/releases/v'+v:b=json.dumps(dict(tag_name=tag,draft=False,prerelease=False,assets=[dict(name='1989.apk',state='uploaded',size=len(blob),digest='sha256:'+digest,browser_download_url='https://github.com/bufferclick/1989/releases/download/'+tag+'/1989.apk')])).encode()

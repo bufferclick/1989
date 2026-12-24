@@ -5,38 +5,31 @@
     "bundleId": "ab106454-62d5-439d-a57a-405263128337",
     "bytes": 3242,
     "sha256": "a49d0baefc9163d6e74e226874b1041f51ad6ff05be932a6bce0e4344789ec37",
-    "file": "https://github.com/bufferclick/1989/releases/download/roto-compiler-26.13/Fast-Intro.roto",
+    "file": "https://github.com/bufferclick/1989/releases/download/roto-compiler-26.14/Fast-Intro.roto",
     "legacy": [
       "500c0d86d9b21a1a1ec56a8f97d840b39c693712e27f9597cfa92168c4f1443c"
     ]
   },
   {
     "id": "buffer.performance-stats",
-    "version": "1.1",
+    "version": "1.2",
     "bundleId": "16978da8-36a3-4a52-a854-3304743086b3",
     "bytes": 531,
-    "sha256": "c21a70cc6885d7db54614aa63820a2ff090090771f6f143ae063e8207bfc9d16",
-    "file": "https://github.com/bufferclick/1989/releases/download/roto-compiler-26.13/Performance-Stats.roto",
+    "sha256": "29bd15a96f37deec9ea3ee2befcac6203184793d85305e231a4b79fb103b7822",
+    "file": "https://github.com/bufferclick/1989/releases/download/roto-compiler-26.14/Performance-Stats.roto",
     "legacy": [
       "48293a675dd0278556be2c9a8bbfca66b9751885e86eaa0a627239d4946273ac"
-    ]
+    ],
+    "requiresPlayer": "26.14"
   },
   {
-    "id": "buffer.pocket-menu",
+    "id": "buffer.no-start-credits",
     "version": "1.0",
-    "bundleId": "02a9315c-1379-44e4-ae65-7ab3e0a45705",
-    "bytes": 566,
-    "sha256": "0decdf2d830583ffccc9f16ea926b28d1e335bf09ded6cb80b0c2a1ef68b932b",
-    "file": "https://github.com/bufferclick/1989/releases/download/roto-compiler-26.13/Pocket-Menu.roto",
-    "legacy": []
-  },
-  {
-    "id": "buffer.double-saturation",
-    "version": "1.0",
-    "bundleId": "c92504d8-b1c5-4b35-aec2-6f8bd419963b",
-    "bytes": 539,
-    "sha256": "262fda7c2120c6fd92881aae387d1511366ce7d639c1fba822d61964caaf4963",
-    "file": "https://github.com/bufferclick/1989/releases/download/roto-compiler-26.13/Double-Saturation.roto",
-    "legacy": []
+    "bundleId": "9a541bb9-3688-46f3-9add-12e3051acc94",
+    "bytes": 524,
+    "sha256": "3e515f18156274bef00397d955af06b2a466f3d6a980b5fc5a356d3e7c07e689",
+    "file": "https://github.com/bufferclick/1989/releases/download/roto-compiler-26.14/No-Start-Credits.roto",
+    "legacy": [],
+    "requiresPlayer": "26.14"
   }
 ]

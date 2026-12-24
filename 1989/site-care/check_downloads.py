@@ -13,6 +13,7 @@ def targets(text):
     match=re.search(r"^export const playerEdition = '(\d{2}\.\d{1,3})';$",text,re.M)
     if not match:raise ValueError('Missing player edition')
     edition=match[1];files=dict(FILES)
+    if edition=='26.14':files.update(credits='No-Start-Credits.roto')
     if edition=='26.13':files.update(menu='Pocket-Menu.roto',saturation='Double-Saturation.roto')
     if edition=='26.11':del files['stats']  # No public compatible meter yet; never invent its release URL.
     if len(rows)!=len(files) or {k:n for k,_,n in rows}!=files:raise ValueError('Mismatch between edition and published downloads')
@@ -56,9 +57,9 @@ def run():
                 if k=='compiler':assert data.startswith(b'MZ')
                 if edition!='26.11':
                     if k=='guide':assert data==(ROOT/'1989roto/Ai knowledge.readme').read_bytes()
-                    if k in ('intro','stats','menu','saturation'):
+                    if k in ('intro','stats','menu','saturation','credits'):
                         assert data==(ROOT/'1989/mods'/name).read_bytes()
-                        if edition=='26.13':
+                        if edition in ('26.13','26.14'):
                             row,=[v for v in json.loads((ROOT/'1989roto/web/src/mod-releases.json').read_text()) if v['file']==url];assert (row['bytes'],row['sha256'])==(size,digest)
             print(f'Verified public {k}: {url} · {size} bytes · {digest}',flush=True)
 

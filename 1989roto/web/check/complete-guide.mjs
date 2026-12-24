@@ -7,7 +7,7 @@ import {pixelBrowser} from './monochrome.mjs';
 const live=process.argv.includes('--live'), origin=live?'https://1989.ro.to':process.env.ROTO_TEST_ORIGIN||'http://127.0.0.1:4173';
 if(!live)assert(['127.0.0.1','localhost'].includes(new URL(origin).hostname));
 const response=await fetch(origin+'/guide/ai/author-prompt.txt');assert.equal(response.status,200);
-const text=await response.text();assert.equal(createHash('sha256').update(text).digest('hex'),'c0a032bd08d242f0f8d1c646ffffe68cfaa14aba54158fca13cdd56228980cc3');
+const text=await response.text();assert.equal(createHash('sha256').update(text).digest('hex'),'3d81da4abc86da0c63f37bea4a62ffb49c36bdbdda03a6a820db9fac8387c69b');
 const chapters=['authoring','format','install','testing','publishing'];
 const b=await pixelBrowser();try{
   for(const width of [320,1024]){

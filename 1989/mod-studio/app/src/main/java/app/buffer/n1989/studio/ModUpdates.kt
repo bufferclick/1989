@@ -41,10 +41,11 @@ internal object ModUpdates {
     private fun published()=get(publicModListings){src->
         val out=ByteArrayOutputStream();PackageFormat.transfer(src,out,2*1024*1024L);JSONObject(out.toString("UTF-8"))
     }
-    fun check():List<Release> = get(modCatalogueOrigin+"catalogue.json") { stream ->
+    fun check(playerEdition:String):List<Release> = get(modCatalogueOrigin+"catalogue.json") { stream ->
         val out=ByteArrayOutputStream();PackageFormat.transfer(stream,out,256*1024);val feed=JSONObject(out.toString("UTF-8"));require(feed.get("schema")==1)
-        val list=feed.getJSONArray("updates");require(list.length()<=256);val ids=mutableSetOf<String>();val bundles=mutableSetOf<String>()
-        (0 until list.length()).map { i->val j=list.getJSONObject(i);val id=j.getString("id");val bundle=j.getString("bundleId");val h=j.getString("sha256");val v=j.getString("version");val n=j.get("bytes")
+        // Old players read only updates. The newer list may use player-owned slots or renderers they lack.
+        val list=feed.getJSONArray(if (feed.has("playerUpdates")) "playerUpdates" else "updates");require(list.length()<=256);val ids=mutableSetOf<String>();val bundles=mutableSetOf<String>()
+        (0 until list.length()).mapNotNull { i->val j=list.getJSONObject(i);val id=j.getString("id");val bundle=j.getString("bundleId");val h=j.getString("sha256");val v=j.getString("version");val n=j.get("bytes")
             require(PackageFormat.id.matches(id) && id.length<=64 && Library.uuid.matches(bundle) && sha.matches(h) && code(v)>=0 && n is Int && n.toLong() in 1..PackageFormat.MAX_ARCHIVE)
             require(ids.add(id) && bundles.add(bundle) && GitHubManager.modAsset.matches(j.getString("file")))
             val a=j.getJSONArray("legacy");require(a.length()<=64);val legacy=(0 until a.length()).map(a::getString).toSet();require(legacy.all(sha::matches))
@@ -53,7 +54,8 @@ internal object ModUpdates {
                     require(it.key.matches(Regex("[-_A-Za-z0-9]{20}")) && it.author.matches(Regex("[0-9]{1,40}")) && it.revision>0 && it.landing.startsWith("https://karnlinks.pages.dev/") && it.landing.length<=2048)
                 }
             }else null
-            Release(id,bundle,v,n,h,legacy,j.getString("file"),listing)
+            val minimum=if(j.has("requiresPlayer")) j.getString("requiresPlayer") else "26.13"
+            if (code(playerEdition)<code(minimum)) null else Release(id,bundle,v,n,h,legacy,j.getString("file"),listing)
         }
     }
     .let { releases ->

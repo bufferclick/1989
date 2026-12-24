@@ -244,8 +244,8 @@ function icon(v){
   if(src){const im=el('img',{class:'mod-icon',alt:'',src,loading:'lazy',referrerpolicy:'no-referrer',onerror:e=>e.target.replaceWith(tile)});return im;}return tile;
 }
 function card(v){return el('article',{class:'card'},el('a',{class:'card-link',href:pathForMod(v)},icon(v),el('div',{class:'cardbody'},
-  el('small',{},v.category+(v.curated?' · v'+v.version:'')),el('h3',{},v.title),el('p',{},v.description),el('div',{class:'cardfoot'},credit(v.github,v.github),v.usesAI===true?el('span',{class:'ai-badge'},aiLabel):null))),heartMount(v.curated?v.slug:v.id,v.title));}
-function detail(view,v){view.append(el('article',{class:'manual'},el('div',{class:'detail-heading'},icon(v),el('a',{href:creatorPath(v.github)},credit(v.github,v.github)),v.usesAI===true?el('span',{class:'ai-badge'},aiLabel):null),el('p',{class:'mod-description'},v.description),ext('Download .roto',v.download,'button primary'),heartMount(v.id,v.title),el('p',{},el('a',{href:'/mods/'},'Back to mods'))));}
+  el('small',{},v.category+(v.curated?' · v'+v.version:'')),el('h3',{},v.title),el('p',{},v.description),el('div',{class:'cardfoot'},credit(v.github,v.github),v.usesAI===true&&v.showAIBadge!==false?el('span',{class:'ai-badge'},aiLabel):null))),heartMount(v.curated?v.slug:v.id,v.title));}
+function detail(view,v){view.append(el('article',{class:'manual'},el('div',{class:'detail-heading'},icon(v),el('a',{href:creatorPath(v.github)},credit(v.github,v.github)),v.usesAI===true&&v.showAIBadge!==false?el('span',{class:'ai-badge'},aiLabel):null),el('p',{class:'mod-description'},v.description),ext('Download .roto',v.download,'button primary'),heartMount(v.id,v.title),el('p',{},el('a',{href:'/mods/'},'Back to mods'))));}
 function setTitle(title){const page=incoming??document;page.querySelector('#location').textContent=title;page.title=title+' — 1989';}
 const unavailable=(view,message='No published entry at this address.')=>view.append(empty(message,el('a',{href:'/mods/'},'Browse mods')));
 async function publicDetail(view,key,kind,refresh){

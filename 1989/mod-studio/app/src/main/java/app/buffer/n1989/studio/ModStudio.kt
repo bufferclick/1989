@@ -83,7 +83,7 @@ class ModStudio : Activity() {
         if(live.catalogueBusy)return
         live.catalogueBusy=true
         live.catalogueWorker.execute {
-            val result=runCatching { ModUpdates.check() }
+            val result=runCatching { ModUpdates.check(version) }
             Handler(Looper.getMainLooper()).post {
                 live.catalogueBusy=false
                 val feed=result.getOrDefault(emptyList());val changed=feed!=live.catalogue;live.catalogue=feed
@@ -145,7 +145,7 @@ class ModStudio : Activity() {
     }
     private fun open(url:String){runCatching{startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE))}.onFailure{live.say("No browser is available.")}}
     private fun links(){
-        val sites=linkedMapOf("Community mods" to MOD_SITE,"1989 on GitHub" to "https://github.com/bufferclick/1989", "Website on GitHub" to "https://github.com/bufferclick/1989roto", "Releases" to "https://github.com/bufferclick/1989/releases", "AI author readme" to "https://github.com/bufferclick/1989/releases/download/roto-compiler-26.13/AI-Guide.txt", "Original game on Game Jolt" to "https://gamejolt.com/games/grannylegacy/1011593")
+        val sites=linkedMapOf("Community mods" to MOD_SITE,"1989 on GitHub" to "https://github.com/bufferclick/1989", "Website on GitHub" to "https://github.com/bufferclick/1989roto", "Releases" to "https://github.com/bufferclick/1989/releases", "AI author readme" to SITE+"guide/ai/author-prompt.txt", "Original game on Game Jolt" to "https://gamejolt.com/games/grannylegacy/1011593")
         AlertDialog.Builder(this).setTitle("Links and help").setItems((sites.keys+"How to use 1989").toTypedArray()){_,i->
             sites.values.elementAtOrNull(i)?.let(::open) ?: detail("Add .roto files, tap a mod to reorder it, then sign. Android asks before installing the separate copy. Keep this 1989 installation and its data: it holds your game update key.")
         }.setNegativeButton("Close",null).show()
