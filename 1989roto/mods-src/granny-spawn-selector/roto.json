@@ -1,0 +1,8 @@
+{
+  "id": "buffer.granny-spawn-selector",
+  "title": "Granny Spawn Selector",
+  "creator": "bufferclick",
+  "version": "1.0",
+  "target": "granny-legacy-android",
+  "bundleUuid": "2eb0c1a6-69ec-4515-876b-db1c7f5c5829"
+}

@@ -28,9 +28,13 @@ internal class StudioPlan(c:Context,private val stack:Stack,private val global:B
     private fun read(c:Context,n:String)=JSONObject(c.assets.open(n).bufferedReader().use{it.readText()})
     private val title=Scene(read(c,"profile.json"));private val spec=read(c,"wake.json").also{require(it.getString("stock")==STOCK_SHA && it.getInt("schema")==1)}
     override val packageId=stack.branding.id.also{require(studioPackage(it))}
-    override val editBundle=stack.title!=null || stack.wake || stack.intro || stack.world.isNotEmpty() || stack.noStartCredits
+    override val editBundle=stack.title!=null || stack.wake || stack.intro || stack.world.isNotEmpty() || stack.noStartCredits || stack.selectGrannyRoom
     private val world=if(stack.world.isEmpty() && !stack.noStartCredits) null else read(c,"world.json").also { require(it.getString("stock")==STOCK_SHA && it.getInt("schema")==1) }
-    private val intro=if(!stack.intro) null else read(c,"intro.json").also { require(it.getString("stock")==STOCK_SHA && it.getInt("schema")==1) }
+    private val rooms=if(!stack.selectGrannyRoom) null else read(c,"room-layouts.json").let { all->
+        require(all.getString("stock")==STOCK_SHA && all.getInt("schema")==1)
+        all.getJSONObject("variants").getJSONObject((if(stack.title!=null) "t" else "-")+(if(stack.intro) "i" else "-"))
+    }
+    private val intro=if(!stack.intro || rooms!=null) null else read(c,"intro.json").also { require(it.getString("stock")==STOCK_SHA && it.getInt("schema")==1) }
     override val extraImages=if(stack.icon==null) emptySet() else spec.getJSONObject("icons").keys().asSequence().toSet()
     private val adapter=global || stack.stats || stack.menu!=null || stack.saturation!=1f
     override val gameConfig=if(adapter) ("meter=${stack.stats}\nsaturation=${stack.saturation}\nmenu=${stack.menu?.let { android.util.Base64.encodeToString(it.toString().toByteArray(Charsets.UTF_8),android.util.Base64.NO_WRAP) } ?: ""}\n"+
@@ -57,13 +61,14 @@ internal class StudioPlan(c:Context,private val stack:Stack,private val global:B
         return poolString(b,"1989: Subtitle",stack.branding.name,true)
     }
     override fun bundle(input:InputStream,output:OutputStream){
-        if(!stack.wake && world==null && intro==null){title.write(input,output,requireNotNull(stack.title));return}
+        if(!stack.wake && world==null && intro==null && rooms==null){title.write(input,output,requireNotNull(stack.title));return}
         val layout=when { stack.title!=null && stack.wake -> "both"; stack.title!=null -> "title"; stack.wake -> "wake"; else -> "plain" }
-        val header=intro?.getJSONObject("headers")?.getString((if(world!=null) "world-" else "")+layout)
+        val header=rooms?.getJSONObject("headers")?.getString((if(stack.wake) "w" else "-")+(if(world!=null) "g" else "-"))
+            ?: intro?.getJSONObject("headers")?.getString((if(world!=null) "world-" else "")+layout)
             ?: world?.getJSONObject("headers")?.getString(layout) ?: spec.getString(if(stack.title==null) "onlyWakeHeader" else "bothHeader")
         val src=DataInputStream(input.buffered());output.write(decode(header));src.readFully(ByteArray(title.skip));var pos=title.skip
         val steps=sortedMapOf<Int,()->Int>()
-        stack.title?.let { line -> steps[title.start]={title.titleWindow(src,output,line)} }
+        if(rooms==null) stack.title?.let { line -> steps[title.start]={title.titleWindow(src,output,line)} }
         val lz=LZ4Factory.safeInstance().safeDecompressor()
         fun blocks(bank:JSONObject, edit:(JSONObject,ByteArray)->ByteArray){
             val rows=bank.getJSONArray("blocks")
@@ -97,14 +102,15 @@ internal class StudioPlan(c:Context,private val stack:Stack,private val global:B
                 stack.world[e.getString("key")]?.let { b.putFloat(off,stock*it) }
             };data
         } }
-        intro?.let { bank->blocks(bank){r,data->introBlock(r,data,stack.world["scale"] ?: 1f)} }
+        val label=if(rooms!=null) stack.title?.let(title::label) else null
+        (rooms ?: intro)?.let { bank->blocks(bank){r,data->sceneBlock(r,data,stack.world["scale"] ?: 1f,label)} }
         for((start,write) in steps){transfer(src,output,start-pos);pos=start+write()}
         transfer(src,output,title.sourceBytes-pos);require(src.read()==-1)
     }
 }
 
-/** Only the app supplies this recipe. Its one variable is the normal clock for the active stack. */
-private fun introBlock(r:JSONObject, data:ByteArray, restore:Float):ByteArray {
+/** Only the app supplies byte edits. The mod chooses a supported feature, never offsets or callbacks. */
+private fun sceneBlock(r:JSONObject, data:ByteArray, restore:Float, label:ReservedSubtitle?):ByteArray {
     val dest=ByteArray(r.getInt("size").also { require(it in 1..262144) });var from=0;var to=0
     val edits=r.getJSONArray("edits")
     for(i in 0 until edits.length()){
@@ -112,7 +118,9 @@ private fun introBlock(r:JSONObject, data:ByteArray, restore:Float):ByteArray {
         require(at in from..data.size && removed in 0..data.size-at && at-from+inserted.size<=dest.size-to)
         data.copyInto(dest,to,from,at);to+=at-from;inserted.copyInto(dest,to);to+=inserted.size;from=at+removed
     }
-    require(dest.size-to==data.size-from);data.copyInto(dest,to,from);require(hash(dest)==r.getString("after")){"Intro scene validation failed."}
+    require(dest.size-to==data.size-from);data.copyInto(dest,to,from);require(hash(dest)==r.getString("after")){"Scene validation failed."}
     if(r.has("restoreAt")){val at=r.getInt("restoreAt");val b=le(dest);require(b.getFloat(at)==1f);b.putFloat(at,restore)}
+    if(r.has("titleLengthAt"))requireNotNull(label).writeBody(dest,r.getInt("titleLengthAt"),r.getInt("titleEnd"))
+    if(r.has("titleSizeAt"))requireNotNull(label).writeSize(dest,r.getInt("titleSizeAt"))
     return dest
 }
