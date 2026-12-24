@@ -9,7 +9,7 @@ import { confirmProfile, observeProfile, permissionDenied } from './creator-prof
 const providerId = GithubAuthProvider.PROVIDER_ID;
 const ownerId = '266074872'; // public numeric ID of bufferclick, NOT a username-based role
 let auth, functions, db, emit, flight, hint, generation = 0;
-export const call = async (name, data) => (await httpsCallable(functions, name)(data)).data;
+export const call = async (name, data, options) => (await httpsCallable(functions, name, options)(data)).data;
 
 function savedProfile(user, githubId, current) {
   const node = ref(db, `profiles/${user.uid}`);

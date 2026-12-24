@@ -2,7 +2,7 @@
   "name": "1989-mod-archive",
   "version": "26.6.2",
   "private": true,
-  "sitePullRequest": 9,
+  "sitePullRequest": 10,
   "type": "module",
   "scripts": {
     "build": "node build.mjs",

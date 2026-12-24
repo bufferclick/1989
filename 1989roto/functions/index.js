@@ -8,7 +8,6 @@ import {
   HttpsError as BlockingError,
 } from "firebase-functions/v2/identity";
 import { onValueWritten } from "firebase-functions/v2/database";
-import { defineSecret } from "firebase-functions/params";
 import { createHmac } from "node:crypto";
 import { isIP } from "node:net";
 import {
@@ -26,9 +25,10 @@ const region = "europe-west1",
 initializeApp(process.env.FIREBASE_DATABASE_EMULATOR_HOST ? undefined : {
   databaseURL: `https://${instance}.${region}.firebasedatabase.app`,
 });
-const db = getDatabase(),
-  auth = getAuth(),
-  secret = defineSecret("ROTO_NETWORK_KEY");
+const db = getDatabase(), auth = getAuth();
+// Bind the existing Secret Manager name only on the two hooks that use it. A global
+// defineSecret() parameter makes the CLI prompt for it even on a review-only deploy.
+const networkKeyName = 'ROTO_NETWORK_KEY';
 const call = (fn) => onCall({ region, maxInstances: 5 }, fn);
 const fail = (code, msg) => {
   throw new HttpsError(code, msg);
@@ -225,7 +225,9 @@ async function checkNetwork(e) {
     throw new BlockingError("unavailable", "Network check unavailable.");
   const canonical =
     isIP(address) === 6 ? new URL(`http://[${address}]/`).hostname : address;
-  const key = createHmac("sha256", secret.value())
+  const networkKey = process.env[networkKeyName];
+  if (!networkKey) throw new BlockingError('unavailable', 'Network check unavailable.');
+  const key = createHmac("sha256", networkKey)
     .update(canonical)
     .digest("hex");
   if ((await db.ref(`private/networkBans/${key}`).get()).exists())
@@ -235,7 +237,7 @@ async function checkNetwork(e) {
     );
   return key;
 }
-const blocking = { region, secrets: [secret] };
+const blocking = { region, secrets: [networkKeyName] };
 export const checkRegistration = beforeUserCreated(blocking, async (e) => {
   if (e.additionalUserInfo?.providerId !== PROVIDER)
     throw new BlockingError('permission-denied', 'Use GitHub to create an account.');

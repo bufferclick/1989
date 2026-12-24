@@ -1,4 +1,4 @@
-import {topics,offlineManual} from './guide.mjs';
+import {topics,offlineManual,humanChapters} from './guide.mjs';
 import {trustedRows} from './src/first-party.js';
 import { downloads, catalogue, playerEdition } from './src/downloads.js';
 import { build } from 'esbuild';
@@ -58,12 +58,31 @@ add('downloads','home','Downloads','Players and tools by Buffer.',homepage);
 add('downloads/android','download','1989 for Android',`Player ${playerEdition} · Android 9 or later`,body(`<p>Install the player, not a replacement for the original game. Keep any earlier player installation and the key it holds. Get mods separately.</p>${link(downloads.player,'Download APK')} ${link('/guide/install/','Install guide','button ghost')}`));
 add('downloads/compiler','download','ROTO Mod Compiler','Offline Electron editor for Windows x64.',body(`<p>Choose a project folder, save a .1989project, and build a .roto. No game or APK is included.</p>${link(downloads.compiler,'Download EXE')} ${link('/guide/authoring/','Make a mod','button ghost')} ${link('/guide/ai/','AI guide','button ghost')}`));
 add('downloads/windows','download','1989 for Windows','Desktop manager · Future release',body('<p>No desktop mod manager download is available. The <a href="/downloads/compiler/">Windows compiler</a> is available for creating mods; the Android player signs the game.</p>'));
-add('guide','guide','User guide','Read a chapter or share its link.',body(Object.entries(topics).map(([slug,[title]])=>chapter('/guide/'+slug+'/',title)).join('')));
-for(const [slug,[title,html]] of Object.entries(topics))add('guide/'+slug,'guide',title,'1989 field manual',body((playerEdition==='26.11'&&['install','format','ai'].includes(slug)?'<p><b>Edition note:</b> The public player is 26.11. Features marked 26.12 are being tested, not available in that download.</p>':'')+html+(slug==='ai'?link('/guide/ai/author-prompt.txt','Open the author prompt (.txt)')+' '+link(downloads.guide,'Guide shipped with '+playerEdition,'button ghost'):slug==='authoring'?link('/guide/authoring/offline-guide.txt','Save the complete manual (.txt)'):'')+'<p><a href="/guide/">All chapters</a></p>'));
+// Build visible HTML from the very same chapters and released text as the offline guides.
+// No fetch, client-side renderer, truncation or closed disclosure is needed to read the book.
+const fullAI = `<h2>Complete AI author guide · ${playerEdition}</h2>
+<p>Read or copy the full text shipped with the compiler. The plain-text file is also available for offline use.</p>
+<div class="manual-actions"><button type="button" class="button primary" data-copy-ai hidden aria-controls="complete-ai-text">Copy entire AI guide</button>${link('/guide/ai/author-prompt.txt','Plain text','button ghost')} ${link(downloads.guide,'Download released guide','button ghost')}</div>
+<p role="status" class="copy-status" data-copy-status></p><pre class="full-ai" aria-label="Complete AI author guide"><code id="complete-ai-text">${escape(prompt)}</code></pre>`;
+const humanDownload=link('/guide/authoring/offline-guide.txt','Save the complete non-AI manual (.txt)','button ghost');
+function bookChapter(key, showTitle=true) {
+  const [title,html]=topics[key];
+  return `<section class="manual-chapter" data-chapter="${key}">${showTitle?`<h2>${escape(title)}</h2>`:''}${showTitle?html.replaceAll('<h2>','<h3>').replaceAll('</h2>','</h3>'):html}${key==='ai'?fullAI:''}</section>`;
+}
+const toc=Object.entries(topics).map(([slug,[title]])=>chapter('/guide/'+slug+'/',title)).join('');
+add('guide','guide','User guide','Read the complete manual here, or open a chapter on its own.',
+  body(`<h2>Chapters</h2><div class="chapter-index">${toc}</div><p>${humanDownload}</p>`+
+    [...humanChapters,'mobile-signing','ai'].map(key=>bookChapter(key)).join('')));
+for(const [slug,[title,html]] of Object.entries(topics)) {
+  const content=slug==='authoring'
+    ? `<p class="manual-kicker">Complete non-AI manual · Player ${playerEdition}</p>${humanDownload}`+humanChapters.map(key=>bookChapter(key,key!==slug)).join('')
+    : html+(slug==='ai'?fullAI:'');
+  add('guide/'+slug,'guide',title,'1989 field manual',body(content+'<p><a href="/guide/">Read the complete manual</a></p>'));
+}
 add('mods','mods','Mods','Browse the catalogue. Open a card for details and its download.',catalogue.map(modCard).join(''),true);
 for(const v of catalogue)add('mods/'+v.slug,'mod',v.title,`v${v.version} · ${v.category}`,body(`<div class="detail-heading"><img class="mod-icon" src="/${v.icon}" alt=""><a href="/creators/bufferclick/">${credit}</a>${v.usesAI?mark:''}</div><p>${escape(v.description)}</p>${v.download?link(v.download,'Download .roto')+' '+link('/guide/install/','How to install','button ghost'):'<p><b>Download not available yet.</b> Keep your installed player. This page will carry the file when the compatible player and mod are verified.</p>'}<dl><dt>Game</dt><dd>Granny: Legacy Mobile 1.3.3</dd><dt>Mod ID</dt><dd>${v.id}</dd><dt>Maintainer</dt><dd><a href="https://github.com/bufferclick">@bufferclick on GitHub</a></dd></dl><p><a href="/mods/">Back to mods</a></p>`));
 add('creators/bufferclick','creator','@bufferclick','Creator profile',body(`${credit}<p><a href="https://github.com/bufferclick">GitHub profile</a></p>`)+catalogue.map(modCard).join(''),true);
-for(const [route,kind,title,intro] of [['announcements','bulletin','Announcements','News and release notes from Buffer.'],['account','account','Account','Your GitHub creator profile.'],['account/submissions','desk','My submissions','Review the status of your own listings.'],['submit','submit','Submit a mod','Sign in with GitHub to submit a mod for review.'],['admin','admin','Staff access','Restricted moderation desk.'],['admin/announcements/new','post','Post announcement','Staff access required.']])add(route,kind,title,intro,'<p class="pane">This page needs JavaScript and the configured account or catalogue service.</p>',true);
+for(const [route,kind,title,intro] of [['announcements','bulletin','Announcements','News and release notes from Buffer.'],['account','account','Account','Your GitHub creator profile.'],['account/submissions','desk','My submissions','Review the status of your own listings.'],['submit','submit','Submit a mod','Send a private revision to Buffer for review.'],['admin','admin','Staff access','Restricted moderation desk.'],['admin/announcements/new','post','Post announcement','Staff access required.']])add(route,kind,title,intro,'<p class="pane">This page needs JavaScript and the configured account or catalogue service.</p>',true);
 // GitHub Pages has no wildcard rewrite. Unknown, well-formed community paths travel via a
 // real static reader and history.replaceState; the visible address stays canonical on reload.
 add('read','reader','Catalogue entry','Opening the requested page…','<p class="pane">Enable JavaScript to read a community listing or <a href="/mods/">browse published mods</a>.</p>',true);
@@ -73,7 +92,7 @@ for(const {route,kind,title,intro,content,dynamic} of pages){
   const hero=`<section class="hero ${home?'':'smallhero'}"><div class="wrap hero-inner"><div><p class="eyeline">Buffer Software &nbsp; / &nbsp; 1989</p><h1 id="location">${escape(title)}</h1><p id="page-intro">${escape(intro)}</p></div></div></section>`;
   const side=kind==='mods'?`<aside class="paper pane side"><h2>Creators</h2><p>Have a mod to share?</p>${link('/submit/','Submit a mod')} ${link('/account/submissions/','My submissions','arrow')}</aside>`:'';
   const main=dynamic?`<div class="${side?'catalog-layout':'maincol'}"><section class="board" id="view">${content}</section>${side}</div>`:content;
-  const html=template.replaceAll('$BUNDLE',bundleId).replaceAll('$STYLE',styleId).replace('$CANONICAL',kind==='reader'||notFound?'':`<link rel="canonical" href="https://1989.ro.to/${route?route+'/':''}">`).replace('$FIRST_PARTY',dynamic?`<script type="application/json" id="curated">${feed.replaceAll('<','\\u003c')}</script>`:'').replace('$HERO',hero).replace('$CONTENT',main).replace('$SITE_PR',String(sitePullRequest)).replaceAll('$TITLE',escape(title)).replaceAll('$BASE',base).replace('$ROUTE',kind);
+  const html=template.replaceAll('$BUNDLE',bundleId).replaceAll('$STYLE',styleId).replace('$CANONICAL',kind==='reader'||notFound?'':`<link rel="canonical" href="https://1989.ro.to/${route?route+'/':''}">`).replace('$FIRST_PARTY',dynamic?`<script type="application/json" id="curated">${feed.replaceAll('<','\\u003c')}</script>`:'').replace('$HERO',hero).replace('$CONTENT',()=>main).replace('$SITE_PR',String(sitePullRequest)).replaceAll('$TITLE',escape(title)).replaceAll('$BASE',base).replace('$ROUTE',kind);
   const dir=notFound?'dist':path.join('dist',route);await mkdir(dir,{recursive:true});await writeFile(path.join(dir,notFound?'404.html':'index.html'),html);
 }
 // The dist tree is an allowlist, never a copy of the source/ops directory. Mirror only these files into the local Pages root.

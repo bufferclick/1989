@@ -55,6 +55,7 @@ jobs:
           PORT=4182 node serve.mjs & server=$!; trap 'kill "$server"' EXIT
           ROTO_TEST_ORIGIN=http://127.0.0.1:4182 check_browser check/board-browser.mjs --release
           ROTO_TEST_ORIGIN=http://127.0.0.1:4182 check_browser check/submission.mjs
+          ROTO_TEST_ORIGIN=http://127.0.0.1:4182 check_browser check/complete-guide.mjs
       - name: Download and verify the first-party URLs shown to players
         env: {GH_TOKEN: '${{ github.token }}'}
         run: python3 1989/site-care/check_downloads.py

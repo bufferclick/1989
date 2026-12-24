@@ -81,4 +81,4 @@ The catalogue now requires `submitOverlayV2` on new/edit forms. Deploy the updat
 firebase emulators:exec --only auth,database --project demo-1989 'node web/check/rules.mjs && node web/check/account-emulators.mjs && node functions/test/handlers-emulators.mjs'
 ```
 
-This uses Firebase's simulated GitHub provider, **not** production OAuth. The handler check runs the production callable/blocking/trigger bodies against the demo stores with local event envelopes. It does not verify your actual GitHub callback, Firebase Console settings, deployed hooks or Pages deployment.
+This uses Firebase's simulated GitHub provider, **not** production OAuth. For submission the browser test sends an authenticated `describe` and a real revision via the Web SDK to the actual onCall HTTP wrapper on loopback; it reads back the private pending row from demo RTDB. The handler check also runs the production callable/blocking/trigger bodies with local event envelopes. It does not verify your actual GitHub callback, Firebase Console settings, deployed hooks or Pages deployment.

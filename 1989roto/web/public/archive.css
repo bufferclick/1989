@@ -196,3 +196,13 @@ main{padding:17px 0 22px}
 .manual pre code { white-space: inherit; word-break: break-word; }
 .board > form { max-width: 42rem; padding: 16px clamp(12px, 3vw, 22px); }
 .board > .bar + p { margin: 16px clamp(12px, 3vw, 22px) 0; }
+
+.product-icon svg { display: block; width: 62%; height: 62%; }
+.manual-chapter { border-top: 1px solid var(--line); margin-top: 2rem; padding-top: 1rem; }
+.manual-chapter h2 { margin-top: .5rem; }
+.manual-chapter h3 { margin: 1.4rem 0 .5rem; }
+.manual-kicker { color: var(--sub); font-size: .875rem; font-weight: 600; }
+.manual-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; margin: 1rem 0 .5rem; }
+.copy-status:not(:empty) { margin-bottom: .5rem; }
+.manual pre.full-ai { white-space: pre-wrap; line-height: 1.55; overflow-wrap: anywhere; }
+.chapter-index { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 0 1rem; }

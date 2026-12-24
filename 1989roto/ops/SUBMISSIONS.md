@@ -18,6 +18,8 @@ nvm install 22 && nvm use 22
 bash ops/submissions.sh --deploy
 ```
 
+Run this in an interactive terminal. Review the Firebase CLI's retry-billing and artifact-retention prompts; **cancel** if it proposes deleting functions or asks for an unrelated secret. Do not add `--force`.
+
 The helper installs the locked dependencies, runs policy tests, and deploys only **submitOverlayV2**, **reviewOverlay** and **publishRevision** in codebase `roto`. It does not deploy RTDB rules, unrelated functions or authentication hooks, or modify the Android signer. If deployment fails, resolve the reported project/billing/permission issue with the project owner; `Check again` in the browser cannot install a missing endpoint. If an operator deploys from the primary `1989` repository instead, run `cd 1989roto` first.
 
 **Verify in your own account:** open [Submit a mod](https://1989.ro.to/submit/), click **Check again**, and send the mod you actually intend to submit. [My submissions](https://1989.ro.to/account/submissions/) should show the new private **pending** revision with its icon and AI answer. Accept it in moderation only if you intend to publish it. An edit must not replace an approved public listing until approved again. A Firebase emulator run is not a production submission receipt. See [the backend guide](FIREBASE.md) for sign-in, profile and staff setup.

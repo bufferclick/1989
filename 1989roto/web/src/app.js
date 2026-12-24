@@ -1,5 +1,5 @@
 import {pathForMod,creatorPath,dynamicRoute,slotId} from './routes.js';
-import {unpack,submission,aiLabel} from './disclosure.js';
+import {unpack,submission,aiLabel,serviceProblem} from './disclosure.js';
 import {trustedRows} from './first-party.js';
 import {
   categories,
@@ -119,10 +119,14 @@ async function submissionForm(row) {
   const key=epoch, checking=el('p',{role:'status'},'Checking the submission service…');
   view.append(checking);
   try {
-    const info=await api.call('submitOverlayV2',{operation:'describe'});
-    if(info?.revisionSchema!==2)throw Error('Incompatible review service');
-  } catch {
-    if(key===epoch)checking.replaceWith(empty('The submission service is not ready. No revision has been sent.',btn('Check again',render)));
+    const info=await api.call('submitOverlayV2',{operation:'describe'},{timeout:25000});
+    if(info?.revisionSchema!==2)throw Object.assign(Error(),{code:'schema'});
+  } catch(e) {
+    if(key===epoch)checking.replaceWith(el('section',{class:'paper pane'},
+      el('h2',{},'Submissions unavailable'),el('p',{role:'status'},serviceProblem(e?.code)),
+      el('p',{},'No revision was sent. Checking again does not create a submission.'),
+      el('div',{class:'manual-actions'},btn('Check again',render),el('a',{href:'/account/'},'Open account'),
+        ext('Site owner: enable submissions','https://github.com/bufferclick/1989roto/blob/main/ops/SUBMISSIONS.md'))));
     return;
   }
   if(key!==epoch)return; // Signed out, user changed, or another render took over.
@@ -181,13 +185,17 @@ async function submissionForm(row) {
         );
       if (!imageURL(data.icon))
         throw Error("Use a public HTTPS mod icon URL.");
-      await api.call("submitOverlayV2", {
+      const receipt=await api.call("submitOverlayV2", {
         ...submission(data),
         ...(editing ? { id: row.id, revision: row.revision } : {}),
       }).catch(e => {
         if (e?.code === 'functions/not-found') throw Error('Submissions are waiting for the updated review service. No revision was sent. Please try again later.');
+        if(['functions/internal','functions/unavailable','functions/deadline-exceeded'].includes(e?.code))
+          throw Error('The service did not confirm delivery. Check My submissions before sending again.');
         throw e;
       });
+      if(typeof receipt?.id!=='string'||!slotId.test(receipt.id)||(editing&&receipt.id!==row.id))
+        throw Error('The service did not confirm a submission ID. Check My submissions before sending again.');
       toast("Revision sent for review.");
       goto("desk");
     }),
@@ -546,6 +554,16 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 $(".skip").addEventListener("click", (event) => {
   event.preventDefault(); $("#content").focus(); $("#content").scrollIntoView();
 });
+// The whole guide is static HTML. Clipboard is an enhancement, never required to read it.
+const copyAI=$('[data-copy-ai]');
+if(copyAI && navigator.clipboard?.writeText){
+  copyAI.hidden=false;
+  copyAI.addEventListener('click',async()=>{
+    const status=$('[data-copy-status]');
+    try{await navigator.clipboard.writeText($('#complete-ai-text').textContent);status.textContent='Complete guide copied.';}
+    catch{status.textContent='Clipboard unavailable. Select the guide below, or open Plain text.';}
+  });
+}
 render();
 if (ready) {
   import("./account.js")

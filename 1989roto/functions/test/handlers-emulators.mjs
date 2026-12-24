@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { deleteApp, getApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
+import { declaredParams } from 'firebase-functions/params';
 import { getDatabase } from 'firebase-admin/database';
 import { BUFFER_GITHUB_ID, PROVIDER } from '../policy.js';
 import { bufferRole } from '../grant-buffer.js';
@@ -15,6 +16,13 @@ process.env.FIREBASE_CONFIG = JSON.stringify({projectId:demo, databaseURL:`https
 process.env.ROTO_NETWORK_KEY = 'local-demo-only';
 const handlers = await import('../index.js');
 const auth = getAuth(), db = getDatabase();
+// Deploy discovery resolves global params BEFORE function selectors. The review-only
+// deploy cannot require a secret used solely by the two out-of-scope login hooks.
+assert(!declaredParams.some(p=>p.name==='ROTO_NETWORK_KEY'));
+for(const name of ['submitOverlayV2','reviewOverlay','publishRevision'])
+  assert(!handlers[name].__endpoint.secretEnvironmentVariables?.length);
+for(const name of ['checkRegistration','checkLogin'])
+  assert.deepEqual(handlers[name].__endpoint.secretEnvironmentVariables,[{key:'ROTO_NETWORK_KEY'}]);
 
 async function addUser(uid, githubId) {
   const imported = await auth.importUsers([{uid, customClaims:{keepThisClaim:true}, providerData:[{providerId:PROVIDER,uid:githubId}]}]);
