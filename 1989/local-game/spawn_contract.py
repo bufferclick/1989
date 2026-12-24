@@ -30,12 +30,16 @@ def run(apk):
             import math
             def world(i):
                 # Composition of ordinary Transform TRS for classifying room landmarks, not the enemy AI.
-                import numpy as np
-                m=np.eye(4)
+                # Apply each parent's scale, quaternion rotation, then translation.
+                a=b=c=0.0
                 while i in trans:
-                    t=trans[i].read();p,r,h=t.m_LocalPosition,t.m_LocalRotation,t.m_LocalScale;x,y,z,w=r.x,r.y,r.z,r.w
-                    a=np.eye(4);a[:3,:3]=np.array([[1-2*y*y-2*z*z,2*x*y-2*z*w,2*x*z+2*y*w],[2*x*y+2*z*w,1-2*x*x-2*z*z,2*y*z-2*x*w],[2*x*z-2*y*w,2*y*z+2*x*w,1-2*x*x-2*y*y]])@np.diag([h.x,h.y,h.z]);a[:3,3]=p.x,p.y,p.z;m=a@m;i=owners.get(parents.get(i))
-                return m[:3,3].tolist()
+                    t=trans[i].read();p,r,h=t.m_LocalPosition,t.m_LocalRotation,t.m_LocalScale
+                    a,b,c=a*h.x,b*h.y,c*h.z
+                    x,y,z,w=r.x,r.y,r.z,r.w
+                    u,v,q=2*(y*c-z*b),2*(z*a-x*c),2*(x*b-y*a)
+                    a,b,c=p.x+a+w*u+y*q-z*v,p.y+b+w*v+z*u-x*q,p.z+c+w*q+x*v-y*u
+                    i=owners.get(parents.get(i))
+                return [a,b,c]
             rooms={i:world(i) for i,n in go.items() if re.search('bedroom|livingroom|basement|cellar|middlefloor|hallway|bedroom|bedframe|sofa|couch',n,re.I) and i in trans};points=[]
             for i,n in go.items():
                 if re.fullmatch('GrannyStartPos[1-4]',n):
