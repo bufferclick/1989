@@ -7,8 +7,9 @@ import json
 from pathlib import Path
 import re
 import sys
+import time
 
-from retained_library import PKG, RESULTS, TMP, launch, ui, verified
+from retained_library import PKG, RESULTS, TMP, ui, verified
 
 EDITION = '26.13'
 CODE = 26013
@@ -55,13 +56,33 @@ def check():
         node = ui.wait(lambda n: installer(n, 'update'), timeout=65)
     frames['android-confirm.png'] = capture('android-confirm.png'); ui.tap(node)
     ui.wait(lambda n: n.get('package') in INSTALLERS and ui.label(n).lower() == 'app installed.', timeout=90)
-    ui.tap(ui.wait(lambda n: installer(n, 'done')))
-    launch(EDITION, CODE)
-    frames['updated-player.png'] = capture('updated-player.png')
+    # Check the actual installation *before* leaving Android's result screen.
+    assert re.search(rb'\bversionCode=26013\b', ui.shell('dumpsys', 'package', PKG))
     path = ui.shell('pm', 'path', PKG).decode().strip()
     assert re.fullmatch(r'package:/data/app/[^\n]+/base\.apk', path), 'Unexpected installed package layout'
     pulled = TMP/'public-installed.apk'; ui.adb('pull', path.removeprefix('package:'), pulled, timeout=70)
     after = verified(pulled, EDITION)
+    print('::notice title=Installed from automatic offer::'+after['sha256'], flush=True)
+    ui.tap(ui.wait(lambda n: installer(n, 'done')))
+    # Done returns asynchronously to Home; starting an activity during that transition
+    # can put the launcher over the newly opened player. Do not send a second install.
+    deadline = time.monotonic() + 45
+    while time.monotonic() < deadline:
+        nodes = ui.tree()
+        if any(n.get('package') in INSTALLERS for n in nodes): continue
+        if any(n.get('package') == PKG and ui.label(n) == EDITION for n in nodes): break
+        home = [n for n in nodes if 'launcher' in n.get('package','').lower()]
+        if home:
+            icon = ui.find(home, lambda n: ui.label(n) == '1989' and n.get('enabled') == 'true')
+            if icon is not None:
+                ui.tap(icon)
+            else:
+                ui.shell('am', 'start', '-W', '-a', 'android.intent.action.MAIN', '-c',
+                         'android.intent.category.LAUNCHER', '-n', PKG+'/app.buffer.n1989.studio.ModStudio')
+            break
+    else: raise AssertionError('Android installer did not return to the player or launcher')
+    ui.own(EDITION)
+    frames['updated-player.png'] = capture('updated-player.png')
     report = dict(previous=before['sha256'], installed=after['sha256'], package=PKG, previousVersion='26.12',
                   version=EDITION, versionCode=CODE, source='Production stable channel on entry; no account, manual check, loopback server or injected APK.',
                   automaticOffer=True, androidConsent=True, sha256=frames)

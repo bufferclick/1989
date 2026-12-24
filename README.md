@@ -2,14 +2,20 @@
 
 **By Buffer · Android 9 or later**
 
-[**Download 1989 26.12 for Android**](https://github.com/bufferclick/1989/releases/download/1989-player-v26.12/1989.apk) · [Stable release and update record](https://github.com/bufferclick/1989/releases/tag/1989-player-v26.12)
+[**Download 1989 26.13 for Android**](https://github.com/bufferclick/1989/releases/download/1989-player-v26.13/1989.apk) · [Stable release and update feed](https://github.com/bufferclick/1989/releases/tag/1989-player-v26.13)
 
-Use your own Granny: Legacy Mobile 1.3.3 installation. **Add mod → Choose .roto files → Sign Granny → confirm Install or Update.** The player previews the name and icon, signs a separate game on the phone and opens it after Android confirms. The game is not bundled. No PC or signing-key setup is needed to play. [Phone instructions](1989/mod-studio/README.md) · [Community mods](https://1989.ro.to/mods/) · [Windows compiler and AI guide](https://github.com/bufferclick/1989/releases/tag/roto-compiler-26.12).
+**Already on stable 26.12?** Open 1989 while online. With automatic checks on, the app downloads and verifies the same-key 26.13 APK. Tap **Update** and confirm in Android. If automatic checks are off, use **⋯ → Updates → Check now**. Don't uninstall or clear data: the player keeps your mod library and the key for your signed games. Numbered preview apps are separate installations; keep them for the games they signed.
 
-- [Fast Intro v3.1](https://github.com/bufferclick/1989/releases/download/roto-compiler-26.12/Fast-Intro.roto) advances the loaded intro at 20× on first play and Pause → Restart Run. It restores the normal clock and physics step at the controls. This is **not a smoothness fix**: the [matched emulator comparison](1989/checks/results/mod-studio/day-start/frame-pacing.json) still showed about 1 FPS on first play and 2.6 FPS on restart. To upgrade the mod, remove its old **library entry**, import v3.1 and sign again; don't uninstall the game.
-- [Performance Stats](https://github.com/bufferclick/1989/releases/download/roto-compiler-26.12/Performance-Stats.roto) shows displayed game FPS and average milliseconds per game frame, not network ping. Requires player **26.12+**. [View the actual HUD and FOV before/after Update](1989/checks/results/mod-studio/v26.12/README.md).
+Use your own Granny: Legacy Mobile 1.3.3 installation. **Add mod → Choose .roto files → Sign Granny → confirm Install or Update.** Leave **Global settings** on to keep the same signed game and its progress. On a new sign the controls return to stock positions; a cold launch of the same build keeps your edited layout. Turn Global settings off for a separate game with fresh saves. The original game is not included or replaced. [Phone instructions](1989/mod-studio/README.md) · [Device results](1989/checks/results/mod-studio/v26.13/README.md).
 
-**Keep your preview and any games it signed.** This is the first permanent player (`app.buffer.n1989.player`), not an update to the 26.11 preview. A new install cannot inherit that preview's game key or saves. Within the *same* player installation the game ID is retained on re-sign: Android Update preserved **FOV 85f** with a different stack in the device test. The player owner does not need to generate another key; [backup/restore instructions for phone or PC](1989/mod-studio/publish/PLAYER-KEY.md).
+| Mod for 26.13 | What changes after signing |
+|---|---|
+| [Fast Intro 3.2](https://github.com/bufferclick/1989/releases/download/roto-compiler-26.13/Fast-Intro.roto) | Speeds up the loaded intro on first play and **Restart Run**, then restores the normal game clock. It does not raise the FPS cap. |
+| [Performance Stats 1.1](https://github.com/bufferclick/1989/releases/download/roto-compiler-26.13/Performance-Stats.roto) | Shows whole FPS and decimal milliseconds per delivered game frame at the bottom left; not network ping. |
+| [Pocket Menu 1.0](https://github.com/bufferclick/1989/releases/download/roto-compiler-26.13/Pocket-Menu.roto) | Adds a draggable **Mods** handle with a **+1000 gold** button for the local game's Shop. |
+| [Double Saturation 1.0](https://github.com/bufferclick/1989/releases/download/roto-compiler-26.13/Double-Saturation.roto) | Doubles the saturation of game images, not the launcher icon. |
+
+[Windows compiler and AI author guide](https://github.com/bufferclick/1989/releases/tag/roto-compiler-26.13) · [Community mods](https://1989.ro.to/mods/). When a reviewed library update appears on Home, tap **mods can be updated**, then sign again. Updates preserve each entry's priority and on/off state.
 
 **Regular manager · 26.8 tested candidate**
 
