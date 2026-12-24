@@ -147,7 +147,26 @@
         "otherNonTextCount": 5,
         "unmappedStockNumericNames": []
       }
+    },
+    "stockLabelCheck": {
+      "run": "https://github.com/bufferclick/1989/actions/runs/51646261350",
+      "source": "618403951fd71016477168c9fc58c6dec19f1e7c",
+      "result": {
+        "exportedCount": 37,
+        "excludedCount": 9,
+        "engineNamespaceCount": 4,
+        "otherTextCount": 0,
+        "otherNonTextCount": 5,
+        "unmappedStockNumericNames": [],
+        "unmappedStockTextNames": []
+      },
+      "scope": "Exact match against short stock literals, including labels with spaces, on the disposable game. Five other non-text entries are still unclassified, not assumed to be safe user settings. No values or unmatched names reported."
     }
   },
-  "scope": "The independently named preview was installed and used for both tests. Coverage instrumentation ran separately and is not in the handed-off APK. Neither kit nor repository contains an exported player settings document. The separate preview cannot read the stable installation\u2019s private saves."
+  "scope": "The independently named preview was installed and used for both tests. Coverage instrumentation ran separately and is not in the handed-off APK. Neither kit nor repository contains an exported player settings document. The separate preview cannot read the stable installation\u2019s private saves.",
+  "separatePlayerRegression": {
+    "run": "https://github.com/bufferclick/1989/actions/runs/51642465201",
+    "source": "c03956b907d287472172d3a89a31f78f139d17a4",
+    "scope": "Full manager test on the player build; separate from the side-by-side APK and not a release."
+  }
 }
