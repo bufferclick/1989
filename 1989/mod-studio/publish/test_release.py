@@ -4,16 +4,29 @@ from pathlib import Path
 from unittest.mock import patch
 sp=importlib.util.spec_from_file_location('release',Path(__file__).with_name('release.py'));pub=importlib.util.module_from_spec(sp);sp.loader.exec_module(pub)
 with tempfile.TemporaryDirectory() as temp:
-    root=Path(temp);here=root/'publish';here.mkdir();(root/'version.txt').write_text('26.12\n');src='a'*40;blob=b'non-APK fixture';sha=pub.sha(blob);fp='f'*64
+    root=Path(temp);here=root/'publish';here.mkdir();(root/'version.txt').write_text('26.13\n');src='a'*40;blob=b'non-APK fixture';sha=pub.sha(blob);fp='f'*64
     env={'GITHUB_REPOSITORY':pub.REPO,'GITHUB_REF':'refs/heads/'+pub.BRANCH,'RUNNER_ENVIRONMENT':'github-hosted','GITHUB_SHA':'b'*40,'RUNNER_TEMP':temp}
     for stable in (False,True):
-        pkg='app.buffer.n1989.player'+('' if stable else '.preview2612');tag=('1989-player-v' if stable else '1989-player-preview-v')+'26.12';url=f'https://github.com/{pub.REPO}/releases/download/{tag}/1989.apk'
-        rec=dict(tag=tag,tagTarget='reviewed-handoff',channel='stable' if stable else 'preview',run=12,source=src,artifact=19,apkSha256=sha);(here/'edition.json').write_text(json.dumps(rec));manager=dict(package=pkg,label='1989',versionName='26.12',versionCode=26012,bytes=len(blob),sha256=sha,signerSha256=[fp]);r=dict(source=src,run=12,api=34,stockStillExact=True,noPublicGameApk=True,manager=manager,update=dict(userConfirmed=True,libraryPreserved=True),builds=[dict(autoOpened=True,timeScale=t,gravityY=y,icons=i,apk=dict(label=label,package='game',signerSha256=[fp])) for t,y,i,label in [(1,-9.81,'mod','Fast Intro'),(1,-4.905,'red','NightRun'),(1,-9.81,'stock','Granny: Legacy')]],signedGameHUD=dict(foreground='game',introFrame=1,hud=3,frames=10,afterGear='pause',recording='movie'),sha256={pub.NAME:sha,'movie':sha,'pause':sha});archive=root/'fixture.zip'
+        pkg='app.buffer.n1989.player'+('' if stable else '.preview2613');tag=('1989-player-v' if stable else '1989-player-preview-v')+'26.13';url=f'https://github.com/{pub.REPO}/releases/download/{tag}/1989.apk'
+        rec=dict(tag=tag,tagTarget='reviewed-handoff',channel='stable' if stable else 'preview',run=12,source=src,artifact=19,apkSha256=sha);(here/'edition.json').write_text(json.dumps(rec));manager=dict(package=pkg,label='1989',versionName='26.13',versionCode=26013,bytes=len(blob),sha256=sha,signerSha256=[fp]);r=dict(source=src,run=12,api=34,stockStillExact=True,noPublicGameApk=True,manager=manager,update=dict(userConfirmed=True,libraryPreserved=True),builds=[dict(autoOpened=True,timeScale=t,gravityY=y,icons=i,apk=dict(label=label,package='game',signerSha256=[fp])) for t,y,i,label in [(1,-9.81,'mod','Fast Intro'),(1,-4.905,'red','NightRun'),(1,-9.81,'stock','Granny: Legacy')]],signedGameHUD=dict(foreground='game',introFrame=1,hud=3,frames=10,afterGear='pause',recording='movie'),sha256={pub.NAME:sha,'movie':sha,'pause':sha});archive=root/'fixture.zip'
         phases={'GameManager/Days':20.,'UI_Elements/DaysUITexts/Day1Text':20.,'UI_Elements/MainUIElements':1.}
         for i,b in enumerate(r['builds']):b['introClocks']=phases if i==0 else {}
-        for i,b in enumerate(r['builds']):b.update(frameMeter=(i==0));b['apk']['launcher']='com.unity3d.player.UnityPlayerActivity' if i else 'app.buffer.n1989.game.StatsActivity'
+        for i,b in enumerate(r['builds']):b.update(frameMeter=(i==0));b['apk']['launcher']='app.buffer.n1989.game.StatsActivity'
         r.update(statsSamples=[[20.,50.],[30.,33.3]],menuStatsSamples=[[10.,100.],[25.,40.]],savedFov={'chosen':dict(before=640,after=760,screen='fov.png',fpsLimitKnob=1004),'afterUpdate':dict(after=760,screen='saved.png',fpsLimitKnob=1004)})
         r['sha256'].update({n:sha for n in ('Performance-Stats.roto','performance-stats.png','performance-menu.png','stats-gameplay-hud.png','fov.png','saved.png')})
+        # Synthetic shape for the current publisher. Nothing here is a device receipt.
+        r.update(saturation=dict(pixels=2000,vsDouble=1,vsUnchanged=25),
+                 goldMenu={'from':[1050,300],'to':[880,320],'amount':1000},shopBalances=[0,1000,995,995],
+                 purchase=dict(item='Grandpa Option',cost=5,restoredBalance=995),
+                 isolatedPackage='app.buffer.n1989.mods.local.p'+'1'*24,
+                 controlPosition=dict(control='movement stick',stockAt=[210,522],movedAt=[414,462],
+                                      sameSignCold=[414,462],afterSign=[210,522]))
+        r['update'].update(modOrderAfterUpdate=['Performance Stats, In use','Fast Intro mod, Off','Legacy: Granny, In use'],
+                           updatedBundles=['5eb9fc42-0407-4de4-9599-000000000001','5eb9fc42-0407-4de4-9599-000000000002'])
+        for name in ('Pocket-Menu.roto','Double-Saturation.roto','shop-off.png','shop-saturated.png','shop-awarded.png',
+                     'shop-restored.png','shop-purchased.png','layout-original.png','layout-moved.png','layout-saved.png',
+                     'layout-restored.png','shop-global-again.png','shop-isolated.png'):
+            r['sha256'][name]=sha
         r['signedGameHUD'].update(gearResponded=True,pid='124',secondsEntryToControl=3.,signals=[(1.,'loaded'),(1.4,'day'),(4.,'control')])
         r['resumeKeptClock']=True;r['restartGameHUD']=dict(r['signedGameHUD'],recording='again',afterGear='restartPause');r['sha256'].update(again=sha,restartPause=sha)
         with zipfile.ZipFile(archive,'w') as z:z.writestr(pub.NAME,blob);z.writestr('record.json',json.dumps(r))
@@ -57,7 +70,9 @@ with tempfile.TemporaryDirectory() as td:
             else:raise AssertionError('Unsafe stable update')
 print('A later stable release must have a higher edition and the original signing identity.')
 
-for missing in ('autoOpened','game clock','gravity','restore','restart','control','frozen meter','cap moved','FOV reset','meter left installed','different game','different game signer'):
+for missing in ('autoOpened','game clock','gravity','restore','restart','control','frozen meter','cap moved','FOV reset','meter left installed','different game','different game signer','no award','no purchase','no retained balance',
+                'no saturation reversal','menu not moved','same bundle twice','update changed priority','fractional fps',
+                'position only previewed','position not saved','position not reset','no isolated game','missing screen'):
     import copy
     bad=copy.deepcopy(r)
     if missing=='autoOpened':bad['builds'][1]['autoOpened']=False
@@ -71,7 +86,21 @@ for missing in ('autoOpened','game clock','gravity','restore','restart','control
     elif missing=='different game':bad['builds'][1]['apk']['package']='other'
     elif missing=='different game signer':bad['builds'][1]['apk']['signerSha256']=['e'*64]
     elif missing=='meter left installed':bad['builds'][1]['frameMeter']=True
+    elif missing=='no award':bad['shopBalances'][1]=0
+    elif missing=='no purchase':bad['purchase']['cost']=0
+    elif missing=='no retained balance':bad['shopBalances'][-1]=0
+    elif missing=='no saturation reversal':bad['saturation']['vsDouble']=bad['saturation']['vsUnchanged']
+    elif missing=='menu not moved':bad['goldMenu']['to']=bad['goldMenu']['from']
+    elif missing=='same bundle twice':bad['update']['updatedBundles'][1]=bad['update']['updatedBundles'][0]
+    elif missing=='update changed priority':bad['update']['modOrderAfterUpdate'].reverse()
+    elif missing=='fractional fps':bad['statsSamples'][0][0]+=.01
+    elif missing=='position only previewed':bad['controlPosition']['movedAt']=bad['controlPosition']['stockAt']
+    elif missing=='position not saved':bad['controlPosition']['sameSignCold']=bad['controlPosition']['stockAt']
+    elif missing=='position not reset':bad['controlPosition']['afterSign']=bad['controlPosition']['movedAt']
+    elif missing=='no isolated game':bad['isolatedPackage']=bad['builds'][0]['apk']['package']
+    elif missing=='missing screen':del bad['sha256']['shop-global-again.png']
     else:bad['signedGameHUD']['hud']=0
     try:pub.check_player_proof(bad)
     except ValueError:pass
     else:raise AssertionError('Accepted invalid proof: '+missing)
+print('26.13 publisher rejected incomplete Shop, colour, layout, library and isolation fixtures. No live release or device involved.')

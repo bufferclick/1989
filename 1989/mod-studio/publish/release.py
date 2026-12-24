@@ -85,7 +85,7 @@ def check_player_proof(record):
           chosen['after']-chosen['before']>=75 and abs(chosen['after']-updated['after'])<=2, 'Missing real frame samples or persisted FOV on game update')
     colour=record['saturation'];order=record['update']['modOrderAfterUpdate'];menu=record['goldMenu']
     check(colour['pixels']>250 and colour['vsDouble']<8 and colour['vsDouble']+12<colour['vsUnchanged'] and
-          menu['from']!=menu['to'] and menu['amount']==1000 and record['shopBalances']==[0,1000,995,995] and record['purchase']['restoredBalance']==995 and
+          menu['from']!=menu['to'] and menu['amount']==1000 and record['shopBalances']==[0,1000,995,995] and record['purchase']=={'item':'Grandpa Option','cost':5,'restoredBalance':995} and
           order==['Performance Stats, In use','Fast Intro mod, Off','Legacy: Granny, In use'] and
           len(set(record['update']['updatedBundles']))==2 and all(f==int(f) for f,_ in record['statsSamples']+record['menuStatsSamples']) and
           all(name in record['sha256'] for name in ['Pocket-Menu.roto','Double-Saturation.roto','shop-off.png','shop-saturated.png','shop-awarded.png','shop-restored.png','shop-purchased.png','layout-moved.png','layout-restored.png','shop-global-again.png','shop-isolated.png']),
@@ -93,7 +93,9 @@ def check_player_proof(record):
     from math import dist
     layout=record['controlPosition'];check(layout['control']=='movement stick' and dist(layout['stockAt'],layout['movedAt'])>120 and
         dist(layout['movedAt'],layout['sameSignCold'])<=6 and dist(layout['stockAt'],layout['afterSign'])<=6 and
-        'layout-saved.png' in record['sha256'] and record['isolatedPackage']!=builds[0]['apk']['package'],
+        all(n in record['sha256'] for n in ('layout-original.png','layout-saved.png')) and
+        re.fullmatch(r'app[.]buffer[.]n1989[.]mods[.]local[.]p[0-9a-f]{24}',record['isolatedPackage']) and
+        record['isolatedPackage']!=builds[0]['apk']['package'],
         'Missing controlled layout reset or isolated profile')
     for hud in (fresh,restart):
         stamps={name:[t for t,phase in hud['signals'] if phase==name] for name in ('loaded','day','control')}
