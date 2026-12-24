@@ -26,7 +26,7 @@ def main():
     checked=stage_windows(edition,DIST);exe=DIST/EXE
     # A tested Windows job is not enough: select the exact portable EXE checked before publication.
     reviewed=json.loads((ROOT/f'1989/checks/results/compiler/{VERSION}/readback.json').read_bytes())
-    assert all(reviewed[k]==v for k,v in checked.items() if k!='formSize') and list(checked['formSize'])==reviewed['formSize']
+    assert all(reviewed[k]==v for k,v in checked.items()), 'Portable editor differs from the reviewed archive'
     guide=DIST/'AI-Guide.txt';guide.write_bytes((ROOT/'1989roto/Ai knowledge.readme').read_bytes());assert ('Edition '+VERSION).encode() in guide.read_bytes()
     sys_path=ROOT/'1989roto/tools';import sys;sys.path.insert(0,str(sys_path));from catalogue import release
     import shutil

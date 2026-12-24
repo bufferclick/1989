@@ -1,0 +1,18 @@
+{
+  "windowsRun": 51654096744,
+  "job": 159667043525,
+  "source": "456692fdede69237901dafa541cb39136baa26d9",
+  "artifact": 17796511622,
+  "archiveDigest": "sha256:18ae4ec2222e5cca725e70939b707965a4ade8b2390906b234afe1296fa6fdd7",
+  "exeBytes": 125627533,
+  "exeSha256": "de7a26099d06cba82f0ba54c59400ca862bed34f0588c45c4f2632c584b9bb63",
+  "smokePackSha256": "dddb5702ee54cf96f6ce3c56af987ead7ec96b3b84e2a7bae69821eb346e0c38",
+  "formPngSha256": "95a22da816e543723a683495c90de42cb7395abce611c1df916dc94d05f3faac",
+  "formSize": [
+    1008,
+    681
+  ],
+  "readbackRun": 51658887697,
+  "readbackJob": 159682955847,
+  "scope": "Candidate byte read-back after the packaged Windows UI and portable smoke project passed. Not selected or published as a public release."
+}

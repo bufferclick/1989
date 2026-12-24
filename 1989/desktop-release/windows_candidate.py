@@ -66,7 +66,7 @@ def stage_windows(edition, folder):
         assert 64 <= offset < MIB; f.seek(offset); assert f.read(4) == b'PE\0\0'
     return dict(windowsRun=run, job=job['id'], source=sha, artifact=artifact, archiveDigest=a['digest'],
                 exeBytes=exe.stat().st_size, exeSha256=digest(exe), smokePackSha256=hashlib.sha256(pack).hexdigest(),
-                formPngSha256=hashlib.sha256(png).hexdigest(), formSize=dimensions)
+                formPngSha256=hashlib.sha256(png).hexdigest(), formSize=list(dimensions))
 
 
 if __name__ == '__main__':

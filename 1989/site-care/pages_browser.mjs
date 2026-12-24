@@ -1,9 +1,12 @@
 // Carry ONLY an anonymous public HTTP cache across the deployment. Request routing would
 // disable the cache; a new cold browser is not evidence about a returning phone.
+import {checkEdition2614} from './edition_2614.mjs';
 import {createHash} from 'node:crypto';import {catalogue} from '../../1989roto/web/src/downloads.js';import assert from 'node:assert/strict';import os from 'node:os';import path from 'node:path';import fs from 'node:fs/promises';import {createRequire} from 'node:module';
 const require=createRequire(new URL('../../1989roto/web/package.json',import.meta.url));const {chromium}=require('playwright-core');
 const [phase,cache,revision='26.10']=process.argv.slice(2),manualUpdate=['26.12-manual','26.12-creators','26.12-community'].includes(revision),edition=manualUpdate?'26.12':revision.split('-')[0],site='https://1989.ro.to';assert(['before','after'].includes(phase)&&path.isAbsolute(cache));
 const releases={
+ // Pinned to the served PR 14 tree, not a locally rebuilt PR 14 app.js.
+ '26.14':{previousPR:14,oldRoute:'/mods/?edition=26.13',oldTitle:'Pocket Menu',oldScript:'/app.js?v=2120201c78c90583',oldAsset:'assets/account-4EFUFLVH.js'},
  '26.13-navigation':{"previousPR": 13, "oldRoute": "/mods/?edition=26.13", "oldTitle": "Fast Intro mod", "oldScript": "/app.js?v=5e078fb784dd9c63", "oldAsset": "assets/account-RXPSRXGM.js"},
  '26.13':{"previousPR": 12, "oldRoute": "/mods/?edition=26.12", "oldTitle": "Fast Intro mod", "oldScript": "/app.js?v=d430090cdc4785a6", "oldAsset": "assets/account-RXPSRXGM.js"},
  '26.12-community':{previousPR:11,oldRoute:'/mods/?edition=26.12',oldTitle:'Fast Intro mod',oldScript:'/app.js?v=343ebcb39ddf39c9',oldAsset:'assets/account-FY6JRB7W.js'},
@@ -22,8 +25,12 @@ try{
    await p.goto(site+old.oldRoute,{waitUntil:'domcontentloaded'});await card(old.oldTitle).waitFor();assert((await p.locator('script[type=module]').getAttribute('src')).endsWith(old.oldScript));assert(await stillCached());
    console.log('Warmed the actual previous catalogue and its own JavaScript in an anonymous mobile browser.');
  }else{
-   await p.goto(revision==='26.13-navigation'?site+'/':site+'/?edition='+edition,{waitUntil:'domcontentloaded'});assert(await stillCached(),'The previous module must still be readable from disk.');
-   if(revision==='26.13-navigation'){
+   await p.goto(['26.13-navigation','26.14'].includes(revision)?site+'/':site+'/?edition='+edition,{waitUntil:'domcontentloaded'});assert(await stillCached(),'The previous module must still be readable from disk.');
+   if(revision==='26.14'){
+     assert(!(await p.locator('script[type=module]').getAttribute('src')).endsWith(old.oldScript));
+     await checkEdition2614(p);
+     console.log('::notice title=Returning mobile browser::Cached PR 14 catalogue module retained. PR 15 canonical home, 26.14 APK, mod versions, no-download preview, retired bookmarks and version-compatible feed checked anonymously.');
+   }else if(revision==='26.13-navigation'){
      await p.locator('#entry-screen').waitFor({state:'hidden'});assert.equal(await p.locator('[data-player-edition]').textContent(),'26.13');
      assert.equal(await p.locator('.site-revision').textContent(),'PR #14');await p.evaluate(()=>window.__rotoLiveTab=1);
      await p.getByRole('link',{name:/1989 for Android/}).click();await p.getByRole('link',{name:'Download APK'}).waitFor();assert((await p.locator('[data-player-apk]').getAttribute('href')).endsWith('/1989-player-v26.13/1989.apk'));

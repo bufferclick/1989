@@ -1,0 +1,74 @@
+{
+  "run": "https://github.com/bufferclick/1989/actions/runs/51656269180",
+  "source": "9cae12c36eb51e94ef2efced63e47264c6313617",
+  "recordingsJob": 159674293941,
+  "library": {
+    "old": "fd5b7bb7d888b1b2048392317651174bffdaa2a8b840d84e32ee1fcccfdb3adc",
+    "new": "4449f7ed5a32781efc82d9d7e738dde1edaf0ee94f7d9733670387bce0591ad4",
+    "ordered": [
+      "Performance Stats, In use",
+      "Fast Intro mod, Off",
+      "Legacy: Granny, In use"
+    ],
+    "from": "26.13",
+    "to": "26.14",
+    "retainedFamilies": [
+      [
+        "buffer.legacy-granny",
+        "1.0",
+        "legacy-87dfaf94c35cef2c6692010c92bec84d0435f9891ab5974ebe6a8ecab129d4a9"
+      ],
+      [
+        "buffer.speedrun",
+        "3.2",
+        "ab106454-62d5-439d-a57a-405263128337"
+      ],
+      [
+        "buffer.performance-stats",
+        "1.1",
+        "16978da8-36a3-4a52-a854-3304743086b3"
+      ]
+    ],
+    "scope": "Exact stable APKs. Android install -r with no data clear; Files imports, order, switches, versions and family IDs read back offline. Not the public OTA test."
+  },
+  "videos": {
+    "signed-fresh.mp4": {
+      "sha256": "7cf92cea4a94c3653c21581a591705e05ea8b5c8dfbe28cb70b5d5bdc5fd5cb0",
+      "settledHUDFrame": 316,
+      "frames": 440,
+      "secondsSceneToControl": 5.832,
+      "pid": "9366"
+    },
+    "signed-restart.mp4": {
+      "sha256": "14befe7e4139e3f4af566482a152f978f670a71ccf7f5209e72b11c722e64c36",
+      "settledHUDFrame": 98,
+      "frames": 192,
+      "secondsSceneToControl": 2.08,
+      "pid": "9366"
+    }
+  },
+  "gameJob": 159676148332,
+  "gameConclusion": "failure",
+  "gameEvidence": {
+    "archive": 17796558908,
+    "digest": "sha256:e8d0277c959baab9cd580a52383913dea2fd81c4b1a38fe858ac8396abbfb80e",
+    "captureReadback": 51658006067,
+    "screen": [
+      1440,
+      720
+    ],
+    "sha256": "29bed2cabddb6a4dd2ef032afb0efd2a783ca81554e0e0f2dbc67f54d66ce9f7",
+    "averageRGB": [
+      1.0,
+      1.6,
+      0.9
+    ],
+    "titleBoxLumaErrors": [
+      115.6,
+      71.4,
+      60.6,
+      60.0
+    ]
+  },
+  "scope": "The installer foregrounded the re-signed game, but its dim title did not pass the normal visual check in this run. No public channel, 1.2 catalogue replacement, or complete game handoff is established here."
+}
