@@ -1,0 +1,23 @@
+name: Read the unmatched game frame in the 26.13 upgrade observation
+on:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['.github/workflows/1989-game-frame.yml']
+permissions: {contents: read, actions: read}
+jobs:
+  frame:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false}
+      - name: Read the fixed failed runner's screenshots (no installs or publishing)
+        uses: actions/download-artifact@v4
+        with:
+          run-id: 51656269180
+          name: observed-game-upgrade
+          github-token: ${{ github.token }}
+          path: '${{ runner.temp }}/observed'
+      - run: |
+          python3 -m pip install --user -q --break-system-packages Pillow==11.3.0
+          python3 1989/mod-studio/publish/read_game_frame.py "$RUNNER_TEMP/observed/last-frame.png"
