@@ -1,6 +1,6 @@
 # 1989.ro.to repository updates
 
-**Live: [26.14 Android](https://1989.ro.to/downloads/android/), [Windows compiler](https://1989.ro.to/downloads/compiler/) and [individual optional mods](https://1989.ro.to/mods/).** [PR 15](https://github.com/bufferclick/1989roto/pull/15) updated the catalogue and its matching player feed. [Public Pages receipt](../checks/results/website/26.14/pages.json): 21 responses matched the merge and a returning mobile browser retained the PR 14 cache. The selector has a test-status page, no download. No installer includes mods, and no Firebase deployment is part of this receipt.
+**Live: [Android 26.15](https://1989.ro.to/downloads/android/) and [Windows compiler 26.15](https://1989.ro.to/downloads/compiler/).** [PR 16](https://github.com/bufferclick/1989roto/pull/16) published a separate [Granny Spawn Selector 1.1](https://1989.ro.to/mods/granny-spawn-selector/) for 26.15+, and updated [Performance Stats 1.2](https://1989.ro.to/mods/performance-stats/) with the player-side two-pixel change and re-sign instructions. Legacy players receive the compatible feed. [Anonymous Pages and returning-browser readback](../checks/results/website/26.15/pages.json). No Firebase deployment.
 
 
 ## From GitHub Actions — no local EXE or GitHub CLI

@@ -1,6 +1,6 @@
 # 1989 on Android
 
-[**Download stable 1989 26.14 (APK, player only)**](https://github.com/bufferclick/1989/releases/download/1989-player-v26.14/1989.apk) · [Website](https://1989.ro.to/) · [Community mods](https://1989.ro.to/mods/)
+[**Download stable 1989 26.15 (APK, player only)**](https://github.com/bufferclick/1989/releases/download/1989-player-v26.15/1989.apk) · [Website](https://1989.ro.to/) · [Community mods](https://1989.ro.to/mods/)
 
 1. Install and open **1989**. Use your own Granny: Legacy Mobile 1.3.3 installation, or select its original APK through Android Files. The game is not included. Allow at least 1.4 GB of internal staging space plus room to install the separate game.
 2. **Add mod → Choose .roto files**, or **Browse Community Mods** to download a mod. No examples are preinstalled. Tap a mod to turn it off or move it **up or down one place**. At each setting the highest enabled mod wins. The signing button counts only contributors.
@@ -12,9 +12,9 @@
 
 ## Update a stable player
 
-If stable **26.13** is installed, open **⋯ → Updates** and tap **Check now**, or leave automatic checks on. When **Verified v26.14 is ready to install** appears, tap **Update** and confirm **Update** in Android. Installing the versioned APK above over the existing player also works. **Do not uninstall 1989 or clear its data.** A fresh installation starts empty; an update keeps the library, its order, enabled states and local game signer. The player update does not change the game already installed. To apply a new mod or renderer, **Sign Granny** and confirm Android’s game **Update**. Numbered previews are not on this channel.
+If stable **26.14** is installed, open 1989 online with automatic checks on. It downloads the public 26.15 APK itself and verifies it. Tap **Update**, then approve Android’s **Update** prompt. For a manual check, use **⋯ → Updates → Check now**. Installing the versioned APK above over the existing player also works. **Do not uninstall 1989 or clear its data.** A fresh installation starts empty; an update keeps the library, its order, enabled states and local game signer. The player update does not change the game already installed. To apply a new mod or renderer, **Sign Granny** and confirm Android’s game **Update**. Numbered previews are not on this channel.
 
-[Public APK and update-feed verification](../checks/results/mod-studio/v26.14/publication.json) · [26.13 → 26.14 library and game checks](../checks/results/mod-studio/v26.14/README.md) · [owner key backup](publish/PLAYER-KEY.md).
+[Public APK and update-feed verification](../checks/results/mod-studio/v26.15/publication.json) · [Public 26.14 → 26.15 Android update](../checks/results/mod-studio/v26.15/public-update.json) · [owner key backup](publish/PLAYER-KEY.md).
 
 ## Global settings and mod updates
 
@@ -27,15 +27,15 @@ Leave **Global settings** on to keep using the same signed game. Settings and pr
 The [mods catalogue](https://1989.ro.to/mods/) lists optional `.roto` files individually. Neither the Android player nor the Windows editor comes with any mods.
 
 - [**Fast Intro 3.2**](https://1989.ro.to/mods/fast-intro/): speeds up the loaded introduction, including **Pause → Restart Run**, then returns to the normal clock. It does not raise the FPS cap.
-- [**Performance Stats 1.2**](https://1989.ro.to/mods/performance-stats/): FPS and decimal milliseconds per delivered game frame, not network latency. Sign and install the game with 26.14 to get the smaller translucent bottom-left meter. Turn the mod off and sign again to hide it.
+- [**Performance Stats 1.2**](https://1989.ro.to/mods/performance-stats/): FPS and decimal milliseconds per delivered game frame, not network latency. Pack v1.2 works with 26.14+. Re-sign with 26.15 to move the same meter two pixels right without changing its size or opacity. Turn the mod off and sign again to hide it.
 - [**No Start Credits 1.0**](https://1989.ro.to/mods/no-start-credits/): skips the two game-credit slides, not the Unity splash or the Day 1 intro. Requires 26.14.
-- [**Granny Spawn Selector**](https://1989.ro.to/mods/granny-spawn-selector/): [tested separately](../checks/results/granny-spawn-selector/README.md). The stable 26.14 player **cannot** apply its new slot. No public mod download is offered for this player.
+- [**Granny Spawn Selector 1.1**](https://1989.ro.to/mods/granny-spawn-selector/): download the standalone `.roto` for **26.15+**. Update the player first if you have 26.14.
 
 [Windows project editor](https://1989.ro.to/downloads/compiler/) · [AI author guide](https://1989.ro.to/guide/ai/). The compiler creates `.roto` data files, not game APKs. Keep the editable project and its bundle UUID so later versions update the same mod.
 
-## 26.15 candidate in this checkout (not the public 26.14 OTA)
+## What changed in 26.15
 
-[**Tested APK, separate `.roto`, install steps and exact Android results**](../checks/results/mod-studio/v26.15/README.md). This updates the permanent player on a test phone; it is not a side-by-side installation or a public OTA.
+[**Tested APK, separate `.roto`, install steps and exact Android results**](../checks/results/mod-studio/v26.15/README.md). This is the permanent, owner-signed player on the public update channel.
 
 - The ordinary player now understands [Granny Spawn Selector](../mods/Granny-Spawn-Selector.roto). Import the separate `.roto` in Files, sign and confirm Android’s install/update. In the game, **Play → Options → Granny spawn** has four stops: **1 Basement, 2 Living room, 3 Bedroom, 4 Middle floor (stair landing)**. Item Preset is a different slider. Turn the mod off and sign again for stock behavior.
 - Each library row shows its own icon and **By _creator_**, including off and skipped rows. A pack can supply `overlay/library/icon.png` without changing the game's launcher icon. Older files use known catalogue art, their own launcher artwork, or their title initial. The creator is the pack's credit, not a verified account. **View on GitHub** opens [the player repository](https://github.com/bufferclick/1989).

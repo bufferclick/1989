@@ -1,0 +1,14 @@
+{
+  "merge": "e1a90762e157dc600c938cbeb97287c5ae22e01c",
+  "tree": "7c2a118976ff5f423b9e650903bb0cc1010bdd04",
+  "site": "https://1989.ro.to/",
+  "review": "https://github.com/bufferclick/1989roto/pull/16",
+  "deployment": "https://github.com/bufferclick/1989/actions/runs/51685094592",
+  "served": "https://1989.ro.to/ PR #16 e1a90762e157dc600c938cbeb97287c5ae22e01c, 19 public responses match the reviewed tree",
+  "browser": "Cached PR 15 module retained. Checked canonical home, 26.15 APK, each mod page, its download and player-compatible feed anonymously.",
+  "beforeCache": {
+    "id": 17807962672,
+    "digest": "sha256:573a26bc4050954b80a1b781a703d72621009dcf1df502cf77b4f777159d217f"
+  },
+  "scope": "Public, anonymous mobile visit after deployment with the prior site cache retained. Individual files were read back before merge; account UI tests are not production sign-ins or data writes."
+}

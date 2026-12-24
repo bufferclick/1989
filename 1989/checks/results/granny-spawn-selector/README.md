@@ -9,11 +9,11 @@ The first **585-byte, v1.0** `Granny-Spawn-Selector.roto` contains a manifest an
 | [Four playthroughs with the separate project-built pack](https://github.com/bufferclick/1989/actions/runs/51664204922) · [receipt](standalone.json) | After one sign, the test started the same uninstrumented game four times. It selected **3 → 1 → 4 → 2** independently of Item Preset, continued through Tips, reached the HUD and opened Pause each time. After disabling and re-signing it played again, this time with only the stock Item Preset. |
 | Read-back from the installed game | With the mod on, all three edited scene/asset banks matched the observer-free build. With it off, the **entire** Unity bundle matched stock. These measurements came from Android’s installed APK, not a staged build. |
 
-### The 26.15 candidate
+### Public 26.15 player and selector 1.1
 
-The ordinary candidate player now includes the tested recipe; there is no special selector host or separate test-only build flag. The new standalone v1.1 mod keeps its original bundle UUID and adds the **1-4** library badge. This artwork does not change the game icon. Existing public 26.14 installations still cannot apply either version. The table above describes v1.0, not a production release of v1.1.
+The public 26.15 player includes the tested recipe; there is no special selector host or separate test-only build flag. The new standalone v1.1 mod keeps its original bundle UUID and adds the **1-4** library badge. This artwork does not change the game icon. Existing public 26.14 installations still cannot apply either version. The table above describes v1.0, not a production release of v1.1.
 
-**Now verified on the ordinary candidate:** [actual APK, separate mod, and instructions](../mod-studio/v26.15/README.md). [Android run](https://github.com/bufferclick/1989/actions/runs/51676194470): one sign, four plays in the order **3 → 1 → 4 → 2**, then off → sign → update → stock slider and stock bundle. [On/off receipts](../mod-studio/v26.15/selector.json). This is not an update for 26.14 itself.
+**[Download selector 1.1](https://github.com/bufferclick/1989/releases/download/roto-compiler-26.15/Granny-Spawn-Selector.roto)** or visit the [live mod page](https://1989.ro.to/mods/granny-spawn-selector/). **Verified on the ordinary player:** [actual APK, separate mod, and instructions](../mod-studio/v26.15/README.md). [Android run](https://github.com/bufferclick/1989/actions/runs/51676194470): one sign, four plays in the order **3 → 1 → 4 → 2**, then off → sign → update → stock slider and stock bundle. [On/off receipts](../mod-studio/v26.15/selector.json). This is not an update for 26.14 itself.
 
 ### Reproduce v1.1 from source
 
