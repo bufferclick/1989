@@ -5,7 +5,7 @@ from deploy_pr6 import REPO,SOURCE,BRANCH,SITE,api,git,require,site_settings,liv
 
 
 def run(mode,number):
-    editions={7:'26.10',8:'26.11',9:'26.12',10:'26.12',11:'26.12',12:'26.12',13:'26.13'};edition=editions[number];ticket=f'.github/website-deploy-pr{number}.txt'
+    editions={7:'26.10',8:'26.11',9:'26.12',10:'26.12',11:'26.12',12:'26.12',13:'26.13',14:'26.13'};edition=editions[number];ticket=f'.github/website-deploy-pr{number}.txt'
     spec=json.loads(Path(__file__).with_name(f'pr{number}.json').read_text());base,head,tree=(spec[k] for k in ('base','head','tree'))
     require(spec['pr']==number and all(re.fullmatch('[a-f0-9]{40}',v) for v in (base,head,tree)), 'Unexpected review spec')
     if mode=='ticket':
@@ -57,13 +57,16 @@ def run(mode,number):
             routes[path]=blob(path+'index.html')
         require(b'All submitted mods' in routes['moderation/submissions/'] and b'data-like-mod="fast-intro"' in routes['mods/fast-intro/'] and b'data-like-mod="performance-stats"' in routes['mods/performance-stats/'],'Missing reviewed community controls')
         require(b'submitOverlayV2' not in routes[entry.decode()], 'Unexpected legacy submission gate')
-    if number==13:
+    if number in (13,14):
         f=json.loads(routes['catalogue.json']);expected=json.loads(Path('1989roto/web/src/mod-releases.json').read_text())
         require(f.get('updates')==expected and len(f['mods'])==len(expected)==4,'Wrong public mod update catalogue')
         for name in ['downloads/','downloads/android/','downloads/compiler/','guide/','guide/ai/','guide/authoring/']+['mods/'+m['slug']+'/' for m in f['mods']]:
             routes[name]=blob(name+'index.html')
         for m in f['mods']:require(m['download'].encode() in routes['mods/'+m['slug']+'/'],'Missing published mod link')
-        require(b'1989-player-v26.13/1989.apk' in routes['downloads/android/'] and b'PR #13' in routes[''], 'Wrong public player or website edition')
+        require(b'1989-player-v26.13/1989.apk' in routes['downloads/android/'] and f'PR #{number}'.encode() in routes[''], 'Wrong public player or website edition')
+    if number==14:
+        require(b'data-player-edition' in routes[''] and b'data-player-apk' in routes['downloads/android/'] and b'id="site-routes"' in index,'Missing stable edition or shell')
+        for name in set(re.findall(rb'\./(assets/(?:account|chunk)-[A-Z0-9]+\.js)',routes[entry.decode()])):routes[name.decode()]=blob(name.decode())
     end=time.monotonic()+560
     while time.monotonic()<end:
         status=api('pages/builds/latest');require(not(status['commit']==merge and status['status'] in ('errored','error','failed')),'Pages build failed')
@@ -75,4 +78,4 @@ def run(mode,number):
         time.sleep(8)
     raise RuntimeError('Pages did not serve the exact reviewed edition in time')
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('mode',choices=['ticket','preview','live']);p.add_argument('number',type=int,choices=[7,8,9,10,11,12,13]);args=p.parse_args();run(args.mode,args.number)
+    p=argparse.ArgumentParser();p.add_argument('mode',choices=['ticket','preview','live']);p.add_argument('number',type=int,choices=[7,8,9,10,11,12,13,14]);args=p.parse_args();run(args.mode,args.number)

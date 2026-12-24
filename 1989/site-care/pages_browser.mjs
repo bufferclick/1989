@@ -2,8 +2,9 @@
 // disable the cache; a new cold browser is not evidence about a returning phone.
 import {createHash} from 'node:crypto';import {catalogue} from '../../1989roto/web/src/downloads.js';import assert from 'node:assert/strict';import os from 'node:os';import path from 'node:path';import fs from 'node:fs/promises';import {createRequire} from 'node:module';
 const require=createRequire(new URL('../../1989roto/web/package.json',import.meta.url));const {chromium}=require('playwright-core');
-const [phase,cache,revision='26.10']=process.argv.slice(2),manualUpdate=['26.12-manual','26.12-creators','26.12-community'].includes(revision),edition=manualUpdate?'26.12':revision,site='https://1989.ro.to';assert(['before','after'].includes(phase)&&path.isAbsolute(cache));
+const [phase,cache,revision='26.10']=process.argv.slice(2),manualUpdate=['26.12-manual','26.12-creators','26.12-community'].includes(revision),edition=manualUpdate?'26.12':revision.split('-')[0],site='https://1989.ro.to';assert(['before','after'].includes(phase)&&path.isAbsolute(cache));
 const releases={
+ '26.13-navigation':{"previousPR": 13, "oldRoute": "/mods/?edition=26.13", "oldTitle": "Fast Intro mod", "oldScript": "/app.js?v=5e078fb784dd9c63", "oldAsset": "assets/account-RXPSRXGM.js"},
  '26.13':{"previousPR": 12, "oldRoute": "/mods/?edition=26.12", "oldTitle": "Fast Intro mod", "oldScript": "/app.js?v=d430090cdc4785a6", "oldAsset": "assets/account-RXPSRXGM.js"},
  '26.12-community':{previousPR:11,oldRoute:'/mods/?edition=26.12',oldTitle:'Fast Intro mod',oldScript:'/app.js?v=343ebcb39ddf39c9',oldAsset:'assets/account-FY6JRB7W.js'},
  '26.12-creators':{previousPR:10,oldRoute:'/mods/?edition=26.12',oldTitle:'Fast Intro mod',oldScript:'/app.js?v=adc4a3e812b0b7dd',oldAsset:'assets/account-6XOVHRSI.js'},
@@ -21,8 +22,16 @@ try{
    await p.goto(site+old.oldRoute,{waitUntil:'domcontentloaded'});await card(old.oldTitle).waitFor();assert((await p.locator('script[type=module]').getAttribute('src')).endsWith(old.oldScript));assert(await stillCached());
    console.log('Warmed the actual previous catalogue and its own JavaScript in an anonymous mobile browser.');
  }else{
-   await p.goto(site+'/?edition='+edition,{waitUntil:'domcontentloaded'});assert(await stillCached(),'The previous module must still be readable from disk.');
-   if(edition==='26.13'){
+   await p.goto(revision==='26.13-navigation'?site+'/':site+'/?edition='+edition,{waitUntil:'domcontentloaded'});assert(await stillCached(),'The previous module must still be readable from disk.');
+   if(revision==='26.13-navigation'){
+     await p.locator('#entry-screen').waitFor({state:'hidden'});assert.equal(await p.locator('[data-player-edition]').textContent(),'26.13');
+     assert.equal(await p.locator('.site-revision').textContent(),'PR #14');await p.evaluate(()=>window.__rotoLiveTab=1);
+     await p.getByRole('link',{name:/1989 for Android/}).click();await p.getByRole('link',{name:'Download APK'}).waitFor();assert((await p.locator('[data-player-apk]').getAttribute('href')).endsWith('/1989-player-v26.13/1989.apk'));
+     await p.getByRole('navigation').getByRole('link',{name:'Mods',exact:true}).click();const stats=card('Performance Stats');await stats.getByRole('button',{name:'Likes',exact:true}).waitFor();await stats.getByRole('link').click();
+     await p.getByRole('button',{name:'Likes',exact:true}).click();await p.getByRole('dialog',{name:'Likes',exact:true}).waitFor();await p.keyboard.press('Escape');await p.goBack();await card('Pocket Menu').getByRole('link').waitFor();
+     assert.equal(await p.evaluate(()=>window.__rotoLiveTab),1);assert.equal(await p.locator('#account span').textContent(),'Account');
+     console.log('::notice title=Returning mobile browser::Cached PR 13 module retained. Canonical live home, stable APK, catalogue, heart detail and Back used a single PR 14 document; no private sign-in or writes.');
+   }else if(edition==='26.13'){
      await p.goto(site+'/mods/?edition=26.13');
      for(const {slug,title,download} of catalogue){
        const link=card(title).getByRole('link');await link.waitFor();assert.equal(await link.getAttribute('href'),'/mods/'+slug+'/');
