@@ -1,9 +1,6 @@
 name: Verify the tested Android player without publishing
 on:
-  push:
-    branches: [arena/8537d727-captest]
-    paths:
-      - '1989/checks/results/mod-studio/v26.15/provenance.json'
+  workflow_dispatch: {} # Optional preflight. Every public release calls these same device checks.
   workflow_call:
     inputs:
       release_receipt:

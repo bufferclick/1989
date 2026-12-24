@@ -1,10 +1,10 @@
 {
   "channel": "stable",
-  "tag": "1989-player-v26.14",
-  "run": 51653090516,
-  "source": "669d260b784a1f6ed9a72fc74d67a588e74aaea5",
-  "artifact": 17796648519,
-  "apkSha256": "4449f7ed5a32781efc82d9d7e738dde1edaf0ee94f7d9733670387bce0591ad4",
-  "clockComparison": 51653090404,
+  "tag": "1989-player-v26.15",
+  "run": 51678646622,
+  "source": "545dbe294b26e473b5ac5726f578e8cfdd807383",
+  "artifact": 17807272318,
+  "apkSha256": "9257d8bbac87a59fee450c690abf3858950d044e51fcdc15aa929f80b98e6281",
+  "clockComparison": 51678646604,
   "tagTarget": "reviewed-branch-head"
 }
