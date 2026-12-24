@@ -1,0 +1,18 @@
+{
+  "run": 51653090516,
+  "clockComparison": 51653090404,
+  "source": "669d260b784a1f6ed9a72fc74d67a588e74aaea5",
+  "jobs": {
+    "build": 159663723368,
+    "review": 159673616122
+  },
+  "artifact": 17796648519,
+  "archiveDigest": "sha256:9deccb47453c406c22c21bf29f8c67e5b6af98231ef9155ccfc13b76cecc8b3b",
+  "sha256": {
+    "record.json": "8c52c3d88d99db532e61e3e228fb0a9b301227de5fd419d1f61867a5bd9cdd0b",
+    "1989.apk": "4449f7ed5a32781efc82d9d7e738dde1edaf0ee94f7d9733670387bce0591ad4",
+    "performance-stats.png": "cffb02d330142f679fbdcc24b87a8bfbc5e5872cf18470aa7ff00161c9a495e6",
+    "mod-update-badges.png": "518ada5217dfb304f69b18ab40ecafa1315d6723362d7f07347572e8cd4896b2",
+    "after-self-update.png": "2d853d84c5352896a6f138572fcb154870292dfebd5e643e32a6a0e416ca399b"
+  }
+}
