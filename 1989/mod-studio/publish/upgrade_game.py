@@ -90,6 +90,9 @@ def installed(r, player, label):
 def sign(r,count,action,label,player):
     ui.tap(r.tap_sign(count,action));r.opened_game(r.COPY)
     result=installed(r,player,label)
+    # Foreground handoff was checked above. Take comparable readings on cold
+    # launches of Android's installed game, not a half-covered installer frame.
+    r.base.start(r.COPY,r.STATS_ACTIVITY)
     try:
         try:r.base.get_frame(r.COPY,label+'-title.png',r.base.REFS/'before-play.png',r.base.TITLE,detect_home=True)
         except r.base.ReturnedHome:
@@ -151,6 +154,11 @@ def run(public):
     assert obs['after']['signerSha256']==obs['before']['signerSha256'] and obs['after']['sha256']!=obs['before']['sha256']
     assert obs['after']['hostSha256']!=obs['before']['hostSha256'],'The renderer was not replaced'
     obs['newSamples']=meter(r.COPY,'new-meter.png')
+    if compact:
+        width=lambda samples:len(str(int(samples[-1][0])))
+        for _ in range(3):
+            if width(obs['oldSamples'])==width(obs['newSamples']):break
+            obs['newSamples']=meter(r.COPY,'new-meter.png')
     obs['fonts']={k:font_ink(r.OUT/(k+'-meter.png'),k=='old' and not compact) for k in ('old','new')};a,b=obs['fonts'].values()
     if (OLD,NEW)==('26.14','26.15'):
         from meter_position import displacement
