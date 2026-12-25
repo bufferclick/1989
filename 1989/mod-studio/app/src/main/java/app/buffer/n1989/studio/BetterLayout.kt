@@ -41,7 +41,7 @@ internal class BetterLayout(val pads:MutableList<Pad>,val scope:String) {
         }
         fun read(c:Context,scope:String,saved:String?=null):BetterLayout {
             require(validScope(scope));val vals=defaults.toMutableList();val text=saved ?: c.getSharedPreferences(STORE,0).getString(scope,null)
-            if(text!=null){val a=JSONArray(text);require(a.length()==vals.size);for(i in vals.indices){val row=a.getJSONArray(i);val x=row.getDouble(0).toFloat();val y=row.getDouble(1).toFloat();val size=row.getInt(2);val alpha=row.getInt(3);require(row.length()==5 && x in 0f..1f && y in 0f..1f && size in 50..200 && alpha in 10..100);vals[i]=vals[i].copy(x=x,y=y,size=size,alpha=alpha,moved=row.getBoolean(4))}}
+            if(text!=null){val a=JSONArray(text);require(a.length()==vals.size);for(i in vals.indices){val row=a.getJSONArray(i);val x=row.getDouble(0).toFloat();val y=row.getDouble(1).toFloat();val size=row.getInt(2);val alpha=row.getInt(3);require(row.length()==5 && x in 0f..1f && y in 0f..1f && size in 50..200 && alpha in 0..100);vals[i]=vals[i].copy(x=x,y=y,size=size,alpha=alpha,moved=row.getBoolean(4))}}
             return BetterLayout(vals,scope)
         }
     }

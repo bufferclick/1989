@@ -143,9 +143,10 @@ class ModStudio : Activity() {
         prefs.edit().remove("builtFor").putString("modReceipt",title).putString("modReceiptDetails",body).apply()
         return if(failed.isEmpty()) "Sign and install the game again to use updated mods." else other
     }
+    private fun controlScope(s:Stack)=if(global) "global" else s.branding.id
     private fun stamp(s: Stack) = hash(buildString {
         append("$version/global:$global\n");append(uriString ?: "installed"); append("\n"); append(target(s))
-        if(s.better)append(BetterLayout.read(this@ModStudio,if(global) "global" else target(s)).encode())
+        if(s.better)append(BetterLayout.read(this@ModStudio,controlScope(s)).encode())
         append("\nlabel:").append(s.branding.name);append("\nicon:").append(s.icon?.let(::hash))
         for ((path, id) in s.winners) {
             val files = s.rows.single { it.id == id }.manifest.getJSONArray("files")
@@ -317,7 +318,7 @@ class ModStudio : Activity() {
                 "Remove mod" -> AlertDialog.Builder(this).setMessage("Remove this mod from 1989? Your .roto file stays in Files.")
                     .setPositiveButton("Remove") { _, _ -> lib.edit(row.id, "remove"); live.say() }.setNegativeButton("Cancel", null).show()
                 "Move up", "Move down" -> { lib.edit(row.id,if(options[i]=="Move up")"up" else "down");live.say() }
-                "Edit controls" ->startActivity(Intent(this,ControlsActivity::class.java).putExtra("profile",if(global) "global" else target(s)))
+                "Edit controls" ->startActivity(Intent(this,ControlsActivity::class.java).putExtra("profile",controlScope(s)))
                 "Mod details" -> {
                     val files = row.manifest.getJSONArray("files")
                     val lines = (0 until files.length()).map { files.getJSONObject(it).getString("path") }.map { path ->
@@ -348,11 +349,11 @@ class ModStudio : Activity() {
     private fun sign(s: Stack) {
         fun start() {
             val c = applicationContext; val uri = uriString?.let(Uri::parse); val file = if (uri == null) installed() else null
-            val id = target(s); val mark = stamp(s); val shared=global
+            val id = target(s); val mark = stamp(s); val shared=global;val scope=controlScope(s)
             work("Preparing game copy…") { status ->
                 prefs.edit().remove("builtFor").remove("savedFor").apply()
                 val source: () -> InputStream = { if (uri != null) requireNotNull(c.contentResolver.openInputStream(uri)) else requireNotNull(file).inputStream() }
-                BuildCopy.build(c, source, StudioPlan(c, s.copy(branding = s.branding.copy(id = id)),shared), status)
+                BuildCopy.build(c, source, StudioPlan(c, s.copy(branding = s.branding.copy(id = id)),shared,scope), status)
                 Files.move(BuildCopy.output(c).toPath(),GameFiles.apk(c).toPath(),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING)
                 prefs.edit().putString("builtFor",mark).apply();live.nextGame=true;""
             }

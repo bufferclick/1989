@@ -2,6 +2,8 @@ package app.buffer.n1989.studio
 
 import android.app.Activity
 import android.content.Intent
+import android.content.res.ColorStateList
+import android.app.AlertDialog
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -37,7 +39,7 @@ class ControlsActivity : Activity() {
         val scope=(if(external)url?.getQueryParameter("profile") else intent.getStringExtra("profile")) ?: ""
         if(!BetterLayout.validScope(scope)){finish();return};model=BetterLayout.read(this,scope,saved?.getString("draft"));selected=(saved?.getInt("selected") ?: 0).coerceIn(model.pads.indices);opacity=saved?.getBoolean("opacity")==true;bottom=saved?.getBoolean("bottom")==true
         @Suppress("DEPRECATION") window.decorView.systemUiVisibility=View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-        field=FrameLayout(this);field.setBackgroundColor(0xff26352c.toInt());setContentView(field)
+        field=FrameLayout(this);field.background=PracticeField();setContentView(field)
         for(i in model.pads.indices){val tile=label("");tiles+=tile;field.addView(tile);tile.isFocusable=true;tile.setOnClickListener{select(i)}
             var pointer=-1;var dx=0f;var dy=0f
             tile.setOnTouchListener{v,e->when(e.actionMasked){
@@ -47,9 +49,9 @@ class ControlsActivity : Activity() {
         }
         tray=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;background=face(0xf2222323.toInt(),0xff080808.toInt());setPadding(dp(5),dp(2),dp(5),dp(2))};field.addView(tray,pin(dp(270),-2,Gravity.TOP or Gravity.CENTER_HORIZONTAL))
         val heading=LinearLayout(this);tray.addView(heading);cycle=action(""){select((selected+1)%tiles.size)};cycle.contentDescription="Select next control";heading.addView(cycle,LinearLayout.LayoutParams(0,-2,1f));heading.addView(action("Move panel"){bottom=!bottom;place()})
-        val row=LinearLayout(this);tray.addView(row);mode=action(""){opacity=!opacity;refresh()};row.addView(mode,LinearLayout.LayoutParams(0,-2,1f));row.addView(action("↶"){setAmount(100);refresh()}.apply{contentDescription="Reset selected setting"});slider=SeekBar(this);tray.addView(slider,-1,dp(28));slider.setOnSeekBarChangeListener(object:SeekBar.OnSeekBarChangeListener{override fun onStartTrackingTouch(s:SeekBar){};override fun onStopTrackingTouch(s:SeekBar){};override fun onProgressChanged(s:SeekBar,n:Int,user:Boolean){if(user && !syncing){setAmount(n+if(opacity)10 else 50);refresh()}}})
-        all=CheckBox(this).apply{text="Apply to all buttons";setTextColor(Color.WHITE);isChecked=saved?.getBoolean("all")==true};tray.addView(all)
-        val footer=LinearLayout(this);field.addView(footer,pin(-2,-2,Gravity.BOTTOM or Gravity.LEFT));footer.addView(action("Cancel"){finish()});footer.addView(action("Save for next sign"){
+        val row=LinearLayout(this);tray.addView(row);mode=action(""){opacity=!opacity;refresh()};row.addView(mode,LinearLayout.LayoutParams(0,-2,1f));row.addView(action("↶"){setAmount(100);refresh()}.apply{contentDescription="Reset selected setting"});slider=SeekBar(this).apply{progressTintList=ColorStateList.valueOf(green);thumbTintList=ColorStateList.valueOf(green)};tray.addView(slider,-1,dp(28));slider.setOnSeekBarChangeListener(object:SeekBar.OnSeekBarChangeListener{override fun onStartTrackingTouch(s:SeekBar){};override fun onStopTrackingTouch(s:SeekBar){};override fun onProgressChanged(s:SeekBar,n:Int,user:Boolean){if(user && !syncing){setAmount(n+if(opacity)0 else 50);refresh()}}})
+        all=CheckBox(this).apply{text="Apply to all buttons";setTextColor(Color.WHITE);isChecked=saved?.getBoolean("all")==true};tray.addView(all);all.setOnCheckedChangeListener{_,checked->if(checked){val p=model.pads[selected];setAmount(if(opacity)p.alpha else p.size);refresh()}}
+        val footer=LinearLayout(this);field.addView(footer,pin(-2,-2,Gravity.BOTTOM or Gravity.LEFT));footer.addView(action("Cancel"){finish()});footer.addView(action("Reset layout"){AlertDialog.Builder(this).setMessage("Reset all six controls? Changes are only kept if you save.").setNegativeButton("Cancel",null).setPositiveButton("Reset"){_,_->model.pads.clear();model.pads.addAll(BetterLayout.defaults);refresh()}.show()});footer.addView(action("Save for next sign"){
             if(!model.save(this)){Toast.makeText(this,"Layout was not saved",Toast.LENGTH_LONG).show();return@action}
             Toast.makeText(this,"Layout saved. Sign and install to apply it.",Toast.LENGTH_LONG).show();if(external)startActivity(Intent(this,ModStudio::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP));finish()
         })
@@ -57,9 +59,9 @@ class ControlsActivity : Activity() {
     }
     private fun select(i:Int){selected=i;refresh()}
     private fun setAmount(value:Int){for(i in model.pads.indices)if(i==selected || all.isChecked){val p=model.pads[i];model.pads[i]=if(opacity)p.copy(alpha=value) else p.copy(size=value)}}
-    private fun refresh(){val p=model.pads[selected];val value=if(opacity)p.alpha else p.size;val name=if(opacity)"Opacity" else "Scale";cycle.text=p.title+"  ›";mode.text="$name: $value%";mode.contentDescription="Switch scale or opacity";syncing=true;slider.max=if(opacity)90 else 150;slider.progress=value-if(opacity)10 else 50;slider.contentDescription="$name: $value%";syncing=false;place()}
+    private fun refresh(){val p=model.pads[selected];val value=if(opacity)p.alpha else p.size;val name=if(opacity)"Opacity" else "Scale";cycle.text=p.title+"  ›";mode.text="$name: $value%";mode.contentDescription="Switch scale or opacity";syncing=true;slider.max=if(opacity)100 else 150;slider.progress=value-if(opacity)0 else 50;slider.contentDescription="$name: $value%";syncing=false;place()}
     private fun place(){val w=field.width;val h=field.height;if(w<1||h<1)return
-        for((i,v) in tiles.withIndex()){val p=model.pads[i];val base=h*(if(p.key=="Joystick") .225f else .134f);val side=(base*p.size/100).roundToInt().coerceIn(1,minOf(w,h));val lp=v.layoutParams as FrameLayout.LayoutParams;if(lp.width!=side||lp.height!=side){lp.width=side;lp.height=side;v.layoutParams=lp};v.x=(w*p.x-side*.5f).coerceIn(0f,(w-side).toFloat());v.y=(h*p.y-side*.5f).coerceIn(0f,(h-side).toFloat());v.text=p.glyph;v.textSize=(side/resources.displayMetrics.scaledDensity*.38f);v.contentDescription=p.title+" control";v.background=face(Color.argb(p.alpha*225/100,110,112,116),if(i==selected)green else edge,if(i==selected)3 else 2)}
+        for((i,v) in tiles.withIndex()){val p=model.pads[i];val base=h*(if(p.key=="Joystick") .225f else .134f);val side=(base*p.size/100).roundToInt().coerceIn(1,minOf(w,h));val lp=v.layoutParams as FrameLayout.LayoutParams;if(lp.width!=side||lp.height!=side){lp.width=side;lp.height=side;v.layoutParams=lp};v.x=(w*p.x-side*.5f).coerceIn(0f,(w-side).toFloat());v.y=(h*p.y-side*.5f).coerceIn(0f,(h-side).toFloat());v.contentDescription=p.title+" control";v.background=ControlTile(p,i==selected)}
         val lp=tray.layoutParams as FrameLayout.LayoutParams;val gravity=(if(bottom)Gravity.BOTTOM else Gravity.TOP) or Gravity.CENTER_HORIZONTAL;if(lp.gravity!=gravity){lp.gravity=gravity;tray.layoutParams=lp}
     }
     override fun onSaveInstanceState(b:Bundle){super.onSaveInstanceState(b);if(::model.isInitialized){b.putString("draft",model.encode());b.putInt("selected",selected);b.putBoolean("opacity",opacity);b.putBoolean("all",all.isChecked);b.putBoolean("bottom",bottom)}}

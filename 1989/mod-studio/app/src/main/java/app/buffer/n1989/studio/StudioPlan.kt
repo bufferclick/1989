@@ -24,14 +24,14 @@ private fun poolString(src:ByteArray,old:String,fresh:String,utf8:Boolean):ByteA
     if(utf8){dst[end]=fresh.length.toByte();dst[end+1]=text.size.toByte()} else out.putShort(end,fresh.length.toShort())
     text.copyInto(dst,end+2);out.putInt(4,dst.size);out.putInt(pool+4,end-pool+extra);out.putInt(pool+16,flags and 1.inv());out.putInt(pool+h+idx*4,end-first);return dst
 }
-internal class StudioPlan(c:Context,private val stack:Stack,private val global:Boolean):GameCopyPlan {
+internal class StudioPlan(c:Context,private val stack:Stack,private val global:Boolean,scope:String):GameCopyPlan {
     private fun read(c:Context,n:String)=JSONObject(c.assets.open(n).bufferedReader().use{it.readText()})
     private val title=Scene(read(c,"profile.json"));private val spec=read(c,"wake.json").also{require(it.getString("stock")==STOCK_SHA && it.getInt("schema")==1)}
     override val packageId=stack.branding.id.also{require(studioPackage(it))}
     override val editBundle=stack.better || stack.title!=null || stack.wake || stack.intro || stack.world.isNotEmpty() || stack.noStartCredits || stack.selectGrannyRoom || stack.optimized
     private val world=if(stack.world.isEmpty() && !stack.noStartCredits && !stack.optimized) null else read(c,"world.json").also { require(it.getString("stock")==STOCK_SHA && it.getInt("schema")==1) }
     private val manager=c.packageName
-    private val controls=if(stack.better)BetterLayout.read(c,if(global) "global" else packageId) else null
+    private val controls=if(stack.better)BetterLayout.read(c,scope) else null
     private val rooms=if(!stack.selectGrannyRoom && !stack.better) null else read(c,if(stack.better)"controls.json" else "room-layouts.json").let { all->
         require(all.getString("stock")==STOCK_SHA && all.getInt("schema")==1)
         all.getJSONObject("variants").getJSONObject((if(stack.title!=null) "t" else "-")+(if(stack.intro) "i" else "-")+(if(!stack.better) "" else if(stack.selectGrannyRoom) "r" else "-"))

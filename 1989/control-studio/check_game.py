@@ -22,7 +22,7 @@ def check():
     def pause(x,y,label):intro.tap(pkg,x,y);intro.frame(pkg,label+'-pause',intro.PAUSE,intro.OPTIONS)
     sign(1,'Install');play('stock-layout');pause(63,60,'original');intro.tap(pkg,719,383)
     def node(text):return r.ui.wait(lambda n:n.get('package')==r.M and text in (n.get('text'),n.get('content-desc')),timeout=25)
-    def bounds(n):return tuple(map(int,re.findall(r'-?\d+',n['bounds'])))
+    def bounds(n):return tuple(map(int,re.findall(r'-?\d+',n.get('bounds'))))
     def center(n):x,y,u,v=bounds(n);return ((x+u)//2,(y+v)//2)
     node('Save for next sign');before=center(node('Pause control'));target=(1070,455);r.shell('input','swipe',*map(str,(*before,*target,380)));time.sleep(.3)
     moved=center(node('Pause control'));assert max(abs(a-b) for a,b in zip(moved,target))<12,(before,moved)
@@ -30,11 +30,11 @@ def check():
     r.ui.tap(node('Apply to all buttons'))
     def changeSlider(prefix,fraction):
         n=r.ui.wait(lambda n:n.get('package')==r.M and n.get('class')=='android.widget.SeekBar' and n.get('content-desc','').startswith(prefix));x,y,u,v=bounds(n);r.shell('input','tap',str(round(x+(u-x)*fraction)),str((y+v)//2));time.sleep(.3)
-        return r.ui.wait(lambda n:n.get('package')==r.M and n.get('class')=='android.widget.SeekBar')['content-desc']
+        return r.ui.wait(lambda n:n.get('package')==r.M and n.get('class')=='android.widget.SeekBar').get('content-desc')
     scale=changeSlider('Scale',.72);assert int(re.search(r'\d+',scale)[0])>=145,scale
     r.ui.tap(node('Switch scale or opacity'));alpha=changeSlider('Opacity',.68);assert 48<=int(re.search(r'\d+',alpha)[0])<=86,alpha
     # Inspect a different tile: apply-to-all copied only appearance, not position.
-    r.ui.tap(node('Select next control'));assert node(alpha);r.ui.tap(node('Switch scale or opacity'));assert node(scale)
+    r.ui.tap(node('Select next control'));assert node(alpha) is not None;r.ui.tap(node('Switch scale or opacity'));assert node(scale) is not None
     # Keep Crouch at its stock appearance as an independent HUD/image witness.
     r.ui.tap(node('Apply to all buttons'));r.ui.tap(node('Reset selected setting'));r.ui.tap(node('Switch scale or opacity'));r.ui.tap(node('Reset selected setting'));r.ui.tap(node('Pause control'))
     r.screen('controls-editor.png');r.ui.tap(node('Save for next sign'));r.own(r.count(1));sign(1,'Update');play('better')
