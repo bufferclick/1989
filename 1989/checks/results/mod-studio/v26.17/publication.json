@@ -1,0 +1,187 @@
+{
+  "release": "https://github.com/bufferclick/1989/releases/tag/1989-player-v26.17",
+  "publisher": 51817887856,
+  "target": "f0d8508998a24ffafe77fd8f57829f7e6a12f989",
+  "source": "905f019b4f7a7f52265342bece807e6bbc6510e8",
+  "assets": {
+    "1989.apk": {
+      "size": 6343714,
+      "digest": "sha256:04269f0351e5aeb4eed6d966efbb1848f71bcfe9ab25a4d4c93dab5fda92360e",
+      "browser_download_url": "https://github.com/bufferclick/1989/releases/download/1989-player-v26.17/1989.apk"
+    },
+    "latest.json": {
+      "size": 344,
+      "digest": "sha256:27e638a8bbd66eb9a42e8632195c7590378711f25ca3ffc7e65798ba822b1c0f",
+      "browser_download_url": "https://github.com/bufferclick/1989/releases/download/1989-player-v26.17/latest.json"
+    },
+    "tested-player.json": {
+      "size": 15506,
+      "digest": "sha256:3cc3200265de4cc9a99b2978e8dc865f6cbc72256ce2f32e51bf25ab3a4ea9ec",
+      "browser_download_url": "https://github.com/bufferclick/1989/releases/download/1989-player-v26.17/tested-player.json"
+    }
+  },
+  "feed": {
+    "schema": 1,
+    "channel": "stable",
+    "package": "app.buffer.n1989.player",
+    "version": "26.17",
+    "versionCode": 26017,
+    "bytes": 6343714,
+    "apk": "downloads/1989.apk",
+    "sha256": "04269f0351e5aeb4eed6d966efbb1848f71bcfe9ab25a4d4c93dab5fda92360e",
+    "signerSha256": "daae45e497b57f124ac5ab5cca1a355c18e8d0e757a5520a118d0516f362917d"
+  },
+  "retainedLibrary": {
+    "old": "9a460c50e8dcd1cd53bb9ea03222ab8ae88d9f8bf5b6118c6e08a302e60a3f50",
+    "new": "04269f0351e5aeb4eed6d966efbb1848f71bcfe9ab25a4d4c93dab5fda92360e",
+    "ordered": [
+      "Performance Stats, By bufferclick, In use",
+      "Fast Intro mod, By bufferclick, Off",
+      "Legacy: Granny, By Buffer, In use"
+    ],
+    "from": "26.16",
+    "to": "26.17",
+    "retainedFamilies": [
+      [
+        "buffer.legacy-granny",
+        "1.0",
+        "legacy-87dfaf94c35cef2c6692010c92bec84d0435f9891ab5974ebe6a8ecab129d4a9"
+      ],
+      [
+        "buffer.speedrun",
+        "3.2",
+        "ab106454-62d5-439d-a57a-405263128337"
+      ],
+      [
+        "buffer.performance-stats",
+        "1.2",
+        "16978da8-36a3-4a52-a854-3304743086b3"
+      ]
+    ],
+    "scope": "Exact stable APKs. Android install -r with no data clear; Files imports, order, switches, versions and family IDs read back offline. Not the public OTA test."
+  },
+  "installedGame": {
+    "statsFrom": "1.2",
+    "before": {
+      "package": "app.buffer.n1989.grannylegacy.modded",
+      "sha256": "539e4a5d756c012a444494b9ed56df465e3c2f7c0370c44287aa7e7e3d7cea06",
+      "signerSha256": [
+        "61b4a820f29b0b6d557798abdc642b001b1c9a9d263963cb539d5314de06a9dc"
+      ],
+      "launcher": "app.buffer.n1989.game.StatsActivity",
+      "hostSha256": "1f99bc55cacd71ee779b3476f55ddc21e4b09363e172d1e508766c76cc05f056",
+      "playlist": [
+        [
+          "",
+          2.0
+        ],
+        [
+          "DVloperskylt3",
+          2.0
+        ],
+        [
+          "OmGiCredit_GrannyProjects",
+          3.5
+        ]
+      ]
+    },
+    "oldSamples": [
+      [
+        7.0,
+        151.1
+      ],
+      [
+        8.0,
+        122.3
+      ],
+      [
+        7.0,
+        133.7
+      ]
+    ],
+    "gameAfterPlayerUpdate": "539e4a5d756c012a444494b9ed56df465e3c2f7c0370c44287aa7e7e3d7cea06",
+    "after": {
+      "package": "app.buffer.n1989.grannylegacy.modded",
+      "sha256": "dffb018e0ca0b6e16776f18ec0ae487b00246eebcc3b34928a640e7e41ed6e30",
+      "signerSha256": [
+        "61b4a820f29b0b6d557798abdc642b001b1c9a9d263963cb539d5314de06a9dc"
+      ],
+      "launcher": "app.buffer.n1989.game.StatsActivity",
+      "hostSha256": "97c4c8bfef1d2bbd2e033a66038763382714ee6344f94da8558739b75e896b5e",
+      "playlist": [
+        [
+          "",
+          0.03999999910593033
+        ]
+      ]
+    },
+    "newSamples": [
+      [
+        7.0,
+        138.8
+      ],
+      [
+        8.0,
+        119.5
+      ],
+      [
+        6.0,
+        180.2
+      ]
+    ],
+    "fonts": {
+      "old": {
+        "glyphRows": 12,
+        "contrastP98": 117
+      },
+      "new": {
+        "glyphRows": 13,
+        "contrastP98": 117
+      }
+    },
+    "position": {
+      "dxPixels": 0,
+      "dyPixels": -2,
+      "glyphMaskIoU": 1.0,
+      "referenceBox": [
+        37,
+        688,
+        72,
+        705
+      ]
+    },
+    "gameplaySamples": [
+      [
+        2.0,
+        418.2
+      ],
+      [
+        1.0,
+        1208.0
+      ],
+      [
+        1.0,
+        1075.0
+      ]
+    ],
+    "credits": "Verified installed game playlist: Unity splash only",
+    "channel": "Prepublication same-key Android replacement; original pack retained, not a public mod download",
+    "previous": "26.16",
+    "edition": "26.17",
+    "statsTo": "1.2",
+    "family": "16978da8-36a3-4a52-a854-3304743086b3",
+    "screens": {
+      "old-meter.png": "f56d3472ee1b189a990325f1ae40c75357e7960f258e2f72b554ea8b95663473",
+      "new-meter.png": "1974731ce8ee5e694046c15e20947d46fad00aa1d53a78b051cafefe1ddf00b4",
+      "new-gameplay-meter.png": "ed517c33a06fb8c1329c1ff65ba33af05d5620410052e13d1398c2867653eaa3",
+      "updated-pause.png": "64cec895ddab8cd342f292fde8d50c290b0ef646fcd91e53c8b18024e26dcbba"
+    }
+  },
+  "jobs": {
+    "recordings / recordings": 160197747169,
+    "recordings / game": 160199057030,
+    "publish": 160203140049,
+    "verify-installed-update / public-update": 160203271915
+  },
+  "scope": "Tested bytes from the selected ancestor. Retained public player and game signer, actual public readback and production Android 26.16 to 26.17 update. No game published."
+}

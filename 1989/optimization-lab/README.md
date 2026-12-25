@@ -16,7 +16,11 @@ The [six Android captures](../checks/results/mobile-1.3.3/frame-limits/captions.
 
 To independently recompute a finished comparison, extract its measurements artifact and run `python 1989/optimization-lab/report.py /path/to/extracted/artifact`. The script requires all four raw timestamp files, checks their summaries against `benchmark.json`, then reports per-take frame times and elapsed-time-weighted FPS. It refuses mismatched limits and incomplete restores.
 
-### Measured on Android 14 (test player, not a handset)
+### Selected public player vs. rehearsal
+
+The [public 26.17 player](../checks/results/mod-studio/v26.17/README.md) has a separate [four-take comparison](../checks/results/mod-studio/v26.17/frames.md). Across matched windows it delivered 2.13 FPS off and 2.25 FPS on (+5.4%) on its software-rendered emulator; median time to observed Pause did not improve. Reproduce that table with `python 1989/optimization-lab/report.py 1989/checks/results/mod-studio/v26.17/render-budget.json`. Do not combine those frames with the earlier test below.
+
+### Rehearsal on Android 14 (test player, not a handset)
 
 [Device run](https://github.com/bufferclick/1989/actions/runs/51812203622) · [Measurements, pack identity and archive digest](../checks/results/mobile-settings/26.17/render-budget.json). The metric is the rate at which the signed game delivered frames. In all four takes the menu showed **FPS Limit (144)**; 144 is the configured ceiling, not the observed throughput.
 
