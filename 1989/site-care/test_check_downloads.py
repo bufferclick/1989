@@ -21,6 +21,7 @@ class CandidateDownloads(unittest.TestCase):
         rows=targets(text.replace("playerEdition = '26.15'", "playerEdition = '26.16'").replace('1989-player-v26.15/','1989-player-v26.16/'))
         self.assertIn(('selector','roto-compiler-26.15','Granny-Spawn-Selector.roto'),rows)
         self.assertIn(('player','1989-player-v26.16','1989.apk'),rows)
+        with self.assertRaises(ValueError):targets(text.replace('/guide/1989-guide.txt','/guide/ai/author-prompt.txt'))
         with self.assertRaises(ValueError):targets(text.replace('1989-player-v26.16/', '1989-player-preview-v26.16/'))
         with self.assertRaises(ValueError):targets(text.replace("Granny-Spawn-Selector.roto',", "wrong.roto',"))
 

@@ -5,7 +5,7 @@ export const compilerEdition = '26.15';
 export const downloads = Object.freeze({
   player: releases + '1989-player-v26.16/1989.apk',
   compiler: releases + 'roto-compiler-26.15/roto-mod-compiler.exe',
-  guide: releases + 'roto-compiler-26.15/AI-Guide.txt',
+  guide: '/guide/1989-guide.txt',
   intro: releases + 'roto-compiler-26.15/Fast-Intro.roto',
   stats: releases + 'roto-compiler-26.15/Performance-Stats.roto',
   credits: releases + 'roto-compiler-26.15/No-Start-Credits.roto',

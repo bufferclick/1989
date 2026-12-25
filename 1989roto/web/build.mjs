@@ -58,7 +58,7 @@ registry.updates=[...updates.filter(r=>r.requiresPlayer===undefined && r.id!==pr
 registry.playerUpdates=updates;
 trustedRows(registry);const feed=JSON.stringify(registry);
 await mkdir('dist/guide/ai',{recursive:true});await mkdir('dist/guide/authoring',{recursive:true});
-const book=await handbook();
+const book=await handbook();assert.equal(downloads.guide,txtPath);
 // Old player bookmarks continue to work, but ALL text endpoints serve the same book.
 for (const dest of [txtPath,'/guide/ai/author-prompt.txt','/guide/authoring/offline-guide.txt']) await writeFile('dist'+dest,book.text);
 await writeFile('dist/catalogue.json',feed+'\n');

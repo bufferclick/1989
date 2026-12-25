@@ -5,13 +5,15 @@ import hashlib,json,re,subprocess,tempfile
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[2];REPO='bufferclick/1989';BASE=f'https://github.com/{REPO}/releases/download/'
-FILES={'player':'1989.apk','compiler':'roto-mod-compiler.exe','guide':'AI-Guide.txt','intro':'Fast-Intro.roto','stats':'Performance-Stats.roto'}
+FILES={'player':'1989.apk','compiler':'roto-mod-compiler.exe','intro':'Fast-Intro.roto','stats':'Performance-Stats.roto'}
 
 def targets(text):
     if f"const releases = '{BASE}';" not in text:raise ValueError('Wrong first-party release origin')
     rows=re.findall(r"^  ([a-z]+): releases \+ '([a-zA-Z0-9.-]+)/([a-zA-Z0-9.-]+)',$",text,re.M)
     match=re.search(r"^export const playerEdition = '(\d{2}\.\d{1,3})';$",text,re.M)
     if not match:raise ValueError('Missing player edition')
+    if text.count("  guide: '/guide/1989-guide.txt',\n")!=1:
+        raise ValueError('Guide download must use the complete on-site text checked by check_manual.py')
     edition=match[1];files=dict(FILES)
     compiler=re.search(r"^export const compilerEdition = '(\d{2}\.\d{1,3})';$",text,re.M)
     compiler=compiler[1] if compiler else edition
@@ -61,9 +63,6 @@ def run():
                 assert not rel['prerelease'] and (checked['size'],checked['digest'],checked['browser_download_url'])==(size,'sha256:'+digest,url)
                 if k=='compiler':assert data.startswith(b'MZ')
                 if edition!='26.11':
-                    # The online author manual can evolve independently. Check the immutable
-                    # EXE release guide against its own publication receipt (above), not a draft.
-                    if k=='guide':assert ('Edition '+edition).encode() in data
                     if k in ('intro','stats','menu','saturation','credits','selector'):
                         assert data==(ROOT/'1989/mods'/name).read_bytes()
                         if tuple(map(int,edition.split('.'))) >= (26,13):
