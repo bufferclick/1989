@@ -23,9 +23,9 @@ class ProjectTests(unittest.TestCase):
         from catalogue import release,community_release
         official=ROOT.parent/'1989/mods';fixtures=ROOT.parent/'1989/mod-studio/ci/fixtures'
         expected=json.loads((ROOT/'web/src/mod-releases.json').read_bytes());actual=[]
-        for name in ('Fast-Intro','Performance-Stats','No-Start-Credits'):
-            old=fixtures/(name+'-26.12.roto');row=release(official/(name+'.roto'),[old] if old.exists() else [])
-            if name!='Fast-Intro':row['requiresPlayer']='26.14'
+        for name in ('Fast-Intro','Performance-Stats','No-Start-Credits','Granny-Spawn-Selector'):
+            old=fixtures/(name+'-26.12.roto');row=release(official/(name+'.roto'),[old] if old.exists() else [],'roto-compiler-26.15')
+            if name!='Fast-Intro':row['requiresPlayer']='26.15' if name=='Granny-Spawn-Selector' else '26.14'
             actual.append(row)
         self.assertEqual(actual,expected)
         old=json.loads((ROOT/'web/src/legacy-stats.json').read_bytes())

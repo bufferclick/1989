@@ -99,6 +99,8 @@ def test():
                 if current is not None and abs(current-x)<8:break
                 time.sleep(.4)
             if current is not None and abs(current-x)<8:break
+        from caption import band
+        band(im,track).save(OUT/(label+'-caption.png'))
         (OUT/(label+'-selected.png')).write_bytes(raw)
         print('::notice title=Options slider geometry::'+json.dumps({'stop':index+1,'row':track,'left':start,'rightEdge':end_x,'requested':x,'observed':current,'input':mode}),flush=True)
         assert current is not None and abs(current-x)<8,('Handle did not reach stop',index+1,track,start,end_x,x,current)

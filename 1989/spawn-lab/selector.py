@@ -164,12 +164,10 @@ def clone_slider(bank):
     label_go=nodes[source].parse_monobehaviour_head().m_GameObject.m_PathID
     viewport=ids[bank.tr[label_go].path_id];layer=bank.existing(ids[label_go])['m_Layer']
     cap=bank.existing(ids[source]);font=copy.deepcopy(cap);cap['m_text']='';cap['m_RaycastTarget']=False
-    mask=next((o for o in sf.objects.values() if o.type.name=='MonoBehaviour' and bank.level.script(o)[1]=='UnityEngine.UI.RectMask2D'),None)
-    if mask is not None:
-        m=empty(bank.node(mask));m.update(m_GameObject=ref(ids[label_go]),m_Enabled=1,m_Script=bank.existing(mask.path_id)['m_Script']);bank.component(ids[label_go],bank.insert(mask,m))
-    # If this exact scene has no RectMask2D template, never invent a script type.
-    # Whole-number steps still put the three inactive pages completely outside the canvas.
-    step=420 if mask is not None else 8192
+    # The stock label's hierarchy scales the child coordinates. A 420-unit stride
+    # left neighbouring TMP strings visible inside its mask on Android. Drive whole
+    # pages beyond the entire Canvas instead, without depending on stencil clipping.
+    step=16384
     center=xy(.5,.5);left=xy(0,.5)
     # The new caption is wider than "Item Preset Chooser" but doesn't wrap over its rail.
     bank.existing(viewport)['m_SizeDelta']['x']=max(400,bank.existing(viewport)['m_SizeDelta']['x'])
