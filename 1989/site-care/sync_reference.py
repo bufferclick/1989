@@ -40,7 +40,7 @@ def at(ref, path):
 # can install from both a stock capability and the historical PC reconstruction.
 PC='89533d0517b15c61712770a2aae6c1e2ad9d9e5c'
 SKIN='78c28644002e5577c17e845215e5b968105a32dc'
-WORK='99f0b8cc540091b618b4f2946995bd6f738983c6'
+WORK='aee7a0dde8f63c37bbfab86c2f0681c483550815'
 PCROOT='original-port/unity/source/'
 SKINROOT='1989/host/unity-samples/Textures/'
 GROUPS=[
@@ -51,6 +51,11 @@ GROUPS=[
  ('skin-decode','Read a GLB and build the weighted mesh','Game owner: compare accessors, joint names and inverse bind matrices. Decode returns a Unity Mesh, not a Boolean. Geometry is built before assigning anything to the actor.',SKIN,SKINROOT,['Runtime/RiggedSkin.cs','Runtime/Buffer.Roto.Textures.asmdef']),
  ('skin-apply','Wire TEXTURES from the menu to the living actor','Game owner: these are the actual file picker, private persistence, renderer binding and restore path. Follow a cancelled pick and an incompatible skeleton through the same code as a successful choice.',SKIN,SKINROOT,['Android/SkinDocuments.java','Runtime/TexturesButton.cs','Runtime/GrannyTextures.cs','Runtime/GrannySkinTarget.cs']),
  ('skin-test','Animate the replacement and check the collider','Engine test on an original two-bone actor. It measures the result of BakeMesh after sampling an AnimationClip, and checks the capsule independently. A pass is not an on-device result in Granny.',SKIN,SKINROOT,['Tests/make_skin.py','Tests/VisualContract.cs','Tests/Buffer.Roto.Textures.Tests.asmdef']),
+ ('lab-worker','Worker for the three development projects','Save this validator as worker/projects.py. Its sibling compiler.py is the unchanged package writer in the stable source reader. This Python source does not update the released Windows EXE.',WORK,'1989roto/tools/',['projects.py']),
+ ('mobile-visual','How the title and living mesh are bound','Sign-time author, not a runtime Unity plug-in. The source verifies both asset banks; it never replaces the shared original mesh. This file depends on the checked-out scene writers, not just the standard library.',WORK,'1989/skin-studio/',['skin_recipe.py']),
+ ('mobile-picker','What happens to the chosen GLB','Trace the Android Files read, joint remap, atomic selection and insertion of bounded streams into the signing plan. Installation, not returning from Files, changes the game.',WORK,K,['TexturesActivity.kt','SkinProfile.kt','SkinMesh.kt']),
+ ('mobile-witness','How to tell a moving skin from a successful import','Disposable check only. Compare the installed asset bytes and the visible actor on its original layer; the blank geometry is a negative control. Do not include the test camera in a normal player.',WORK,'1989/skin-studio/',['observe.py','check_game.py']),
+ ('portable-host','Portable control drafts and the loading screen','Working host, separate from the released game or any pack payload. The settings file carries a named six-row profile; the loading screen controls presentation, not the Unity engine clock.',WORK,J,['ControlProfile.java','StartupScreen.java']),
  ('hud-author','Bind the six gameplay control families','Working player source, not the public 26.17 contract. The pack selects a built-in layout editor; the first-party host owns geometry, alpha and navigation. No author-supplied callback names.',WORK,'1989/control-studio/',['hud_recipe.py']),
  ('hud-edit','Build and persist a control profile','Working player source. Follow selection, drag, scale, opacity and Apply to all, then the little-endian writes to the already-verified scene. Profiles are managed separately from Unity PlayerPrefs.',WORK,K,['BetterLayout.kt','ControlsActivity.kt','ControlsPreview.kt']),
  ('heat-source','Read battery temperature and thermal status','Working player source, not an additional sensor or a cooling mod. Observe the lifecycle, unknown readings and update frequency.',WORK,J,['DeviceHeat.java']),
@@ -68,6 +73,16 @@ def collections():
     assert {s['path'] for g in out if g['key'].startswith('skin-') for s in g['files']}==tracked(SKIN,SKINROOT)-{SKINROOT+'README.md'}
     return out
 
+def development_projects():
+    # Copy only these text inputs. Preserve their final LF: the payload bytes
+    # participate in the deterministic pack. No game assets or GLBs in the book.
+    assert at(EDITOR,'1989roto/tools/compiler.py')==at(WORK,'1989roto/tools/compiler.py')
+    rows=[]
+    for name,slug,effect in [('TEXTURES','textures','actors/granny-visual'),('Better-Controls','better-controls','controls/editor'),('No-Start-Credits','no-start-credits','start/credits')]:
+        prefix=f'mods-src/{slug}/';files={p:at(WORK,'1989roto/'+p).decode() for p in [name+'.1989project',prefix+'roto.json',prefix+'overlay/'+effect+'.json']}
+        data=at(WORK,'1989/mods/'+name+'.roto');rows.append(dict(name=name,files=files,bytes=len(data),sha256=hashlib.sha256(data).hexdigest()))
+    return dict(source=WORK,packs=rows)
+
 def reference():
     listing=[]
     for key,title,intro,path in FILES:
@@ -78,7 +93,7 @@ def reference():
     for folder in ('fast-intro','performance-stats','granny-spawn-selector','no-start-credits','granny-optimized','pocket-menu','double-saturation'):
         base='1989roto/mods-src/'+folder+'/';paths=subprocess.check_output(['git','ls-tree','-r','--name-only',STABLE,'--',base],cwd=ROOT,text=True).splitlines()
         examples[folder]={p[len(base):]:at(STABLE,p).decode().strip() for p in paths if p.endswith(('.json','.txt'))};assert 'roto.json' in examples[folder],folder
-    return {'sources':listing,'collections':collections(),'skinBinding':json.loads((ROOT/'1989/checks/results/mobile-1.3.3/granny-skin/bindings.json').read_bytes()),'examples':examples,'game':{'version':'1.3.3','stockSha256':widgets['stockSha256'],'engine':widgets['archive']['revision'],'sceneCounts':{k:v['counts'] for k,v in widgets['scenes'].items()},'widgets':widgets['widgetMap'],'namedChoices':input_contract['stockManagedLiterals']['chaseLabels'],'observedTitle':input_contract['titleBindings']['nodes']}}
+    return {'sources':listing,'development':development_projects(),'collections':collections(),'skinBinding':json.loads((ROOT/'1989/checks/results/mobile-1.3.3/granny-skin/bindings.json').read_bytes()),'examples':examples,'game':{'version':'1.3.3','stockSha256':widgets['stockSha256'],'engine':widgets['archive']['revision'],'sceneCounts':{k:v['counts'] for k,v in widgets['scenes'].items()},'widgets':widgets['widgetMap'],'namedChoices':input_contract['stockManagedLiterals']['chaseLabels'],'observedTitle':input_contract['titleBindings']['nodes']}}
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--check',action='store_true');args=parser.parse_args()

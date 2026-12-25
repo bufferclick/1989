@@ -36,27 +36,34 @@ CONTENTS
 32  Historical PC gameplay code / Touch, movement and view
 33  Historical PC gameplay code / Doors, aim and interaction
 34  Historical PC gameplay code / Inventory, item seeds and spawning
-35  Working player code / Bind the six gameplay control families
-36  Working player code / Build and persist a control profile
-37  Working player code / Read battery temperature and thermal status
-38  Stable source reader / Package writer
-39  Stable source reader / Project and effect validation
-40  Stable source reader / Android archive reader
-41  Stable source reader / Import, enable and order
-42  Stable source reader / Winning slots on Android
-43  Stable source reader / How the player builds a game
-44  Stable source reader / Stock-style scene authoring
-45  Stable source reader / Rooms, slider and deferred activation
-46  Stable source reader / Composing room, intro and world edits
-47  Stable source reader / Game frame delivery
-48  Stable source reader / The local menu action boundary
-49  Stable source reader / What resets when signing
-50  Stable source reader / Portable global settings
-51  Stable source reader / Stable player discovery
-52  Stable source reader / Unity maintainer integration sample
-53  Stable source reader / Two distinguishable audio controls
-54  Stable source reader / Mobile rendering profile in player 26.17
-55  Stable source reader / Frame interval statistics
+35  Working player (not public 26.17) / Choose a Granny model on the development player
+36  Working player (not public 26.17) / Rebuild three working-player packs from the TXT
+37  Working player (not public 26.17) / Worker for the three development projects
+38  Working player (not public 26.17) / How the title and living mesh are bound
+39  Working player (not public 26.17) / What happens to the chosen GLB
+40  Working player (not public 26.17) / How to tell a moving skin from a successful import
+41  Working player (not public 26.17) / Bind the six gameplay control families
+42  Working player (not public 26.17) / Build and persist a control profile
+43  Working player (not public 26.17) / Portable control drafts and the loading screen
+44  Working player (not public 26.17) / Read battery temperature and thermal status
+45  Stable source reader / Package writer
+46  Stable source reader / Project and effect validation
+47  Stable source reader / Android archive reader
+48  Stable source reader / Import, enable and order
+49  Stable source reader / Winning slots on Android
+50  Stable source reader / How the player builds a game
+51  Stable source reader / Stock-style scene authoring
+52  Stable source reader / Rooms, slider and deferred activation
+53  Stable source reader / Composing room, intro and world edits
+54  Stable source reader / Game frame delivery
+55  Stable source reader / The local menu action boundary
+56  Stable source reader / What resets when signing
+57  Stable source reader / Portable global settings
+58  Stable source reader / Stable player discovery
+59  Stable source reader / Unity maintainer integration sample
+60  Stable source reader / Two distinguishable audio controls
+61  Stable source reader / Mobile rendering profile in player 26.17
+62  Stable source reader / Frame interval statistics
 
 01 / Start here
 Choose the right path
@@ -103,6 +110,10 @@ Find your starting point
 
 • Add TEXTURES in an editable project (https://1989.ro.to/guide/#ch-textures)
 
+• Choose a GLB with the development player (https://1989.ro.to/guide/#ch-mobile-textures)
+
+• Rebuild the three development packs from text (https://1989.ro.to/guide/#ch-lab-packs)
+
 • Identify which code can change your game (https://1989.ro.to/guide/#ch-target)
 
 • Read the separate historical gameplay source (https://1989.ro.to/guide/#ch-pc-input)
@@ -123,6 +134,8 @@ Find the shortest route to a test
 • New stock UI: read the stock widget inventory, the title author and the room author. Identify the exact scene, GameObject, component type, listener and target that will do the work. A serialized Button is not code that can open Files, decode a mesh or persist a setting. Prove navigation and the receiving side separately.
 
 • New runtime behavior: decide where it runs. The manager can choose files and prepare a sign. The local Android game host can respond to Android lifecycle or battery events. Unity owns bones, animation, collisions, raycasts and the active scene. Putting C# into the pack does not move the work into Unity.
+
+• Development Android player: the sign-time TEXTURES chapter and Lab files describe a separate stock-game adapter. Do not mix it up with the owner Unity importer or the stable 26.17 player.
 
 • Game owner with the editable project: start with TEXTURES, then the four owner-source chapters. These contain the picker, mesh builder, rest-rig exporter, visual author, component wiring and engine test. They are intentionally separate from the public player contract.
 
@@ -822,6 +835,8 @@ Trace one move end to end
 
 Don't confuse the profile and the player's save
 The stock game writes CustomizedJoystick, JoystickX, JoystickY and corresponding names for the five other control families. Its sensitivity slider writes sensitivity. Those are Unity preferences; Better Controls drafts are manager data. A global in-place game update should retain the game ID, signing identity and these values. On one 1440 × 720 Android re-sign run the stick moved from (210,522) to (414,462), remained there through a cold launch and was found at (413,462) after re-sign; the chosen sensitivity thumb remained at x=566. These are observations in a disposable signed game, not pixel coordinates to hard-code on another screen. A cold launch alone tests the wrong thing. A matching document alone also tests the wrong thing: move the slider away, import the older document and read the real thumb again.
+An editor preview is not a hit test. In working-run 51836175459 the Pause centre moved from (63,60) to (1070,455) at 163% size and 70% opacity. A tap at the former location stayed in gameplay; a tap 50 pixels right of the new centre opened Pause. Re-entering the editor retained the position. The check then stopped while returning to the player; that run does not establish the later off/restore or document-import steps.
+In the development player a saved global editor draft adds a named betterControls object to 1989.global.settings/2. Each of Joystick, Settings, Crouch, Main, Drop and Use has normalized X/Y, size, opacity and a moved flag. A v1 document does not contain that section and should leave the draft alone. Export through Global settings file, change the draft, import, then sign and install to apply a restored layout. Re-sign an older global game with a supporting player before transferring v2. The stock-position and sensitivity test is separate: a full cold export comparison includes Preset, not just the sliders you can see.
 
 Measure latency without promising a fake number
 The working Android host requests unbuffered touchscreen dispatch for every signed game on touch-down. This does not introduce another timer and is not a GO, Better Controls or user opt-out setting. The OS, sensor, Unity input/update cycle, GPU, compositor and display still exist. A 120 Hz display has an 8.33 ms frame period; a 60 Hz display has 16.67 ms. A pointer can arrive just after a frame deadline. A universal maximum of 1 ms from touch to visible response is not achievable here. Record the hardware, refresh rate, sample size, measured stage and tail, not just the fastest tap.
@@ -838,10 +853,10 @@ What “heat” on screen means
 The working Performance Stats host reads battery temperature in tenths of a degree Celsius from Android and, on supported versions, the OS thermal-status category. “Battery 35.7 °C” is not a CPU or GPU die reading, nor a guarantee that the case feels that warm. Unknown/missing readings must not display zero as a measurement. An emulator fixture that changes 31.6 → 35.7 and reads the UI establishes formatting and refresh only. It is not a heating experiment.
 
 Is a mod update installed?
-“Update available” is discovery. “2 mods updated” with old → new revisions is a completed library replacement, not an APK offer. A fresh mod, a stale file and a failed download must not be counted as updated. A previous persistent receipt may remain visible until dismissed; Details identifies its revisions. Sign and install the game again to use the updated winning mods. Updating the player itself is a separate operation.
+“Update available” is discovery. “2 mods updated” with old → new revisions is a completed library replacement, not an APK offer. A fresh mod, a stale file and a failed download must not be counted as updated. A previous persistent receipt may remain visible until dismissed; Details identifies its revisions. Sign and install the game again to use the updated winning mods. Updating the player itself is a separate operation. Working-run 51836175459 used Files to replace an installed, disabled Better Controls 0.9 with 1.0. Re-entry still showed the receipt; dismissing it did not turn the mod on.
 
 Did Made with Unity disappear?
-Shortening the first playlist entry and removing two authored credits did not remove the Unity wordmark on public 26.17. The working No Start Credits path puts a dismissible local loading screen over startup until the colored game scene is ready (with a timeout). It is not a 50× engine clock. For a visible claim, record a cold launch from before the first frame to a matched, interactive title. Identify the wordmark in the stock recording, then search the signed recording at the same cadence and location. Require both a positive stock control and no signed matches, plus the restored off path. A faster time to title or an empty playlist is not this test. In boot subtest 51833811268, the wordmark matched 9 stock frames and 0 of 78 signed frames at 6 samples/s, with Stats enabled. Both reached the title. The later global.settings observer in that workflow failed; this subtest did not publish an update.
+Shortening the first playlist entry and removing two authored credits did not remove the Unity wordmark on public 26.17. The working No Start Credits path puts a dismissible local loading screen over startup until the colored game scene is ready (with a timeout). It is not a 50× engine clock. For a visible claim, record a cold launch from before the first frame to a matched, interactive title. Identify the wordmark in the stock recording, then search the signed recording at the same cadence and location. Require both a positive stock control and no signed matches, plus the restored off path. A faster time to title or an empty playlist is not this test. In boot subtest 51833811268, the wordmark matched 9 stock frames and 0 of 78 signed frames at 6 samples/s, with Stats enabled. Both reached the title. The later global.settings observer in that workflow failed; this subtest did not publish an update. A later cold comparison in 51835823900 found 8 stock matches, 0 of 79 with the mod and Stats, 10 of 95 after switching the mod off, and 0 of 65 with the mod alone. Play from the solo title opened Options. This was a working-host subtest before the separate 1.0 → 1.1 pack replacement, not a passing settings check or a 50× speed measurement.
 
 
 19 / Observe the game
@@ -894,7 +909,7 @@ The meter's position is in the local game host supplied by the player. The descr
 First distinguish a visible but unresponsive game from Android Home, another activity, a dark transition, or a real title. Record which foreground package you saw, whether Play responds, how long you waited, whether the game remained alive, and whether a completely plain signed copy behaves differently. Do not call an Options reference image proof that your signed game reached Options. Do not clear saves or reinstall everything just to make a test green.
 
 “My mod builder gave me only a spec”
-Specify the installed player edition, a single observable goal and a reproducible test. Ask for a source tree and actual compiled .roto **when the slot exists**, or the specific missing consumer if it does not. Require a distinction between built, imported, applied on a phone and published. Give the builder this full text download; it includes the working writer and tests, not a separate short prompt. A sensible answer to a new capability may require a player change before a useful pack can exist.
+Specify the installed player edition, a single observable goal and a reproducible test. Ask for a source tree and actual compiled .roto when the slot exists, or the specific missing consumer if it does not. Require a distinction between built, imported, applied on a phone and published. Give the builder this full text download; it includes the working writer and tests, not a separate short prompt. A sensible answer to a new capability may require a player change before a useful pack can exist.
 
 
 21 / Develop and share
@@ -3104,14 +3119,793 @@ private void Update()
 }
 
 
-35 / Working player code
+35 / Working player (not public 26.17)
+Choose a Granny model on the development player
+===============================================
+
+If you have the public 26.17 Android player, stop here: it does not implement this slot. If you control an editable Unity project and want an immediate visual change, use the owner chapters. The Android prototype here has a different contract: choose in Files, then sign and install a new game copy. The GLB is not an APK, a texture PNG, a .roto payload, or a new AI for the enemy.
+
+Which files go where?
+1. Rebuild the separate TEXTURES.roto using the three-development-packs chapter. Its entire effect is overlay/actors/granny-visual.json containing {"profile":"living-granny"}. It selects code already in the development player. It does not contain a model or a script.
+2. Export the Mobile 1.3.3 rest rig with Authoring/mobile_rig.py and make narrow.glb and wide.glb using Authoring/build_skin.py in the owner source reader. Or supply your own geometry on this rig. Use the existing material’s UV atlas. For this particular Android prototype the limits are 1 MiB, 1,024 vertices and 3,072 indices (1,024 triangles), not the larger owner-importer limits. No external textures, additional meshes, animation clips or replacement bones are loaded.
+3. Import the .roto in the manager; leave it enabled. For this layout turn off Better Controls, menu subtitle, scoped intro and room selector first. The manager should refuse an unsupported combination rather than silently switching another mod off. Sign and accept Android’s install prompt. Keep the original installation.
+4. From the signed title, press TEXTURES and choose a .glb in Android Files. Cancel first; the current choice must stay selected. Try narrow.glb. A selection receipt records a private draft for this global or isolated game. It does not mean the visible Granny changed. Return to 1989, sign and accept the game update. Start a run and find the living actor. Repeat with wide.glb; try an incompatible file between good selections. A rejected file must leave the previous selection intact.
+5. For the stock appearance with the button still available, choose Restore original, then sign and install. To remove the button as well, disable TEXTURES and sign again. There is no need to clear saves. This experiment does not target the separate ending or ragdoll renderer.
+
+Why not replace the shared mesh?
+On this pinned game, the live and ragdoll renderers point to the same source mesh. Editing its vertices in place would change both. Instead the author appends a private bounded mesh, retains the original bind poses and materials, and redirects only the live renderer’s mesh reference when a valid choice is present. Remapping by joint name and verifying inverse binds allows a differently ordered joint table but refuses a different rest rig. Geometry is reflected into Unity’s axes; triangle winding and UVs are converted too. No collider is derived from the requested size. With no accepted selection, the renderer points to the original mesh.
+
+What evidence do I need?
+Stock check 51838789490 at aee7a0d allocated mesh 867, kept mesh 588 unchanged and identified only the living renderer for redirection. The ordinary layout edits six archive blocks; the disposable camera layout edits ten. The camera was framed from 39 joints on original layer 10; no existing script or layer had to move. That is an asset check, not a sighting of a skin in gameplay. The accompanying device test reads the installed game, checks original components, and uses a camera attached only in a disposable test fixture. Its blank-geometry control must show background rather than another character or wall. Narrow and wide must each animate and cover measurably different areas. Look for the completed Android run, restore and off observations before calling this an installed-game result. Identical collision components still do not measure attack reach: compare contact at the same poses in controlled play before making a reach claim.
+
+
+36 / Working player (not public 26.17)
+Rebuild three working-player packs from the TXT
+===============================================
+
+These are development inputs at aee7a0d (https://github.com/bufferclick/1989/tree/aee7a0dde8f63c37bbfab86c2f0681c483550815), not three published downloads. To reproduce the exact bytes, use Python 3.11+. Save all eleven LAB FILE blocks under one new directory, including worker/compiler.py in the stable source reader and worker/projects.py in the working reader. Online, Save file keeps the exact bytes; place each file under the path shown. In the TXT save the content through its final newline, without the marker lines. No checkout, pip install, game data, network access or account is needed to build these three packs. A compatible development player and the original game are separately required to exercise them.
+Use these family IDs only to reproduce these exact examples locally. Create a new identity for an unrelated mod. Do not publish an experiment as an update to somebody else’s family. No Start Credits 1.1 is a replacement for 1.0 in a compatible player, not a second family. The public site still offers 1.0.
+
+TEXTURES
+
+BEGIN LAB FILE: TEXTURES.1989project
+{
+  "schema": 2,
+  "bundleUuid": "3f3e4fe0-aedb-4f38-abaa-56c411b30e18",
+  "modId": "buffer.granny-textures",
+  "creator": "bufferclick",
+  "version": "1.0",
+  "apkName": "MyCoolMod.apk",
+  "appName": "",
+  "bundleId": "app.buffer.n1989.grannylegacy.modded",
+  "iconFile": "",
+  "modFolder": "mods-src/textures",
+  "modTitle": "TEXTURES"
+}
+END LAB FILE
+
+BEGIN LAB FILE: mods-src/textures/roto.json
+{
+  "id": "buffer.granny-textures",
+  "title": "TEXTURES",
+  "creator": "bufferclick",
+  "version": "1.0",
+  "target": "granny-legacy-android",
+  "bundleUuid": "3f3e4fe0-aedb-4f38-abaa-56c411b30e18"
+}
+END LAB FILE
+
+BEGIN LAB FILE: mods-src/textures/overlay/actors/granny-visual.json
+{"profile":"living-granny"}
+END LAB FILE
+
+python worker/compiler.py --project TEXTURES.1989project TEXTURES.roto
+
+Expected 557 bytes · SHA-256 312bedb6f7cd252be3972104c92d3b0d0e916731e2f024e356c7bb0dd9b6095f. A matching pack tests the authoring contract, not Android gameplay.
+
+Better-Controls
+
+BEGIN LAB FILE: Better-Controls.1989project
+{
+  "schema": 2,
+  "bundleUuid": "bb038577-0a46-4b75-baa8-6a6459fca4dd",
+  "modId": "buffer.better-controls",
+  "creator": "bufferclick",
+  "version": "1.0",
+  "apkName": "MyCoolMod.apk",
+  "appName": "",
+  "bundleId": "app.buffer.n1989.grannylegacy.modded",
+  "iconFile": "",
+  "modFolder": "mods-src/better-controls",
+  "modTitle": "Better Controls"
+}
+END LAB FILE
+
+BEGIN LAB FILE: mods-src/better-controls/roto.json
+{
+  "id": "buffer.better-controls",
+  "title": "Better Controls",
+  "creator": "bufferclick",
+  "version": "1.0",
+  "target": "granny-legacy-android",
+  "bundleUuid": "bb038577-0a46-4b75-baa8-6a6459fca4dd"
+}
+END LAB FILE
+
+BEGIN LAB FILE: mods-src/better-controls/overlay/controls/editor.json
+{"editor":"better-controls"}
+END LAB FILE
+
+python worker/compiler.py --project Better-Controls.1989project Better-Controls.roto
+
+Expected 541 bytes · SHA-256 cd1d68e378d250ae8b3362ee564aa5da0d66228b8ddea65988a94ee4d6a7a7e0. A matching pack tests the authoring contract, not Android gameplay.
+
+No-Start-Credits
+
+BEGIN LAB FILE: No-Start-Credits.1989project
+{
+  "schema": 2,
+  "bundleUuid": "9a541bb9-3688-46f3-9add-12e3051acc94",
+  "modId": "buffer.no-start-credits",
+  "creator": "bufferclick",
+  "version": "1.1",
+  "apkName": "MyCoolMod.apk",
+  "appName": "",
+  "bundleId": "app.buffer.n1989.grannylegacy.modded",
+  "iconFile": "",
+  "modFolder": "mods-src/no-start-credits",
+  "modTitle": "No Start Credits"
+}
+END LAB FILE
+
+BEGIN LAB FILE: mods-src/no-start-credits/roto.json
+{
+  "id": "buffer.no-start-credits",
+  "title": "No Start Credits",
+  "creator": "bufferclick",
+  "version": "1.1",
+  "target": "granny-legacy-android",
+  "bundleUuid": "9a541bb9-3688-46f3-9add-12e3051acc94"
+}
+END LAB FILE
+
+BEGIN LAB FILE: mods-src/no-start-credits/overlay/start/credits.json
+{"skip":true,"presentation":"loading-until-title"}
+END LAB FILE
+
+python worker/compiler.py --project No-Start-Credits.1989project No-Start-Credits.roto
+
+Expected 562 bytes · SHA-256 a591e4d2f693fae20abd77349a2e8d9ec7fb8c381c6655383c43bd67c4e7cbb9. A matching pack tests the authoring contract, not Android gameplay.
+
+
+37 / Working player (not public 26.17)
+Worker for the three development projects
+=========================================
+
+Save this validator as worker/projects.py. Its sibling compiler.py is the unchanged package writer in the stable source reader. This Python source does not update the released Windows EXE.
+
+projects.py
+1989roto/tools/projects.py (https://github.com/bufferclick/1989/blob/aee7a0dde8f63c37bbfab86c2f0681c483550815/1989roto/tools/projects.py) · SHA-256 dfc0db409029a16ae270056e8a13debc21d3c1570c32d916bd8b30eee14111cd
+
+BEGIN LAB FILE: worker/projects.py
+"""Local project settings for the 1989 Mod Studio consumer. Only canonical payloads enter a .roto."""
+import io
+import json
+import os
+import re
+import stat
+import tempfile
+from pathlib import Path
+
+import compiler
+
+DEFAULT_ID = 'app.buffer.n1989.grannylegacy.modded'
+PACKAGE = re.compile(r'app\.buffer\.n1989\.mods(?:\.[a-z][a-z0-9_]{0,30}){1,4}')
+TITLE, WAKE, EXPORT, ICON = 'overlay/menu/subtitle.txt','overlay/player/wake.json','overlay/app/export.json','overlay/app/icon.png'
+CLOCK, GRAVITY, INTRO = 'overlay/game/clock.json', 'overlay/world/gravity.json', 'overlay/player/intro.json'
+WORLD = {CLOCK: ('scale',(0.5,1,2,4)), GRAVITY: ('multiplier',(0.5,1,1.5,2)), INTRO: ('scale',(20,))}
+TEXTURES = 'overlay/actors/granny-visual.json'
+BETTER = 'overlay/controls/editor.json'
+OPTIMIZED = 'overlay/graphics/render-budget.json'
+STATS = 'overlay/hud/performance.json'
+SATURATION = 'overlay/visuals/saturation.json'
+MENU = 'overlay/ui/menu.json'
+START_CREDITS = "overlay/start/credits.json"
+ROOM_SELECTOR = 'overlay/options/granny-spawn.json'
+ROOMS = ['basement','living-room','bedroom','middle-floor']
+LIBRARY_ICON = 'overlay/library/icon.png'  # presentation only; never a launcher or a winning game slot
+SLOTS = {TEXTURES,BETTER,OPTIMIZED,ROOM_SELECTOR,LIBRARY_ICON,START_CREDITS,TITLE,WAKE,EXPORT,ICON,STATS,SATURATION,MENU,*WORLD}
+
+def new():
+    bundle=compiler.new_bundle()
+    return dict(schema=1, bundleUuid=bundle, modId='local.'+bundle.replace('-',''), creator='Buffer', version='1.0', apkName='MyCoolMod.apk', appName='', bundleId=DEFAULT_ID, iconFile='', modFolder='', addWake=False, subtitle='')
+
+def new_editor():
+    p=new();p.pop('addWake');p.pop('subtitle');p.update(schema=2,modTitle='My mod');return p
+
+def package(v):
+    if not (v==DEFAULT_ID or len(v)<=96 and PACKAGE.fullmatch(v)):
+        raise ValueError('Bundle ID: use the Studio default or app.buffer.n1989.mods.yourname (lowercase).')
+
+def branding(app,apk,bundle):
+    package(bundle)
+    if not app or app.strip()!=app or len(app.encode())>64 or any(ord(c)<32 or ord(c)==127 for c in app):raise ValueError('App name must be one trimmed line, up to 64 UTF-8 bytes.')
+    if not re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9 _.\-]{0,55}\.apk',apk) or '..' in apk or re.fullmatch('con|prn|aux|nul|com[1-9]|lpt[1-9]',apk.partition('.')[0].rstrip(),re.I):raise ValueError('APK name: use a simple filename such as MyCoolMod.apk.')
+    return dict(apkName=apk,appName=app,bundleId=bundle)
+
+def regular(p):
+    st=p.lstat()
+    if p.is_symlink() or getattr(st,'st_file_attributes',0)&getattr(stat,'FILE_ATTRIBUTE_REPARSE_POINT',1024):raise ValueError('Links are not project inputs.')
+    return st
+
+def image(b,resize):
+    try:from PIL import Image,ImageOps
+    except ImportError as e:raise ValueError('The source editor needs Pillow for icons. The Windows download includes it.') from e
+    with Image.open(io.BytesIO(b)) as im:
+        if im.format not in ({'PNG','JPEG','WEBP'} if resize else {'PNG'}) or max(im.size)>8192 or im.width*im.height>16_777_216 or getattr(im,'n_frames',1)!=1:raise ValueError('Choose a still PNG, JPG or WebP up to 16 megapixels.')
+        if not resize:
+            if im.size!=(256,256) or len(b)>320*1024:raise ValueError('Pack icon must be a 256 × 256 PNG up to 320 KiB.')
+            im.load();return b
+        tile=ImageOps.exif_transpose(im).convert('RGBA');tile.thumbnail((256,256),Image.Resampling.LANCZOS)
+        icon=Image.new('RGBA',(256,256));icon.paste(tile,((256-tile.width)//2,(256-tile.height)//2));out=io.BytesIO();icon.save(out,'PNG');return out.getvalue()
+
+def menu(v):
+    def label(s):return isinstance(s,str) and bool(s) and s.strip()==s and len(s.encode())<=48 and all(ord(c)>=32 and ord(c)!=127 for c in s)
+    if not isinstance(v,dict) or v.keys()!={'title','buttons'} or not label(v['title']) or not isinstance(v['buttons'],list) or not 1<=len(v['buttons'])<=6:raise ValueError('A menu needs a title and 1–6 labelled buttons.')
+    for b in v['buttons']:
+        if not isinstance(b,dict) or not label(b.get('label')):raise ValueError('Invalid button label.')
+        op=b.get('action');x=b.get('value')
+        if op=='toggleStats' and b.keys()=={'label','action'}:continue
+        if b.keys()=={'label','action','value'} and (op=='addGold' and type(x)==int and 1<=x<=1000 or op=='setSaturation' and type(x) in (int,float) and 0<=x<=3):continue
+        raise ValueError('Invalid menu action/value. Use addGold, setSaturation or toggleStats.')
+
+def check_slots(parts):
+    if set(parts)=={LIBRARY_ICON}:raise ValueError("Library artwork alone is not a game mod.")
+    for key,b in parts.items():
+        if key not in SLOTS:raise ValueError('Mod Studio cannot apply '+key+'. No mod file was built.')
+        if key in (ICON,LIBRARY_ICON):image(b,False);continue
+        if not 1<=len(b)<=1024:raise ValueError('Text/JSON slot exceeds 1 KiB: '+key)
+        if key==TITLE:
+            t=b.decode('ascii').removesuffix('\n').removesuffix('\r')
+            if not 1<=len(t)<=32 or t.strip()!=t or not all(32<=ord(c)<=126 and c not in '<>' for c in t):raise ValueError('Subtitle: one trimmed line of 1–32 plain ASCII characters, without < or >.')
+        elif key==SATURATION:
+            v=json.loads(b.decode());x=v.get('multiplier') if isinstance(v,dict) else None
+            if type(x) not in (float,int) or v.keys()!={'multiplier'} or not 0<=x<=3:raise ValueError('Saturation multiplier must be between 0 and 3 (2 doubles saturation).')
+        elif key==MENU:
+            menu(json.loads(b.decode()))
+        elif key==TEXTURES:
+            if json.loads(b.decode())!={'profile':'living-granny'}:raise ValueError('Use the living Granny visual profile.')
+        elif key==BETTER:
+            if json.loads(b.decode())!={'editor':'better-controls'}:raise ValueError('Use the built-in Better Controls editor.')
+        elif key==OPTIMIZED:
+            if json.loads(b.decode())!={'profile':'mobile'}:raise ValueError('Use the built-in mobile render budget.')
+        elif key==ROOM_SELECTOR:
+            if json.loads(b.decode()) != {'rooms': ROOMS}:raise ValueError('Use exactly the four supported Granny spawn rooms in stop order.')
+        elif key==START_CREDITS:
+            v=json.loads(b.decode())
+            if not isinstance(v,dict) or v.get('skip') is not True or (set(v)!={'skip'} and v!={'skip':True,'presentation':'loading-until-title'}):raise ValueError('Use skip: true, optionally with the built-in loading-until-title presentation.')
+        elif key==STATS:
+            v=json.loads(b.decode())
+            if not isinstance(v,dict) or set(v)!={'enabled'} or v['enabled'] is not True:raise ValueError('Performance Stats expects {"enabled":true}.')
+        elif key==WAKE:
+            v=json.loads(b.decode());
+            if v!={'speed':10} or type(v['speed'])!=int:raise ValueError('Wake slot accepts exactly {"speed":10}.')
+        elif key in WORLD:
+            prop,allowed=WORLD[key];v=json.loads(b.decode())
+            if not isinstance(v,dict) or set(v)!={prop} or type(v[prop]) not in (int,float) or v[prop] not in allowed:raise ValueError(f'{key}: expected {prop} in {allowed}.')
+        elif key==EXPORT:
+            v=json.loads(b.decode());
+            if not isinstance(v,dict) or v.keys()!={'apkName','appName','bundleId'} or not all(isinstance(i,str) for i in v.values()):raise ValueError('Invalid app export settings.')
+            branding(v['appName'],v['apkName'],v['bundleId'])
+
+def source(folder):
+    if not folder:raise ValueError('Choose a mod folder first. An empty project folder works too.')
+    path=Path(folder);regular(path)
+    if not path.is_dir():raise ValueError('The mod folder is not a directory.')
+    if not any(path.iterdir()):return None,{}
+    # Folder is an explicit code-free author source, not a workspace to package recursively.
+    if not (path/'overlay').is_dir():raise ValueError('Choose an empty folder or the source folder containing overlay/.')
+    m=compiler.read_meta(path) if (path/'roto.json').exists() else None
+    parts=dict(compiler.read_parts(path));check_slots(parts);return m,parts
+
+def seed(folder):
+    m,parts=source(folder);s={'modFolder':str(Path(folder).resolve()),'addWake':WAKE in parts,'subtitle':parts.get(TITLE,b'').decode().rstrip('\r\n'),'iconFile':''}
+    if m and 'bundleUuid' in m:s['bundleUuid']=m['bundleUuid']
+    if m:s.update(modId=m['id'],creator=m['creator'],version=m['version'])
+    if EXPORT in parts:s.update(json.loads(parts[EXPORT]))
+    return s
+
+def seed_editor(folder, base=None):
+    original,parts=source(folder);p=dict(base) if base else new_editor();p['modFolder']=str(Path(folder).resolve())
+    if original and 'bundleUuid' in original:p['bundleUuid']=original['bundleUuid']
+    if original:p.update(modId=original['id'],modTitle=original['title'],creator=original['creator'],version=original['version'])
+    if EXPORT in parts:p.update(json.loads(parts[EXPORT]))
+    return p
+
+def validate(p):
+    if not isinstance(p,dict) or type(p.get('schema'))!=int or p['schema'] not in (1,2):raise ValueError('Not a supported .1989project.')
+    legacy=p['schema']==1; keys=new() if legacy else new_editor()
+    if p.keys()!=keys.keys() or any(not isinstance(p[k],str) for k in keys if k not in {'schema','addWake'}) or (legacy and type(p['addWake'])!=bool):raise ValueError('Invalid project fields.')
+    brand=branding(p['appName'] or 'Granny: Legacy',p['apkName'],p['bundleId']);meta=dict(bundleUuid=p['bundleUuid'],title=(p['appName'] or p['modId']) if legacy else p['modTitle'],creator=p['creator'],version=p['version'],id=p['modId'],target='granny-legacy-android');compiler.validate_meta(meta)
+    if legacy and p['subtitle']:check_slots({TITLE:p['subtitle'].encode()})
+    return brand,meta
+
+def build(p,output):
+    brand,meta=validate(p);original,parts=source(p['modFolder']);legacy=p['schema']==1
+    if legacy and not p['appName'] and original:meta['title']=original['title']
+    output=compiler.checked_output(Path(p['modFolder']).resolve(),output)
+    # A world-only mod should not override another mod's branding when stacked.
+    if legacy or EXPORT in parts or not parts or p['appName'] or p['bundleId']!=DEFAULT_ID or p['apkName']!=new()['apkName']:
+        parts[EXPORT]=(json.dumps(brand,sort_keys=True,ensure_ascii=False,separators=(',',':'))+'\n').encode()
+    # Old .1989project files carry two explicit overrides. New projects use authored folder data verbatim.
+    if legacy:
+        if p['addWake']:parts[WAKE]=b'{"speed":10}\n'
+        else:parts.pop(WAKE,None)
+        if p['subtitle']:parts[TITLE]=(p['subtitle']+'\n').encode('ascii')
+        else:parts.pop(TITLE,None)
+    if p['iconFile']:
+        f=Path(p['iconFile']);st=regular(f)
+        if not f.is_file() or st.st_size>16*1024**2:raise ValueError('Choose a local image no larger than 16 MiB.')
+        with f.open('rb') as h:b=h.read(16*1024**2+1)
+        if len(b)>16*1024**2:raise ValueError('Image exceeds 16 MiB.')
+        parts[ICON]=image(b,True)
+    else:parts.pop(ICON,None)  # No image selected means retain the original game icon.
+    if not parts:parts[EXPORT]=(json.dumps(brand,sort_keys=True,separators=(',',':'))+'\n').encode()
+    check_slots(parts);return compiler.write_archive(output,meta,parts.items())
+
+def load(filename):
+    path=Path(filename)
+    if regular(path).st_size>32768:raise ValueError('Project file is too large.')
+    p=json.loads(path.read_text(encoding='utf-8'))
+    migrate=isinstance(p,dict) and 'bundleUuid' not in p
+    if migrate:
+        folder=path.parent/p.get('modFolder','');meta=compiler.read_meta(folder) if (folder/'roto.json').is_file() else {}
+        p['bundleUuid']=meta.get('bundleUuid') or compiler.new_bundle()
+    validate(p)
+    for k in ('iconFile','modFolder'):
+        if p[k]:p[k]=os.path.abspath(path.parent/p[k])
+    if migrate:
+        # One-time upgrade, atomically and only after validating every old field. A
+        # read-only original must be copied first; do not silently mint new IDs per build.
+        save(p,path)
+    return p
+
+def save(p,filename):
+    validate(p);dst=Path(filename)
+    if dst.suffix!='.1989project' or dst.is_symlink() or (p['modFolder'] and dst.resolve().is_relative_to(Path(p['modFolder']).resolve())):raise ValueError('Save the .1989project outside the chosen mod folder.')
+    obj=dict(p)
+    for k in ('iconFile','modFolder'):
+        if p[k]:
+            full=Path(p[k]).absolute()
+            try:obj[k]=os.path.relpath(full,dst.parent.absolute())
+            except ValueError:obj[k]=str(full)  # Different Windows drive
+    with tempfile.NamedTemporaryFile('w',encoding='utf8',dir=dst.parent,delete=False) as f:tmp=Path(f.name)
+    try:tmp.write_text(json.dumps(obj,ensure_ascii=False,indent=2)+'\n',encoding='utf8');os.replace(tmp,dst)
+    finally:tmp.unlink(missing_ok=True)
+END LAB FILE
+
+
+38 / Working player (not public 26.17)
+How the title and living mesh are bound
+=======================================
+
+Sign-time author, not a runtime Unity plug-in. The source verifies both asset banks; it never replaces the shared original mesh. This file depends on the checked-out scene writers, not just the standard library.
+
+skin_recipe.py
+1989/skin-studio/skin_recipe.py (https://github.com/bufferclick/1989/blob/aee7a0dde8f63c37bbfab86c2f0681c483550815/1989/skin-studio/skin_recipe.py) · SHA-256 4675e7e8ad50e34c188f543fc3618cdb84746ca704e229320ee2c17ca9edc292
+
+"""First-party, data-only sign-time visual adapter for the pinned Mobile 1.3.3.
+Append a private low-poly Mesh, never replace the shared stock mesh. Only the living
+renderer can be redirected to it. No downloaded script, component, URL or file offset.
+"""
+import argparse, copy, json, os, re, struct, sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(HERE/'spawn-lab'), str(HERE/'intro-lab'), str(HERE/'spawn-build'), str(HERE/'host/unity-samples/Textures/Authoring')]
+from selector import Bank, COMMON, Level, xy
+from markers import empty, child, element, encode
+from recipe import ASSET, STOCK, directory, stock_zip, select, read, b64, one, require
+from scene import ref, apply_edits
+from bundle import plan, header
+from positions import starts, param, bank_start
+from mobile_rig import LIVE, inspect
+from splices import compose, retained_interval
+
+# This compact sign-time profile is deliberately smaller than the editable runtime.
+VERTICES, INDICES = 1024, 3072
+URI = 'roto1989://app.buffer.n1989.player/textures?profile=global&pad='.ljust(190, '0')
+
+
+def button(level, data):
+    bank = Bank(read(data), level)
+    play = bank.named('UI/FirstPart/PlayB').read(); parent = play.m_Father.m_PathID
+    def component(go, kind):
+        return one((o for p in bank.sf.objects[go].read_typetree()['m_Component']
+                    for o in [bank.sf.objects[p['component']['m_PathID']]] if o.type.name == 'MonoBehaviour' and level.script(o)[1] == kind), kind)
+    # Copy only the graphic style and the uGUI Button, NOT Play, navigation, purchases
+    # or third-party behaviours. Use a distinct rect, next to the left-hand Play/Quit stack.
+    layer = bank.sf.objects[play.m_GameObject.m_PathID].read().m_Layer
+    root, rect = bank.trans('1989 TEXTURES', parent, rect=True, layer=layer,
+                          m_AnchorMin=xy(.66,.42), m_AnchorMax=xy(.91,.54), m_Pivot=xy(.5,.5))
+    im = component(play.m_GameObject.m_PathID,'UnityEngine.UI.Image'); image=copy.deepcopy(level.typed(im))
+    # Same title bank: keep Play's own sprite, image type, tint and material.
+    # Only the target object and click listener differ; no substitute artwork.
+    image.update(m_GameObject=ref(root), m_RaycastTarget=True)
+    graphic = bank.insert(im,image); bank.component(root,bank.body('CanvasRenderer',m_GameObject=ref(root),m_CullTransparentMesh=True)); bank.component(root,graphic)
+    btn = component(play.m_GameObject.m_PathID,'UnityEngine.UI.Button'); value=copy.deepcopy(level.typed(btn)); value.update(m_GameObject=ref(root),m_TargetGraphic=ref(graphic),m_Interactable=True)
+    nav=value['m_Navigation'];nav['m_Mode']=0
+    for k in nav:
+        if k.startswith('m_SelectOn'):nav[k]=ref(0)
+    node=element(child(child(child(level.node(btn),'m_OnClick'),'m_PersistentCalls'),'m_Calls'))
+    call=empty(node);call.update(m_TargetAssemblyTypeName='UnityEngine.Application, UnityEngine.CoreModule',m_MethodName='OpenURL',m_Mode=5,m_CallState=2);call['m_Arguments']['m_StringArgument']=URI
+    value['m_OnClick']['m_PersistentCalls']['m_Calls']=[call]; button_id=bank.insert(btn,value);bank.component(root,button_id)
+    label,_=bank.trans('Caption',rect,rect=True,layer=layer,m_AnchorMin=xy(0,0),m_AnchorMax=xy(1,1),m_Pivot=xy(.5,.5))
+    font=component(bank.named('UI/FirstPart/LegacyText').read().m_GameObject.m_PathID,'TMPro.TextMeshProUGUI');text=copy.deepcopy(level.typed(font))
+    text.update(m_GameObject=ref(label),m_text='TEXTURES',m_RaycastTarget=False,m_enableAutoSizing=True,m_fontSizeMin=12.,m_fontSizeMax=50.,m_enableWordWrapping=False,m_HorizontalAlignment=2,m_VerticalAlignment=512)
+    bank.component(label,bank.body('CanvasRenderer',m_GameObject=ref(label),m_CullTransparentMesh=True));bank.component(label,bank.insert(font,text))
+    ops=bank.finish();written=read(bytes(apply_edits(data,ops)));o=written.objects[button_id];body=o.get_raw_data();require(body.count(URI.encode())==1,'Expected one local editor link');return ops,o.byte_start+body.index(URI.encode())
+
+
+def buffers(common, data, mesh_id):
+    original=common.sf.objects[mesh_id];m=original.read_typetree();node=common.node(original)
+    require(original.type.name=='Mesh' and len(m['m_BindPose'])==39 and m['m_VertexData']['m_VertexCount']==4036 and len(m['m_SubMeshes'])==1 and m['m_IndexFormat']==0 and m['m_MeshCompression']==0 and m['m_StreamData']['size']==0,'Unexpected stock visual format')
+    chans=m['m_VertexData']['m_Channels'];require([(i,c['stream'],c['offset'],c['dimension'],c['format']) for i,c in enumerate(chans) if c['dimension']] == [(0,0,0,3,0),(1,0,12,3,0),(4,1,0,2,0),(5,1,8,2,0),(12,2,0,4,0),(13,2,16,4,10)], 'Unknown skin vertex streams')
+    require(not any(m['m_Shapes'].values()) and not any(v.get('m_NumItems',0) for v in m['m_CompressedMesh'].values() if isinstance(v,dict)), 'Unexpected shape data')
+    vv=m['m_VertexData'];alloc=VERTICES*72;m.update(m_Name='1989 chosen visual',m_IndexBuffer=bytes(INDICES*2));vv.update(m_VertexCount=VERTICES,m_DataSize=bytes(alloc))
+    for k in ('m_BakedConvexCollisionMesh','m_BakedTriangleCollisionMesh'):
+        if k in m:m[k]=b''
+    if 'm_VariableBoneCountWeights' in m:require(not any(m['m_VariableBoneCountWeights'].values()),'Unexpected variable weights')
+    m['m_SubMeshes'][0].update(firstByte=0,indexCount=INDICES,firstVertex=0,baseVertex=0,vertexCount=VERTICES)
+    body=encode(node,m,common.sf)
+    def offset(holder,key):
+        # Locate the field by a one-byte differential through the type writer,
+        # never a guessed offset, search for zeros, or copy of stock geometry.
+        v=holder[key];holder[key]=b'\x5a'+v[1:];other=encode(node,m,common.sf);holder[key]=v
+        require(len(body)==len(other),'Different mesh encoding');return one((i for i,(a,b) in enumerate(zip(body,other)) if a!=b),key)
+    ii=offset(m,'m_IndexBuffer');vi=offset(vv,'m_DataSize');idx=common.new();common.out.put(idx,original,body);ops=common.finish();out=read(bytes(apply_edits(data,ops)))
+    require(out.objects[mesh_id].get_raw_data()==original.get_raw_data(),'Modified the shared original mesh');clone=out.objects[idx];require(clone.get_raw_data()==body and clone.peek_name()=='1989 chosen visual','Private mesh not appended')
+    return ops,idx,clone.byte_start+ii,clone.byte_start+vi
+
+
+def build(apk, world, dest, observe=False):
+    require(world['stock']==STOCK,'Wrong world settings')
+    rig,_=inspect(apk)
+    with stock_zip(apk) as z:
+        raw=z.read(ASSET);level=Level(z,raw);data,_=select(raw,re.compile(r'level0|sharedassets0\.assets'));level1=level.sf.reader.bytes
+        title,link=button(level,data['level0']);o=one((o for o in level.sf.objects.values() if o.type.name=='SkinnedMeshRenderer' and level.path(o.read().m_GameObject.m_PathID)==LIVE),'Live Granny renderer')
+        v=o.read_typetree();require(v['m_Mesh']=={'m_FileID':3,'m_PathID':588} and len(v['m_Bones'])==39 and len(v['m_Materials'])==1,'Wrong live mesh reference')
+        common=Bank(read(data[COMMON]),level,scene=False);edits,new,i_at,v_at=buffers(common,data[COMMON],588)
+        body=o.get_raw_data();node=common.node(o);require(encode(node,v,level.sf)==body,'Renderer readback differs');p=v['m_Mesh'];p['m_PathID']=new;changed=encode(node,v,level.sf);old=struct.pack('<q',588);fresh=struct.pack('<q',new)
+        at=one((m.start() for m in re.finditer(re.escape(old),body) if body[:m.start()]+fresh+body[m.end():]==changed),'Only mesh path may change');at+=o.byte_start
+        require(level1[at:at+8]==old,'Wrong renderer address');run=[]
+        if observe:
+            require(os.environ.get('SKIN_DEVICE')=='non-shipping-observer','Test-only camera is not available to a normal build')
+            from observe import add_camera
+            run=add_camera(level,o)
+        mapped=retained_interval(at,8,run);ops={'level0':title,COMMON:edits,'level1':compose(len(level1),run,[(mapped,8,old)])};blocks,growth=plan(raw,ops);_,_,rows,banks=directory(raw);pos=starts(rows,blocks)
+        for name,bank,off,n in [('skinUri','level0',link,len(URI)),('meshAt','level1',mapped,8),('indicesAt',COMMON,i_at,2*INDICES),('verticesAt',COMMON,v_at,72*VERTICES)]:
+            row,a=param(blocks,pos,bank_start(banks,bank,growth)+off,n);row[name]=a
+        wake=json.loads((HERE/'mod-studio/app/src/main/recipes/wake.json').read_bytes());headers={}
+        for w,g in ((False,False),(True,False),(False,True),(True,True)):
+            other=[dict(r,size=r['layout'][0]) for r in ((wake['blocks'] if w else [])+(world['blocks'] if g else []))];full=blocks+other
+            require(len(full)==len({b['sourceAt'] for b in full}),'Cannot compose skin with world or wake');headers[('w' if w else '-')+('g' if g else '-')]=b64(header(raw,full,growth))
+        out=dict(schema=1,stock=STOCK,observer=observe,meshId=new,bones=[dict(name=b['name'],inverseBind=b['inverseBind']) for b in rig['bones']],blocks=blocks,headers=headers)
+        dest.write_text(json.dumps(out,separators=(',',':'),allow_nan=False)+'\n')
+        print('::notice title=Stock skin slot::'+json.dumps(dict(mesh=new,vertices=VERTICES,indices=INDICES,changedBlocks=len(blocks),originalMeshUntouched=True,observer=observe,onlyReference='living Granny, m_Mesh',scope='Asset layout, not a device observation')))
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('stock',type=Path);p.add_argument('world',type=Path);p.add_argument('out',type=Path);p.add_argument('--test-camera',action='store_true');a=p.parse_args();build(a.stock,json.loads(a.world.read_bytes()),a.out,a.test_camera)
+
+
+39 / Working player (not public 26.17)
+What happens to the chosen GLB
+==============================
+
+Trace the Android Files read, joint remap, atomic selection and insertion of bounded streams into the signing plan. Installation, not returning from Files, changes the game.
+
+TexturesActivity.kt
+1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/TexturesActivity.kt (https://github.com/bufferclick/1989/blob/aee7a0dde8f63c37bbfab86c2f0681c483550815/1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/TexturesActivity.kt) · SHA-256 cbcf9f3060de100032f56418228ddbb922125f1d46f9255570aea03b67eab614
+
+package app.buffer.n1989.studio
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.content.Intent
+import android.os.Bundle
+import android.graphics.Typeface
+import android.view.Gravity
+import android.widget.*
+
+class TexturesActivity : Activity(){
+    private lateinit var profile:String;private lateinit var info:TextView;private lateinit var column:LinearLayout
+    private var busy=false
+    override fun onCreate(state:Bundle?){super.onCreate(state);val url=intent.data
+        profile=if(intent.action==Intent.ACTION_VIEW){if(url?.scheme!="roto1989"||url.host!=packageName||url.path!="/textures"){finish();return};url.getQueryParameter("profile").orEmpty()}else intent.getStringExtra("profile").orEmpty()
+        if(!BetterLayout.validScope(profile)){finish();return};val pad=(20*resources.displayMetrics.density).toInt();column=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(pad,pad,pad,pad);gravity=Gravity.CENTER_HORIZONTAL};val scroll=ScrollView(this);scroll.addView(column);setContentView(scroll)
+        column.addView(TextView(this).apply{text="TEXTURES";textSize=26f;typeface=Typeface.SERIF});info=TextView(this).apply{textSize=16f;setPadding(0,pad/2,0,pad/2)};column.addView(info)
+        info.text=if(SkinProfile.current(this,profile)==null)"Original Granny visual" else "Custom Granny visual selected"
+        column.addView(TextView(this).apply{text="Choose a rigged GLB for living Granny. Keep the original bones, animations, material and hitbox. This player applies your choice when you sign and install again — not while the game is running. Limit: 1 MiB, 1,024 vertices and 1,024 triangles."})
+        fun action(name:String,f:()->Unit){column.addView(Button(this).apply{text=name;isAllCaps=false;setOnClickListener{if(!busy)f()}})}
+        action("Choose GLB in Files"){runCatching{startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE),1)}.onFailure{info.text="Android Files is unavailable."}}
+        action("Restore original"){AlertDialog.Builder(this).setMessage("Use the original visual on the next sign?").setNegativeButton("Cancel",null).setPositiveButton("Restore"){_,_->runCatching{SkinProfile.restore(this,profile)}.onSuccess{info.text="Original selected. Sign and install to apply."}.onFailure{info.text="Could not restore the original selection."}}.show()}
+        action("Return to 1989"){startActivity(Intent(this,ModStudio::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP));finish()}
+    }
+    @Deprecated("Android Files") override fun onActivityResult(request:Int,result:Int,data:Intent?){super.onActivityResult(request,result,data);if(request!=1)return;val uri=data?.data
+        if(result!=RESULT_OK||uri?.scheme!="content"){info.text="Cancelled. Your previous visual is unchanged.";return};busy=true;info.text="Checking the visual against Granny’s rig…";val c=applicationContext
+        Thread{val selected=runCatching{SkinProfile.select(c,profile,requireNotNull(contentResolver.openInputStream(uri)))};runOnUiThread{if(!isDestroyed && !isFinishing){busy=false;info.text=selected.fold({"Selected ${it.count} vertices, ${it.triangles} triangles. Sign and install to apply."},{"File not accepted. Your previous visual is unchanged. Use a compatible rigged GLB."})}}}.start()
+    }
+}
+
+SkinProfile.kt
+1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/SkinProfile.kt (https://github.com/bufferclick/1989/blob/aee7a0dde8f63c37bbfab86c2f0681c483550815/1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/SkinProfile.kt) · SHA-256 c8d00ead10c7165a8e7d0f48a8b2f9abc93a9db4ab992478fbe6277932373db1
+
+package app.buffer.n1989.studio
+
+import android.content.Context
+import android.util.AtomicFile
+import app.buffer.n1989.title.STOCK_SHA
+import app.buffer.n1989.title.hash
+import java.io.File
+import java.io.InputStream
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import org.json.JSONObject
+
+/** Files owns the shared-storage grant. Keep only a checked private copy; no URI
+ * is reopened at sign time. A refused document cannot replace the selected file. */
+internal object SkinProfile {
+    private fun dir(c:Context,scope:String):File {require(BetterLayout.validScope(scope));return File(File(c.filesDir,"skin-profiles"),scope)}
+    private fun store(c:Context)=c.getSharedPreferences("1989.skin.profiles",0)
+    fun current(c:Context,scope:String)=store(c).getString(scope,null)?.also{require(it.matches(Regex("[0-9a-f]{64}")))}
+    fun spec(c:Context)=c.assets.open("textures.json").bufferedReader().use{JSONObject(it.readText())}.also{require(it.getString("stock")==STOCK_SHA && it.getInt("schema")==1 && (!it.getBoolean("observer") || c.packageName=="app.buffer.n1989.player.rehearsal"))}
+    fun read(src:InputStream):ByteArray=src.use{val bytes=java.io.ByteArrayOutputStream();val b=ByteArray(8192);while(true){val n=it.read(b);if(n==-1)break;require(n>0 && bytes.size()+n<=SkinMesh.MAX_BYTES){"Use a GLB up to 1 MiB"};bytes.write(b,0,n)};bytes.toByteArray()}
+    @Synchronized fun select(c:Context,scope:String,src:InputStream):SkinMesh {
+        val b=read(src);val mesh=SkinMesh.decode(b,spec(c).getJSONArray("bones"));val digest=hash(b);val folder=dir(c,scope);check(folder.isDirectory||folder.mkdirs());val f=AtomicFile(File(folder,digest))
+        val out=f.startWrite();try{out.write(b);f.finishWrite(out)}catch(e:Exception){f.failWrite(out);throw e}
+        check(store(c).edit().putString(scope,digest).commit());folder.listFiles()?.filter{it.name!=digest}?.forEach{it.delete()};return mesh
+    }
+    @Synchronized fun restore(c:Context,scope:String){val folder=dir(c,scope);check(store(c).edit().remove(scope).commit());folder.listFiles()?.forEach{it.delete()}}
+    @Synchronized fun selected(c:Context,scope:String,spec:JSONObject):SkinMesh? {val h=current(c,scope)?:return null;val bytes=read(AtomicFile(File(dir(c,scope),h)).openRead());check(hash(bytes)==h){"Chosen visual changed; choose the file again"};return SkinMesh.decode(bytes,spec.getJSONArray("bones"))}
+    fun apply(block:JSONObject,data:ByteArray,mesh:SkinMesh?,id:Long,manager:String,profile:String){
+        fun url(m:String,p:String)="roto1989://$m/textures?profile=$p&pad=".padEnd(190,'0').toByteArray(Charsets.US_ASCII)
+        if(block.has("skinUri")){require(manager in setOf("app.buffer.n1989.player","app.buffer.n1989.player.rehearsal")&&BetterLayout.validScope(profile));val at=block.getInt("skinUri");val old=url("app.buffer.n1989.player","global");require(data.copyOfRange(at,at+old.size).contentEquals(old));val link=url(manager,profile);require(link.size==190);link.copyInto(data,at)}
+        if(mesh==null)return
+        if(block.has("verticesAt"))mesh.vertices.copyInto(data,block.getInt("verticesAt"));if(block.has("indicesAt"))mesh.indices.copyInto(data,block.getInt("indicesAt"))
+        if(block.has("meshAt")){val at=block.getInt("meshAt");val b=ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN);require(id>588 && b.getLong(at)==588L);b.putLong(at,id)}
+    }
+}
+
+SkinMesh.kt
+1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/SkinMesh.kt (https://github.com/bufferclick/1989/blob/aee7a0dde8f63c37bbfab86c2f0681c483550815/1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/SkinMesh.kt) · SHA-256 b30dc6be6b20d1acc7994029110148ae5451326dd50cc38f9dffa94f64988e9e
+
+package app.buffer.n1989.studio
+
+import org.json.JSONArray
+import org.json.JSONObject
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import kotlin.math.abs
+import kotlin.math.sqrt
+
+/** Sign-time reader for a single original low-poly GLB in the live stock bind space.
+ * Produces vertex streams, not Unity object bytes. Nothing in a file selects a game object,
+ * asset path, material, component, callback, bind matrix for the game, or code to execute. */
+internal class SkinMesh(val vertices:ByteArray, val indices:ByteArray, val count:Int, val triangles:Int) {
+    companion object {
+        const val MAX_BYTES=1024*1024; const val NV=1024; const val NI=3072
+        private fun need(ok:Boolean,message:String){require(ok){message}}
+        private fun integer(v:Any?):Int {
+            need(v is Int || v is Long && v in 0L..Int.MAX_VALUE.toLong(),"Expected a non-negative integer")
+            return (v as Number).toInt().also{need(it>=0,"Negative accessor value")}
+        }
+        private fun JSONObject.n(key:String, fallback:Int?=null):Int=if(!has(key)&&fallback!=null)fallback else integer(get(key))
+        private fun JSONObject.one(key:String):JSONObject=getJSONArray(key).let{need(it.length()==1,"Expected one $key entry");it.getJSONObject(0)}
+        // Bound nesting before Android's recursive JSON decoder sees a user file.
+        private fun bounded(s:String){
+            var depth=0;var quote=false;var escaped=false
+            for(ch in s) if(quote){if(escaped)escaped=false else if(ch=='\\')escaped=true else if(ch=='"')quote=false}
+                else when(ch){'"'->quote=true;'[','{'->{depth++;need(depth<=32,"GLB metadata is too deeply nested")};']','}'->{depth--;need(depth>=0,"Invalid GLB metadata")}}
+            need(!quote&&depth==0,"Incomplete GLB metadata")
+        }
+        private class Column(val bytes:ByteBuffer,val start:Int,val count:Int,val stride:Int,val unit:Int){
+            fun f(i:Int,c:Int)=bytes.getFloat(start+i*stride+c*4).also{need(it.isFinite(),"Non-finite skin value")}
+            fun u(i:Int,c:Int):Int {val at=start+i*stride+c*unit;return if(unit==1)bytes.get(at).toInt() and 255 else bytes.getShort(at).toInt() and 65535}
+        }
+        fun decode(data:ByteArray,rig:JSONArray):SkinMesh {
+            need(data.size in 32..MAX_BYTES,"Use a GLB up to 1 MiB")
+            val buf=ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN)
+            need(buf.getInt(0)==0x46546c67 && buf.getInt(4)==2 && buf.getInt(8)==data.size,"Expected GLB 2.0")
+            val j=buf.getInt(12);need(j in 4..minOf(128*1024,data.size-28) && j%4==0 && buf.getInt(16)==0x4e4f534a,"Invalid JSON chunk")
+            val bin=j+28;val length=buf.getInt(j+20);need(length>0 && length%4==0 && bin+length.toLong()==data.size.toLong() && buf.getInt(j+24)==0x004e4942,"Expected one embedded BIN chunk")
+            val text=Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(data,20,j)).toString();bounded(text);val doc=JSONObject(text)
+            val src=doc.one("buffers");val declared=src.n("byteLength");need(doc.getJSONObject("asset").getString("version")=="2.0" && !src.has("uri") && declared in length-3..length && (!doc.has("extensionsRequired")||doc.getJSONArray("extensionsRequired").length()==0),"Use an embedded, uncompressed GLB")
+            val access=doc.getJSONArray("accessors");val views=doc.getJSONArray("bufferViews");val nodes=doc.getJSONArray("nodes");need(access.length() in 7..128 && views.length() in 1..128 && nodes.length() in 1..256,"Too many GLB tables")
+            fun read(id:Int,shape:String,width:Int,max:Int,vararg types:Int):Column {
+                val a=access.getJSONObject(id);val n=a.n("count");val fmt=a.n("componentType");need(a.getString("type")==shape && n in 1..max && fmt in types && !a.has("sparse") && !a.optBoolean("normalized",false),"Unsupported $shape accessor or too many elements")
+                val v=views.getJSONObject(a.n("bufferView"));val off=v.n("byteOffset",0);val size=v.n("byteLength");val sub=a.n("byteOffset",0);val unit=when(fmt){5126->4;5123->2;else->1};val stride=v.n("byteStride",unit*width)
+                need(v.n("buffer")==0 && size>0 && off.toLong()+size<=declared && stride in unit*width..252 && stride%unit==0 && (sub.toLong()+off)%unit==0L && sub.toLong()+(n-1L)*stride+unit*width<=size,"Accessor is outside its buffer view")
+                return Column(buf,bin+off+sub,n,stride,unit)
+            }
+            val prim=doc.one("meshes").one("primitives");val skin=doc.one("skins");val a=prim.getJSONObject("attributes");need(prim.n("mode")==4,"Use indexed triangles")
+            val ids=listOf(a.n("POSITION"),a.n("NORMAL"),a.n("TEXCOORD_0"),a.n("JOINTS_0"),a.n("WEIGHTS_0"),prim.n("indices"),skin.n("inverseBindMatrices"));need(ids.toSet().size==7,"Missing or aliased geometry columns")
+            val pos=read(ids[0],"VEC3",3,NV,5126);val norm=read(ids[1],"VEC3",3,NV,5126);val uv=read(ids[2],"VEC2",2,NV,5126);val joints=read(ids[3],"VEC4",4,NV,5121,5123);val weights=read(ids[4],"VEC4",4,NV,5126)
+            val ix=read(ids[5],"SCALAR",1,NI,5121,5123);val inv=read(ids[6],"MAT4",16,39,5126);val names=skin.getJSONArray("joints");val n=pos.count
+            need(n>=3 && listOf(norm,joints,uv,weights).all{it.count==n} && ix.count%3==0 && inv.count==names.length() && rig.length()==39,"Inconsistent vertex or joint tables")
+            val stock=(0 until rig.length()).associateBy{rig.getJSONObject(it).getString("name")};val map=IntArray(names.length()){i->
+                val name=nodes.getJSONObject(integer(names.get(i))).getString("name");val k=requireNotNull(stock[name]){"Unknown stock joint"};val rest=rig.getJSONObject(k).getJSONArray("inverseBind")
+                for(jointValue in 0..15){val original=rest.getDouble(jointValue);need(abs(inv.f(i,jointValue)-original)<=.001*maxOf(1.0,abs(original)),"Visual has a different rest rig")};k
+            };need(map.toSet().size==map.size,"Repeated joint reference")
+            val vb=ByteBuffer.allocate(NV*72).order(ByteOrder.LITTLE_ENDIAN);val ib=ByteBuffer.allocate(NI*2).order(ByteOrder.LITTLE_ENDIAN)
+            for(i in 0 until n){
+                val p=FloatArray(3){pos.f(i,it)*(if(it==2)-1 else 1)};val normal=FloatArray(3){norm.f(i,it)*(if(it==2)-1 else 1)};val mag=sqrt(normal.fold(0f){s,v->s+v*v});need(p.fold(0f){s,v->s+v*v}<=1e6f && mag in .9f..1.1f,"Check the mesh units and normals")
+                for(c in 0..2){vb.putFloat(i*24+c*4,p[c]);vb.putFloat(i*24+12+c*4,normal[c]/mag)}
+                val x=uv.f(i,0);val y=1f-uv.f(i,1);need(abs(x)<=1e4f&&abs(y)<=1e4f,"UV outside visual profile");for(q in 0..1){vb.putFloat(NV*24+i*16+q*8,x);vb.putFloat(NV*24+i*16+q*8+4,y)}
+                val w=FloatArray(4){weights.f(i,it)};val sum=w.sum();need(w.all{it>=0} && abs(sum-1f)<.002f,"Use normalized bone weights")
+                val order=(0..3).sortedByDescending{w[it]};for(c in 0..3){val from=order[c];val k=joints.u(i,from);need(k in map.indices,"Weight references an absent joint");val at=NV*40+i*32+c*4;vb.putFloat(at,w[from]/sum);vb.putInt(at+16,map[k])}
+            }
+            // Keep the runtime vertex count bounded and all unused vertices valid.
+            // Only the user's triangles are non-degenerate. The extra indices are 0,0,0.
+            for(i in n until NV)for((offset,stride) in listOf(0 to 24,NV*24 to 16,NV*40 to 32))System.arraycopy(vb.array(),offset,vb.array(),offset+i*stride,stride)
+            for(i in 0 until ix.count step 3){for(c in intArrayOf(0,2,1)){val k=ix.u(i+c,0);need(k<n,"Missing triangle vertex");ib.putShort(k.toShort())}}
+            return SkinMesh(vb.array(),ib.array(),n,ix.count/3)
+        }
+    }
+}
+
+
+40 / Working player (not public 26.17)
+How to tell a moving skin from a successful import
+==================================================
+
+Disposable check only. Compare the installed asset bytes and the visible actor on its original layer; the blank geometry is a negative control. Do not include the test camera in a normal player.
+
+observe.py
+1989/skin-studio/observe.py (https://github.com/bufferclick/1989/blob/aee7a0dde8f63c37bbfab86c2f0681c483550815/1989/skin-studio/observe.py) · SHA-256 208216db3608175eb64291372aa0ca9e72829f0c1a25f3f87feca7ac7fb97321
+
+"""Disposable camera observing the actual live renderer on its ORIGINAL layer.
+Do not change layers, disable scripts or duplicate a renderer to isolate its image.
+The device test has a blank-geometry control: if scenery occupies this view the
+visual comparison is inconclusive, not a pass.
+"""
+import math
+from selector import Bank,add,ref,require,rotate
+
+
+def add_camera(level,visual):
+    b=Bank(level.sf,level);sf=b.sf;actor=visual.read_typetree()
+    go=actor['m_GameObject']['m_PathID'];holder=b.named('Entities/Granny-Stuff/GrannyParent').path_id
+    layer=sf.objects[go].read().m_Layer;require(0<=layer<32,'Invalid stock visual layer')
+    # Bound this view from authored *joint* positions in the navigation parent's
+    # local frame, not from a guessed Granny height, incoming GLB or world spawn.
+    def point(t,stop,p=(0.,0.,0.)):
+        seen=set()
+        while t!=stop:
+            require(t and t not in seen and len(seen)<80,'Bone is not under the living actor');seen.add(t)
+            row=sf.objects[t].read_typetree();s=row['m_LocalScale'];q=row['m_LocalRotation'];v=row['m_LocalPosition']
+            p=add(tuple(v[k] for k in 'xyz'),rotate(tuple(q[k] for k in 'xyzw'),tuple(x*s[k] for x,k in zip(p,'xyz'))));t=row['m_Father']['m_PathID']
+        return p
+    bones=[point(p['m_PathID'],holder) for p in actor['m_Bones']];axes=list(zip(*bones))
+    lo=[min(a) for a in axes];hi=[max(a) for a in axes];scale=[math.dist(point(holder,0),point(holder,0,tuple(float(j==i) for j in range(3)))) for i in range(3)]
+    require(min(scale)>0 and all(math.isfinite(n) for n in lo+hi+scale),'Invalid observer transform')
+    span=max((hi[1]-lo[1])*scale[1],(hi[0]-lo[0])*scale[0]);require(.08<span<40,'Unexpected actor size in game units')
+    # Look at a short slab containing Granny, excluding distant same-layer geometry.
+    depth=max((hi[2]-lo[2])*scale[2],.1);near=.05;pad=.32*span
+    pos=((lo[0]+hi[0])*.5,(lo[1]+hi[1])*.5,lo[2]-(pad+near)/scale[2]);g,_=b.trans('Disposable live visual camera',holder,pos=pos)
+    proto=next(o for o in sf.objects.values() if o.type.name=='Camera' and o.read_typetree()['m_TargetTexture']==ref(0));cam=proto.read_typetree()
+    cam.update(m_GameObject=ref(g),m_Enabled=True,m_ClearFlags=2,m_BackGroundColor={'r':0.,'g':1.,'b':0.,'a':1.},m_projectionMatrixMode=1,m_NormalizedViewPortRect=dict(x=.67,y=.43,width=.30,height=.50),orthographic=True,m_Depth=77.,m_CullingMask={'m_Bits':1<<layer},m_TargetTexture=ref(0),m_TargetDisplay=0,m_HDR=False,m_AllowMSAA=False,m_OcclusionCulling=False)
+    cam.update({'orthographic size':.82*span,'near clip plane':near,'far clip plane':near+2*pad+depth});b.component(g,b.insert(proto,cam))
+    print(f'::notice title=Disposable living actor view::original layer {layer}; {len(bones)} joint positions; span {span:.3f}; depth {depth:.3f}; no existing visual, script or layer edited',flush=True)
+    return b.finish()
+
+check_game.py
+1989/skin-studio/check_game.py (https://github.com/bufferclick/1989/blob/aee7a0dde8f63c37bbfab86c2f0681c483550815/1989/skin-studio/check_game.py) · SHA-256 fcd33d97cd7c1c3721775cfe8ca363ddd12bc7049f01ba7b1b44a8ddf4665e11
+
+"""Route the signed title's TEXTURES control to Android Files. Re-sign three times,
+check the actual installed asset banks and observe the live renderer in the disposable
+camera. Do not pass from the recipe, editor, hash or APK alone."""
+import hashlib,io,json,math,os,re,struct,sys,time,traceback,zipfile
+from pathlib import Path
+from PIL import Image,ImageChops
+HERE=Path(__file__).resolve().parents[1]
+sys.path[:0]=[str(HERE/'mod-studio/ci'),str(HERE/'host/unity-samples/Textures/Authoring')]
+import device_studio as r
+from local_game import title,enter_hud
+from recipe import ASSET,select,read
+from mobile_rig import LIVE,inspect
+from build_skin import rig,probe,encode
+
+
+def actor(scene):
+    objs=scene.objects;trs={v.m_GameObject.m_PathID:(o.path_id,v.m_Father.m_PathID) for o in objs.values() if o.type.name in ('Transform','RectTransform') for v in [o.read()]};ids={i:g for g,(i,_) in trs.items()}
+    def names(g):
+        p=[]
+        while g is not None:
+            p.append(objs[g].peek_name());g=ids.get(trs[g][1]);assert len(p)<80
+        return '/'.join(p[::-1])
+    return next(o for o in objs.values() if o.type.name=='SkinnedMeshRenderer' and names(o.read().m_GameObject.m_PathID)==LIVE)
+
+
+def installed(src,geometry):
+    f=r.installed_copy(r.COPY);ident=r.identity(f);assert ident['package']==r.COPY and ident['signerSha256']!=[r.CERT]
+    with zipfile.ZipFile(f) as z: raw=z.read(ASSET)
+    if geometry=='disabled':assert hashlib.sha256(raw).hexdigest()==src['bundle'];return ident
+    data,_=select(raw,re.compile(r'level1|sharedassets0\.assets'));run=read(data['level1']);bank=read(data['sharedassets0.assets']);o=run.objects[src['actor']];visual=o.read_typetree();ptr=visual['m_Mesh'].copy();visual['m_Mesh']=src['ref']
+    assert visual==src['renderer'] and bank.objects[588].get_raw_data()==src['stockMesh'];assert ptr['m_FileID']==3
+    # Byte-compare ALL original run objects (including scripts, layers, bones,
+    # physics and animations). Exactly two old objects may differ: the checked
+    # renderer pointer above and its nav parent's extra test-camera child below.
+    assert all(hashlib.sha256(run.objects[i].get_raw_data()).digest()==digest for i,digest in src['unmodified'].items())
+    parent=run.objects[src['holder']].read_typetree();extra=parent['m_Children'].pop();assert parent==src['parent'] and extra['m_FileID']==0
+    child=run.objects[extra['m_PathID']].read();assert run.objects[child.m_GameObject.m_PathID].peek_name()=='Disposable live visual camera'
+
+    if geometry is None:assert ptr==src['ref']
+    else:
+        assert ptr['m_PathID']!=588;m=bank.objects[ptr['m_PathID']].read_typetree();assert m['m_Name']=='1989 chosen visual' and m['m_BindPose']==src['bind'] and m['m_VertexData']['m_VertexCount']==1024
+        verts=m['m_VertexData']['m_DataSize'];ix=bytes(m['m_IndexBuffer']);assert len(verts)==1024*72 and len(ix)==3072*2
+        for i,v in enumerate(geometry['vertices']):
+            x,y,z=v['position'];actual=struct.unpack_from('<3f',verts,24*i);assert math.dist(actual,(x,y,-z))<1e-4
+            name,= [w[0] for w in v['weights']];assert struct.unpack_from('<4f4i',verts,40*1024+32*i)==(1.,0.,0.,0.,src['names'].index(name),0,0,0)
+        ind=[i for a,b,c in geometry['triangles'] for i in (a,c,b)];assert struct.unpack('<3072H',ix)==tuple(ind+[0]*(3072-len(ind)))
+    return ident
+
+
+def silhouette(label,blank=False):
+    box=(round(.67*1440)+3,round((1-.43-.50)*720)+3,round(.97*1440)-3,round((1-.43)*720)-3)
+    end=time.monotonic()+38;areas=[];masks=[];moving=0
+    sampled=[];last=None
+    while time.monotonic()<end:
+        b=r.base.snap(r.COPY)
+        if not b:continue
+        last=b;crop=Image.open(io.BytesIO(b)).convert('RGB').crop(box).resize((160,144));mask=Image.new('L',crop.size);mask.putdata([0 if g>140 and g>max(rr,bb)+70 else 255 for rr,g,bb in crop.getdata()]);area=mask.histogram()[255];sampled.append(area)
+        if blank:
+            # Same rig, camera, layer and material; the installed mesh has only
+            # zero-area triangles. Reject a wall, another actor or a HUD overlay
+            # masquerading as our silhouette, not just a missing/dark frame.
+            if area>65:areas.clear()
+            else:areas.append(area)
+            if len(areas)>=6:
+                (r.OUT/'empty-actor.png').write_bytes(b);return dict(foregroundAreas=areas,frames=len(areas),samplePixels=mask.width*mask.height)
+            time.sleep(.35);continue
+        if not 100<area<160*144*.76:continue
+        if masks and ImageChops.difference(masks[-1],mask).histogram()[255]<8:continue
+        if not masks:(r.OUT/(label+'-actor.png')).write_bytes(b)
+        masks.append(mask);areas.append(area)
+        def shape(m):return m.crop(m.getbbox()).resize((80,80)).point(lambda x:255 if x>128 else 0)
+        moving=max(moving,ImageChops.difference(shape(masks[0]),shape(mask)).histogram()[255]);time.sleep(.35)
+        if len(masks)>=6 and moving>60:break
+    if last:(r.OUT/(label+'-motion.png')).write_bytes(last)
+    assert not blank and len(masks)>=4 and moving>60,(label,len(masks),moving,'foreground pixel range',min(sampled,default=None),max(sampled,default=None))
+    return dict(foregroundAreas=areas,frames=len(masks),changedShapePixels=moving)
+
+
+
+def check():
+    assert r.M=='app.buffer.n1989.player.rehearsal';d=r.D;doc,_=inspect(r.APK);bones,world=rig(doc)
+    shapes={n:probe(bones,world,n) for n in ('narrow','wide')}
+    shapes['empty']=dict(vertices=shapes['narrow']['vertices'],triangles=[[0,0,0]])
+    for k,geo in shapes.items():
+        f=d/(k+'.glb');f.write_bytes(encode(bones,geo));r.ui.push(f,f.name)
+    bad=d/'invalid.glb';bad.write_bytes(b'glTF'+bytes(40));r.ui.push(bad,bad.name)
+    with zipfile.ZipFile(r.APK) as z:stock=z.read(ASSET)
+    data,_=select(stock,re.compile(r'level1|sharedassets0\.assets'));scene=read(data['level1']);mesh=read(data['sharedassets0.assets']).objects[588];a=actor(scene);v=a.read_typetree()
+    agent,=[o for o in scene.objects.values() if o.type.name=='NavMeshAgent' and scene.objects[o.read().m_GameObject.m_PathID].peek_name()=='GrannyParent']
+    tr,=[o for o in scene.objects.values() if o.type.name=='Transform' and o.read().m_GameObject.m_PathID==agent.read().m_GameObject.m_PathID]
+    behaviours=sum(o.type.name.endswith('Collider') or o.type.name in ('Animation','Animator','NavMeshAgent','Rigidbody','CharacterController') for o in scene.objects.values());assert behaviours>10
+    src=dict(actor=a.path_id,ref=v['m_Mesh'],renderer=v,stockMesh=mesh.get_raw_data(),bind=mesh.read_typetree()['m_BindPose'],names=[b['name'] for b in bones],bundle=hashlib.sha256(stock).hexdigest(),holder=tr.path_id,parent=tr.read_typetree(),unmodified={o.path_id:hashlib.sha256(o.get_raw_data()).digest() for o in scene.objects.values() if o.path_id not in (a.path_id,tr.path_id)})
+    del stock,data,scene,mesh,a
+    r.install_stock(r.APK);assert 'Success' in r.adb('install',r.MANAGER);r.home();pack=r.OUT/'TEXTURES.roto';r.ui.push(pack,pack.name);r.add(pack.name);r.own(r.count(1));pkg=r.COPY;intro=r.intro_tools()
+    signs={};views={}
+    def sign(n,op,key,geo):r.ui.tap(r.tap_sign(n,op));r.opened_game(pkg);title(pkg);signs[key]=installed(src,geo)
+    def files():intro.tap(pkg,1130,380);r.own('Choose GLB in Files');r.click('Choose GLB in Files')
+    def choose(name,ok):r.ui.file_row(name);r.own(('Selected ' if ok else 'File not accepted.'),how='prefix')
+    sign(1,'Install','original',None);files();r.shell('input','keyevent','KEYCODE_BACK');r.own('Cancelled.',how='prefix');r.click('Choose GLB in Files');choose('narrow.glb',True);r.screen('skin-files-selection.png');r.click('Return to 1989');r.own(r.count(1));sign(1,'Update','narrow',shapes['narrow'])
+    for k in ('narrow','wide'):
+        if k=='wide':
+            r.base.start(pkg,r.STATS_ACTIVITY);title(pkg);files();choose('invalid.glb',False);r.click('Choose GLB in Files');choose('wide.glb',True);r.click('Return to 1989');r.own(r.count(1));sign(1,'Update','wide',shapes[k])
+        enter_hud(pkg,intro,'skin-'+k);views[k]=silhouette(k)
+    # Blank is selected through the same Files route and installed through the
+    # same confirmation as the real models. Do not change the GameObject's layer.
+    r.base.start(pkg,r.STATS_ACTIVITY);title(pkg);files();choose('empty.glb',True);r.click('Return to 1989');r.own(r.count(1));sign(1,'Update','empty',shapes['empty']);enter_hud(pkg,intro,'skin-empty');views['empty']=silhouette('empty',blank=True)
+    from statistics import median
+    assert median(views['wide']['foregroundAreas'])>1.30*median(views['narrow']['foregroundAreas']),views
+    r.base.start(pkg,r.STATS_ACTIVITY);title(pkg);intro.tap(pkg,1130,380);r.click('Restore original');r.pos('Restore');r.own('Original selected.',how='prefix');r.click('Return to 1989');r.own(r.count(1));sign(1,'Update','restored',None);enter_hud(pkg,intro,'skin-restored');views['restored']=silhouette('original')
+    r.home();r.click('TEXTURES, By bufferclick, In use');r.click('Turn off');sign(0,'Update','disabled','disabled');assert len({tuple(s['signerSha256']) for s in signs.values()})==1
+    report=dict(edition=r.EDITION,scope='Android 14 side-by-side, private camera tracks living renderer; sign/install for each change, not hot reload. Original colliders and animation components byte-identical, not a physical reach trial.',source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']),views=views,physicsAndAnimationObjects=behaviours,otherOriginalObjectsChecked=len(src['unmodified']),apks={n:s['sha256'] for n,s in signs.items()});print('::notice title=Installed Granny visuals::'+json.dumps(report));(r.OUT/'skin-game.json').write_text(json.dumps(report,indent=2)+'\n')
+if __name__=='__main__':
+    try:check()
+    except Exception:
+        print('::error title=Installed skin check::'+' | '.join(traceback.format_exc(limit=5).splitlines())[-2000:],flush=True);r.screen('skin-failure.png');raise
+
+
+41 / Working player (not public 26.17)
 Bind the six gameplay control families
 ======================================
 
 Working player source, not the public 26.17 contract. The pack selects a built-in layout editor; the first-party host owns geometry, alpha and navigation. No author-supplied callback names.
 
 hud_recipe.py
-1989/control-studio/hud_recipe.py (https://github.com/bufferclick/1989/blob/99f0b8cc540091b618b4f2946995bd6f738983c6/1989/control-studio/hud_recipe.py) · SHA-256 c774bb4a0eedb209ba41ddad773271eb30013dfcc445203a29bd88034419d2e5
+1989/control-studio/hud_recipe.py (https://github.com/bufferclick/1989/blob/aee7a0dde8f63c37bbfab86c2f0681c483550815/1989/control-studio/hud_recipe.py) · SHA-256 c774bb4a0eedb209ba41ddad773271eb30013dfcc445203a29bd88034419d2e5
 
 """Bind the six real level1 control families, not six Android hit-box overlays.
 Only the first-party recipe knows these fields. Imported packs select the editor;
@@ -3174,14 +3968,14 @@ def author(level,body):
     ops=[(a,4,struct.pack('<f',v)) for a,_,_,v in records]+[(flag,1,b'\x01')];edits=compose(len(body),nav_edits,sorted(ops));return edits,records,link,flag
 
 
-36 / Working player code
+42 / Working player (not public 26.17)
 Build and persist a control profile
 ===================================
 
 Working player source. Follow selection, drag, scale, opacity and Apply to all, then the little-endian writes to the already-verified scene. Profiles are managed separately from Unity PlayerPrefs.
 
 BetterLayout.kt
-1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/BetterLayout.kt (https://github.com/bufferclick/1989/blob/99f0b8cc540091b618b4f2946995bd6f738983c6/1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/BetterLayout.kt) · SHA-256 ebe44c10000065464d2d49fff1646702e89308b1b2beab8178938c242a5c965c
+1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/BetterLayout.kt (https://github.com/bufferclick/1989/blob/aee7a0dde8f63c37bbfab86c2f0681c483550815/1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/BetterLayout.kt) · SHA-256 d91c0ce642f95660080e2c00a317555605150c600ac71945e4ab75ba26f462da
 
 package app.buffer.n1989.studio
 
@@ -3219,6 +4013,7 @@ internal class BetterLayout(val pads:MutableList<Pad>,val scope:String) {
     companion object {
         private const val STORE="1989.control-profiles"
         val defaults=listOf(Pad("Joystick","Move","✥",.146f,.725f),Pad("Settings","Pause","Ⅱ",.044f,.083f),Pad("Crouch","Crouch","↓",.115f,.230f),Pad("Main","Interact","✋",.890f,.338f),Pad("Drop","Drop","▽",.500f,.863f),Pad("Use","Use","◎",.882f,.665f))
+        fun savedGlobal(c:Context):String?=if(c.getSharedPreferences(STORE,0).contains("global"))read(c,"global").encode() else null
         fun validScope(key:String)=key=="global" || studioPackage(key)
         private fun uri(manager:String,profile:String):String {
             require(manager in setOf("app.buffer.n1989.player","app.buffer.n1989.player.rehearsal") && validScope(profile))
@@ -3233,7 +4028,7 @@ internal class BetterLayout(val pads:MutableList<Pad>,val scope:String) {
 }
 
 ControlsActivity.kt
-1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/ControlsActivity.kt (https://github.com/bufferclick/1989/blob/99f0b8cc540091b618b4f2946995bd6f738983c6/1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/ControlsActivity.kt) · SHA-256 8405dae300be136a530206ccb535cb8ba450137231aa33fcaa72bd96a86d5a21
+1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/ControlsActivity.kt (https://github.com/bufferclick/1989/blob/aee7a0dde8f63c37bbfab86c2f0681c483550815/1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/ControlsActivity.kt) · SHA-256 a0f58566f588dd3c5e929833d9eb988694192ff45ae8f6d94be80f041b3bc3b3
 
 package app.buffer.n1989.studio
 
@@ -3278,11 +4073,25 @@ class ControlsActivity : Activity() {
         @Suppress("DEPRECATION") window.decorView.systemUiVisibility=View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
         field=FrameLayout(this);field.background=PracticeField();setContentView(field)
         for(i in model.pads.indices){val tile=label("");tiles+=tile;field.addView(tile);tile.isFocusable=true;tile.setOnClickListener{select(i)}
-            var pointer=-1;var dx=0f;var dy=0f
+            var pointer=-1;var dx=0f;var dy=0f;var downX=0f;var downY=0f
+            fun follow(e:MotionEvent){
+                if(e.getPointerId(0)!=pointer || (e.rawX==downX && e.rawY==downY))return
+                val w=field.width;val h=field.height
+                if(w<tile.width||h<tile.height||w==0||h==0)return
+                val x=(e.rawX-dx).coerceIn(0f,(w-tile.width).toFloat())
+                val y=(e.rawY-dy).coerceIn(0f,(h-tile.height).toFloat())
+                model.pads[i]=model.pads[i].copy(x=(x+tile.width/2f)/w,y=(y+tile.height/2f)/h,moved=true)
+                // Just translate this tile. Don't repaint every icon on each motion event.
+                tile.x=x;tile.y=y
+            }
             tile.setOnTouchListener{v,e->when(e.actionMasked){
-                MotionEvent.ACTION_DOWN->{pointer=e.getPointerId(0);dx=e.rawX-v.x;dy=e.rawY-v.y;select(i);true}
-                MotionEvent.ACTION_MOVE->{if(e.getPointerId(0)==pointer){val p=model.pads[i];val w=field.width;val h=field.height;val x=(e.rawX-dx+v.width/2f).coerceIn(v.width/2f,w-v.width/2f);val y=(e.rawY-dy+v.height/2f).coerceIn(v.height/2f,h-v.height/2f);model.pads[i]=p.copy(x=x/w,y=y/h,moved=true);place()};true}
-                MotionEvent.ACTION_UP->{pointer=-1;v.performClick();true};MotionEvent.ACTION_CANCEL->{pointer=-1;true};else->true}}
+                MotionEvent.ACTION_DOWN->{v.requestUnbufferedDispatch(e);pointer=e.getPointerId(0);downX=e.rawX;downY=e.rawY;dx=downX-v.x;dy=downY-v.y;select(i);true}
+                MotionEvent.ACTION_MOVE->{follow(e);true}
+                // Android need not emit a MOVE at the lift coordinates. Commit the real
+                // final position; using the penultimate sample left fast drags short.
+                MotionEvent.ACTION_UP->{follow(e);pointer=-1;v.performClick();true}
+                MotionEvent.ACTION_POINTER_UP->{if(e.getPointerId(e.actionIndex)==pointer){if(e.actionIndex==0)follow(e);pointer=-1};true}
+                MotionEvent.ACTION_CANCEL->{pointer=-1;true};else->true}}
         }
         tray=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;background=face(0xf2222323.toInt(),0xff080808.toInt());setPadding(dp(5),dp(2),dp(5),dp(2))};field.addView(tray,pin(dp(270),-2,Gravity.TOP or Gravity.CENTER_HORIZONTAL))
         val heading=LinearLayout(this);tray.addView(heading);cycle=action(""){select((selected+1)%tiles.size)};cycle.contentDescription="Select next control";heading.addView(cycle,LinearLayout.LayoutParams(0,-2,1f));heading.addView(action("Move panel"){bottom=!bottom;place()})
@@ -3305,7 +4114,7 @@ class ControlsActivity : Activity() {
 }
 
 ControlsPreview.kt
-1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/ControlsPreview.kt (https://github.com/bufferclick/1989/blob/99f0b8cc540091b618b4f2946995bd6f738983c6/1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/ControlsPreview.kt) · SHA-256 898e61482d77fea620963bab3667b97a8c80d30a3d92f54aa6c4ee5b18b46c46
+1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/ControlsPreview.kt (https://github.com/bufferclick/1989/blob/aee7a0dde8f63c37bbfab86c2f0681c483550815/1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/ControlsPreview.kt) · SHA-256 898e61482d77fea620963bab3667b97a8c80d30a3d92f54aa6c4ee5b18b46c46
 
 package app.buffer.n1989.studio
 
@@ -3346,14 +4155,134 @@ internal class PracticeField:Drawable(){
 }
 
 
-37 / Working player code
+43 / Working player (not public 26.17)
+Portable control drafts and the loading screen
+==============================================
+
+Working host, separate from the released game or any pack payload. The settings file carries a named six-row profile; the loading screen controls presentation, not the Unity engine clock.
+
+ControlProfile.java
+1989/performance-lab/android/src/app/buffer/n1989/game/ControlProfile.java (https://github.com/bufferclick/1989/blob/aee7a0dde8f63c37bbfab86c2f0681c483550815/1989/performance-lab/android/src/app/buffer/n1989/game/ControlProfile.java) · SHA-256 b7b18f73b8dbc6f5d4ec107cbd6e6f6fc0fbcab5d7672b1389c3aabaa8e4859e
+
+package app.buffer.n1989.game;
+
+import android.util.JsonReader;
+import android.util.JsonToken;
+import android.util.JsonWriter;
+import java.io.*;
+import java.util.Arrays;
+
+/** The manager's six Better Controls rows, never Unity pref names. Bound and
+ * validate both directions before touching either app's state. On disk, use names
+ * instead of relying on JSON object order. A v1 document has no such section. */
+final class ControlProfile {
+    private static final String[] KEYS={"Joystick","Settings","Crouch","Main","Drop","Use"};
+    private static void need(boolean ok)throws IOException{if(!ok)throw new IOException("Invalid control layout");}
+    private static double position(JsonReader r)throws IOException{
+        need(r.peek()==JsonToken.NUMBER);double value=r.nextDouble();need(value>=0 && value<=1);return value;
+    }
+    private static int percent(JsonReader r,int lo,int hi)throws IOException{
+        need(r.peek()==JsonToken.NUMBER);int n=r.nextInt();need(n>=lo&&n<=hi);return n;
+    }
+    private static final class Row {
+        final double x,y;final int size,alpha;final boolean moved;
+        Row(JsonReader r)throws IOException{
+            r.beginArray();x=position(r);y=position(r);size=percent(r,50,200);alpha=percent(r,0,100);
+            need(r.peek()==JsonToken.BOOLEAN);moved=r.nextBoolean();r.endArray();
+        }
+        void write(JsonWriter out)throws IOException{out.beginArray().value(x).value(y).value(size).value(alpha).value(moved).endArray();}
+    }
+    static String fromDocument(JsonReader in)throws IOException{
+        Row[] pads=new Row[KEYS.length];in.beginObject();while(in.hasNext()){
+            int i=Arrays.asList(KEYS).indexOf(in.nextName());need(i>=0&&pads[i]==null);pads[i]=new Row(in);
+        }in.endObject();StringWriter s=new StringWriter();try(JsonWriter w=new JsonWriter(s)){
+            w.beginArray();for(Row p:pads){need(p!=null);p.write(w);}w.endArray();
+        }return s.toString();
+    }
+    static void toDocument(JsonWriter out,String encoded)throws IOException{
+        need(encoded.length()<=2048);try(JsonReader r=new JsonReader(new StringReader(encoded))){
+            r.beginArray();out.beginObject();for(String k:KEYS){out.name(k);new Row(r).write(out);}r.endArray();out.endObject();need(r.peek()==JsonToken.END_DOCUMENT);
+        }
+    }
+}
+
+StartupScreen.java
+1989/performance-lab/android/src/app/buffer/n1989/game/StartupScreen.java (https://github.com/bufferclick/1989/blob/aee7a0dde8f63c37bbfab86c2f0681c483550815/1989/performance-lab/android/src/app/buffer/n1989/game/StartupScreen.java) · SHA-256 bcfe5479a8e09b9c06d43ba3767b4d84d5d8bd9f844b70fe7220c8ec3d76bab2
+
+package app.buffer.n1989.game;
+
+import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.view.Gravity;
+import android.view.PixelCopy;
+import android.view.SurfaceView;
+import android.view.TextureView;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.TextView;
+
+/** Optional local game's loading UI. Do NOT change the engine, licensing, system
+ * launch screen or timeScale. Sample only our own Unity output (never the display)
+ * while loading; remove both this view and the sampler before gameplay. */
+final class StartupScreen {
+    private final FrameLayout root;
+    private final TextView page;
+    private final TextureView routed;
+    private final Handler main=new Handler(Looper.getMainLooper());
+    private final Bitmap sample=Bitmap.createBitmap(64,32,Bitmap.Config.ARGB_8888);
+    private final long start=SystemClock.uptimeMillis();
+    private final Runnable next=this::sample;
+    private boolean finished;
+    StartupScreen(FrameLayout root, TextureView routed){
+        this.root=root;this.routed=routed;page=new TextView(root.getContext());
+        page.setBackgroundColor(Color.BLACK);page.setTextColor(0xffcccccc);page.setGravity(Gravity.CENTER);
+        page.setTextSize(16);page.setText("Loading game…");page.setContentDescription("Loading game. Tap to show game.");
+        // An unsupported driver or an unusual scene must never lock the user out.
+        page.setOnClickListener(v->finish());root.addView(page,new FrameLayout.LayoutParams(-1,-1));
+        main.post(next);
+    }
+    private static SurfaceView surface(View v){
+        if(v instanceof SurfaceView && ((SurfaceView)v).getHolder().getSurface().isValid())return (SurfaceView)v;
+        if(v instanceof ViewGroup){ViewGroup g=(ViewGroup)v;for(int i=0;i<g.getChildCount();i++){SurfaceView found=surface(g.getChildAt(i));if(found!=null)return found;}}
+        return null;
+    }
+    // The pinned menu shows coloured scenery across all quadrants. A dark frame or
+    // the small centred splash wordmark is not a loaded scene. No stored game art.
+    static boolean scene(Bitmap b){
+        int[] regions=new int[4];int w=b.getWidth(),h=b.getHeight();
+        for(int y=h/10;y<h*9/10;y+=2)for(int x=w/12;x<w*11/12;x+=2){
+            if(x>w/3 && x<w*2/3)continue;
+            int c=b.getPixel(x,y),r=Color.red(c),g=Color.green(c),bl=Color.blue(c);
+            int max=Math.max(r,Math.max(g,bl)),min=Math.min(r,Math.min(g,bl));
+            if(max>14 && max-min>=5)regions[(x<w/2?0:1)+(y<h/2?0:2)]++;
+        }
+        for(int n:regions)if(n<4)return false;return true;
+    }
+    private void checked(boolean valid){if(finished)return;if(valid && scene(sample))finish();else main.postDelayed(next,160);}
+    private void sample(){
+        if(finished)return;if(SystemClock.uptimeMillis()-start>30_000){finish();return;}
+        try{
+            if(routed!=null && routed.isAvailable() && routed.isShown()){checked(routed.getBitmap(sample)!=null);return;}
+            SurfaceView v=surface(root);if(v!=null){PixelCopy.request(v,sample,result->checked(result==PixelCopy.SUCCESS),main);return;}
+        }catch(IllegalArgumentException|IllegalStateException unavailable){/* surface being replaced */}
+        checked(false);
+    }
+    void finish(){if(finished)return;finished=true;main.removeCallbacks(next);root.removeView(page);}
+}
+
+
+44 / Working player (not public 26.17)
 Read battery temperature and thermal status
 ===========================================
 
 Working player source, not an additional sensor or a cooling mod. Observe the lifecycle, unknown readings and update frequency.
 
 DeviceHeat.java
-1989/performance-lab/android/src/app/buffer/n1989/game/DeviceHeat.java (https://github.com/bufferclick/1989/blob/99f0b8cc540091b618b4f2946995bd6f738983c6/1989/performance-lab/android/src/app/buffer/n1989/game/DeviceHeat.java) · SHA-256 6f073a04d0d7f3a2e0b1e9ecfb226190fcab4f2b17a6c335871a37b15aaf65c9
+1989/performance-lab/android/src/app/buffer/n1989/game/DeviceHeat.java (https://github.com/bufferclick/1989/blob/aee7a0dde8f63c37bbfab86c2f0681c483550815/1989/performance-lab/android/src/app/buffer/n1989/game/DeviceHeat.java) · SHA-256 6f073a04d0d7f3a2e0b1e9ecfb226190fcab4f2b17a6c335871a37b15aaf65c9
 
 package app.buffer.n1989.game;
 
@@ -3420,7 +4349,7 @@ final class DeviceHeat {
 }
 
 
-38 / Stable source reader
+45 / Stable source reader
 Package writer
 ==============
 
@@ -3428,6 +4357,7 @@ Start at make(); compare read_parts() with write_archive(). The former accepts a
 Tested Windows project worker (not a new public EXE) · 1989roto/tools/compiler.py (https://github.com/bufferclick/1989/blob/6122dba4ec0b40cdfed0025a2354e05ace01119b/1989roto/tools/compiler.py)
 Source SHA-256: ca5861354eb1f69c005ed30a1f02817a5c519a1cf96dc77b5222ebd32dd0bfbf.
 
+BEGIN LAB FILE: worker/compiler.py
 """1989 / ROTO 1. Build deterministic, data-only packages. No game or code execution."""
 
 import argparse
@@ -3562,9 +4492,10 @@ def main():
         ap.exit(1,f'Could not compile: {exc}\n')
 
 if __name__=='__main__': main()
+END LAB FILE
 
 
-39 / Stable source reader
+46 / Stable source reader
 Project and effect validation
 =============================
 
@@ -3762,7 +4693,7 @@ def save(p,filename):
     finally:tmp.unlink(missing_ok=True)
 
 
-40 / Stable source reader
+47 / Stable source reader
 Android archive reader
 ======================
 
@@ -3819,7 +4750,7 @@ object PackageFormat {
 }
 
 
-41 / Stable source reader
+48 / Stable source reader
 Import, enable and order
 ========================
 
@@ -3910,7 +4841,7 @@ class Library(private val c:Context) {
 }
 
 
-42 / Stable source reader
+49 / Stable source reader
 Winning slots on Android
 ========================
 
@@ -4025,7 +4956,7 @@ internal object Packs {
 }
 
 
-43 / Stable source reader
+50 / Stable source reader
 How the player builds a game
 ============================
 
@@ -4166,7 +5097,7 @@ private fun sceneBlock(r:JSONObject, data:ByteArray, restore:Float, label:Reserv
 }
 
 
-44 / Stable source reader
+51 / Stable source reader
 Stock-style scene authoring
 ===========================
 
@@ -4274,7 +5205,7 @@ def make(bank):
     return sorted(edits), slot, len(new)
 
 
-45 / Stable source reader
+52 / Stable source reader
 Rooms, slider and deferred activation
 =====================================
 
@@ -4512,7 +5443,7 @@ if __name__=='__main__':
     make(Path(sys.argv[1]),Path(sys.argv[2]),trial_bundle)
 
 
-46 / Stable source reader
+53 / Stable source reader
 Composing room, intro and world edits
 =====================================
 
@@ -4587,7 +5518,7 @@ if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('stock',type=Path);p.add_argument('world',type=Path);p.add_argument('intro',type=Path);p.add_argument('out',type=Path);a=p.parse_args();a.out.write_text(json.dumps(build(a.stock,json.loads(a.world.read_bytes()),json.loads(a.intro.read_bytes())),separators=(',',':'))+'\n')
 
 
-47 / Stable source reader
+54 / Stable source reader
 Game frame delivery
 ===================
 
@@ -4726,7 +5657,7 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
 }
 
 
-48 / Stable source reader
+55 / Stable source reader
 The local menu action boundary
 ==============================
 
@@ -4823,7 +5754,7 @@ final class GameSession {
 }
 
 
-49 / Stable source reader
+56 / Stable source reader
 What resets when signing
 ========================
 
@@ -4854,7 +5785,7 @@ final class ControlLayout {
 }
 
 
-50 / Stable source reader
+57 / Stable source reader
 Portable global settings
 ========================
 
@@ -4952,7 +5883,7 @@ final class GlobalSettings {
 }
 
 
-51 / Stable source reader
+58 / Stable source reader
 Stable player discovery
 =======================
 
@@ -5189,7 +6120,7 @@ internal object GitHubManager : ManagerSource {
 }
 
 
-52 / Stable source reader
+59 / Stable source reader
 Unity maintainer integration sample
 ===================================
 
@@ -5286,7 +6217,7 @@ namespace Buffer.Roto
 }
 
 
-53 / Stable source reader
+60 / Stable source reader
 Two distinguishable audio controls
 ==================================
 
@@ -5329,7 +6260,7 @@ if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('new_output_folder',type=Path);write(p.parse_args().new_output_folder)
 
 
-54 / Stable source reader
+61 / Stable source reader
 Mobile rendering profile in player 26.17
 ========================================
 
@@ -5386,7 +6317,7 @@ def extend(raw, groups):
     groups.sort(key=lambda r:r['sourceAt'])
 
 
-55 / Stable source reader
+62 / Stable source reader
 Frame interval statistics
 =========================
 

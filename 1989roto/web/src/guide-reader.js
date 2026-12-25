@@ -11,6 +11,7 @@ export function mountGuide() {
   const pager = book.querySelector('.chapter-pager'), outline = book.querySelector('.docs-outline'), outlineNav = outline.querySelector('nav');
   const narrow = matchMedia('(max-width: 800px)');
   let selected, frame, observed;
+  const filesToRelease=[];
   function matchChapters() {
     const term = query.value.trim().toLowerCase();
     for (const a of links) a.parentElement.hidden = !a.textContent.toLowerCase().includes(term);
@@ -32,17 +33,23 @@ export function mountGuide() {
       const frame=document.createElement('div'), bar=document.createElement('div'), label=document.createElement('span'), button=document.createElement('button');
       // The offline book needs file delimiters. Online, show the name in the bar and
       // copy a directly saveable file (never include the delimiters in a JSON or Python file).
-      const file=/^BEGIN (?:OWNER )?FILE: ([^\n]{1,100})\n([\s\S]*)\nEND (?:OWNER )?FILE$/.exec(pre.textContent);
-      if (file) pre.firstElementChild.textContent = file[2];
-      frame.className='code-sample';bar.className='code-bar';label.textContent=file ? file[1] : 'Code';
+      const file=/^BEGIN (OWNER |LAB |)FILE: ([^\n]{1,100})\n([\s\S]*)\nEND \1FILE$/.exec(pre.textContent);
+      if (file) pre.firstElementChild.textContent = file[3];
+      frame.className='code-sample';bar.className='code-bar';label.textContent=file ? file[2] : 'Code';
       button.type='button';button.className='copy-code';button.textContent='Copy';button.setAttribute('aria-label','Copy code');
+      if (file?.[1]==='LAB ') {
+        // Preserve the last LF even when a clipboard or native text selection
+        // drops it. Download the named source, never a remote executable.
+        const a=document.createElement('a'),url=URL.createObjectURL(new Blob([file[3]+'\n'],{type:'text/plain;charset=utf-8'}));
+        filesToRelease.push(url);a.href=url;a.download=file[2].split('/').at(-1);a.className='save-example';a.textContent='Save file';label.append(' · ',a);button.dataset.finalLf='';
+      }
       pre.before(frame);bar.append(label,button);frame.append(bar,pre);
     }
   }
   on(book,'click',async e=>{
     const button=e.target.closest('.copy-code');if(!button)return;
     const code=button.closest('.code-sample').querySelector('code');
-    try { await navigator.clipboard.writeText(code.textContent);button.textContent='Copied'; }
+    try { await navigator.clipboard.writeText(code.textContent+(button.hasAttribute('data-final-lf')?'\n':''));button.textContent='Copied'; }
     catch { const range=document.createRange();range.selectNodeContents(code);const selection=getSelection();selection.removeAllRanges();selection.addRange(range);button.textContent='Selected — copy'; }
     button.setAttribute('aria-label',button.textContent);setTimeout(()=>{button.textContent='Copy';button.setAttribute('aria-label','Copy code');},2200);
   });
@@ -110,5 +117,5 @@ export function mountGuide() {
   on(narrow,'change',dock);
   book.dataset.enhanced=''; query.parentElement.hidden=false; pager.hidden=false;
   groups.at(-1).open=false; dock(); show(false);
-  return () => { abort.abort(); cancelAnimationFrame(frame); observed?.disconnect(); };
+  return () => { abort.abort(); cancelAnimationFrame(frame); observed?.disconnect();filesToRelease.forEach(url=>URL.revokeObjectURL(url)); };
 }
