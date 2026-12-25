@@ -38,14 +38,19 @@ class Library(private val c:Context) {
         val a=JSONArray();items.forEach { a.put(JSONObject().put("id",it.id).put("on",it.on).put("dir",it.dir).put("bundle",it.bundle)) }
         check(prefs.edit().putString("ordered",a.toString()).commit()) { "Could not save the stack." }
     }
-    fun install(file:File, validate:(File,JSONObject)->Unit={_,_->}):String = put(file,null,null,validate)
+    data class Imported(val title:String,val version:String,val from:String?) {
+        val description get()=if(from==null) "$title v$version" else "$title: v$from → v$version"
+    }
+    // The user chose this particular file in Files. Identical titles do not grant
+    // replacement rights, and a legacy row can only be adopted by a reviewed feed.
+    fun importSelected(file:File, validate:(File,JSONObject)->Unit):Imported = put(file,null,null,validate,true)
+    fun install(file:File, validate:(File,JSONObject)->Unit={_,_->}):String = put(file,null,null,validate).title
     /** The caller has verified the archive against the reviewed catalogue. Recheck the
      * installed row under lock; a stale offer can never insert, reorder or enable a mod. */
     fun update(file:File, current:Item, bundle:String, version:String, validate:(File,JSONObject)->Unit):String =
-        put(file,current,bundle to version,validate)
-    private fun put(file:File, old:Item?, expected:Pair<String,String>?, validate:(File,JSONObject)->Unit):String = synchronized(lock) {
-        val rows=items();val i=if(old==null)-1 else rows.indexOfFirst { it.id==old.id && it.dir==old.dir }
-        if(old==null)require(rows.size<32){"Stack limit is 32 mods."} else require(i>=0){"The installed mod changed. Check again."}
+        put(file,current,bundle to version,validate).title
+    private fun put(file:File, old:Item?, expected:Pair<String,String>?, validate:(File,JSONObject)->Unit, selected:Boolean=false):Imported = synchronized(lock) {
+        val rows=items()
         val bundle=ZipFile(file).use { z -> z.comment?.takeIf(String::isNotEmpty)?.let { comment ->
             require(comment.startsWith(PREFIX) && uuid.matches(comment.removePrefix(PREFIX))){"Invalid mod bundle ID."};comment.removePrefix(PREFIX)
         } }
@@ -54,14 +59,23 @@ class Library(private val c:Context) {
         val stage=File(root,".rev-"+UUID.randomUUID()).also { check(it.mkdir()) };var committed=false
         try {
             val m=PackageFormat.unpack(file,stage);validate(stage,m);val id=m.getString("id")
+            val version=m.getString("version")
+            val i=when {
+                old!=null -> rows.indexOfFirst { it.id==old.id && it.dir==old.dir }.also { require(it>=0){"The installed mod changed. Check again."} }
+                selected && bundle!=null -> rows.indexOfFirst { it.id==id && it.bundle==bundle }
+                else -> -1
+            }
+            val previous=rows.getOrNull(i)
+            if(previous==null)require(rows.size<32){"Stack limit is 32 mods."}
+            else if(selected)require(PackageFormat.versionCode(version)>PackageFormat.versionCode(previous.manifest.getString("version"))){"$id is already installed at this or a newer version."}
             require(rows.withIndex().none { (n,r)-> n!=i && (r.id==id || (bundle!=null && r.bundle==bundle)) }){"This mod ID or bundle ID is already in your library."}
             if(i>=0){
-                require(id==old!!.id && bundle!=null && bundle==expected!!.first && m.getString("version")==expected.second && (old.bundle==null || old.bundle==bundle)){"Not the selected mod release."}
+                if(old!=null)require(id==old.id && bundle!=null && bundle==expected!!.first && version==expected.second && (old.bundle==null || old.bundle==bundle)){"Not the selected mod release."}
                 rows[i]=Item(id,rows[i].on,m,bundle,stage.name)
             } else rows.add(0,Item(id,true,m,bundle,stage.name))
             save(rows);committed=true
-            val used=rows.map { it.dir }.toSet();root.listFiles()?.filter { it.name !in used && (it.name.startsWith(".rev-") || it.name==old?.dir) }?.forEach { it.deleteRecursively() }
-            m.getString("title")
+            val used=rows.map { it.dir }.toSet();root.listFiles()?.filter { it.name !in used && (it.name.startsWith(".rev-") || it.name==previous?.dir) }?.forEach { it.deleteRecursively() }
+            Imported(m.getString("title"),version,previous?.manifest?.getString("version"))
         } finally {if(!committed)stage.deleteRecursively()}
     }
     fun edit(id:String,op:String) = synchronized(lock) { val rows=items();val i=rows.indexOfFirst { it.id==id };require(i>=0);val r=rows[i];when(op){"toggle"-> rows[i]=r.copy(on=!r.on);"up"-> if(i>0){rows.removeAt(i);rows.add(i-1,r)};"down"-> if(i<rows.lastIndex){rows.removeAt(i);rows.add(i+1,r)};"remove"->rows.removeAt(i);else->error("Unknown stack operation")};save(rows);if(op=="remove")File(root,r.dir).deleteRecursively();Unit }

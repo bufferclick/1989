@@ -28,7 +28,7 @@ def registry(names,extra):
     controls={s for k in ('Main','Drop','Use','Settings','Joystick','Crouch') for s in ('Customized'+k,k+'X',k+'Y')}
     flags=re.compile(r'(?:[A-Z][A-Z0-9_]{0,27}_BOUGHT|(?:EASY|NOR|NORMAL|HARD|EX|IM|HOL|ACH)_[A-Za-z0-9_]{1,42})')
     scalars=sorted(k for k in names if k.lower() in option or k in controls or flags.fullmatch(k));strings=sorted(k for k in names if k.lower() in text)
-    assert controls|{'FOV','Coins','GRANDPA_BOUGHT'}<=set(scalars) and len(scalars)<512 and not set(scalars)&set(strings);return scalars,strings
+    assert controls|{'sensitivity','FOV','Coins','GRANDPA_BOUGHT'}<=set(scalars) and len(scalars)<512 and not set(scalars)&set(strings);return scalars,strings
 
 def compile_keys(apk,target):
     extra=json.loads((Path(__file__).with_name('offline-options.json')).read_text());assert isinstance(extra,list) and all(re.fullmatch('[A-Za-z][A-Za-z0-9_]{0,55}',s) for s in extra)

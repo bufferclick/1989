@@ -115,7 +115,7 @@ def test():
     except base.ReturnedHome:base.start(COPY,STATS_ACTIVITY);base.get_frame(COPY,'game-two.png',base.REFS/'before-play.png',base.TITLE)  # already asserted automatic foreground handoff; Unity itself exited on first boot
     from game_settings import visual,meter
     menu_readings=meter(COPY,'performance-menu.png')
-    from local_game import award,shop,colours,position,default_position
+    from local_game import award,shop,colours,position,retained_layout
     normal=shop(COPY,'shop-off',0)
     # Do not cold-launch to imitate a restart: use the installation's auto-opened game,
     # then tap its Options > Restart Run > Yes and keep the SAME Unity process.
@@ -134,7 +134,7 @@ def test():
     try:layout=position(COPY,intro)
     except (AssertionError,RuntimeError,ValueError) as err:
         # Layout, wallet and rendering are independent. Retain every observation but
-        # never mark the run releasable if a real layout move/reset was not observed.
+        # never mark the run releasable if a real layout move and retention was not observed.
         layout_issue=str(err);screen('layout-attempt.png');print('::warning title=Control position check::'+layout_issue[:700],flush=True)
     fov=visual(COPY,'chosen-fov',True,STATS_ACTIVITY,True)
     home();first=verify_game(COPY,'Legacy: Granny',1,'Fast Intro','mod',intro=True,stats=True)
@@ -147,7 +147,7 @@ def test():
     saturated=shop(COPY,'shop-saturated',0);moved=award(COPY);shop(COPY,'shop-awarded',1000,buy=True)
     saved=visual(COPY,'after-sign-fov',False,STATS_ACTIVITY);assert abs(saved['after']-fov['after'])<=2;home();own('NightRun');second=verify_game(COPY,'Legacy: Granny',1,'NightRun','red',gravity=.5)
     for label in ('Pocket Menu, By bufferclick, In use','Double Saturation, By bufferclick, In use'):click(label);click('Turn off')
-    ui.tap(own('Edit game name and icon'));option_prefix('App icon:');click('Use original game icon');ui.tap(own('Edit game name and icon'));option_prefix('App name:');ui.tap(ui.wait(lambda n:n.get('package')==M and ui.label(n).casefold()=='original game'));click('Low gravity, By Buffer, In use');click('Turn off');click(title);click('Turn off');own(count(0));ui.tap(tap_sign(0,'Update'));opened_game(COPY);restored=shop(COPY,'shop-restored',995,unlocked=True);colour=colours(normal,saturated,restored);restored_control=default_position(COPY,intro);home();own('Granny: Legacy');third=verify_game(COPY,None,1,'Granny: Legacy','stock')
+    ui.tap(own('Edit game name and icon'));option_prefix('App icon:');click('Use original game icon');ui.tap(own('Edit game name and icon'));option_prefix('App name:');ui.tap(ui.wait(lambda n:n.get('package')==M and ui.label(n).casefold()=='original game'));click('Low gravity, By Buffer, In use');click('Turn off');click(title);click('Turn off');own(count(0));ui.tap(tap_sign(0,'Update'));opened_game(COPY);restored=shop(COPY,'shop-restored',995,unlocked=True);colour=colours(normal,saturated,restored);retained_layout(COPY,intro,layout) if layout else None;home();own('Granny: Legacy');third=verify_game(COPY,None,1,'Granny: Legacy','stock')
     assert len({tuple(b['apk']['signerSha256']) for b in (first,second,third)})==1
     assert sha256(installed_copy(GAME))==stock['sha256'];assert not any(n.lower().endswith('.apk') for n in shell('ls','/sdcard/Download').splitlines())
     # OFF gets an independent empty game, not a data wipe. Returning to ON must
@@ -158,11 +158,9 @@ def test():
         current=base.foreground() or ''
         if re.fullmatch(r'app[.]buffer[.]n1989[.]mods[.]local[.]p[0-9a-f]{24}',current):isolated=current;break
         time.sleep(.4)
-    assert isolated and isolated!=COPY;shop(isolated,'shop-isolated',0);home();ui.tap(ui.control('Global settings',down=False));more('Game file');own('Using the installed Granny: Legacy.',how='prefix');assert any(('Game copy ID: '+COPY+'.') in n.get('text','') for n in ui.tree());shell('input','keyevent','KEYCODE_BACK')
+    assert isolated and isolated!=COPY; assert STATS_ACTIVITY in shell('cmd','package','resolve-activity','--brief',isolated);shop(isolated,'shop-isolated',0);home();ui.tap(ui.control('Global settings',down=False));more('Game file');own('Using the installed Granny: Legacy.',how='prefix');assert any(('Game copy ID: '+COPY+'.') in n.get('text','') for n in ui.tree());shell('input','keyevent','KEYCODE_BACK')
     base.start(COPY,STATS_ACTIVITY);shop(COPY,'shop-global-again',995,unlocked=True)
     assert layout and not layout_issue,layout_issue or 'Missing moved control'
-    assert math.dist(layout['stockAt'],restored_control)<=6,('Control survived a new sign',layout,restored_control)
-    layout['afterSign']=restored_control
     r={'controlPosition':layout,'isolatedPackage':isolated,'saturation':colour,'goldMenu':moved,'shopBalances':[0,1000,995,995],'purchase':{'item':'Grandpa Option','cost':5,'restoredBalance':995},'statsSamples':readings,'menuStatsSamples':menu_readings,'savedFov':{'chosen':fov,'afterUpdate':saved},'resumeKeptClock':resume,'signedGameHUD':played,'restartGameHUD':replay,'api':34,'run':int(os.environ['GITHUB_RUN_ID']),'source':os.environ['GITHUB_SHA'],'manager':identity(MANAGER),'stockStillExact':True,'noPublicGameApk':True,'themeModes':['Dark','Light','System'],'systemFollowsNight':True,'priorityMoves':['up','down'],'builds':[first,second,third],'update':update};r['sha256']={p.name:sha256(p) for p in OUT.iterdir() if p.is_file()};(OUT/'record.json').write_text(json.dumps(r,indent=2)+'\n')
 
 if __name__=='__main__':

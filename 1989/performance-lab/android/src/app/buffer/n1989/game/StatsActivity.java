@@ -16,7 +16,7 @@ import com.unity3d.player.UnityPlayerActivity;
 import java.lang.reflect.Method;
 import java.util.Locale;
 
-/** Optional host-owned activity for this *one* Unity release. No code, class, format string or method name comes from a mod.
+/** Host-owned activity for this *one* Unity release. No code, class, format string or method name comes from a mod.
  * Unity supplies the image buffers through its public Android external-display API. Unlike Choreographer or
  * Window.FrameMetrics, the texture callback observes the game's own output, not the activity or the display refresh rate.
  */
@@ -26,6 +26,7 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
     private Method displayChanged;
     private TextureView texture;
     private TextView meter;
+    private DeviceHeat heat;
     private Surface output;
     private boolean connected, foreground;
     private long first, last;
@@ -53,7 +54,7 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
     // Ask Android to deliver this touchscreen gesture without waiting for its next
     // input batch. Do not consume/replay events or start a high-frequency polling loop.
     @Override public boolean dispatchTouchEvent(android.view.MotionEvent event) {
-        if (game != null && game.optimized && event.getActionMasked()==android.view.MotionEvent.ACTION_DOWN
+        if (event.getActionMasked()==android.view.MotionEvent.ACTION_DOWN
                 && event.isFromSource(android.view.InputDevice.SOURCE_TOUCHSCREEN)) {
             getWindow().getDecorView().requestUnbufferedDispatch(event);
         }
@@ -83,6 +84,7 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
             texture.post(()->Log.i("RotoFrameStats", "Texture attached; HWUI="+texture.isHardwareAccelerated()));
         } catch (ReflectiveOperationException|RuntimeException unavailable) { Log.w("RotoFrameStats", "Display adapter unavailable");meter.setText("Frame stats unavailable"); }
         meter.setVisibility(game.meter?View.VISIBLE:View.GONE);content.addView(meter,pos);
+        heat=new DeviceHeat(this, content, pad);
         attachMenu(content);
     }
     private void setSaturation(float amount){
@@ -95,7 +97,7 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         RewardMenu.attach(content,game,button->{
             switch(button.optString("action")){
                 case "setSaturation": if(texture!=null)setSaturation((float)button.optDouble("value"));break;
-                case "toggleStats": if(meter!=null){reset();meter.setVisibility(meter.getVisibility()==View.VISIBLE?View.GONE:View.VISIBLE);}break;
+                case "toggleStats": if(meter!=null){reset();meter.setVisibility(meter.getVisibility()==View.VISIBLE?View.GONE:View.VISIBLE);watchHeat();}break;
                 case "addGold":int n=button.optInt("value");boolean saved=game.awardGold(n);
                     android.widget.Toast.makeText(this,saved?"Added "+n+" gold":"Gold was not changed",android.widget.Toast.LENGTH_SHORT).show();break;
             }
@@ -106,8 +108,9 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         catch (ReflectiveOperationException|RuntimeException unavailable) {return false;}
     }
     private void reset(){if(traceFrames)stamps.setLength(0);first=last=0;intervals=0;if(meter!=null)meter.setText("— FPS · — ms");}
-    @Override protected void onResume(){super.onResume();foreground=true;reset();}
-    @Override protected void onPause(){foreground=false;reset();super.onPause();}
+    private void watchHeat(){if(heat!=null)heat.show(foreground && meter.getVisibility()==View.VISIBLE);}
+    @Override protected void onResume(){super.onResume();foreground=true;reset();watchHeat();}
+    @Override protected void onPause(){foreground=false;watchHeat();reset();super.onPause();}
     @Override public void onSurfaceTextureAvailable(SurfaceTexture s,int w,int h){
         s.setDefaultBufferSize(w,h);output=new Surface(s);connected=route(output);Log.i("RotoFrameStats", "Output "+w+"x"+h+"; routed="+connected);
         if(!connected){route(null);meter.setText("Frame stats unavailable");texture.post(()->texture.setVisibility(View.GONE));}

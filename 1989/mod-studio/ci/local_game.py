@@ -113,6 +113,24 @@ def enter_hud(pkg,intro,label):
     return intro.frame(pkg,label,intro.HUD,intro.STICK)
 
 
+def sensitivity(pkg,intro,label,change=False):
+    """Read the actual Pause sensitivity thumb; volume is a separate rail at the right."""
+    from statistics import median
+    intro.tap(pkg,63,60)
+    def read(suffix):
+        b=intro.frame(pkg,label+suffix,intro.PAUSE,intro.OPTIONS)
+        im=Image.open(io.BytesIO(b)).convert('RGB');assert im.size==(1440,720)
+        xs=[x for x in range(416,621) if all(min(im.getpixel((x,y)))>=225 for y in (212,224))]
+        assert 6<=len(xs)<=24,('Sensitivity thumb not found',xs)
+        return round(median(xs))
+    before=after=read('-before')
+    if change:
+        target=567 if before<521 else 464;intro.tap(pkg,target,218);time.sleep(1);after=read('-changed')
+        assert abs(before-after)>60 and abs(after-target)<14,(before,after,target)
+    intro.tap(pkg,945,493);intro.frame(pkg,label+'-resumed',intro.HUD,intro.STICK)
+    return after
+
+
 def position(pkg,intro):
     """Use the stock device check's tap/green-preview/shake sequence, in THIS signed game.
     Observe the white gameplay stick before the edit, after Resume, and on a cold start of
@@ -138,11 +156,16 @@ def position(pkg,intro):
     probe=SignedProbe(d.OUT);profile=HERE/'packs/Left-Middle.roto'
     frame=probe.profile('layout',profile);(d.OUT/'layout-moved.png').write_bytes(frame);moved=_stick(frame)
     assert math.dist(original,moved)>120 and math.dist(point(profile),moved)<40,(original,moved)
+    chosen=sensitivity(pkg,intro,'sensitivity',True)
     d.shell('input','keyevent','KEYCODE_HOME');time.sleep(2);d.start(pkg,'app.buffer.n1989.game.StatsActivity')
     saved=_stick(enter_hud(pkg,intro,'layout-saved'))
     assert math.dist(saved,moved)<=6,('Not saved by the game before signing',moved,saved)
-    return dict(control='movement stick',stockAt=original,movedAt=moved,sameSignCold=saved)
+    cold=sensitivity(pkg,intro,'sensitivity-cold');assert abs(chosen-cold)<=2
+    return dict(control='movement stick',stockAt=original,movedAt=moved,sameSignCold=saved,sensitivityChosen=chosen,sensitivityCold=cold)
 
 
-def default_position(pkg,intro):
-    return _stick(enter_hud(pkg,intro,'layout-restored'))
+def retained_layout(pkg,intro,layout):
+    from math import dist
+    layout['afterSign']=_stick(enter_hud(pkg,intro,'layout-restored'))
+    layout['sensitivityAfterSign']=sensitivity(pkg,intro,'sensitivity-after-sign')
+    assert dist(layout['movedAt'],layout['afterSign'])<=6 and abs(layout['sensitivityChosen']-layout['sensitivityAfterSign'])<=2,('Global controls changed on re-sign',layout)

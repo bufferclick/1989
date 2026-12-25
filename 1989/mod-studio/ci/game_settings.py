@@ -59,3 +59,22 @@ def meter(pkg, shot):
         diag=d.adb('logcat','-d','-s','RotoFrameStats:I','*:S')
         raise AssertionError(('No changing displayed FPS/frame time',readings,attempts[-6:],diag[-1200:]))
     return readings
+
+
+def battery_display(pkg):
+    """Two controlled emulator values, not measurements of a phone's temperature."""
+    assert d.shell('getprop','ro.kernel.qemu')=='1'
+    try:
+        for value in (316,357):
+            d.shell('dumpsys','battery','set','temp',str(value));want=f'{value/10:.1f}';end=time.monotonic()+22;attempts=[]
+            while time.monotonic()<end:
+                data=d.snap(pkg);assert data
+                im=Image.open(io.BytesIO(data)).convert('L');assert im.size==(1440,720)
+                tile=im.crop((im.width-420,im.height-40,im.width-6,im.height-8));tile=ImageOps.invert(ImageOps.autocontrast(tile));buf=io.BytesIO();tile.resize((tile.width*4,tile.height*4),Image.Resampling.LANCZOS).save(buf,'PNG')
+                text=subprocess.run(['tesseract','stdin','stdout','--psm','7'],input=buf.getvalue(),capture_output=True,check=True,timeout=8).stdout.decode().strip();attempts.append(text)
+                if want in text and 'batter' in text.lower() and 'thermal' in text.lower():
+                    (d.OUT/('heat-'+str(value)+'.png')).write_bytes(data);break
+                time.sleep(.4)
+            else:raise AssertionError(('Battery reading did not follow the OS',want,attempts[-4:]))
+        return [31.6,35.7]
+    finally:d.shell('dumpsys','battery','reset')

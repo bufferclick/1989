@@ -100,9 +100,9 @@ def run():
         on=matching(stock,t);off=matching(modified,t);row={'stockPeak':round(float(on.max()),3),'stockMatches':int((on>.75).sum()),'signedPeak':round(float(off.max()),3)};scores.append(row)
     print('::notice title=Original versus skipped startup sprites::'+json.dumps(scores),flush=True)
     assert all(x['stockMatches']>=2 and x['signedPeak']<.70 for x in scores),scores
-    from game_settings import meter
+    from game_settings import meter,battery_display
     unity=unity_comparison(stock,modified)
-    samples=meter(r.COPY,'compact-stats.png');result={'scope':'Isolated Android fixture; Unity wordmark compared with stock at 6 samples/s. A 0.04 s playlist entry is a request, not a measurement of load speed; both reached title.', 'secondsToMatchedTitle':{'stock':stock_s,'signed':signed_s},'stockPlaylist':a[2],'installedPlaylist':copy[2],'installedSplashFlags':copy[:2],'androidSplashEnable':True,'unity':unity,'scores':scores,'displayed':samples};(r.OUT/'boot-check.json').write_text(json.dumps(result,indent=2)+'\n');print('::notice title=Boot comparison::'+json.dumps(result))
+    samples=meter(r.COPY,'compact-stats.png');heat=battery_display(r.COPY);result={'emulatedBatteryC':heat,'scope':'Isolated Android fixture; Unity wordmark compared with stock at 6 samples/s. A 0.04 s playlist entry is a request, not a measurement of load speed; both reached title.', 'secondsToMatchedTitle':{'stock':stock_s,'signed':signed_s},'stockPlaylist':a[2],'installedPlaylist':copy[2],'installedSplashFlags':copy[:2],'androidSplashEnable':True,'unity':unity,'scores':scores,'displayed':samples};(r.OUT/'boot-check.json').write_text(json.dumps(result,indent=2)+'\n');print('::notice title=Boot comparison::'+json.dumps(result))
 if __name__=='__main__':
     try:run()
     except Exception:

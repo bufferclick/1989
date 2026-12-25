@@ -184,12 +184,16 @@ def check_player_proof(record):
               all(record['update'].get(k) is True for k in ('announcedBeforeApk','installDisabledUntilVerified','knownOfferOnColdEntry','optOutAndManual')),
               'Missing discovery-before-download, verified install, cached launch or opt-out check')
     from math import dist
-    layout=record['controlPosition'];check(layout['control']=='movement stick' and dist(layout['stockAt'],layout['movedAt'])>120 and
-        dist(layout['movedAt'],layout['sameSignCold'])<=6 and dist(layout['stockAt'],layout['afterSign'])<=6 and
+    retained=tuple(map(int,record['manager']['versionName'].split('.'))) >= (26,18)
+    layout=record['controlPosition']
+    if retained:
+        check(all(abs(layout['sensitivityChosen']-layout[k])<=2 for k in ('sensitivityCold','sensitivityAfterSign')) and 'mods-updated.png' in record['sha256'],'Missing retained sensitivity or mod update receipt')
+    check(layout['control']=='movement stick' and dist(layout['stockAt'],layout['movedAt'])>120 and
+        dist(layout['movedAt'],layout['sameSignCold'])<=6 and dist(layout['movedAt' if retained else 'stockAt'],layout['afterSign'])<=6 and
         all(n in record['sha256'] for n in ('layout-original.png','layout-saved.png')) and
         re.fullmatch(r'app[.]buffer[.]n1989[.]mods[.]local[.]p[0-9a-f]{24}',record['isolatedPackage']) and
         record['isolatedPackage']!=builds[0]['apk']['package'],
-        'Missing controlled layout reset or isolated profile')
+        'Missing edition-specific layout behavior or isolated profile')
     for hud in (fresh,restart):
         stamps={name:[t for t,phase in hud['signals'] if phase==name] for name in ('loaded','day','control')}
         check(len(stamps['control'])==1 and bool(stamps['day']), 'No single causal control handoff')

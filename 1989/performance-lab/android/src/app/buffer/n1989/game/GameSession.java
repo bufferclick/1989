@@ -9,7 +9,7 @@ import java.util.Properties;
 /** Only in the locally signed 1.3.3 game. No external storage, other app, account,
  * purchase flag, achievement or user-selected preference name is accessed here. */
 final class GameSession {
-    final boolean meter, optimized;
+    final boolean meter;
     final float saturation;
     final org.json.JSONObject menu;
     final boolean needsImage;
@@ -36,7 +36,6 @@ final class GameSession {
         Properties config = new Properties();
         try (InputStream in = c.getAssets().open("1989-game.properties")) { config.load(in); }
         catch (IOException e) { throw new IllegalStateException("Missing signed game configuration", e); }
-        optimized = "true".equals(config.getProperty("optimized"));
         meter = "true".equals(config.getProperty("meter"));
         saturation = Float.parseFloat(config.getProperty("saturation"));
         String encoded=config.getProperty("menu", "");
@@ -48,23 +47,11 @@ final class GameSession {
         }catch(org.json.JSONException bad){throw new IllegalStateException("Invalid signed menu",bad);}
         if (!(saturation>=0 && saturation<=3))throw new IllegalStateException("Invalid colour setting");
         context=c.getApplicationContext();
-        // Run before Unity creates its cached PlayerPrefs. Reset exactly the six controls,
-        // once per new sign, NOT each time Android resumes or recreates the activity.
-        String generation = config.getProperty("layoutGeneration", "");
-        SharedPreferences book = context.getSharedPreferences("1989-build",Context.MODE_PRIVATE);
-        if(!generation.isEmpty() && !generation.equals(book.getString(ControlLayout.GENERATION,""))){
-            SharedPreferences player=unityStore(context,true);
-            if(player==null)return;
-            SharedPreferences.Editor edit=player.edit();
-            // On a fresh install do not create a competing Unity prefs file before Unity
-            // has chosen its name. No changes are made in the store if no saved layout entry exists.
-            int[] removed={0};
-            ControlLayout.onNewSign(generation,book.getString(ControlLayout.GENERATION,""), key->{
-                if(player.contains(key)){edit.remove(key);removed[0]++;}
-            });
-            if(removed[0]==0 || edit.commit())book.edit().putString(ControlLayout.GENERATION,generation).commit();
-        }
-        if(!generation.isEmpty())GlobalSettings.applyPending(context,unityStore(context,false));
+        // The in-place Android update keeps Unity's own data, including the six
+        // custom-anchor selectors, their coordinates and the sensitivity slider.
+        // Never write preferences just because a new copy was signed. Only an
+        // explicit document import can replace them, before Unity caches PlayerPrefs.
+        if(config.containsKey("settingsManager"))GlobalSettings.applyPending(context,unityStore(context,false));
     }
 
     boolean awardGold(int award) {

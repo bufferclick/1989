@@ -14,6 +14,10 @@ object PackageFormat {
     val path = Regex("overlay/(?:$SEG/){0,5}$SEG\\.(png|json|txt)")
     val id = Regex("[a-z][a-z0-9]*(?:[.-][a-z0-9]+){1,6}")
     private val png = byteArrayOf(-119,80,78,71,13,10,26,10)
+    fun versionCode(v:String):Long {
+        require(v.matches(Regex("[0-9]{1,4}(?:[.][0-9]{1,4}){1,2}")))
+        val p=v.split('.').map(String::toLong);return p[0]*100_000_000L+p[1]*10_000L+p.getOrElse(2){0L}
+    }
     fun transfer(input: InputStream, out: OutputStream, limit: Long): Long {
         val buf = ByteArray(32768); var sum = 0L
         while (true) { val n = input.read(buf); if (n < 0) return sum

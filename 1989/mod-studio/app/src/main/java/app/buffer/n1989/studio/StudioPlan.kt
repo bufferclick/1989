@@ -36,10 +36,9 @@ internal class StudioPlan(c:Context,private val stack:Stack,private val global:B
     }
     private val intro=if(!stack.intro || rooms!=null) null else read(c,"intro.json").also { require(it.getString("stock")==STOCK_SHA && it.getInt("schema")==1) }
     override val extraImages=if(stack.icon==null) emptySet() else spec.getJSONObject("icons").keys().asSequence().toSet()
-    private val adapter=global || stack.optimized || stack.stats || stack.menu!=null || stack.saturation!=1f
-    override val gameConfig=if(adapter) ("meter=${stack.stats}\noptimized=${stack.optimized}\nsaturation=${stack.saturation}\nmenu=${stack.menu?.let { android.util.Base64.encodeToString(it.toString().toByteArray(Charsets.UTF_8),android.util.Base64.NO_WRAP) } ?: ""}\n"+
-            (if(global) "layoutGeneration=${java.util.UUID.randomUUID()}\nsettingsManager=${c.packageName}\nsettingsSigner=${hash(requireNotNull(c.packageManager.getPackageInfo(c.packageName,android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES).signingInfo).apkContentsSigners.single().toByteArray())}\n" else "")).toByteArray(Charsets.US_ASCII) else null
-    override val frameMeter=if(!adapter) null else read(c,"frame-meter.json").let { spec ->
+    override val gameConfig=("meter=${stack.stats}\noptimized=${stack.optimized}\nsaturation=${stack.saturation}\nmenu=${stack.menu?.let { android.util.Base64.encodeToString(it.toString().toByteArray(Charsets.UTF_8),android.util.Base64.NO_WRAP) } ?: ""}\n"+
+            (if(global) "settingsManager=${c.packageName}\nsettingsSigner=${hash(requireNotNull(c.packageManager.getPackageInfo(c.packageName,android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES).signingInfo).apkContentsSigners.single().toByteArray())}\n" else "")).toByteArray(Charsets.US_ASCII)
+    override val frameMeter= read(c,"frame-meter.json").let { spec ->
         val data=c.assets.open("frame-meter.bin").use { it.readBytes() };require(data.size==spec.getInt("bytes") && hash(data)==spec.getString("sha256"));spec.getString("member") to data
     }
     override fun resource(name:String,input:ByteArray):ByteArray {
@@ -51,7 +50,7 @@ internal class StudioPlan(c:Context,private val stack:Stack,private val global:B
         val b=title.renamed(name,input)
         if(name=="AndroidManifest.xml"){
             val m=poolString(b,CUSTOM,packageId,false)
-            val manifest=if(adapter) poolString(m,"com.unity3d.player.UnityPlayerActivity","app.buffer.n1989.game.StatsActivity",false) else m
+            val manifest=poolString(m,"com.unity3d.player.UnityPlayerActivity","app.buffer.n1989.game.StatsActivity",false)
             return if(global)withSettingsComponent(manifest) else manifest
         }
         require(name=="resources.arsc");val r=le(b);val pool=r.getShort(2).toInt();val pkg=pool+r.getInt(pool+4)

@@ -18,10 +18,6 @@ import org.json.JSONObject
  * publisher are actionable. A community landing page is never an APK/ROTO feed. */
 internal object ModUpdates {
     private val sha=Regex("[0-9a-f]{64}")
-    private fun code(v:String):Long {
-        require(v.matches(Regex("[0-9]{1,4}(?:[.][0-9]{1,4}){1,2}")))
-        val p=v.split('.').map(String::toLong);return p[0]*100_000_000L+p[1]*10_000L+p.getOrElse(2){0L}
-    }
     data class Listing(val key:String,val author:String,val revision:Int,val landing:String){
         fun approved(catalog:JSONObject):Boolean {
             val row=catalog.optJSONObject(key) ?: return false
@@ -30,7 +26,7 @@ internal object ModUpdates {
     }
     data class Release(val id:String,val bundle:String,val version:String,val bytes:Int,val hash:String,val legacy:Set<String>,val url:String,val listing:Listing?)
     fun match(feed:List<Release>,rows:List<Library.Item>)=rows.mapNotNull { row ->
-        feed.singleOrNull { it.id==row.id && (if(row.bundle!=null) it.bundle==row.bundle else Library.legacyKey(row.manifest) in it.legacy) && code(it.version)>code(row.manifest.getString("version")) }?.let { row to it }
+        feed.singleOrNull { it.id==row.id && (if(row.bundle!=null) it.bundle==row.bundle else Library.legacyKey(row.manifest) in it.legacy) && PackageFormat.versionCode(it.version)>PackageFormat.versionCode(row.manifest.getString("version")) }?.let { row to it }
     }
     private fun <T> get(address:String,read:(InputStream)->T):T {
         val conn=URL(address).openConnection() as HttpURLConnection
@@ -46,7 +42,7 @@ internal object ModUpdates {
         // Old players read only updates. The newer list may use player-owned slots or renderers they lack.
         val list=feed.getJSONArray(if (feed.has("playerUpdates")) "playerUpdates" else "updates");require(list.length()<=256);val ids=mutableSetOf<String>();val bundles=mutableSetOf<String>()
         (0 until list.length()).mapNotNull { i->val j=list.getJSONObject(i);val id=j.getString("id");val bundle=j.getString("bundleId");val h=j.getString("sha256");val v=j.getString("version");val n=j.get("bytes")
-            require(PackageFormat.id.matches(id) && id.length<=64 && Library.uuid.matches(bundle) && sha.matches(h) && code(v)>=0 && n is Int && n.toLong() in 1..PackageFormat.MAX_ARCHIVE)
+            require(PackageFormat.id.matches(id) && id.length<=64 && Library.uuid.matches(bundle) && sha.matches(h) && PackageFormat.versionCode(v)>=0 && n is Int && n.toLong() in 1..PackageFormat.MAX_ARCHIVE)
             require(ids.add(id) && bundles.add(bundle) && GitHubManager.modAsset.matches(j.getString("file")))
             val a=j.getJSONArray("legacy");require(a.length()<=64);val legacy=(0 until a.length()).map(a::getString).toSet();require(legacy.all(sha::matches))
             val listing=if(j.has("community"))j.getJSONObject("community").let { src ->
@@ -55,7 +51,7 @@ internal object ModUpdates {
                 }
             }else null
             val minimum=if(j.has("requiresPlayer")) j.getString("requiresPlayer") else "26.13"
-            if (code(playerEdition)<code(minimum)) null else Release(id,bundle,v,n,h,legacy,j.getString("file"),listing)
+            if (PackageFormat.versionCode(playerEdition)<PackageFormat.versionCode(minimum)) null else Release(id,bundle,v,n,h,legacy,j.getString("file"),listing)
         }
     }
     .let { releases ->

@@ -13,7 +13,7 @@ ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/'1989/mod-studio/ci'))
 import device_studio as r
 from game_settings import visual
-from local_game import award,shop
+from local_game import award,shop,enter_hud,position,sensitivity,_stick
 
 GROUPS=('integers','decimals','switches','text')
 
@@ -82,11 +82,17 @@ def run(after_boot=False):
     r.ui.tap(r.tap_sign(2,'Update') if after_boot else r.tap_sign(1,'Install'))
     r.opened_game(r.COPY);shop(r.COPY,'before',0);award(r.COPY);shop(r.COPY,'buy',1000,buy=True)
     initial=visual(r.COPY,'chosen',True,r.STATS_ACTIVITY,True)
+    intro=r.intro_tools();r.base.start(r.COPY,r.STATS_ACTIVITY);enter_hud(r.COPY,intro,'transfer-entry');layout=position(r.COPY,intro)
     r.home();doc=export();coverage('firstCoverage',doc)
     assert doc['decimals']['goldCoins']==995 and any(doc[g].get('grandpaOptionPurchased') for g in GROUPS)
     fov,=[doc[g] for g in ('integers','decimals') if 'fieldOfViewDegrees' in doc[g]]
     assert fov['fieldOfViewDegrees']==85
 
+    values={k:v for g in GROUPS for k,v in doc[g].items()};assert all(k in values for k in ('JoystickX','JoystickY','CustomizedJoystick','sensitivity'))
+    assert 'sensitivity' in doc['decimals'] or 'sensitivity' in doc['integers']
+    sensitivity_type=next(g for g in GROUPS if 'sensitivity' in doc[g]);initial_sensitivity=values['sensitivity']
+    # Move the actual slider away, so simply ignoring the import cannot pass.
+    r.base.start(r.COPY,r.STATS_ACTIVITY);enter_hud(r.COPY,intro,'transfer-other');other=sensitivity(r.COPY,intro,'transfer-other-slider',True);r.home()
     bad=json.loads(json.dumps(doc));bad['integers']['NotAnOfflineOption']=1
     select(bad,'invalid.settings');r.own('Not a compatible global.settings',how='prefix')
     doc['decimals']['goldCoins']=937;fov['fieldOfViewDegrees']=65
@@ -94,6 +100,9 @@ def run(after_boot=False):
     r.base.start(r.COPY,r.STATS_ACTIVITY);shop(r.COPY,'imported',937,unlocked=True)
     restored=visual(r.COPY,'restored',True,r.STATS_ACTIVITY)
     assert initial['after']-restored['after']>65
+    r.base.start(r.COPY,r.STATS_ACTIVITY);stick=_stick(enter_hud(r.COPY,intro,'transfer-restored'));thumb=sensitivity(r.COPY,intro,'transfer-restored-slider')
+    from math import dist
+    assert dist(stick,layout['movedAt'])<=6 and abs(layout['sensitivityChosen']-thumb)<=2 and abs(other-thumb)>60, (layout,other,thumb,stick)
 
     # Only move the test document this very run created in Downloads; prevent Files
     # auto-suffixing the second export. Never read private app files or clear game data.
@@ -104,6 +113,7 @@ def run(after_boot=False):
     record={'scope':'Android Files and signed-out game UI on an isolated test fixture; only settings initialized on this device.',
             'exported':'global.settings','backupKeys':sorted(k for g in GROUPS for k in doc[g]),
             'balance':[995,937],'FOV':[85,65],'knobs':[initial['after'],restored['after']],
+            'layout':layout,'restoredStick':stick,'sensitivity':{'group':sensitivity_type,'value':initial_sensitivity,'differentThumb':other,'importedThumb':thumb},
             'purchaseRetained':True,'unknownKeyRejected':True,'fullDocumentMatchedAfterColdLaunch':True,**proofs}
     print('::notice title=Portable global settings::'+json.dumps(record))
     (r.OUT/'settings-check.json').write_text(json.dumps(record,indent=2)+'\n')

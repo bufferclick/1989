@@ -18,6 +18,7 @@ internal class PlayerHome(private val activity: Activity, private val artwork: M
     private val updateLabel = "UPDATE AVAILABLE"
 
     fun show(stack: Stack, source: String, next: Next, message: String,
+             receipt:String?, receiptDetails:()->Unit, dismissReceipt:()->Unit,
              global:Boolean, toggleGlobal:(Boolean)->Unit, updatableIds:Set<String>, applyUpdates:()->Unit,
              add: () -> Unit, manage: (Library.Item) -> Unit, more: (View) -> Unit,
              version: String, preview: android.graphics.drawable.Drawable?, editBrand: () -> Unit, browse: () -> Unit, viewRepo: () -> Unit, details: (String) -> Unit, proceed: () -> Unit) {
@@ -55,7 +56,7 @@ internal class PlayerHome(private val activity: Activity, private val artwork: M
             text="Global settings"; isChecked=global; isEnabled=!busy; minimumHeight=ui.dp(48)
             setOnCheckedChangeListener { _,on -> toggleGlobal(on) }
         },MATCH_PARENT,-2)
-        ui.body(body,if(global) "Keep game settings and progress between signs. Control positions reset." else "Next sign makes an isolated game. Your global game stays untouched.",13,ui.muted)
+        ui.body(body,if(global) "Keep control positions, sensitivity and game progress between signs." else "Next sign makes an isolated game. Your global game stays untouched.",13,ui.muted)
         val identity=ui.row().apply { ui.pad(this,0,6); minimumHeight=ui.dp(62) };body.addView(identity)
         identity.addView(ImageView(activity).apply {
             scaleType=ImageView.ScaleType.FIT_CENTER
@@ -118,6 +119,16 @@ internal class PlayerHome(private val activity: Activity, private val artwork: M
 
         ui.rule(page)
         val footer = ui.col().apply { ui.pad(this, 20, 12, 16) }; page.addView(footer)
+        // Fixed above the sign action, not buried at the end of a long library.
+        // It survives catalogue refreshes, rotation and even a process restart.
+        if(receipt!=null){
+            val row=ui.row();footer.addView(row)
+            val text=ui.text(receipt,16,ui.ink,ui.bold).apply {
+                accessibilityLiveRegion=View.ACCESSIBILITY_LIVE_REGION_POLITE
+            }
+            row.addView(text,ui.stretch());ui.button(row,"Details",compact=true,onClick=receiptDetails)
+            ui.button(row,"Dismiss",compact=true,onClick=dismissReceipt)
+        }
         val hint = message.ifBlank { when (next) {
             Next.CHOOSE_GAME -> "Select the original Granny: Legacy 1.3.3 APK to continue."
             Next.INSTALL -> "Your signed game is ready."

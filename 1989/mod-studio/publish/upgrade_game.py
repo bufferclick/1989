@@ -146,7 +146,7 @@ def run(public):
     check_details(r,row,obs['statsFrom']);ui.control(fast(NEW,'Off'))
     if offered:
         r.screen('public-mod-offer.png');ui.tap(ui.control('1 mod can be updated',down=False))
-        r.own('1 updated in place. Sign and install the game again to use updated mods.');check_details(r,stats(NEW),target);ui.control(fast(NEW,'Off'))
+        r.own('1 mod updated' if edition_code(NEW)>=26018 else '1 updated in place. Sign and install the game again to use updated mods.');check_details(r,stats(NEW),target);ui.control(fast(NEW,'Off'))
         unchanged_game('gameAfterPackUpdate')
     # Include the actual released/candidate credits pack; it does not control the meter.
     credits=(TMP/'published-packs/No-Start-Credits.roto' if public else ROOT/'1989/mods/No-Start-Credits.roto')

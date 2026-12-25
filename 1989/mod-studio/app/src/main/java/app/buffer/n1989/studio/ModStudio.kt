@@ -120,15 +120,28 @@ class ModStudio : Activity() {
         val offers=ModUpdates.match(live.catalogue,lib.items());if(offers.isEmpty())return
         val c=applicationContext
         work("Updating mods…") { status ->
-            var done=0;val failed=mutableListOf<String>()
+            val changed=mutableListOf<String>();val failed=mutableListOf<String>()
             for((index,pair) in offers.withIndex()){
                 status("Updating mod ${index+1} of ${offers.size}…")
-                runCatching { ModUpdates.apply(c,lib,pair) }.onSuccess { done++ }.onFailure { failed+=pair.first.manifest.getString("title") }
+                val (row,next)=pair
+                runCatching { ModUpdates.apply(c,lib,pair) }.onSuccess {
+                    changed += "${row.manifest.getString("title")}: v${row.manifest.getString("version")} → v${next.version}"
+                }.onFailure { failed += row.manifest.getString("title") }
             }
-            if(done>0)prefs.edit().remove("builtFor").apply()
-            "$done updated in place." + (if (done > 0) " Sign and install the game again to use updated mods." else "") +
-                (if (failed.isEmpty()) "" else " Not updated: ${failed.joinToString()}. Use the update button to retry.")
+            reportChanges(changed,emptyList(),failed)
         }
+    }
+    /** Set only after the replacement directory and library order are committed, never on discovery. */
+    private fun reportChanges(changed:List<String>,added:List<String>,failed:List<String>):String {
+        val other=listOfNotNull(
+            added.takeIf { it.isNotEmpty() }?.joinToString(prefix="Added: ",postfix="."),
+            failed.takeIf { it.isNotEmpty() }?.joinToString(prefix="Not changed: ",postfix=".")
+        ).joinToString("\n")
+        if(changed.isEmpty())return other.ifEmpty { "No mods changed." }
+        val title=if(changed.size==1) "1 mod updated" else "${changed.size} mods updated"
+        val body=listOf(changed.joinToString("\n"),other,"Sign and install the game again to use updated mods.").filter(String::isNotBlank).joinToString("\n\n")
+        prefs.edit().remove("builtFor").putString("modReceipt",title).putString("modReceiptDetails",body).apply()
+        return if(failed.isEmpty()) "Sign and install the game again to use updated mods." else other
     }
     private fun stamp(s: Stack) = hash(buildString {
         append("$version/global:$global\n");append(uriString ?: "installed"); append("\n"); append(target(s))
@@ -151,7 +164,9 @@ class ModStudio : Activity() {
             ready(s) -> Next.INSTALL
             else -> Next.SIGN
         }
-        home.show(s, source, next, live.note,global,{ on->prefs.edit().putBoolean("globalSettings",on).remove("builtFor").apply();live.say() },ModUpdates.match(live.catalogue,s.rows).map { it.first.id }.toSet(),::updateMods, ::addMod, { manage(it, s) }, { menu(it, s) }, version, originalIcon.drawable(s.icon,uriString!=null), ::advanced, { open(MOD_SITE) }, { open(PLAYER_REPO) }, ::detail) {
+        home.show(s, source, next, live.note, prefs.getString("modReceipt",null),
+            { detail(prefs.getString("modReceiptDetails",null).orEmpty()) },
+            { prefs.edit().remove("modReceipt").remove("modReceiptDetails").apply(); draw() },global,{ on->prefs.edit().putBoolean("globalSettings",on).remove("builtFor").apply();live.say() },ModUpdates.match(live.catalogue,s.rows).map { it.first.id }.toSet(),::updateMods, ::addMod, { manage(it, s) }, { menu(it, s) }, version, originalIcon.drawable(s.icon,uriString!=null), ::advanced, { open(MOD_SITE) }, { open(PLAYER_REPO) }, ::detail) {
             when (next) { Next.CHOOSE_GAME -> pick(SOURCE); Next.SIGN -> sign(s); Next.INSTALL -> requestInstall("game"); Next.WORKING -> Unit }
         }
         if(active && !live.busy && !resultPending) window.decorView.post {
@@ -322,9 +337,9 @@ class ModStudio : Activity() {
             main.post { live.busy = false; live.say(result.getOrElse { "Could not finish: ${it.localizedMessage ?: it.javaClass.simpleName}" }) }
         }
     }
-    private fun install(c: Context, input: InputStream) {
+    private fun install(c: Context, input: InputStream):Library.Imported {
         val tmp = File.createTempFile("import-", ".roto", c.cacheDir)
-        try { tmp.outputStream().use { PackageFormat.transfer(input, it, PackageFormat.MAX_ARCHIVE) }; Library(c).install(tmp, Packs::validate) }
+        return try { tmp.outputStream().use { PackageFormat.transfer(input, it, PackageFormat.MAX_ARCHIVE) }; Library(c).importSelected(tmp, Packs::validate) }
         finally { tmp.delete() }
     }
     private fun sign(s: Stack) {
@@ -383,10 +398,14 @@ class ModStudio : Activity() {
             val clip = data.clipData; val count = clip?.itemCount ?: 1
             if (count !in 1..16) { live.say("Choose up to 16 mods at once."); return }
             val files = (clip?.let { a -> (0 until count).mapNotNull { a.getItemAt(it).uri } } ?: listOfNotNull(data.data)).distinct()
-            work("Checking mods…") { files.mapNotNull { u ->
-                runCatching { require(u.scheme == "content"); requireNotNull(c.contentResolver.openInputStream(u)).use { install(c, it) } }
-                    .exceptionOrNull()?.let { "Not loaded: ${it.localizedMessage ?: "invalid pack"}" }
-            }.joinToString("\n") }; return
+            work("Checking mods…") {
+                val changed=mutableListOf<String>();val added=mutableListOf<String>();val failed=mutableListOf<String>()
+                for(u in files) runCatching {
+                    require(u.scheme=="content");requireNotNull(c.contentResolver.openInputStream(u)).use { install(c,it) }
+                }.onSuccess { row -> (if(row.from==null) added else changed).add(row.description) }
+                 .onFailure { failed += it.localizedMessage ?: "invalid pack" }
+                reportChanges(changed,added,failed)
+            }; return
         }
         val uri = data.data?.takeIf { it.scheme == "content" } ?: return
         when (code) {
