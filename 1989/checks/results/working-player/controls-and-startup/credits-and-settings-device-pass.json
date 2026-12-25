@@ -1,0 +1,227 @@
+{
+  "run": 51837648263,
+  "job": 160260812645,
+  "source": "f2058b30bb19f2bca47d7de4e4d6b5b76195528b",
+  "conclusion": "success",
+  "artifact": {
+    "name": "observed-startup",
+    "id": 17869637800,
+    "size_in_bytes": 41729582,
+    "digest": "sha256:da8f25d7765e8ccc8209e9d28da04b0c18478626eb80406594dc0839aea90418"
+  },
+  "observation": {
+    "creditsUpdate": [
+      "1.0",
+      "1.1"
+    ],
+    "emulatedBatteryC": [
+      31.6,
+      35.7
+    ],
+    "scope": "Isolated Android fixture; Unity wordmark compared with stock at 6 samples/s. Local loading presentation until Unity draws the coloured scene; no claim of accelerated engine loading. Both reached title.",
+    "secondsToMatchedTitle": {
+      "stock": 19.944,
+      "signed": 11.951,
+      "signedOff": 17.282,
+      "signedWithoutStats": 10.389
+    },
+    "restored": {
+      "stockBox": [
+        166,
+        71,
+        211,
+        90
+      ],
+      "stockMatches": 9,
+      "signedMatches": 10,
+      "signedPeak": 0.997,
+      "signedFrames": 110,
+      "sampleHz": 6,
+      "stockMatchedSeconds": 1.5,
+      "signedMatchedSeconds": 1.67
+    },
+    "withoutStats": {
+      "stockBox": [
+        166,
+        71,
+        211,
+        90
+      ],
+      "stockMatches": 9,
+      "signedMatches": 0,
+      "signedPeak": 0.247,
+      "signedFrames": 67,
+      "sampleHz": 6,
+      "stockMatchedSeconds": 1.5,
+      "signedMatchedSeconds": 0.0
+    },
+    "stockPlaylist": [
+      [
+        "",
+        2.0
+      ],
+      [
+        "DVloperskylt3",
+        2.0
+      ],
+      [
+        "OmGiCredit_GrannyProjects",
+        3.5
+      ]
+    ],
+    "installedPlaylist": [
+      [
+        "",
+        0.03999999910593033
+      ]
+    ],
+    "installedSplashFlags": [
+      true,
+      true
+    ],
+    "androidSplashEnable": true,
+    "unity": {
+      "stockBox": [
+        166,
+        71,
+        211,
+        90
+      ],
+      "stockMatches": 9,
+      "signedMatches": 0,
+      "signedPeak": 0.249,
+      "signedFrames": 77,
+      "sampleHz": 6,
+      "stockMatchedSeconds": 1.5,
+      "signedMatchedSeconds": 0.0
+    },
+    "scores": [
+      {
+        "stockPeak": 0.87,
+        "stockMatches": 7,
+        "signedPeak": 0.353
+      },
+      {
+        "stockPeak": 0.994,
+        "stockMatches": 20,
+        "signedPeak": 0.655
+      }
+    ],
+    "displayed": [
+      [
+        4.0,
+        234.2
+      ],
+      [
+        8.0,
+        124.1
+      ],
+      [
+        5.0,
+        217.9
+      ]
+    ],
+    "edition": "26.17",
+    "source": "f2058b30bb19f2bca47d7de4e4d6b5b76195528b",
+    "run": 51837648263
+  },
+  "portableSettings": {
+    "scope": "Android Files and signed-out game UI on an isolated test fixture; only settings initialized on this device.",
+    "exported": "global.settings",
+    "backupKeys": [
+      "Arachno",
+      "CURVERSION",
+      "Chase",
+      "CustomizedJoystick",
+      "Dark",
+      "Diff",
+      "EFFECT_CC",
+      "EL",
+      "Extras",
+      "FlashL",
+      "Grandpa",
+      "Granny",
+      "GrannyWP",
+      "Holiday",
+      "JoystickX",
+      "JoystickY",
+      "LightsHouse",
+      "Limping",
+      "MoreTraps",
+      "Music",
+      "NewPlayerJoin",
+      "NewPlayerJoinMobileUpdate",
+      "OcclusionCullingOP",
+      "Outlines",
+      "PoisonTrap",
+      "Preset",
+      "PresetChoosin",
+      "Quality",
+      "RandomSeed",
+      "RoboDesigns",
+      "SPE",
+      "SlendrinaEnemy",
+      "SmoothM",
+      "Textures",
+      "V",
+      "cameraSmoothness",
+      "fieldOfViewDegrees",
+      "fpsLimitSetting",
+      "glitchesSetting",
+      "goldCoins",
+      "grandpaOptionPurchased",
+      "sensitivity"
+    ],
+    "balance": [
+      995,
+      937
+    ],
+    "FOV": [
+      85,
+      65
+    ],
+    "knobs": [
+      765,
+      648
+    ],
+    "layout": {
+      "control": "movement stick",
+      "stockAt": [
+        209,
+        522
+      ],
+      "movedAt": [
+        414,
+        462
+      ],
+      "sameSignCold": [
+        414,
+        462
+      ],
+      "sensitivityChosen": 566,
+      "sensitivityCold": 566
+    },
+    "differentStick": [
+      553,
+      549
+    ],
+    "restoredStick": [
+      414,
+      462
+    ],
+    "sensitivity": {
+      "group": "decimals",
+      "value": 6.2789288,
+      "differentThumb": 464,
+      "importedThumb": 566
+    },
+    "purchaseRetained": true,
+    "unknownKeyRejected": true,
+    "fullDocumentMatchedAfterColdLaunch": true,
+    "installedFixtureSha256": "9b0caf25065366f57575a104e54f523b5c79dd239d0f38c7a192c5c0b28ea97a",
+    "edition": "26.17",
+    "source": "f2058b30bb19f2bca47d7de4e4d6b5b76195528b",
+    "run": 51837648263
+  },
+  "scope": "Completed on/off/solo boot capture and full cold settings re-export in the same installed non-shipping Android fixture. 6 Hz samples, simulated battery, not a phone speed or heat measurement."
+}

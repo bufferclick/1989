@@ -1,0 +1,17 @@
+name: Read the last screen from a failed disposable game check
+on:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['1989/checks/results/working-player/frame-request.json']
+permissions: {contents: read, actions: read}
+jobs:
+  frame:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false}
+      - run: python3 -m pip install -q --user --break-system-packages Pillow==11.3.0
+      - name: Verify the failed job and read only last-frame.png
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: python3 1989/checks/read_failed_frame.py

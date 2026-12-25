@@ -1,0 +1,80 @@
+{
+  "run": 51839585371,
+  "job": 160267003680,
+  "source": "16a60a1c04b3f41e7a3bb75f99110f6df3dc3ff1",
+  "conclusion": "success",
+  "artifact": {
+    "name": "better-controls-gameplay",
+    "id": 17869643294,
+    "size_in_bytes": 10275002,
+    "digest": "sha256:200def0a9d2f43e29ae4e8f35402a90e18d3225f28fe5953bfdc196d3e59c278"
+  },
+  "observation": {
+    "portableLayoutRestored": true,
+    "scope": "Android 14 disposable player, in-game entry, explicit game re-sign and restore",
+    "original": [
+      63,
+      60
+    ],
+    "moved": [
+      1070,
+      455
+    ],
+    "coldEditor": [
+      1070,
+      454
+    ],
+    "scale": "Scale: 163%",
+    "opacity": "Opacity: 70%",
+    "oldLocationIgnored": true,
+    "enlargedPauseResponded": true,
+    "stockEditorRestored": true,
+    "edition": "26.17",
+    "source": "16a60a1c04b3f41e7a3bb75f99110f6df3dc3ff1",
+    "run": 51839585371
+  },
+  "hitTargets": {
+    "former": [
+      63,
+      60
+    ],
+    "formerIgnored": true,
+    "center": [
+      1070,
+      455
+    ],
+    "enlargedHit": [
+      1120,
+      455
+    ],
+    "openedPause": true,
+    "persisted": [
+      1070,
+      454
+    ]
+  },
+  "export": {
+    "stockPause": [
+      63,
+      60
+    ],
+    "signedOffChooser": true,
+    "format": "1989.global.settings/2",
+    "families": [
+      "Crouch",
+      "Drop",
+      "Joystick",
+      "Main",
+      "Settings",
+      "Use"
+    ],
+    "pauseRow": [
+      0.7433055639266968,
+      0.6316111087799072,
+      163,
+      70,
+      true
+    ]
+  },
+  "scope": "Whole Android fixture: moved hit, stock chooser restored when disabled, invalid layout refused, valid layout imported, and all six rows compared after re-export. This is not a player or pack release."
+}
