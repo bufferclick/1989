@@ -32,7 +32,7 @@ export function mountGuide() {
       const frame=document.createElement('div'), bar=document.createElement('div'), label=document.createElement('span'), button=document.createElement('button');
       // The offline book needs file delimiters. Online, show the name in the bar and
       // copy a directly saveable file (never include the delimiters in a JSON or Python file).
-      const file=/^BEGIN FILE: ([^\n]{1,80})\n([\s\S]*)\nEND FILE$/.exec(pre.textContent);
+      const file=/^BEGIN (?:OWNER )?FILE: ([^\n]{1,100})\n([\s\S]*)\nEND (?:OWNER )?FILE$/.exec(pre.textContent);
       if (file) pre.firstElementChild.textContent = file[2];
       frame.className='code-sample';bar.className='code-bar';label.textContent=file ? file[1] : 'Code';
       button.type='button';button.className='copy-code';button.textContent='Copy';button.setAttribute('aria-label','Copy code');

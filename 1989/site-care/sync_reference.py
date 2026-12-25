@@ -36,6 +36,38 @@ FILES=[
 def at(ref, path):
     return subprocess.check_output(['git','show',ref+':'+path],cwd=ROOT)
 
+# Keep the published player contract immutable. Separate the source a game owner
+# can install from both a stock capability and the historical PC reconstruction.
+PC='89533d0517b15c61712770a2aae6c1e2ad9d9e5c'
+SKIN='78c28644002e5577c17e845215e5b968105a32dc'
+WORK='99f0b8cc540091b618b4f2946995bd6f738983c6'
+PCROOT='original-port/unity/source/'
+SKINROOT='1989/host/unity-samples/Textures/'
+GROUPS=[
+ ('pc-input','Touch, movement and view','Historical PC 1.0.3 recovery and Android diagnostic adapter. Mobile 1.3.3 uses a different game build. Start with the touch capture, then follow the movement and view consumers.',PC,PCROOT,['CrouchHolder.cs','LegacyGameplayTouch.cs','LegacyPlayerPad.cs','MobileFPS.cs','PlayerViewSettings.cs']),
+ ('pc-interact','Doors, aim and interaction','Historical PC recovery. A .cs.inc is a fragment of its named class. It is not a component to drop into an unrelated Unity project.',PC,PCROOT,['AnimatedStuff.interaction.cs.inc','DoorRay.aim.cs.inc','InteractionPress.cs.inc','PickRay.aim.cs.inc','PickRay.items.cs.inc','PickRay.prompts.cs.inc']),
+ ('pc-items','Inventory, item seeds and spawning','The remaining files under original-port/unity/source at the pinned revision. They illustrate concrete dependencies, not an exposed mobile inventory scripting API.',PC,PCROOT,['Inventory.cs','ItemSeedData.destroy.cs.inc','ItemSpawn.update.cs.inc']),
+ ('skin-author','Create a compatible visual','Game owner: export only the rest rig, then build two original visual probes or supply your own geometry. The skin author uses stock Python. Do not put either program in a .roto.',SKIN,SKINROOT,['Editor/ExportSkinRig.cs','Authoring/mobile_rig.py','Authoring/build_skin.py']),
+ ('skin-decode','Read a GLB and build the weighted mesh','Game owner: compare accessors, joint names and inverse bind matrices. Decode returns a Unity Mesh, not a Boolean. Geometry is built before assigning anything to the actor.',SKIN,SKINROOT,['Runtime/RiggedSkin.cs','Runtime/Buffer.Roto.Textures.asmdef']),
+ ('skin-apply','Wire TEXTURES from the menu to the living actor','Game owner: these are the actual file picker, private persistence, renderer binding and restore path. Follow a cancelled pick and an incompatible skeleton through the same code as a successful choice.',SKIN,SKINROOT,['Android/SkinDocuments.java','Runtime/TexturesButton.cs','Runtime/GrannyTextures.cs','Runtime/GrannySkinTarget.cs']),
+ ('skin-test','Animate the replacement and check the collider','Engine test on an original two-bone actor. It measures the result of BakeMesh after sampling an AnimationClip, and checks the capsule independently. A pass is not an on-device result in Granny.',SKIN,SKINROOT,['Tests/make_skin.py','Tests/VisualContract.cs','Tests/Buffer.Roto.Textures.Tests.asmdef']),
+ ('hud-author','Bind the six gameplay control families','Working player source, not the public 26.17 contract. The pack selects a built-in layout editor; the first-party host owns geometry, alpha and navigation. No author-supplied callback names.',WORK,'1989/control-studio/',['hud_recipe.py']),
+ ('hud-edit','Build and persist a control profile','Working player source. Follow selection, drag, scale, opacity and Apply to all, then the little-endian writes to the already-verified scene. Profiles are managed separately from Unity PlayerPrefs.',WORK,K,['BetterLayout.kt','ControlsActivity.kt','ControlsPreview.kt']),
+ ('heat-source','Read battery temperature and thermal status','Working player source, not an additional sensor or a cooling mod. Observe the lifecycle, unknown readings and update frequency.',WORK,J,['DeviceHeat.java']),
+]
+
+def collections():
+    out=[]
+    for key,title,description,rev,base,names in GROUPS:
+        ls=[]
+        for n in names:
+            data=at(rev,base+n);ls.append(dict(name=n,path=base+n,sha256=hashlib.sha256(data).hexdigest(),code=data.decode()))
+        out.append(dict(key=key,title=title,description=description,revision=rev,files=ls))
+    tracked=lambda r,b:set(subprocess.check_output(['git','ls-tree','-r','--name-only',r,'--',b],cwd=ROOT,text=True).splitlines())
+    assert {s['path'] for g in out if g['key'].startswith('pc-') for s in g['files']}==tracked(PC,PCROOT)
+    assert {s['path'] for g in out if g['key'].startswith('skin-') for s in g['files']}==tracked(SKIN,SKINROOT)-{SKINROOT+'README.md'}
+    return out
+
 def reference():
     listing=[]
     for key,title,intro,path in FILES:
@@ -46,7 +78,7 @@ def reference():
     for folder in ('fast-intro','performance-stats','granny-spawn-selector','no-start-credits','granny-optimized','pocket-menu','double-saturation'):
         base='1989roto/mods-src/'+folder+'/';paths=subprocess.check_output(['git','ls-tree','-r','--name-only',STABLE,'--',base],cwd=ROOT,text=True).splitlines()
         examples[folder]={p[len(base):]:at(STABLE,p).decode().strip() for p in paths if p.endswith(('.json','.txt'))};assert 'roto.json' in examples[folder],folder
-    return {'sources':listing,'examples':examples,'game':{'version':'1.3.3','stockSha256':widgets['stockSha256'],'engine':widgets['archive']['revision'],'sceneCounts':{k:v['counts'] for k,v in widgets['scenes'].items()},'widgets':widgets['widgetMap'],'namedChoices':input_contract['stockManagedLiterals']['chaseLabels'],'observedTitle':input_contract['titleBindings']['nodes']}}
+    return {'sources':listing,'collections':collections(),'skinBinding':json.loads((ROOT/'1989/checks/results/mobile-1.3.3/granny-skin/bindings.json').read_bytes()),'examples':examples,'game':{'version':'1.3.3','stockSha256':widgets['stockSha256'],'engine':widgets['archive']['revision'],'sceneCounts':{k:v['counts'] for k,v in widgets['scenes'].items()},'widgets':widgets['widgetMap'],'namedChoices':input_contract['stockManagedLiterals']['chaseLabels'],'observedTitle':input_contract['titleBindings']['nodes']}}
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--check',action='store_true');args=parser.parse_args()
@@ -54,4 +86,4 @@ if __name__=='__main__':
     target=ROOT/'1989roto/web/handbook/reference.json'
     if args.check:assert target.read_bytes()==data,'Refresh source appendix from its pinned commits'
     else:target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(data)
-    print(f'{len(FILES)} pinned source files; {len(data):,} bytes with stock observations and examples')
+    print(f'{len(FILES)+sum(len(g[-1]) for g in GROUPS)} pinned source files; {len(data):,} bytes with stock observations and examples')

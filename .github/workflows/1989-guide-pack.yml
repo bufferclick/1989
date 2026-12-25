@@ -2,7 +2,7 @@ name: Build a mod from only the entire offline guide and play it in public 26.14
 on:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['1989roto/web/handbook/**','1989roto/web/guide.mjs','1989/site-care/check_guide_only.py','1989/site-care/play_guide_mod.py','.github/workflows/1989-guide-pack.yml']
+    paths: ['1989roto/web/handbook/**','1989roto/web/guide.mjs','1989/site-care/check_guide_only.py','1989/site-care/check_skin_handoff.py','1989/site-care/play_guide_mod.py','.github/workflows/1989-guide-pack.yml']
 permissions: {contents: read}
 jobs:
   guide:

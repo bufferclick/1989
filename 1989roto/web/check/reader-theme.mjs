@@ -1,5 +1,6 @@
 // Real browser: native hashes and site-wide theme choice, including mobile, storage denial and no JS.
 import assert from 'node:assert/strict';
+import {handbook} from '../handbook/book.mjs';
 import {pixelBrowser} from './monochrome.mjs';
 const live=process.argv.includes('--live'), origin=live?'https://1989.ro.to':process.env.ROTO_TEST_ORIGIN||'http://127.0.0.1:4173';
 if(!live)assert(['localhost','127.0.0.1'].includes(new URL(origin).hostname));
@@ -40,7 +41,7 @@ try {
     }
     await ctx.close();
   }
-  const no=await b.newContext({javaScriptEnabled:false,colorScheme:'dark',viewport:{width:390,height:844}}),p=await no.newPage();await p.goto(origin+'/guide/');assert.equal(await p.locator('[data-chapter]:visible').count(),40);assert.equal(await p.evaluate(()=>getComputedStyle(document.documentElement).colorScheme),'dark');await no.close();
+  const no=await b.newContext({javaScriptEnabled:false,colorScheme:'dark',viewport:{width:390,height:844}}),p=await no.newPage();await p.goto(origin+'/guide/');assert.equal(await p.locator('[data-chapter]:visible').count(),(await handbook()).sections.length);assert.equal(await p.evaluate(()=>getComputedStyle(document.documentElement).colorScheme),'dark');await no.close();
   const blocked=await b.newContext({colorScheme:'dark'});await blocked.addInitScript(()=>Object.defineProperty(window,'localStorage',{get(){throw Error('disabled');}}));const tab=await blocked.newPage();await tab.goto(origin+'/mods/');await tab.getByRole('combobox',{name:'Color theme'}).selectOption('light');assert.equal(await tab.evaluate(()=>getComputedStyle(document.documentElement).colorScheme),'light');await blocked.close();
   console.log('Verified chapter filter, mobile menu, desktop sidebar, previous/next, Back/Forward, subsection permalinks, complete no-JS book and site-wide System/Light/Dark.');
 } finally {await b.close();}

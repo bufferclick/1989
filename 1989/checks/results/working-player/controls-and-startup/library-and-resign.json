@@ -1,0 +1,61 @@
+{
+  "run": 51832825571,
+  "source": "d334b8c5e5cedd71f8946be31956859cd3ef9be2",
+  "deviceJob": 160245390626,
+  "indexJob": 160255170588,
+  "indexedRecordSha256": "2602d03ed423001da9e411ebee8603a440952096f69ba77f41c890b5dd360f8f",
+  "screen": {
+    "name": "mods-updated.png",
+    "sha256": "f17d83b82c18b3c3af33cae9b54f1b03d06d924b04870b16f6ce2f364af7402f",
+    "artifact": 17867882232
+  },
+  "update": {
+    "optOutAndManual": true,
+    "announcedBeforeApk": true,
+    "installDisabledUntilVerified": true,
+    "knownOfferOnColdEntry": true,
+    "modOrderAfterUpdate": [
+      "Performance Stats, By bufferclick, In use",
+      "Fast Intro mod, By bufferclick, Off",
+      "Legacy: Granny, By Buffer, In use"
+    ],
+    "updatedBundles": [
+      "ab106454-62d5-439d-a57a-405263128337",
+      "16978da8-36a3-4a52-a854-3304743086b3"
+    ],
+    "markedBeforeUpdate": [
+      "Performance Stats, By bufferclick, In use, UPDATE AVAILABLE",
+      "Fast Intro mod, By bufferclick, Off, UPDATE AVAILABLE"
+    ],
+    "statsFrom": "1.1",
+    "from": "26.13",
+    "to": "26.17",
+    "downloads": 1,
+    "userConfirmed": true,
+    "libraryPreserved": true,
+    "source": "runner-owned HTTP fixture; real package verifier and Android installer"
+  },
+  "controlPosition": {
+    "control": "movement stick",
+    "stockAt": [
+      210,
+      522
+    ],
+    "movedAt": [
+      414,
+      462
+    ],
+    "sameSignCold": [
+      414,
+      462
+    ],
+    "sensitivityChosen": 566,
+    "sensitivityCold": 566,
+    "afterSign": [
+      414,
+      462
+    ],
+    "sensitivityAfterSign": 566
+  },
+  "scope": "Completed Android 14 build job; catalogue fixture actually replaced two library entries and observed the receipt, details, preserved states and dismissal. New sign and cold launch of installed game. Not a new public release."
+}

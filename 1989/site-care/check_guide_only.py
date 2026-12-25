@@ -18,6 +18,8 @@ TOOLS = ROOT / '1989roto/tools'
 
 def check(guide, output=None):
     text = guide.read_text(encoding='utf-8') if guide else subprocess.check_output(['node',EXPORT],text=True,encoding='utf-8')
+    from check_skin_handoff import check as owner_handoff
+    owner_handoff(text)
     rows = re.findall(r'^BEGIN FILE: ([^\n]+)\n(.*?)^END FILE$', text, re.M | re.S)
     names = ['Practice/roto.json','Practice/overlay/ui/menu.json','author.py']
     assert [n for n,_ in rows] == names
