@@ -30,6 +30,9 @@ jobs:
           if [[ "$RELEASE_RECEIPT" != true ]]; then args+=(--candidate); fi
           python3 1989/intro-lab/review/installed_video.py "${args[@]}" \
             2>"$RUNNER_TEMP/review.err" || { echo "::error title=Recording check::$(tail -7 "$RUNNER_TEMP/review.err" | tr '\n' ' ')"; exit 1; }
+      - name: Recompute the selected player's four Performance Stats windows from the raw timestamps
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: python3 1989/optimization-lab/review_player_trace.py
       - name: Fetch the actual public predecessor; prepare a disposable device
         if: steps.review.outputs.stable == 'true'
         env: {GH_TOKEN: '${{ github.token }}', PREVIOUS: '${{ steps.review.outputs.previous_tag }}'}
