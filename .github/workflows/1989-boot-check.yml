@@ -2,7 +2,7 @@ name: Compare the two actual startup logos on stock and signed Android cold laun
 on:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['1989/mod-studio/ci/local_game.py','1989/local-game/check_boot.py','1989/performance-lab/android/src/app/buffer/n1989/game/StartupScreen.java','1989/performance-lab/android/src/app/buffer/n1989/game/DeviceHeat.java','1989/local-game/check_settings_file.py','1989/local-game/verify_fixture.py','1989/performance-lab/android/host-max-bytes.txt','1989/performance-lab/android/src/app/buffer/n1989/game/StatsActivity.java','1989/mod-studio/ci/game_settings.py','1989/world-settings/boot_logos.py','1989roto/mods-src/no-start-credits/**','.github/workflows/1989-boot-check.yml']
+    paths: ['1989/mod-studio/version.txt','1989/mod-studio/publish/retry.json','1989/mod-studio/ci/candidate-review.txt','1989/mod-studio/ci/local_game.py','1989/local-game/check_boot.py','1989/performance-lab/android/src/app/buffer/n1989/game/StartupScreen.java','1989/performance-lab/android/src/app/buffer/n1989/game/DeviceHeat.java','1989/local-game/check_settings_file.py','1989/local-game/verify_fixture.py','1989/performance-lab/android/host-max-bytes.txt','1989/performance-lab/android/src/app/buffer/n1989/game/StatsActivity.java','1989/mod-studio/ci/game_settings.py','1989/world-settings/boot_logos.py','1989roto/mods-src/no-start-credits/**','.github/workflows/1989-boot-check.yml']
 permissions: {contents: read}
 jobs:
   startup:

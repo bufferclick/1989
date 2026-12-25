@@ -1,0 +1,40 @@
+"""Additional release gates for players that promise retained controls and quiet startup.
+These are exact-source side-by-side device fixtures, not substitutes for the stable
+APK identity, actual signed-game upgrade, or production OTA checks.
+"""
+import json,math,re
+from pathlib import Path
+from run_evidence import outputs
+
+CHECKS={
+    'better-controls':('controls','better-controls-gameplay','Better Controls in game'),
+    'settings-file':('settings','observed-settings-file','Portable global settings'),
+    'boot-check':('startup','observed-startup','Boot comparison'),
+}
+
+
+def require(ok,why):
+    if not ok:raise ValueError(why)
+
+
+def observed(kind,row):
+    if kind=='boot-check':
+        def cold(r,visible):return r['sampleHz']==6 and r['stockMatches']>=2 and r['signedFrames']>=2 and (r['signedMatches']>=2 if visible else r['signedMatches']==0)
+        require(cold(row['unity'],False) and cold(row['withoutStats'],False) and cold(row['restored'],True) and row['emulatedBatteryC']==[31.6,35.7] and row['creditsUpdate']==['1.0','1.1'],'Missing cold-launch on, off, solo, updated mod or visible battery readings')
+    elif kind=='settings-file':
+        s=row['sensitivity'];layout=row['layout'];require(s['group'] in ('integers','decimals') and abs(s['differentThumb']-s['importedThumb'])>60 and abs(s['importedThumb']-layout['sensitivityChosen'])<=2 and math.dist(row['differentStick'],row['restoredStick'])>120 and math.dist(row['restoredStick'],layout['movedAt'])<=6 and row['fullDocumentMatchedAfterColdLaunch'] and row['unknownKeyRejected'],'Missing independently changed and restored game controls')
+    elif kind=='better-controls':
+        require(all(row[k] is True for k in ('oldLocationIgnored','enlargedPauseResponded','stockEditorRestored','portableLayoutRestored')) and math.dist(row['original'],row['moved'])>200 and math.dist(row['moved'],row['coldEditor'])<4 and re.fullmatch(r'Scale: 1[4-9]\d%',row['scale']) and re.fullmatch(r'Opacity: [4-8]\d%',row['opacity']),'Missing effective Unity button and portable editor profile')
+    else:raise ValueError('Unknown fixture')
+
+
+def check_runs(get,repo,branch,source,edition):
+    items=get(f'actions/runs?head_sha={source}&event=push&per_page=100')['workflow_runs'];result={}
+    for kind,(job,archive,title) in CHECKS.items():
+        hits=[r for r in items if (r['path'],r['head_sha'],r['head_branch'],r['head_repository']['full_name'],r['event'])==(f'.github/workflows/1989-{kind}.yml',source,branch,repo,'push')]
+        require(len(hits)==1 and hits[0]['conclusion']=='success','Missing exact-source passing '+kind+' workflow');r=hits[0];jobs,arts=outputs(get,'actions/runs/'+str(r['id']),r,{job},{archive:job});j=jobs[job];a=arts[archive]
+        require(not a['expired'] and re.fullmatch(r'sha256:[a-f0-9]{64}',a['digest']) and j['head_sha']==source,'Missing observed '+archive)
+        rows=[json.loads(x['message']) for x in get(f"check-runs/{j['id']}/annotations?per_page=100") if x['title']==title];require(len(rows)==1,'Missing distinct '+title);row=rows[0]
+        require((row['edition'],row['source'],row['run'])==(edition,source,r['id']),'Foreign feature observation');observed(kind,row)
+        result[kind]=dict(run=r['id'],job=j['id'],artifact=a['id'],digest=a['digest'],observation=row)
+    return result

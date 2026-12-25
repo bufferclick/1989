@@ -1,6 +1,6 @@
 """Drive the real signed-game entry, move and resize Pause, then press the moved
 Unity control. An Android editor screenshot alone cannot pass this check."""
-import json,re,sys,time,traceback,zipfile
+import json,os,re,sys,time,traceback,zipfile
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2];sys.path.insert(0,str(ROOT/'1989/mod-studio/ci'))
 import device_studio as r
@@ -60,6 +60,7 @@ def check():
     library_editor();assert center(node('Pause control'))==before;r.ui.tap(node('Cancel'))
     import_file(doc,'with-layout.settings');r.own('Imported global.settings.',how='prefix');library_editor();assert center(node('Pause control'))==again;r.ui.tap(node('Cancel'))
     out=dict(portableLayoutRestored=True,scope='Android 14 disposable player, in-game entry, explicit game re-sign and restore',original=before,moved=moved,coldEditor=again,scale=scale,opacity=alpha,oldLocationIgnored=True,enlargedPauseResponded=True,stockEditorRestored=True)
+    out.update(edition=r.EDITION,source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']))
     print('::notice title=Better Controls in game::'+json.dumps(out));(r.OUT/'better-controls.json').write_text(json.dumps(out,indent=2)+'\n')
 if __name__=='__main__':
     try:check()

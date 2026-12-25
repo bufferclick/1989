@@ -55,9 +55,14 @@ def prep(build, clock, dest, *, prior=None):
     art=arts['mod-studio-output'];assert art['size_in_bytes']<64<<20
     prov=dict(run=build,attempt=attempt,clockComparison=clock,source=source,artifact=art['id'],archiveDigest=art['digest'],jobs=jobs,sha256={n:idx[n][1] for n in ('record.json','1989.apk')})
     receipt=dict(channel='stable',tag='1989-player-v'+edition,run=build,source=source,artifact=art['id'],apkSha256=m['sha256'],clockComparison=clock,tagTarget='reviewed-branch-head')
+    features=None
+    if edition_code(edition)>=26018:
+        from feature_evidence import check_runs
+        features=check_runs(api,REPO,BRANCH,source,edition)
     dest.mkdir(parents=True,exist_ok=False);(dest/'record.json').write_bytes(raw)
     for name,data in [('provenance',prov),('clocks',dict(run=clock,attempt=clock_attempt,source=cs,jobs=cj,artifacts={n:a['digest'] for n,a in ca.items()},measurements=clocks)),('release-selector',room),('edition',receipt)]:
         (dest/(name+'.json')).write_text(json.dumps(data,indent=2)+'\n')
+    if features:(dest/'new-features.json').write_text(json.dumps(features,indent=2)+'\n')
     if budget:(dest/'benchmark.json').write_text(json.dumps(budget,indent=2)+'\n')
     print('Ready for the gated stable publisher:',receipt['tag'],m['sha256'])
 

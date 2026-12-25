@@ -14,6 +14,7 @@ import subprocess
 import tempfile
 import time
 
+from feature_evidence import CHECKS
 from release import BRANCH, REPO, api, check, check_player_proof, check_budget_proof
 from select_stable import RESULTS, prep
 from upgrade_pair import HERE, edition_code, pair
@@ -30,9 +31,9 @@ def identity():
     return sha
 
 
-def runs_for(rows, sha):
+def runs_for(rows, sha, workflows=None):
     found = {}
-    for name, workflow in WORKFLOWS.items():
+    for name, workflow in (workflows or WORKFLOWS).items():
         hits = [r for r in rows if r['path'] == workflow and r['head_sha'] == sha and r['head_branch'] == BRANCH
                 and r['head_repository']['full_name'] == REPO and r['event'] == 'push']
         check(len(hits) <= 1, 'Ambiguous player check: ' + name)
@@ -91,10 +92,12 @@ def select(folder):
     sha = identity(); previous, edition = pair()
     request(json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_bytes())['before'],sha,edition)
     prior = previous_record(previous)
+    required=dict(WORKFLOWS)
+    if edition_code(edition)>=26018:required.update({k:f'.github/workflows/1989-{k}.yml' for k in CHECKS})
     deadline = time.monotonic() + 180
     while True:
-        runs = runs_for(api(f'actions/runs?head_sha={sha}&event=push&per_page=100')['workflow_runs'], sha)
-        if runs.keys() == WORKFLOWS.keys(): break
+        runs = runs_for(api(f'actions/runs?head_sha={sha}&event=push&per_page=100')['workflow_runs'], sha,required)
+        if runs.keys() == required.keys(): break
         check(time.monotonic() < deadline, 'Missing device or clock workflow for the version bump')
         time.sleep(10)
     pending = set(runs.values()); deadline = time.monotonic() + 86 * 60

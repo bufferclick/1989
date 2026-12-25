@@ -230,6 +230,9 @@ def main():
     r = api(route)
     check((r['conclusion'], r['head_sha'], r['head_branch'], r['head_repository']['full_name'], r['path']) ==
           ('success', src, BRANCH, REPO, '.github/workflows/1989-mod-studio.yml'), 'Wrong Android build')
+    if tuple(map(int,version.split('.'))) >= (26,18):
+        from feature_evidence import check_runs
+        check_runs(api,REPO,BRANCH,src,version)
     from run_evidence import outputs
     rooms = has_library_art(version)
     expected_jobs,writers=build_outputs(version)
@@ -284,6 +287,10 @@ def main():
             edition_notes = '- **New update available** appears on entry as soon as a newer stable release is known. The APK downloads automatically. **Update** becomes available only after verification; Android still asks before installing. **Later** and the auto-check setting are respected.\n'
         if version=='26.17':
             edition_notes='- The Granny spawn slider sits lower and names the selected room. Performance Stats is two pixels higher. No Start Credits removes the two game credits. The Unity wordmark remained visible in the recorded cold launch even with a 0.04 s playlist entry; this is not a 50× loading speedup. GrannyOptimized is a separate optional mobile render profile; no mod is preinstalled.\n'
+        credits_note='removes the two game credit slides; the Unity splash stays'
+        if tuple(map(int,version.split('.'))) >= (26,18):
+            credits_note='covers startup with a dismissible local loading screen until the title; this is not a 50× engine speedup'
+            edition_notes='- The library keeps a **mods updated** receipt with old → new versions. Global settings retain stock button positions and sensitivity. Better Controls profiles support dragging, scale, opacity and apply-to-all on the next sign.\n- Performance Stats adds battery °C and the reported OS thermal status. Neither is a CPU sensor or proof of cooling. Unbuffered touchscreen dispatch is requested for all signed games, not a maximum-latency guarantee.\n'
         notes=d/'notes.md'
         notes.write_text(f'''[**Download 1989.apk**]({url}) · Android 9+. **Player only: no game and no mods are included.** A new installation starts with an empty mod library. An in-place update keeps the library you already have.
 
@@ -293,7 +300,7 @@ To use a mod, download its `.roto` separately from the [mods site](https://1989.
 
 {edition_notes}- Each eligible mod shows **UPDATE AVAILABLE**. Use the update button to replace those versions in place, then **Sign Granny** and confirm Android's game **Update**. The player update alone does not rebuild an already installed game.
 - If you use the separately downloaded **Performance Stats**, its display is 10sp at **50% opacity**, bottom left. It displays FPS and milliseconds per delivered game frame, not network latency. Keep your existing pack family and library order.
-- The optional, separately downloaded **No Start Credits** mod removes the two game credit slides; the Unity splash stays. **More options → Global settings file** exports/imports the supported local preferences as readable `global.settings`. It is not a complete save backup.
+- The optional, separately downloaded **No Start Credits** mod {credits_note}. **More options → Global settings file** exports/imports the supported local preferences as readable `global.settings`. It is not a complete save backup.
 - Leave **Global settings** on to keep using the same signed game. Do not uninstall the game or 1989 to update.
 
 [Community mods](https://1989.ro.to/mods/) · [Compiler, mods and guide releases](https://github.com/{REPO}/releases). Mods are separate downloads. Tap a library entry to move it up/down. On Home, **Advanced settings → Edit** changes the game name and icon. Under **⋯**: Appearance, Updates, game file and links.

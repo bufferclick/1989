@@ -1,0 +1,16 @@
+import copy,unittest
+from feature_evidence import observed
+
+class Features(unittest.TestCase):
+    def test_need_real_signed_off_control(self):
+        cold=dict(sampleHz=6,stockMatches=9,signedFrames=65,signedMatches=0);e=dict(unity=cold,withoutStats=cold,restored=cold|dict(signedMatches=8),emulatedBatteryC=[31.6,35.7],creditsUpdate=['1.0','1.1']);observed('boot-check',e)
+        for key,k,value in [('unity','stockMatches',0),('withoutStats','signedMatches',1),('restored','signedMatches',0)]:
+            with self.assertRaises(ValueError):observed('boot-check',e|{key:e[key]|{k:value}})
+    def test_visible_move_and_negative_controls(self):
+        e=dict(oldLocationIgnored=True,enlargedPauseResponded=True,stockEditorRestored=True,portableLayoutRestored=True,original=[63,60],coldEditor=[1070,455],moved=[1070,455],scale='Scale: 156%',opacity='Opacity: 70%');observed('better-controls',e)
+        for bad in [dict(oldLocationIgnored=False),dict(moved=e['original']),dict(portableLayoutRestored=False),dict(scale='Scale: 100%')]:
+            with self.assertRaises(ValueError):observed('better-controls',e|bad)
+    def test_transferred_stick_not_just_a_matching_file(self):
+        e=dict(sensitivity=dict(group='decimals',differentThumb=466,importedThumb=566),layout=dict(sensitivityChosen=566,movedAt=[411,460]),differentStick=[564,550],restoredStick=[411,461],fullDocumentMatchedAfterColdLaunch=True,unknownKeyRejected=True);observed('settings-file',e)
+        with self.assertRaises(ValueError):observed('settings-file',e|dict(differentStick=e['restoredStick']))
+if __name__=='__main__':unittest.main()

@@ -1,7 +1,7 @@
 """Cold-launch both installations, verify PlayerSettings and compare visible
 Unity branding and actual stock credit artwork against both screen recordings. No clocks changed; no data cleared.
 """
-import json,re,subprocess,sys,time,traceback,zipfile
+import json,os,re,subprocess,sys,time,traceback,zipfile
 from pathlib import Path
 import cv2,numpy as np
 ROOT=Path(__file__).resolve().parents[2];sys.path.insert(0,str(ROOT/'1989/mod-studio/ci'))
@@ -115,7 +115,7 @@ def run():
     intro=r.intro_tools();intro.tap(r.COPY,340,390);intro.frame(r.COPY,'title-remains-interactive',r.base.REFS/'after-play-8s.png',((1170,628,1393,687),(626,25,827,67)))
     # The separate document test reuses these two library entries without clearing either app.
     r.home();flip('Performance Stats',True)
-    result={'emulatedBatteryC':heat,'scope':'Isolated Android fixture; Unity wordmark compared with stock at 6 samples/s. Local loading presentation until Unity draws the coloured scene; no claim of accelerated engine loading. Both reached title.', 'secondsToMatchedTitle':{'stock':stock_s,'signed':signed_s,'signedOff':off_s,'signedWithoutStats':solo_s},'restored':restored,'withoutStats':solo,'stockPlaylist':a[2],'installedPlaylist':copy[2],'installedSplashFlags':copy[:2],'androidSplashEnable':True,'unity':unity,'scores':scores,'displayed':samples};(r.OUT/'boot-check.json').write_text(json.dumps(result,indent=2)+'\n');print('::notice title=Boot comparison::'+json.dumps(result))
+    result={'creditsUpdate':['1.0','1.1'],'emulatedBatteryC':heat,'scope':'Isolated Android fixture; Unity wordmark compared with stock at 6 samples/s. Local loading presentation until Unity draws the coloured scene; no claim of accelerated engine loading. Both reached title.', 'secondsToMatchedTitle':{'stock':stock_s,'signed':signed_s,'signedOff':off_s,'signedWithoutStats':solo_s},'restored':restored,'withoutStats':solo,'stockPlaylist':a[2],'installedPlaylist':copy[2],'installedSplashFlags':copy[:2],'androidSplashEnable':True,'unity':unity,'scores':scores,'displayed':samples};result.update(edition=r.EDITION,source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']));(r.OUT/'boot-check.json').write_text(json.dumps(result,indent=2)+'\n');print('::notice title=Boot comparison::'+json.dumps(result))
 if __name__=='__main__':
     try:run()
     except Exception:

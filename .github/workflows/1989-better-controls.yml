@@ -2,7 +2,7 @@ name: Exercise the Better Controls editor and actual Unity hit target on Android
 on:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['1989/control-studio/check_game.py','1989/control-studio/hud_recipe.py','1989/spawn-build/player_recipe.py','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/BetterLayout.kt','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/ControlsActivity.kt','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/ControlsPreview.kt','1989/mods/Better-Controls.roto','.github/workflows/1989-better-controls.yml']
+    paths: ['1989/mod-studio/version.txt','1989/mod-studio/publish/retry.json','1989/mod-studio/ci/candidate-review.txt','1989/control-studio/check_game.py','1989/control-studio/hud_recipe.py','1989/spawn-build/player_recipe.py','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/BetterLayout.kt','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/ControlsActivity.kt','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/ControlsPreview.kt','1989/mods/Better-Controls.roto','.github/workflows/1989-better-controls.yml']
 permissions: {contents: read}
 jobs:
   controls:

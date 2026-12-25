@@ -4,6 +4,7 @@ The separate coverage run instruments a disposable build; the playable test fixt
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import sys
 import traceback
@@ -120,6 +121,7 @@ def run(after_boot=False):
             'balance':[995,937],'FOV':[85,65],'knobs':[initial['after'],restored['after']],
             'layout':layout,'differentStick':other_stick,'restoredStick':stick,'sensitivity':{'group':sensitivity_type,'value':initial_sensitivity,'differentThumb':other,'importedThumb':thumb},
             'purchaseRetained':True,'unknownKeyRejected':True,'fullDocumentMatchedAfterColdLaunch':True,**proofs}
+    record.update(edition=r.EDITION,source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']))
     print('::notice title=Portable global settings::'+json.dumps(record))
     (r.OUT/'settings-check.json').write_text(json.dumps(record,indent=2)+'\n')
 
