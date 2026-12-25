@@ -112,6 +112,25 @@ class Bank:
             else:self.out.bodies[idx]=(self.native_index(proto),data)
         return self.out.finish()
 
+def enable_in_options(bank, selector_go):
+    """Keep the stock cold-title lifecycle: initialize our extra controls on Play, not on scene load."""
+    # The original preset starts inactive. Eagerly activating the cloned hierarchy can
+    # initialize TMP and three driven RectTransforms (shared with the next scene) while
+    # Unity is still loading the title. Nothing in the new control is used on that page.
+    go=bank.named('UI/FirstPart/PlayB').read().m_GameObject.m_PathID
+    components=bank.sf.objects[go].read_typetree()['m_Component']
+    button=one((o for row in components for o in [bank.sf.objects[row['component']['m_PathID']]]
+                if o.type.name=='MonoBehaviour' and bank.level.script(o)[1]=='UnityEngine.UI.Button'), 'Stock Play button')
+    button_data=bank.existing(button.path_id);calls=button_data['m_OnClick']['m_PersistentCalls']['m_Calls']
+    require(not bank.existing(selector_go)['m_IsActive'], 'Room control must be dormant at the cold title')
+    before=copy.deepcopy(calls)
+    node=element(child(child(child(bank.node(button),'m_OnClick'),'m_PersistentCalls'),'m_Calls'))
+    call=empty(node);call.update(m_Target=ref(selector_go),m_TargetAssemblyTypeName='UnityEngine.GameObject, UnityEngine.CoreModule',
+                                 m_MethodName='SetActive',m_Mode=6,m_CallState=2)
+    call['m_Arguments']['m_BoolArgument']=True
+    calls.append(call)  # Preserve every existing listener. Re-entering Options is idempotent.
+    require(calls[:-1]==before and calls[-1]['m_Target']==ref(selector_go),'Changed a stock Play action')
+
 def clone_slider(bank):
     sf=bank.sf;root=bank.named(PRESET);go=root.read().m_GameObject.m_PathID;nodes={};scripts={};allowed={SLIDER,'TMPro.TextMeshProUGUI','UnityEngine.UI.Image'}
     def walk(i):
@@ -133,8 +152,10 @@ def clone_slider(bank):
     for i,o in nodes.items():bank.rows[ids[i]]=(o,remap(o.read_typetree(nodes=bank.node(o),check_read=True)))
     newroot=ids[root.path_id];r=bank.existing(newroot);r['m_AnchoredPosition']['y']-=83;r['m_LocalPosition']['y']-=83
     bank.existing(root.read().m_Father.m_PathID)['m_Children'].append(ref(newroot))
-    print('::notice title=Stock preset activation::'+str(nodes[go].read().m_IsActive),flush=True)
-    bank.existing(ids[go]).update(m_Name='1989 Granny spawn',m_IsActive=True);sid=ids[one((i for i,k in scripts.items() if k==SLIDER),'Expected one slider')]
+    require(not nodes[go].read().m_IsActive,'Unexpected initial preset state')
+    bank.existing(ids[go]).update(m_Name='1989 Granny spawn',m_IsActive=False)
+    enable_in_options(bank,ids[go])
+    sid=ids[one((i for i,k in scripts.items() if k==SLIDER),'Expected one slider')]
     slider=bank.existing(sid);slider.update(m_MinValue=0.,m_MaxValue=3.,m_Value=0.,m_WholeNumbers=True,m_Interactable=True,m_Enabled=1)
     labels=[ids[i] for i,k in scripts.items() if k=='TMPro.TextMeshProUGUI'];label=one(labels,'Expected a single Item Preset caption')
     cap=bank.existing(label);cap['m_text']='Granny spawn';cap['m_RaycastTarget']=False
