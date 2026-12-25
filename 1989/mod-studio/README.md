@@ -16,6 +16,8 @@ If stable **26.14** is installed, open 1989 online with automatic checks on. It 
 
 [Public APK and update-feed verification](../checks/results/mod-studio/v26.15/publication.json) · [Public 26.14 → 26.15 Android update](../checks/results/mod-studio/v26.15/public-update.json) · [owner key backup](publish/PLAYER-KEY.md).
 
+**When does the notice appear?** Public 26.15 shows **Update 1989?** after a newer package downloads and verifies. The earlier **New update available** notice passed a controlled device test, but is not in public 26.15. [26.16 release status and remaining blocker](../checks/results/mod-studio/v26.16/README.md).
+
 ## Global settings and mod updates
 
 Leave **Global settings** on to keep using the same signed game. Settings and progress are saved by the game during play. On a new sign only the six control positions are reset; reopening the same build does not reset a layout you just edited. Turn the switch off to make an isolated game without touching the global one. The [Android 14 test](../checks/results/mod-studio/v26.13/README.md) observed that the FOV stayed at **85f**, a **995** balance and purchase survived, and the isolated game started at **0**. It did not earn an achievement.
