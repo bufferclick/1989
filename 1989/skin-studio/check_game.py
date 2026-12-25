@@ -1,7 +1,7 @@
 """Route the signed title's TEXTURES control to Android Files. Re-sign for each change,
 check the actual installed asset banks and observe the live renderer in the disposable
 camera. Do not pass from the recipe, editor, hash or APK alone."""
-import hashlib,io,json,math,os,re,struct,sys,time,traceback,zipfile
+import base64,hashlib,io,json,math,os,re,struct,sys,time,traceback,zipfile
 from pathlib import Path
 from PIL import Image,ImageChops
 HERE=Path(__file__).resolve().parents[1]
@@ -51,26 +51,29 @@ def installed(src,geometry):
 # reviewed 1440×720 AVD. Check the real title *and* a separate caption region
 # before tapping. The old second PLAY, above this row, must not pass.
 BUTTON=(1440-340,390)
-CAPTION=(987,363,1182,415)
+CONTROL=(940,317,1332,458)
 
 def caption(pkg, label, present):
-    import base64
     raw=r.base.snap(pkg);assert raw, 'Game left title before the TEXTURES observation'
     with Image.open(io.BytesIO(raw)) as im:
         assert im.size==(1440,720)
-        mask=im.crop(CAPTION).convert('L').point(lambda p:255 if p>=178 else 0,'1')
+        mask=im.crop(CONTROL).convert('L').point(lambda p:255 if p>=178 else 0,'1')
     box=mask.getbbox();pixels=mask.histogram()[-1]
     (r.OUT/('skin-'+label+'-title.png')).write_bytes(raw)
     if present:
-        assert box and box[2]-box[0]>88 and box[3]-box[1]>=14 and pixels>=360, ('Missing distinct title caption',label,box,pixels)
+        assert box, ('No control on the signed title',label)
+        x,y,right,bottom=box;w=right-x;h=bottom-y
+        assert x>0 and y>0 and right<mask.width and bottom<mask.height and w>=160 and h>=40, ('Title control clipped or undersized',box)
+        # Don't count the stock border or arrow as lettering. Keep the entire
+        # frame in the review image: the first fixed-width crop cut off the suffix.
+        ink=mask.crop((x+round(.06*w),y+round(.14*h),right-round(.16*w),bottom-round(.14*h)))
+        text=ink.getbbox();assert text and text[2]-text[0]>88 and text[3]-text[1]>=14 and ink.histogram()[-1]>=360, ('Missing distinct title caption',label,box)
         if label=='original':
-            # Bounded, lossless lettering only; an accessible image for review,
-            # not a generated caption or a replacement for opening the picker.
-            f=io.BytesIO();mask.save(f,'PNG');assert len(f.getvalue())<=2200
-            print('::notice title=Signed TEXTURES lettering::'+base64.b64encode(f.getvalue()).decode(),flush=True)
+            f=io.BytesIO();mask.crop(box).save(f,'PNG',optimize=True);assert len(f.getvalue())<=3000
+            print('::notice title=Signed TEXTURES control::'+base64.b64encode(f.getvalue()).decode(),flush=True)
     else:
         with Image.open(r.base.REFS/'before-play.png') as stock:
-            expected=stock.crop(CAPTION).convert('L').point(lambda p:255 if p>=178 else 0,'1')
+            expected=stock.crop(CONTROL).convert('L').point(lambda p:255 if p>=178 else 0,'1')
         assert expected.histogram()[-1]<100 and pixels<100, ('Title did not restore',pixels)
 
 
@@ -99,7 +102,14 @@ def silhouette(label,blank=False):
         moving=max(moving,ImageChops.difference(shape(masks[0]),shape(mask)).histogram()[255]);time.sleep(.35)
         if len(masks)>=6 and moving>60:break
     if last:(r.OUT/(label+'-motion.png')).write_bytes(last)
-    assert not blank and len(masks)>=4 and moving>60,(label,len(masks),moving,'foreground pixel range',min(sampled,default=None),max(sampled,default=None))
+    if blank or len(masks)<4 or moving<=60:
+        if last:
+            # Actual last camera pixels from this disposable game only, for
+            # diagnosing a hidden actor, clipping, lighting or a missing viewport.
+            view=Image.open(io.BytesIO(last)).convert('RGB').crop(box);view.thumbnail((150,126))
+            f=io.BytesIO();view.save(f,'JPEG',quality=45)
+            if len(f.getvalue())<=3600:print('::notice title=Unmatched actor view::'+label+' '+base64.b64encode(f.getvalue()).decode(),flush=True)
+        raise AssertionError((label,len(masks),moving,'foreground pixel range',min(sampled,default=None),max(sampled,default=None)))
     return dict(foregroundAreas=areas,frames=len(masks),changedShapePixels=moving)
 
 
@@ -130,13 +140,23 @@ def check():
     def sign(n,op,key,geo):
         r.ui.tap(r.tap_sign(n,op));r.opened_game(pkg);title(pkg);caption(pkg,key,key!='disabled');signs[key]=installed(src,geo)
         print('::notice title=Installed skin asset readback::'+json.dumps({'choice':key,'apk':signs[key]['sha256'],'scope':'Installed bytes and title, not a moving silhouette'}),flush=True)
-    def files():intro.tap(pkg,*BUTTON);r.own('Choose GLB in Files');r.click('Choose GLB in Files')
+    def open_picker():
+        r.click('Choose GLB in Files')
+        # The manager has dispatched the intent, but Back sent before DocumentsUI
+        # owns the window can be lost in the activity transition. Never send it
+        # to Unity, the editor, a chooser prompt, or an Android permission screen.
+        toolbar=r.ui.wait(lambda n:r.ui.files(n) and n.get('content-desc') in ('Show roots','Open navigation drawer','Show locations'))
+        assert r.base.foreground()==toolbar.get('package')
+    def files():intro.tap(pkg,*BUTTON);r.own('Choose GLB in Files');open_picker()
     def choose(name,ok):r.ui.file_row(name);r.own(('Selected ' if ok else 'File not accepted.'),how='prefix')
-    sign(1,'Install','original',None);files();r.shell('input','keyevent','KEYCODE_BACK');r.own('Cancelled.',how='prefix');r.click('Choose GLB in Files');choose('narrow.glb',True);r.screen('skin-files-selection.png');r.click('Return to 1989');r.own(r.count(1));sign(1,'Update','narrow',shapes['narrow'])
+    sign(1,'Install','original',None)
+    files();r.shell('input','keyevent','KEYCODE_BACK');r.own('Cancelled.',how='prefix')
+    open_picker();choose('narrow.glb',True);r.screen('skin-files-selection.png');r.click('Return to 1989');r.own(r.count(1));sign(1,'Update','narrow',shapes['narrow'])
     for k in ('narrow','wide'):
         if k=='wide':
-            r.base.start(pkg,r.STATS_ACTIVITY);title(pkg);files();choose('invalid.glb',False);r.click('Choose GLB in Files');choose('wide.glb',True);r.click('Return to 1989');r.own(r.count(1));sign(1,'Update','wide',shapes[k])
+            r.base.start(pkg,r.STATS_ACTIVITY);title(pkg);files();choose('invalid.glb',False);open_picker();choose('wide.glb',True);r.click('Return to 1989');r.own(r.count(1));sign(1,'Update','wide',shapes[k])
         enter_hud(pkg,intro,'skin-'+k);views[k]=silhouette(k)
+        print('::notice title=Moving installed visual::'+json.dumps({'choice':k,**views[k]}),flush=True)
     # Blank is selected through the same Files route and installed through the
     # same confirmation as the real models. Do not change the GameObject's layer.
     r.base.start(pkg,r.STATS_ACTIVITY);title(pkg);files();choose('empty.glb',True);r.click('Return to 1989');r.own(r.count(1));sign(1,'Update','empty',shapes['empty']);enter_hud(pkg,intro,'skin-empty');views['empty']=silhouette('empty',blank=True)
