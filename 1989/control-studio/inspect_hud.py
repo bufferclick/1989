@@ -35,10 +35,11 @@ if __name__=='__main__':
     for o in l.sf.objects.values():
         if o.type.name!='MonoBehaviour' or l.script(o)[1]!='UnityEngine.UI.Button':continue
         g=o.parse_monobehaviour_head().m_GameObject.m_PathID;path=l.path(g)
-        if re.search('control|position|custom',path,re.I):
-            t=l.typed(o);print('::notice title=Positioning navigation::'+json.dumps([path,o.path_id,[[c['m_MethodName'],c['m_Target']] for c in t['m_OnClick']['m_PersistentCalls']['m_Calls']]],separators=(',',':')))
+        t=l.typed(o)
+        if any(l.path(c['m_Target']['m_PathID'])=='UI_Elements/ControlsManagement' and c['m_MethodName']=='SetActive' and c['m_Arguments']['m_BoolArgument'] for c in t['m_OnClick']['m_PersistentCalls']['m_Calls']):
+            print('::notice title=Positioning navigation::'+json.dumps([path,o.path_id,[[c['m_MethodName'],c['m_Target']] for c in t['m_OnClick']['m_PersistentCalls']['m_Calls']]],separators=(',',':')))
     for c in l.sf.objects.values():
         if c.type.name!='SkinnedMeshRenderer':continue
         t=c.read_typetree();path=l.path(t['m_GameObject']['m_PathID']);
-        if not re.search(r'grann(y|a)',path,re.I):continue
+        if not path.startswith('Entities/Granny-Stuff/'):continue
         m=t['m_Mesh'];print('::notice title=Skinned visual::'+json.dumps(dict(path=path,mesh=m,bones=len(t['m_Bones']),root=t['m_RootBone'],materials=len(t['m_Materials']),names=[l.names[l.trgo[v['m_PathID']]] for v in t['m_Bones']] if path.startswith('Entities/') else []),separators=(',',':')),flush=True)
