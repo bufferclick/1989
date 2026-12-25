@@ -54,18 +54,23 @@ def check():
         if time.monotonic()>end:raise AssertionError('The game did not return to the Android launcher')
         time.sleep(.2)
     r.home();r.click('Better Controls, By bufferclick, In use');r.click('Turn off');sign(0,'Update');play('stock-restored');pause(63,60,'restored');intro.tap(pkg,719,383)
-    ref=r.base.REFS.parent/'layout-menu/layout-after-7s.png';intro.frame(pkg,'stock-chooser-restored',ref,((28,622,165,667),));assert r.base.foreground()==pkg
+    from layout_experiment import CHOOSER_BOXES
+    ref=r.base.REFS.parent/'layout-menu/layout-after-7s.png';intro.frame(pkg,'stock-chooser-restored',ref,(CHOOSER_BOXES[0],(28,622,165,667)));assert r.base.foreground()==pkg
     # Rebuild the manager-side draft from the same global.settings that carries
     # stock sensitivity and positioning. Reject corrupted layout before replacing either.
     sys.path.insert(0,str(ROOT/'1989/local-game'));from check_settings_file import export,select as import_file
     r.home();doc=export(custom=True);rows=doc['betterControls'];assert set(rows)=={'Joystick','Settings','Crouch','Main','Drop','Use'}
     sx,sy,size,opacity,movedFlag=rows['Settings'];assert movedFlag and size==int(re.search(r'\d+',scale)[0]) and opacity==int(re.search(r'\d+',alpha)[0]) and max(abs(sx*1440-moved[0]),abs(sy*720-moved[1]))<5
+    print('::notice title=Stock controls restored and draft exported::'+json.dumps(dict(stockPause=before,signedOffChooser=True,format=doc['format'],families=sorted(rows),pauseRow=rows['Settings'])),flush=True)
     r.click('Better Controls, By bufferclick, Off');r.click('Turn on')
     def library_editor():r.click('Better Controls, By bufferclick, In use');r.click('Edit controls');node('Save for next sign')
-    library_editor();r.ui.tap(node('Reset layout'));r.ui.tap(node('Reset'));r.ui.tap(node('Save for next sign'))
+    library_editor();r.ui.tap(node('Reset layout'));r.pos('Reset');r.ui.tap(node('Save for next sign'))
     bad=json.loads(json.dumps(doc));bad['betterControls']['Settings'][3]=101;import_file(bad,'invalid-layout.settings');r.own('Not a compatible global.settings',how='prefix')
     library_editor();assert center(node('Pause control'))==before;r.ui.tap(node('Cancel'))
-    import_file(doc,'with-layout.settings');r.own('Imported global.settings.',how='prefix');library_editor();assert center(node('Pause control'))==again;r.ui.tap(node('Cancel'))
+    import_file(doc,'with-layout.settings');r.own('Imported global.settings.',how='prefix');library_editor();assert center(node('Pause control'))==again
+    r.ui.tap(node('Pause control'));node(scale);r.ui.tap(node('Switch scale or opacity'));node(alpha);r.ui.tap(node('Cancel'))
+    r.shell('mv','/sdcard/Download/global.settings','/sdcard/Download/first-control-export.settings')
+    assert export(custom=True)['betterControls']==rows,'Not all six draft rows survived the round trip'
     out=dict(portableLayoutRestored=True,scope='Android 14 disposable player, in-game entry, explicit game re-sign and restore',original=before,moved=moved,coldEditor=again,scale=scale,opacity=alpha,oldLocationIgnored=True,enlargedPauseResponded=True,stockEditorRestored=True)
     out.update(edition=r.EDITION,source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']))
     print('::notice title=Better Controls in game::'+json.dumps(out));(r.OUT/'better-controls.json').write_text(json.dumps(out,indent=2)+'\n')
