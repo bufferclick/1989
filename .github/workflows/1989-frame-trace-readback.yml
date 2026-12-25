@@ -1,0 +1,23 @@
+name: Recompute the measured GrannyOptimized frame times from the selected raw artifact
+on:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['1989/checks/results/mobile-settings/26.17/render-budget.json']
+permissions: {contents: read, actions: read}
+jobs:
+  readback:
+    if: github.repository == 'bufferclick/1989' && github.ref == 'refs/heads/arena/8537d727-captest'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false}
+      - name: Verify the complete archive, then compare the four raw series to the device report
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -euo pipefail
+          r=1989/checks/results/mobile-settings/26.17/render-budget.json
+          id=$(jq -er '.artifact.id|numbers' "$r"); [[ "$id" =~ ^[1-9][0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$RUNNER_TEMP/stats.zip"
+          python3 1989/optimization-lab/read_archive.py "$r" "$RUNNER_TEMP/stats.zip" --traces | tee "$RUNNER_TEMP/report.txt"
+          grep -v '^::notice' "$RUNNER_TEMP/report.txt" >> "$GITHUB_STEP_SUMMARY"

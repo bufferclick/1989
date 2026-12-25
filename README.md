@@ -15,7 +15,7 @@ Use your own Granny: Legacy Mobile 1.3.3 installation. Download a mod individual
 | [No Start Credits 1.0](https://1989.ro.to/mods/no-start-credits/) | Skips the two game-credit slides. The Unity splash and Day 1 intro remain. |
 | [Granny Spawn Selector 1.1](https://1989.ro.to/mods/granny-spawn-selector/) | Adds **Play → Options → Granny spawn** with four stops. Requires player 26.15 or later; download the mod separately. |
 
-[Standalone Windows compiler](https://1989.ro.to/downloads/compiler/) · [AI author guide](https://1989.ro.to/guide/ai/) · [Four-stop Android check](1989/checks/results/mod-studio/v26.16/release-selector.json) · [Verified live mod pages](1989/checks/results/website/26.15/pages.json).
+[Standalone Windows compiler](https://1989.ro.to/downloads/compiler/) · [1989 field guide](https://1989.ro.to/guide/) · [Download the entire guide as .txt](https://1989.ro.to/guide/1989-guide.txt) · [Four-stop Android check](1989/checks/results/mod-studio/v26.16/release-selector.json) · [Verified live mod pages](1989/checks/results/website/26.15/pages.json).
 
 ## Earlier regular manager: 26.8 tested candidate
 

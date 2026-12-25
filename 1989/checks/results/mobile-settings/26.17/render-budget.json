@@ -1,0 +1,175 @@
+{
+  "run": 51812203622,
+  "url": "https://github.com/bufferclick/1989/actions/runs/51812203622",
+  "source": "905f019b4f7a7f52265342bece807e6bbc6510e8",
+  "attempt": 2,
+  "job": 160181515661,
+  "artifact": {
+    "id": 17858953609,
+    "name": "stats-frame-comparison-not-an-apk",
+    "digest": "sha256:031f1311e4b12e07696b00b947b5b0355f00d6d3bde85655f0b94fea35aa4be7",
+    "size_in_bytes": 49465303
+  },
+  "test": {
+    "managerPackage": "app.buffer.n1989.player.rehearsal",
+    "player": "3ec5211727ffe71fcbf077b7728d25b60ff4d542f85d3d4334746eb04004008f",
+    "pack": "9d28c4acfadd76e94943ca4fac33a8f1ff4eab04081e60d119727dbaa89ab5ff",
+    "stats": "29bd15a96f37deec9ea3ee2befcac6203184793d85305e231a4b79fb103b7822",
+    "source": "905f019b4f7a7f52265342bece807e6bbc6510e8",
+    "run": 51812203622,
+    "scope": "API 34 software-rendered AVD. Same Performance Stats pack and FPS setting; each take starts at Day 1. Thermal and physical touch latency not measured.",
+    "conditions": {
+      "A1": {
+        "intervals": 62,
+        "seconds": 23.333,
+        "fps": 2.66,
+        "medianMs": 374.62,
+        "p95Ms": 398.44,
+        "longestMs": 414.82,
+        "over33ms": 62,
+        "displayed": [
+          [
+            3.0,
+            387.7
+          ],
+          [
+            1.0,
+            868.3
+          ],
+          [
+            1.0,
+            1408.2
+          ]
+        ],
+        "limit": "finite 144",
+        "limitText": "FPS Limit (144)",
+        "captionIoU": 0.997,
+        "pauseObservedMs": [
+          3078.7,
+          3070.9,
+          3124.4
+        ]
+      },
+      "B1": {
+        "intervals": 65,
+        "seconds": 22.761,
+        "fps": 2.86,
+        "medianMs": 348.53,
+        "p95Ms": 372.32,
+        "longestMs": 374.79,
+        "over33ms": 65,
+        "displayed": [
+          [
+            3.0,
+            353.7
+          ],
+          [
+            2.0,
+            628.7
+          ],
+          [
+            1.0,
+            902.5
+          ]
+        ],
+        "limit": "finite 144",
+        "limitText": "FPS Limit (144)",
+        "captionIoU": 0.825,
+        "pauseObservedMs": [
+          3229.0,
+          3287.2,
+          3190.5
+        ]
+      },
+      "B2": {
+        "intervals": 71,
+        "seconds": 24.08,
+        "fps": 2.95,
+        "medianMs": 339.65,
+        "p95Ms": 358.58,
+        "longestMs": 370.04,
+        "over33ms": 71,
+        "displayed": [
+          [
+            3.0,
+            342.2
+          ],
+          [
+            1.0,
+            746.5
+          ],
+          [
+            1.0,
+            971.4
+          ]
+        ],
+        "limit": "finite 144",
+        "limitText": "FPS Limit (144)",
+        "captionIoU": 0.821,
+        "pauseObservedMs": [
+          3159.0,
+          3204.3,
+          3337.1
+        ]
+      },
+      "A2": {
+        "intervals": 62,
+        "seconds": 22.958,
+        "fps": 2.7,
+        "medianMs": 371.67,
+        "p95Ms": 388.12,
+        "longestMs": 409.19,
+        "over33ms": 62,
+        "displayed": [
+          [
+            3.0,
+            372.0
+          ],
+          [
+            1.0,
+            744.5
+          ],
+          [
+            1.0,
+            702.0
+          ]
+        ],
+        "limit": "finite 144",
+        "limitText": "FPS Limit (144)",
+        "captionIoU": 0.996,
+        "pauseObservedMs": [
+          3031.5,
+          3067.3,
+          3150.6
+        ]
+      }
+    },
+    "signs": {
+      "A1": {
+        "apk": "826d665a5c60083b7b2dbe97c2438ec8eb9ffe4cfb4e7ac718a81fd7420e7bf3",
+        "signer": [
+          "e62d6b219838f3fdd2ee927c1519e5edf49754c1b61865bab4e1d4dcb50f1fdf"
+        ]
+      },
+      "B1": {
+        "apk": "d05b403305d4a4d3ceb31d58071e91139428adf0d5bb224dbb4fa1bd61b223ff",
+        "signer": [
+          "e62d6b219838f3fdd2ee927c1519e5edf49754c1b61865bab4e1d4dcb50f1fdf"
+        ]
+      },
+      "A2": {
+        "apk": "b08086ba004d564bd68a543913475ee5a588c38ffbd891b2766c827bc0286899",
+        "signer": [
+          "e62d6b219838f3fdd2ee927c1519e5edf49754c1b61865bab4e1d4dcb50f1fdf"
+        ]
+      }
+    },
+    "restored": true
+  },
+  "weightedFps": {
+    "off": 2.68,
+    "on": 2.9,
+    "onChangePercent": 8.4
+  },
+  "scope": "Four measured gameplay windows in order, same signer and Stats pack. Android 14 SwiftShader at the stock maximum 144, NOT uncapped. Frame summaries from the successful device job; raw timestamps and screenshots in the identified artifact. No physical touch latency or thermal measurement."
+}

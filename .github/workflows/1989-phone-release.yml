@@ -42,3 +42,10 @@ jobs:
           PYERR
             exit 1
           }
+  # Normal version-bump requests run this in the parent workflow. An explicit
+  # edition.json selection must also exercise the production updater, exactly once.
+  verify-installed-update:
+    if: github.event_name == 'push' && !inputs.automatic
+    needs: publish
+    permissions: {actions: read, contents: read}
+    uses: ./.github/workflows/1989-public-player-update.yml

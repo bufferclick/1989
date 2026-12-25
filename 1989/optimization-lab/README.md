@@ -15,3 +15,16 @@ Three taps per condition open the actual Pause screen, then resume. The reported
 The [six Android captures](../checks/results/mobile-1.3.3/frame-limits/captions.json) from [the stock control run](https://github.com/bufferclick/1989/actions/runs/51810586409) read **V-Sync, 30, 60, 90, 120, 144**. The benchmark selects **144** (not uncapped) and checks both the caption value against those captures and the handle position on each launch. It stops if either is unreadable. V-Sync is not a substitute for an uncapped setting. An actual no-limit comparison requires a different, independently verified game build or supported game setting.
 
 To independently recompute a finished comparison, extract its measurements artifact and run `python 1989/optimization-lab/report.py /path/to/extracted/artifact`. The script requires all four raw timestamp files, checks their summaries against `benchmark.json`, then reports per-take frame times and elapsed-time-weighted FPS. It refuses mismatched limits and incomplete restores.
+
+### Measured on Android 14 (test player, not a handset)
+
+[Device run](https://github.com/bufferclick/1989/actions/runs/51812203622) · [Measurements, pack identity and archive digest](../checks/results/mobile-settings/26.17/render-budget.json). The metric is the rate at which the signed game delivered frames. In all four takes the menu showed **FPS Limit (144)**; 144 is the configured ceiling, not the observed throughput.
+
+| Day 1 take | GO | Measured FPS | Median frame | p95 frame | Median tap → observed Pause |
+|---|---|---:|---:|---:|---:|
+| A1 | Off | 2.66 | 374.62 ms | 398.44 ms | 3078.7 ms |
+| B1 | On | 2.86 | 348.53 ms | 372.32 ms | 3229.0 ms |
+| B2 | On, cold relaunch | 2.95 | 339.65 ms | 358.58 ms | 3204.3 ms |
+| A2 | Off, stock settings restored | 2.70 | 371.67 ms | 388.12 ms | 3067.3 ms |
+
+Across the two off windows: 124 intervals in 46.291 seconds (**2.68 FPS**). Across the two on windows: 136 in 46.841 seconds (**2.90 FPS, +8.4%**). Both on runs had shorter median and p95 intervals. All measured intervals still exceeded 33.3 ms; the extremely low absolute rates are from software rendering, not predicted handset FPS. Pause detection was **slower**, not faster, in both on runs. This experiment supports a rendering improvement on this emulator, **not** a claim of less input lag or heat on a phone. It does not qualify a player APK for release.
