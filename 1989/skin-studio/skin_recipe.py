@@ -1,0 +1,94 @@
+"""First-party, data-only sign-time visual adapter for the pinned Mobile 1.3.3.
+Append a private low-poly Mesh, never replace the shared stock mesh. Only the living
+renderer can be redirected to it. No downloaded script, component, URL or file offset.
+"""
+import argparse, copy, json, re, struct, sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(HERE/'spawn-lab'), str(HERE/'intro-lab'), str(HERE/'spawn-build'), str(HERE/'host/unity-samples/Textures/Authoring')]
+from selector import Bank, COMMON, Level, xy
+from markers import empty, child, element, encode
+from recipe import ASSET, STOCK, directory, stock_zip, select, read, b64, one, require
+from scene import ref, apply_edits
+from bundle import plan, header
+from player_recipe import starts, param, bank_start
+from mobile_rig import LIVE, inspect
+
+# This compact sign-time profile is deliberately smaller than the editable runtime.
+VERTICES, INDICES = 1024, 3072
+URI = 'roto1989://app.buffer.n1989.player/textures?profile=global&pad='.ljust(190, '0')
+
+
+def button(level, data):
+    bank = Bank(read(data), level)
+    play = bank.named('UI/FirstPart/PlayB').read(); parent = play.m_Father.m_PathID
+    def component(go, kind):
+        return one((o for p in bank.sf.objects[go].read_typetree()['m_Component']
+                    for o in [bank.sf.objects[p['component']['m_PathID']]] if o.type.name == 'MonoBehaviour' and level.script(o)[1] == kind), kind)
+    # Copy only the graphic style and the uGUI Button, NOT Play, navigation, purchases
+    # or third-party behaviours. Use a distinct rect, next to the left-hand Play/Quit stack.
+    layer = bank.sf.objects[play.m_GameObject.m_PathID].read().m_Layer
+    root, rect = bank.trans('1989 TEXTURES', parent, rect=True, layer=layer,
+                          m_AnchorMin=xy(.66,.42), m_AnchorMax=xy(.91,.54), m_Pivot=xy(.5,.5))
+    im = component(play.m_GameObject.m_PathID,'UnityEngine.UI.Image'); image=copy.deepcopy(level.typed(im))
+    image.update(m_GameObject=ref(root), m_Sprite=ref(0), m_Type=0, m_Color=dict(r=.055,g=.050,b=.047,a=.90), m_RaycastTarget=True)
+    graphic = bank.insert(im,image); bank.component(root,bank.body('CanvasRenderer',m_GameObject=ref(root),m_CullTransparentMesh=True)); bank.component(root,graphic)
+    btn = component(play.m_GameObject.m_PathID,'UnityEngine.UI.Button'); value=copy.deepcopy(level.typed(btn)); value.update(m_GameObject=ref(root),m_TargetGraphic=ref(graphic),m_Interactable=True)
+    nav=value['m_Navigation'];nav['m_Mode']=0
+    for k in nav:
+        if k.startswith('m_SelectOn'):nav[k]=ref(0)
+    node=element(child(child(child(level.node(btn),'m_OnClick'),'m_PersistentCalls'),'m_Calls'))
+    call=empty(node);call.update(m_TargetAssemblyTypeName='UnityEngine.Application, UnityEngine.CoreModule',m_MethodName='OpenURL',m_Mode=5,m_CallState=2);call['m_Arguments']['m_StringArgument']=URI
+    value['m_OnClick']['m_PersistentCalls']['m_Calls']=[call]; button_id=bank.insert(btn,value);bank.component(root,button_id)
+    label,_=bank.trans('Caption',rect,rect=True,layer=layer,m_AnchorMin=xy(0,0),m_AnchorMax=xy(1,1),m_Pivot=xy(.5,.5))
+    font=component(bank.named('UI/FirstPart/LegacyText').read().m_GameObject.m_PathID,'TMPro.TextMeshProUGUI');text=copy.deepcopy(level.typed(font))
+    text.update(m_GameObject=ref(label),m_text='TEXTURES',m_RaycastTarget=False,m_enableAutoSizing=True,m_fontSizeMin=12.,m_fontSizeMax=50.,m_enableWordWrapping=False,m_HorizontalAlignment=2,m_VerticalAlignment=512)
+    bank.component(label,bank.body('CanvasRenderer',m_GameObject=ref(label),m_CullTransparentMesh=True));bank.component(label,bank.insert(font,text))
+    ops=bank.finish();written=read(bytes(apply_edits(data,ops)));o=written.objects[button_id];body=o.get_raw_data();require(body.count(URI.encode())==1,'Expected one local editor link');return ops,o.byte_start+body.index(URI.encode())
+
+
+def buffers(common, data, mesh_id):
+    original=common.sf.objects[mesh_id];m=original.read_typetree();node=common.node(original)
+    require(original.type.name=='Mesh' and len(m['m_BindPose'])==39 and m['m_VertexData']['m_VertexCount']==4036 and len(m['m_SubMeshes'])==1 and m['m_IndexFormat']==0 and m['m_MeshCompression']==0 and m['m_StreamData']['size']==0,'Unexpected stock visual format')
+    chans=m['m_VertexData']['m_Channels'];require([(i,c['stream'],c['offset'],c['dimension'],c['format']) for i,c in enumerate(chans) if c['dimension']] == [(0,0,0,3,0),(1,0,12,3,0),(4,1,0,2,0),(5,1,8,2,0),(12,2,0,4,0),(13,2,16,4,10)], 'Unknown skin vertex streams')
+    require(not any(m['m_Shapes'].values()) and not any(v.get('m_NumItems',0) for v in m['m_CompressedMesh'].values() if isinstance(v,dict)), 'Unexpected shape data')
+    vv=m['m_VertexData'];alloc=VERTICES*72;m.update(m_Name='1989 chosen visual',m_IndexBuffer=bytes(INDICES*2));vv.update(m_VertexCount=VERTICES,m_DataSize=bytes(alloc))
+    for k in ('m_BakedConvexCollisionMesh','m_BakedTriangleCollisionMesh'):
+        if k in m:m[k]=b''
+    if 'm_VariableBoneCountWeights' in m:require(not any(m['m_VariableBoneCountWeights'].values()),'Unexpected variable weights')
+    m['m_SubMeshes'][0].update(firstByte=0,indexCount=INDICES,firstVertex=0,baseVertex=0,vertexCount=VERTICES)
+    body=encode(node,m,common.sf)
+    def offset(holder,key):
+        # Locate the field by a one-byte differential through the type writer,
+        # never a guessed offset, search for zeros, or copy of stock geometry.
+        v=holder[key];holder[key]=b'\x5a'+v[1:];other=encode(node,m,common.sf);holder[key]=v
+        require(len(body)==len(other),'Different mesh encoding');return one((i for i,(a,b) in enumerate(zip(body,other)) if a!=b),key)
+    ii=offset(m,'m_IndexBuffer');vi=offset(vv,'m_DataSize');idx=common.new();common.out.put(idx,original,body);ops=common.finish();out=read(bytes(apply_edits(data,ops)))
+    require(out.objects[mesh_id].get_raw_data()==original.get_raw_data(),'Modified the shared original mesh');clone=out.objects[idx];require(clone.get_raw_data()==body and clone.peek_name()=='1989 chosen visual','Private mesh not appended')
+    return ops,idx,clone.byte_start+ii,clone.byte_start+vi
+
+
+def build(apk, world, dest):
+    require(world['stock']==STOCK,'Wrong world settings')
+    rig,_=inspect(apk)
+    with stock_zip(apk) as z:
+        raw=z.read(ASSET);level=Level(z,raw);data,_=select(raw,re.compile(r'level0|sharedassets0\.assets'));level1=level.sf.reader.bytes
+        title,link=button(level,data['level0']);o=one((o for o in level.sf.objects.values() if o.type.name=='SkinnedMeshRenderer' and level.path(o.read().m_GameObject.m_PathID)==LIVE),'Live Granny renderer')
+        v=o.read_typetree();require(v['m_Mesh']=={'m_FileID':3,'m_PathID':588} and len(v['m_Bones'])==39 and len(v['m_Materials'])==1,'Wrong live mesh reference')
+        common=Bank(read(data[COMMON]),level,scene=False);edits,new,i_at,v_at=buffers(common,data[COMMON],588)
+        body=o.get_raw_data();node=common.node(o);require(encode(node,v,level.sf)==body,'Renderer readback differs');p=v['m_Mesh'];p['m_PathID']=new;changed=encode(node,v,level.sf);old=struct.pack('<q',588);fresh=struct.pack('<q',new)
+        at=one((m.start() for m in re.finditer(re.escape(old),body) if body[:m.start()]+fresh+body[m.end():]==changed),'Only mesh path may change');at+=o.byte_start
+        require(level1[at:at+8]==old,'Wrong renderer address');ops={'level0':title,COMMON:edits,'level1':[(at,8,old)]};blocks,growth=plan(raw,ops);_,_,rows,banks=directory(raw);pos=starts(rows,blocks)
+        for name,bank,off,n in [('skinUri','level0',link,len(URI)),('meshAt','level1',at,8),('indicesAt',COMMON,i_at,2*INDICES),('verticesAt',COMMON,v_at,72*VERTICES)]:
+            row,a=param(blocks,pos,bank_start(banks,bank,growth)+off,n);row[name]=a
+        wake=json.loads((HERE/'mod-studio/app/src/main/recipes/wake.json').read_bytes());headers={}
+        for w,g in ((False,False),(True,False),(False,True),(True,True)):
+            other=[dict(r,size=r['layout'][0]) for r in ((wake['blocks'] if w else [])+(world['blocks'] if g else []))];full=blocks+other
+            require(len(full)==len({b['sourceAt'] for b in full}),'Cannot compose skin with world or wake');headers[('w' if w else '-')+('g' if g else '-')]=b64(header(raw,full,growth))
+        out=dict(schema=1,stock=STOCK,meshId=new,bones=[dict(name=b['name'],inverseBind=b['inverseBind']) for b in rig['bones']],blocks=blocks,headers=headers)
+        dest.write_text(json.dumps(out,separators=(',',':'),allow_nan=False)+'\n')
+        print('::notice title=Stock skin slot::'+json.dumps(dict(mesh=new,vertices=VERTICES,indices=INDICES,changedBlocks=len(blocks),originalMeshUntouched=True,onlyReference='living Granny, m_Mesh',scope='Asset layout, not a device observation')))
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('stock',type=Path);p.add_argument('world',type=Path);p.add_argument('out',type=Path);a=p.parse_args();build(a.stock,json.loads(a.world.read_bytes()),a.out)

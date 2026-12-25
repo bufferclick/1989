@@ -1,0 +1,24 @@
+name: Bind a private visual mesh and a TEXTURES button in the stock scene
+on:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['1989/skin-studio/skin_recipe.py','.github/workflows/1989-skin-recipe.yml']
+permissions: {contents: read}
+jobs:
+  layout:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - name: Verify the pinned asset layout without publishing game assets
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -euo pipefail
+          gh release download v1.3.3 -p granny-legacy-v1.3.3.apk -D "$RUNNER_TEMP"
+          python -m pip install -q UnityPy==1.25.4 lz4==4.4.5 Pillow==11.3.0 TypeTreeGeneratorAPI==0.0.10
+          apk="$RUNNER_TEMP/granny-legacy-v1.3.3.apk"
+          python 1989/world-settings/fields.py "$apk" "$RUNNER_TEMP/world.json"
+          python 1989/skin-studio/skin_recipe.py "$apk" "$RUNNER_TEMP/world.json" "$RUNNER_TEMP/textures.json" 2>"$RUNNER_TEMP/skin.err" || { echo "::error title=Stock visual layout::$(tail -8 "$RUNNER_TEMP/skin.err" | tr '\n' ' ' | cut -c1-1600)"; exit 1; }
