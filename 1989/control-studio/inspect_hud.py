@@ -32,8 +32,13 @@ if __name__=='__main__':
     p=Path(sys.argv[1]);print('::notice title=Sensitivity names::'+json.dumps(sorted(k for k in stock_names(p) if 'sensi' in k.lower())))
     with stock_zip(p) as z:l=Level(z,z.read(ASSET))
     for name,rows in inventory(l).items():print('::notice title=HUD '+name+'::'+json.dumps(rows,separators=(',',':'))[:10000],flush=True)
+    for o in l.sf.objects.values():
+        if o.type.name!='MonoBehaviour' or l.script(o)[1]!='UnityEngine.UI.Button':continue
+        g=o.parse_monobehaviour_head().m_GameObject.m_PathID;path=l.path(g)
+        if re.search('control|position|custom',path,re.I):
+            t=l.typed(o);print('::notice title=Positioning navigation::'+json.dumps([path,o.path_id,[[c['m_MethodName'],c['m_Target']] for c in t['m_OnClick']['m_PersistentCalls']['m_Calls']]],separators=(',',':')))
     for c in l.sf.objects.values():
         if c.type.name!='SkinnedMeshRenderer':continue
         t=c.read_typetree();path=l.path(t['m_GameObject']['m_PathID']);
         if not re.search(r'grann(y|a)',path,re.I):continue
-        m=t['m_Mesh'];print('::notice title=Skinned visual::'+json.dumps(dict(path=path,mesh=m,bones=len(t['m_Bones']),root=t['m_RootBone'],materials=len(t['m_Materials'])),separators=(',',':')),flush=True)
+        m=t['m_Mesh'];print('::notice title=Skinned visual::'+json.dumps(dict(path=path,mesh=m,bones=len(t['m_Bones']),root=t['m_RootBone'],materials=len(t['m_Materials']),names=[l.names[l.trgo[v['m_PathID']]] for v in t['m_Bones']] if path.startswith('Entities/') else []),separators=(',',':')),flush=True)
