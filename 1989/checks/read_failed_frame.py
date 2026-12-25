@@ -98,7 +98,15 @@ def main():
             assert row['profile'] == 'skin' and proof['conclusion'] == 'failure'
             assert all(proof[k] == row[k] for k in ('run','job','source')) and (proof['artifact']['id'], proof['artifact']['digest']) == (row['archive'], row['digest'])
             for choice, item in overview(z, proof['wholeBody']).items():
+                # Checks truncates one annotation at 4096 characters. Send at
+                # most three notices per case (metadata + up to two pieces).
+                import base64
+                payload = item.pop('jpeg')
+                item['thumbnailSHA256'] = hashlib.sha256(base64.b64decode(payload,validate=True)).hexdigest()
+                item['encodedLength'] = len(payload)
                 print('::notice title=Reviewed whole-body '+choice+'::'+json.dumps(item,separators=(',',':')),flush=True)
+                for offset in range(0,len(payload),2700):
+                    print(f'::notice title=Whole-body crop {choice}::{offset} '+payload[offset:offset+2700],flush=True)
             return
         if kind != 'last-frame':raise ValueError('Unknown inspection')
         data = png(z,'last-frame.png')
