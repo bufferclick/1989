@@ -27,6 +27,7 @@ class ProjectTests(unittest.TestCase):
             old=fixtures/(name+'-26.12.roto');row=release(official/(name+'.roto'),[old] if old.exists() else [],'roto-compiler-26.15')
             if name!='Fast-Intro':row['requiresPlayer']='26.15' if name=='Granny-Spawn-Selector' else '26.14'
             actual.append(row)
+        optimized=release(official/'GrannyOptimized.roto',[],'roto-mods-26.17');actual.append(optimized|{'requiresPlayer':'26.17'})
         self.assertEqual(actual,expected)
         old=json.loads((ROOT/'web/src/legacy-stats.json').read_bytes())
         self.assertEqual(old['bundleId'],actual[1]['bundleId']);self.assertEqual(old['version'],'1.1')
@@ -36,6 +37,14 @@ class ProjectTests(unittest.TestCase):
         reg=community_release(copy,[],listing,approved,url);self.assertEqual(reg['file'],url);self.assertEqual(reg['community']['githubId'],'123');self.assertEqual(reg['sha256'],hashlib.sha256(copy.read_bytes()).hexdigest())
         for a,u in [(approved,'https://example.org/roto-mods-26.13/'+copy.name),(approved|{'revision':False},url),(approved|{'download':'https://example.org/'},url)]:
             with self.assertRaises((ValueError,AssertionError)):community_release(copy,[],listing,a,u)
+    def test_better_controls_is_a_separate_opt_in(self):
+        source=ROOT/'mods-src/better-controls';meta,parts=p.source(source)
+        self.assertEqual(meta['title'],'Better Controls');self.assertEqual(set(parts),{p.BETTER})
+        with zipfile.ZipFile(ROOT.parent/'1989/mods/Better-Controls.roto') as z:
+            self.assertEqual(z.read(p.BETTER),parts[p.BETTER]);self.assertEqual(z.comment.decode(),compiler.BUNDLE_PREFIX+meta['bundleUuid'])
+        for bad in (b'{"editor":"other"}',b'{"editor":"better-controls","class":"alternate"}'):
+            with self.assertRaises(ValueError):p.check_slots({p.BETTER:bad})
+
     def test_composable_menu_and_runtime_colour_limits(self):
         good={'title':'Game tools','buttons':[{'label':'+25','action':'addGold','value':25},{'label':'Normal','action':'setSaturation','value':1},{'label':'Meter','action':'toggleStats'}]}
         p.check_slots({p.MENU:json.dumps(good).encode(),p.SATURATION:b'{"multiplier":2}'})

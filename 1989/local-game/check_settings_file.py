@@ -75,7 +75,11 @@ def run(after_boot=False):
         if after_boot:return   # Only the separate, instrumentation-enabled workflow audits the preference store.
         result=read_coverage(r.adb('logcat','-d','-v','raw','-s','RotoTestOptions:I','*:S'),document)
         print('::notice title=Observed game preference coverage::'+json.dumps(result),flush=True)
-        assert not result['unmappedStockNumericNames'] and not result['unmappedStockTextNames'], 'An observed offline stock preference did not reach the document'
+        # Day 1 initializes these stock gameplay-state names. They have not been
+        # established as portable options; do not silently enlarge the import allowlist.
+        observed=set(result['unmappedStockNumericNames']);nonportable={'GameTimer','LavaFrance','Teddied'}
+        assert not observed-nonportable and not result['unmappedStockTextNames'], ('Unreviewed stock preferences',result)
+        result['intentionallyNotPortable']=sorted(observed)
         proofs[label]=result
 
     pack=r.OUT/'Pocket-Menu.roto';r.ui.push(pack,pack.name);r.add(pack.name)
