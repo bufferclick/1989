@@ -12,7 +12,7 @@
 
 ## Update a stable player
 
-If stable **26.14** is installed, open 1989 online with automatic checks on. It downloads the public 26.15 APK itself and verifies it. Tap **Update**, then approve Android’s **Update** prompt. For a manual check, use **⋯ → Updates → Check now**. Installing the versioned APK above over the existing player also works. **Do not uninstall 1989 or clear its data.** A fresh installation starts empty; an update keeps the library, its order, enabled states and local game signer. The player update does not change the game already installed. To apply a new mod or renderer, **Sign Granny** and confirm Android’s game **Update**. Numbered previews are not on this channel.
+If stable **26.14** is installed, open 1989 online with automatic checks on. It downloads the public 26.15 APK itself and verifies it. Tap **Update**, then approve Android’s **Update** prompt. For a manual check, use **⋯ → Updates → Check now**. Installing the versioned APK above over the existing player also works. **Do not uninstall 1989 or clear its data.** A fresh installation starts empty; an update keeps the library, its order, enabled states and local game signer. The player update does not change the game already installed. To apply a new mod or renderer, **Sign Granny** and confirm Android’s game **Update**. Previously issued numbered previews are not on this channel. New player editions are [stable only](publish/STABLE.md).
 
 [Public APK and update-feed verification](../checks/results/mod-studio/v26.15/publication.json) · [Public 26.14 → 26.15 Android update](../checks/results/mod-studio/v26.15/public-update.json) · [owner key backup](publish/PLAYER-KEY.md).
 

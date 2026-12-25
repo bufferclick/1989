@@ -19,63 +19,69 @@ for name in ('assets/a.roto','assets/a.ROTO','assets/example.1989project','asset
 with tempfile.TemporaryDirectory() as temp:
     root=Path(temp);here=root/'publish';here.mkdir();(root/'version.txt').write_text('26.13\n');src='a'*40;blob=player_fixture();sha=pub.sha(blob);fp='f'*64
     env={'GITHUB_REPOSITORY':pub.REPO,'GITHUB_REF':'refs/heads/'+pub.BRANCH,'RUNNER_ENVIRONMENT':'github-hosted','GITHUB_SHA':'b'*40,'RUNNER_TEMP':temp}
-    for stable in (False,True):
-        pkg='app.buffer.n1989.player'+('' if stable else '.preview2613');tag=('1989-player-v' if stable else '1989-player-preview-v')+'26.13';url=f'https://github.com/{pub.REPO}/releases/download/{tag}/1989.apk'
-        rec=dict(tag=tag,tagTarget='reviewed-branch-head',channel='stable' if stable else 'preview',run=12,source=src,artifact=19,apkSha256=sha);(here/'edition.json').write_text(json.dumps(rec));manager=dict(package=pkg,label='1989',versionName='26.13',versionCode=26013,bytes=len(blob),sha256=sha,signerSha256=[fp]);r=dict(source=src,run=12,api=34,stockStillExact=True,noPublicGameApk=True,manager=manager,update=dict(userConfirmed=True,libraryPreserved=True),builds=[dict(autoOpened=True,timeScale=t,gravityY=y,icons=i,apk=dict(label=label,package='game',signerSha256=[fp])) for t,y,i,label in [(1,-9.81,'mod','Fast Intro'),(1,-4.905,'red','NightRun'),(1,-9.81,'stock','Granny: Legacy')]],signedGameHUD=dict(foreground='game',introFrame=1,hud=3,frames=10,afterGear='pause',recording='movie'),sha256={pub.NAME:sha,'movie':sha,'pause':sha});archive=root/'fixture.zip'
-        phases={'GameManager/Days':20.,'UI_Elements/DaysUITexts/Day1Text':20.,'UI_Elements/MainUIElements':1.}
-        for i,b in enumerate(r['builds']):b['introClocks']=phases if i==0 else {}
-        for i,b in enumerate(r['builds']):b.update(frameMeter=(i==0));b['apk']['launcher']='app.buffer.n1989.game.StatsActivity'
-        r.update(statsSamples=[[20.,50.],[30.,33.3]],menuStatsSamples=[[10.,100.],[25.,40.]],savedFov={'chosen':dict(before=640,after=760,screen='fov.png',fpsLimitKnob=1004),'afterUpdate':dict(after=760,screen='saved.png',fpsLimitKnob=1004)})
-        r['sha256'].update({n:sha for n in ('Performance-Stats.roto','performance-stats.png','performance-menu.png','stats-gameplay-hud.png','fov.png','saved.png')})
-        # Synthetic shape for the current publisher. Nothing here is a device receipt.
-        r.update(saturation=dict(pixels=2000,vsDouble=1,vsUnchanged=25),
-                 goldMenu={'from':[1050,300],'to':[880,320],'amount':1000},shopBalances=[0,1000,995,995],
-                 purchase=dict(item='Grandpa Option',cost=5,restoredBalance=995),
-                 isolatedPackage='app.buffer.n1989.mods.local.p'+'1'*24,
-                 controlPosition=dict(control='movement stick',stockAt=[210,522],movedAt=[414,462],
-                                      sameSignCold=[414,462],afterSign=[210,522]))
-        r['update'].update(modOrderAfterUpdate=['Performance Stats, In use','Fast Intro mod, Off','Legacy: Granny, In use'],
-                           updatedBundles=['5eb9fc42-0407-4de4-9599-000000000001','5eb9fc42-0407-4de4-9599-000000000002'])
-        for name in ('Pocket-Menu.roto','Double-Saturation.roto','shop-off.png','shop-saturated.png','shop-awarded.png',
-                     'shop-restored.png','shop-purchased.png','layout-original.png','layout-moved.png','layout-saved.png',
-                     'layout-restored.png','shop-global-again.png','shop-isolated.png'):
-            r['sha256'][name]=sha
-        r['signedGameHUD'].update(gearResponded=True,pid='124',secondsEntryToControl=3.,signals=[(1.,'loaded'),(1.4,'day'),(4.,'control')])
-        r['resumeKeptClock']=True;r['restartGameHUD']=dict(r['signedGameHUD'],recording='again',afterGear='restartPause');r['sha256'].update(again=sha,restartPause=sha)
-        if not stable:
-            with patch.dict(os.environ,env),patch.object(pub,'HERE',here),patch.object(pub,'gh') as network:
-                try:pub.main()
-                except ValueError as e:assert 'Only stable' in str(e)
-                else:raise AssertionError('A preview receipt reached the publisher')
-                network.assert_not_called()
-            continue
-        with zipfile.ZipFile(archive,'w') as z:z.writestr(pub.NAME,blob);z.writestr('record.json',json.dumps(r))
-        for state in ('failed','corrupt','spent','superseded','private','internal','invalid-readback','valid'):
-            calls=[];assets=[];public_files={}
-            def api(path):
-                return {'git/ref/heads/'+pub.BRANCH:{'object':{'sha':'c'*40 if state=='superseded' else env['GITHUB_SHA']}},'git/matching-refs/tags/1989-player-v':[], 'actions/runs/12':dict(conclusion='failure' if state=='failed' else 'success',head_sha=src,head_branch=pub.BRANCH,head_repository={'full_name':pub.REPO},path='.github/workflows/1989-mod-studio.yml'),'actions/runs/12/jobs':{'jobs':[dict(name=n,conclusion='success') for n in ('build','review')]},'actions/runs/12/artifacts':{'artifacts':[dict(id=19,name='mod-studio-output',expired=False,size_in_bytes=archive.stat().st_size,digest='sha256:'+('0'*64 if state=='corrupt' else pub.sha(archive.read_bytes())))]},'git/matching-refs/tags/'+tag:[dict(ref='refs/tags/'+tag)] if state=='spent' else [],'releases/tags/'+tag:dict(draft=False,prerelease=not stable,assets=assets),'git/ref/tags/'+tag:{'object':{'sha':env['GITHUB_SHA']}}}[path]
-            def cmd(args,**kw):
-                if args[:2]==['git','merge-base']:pass
-                elif args[:2]==['gh','api']:kw['stdout'].write(archive.read_bytes())
-                elif args[0]=='curl':
-                    b=public_files[args[-1]];bad=state=='invalid-readback' and args[-1].endswith('/latest.json' if stable else '/1989.apk')
-                    Path(args[-2]).write_bytes(b[:-1] if bad else b)
-                else:raise AssertionError(args)
-            def gh(*args):
-                if args == ('api','repos/'+pub.REPO):
-                    return json.dumps(dict(full_name=pub.REPO, private=state=='private',
-                                           visibility=state if state in ('private','internal') else 'public'))
-                assert args[:3]==('release','create',tag) and args[args.index('--target')+1]==env['GITHUB_SHA'] and ('--prerelease' in args)==(not stable) and '--latest=false' in args;assert Path(args[3]).read_bytes()==blob
-                if stable:assert json.loads(Path(args[4]).read_text())['signerSha256']==fp
-                for f in map(Path,args[3:args.index('--repo')]):
-                    u=url.rsplit('/',1)[0]+'/'+f.name;b=f.read_bytes();public_files[u]=b
-                    assets.append(dict(name=f.name,state='uploaded',size=len(b),digest='sha256:'+pub.sha(b),browser_download_url=u))
-                calls.append(args)
-            with patch.dict(os.environ,env),patch.object(pub,'HERE',here),patch.object(pub,'api',api),patch.object(pub,'gh',gh),patch.object(subprocess,'run',cmd):
-                try:
-                    with contextlib.redirect_stdout(io.StringIO()):pub.main()
-                except ValueError:assert state!='valid' and len(calls)==int(state=='invalid-readback')
-                else:assert state=='valid' and len(calls)==1
+    pkg='app.buffer.n1989.player';tag='1989-player-v26.13';url=f'https://github.com/{pub.REPO}/releases/download/{tag}/1989.apk'
+    rec=dict(tag=tag,tagTarget='reviewed-branch-head',channel='stable',run=12,source=src,artifact=19,apkSha256=sha)
+    receipt=here/'edition.json'
+    for wrong in [dict(channel='preview',tag='1989-player-preview-v26.13'),dict(channel='preview'),dict(channel='device-test')]:
+        receipt.write_text(json.dumps(rec|wrong))
+        with patch.dict(os.environ,env),patch.object(pub,'HERE',here),patch.object(pub,'gh') as network:
+            try:pub.main()
+            except ValueError as e:assert 'Only stable' in str(e)
+            else:raise AssertionError('A non-stable receipt reached the publisher')
+            network.assert_not_called()
+    receipt.write_text(json.dumps(rec))
+    manager=dict(package=pkg,label='1989',versionName='26.13',versionCode=26013,bytes=len(blob),sha256=sha,signerSha256=[fp]);r=dict(source=src,run=12,api=34,stockStillExact=True,noPublicGameApk=True,manager=manager,update=dict(userConfirmed=True,libraryPreserved=True),builds=[dict(autoOpened=True,timeScale=t,gravityY=y,icons=i,apk=dict(label=label,package='game',signerSha256=[fp])) for t,y,i,label in [(1,-9.81,'mod','Fast Intro'),(1,-4.905,'red','NightRun'),(1,-9.81,'stock','Granny: Legacy')]],signedGameHUD=dict(foreground='game',introFrame=1,hud=3,frames=10,afterGear='pause',recording='movie'),sha256={pub.NAME:sha,'movie':sha,'pause':sha});archive=root/'fixture.zip'
+    phases={'GameManager/Days':20.,'UI_Elements/DaysUITexts/Day1Text':20.,'UI_Elements/MainUIElements':1.}
+    for i,b in enumerate(r['builds']):b['introClocks']=phases if i==0 else {}
+    for i,b in enumerate(r['builds']):b.update(frameMeter=(i==0));b['apk']['launcher']='app.buffer.n1989.game.StatsActivity'
+    r.update(statsSamples=[[20.,50.],[30.,33.3]],menuStatsSamples=[[10.,100.],[25.,40.]],savedFov={'chosen':dict(before=640,after=760,screen='fov.png',fpsLimitKnob=1004),'afterUpdate':dict(after=760,screen='saved.png',fpsLimitKnob=1004)})
+    r['sha256'].update({n:sha for n in ('Performance-Stats.roto','performance-stats.png','performance-menu.png','stats-gameplay-hud.png','fov.png','saved.png')})
+    # Synthetic shape for the current publisher. Nothing here is a device receipt.
+    r.update(saturation=dict(pixels=2000,vsDouble=1,vsUnchanged=25),
+             goldMenu={'from':[1050,300],'to':[880,320],'amount':1000},shopBalances=[0,1000,995,995],
+             purchase=dict(item='Grandpa Option',cost=5,restoredBalance=995),
+             isolatedPackage='app.buffer.n1989.mods.local.p'+'1'*24,
+             controlPosition=dict(control='movement stick',stockAt=[210,522],movedAt=[414,462],
+                                  sameSignCold=[414,462],afterSign=[210,522]))
+    r['update'].update(modOrderAfterUpdate=['Performance Stats, In use','Fast Intro mod, Off','Legacy: Granny, In use'],
+                       updatedBundles=['5eb9fc42-0407-4de4-9599-000000000001','5eb9fc42-0407-4de4-9599-000000000002'])
+    for name in ('Pocket-Menu.roto','Double-Saturation.roto','shop-off.png','shop-saturated.png','shop-awarded.png',
+                 'shop-restored.png','shop-purchased.png','layout-original.png','layout-moved.png','layout-saved.png',
+                 'layout-restored.png','shop-global-again.png','shop-isolated.png'):
+        r['sha256'][name]=sha
+    r['signedGameHUD'].update(gearResponded=True,pid='124',secondsEntryToControl=3.,signals=[(1.,'loaded'),(1.4,'day'),(4.,'control')])
+    r['resumeKeptClock']=True;r['restartGameHUD']=dict(r['signedGameHUD'],recording='again',afterGear='restartPause');r['sha256'].update(again=sha,restartPause=sha)
+    for state in ('failed','corrupt','spent','superseded','private','internal','numbered-package','fixture-package','invalid-readback','valid'):
+        # Even a receipt labeled stable cannot promote a previously issued
+        # side-by-side APK or a non-shipping rehearsal package.
+        identity={'numbered-package':pkg+'.preview2613','fixture-package':pkg+'.rehearsal'}.get(state,pkg)
+        with zipfile.ZipFile(archive,'w') as z:
+            z.writestr(pub.NAME,blob);z.writestr('record.json',json.dumps(r|{'manager':manager|{'package':identity}}))
+        calls=[];assets=[];public_files={}
+        def api(path):
+            return {'git/ref/heads/'+pub.BRANCH:{'object':{'sha':'c'*40 if state=='superseded' else env['GITHUB_SHA']}},'git/matching-refs/tags/1989-player-v':[], 'actions/runs/12':dict(conclusion='failure' if state=='failed' else 'success',head_sha=src,head_branch=pub.BRANCH,head_repository={'full_name':pub.REPO},path='.github/workflows/1989-mod-studio.yml'),'actions/runs/12/jobs':{'jobs':[dict(name=n,conclusion='success') for n in ('build','review')]},'actions/runs/12/artifacts':{'artifacts':[dict(id=19,name='mod-studio-output',expired=False,size_in_bytes=archive.stat().st_size,digest='sha256:'+('0'*64 if state=='corrupt' else pub.sha(archive.read_bytes())))]},'git/matching-refs/tags/'+tag:[dict(ref='refs/tags/'+tag)] if state=='spent' else [],'releases/tags/'+tag:dict(draft=False,prerelease=False,assets=assets),'git/ref/tags/'+tag:{'object':{'sha':env['GITHUB_SHA']}}}[path]
+        def cmd(args,**kw):
+            if args[:2]==['git','merge-base']:pass
+            elif args[:2]==['gh','api']:kw['stdout'].write(archive.read_bytes())
+            elif args[0]=='curl':
+                b=public_files[args[-1]];bad=state=='invalid-readback' and args[-1].endswith('/latest.json')
+                Path(args[-2]).write_bytes(b[:-1] if bad else b)
+            else:raise AssertionError(args)
+        def gh(*args):
+            if args == ('api','repos/'+pub.REPO):
+                return json.dumps(dict(full_name=pub.REPO, private=state=='private',
+                                       visibility=state if state in ('private','internal') else 'public'))
+            assert args[:3]==('release','create',tag) and args[args.index('--target')+1]==env['GITHUB_SHA'] and '--prerelease' not in args and '--latest=false' in args;assert Path(args[3]).read_bytes()==blob
+            assert json.loads(Path(args[4]).read_text())['signerSha256']==fp
+            for f in map(Path,args[3:args.index('--repo')]):
+                u=url.rsplit('/',1)[0]+'/'+f.name;b=f.read_bytes();public_files[u]=b
+                assets.append(dict(name=f.name,state='uploaded',size=len(b),digest='sha256:'+pub.sha(b),browser_download_url=u))
+            calls.append(args)
+        with patch.dict(os.environ,env),patch.object(pub,'HERE',here),patch.object(pub,'api',api),patch.object(pub,'gh',gh),patch.object(subprocess,'run',cmd):
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):pub.main()
+            except ValueError:assert state!='valid' and len(calls)==int(state=='invalid-readback')
+            else:assert state=='valid' and len(calls)==1
 print('Stable-only publisher rejected a preview before any network call; valid stable bytes and feed verified.')
 
 # A stable successor must retain the verified signer recorded for the previous stable app.

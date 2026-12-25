@@ -1,6 +1,6 @@
 # Updates that keep your mods and local game key
 
-Android requires the same package ID and signing key for an in-place update. V3 (`.signed`) was a fixed preview with a discarded one-build key. Keep that installation and any games it signed. The numbered previews and retained-key player install **beside** it. Do not uninstall anything to force an update.
+Android requires the same package ID and signing key for an in-place update. V3 (`.signed`) was a fixed preview with a discarded one-build key. Keep that installation and any games it signed. Previously issued numbered previews and the retained-key player install **beside** it. Do not uninstall anything to force an update.
 
 **26.12 is already signed on the permanent channel.** [Public APK and update-feed verification](../../checks/results/mod-studio/v26.12/publication.json). Do **not** run first-time setup again for this player. Keep the encrypted backup privately; restoring the same key is different from rotating it. The instructions below are for first setup or recovery, not for installing a mod.
 
@@ -60,6 +60,6 @@ Already have this player's `.p12`? **Do not delete or replace it.** The helper r
 
 On Linux/macOS: `mkdir -m 700 -p "$HOME/1989-private-backup"` then `python3 1989/mod-studio/publish/setup-player-key.py "$HOME/1989-private-backup/player.p12"`. Save the password in a password manager. Back up the encrypted `.p12` privately. **Never paste the password, keystore, or a GitHub credential into chat.** The helper refuses to rotate existing credentials and sets only `ANDROID_PLAYER_SIGNING`. It does not touch the daily manager, Game Jolt, the website or the keys phones generate for their game copies.
 
-Then request the **first stable player release** from this branch. CI signs `app.buffer.n1989.player` only with the retained owner key and tests that APK before publication. Without the secret it signs a separate preview ID, which is never offered as an update. Later stable releases must use the same key, a larger `26.x` code, and `1989-player-v26.x` tags. On entry the stable app checks this channel. 26.15 and earlier show the offer after the private download is verified; the 26.16 updater shows **New update available** on discovery and enables **Update** only after verification. Android still asks for confirmation. **⋯ → Updates** can check manually or turn off automatic checks.
+A player version bump requests a public stable release. CI signs `app.buffer.n1989.player` only with the retained owner key and tests that APK before publication. **If the secret is missing, signing stops.** There is no replacement key or preview release. Later releases must use the same key, a larger version code, and `1989-player-vYY.N` tags. On entry the stable app checks this channel. 26.15 and earlier show the offer after the private download is verified; the 26.16 updater shows **New update available** on discovery and enables **Update** only after verification. Android still asks for confirmation. **⋯ → Updates** can check manually or turn off automatic checks.
 
 For subsequent editions, follow the [automatic stable release and production OTA checks](STABLE.md).
