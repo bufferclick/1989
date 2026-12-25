@@ -31,8 +31,8 @@ try{
    if(revision==='26.16-guide'){
      assert(!(await p.locator('script[type=module]').getAttribute('src')).endsWith(old.oldScript));await p.locator('#entry-screen').waitFor({state:'hidden'});
      await p.getByRole('link',{name:'Guide',exact:true}).click();await p.getByRole('link',{name:'Download entire guide as .txt'}).waitFor();assert.equal(await p.locator('main a').first().getAttribute('href'),'/guide/1989-guide.txt');
-     await p.getByRole('link',{name:/Case study: Custom Theme Songs/}).click();await p.waitForURL('**/guide/#ch-music');await p.getByRole('link',{name:'Mods',exact:true}).click();
-     assert.equal(await p.locator('.site-revision').innerText(),'PR #17');const row=card('Fast Intro mod');await row.getByRole('link').click();await p.getByRole('link',{name:'Download .roto'}).waitFor();assert.doesNotMatch(await p.locator('main').innerText(),/made (with|using) generative ai/i);
+     await p.getByRole('link',{name:/Case study: Custom Theme Songs/}).click();await p.waitForURL('**/guide/#ch-music');await p.getByRole('link',{name:'Mods',exact:true}).click();await p.waitForURL('**/mods/');
+     assert.equal(await p.locator('.site-revision').innerText(),'PR #17');const row=p.locator('article.card a.card-link[href="/mods/fast-intro/"]');await row.click();await p.getByRole('link',{name:'Download .roto'}).waitFor();assert.doesNotMatch(await p.locator('main').innerText(),/made (with|using) generative ai/i);
      console.log('::notice title=Returning mobile browser::Old PR 16 module retained; PR 17 served one complete guide and no mod disclosure label.');
    }else if(revision==='26.14'||revision==='26.15'){
      assert(!(await p.locator('script[type=module]').getAttribute('src')).endsWith(old.oldScript));
