@@ -11,7 +11,7 @@ import tempfile
 import zipfile
 
 from automatic import identity
-from release import BRANCH, NAME, REPO, api, check, check_standalone_player, gh, sha
+from release import BRANCH, NAME, REPO, api, check, check_standalone_player, gh, require_public_repository, sha
 from upgrade_pair import HERE, edition_code, library_label, pair
 
 ROOT = HERE.parents[2]
@@ -63,7 +63,7 @@ def preflight():
     paths = subprocess.check_output(['git', 'diff', '--name-only', '--no-renames', before, head], text=True).splitlines()
     ticket = json.loads(ticket_path.read_bytes()) if str(ticket_path.relative_to(ROOT)) in paths else None
     check_request(old, version, ticket)
-    check(json.loads(gh('api', 'repos/' + REPO))['private'] is False, 'A preview must be public')
+    require_public_repository()
     check(not has_tag(tag(version)), 'This preview tag is already issued; never replace its APK')
 
     # Fetch only the real public baseline for the side-by-side installation test.
@@ -185,7 +185,7 @@ def publish():
           m['bytes'] == len(data) and obs['previewInstalled'] == m['sha256'] == sha(data) and obs['api'] == 34 and
           obs['stableInstalled'] == feed['sha256'] and obs['previewEmpty'] is True and obs['previewUpdates'] == MODE_MESSAGE and
           obs['stableLibraryRow'] == library_label(previous,'Legacy: Granny','Buffer','In use'), 'Wrong tested preview')
-    check(json.loads(gh('api','repos/'+REPO))['private'] is False, 'A preview must be public')
+    require_public_repository()
     if not has_tag(t):
         check(api('git/ref/heads/'+BRANCH)['object']['sha'] == head, 'Preview request is no longer the branch tip')
         note = tmp/'preview-notes.md'; note.write_text(notes(info))

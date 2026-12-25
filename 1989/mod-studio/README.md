@@ -2,6 +2,8 @@
 
 [**Download stable 1989 26.15 (APK, player only)**](https://github.com/bufferclick/1989/releases/download/1989-player-v26.15/1989.apk) · [Website](https://1989.ro.to/) · [Community mods](https://1989.ro.to/mods/)
 
+[**Download the opt-in 26.16 preview (APK)**](https://github.com/bufferclick/1989/releases/download/1989-player-preview-v26.16/1989.apk) · [Preview release notes](https://github.com/bufferclick/1989/releases/tag/1989-player-preview-v26.16). Installs beside 26.15, with its own library and game-signing key. Keep your stable installation and its data; the preview is not offered as a stable update.
+
 1. Install and open **1989**. Use your own Granny: Legacy Mobile 1.3.3 installation, or select its original APK through Android Files. The game is not included. Allow at least 1.4 GB of internal staging space plus room to install the separate game.
 2. **Add mod → Choose .roto files**, or **Browse Community Mods** to download a mod. No examples are preinstalled. Tap a mod to turn it off or move it **up or down one place**. At each setting the highest enabled mod wins. The signing button counts only contributors.
 3. **Sign Granny**. The game APK is built, signed, verified and staged privately. If Android asks, allow this app as an install source. Confirm **Install** or **Update** in the Android package installer. No broad storage access or trip to Downloads is needed. Cancel to return without installing; **Install game** retries. After successful installation, 1989 removes the temporary game APK and opens that signed game.
@@ -16,7 +18,7 @@ If stable **26.14** is installed, open 1989 online with automatic checks on. It 
 
 [Public APK and update-feed verification](../checks/results/mod-studio/v26.15/publication.json) · [Public 26.14 → 26.15 Android update](../checks/results/mod-studio/v26.15/public-update.json) · [owner key backup](publish/PLAYER-KEY.md).
 
-**When does the notice appear?** Public 26.15 shows **Update 1989?** after a newer package downloads and verifies. The earlier **New update available** notice passed a controlled device test, but is not in public 26.15. [26.16 release status and remaining blocker](../checks/results/mod-studio/v26.16/README.md).
+**When does the notice appear?** Public 26.15 shows **Update 1989?** after a newer package downloads and verifies. In the [26.16 updater rehearsal](../checks/results/mod-studio/v26.16/available-before-download.png), **New update available** appeared before the download finished. **Update** stayed disabled until the APK was verified, and Android still required confirmation. The numbered preview does not check for stable player updates. [26.16 preview verification and stable blocker](../checks/results/mod-studio/v26.16/README.md).
 
 ## Global settings and mod updates
 

@@ -32,6 +32,12 @@ def check(ok, reason):
         raise ValueError(reason)
 
 
+def require_public_repository():
+    repo = json.loads(gh('api', 'repos/' + REPO))
+    check(repo.get('full_name') == REPO and repo.get('visibility') == 'public' and repo.get('private') is False,
+          'Player releases must be public; not creating a release')
+
+
 def sha(data):
     return hashlib.sha256(data).hexdigest()
 
@@ -260,6 +266,7 @@ Keep any earlier 1989 app and its data; different installations have different g
         # superseded workflow commit or silently retarget to an unreviewed tip.
         check(api('git/ref/heads/'+BRANCH)['object']['sha']==target,
               'Publishing commit is no longer the branch head; no release created')
+        require_public_repository()
         gh('release', 'create', tag, *assets, '--repo', REPO, '--target', target, *([] if stable else ['--prerelease']), '--latest=false',
            '--title', f'1989 {version} for Android · Sign and install', '--notes-file', str(notes))
         hosted = api('releases/tags/' + tag)

@@ -43,7 +43,7 @@ with tempfile.TemporaryDirectory() as temp:
         r['signedGameHUD'].update(gearResponded=True,pid='124',secondsEntryToControl=3.,signals=[(1.,'loaded'),(1.4,'day'),(4.,'control')])
         r['resumeKeptClock']=True;r['restartGameHUD']=dict(r['signedGameHUD'],recording='again',afterGear='restartPause');r['sha256'].update(again=sha,restartPause=sha)
         with zipfile.ZipFile(archive,'w') as z:z.writestr(pub.NAME,blob);z.writestr('record.json',json.dumps(r))
-        for state in ('failed','corrupt','spent','superseded','invalid-readback','valid'):
+        for state in ('failed','corrupt','spent','superseded','private','internal','invalid-readback','valid'):
             calls=[];assets=[];public_files={}
             def api(path):
                 return {'git/ref/heads/'+pub.BRANCH:{'object':{'sha':'c'*40 if state=='superseded' else env['GITHUB_SHA']}},'git/matching-refs/tags/1989-player-v':[], 'actions/runs/12':dict(conclusion='failure' if state=='failed' else 'success',head_sha=src,head_branch=pub.BRANCH,head_repository={'full_name':pub.REPO},path='.github/workflows/1989-mod-studio.yml'),'actions/runs/12/jobs':{'jobs':[dict(name=n,conclusion='success') for n in ('build','review')]},'actions/runs/12/artifacts':{'artifacts':[dict(id=19,name='mod-studio-output',expired=False,size_in_bytes=archive.stat().st_size,digest='sha256:'+('0'*64 if state=='corrupt' else pub.sha(archive.read_bytes())))]},'git/matching-refs/tags/'+tag:[dict(ref='refs/tags/'+tag)] if state=='spent' else [],'releases/tags/'+tag:dict(draft=False,prerelease=not stable,assets=assets),'git/ref/tags/'+tag:{'object':{'sha':env['GITHUB_SHA']}}}[path]
@@ -55,6 +55,9 @@ with tempfile.TemporaryDirectory() as temp:
                     Path(args[-2]).write_bytes(b[:-1] if bad else b)
                 else:raise AssertionError(args)
             def gh(*args):
+                if args == ('api','repos/'+pub.REPO):
+                    return json.dumps(dict(full_name=pub.REPO, private=state=='private',
+                                           visibility=state if state in ('private','internal') else 'public'))
                 assert args[:3]==('release','create',tag) and args[args.index('--target')+1]==env['GITHUB_SHA'] and ('--prerelease' in args)==(not stable) and '--latest=false' in args;assert Path(args[3]).read_bytes()==blob
                 if stable:assert json.loads(Path(args[4]).read_text())['signerSha256']==fp
                 for f in map(Path,args[3:args.index('--repo')]):
