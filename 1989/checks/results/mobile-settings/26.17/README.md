@@ -1,0 +1,12 @@
+# 26.17 mobile settings: what was actually measured
+
+These are device observations, not a download channel. The [Android instructions](../../../../mod-studio/README.md) identify the current public player. An Android test APK or Windows project build is not a public release.
+
+| Request | Result | Evidence |
+|---|---|---|
+| Show the selected Granny room, clear of Item Preset | The single caption changes between Basement, Living room, Bedroom and Middle floor. On the 1440×720 Options screen the rails are 79 px apart. The signed game played stops 3 → 1 → 4 → 2; disabling and signing again restored the stock bundle. | [Full Options view](../../mobile-1.3.3/room-captions/options.jpg) · [four signed-game captions](signed-room-captions.png) · [positions](../../mobile-1.3.3/room-captions/observations.json) |
+| Move Performance Stats up | Matching the same **FPS** letters between the 26.16 and corrected 26.17 gameplay captures gives **dx 0, dy −2 physical pixels**. These instantaneous counter values are not GO benchmarks. | [Measurements and crop coordinates](corrected-meter.json) · [26.16 crop](26.16-gameplay-meter.png) · [corrected 26.17 crop](26.17-corrected-gameplay-meter.png) |
+| Skip or speed up the Unity wordmark | The two game-credit slides were absent, but **Unity remained visible**. At 6 samples/s the matcher found it in 8 stock vs 10 modified samples. The installed 0.04 s playlist entry did not give a visible 50× reduction. Times to the title in that pair of launches were 19.434 s and 11.693 s. | [Cold-launch observations](boot.json) |
+| GrannyOptimized rendering and responsiveness | Four Day 1 takes on an Android 14 software-rendered test device, Performance Stats on throughout. Off **2.68 FPS**; on **2.90 FPS** (+8.4% weighted throughput). Both on takes had shorter median and p95 frame time, but neither had a faster tap-to-observed-Pause median. Stock max **144**, not uncapped. No handset heat or physical touch latency measured. | [Protocol and per-take table](../../../../optimization-lab/README.md) · [raw frame series](frame-series.json) · [six stock FPS settings](../../mobile-1.3.3/frame-limits/captions.json) |
+
+The [Windows authoring check](windows-project.json) exercised the editable project, including the GO library artwork. It is not an Android performance measurement. For a hardware-specific test instead of an emulator estimate, see [the optional local phone procedure](../../../../optimization-lab/PHONE.md).
