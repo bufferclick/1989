@@ -150,22 +150,38 @@ def clone_slider(bank):
             return {k:remap(w) for k,w in v.items()}
         return v
     for i,o in nodes.items():bank.rows[ids[i]]=(o,remap(o.read_typetree(nodes=bank.node(o),check_read=True)))
-    newroot=ids[root.path_id];r=bank.existing(newroot);r['m_AnchoredPosition']['y']-=83;r['m_LocalPosition']['y']-=83
+    newroot=ids[root.path_id];r=bank.existing(newroot);r['m_AnchoredPosition']['y']-=120;r['m_LocalPosition']['y']-=120
     bank.existing(root.read().m_Father.m_PathID)['m_Children'].append(ref(newroot))
     require(not nodes[go].read().m_IsActive,'Unexpected initial preset state')
     bank.existing(ids[go]).update(m_Name='1989 Granny spawn',m_IsActive=False)
     enable_in_options(bank,ids[go])
     sid=ids[one((i for i,k in scripts.items() if k==SLIDER),'Expected one slider')]
     slider=bank.existing(sid);slider.update(m_MinValue=0.,m_MaxValue=3.,m_Value=0.,m_WholeNumbers=True,m_Interactable=True,m_Enabled=1)
-    labels=[ids[i] for i,k in scripts.items() if k=='TMPro.TextMeshProUGUI'];label=one(labels,'Expected a single Item Preset caption')
-    cap=bank.existing(label);cap['m_text']='Granny spawn';cap['m_RaycastTarget']=False
-    # Two unobtrusive lines below the track pair the four left-to-right stops with their room names.
-    # Keep the item control and stock Continue button unchanged and independently reachable.
-    src=sf.objects[next(i for i,k in scripts.items() if k=='TMPro.TextMeshProUGUI')]
-    g,t=bank.trans('Room names',newroot,rect=True,layer=bank.existing(ids[go])['m_Layer'],m_AnchorMin=xy(.5,.5),m_AnchorMax=xy(.5,.5),m_AnchoredPosition=xy(0,-34),m_SizeDelta=xy(325,39),m_Pivot=xy(.5,.5))
-    rr=bank.body('CanvasRenderer',m_GameObject=ref(g),m_CullTransparentMesh=True);bank.component(g,rr)
-    txt=copy.deepcopy(cap);txt.update(m_GameObject=ref(g),m_text='1 Basement  ·  2 Living room\n3 Bedroom  ·  4 Middle floor',m_enableAutoSizing=False,m_fontSize=15.,m_fontSizeBase=15.)
-    bank.component(g,bank.insert(src,txt));return sid,newroot
+    source=one((i for i,k in scripts.items() if k=='TMPro.TextMeshProUGUI'),'Expected a single preset caption')
+    # Keep the stock caption's transform (anchors, font scaling, y inset), but use its
+    # rectangle as a viewport. A non-interactive, integer slider moves a four-page strip.
+    # No Update loop, changed Item Preset listener, pointer handler or game script.
+    label_go=nodes[source].parse_monobehaviour_head().m_GameObject.m_PathID
+    viewport=ids[bank.tr[label_go].path_id];layer=bank.existing(ids[label_go])['m_Layer']
+    cap=bank.existing(ids[source]);font=copy.deepcopy(cap);cap['m_text']='';cap['m_RaycastTarget']=False
+    mask=next((o for o in sf.objects.values() if o.type.name=='MonoBehaviour' and bank.level.script(o)[1]=='UnityEngine.UI.RectMask2D'),None)
+    if mask is not None:
+        m=empty(bank.node(mask));m.update(m_GameObject=ref(ids[label_go]),m_Enabled=1,m_Script=bank.existing(mask.path_id)['m_Script']);bank.component(ids[label_go],bank.insert(mask,m))
+    # If this exact scene has no RectMask2D template, never invent a script type.
+    # Whole-number steps still put the three inactive pages completely outside the canvas.
+    step=420 if mask is not None else 8192
+    center=xy(.5,.5);left=xy(0,.5)
+    # The new caption is wider than "Item Preset Chooser" but doesn't wrap over its rail.
+    bank.existing(viewport)['m_SizeDelta']['x']=max(400,bank.existing(viewport)['m_SizeDelta']['x'])
+    rg,rail=bank.trans('Caption track',viewport,rect=True,layer=layer,m_AnchorMin=center,m_AnchorMax=center,m_Pivot=left,m_SizeDelta=xy(3*step,60))
+    _,page=bank.trans('Current caption',rail,rect=True,layer=layer,m_AnchorMin=left,m_AnchorMax=left,m_Pivot=center)
+    for n,room in enumerate(ROOMS):
+        name='Granny spawn ('+room+')';g,_=bank.trans(name,page,rect=True,layer=layer,m_AnchorMin=center,m_AnchorMax=center,m_Pivot=center,m_AnchoredPosition=xy(-step*n,0),m_SizeDelta=xy(400,60))
+        bank.component(g,bank.body('CanvasRenderer',m_GameObject=ref(g),m_CullTransparentMesh=True))
+        bank.component(g,bank.insert(nodes[source],font|dict(m_GameObject=ref(g),m_text=name,m_RaycastTarget=False,m_enableWordWrapping=False)))
+    proto=bank.rows[sid][0];relay=empty(bank.node(proto));relay.update(m_GameObject=ref(rg),m_Script=slider['m_Script'],m_Enabled=1,m_Interactable=False,m_MinValue=0.,m_MaxValue=3.,m_Value=0.,m_WholeNumbers=True,m_HandleRect=ref(page))
+    idx=bank.insert(proto,relay);bank.component(rg,idx)
+    return sid,newroot,idx
 
 def calls(bank,proto,slider):
     out=slider['m_OnValueChanged']['m_PersistentCalls']['m_Calls'];out.clear()
@@ -181,7 +197,7 @@ def author(z,raw,witness=False):
 def author_banks(level,title_bytes,run_scene,common_bytes,witness=False):
     title=Bank(read(title_bytes),level);run=Bank(run_scene,level);common=Bank(read(common_bytes),level,title.sf,scene=False)
     markers=[run.named('Entities/Granny-Stuff/Granny_SpawnPoints/'+name).path_id for name in POINTS];points=[run.world(t) for t in markers]
-    sid,visible=clone_slider(title);proto,slider=title.rows[sid];listen=calls(title,proto,slider)
+    sid,visible,caption=clone_slider(title);proto,slider=title.rows[sid];listen=calls(title,proto,slider);listen(caption)
     _,parent=common.trans('1989 spawn origin',pos=points[0]);center=xy(0,.5);origin=xy(0,0)
     for i,(a,b) in enumerate(zip(points,points[1:])):
         size,q=segment(a,b)

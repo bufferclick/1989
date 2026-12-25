@@ -76,7 +76,7 @@ def test():
     for index in (2,0,3,1):
         label=f'stop-{index+1}';d.title(pkg,label+'-title.png');intro.tap(pkg,340,390)
         intro.frame(pkg,label+'-options',d.REFS/'after-play-8s.png',((1170,628,1393,687),(626,25,827,67)))
-        # At stock 288 dpi the Item Preset handle centers at y434. The new control is 83 Canvas units below it.
+        # At stock 288 dpi the Item Preset handle centers at y434. The new control is 120 Canvas units below it.
         end=time.monotonic()+8;track=None
         while track is None and time.monotonic()<end:
             b=d.snap(pkg);assert b;track=track_center(Image.open(io.BytesIO(b)).convert('L'))
