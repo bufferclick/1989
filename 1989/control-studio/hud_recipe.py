@@ -10,7 +10,7 @@ from scene import ref,apply_edits
 from splices import compose
 
 NAMES=('Main','Drop','Crouch','Use','Joystick','Settings')
-URI='roto1989://app.buffer.n1989.player/controls?pad=0000000000'
+URI='roto1989://app.buffer.n1989.player/controls?profile=global&pad='.ljust(190,'0')
 
 def author(level,body):
     bank=Bank(read(body),level);sf=bank.sf;control=sf.objects[26978]

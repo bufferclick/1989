@@ -12,11 +12,11 @@ world=1989/android/app/build/generated/player-world; mkdir -p "$world"
 bash 1989/performance-lab/android/build.sh "$world"
 python 1989/world-settings/fields.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" "$world/world.json"
 python 1989/intro-lab/player_recipe.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" "$world/world.json" "$world/intro.json"
-python 1989/spawn-build/player_recipe.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" "$world/world.json" "$world/intro.json" "$world/room-layouts.json"
+python 1989/spawn-build/player_recipe.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" "$world/world.json" "$world/intro.json" "$world/room-layouts.json" --hud "$world/controls.json"
 python 1989roto/tools/compiler.py 1989roto/mods-src/fast-intro "$d/out/Fast-Intro.roto"; cmp "$d/out/Fast-Intro.roto" 1989/mods/Fast-Intro.roto
 python 1989roto/tools/compiler.py 1989roto/mods-src/low-gravity "$d/out/Low-gravity.roto"
 python 1989roto/tools/compiler.py 1989roto/mods-src/performance-stats "$d/out/Performance-Stats.roto"; cmp "$d/out/Performance-Stats.roto" 1989/mods/Performance-Stats.roto
-for pair in 'double-saturation Double-Saturation' 'pocket-menu Pocket-Menu' 'no-start-credits No-Start-Credits'; do
+for pair in 'double-saturation Double-Saturation' 'pocket-menu Pocket-Menu' 'no-start-credits No-Start-Credits' 'better-controls Better-Controls'; do
   read -r slug name <<<"$pair"; python 1989roto/tools/compiler.py "1989roto/mods-src/$slug" "$d/out/$name.roto"; cmp "$d/out/$name.roto" "1989/mods/$name.roto"
 done
 python 1989/spawn-build/build_pack.py 1989roto/Granny-Spawn-Selector.1989project "$d/Granny-Spawn-Selector.roto"

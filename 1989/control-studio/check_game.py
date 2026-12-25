@@ -1,0 +1,41 @@
+"""Drive the real signed-game entry, move and resize Pause, then press the moved
+Unity control. An Android editor screenshot alone cannot pass this check."""
+import json,re,sys,time,traceback
+from pathlib import Path
+ROOT=Path(__file__).resolve().parents[2];sys.path.insert(0,str(ROOT/'1989/mod-studio/ci'))
+import device_studio as r
+from local_game import title
+
+
+def check():
+    assert r.M=='app.buffer.n1989.player.rehearsal';r.install_stock(r.APK);assert 'Success' in r.adb('install',r.MANAGER);r.home()
+    f=r.OUT/'Better-Controls.roto';r.ui.push(f,f.name);r.add(f.name);pkg=r.COPY;intro=r.intro_tools()
+    def sign(n,kind):r.ui.tap(r.tap_sign(n,kind));r.opened_game(pkg);title(pkg)
+    def play(label):intro.tap(pkg,*intro.start_to_tips(pkg,label));intro.frame(pkg,label+'-hud',intro.HUD,((136,96,194,228),))
+    def pause(x,y,label):intro.tap(pkg,x,y);intro.frame(pkg,label+'-pause',intro.PAUSE,intro.OPTIONS)
+    sign(1,'Install');play('stock-layout');pause(63,60,'original');intro.tap(pkg,719,383)
+    def node(text):return r.ui.wait(lambda n:n.get('package')==r.M and text in (n.get('text'),n.get('content-desc')),timeout=25)
+    def bounds(n):return tuple(map(int,re.findall(r'-?\d+',n['bounds'])))
+    def center(n):x,y,u,v=bounds(n);return ((x+u)//2,(y+v)//2)
+    node('Save for next sign');before=center(node('Pause control'));target=(1070,455);r.shell('input','swipe',*map(str,(*before,*target,380)));time.sleep(.3)
+    moved=center(node('Pause control'));assert max(abs(a-b) for a,b in zip(moved,target))<12,(before,moved)
+    # Apply-to-all changes the scalar, never moves other controls to the selected centre.
+    r.ui.tap(node('Apply to all buttons'))
+    def changeSlider(prefix,fraction):
+        n=r.ui.wait(lambda n:n.get('package')==r.M and n.get('class')=='android.widget.SeekBar' and n.get('content-desc','').startswith(prefix));x,y,u,v=bounds(n);r.shell('input','tap',str(round(x+(u-x)*fraction)),str((y+v)//2));time.sleep(.3)
+        return r.ui.wait(lambda n:n.get('package')==r.M and n.get('class')=='android.widget.SeekBar')['content-desc']
+    scale=changeSlider('Scale',.72);assert int(re.search(r'\d+',scale)[0])>=145,scale
+    r.ui.tap(node('Switch scale or opacity'));alpha=changeSlider('Opacity',.68);assert 48<=int(re.search(r'\d+',alpha)[0])<=86,alpha
+    r.screen('controls-editor.png');r.ui.tap(node('Save for next sign'));r.own(r.count(1));sign(1,'Update');play('better')
+    # The old gear must not open Pause. A press towards the right of the enlarged
+    # target must open the actual menu; reject the original-sized target or a dead drawing.
+    intro.tap(pkg,63,60);time.sleep(.7);intro.frame(pkg,'old-location-still-hud',intro.HUD,((136,96,194,228),))
+    stock_radius=44;pause(moved[0]+stock_radius+6,moved[1],'enlarged-hit');intro.tap(pkg,719,383);node('Save for next sign');again=center(node('Pause control'));assert max(abs(a-b) for a,b in zip(moved,again))<=2
+    r.ui.tap(node('Cancel'));r.home();r.click('Better Controls, By bufferclick, In use');r.click('Turn off');sign(0,'Update');play('stock-restored');pause(63,60,'restored');intro.tap(pkg,719,383)
+    ref=r.base.REFS.parent/'layout-menu/layout-after-7s.png';intro.frame(pkg,'stock-chooser-restored',ref,((28,622,165,667),));assert r.base.foreground()==pkg
+    out=dict(scope='Android 14 disposable player, in-game entry, explicit game re-sign and restore',original=before,moved=moved,coldEditor=again,scale=scale,opacity=alpha,oldLocationIgnored=True,enlargedPauseResponded=True,stockEditorRestored=True)
+    print('::notice title=Better Controls in game::'+json.dumps(out));(r.OUT/'better-controls.json').write_text(json.dumps(out,indent=2)+'\n')
+if __name__=='__main__':
+    try:check()
+    except Exception:
+        print('::error title=Better Controls check::'+' | '.join(traceback.format_exc(limit=6).splitlines())[-2300:],flush=True);r.screen('controls-failure.png');raise

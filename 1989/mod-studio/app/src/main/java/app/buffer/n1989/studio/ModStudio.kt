@@ -145,6 +145,7 @@ class ModStudio : Activity() {
     }
     private fun stamp(s: Stack) = hash(buildString {
         append("$version/global:$global\n");append(uriString ?: "installed"); append("\n"); append(target(s))
+        if(s.better)append(BetterLayout.read(this@ModStudio,if(global) "global" else target(s)).encode())
         append("\nlabel:").append(s.branding.name);append("\nicon:").append(s.icon?.let(::hash))
         for ((path, id) in s.winners) {
             val files = s.rows.single { it.id == id }.manifest.getJSONArray("files")
@@ -309,12 +310,14 @@ class ModStudio : Activity() {
         val options = mutableListOf(if (row.on) "Turn off" else "Turn on")
         if (s.rows.first().id != row.id) options.add("Move up")
         if (s.rows.last().id != row.id) options.add("Move down")
+        if(s.winners[BETTER]==row.id)options.add("Edit controls")
         options.add("Mod details"); options.add("Remove mod")
         AlertDialog.Builder(this).setTitle(row.manifest.getString("title")).setItems(options.toTypedArray()) { _, i ->
             when (options[i]) {
                 "Remove mod" -> AlertDialog.Builder(this).setMessage("Remove this mod from 1989? Your .roto file stays in Files.")
                     .setPositiveButton("Remove") { _, _ -> lib.edit(row.id, "remove"); live.say() }.setNegativeButton("Cancel", null).show()
                 "Move up", "Move down" -> { lib.edit(row.id,if(options[i]=="Move up")"up" else "down");live.say() }
+                "Edit controls" ->startActivity(Intent(this,ControlsActivity::class.java).putExtra("profile",if(global) "global" else target(s)))
                 "Mod details" -> {
                     val files = row.manifest.getJSONArray("files")
                     val lines = (0 until files.length()).map { files.getJSONObject(it).getString("path") }.map { path ->
