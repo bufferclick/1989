@@ -13,3 +13,5 @@ Three taps per condition open the actual Pause screen, then resume. The reported
 ### Stock FPS limit: observed, not guessed
 
 The [six Android captures](../checks/results/mobile-1.3.3/frame-limits/captions.json) from [the stock control run](https://github.com/bufferclick/1989/actions/runs/51810586409) read **V-Sync, 30, 60, 90, 120, 144**. The benchmark selects **144** (not uncapped) and checks both the caption value against those captures and the handle position on each launch. It stops if either is unreadable. V-Sync is not a substitute for an uncapped setting. An actual no-limit comparison requires a different, independently verified game build or supported game setting.
+
+To independently recompute a finished comparison, extract its measurements artifact and run `python 1989/optimization-lab/report.py /path/to/extracted/artifact`. The script requires all four raw timestamp files, checks their summaries against `benchmark.json`, then reports per-take frame times and elapsed-time-weighted FPS. It refuses mismatched limits and incomplete restores.
