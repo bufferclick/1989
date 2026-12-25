@@ -34,6 +34,7 @@ internal class BetterLayout(val pads:MutableList<Pad>,val scope:String) {
     companion object {
         private const val STORE="1989.control-profiles"
         val defaults=listOf(Pad("Joystick","Move","✥",.146f,.725f),Pad("Settings","Pause","Ⅱ",.044f,.083f),Pad("Crouch","Crouch","↓",.115f,.230f),Pad("Main","Interact","✋",.890f,.338f),Pad("Drop","Drop","▽",.500f,.863f),Pad("Use","Use","◎",.882f,.665f))
+        fun savedGlobal(c:Context):String?=if(c.getSharedPreferences(STORE,0).contains("global"))read(c,"global").encode() else null
         fun validScope(key:String)=key=="global" || studioPackage(key)
         private fun uri(manager:String,profile:String):String {
             require(manager in setOf("app.buffer.n1989.player","app.buffer.n1989.player.rehearsal") && validScope(profile))

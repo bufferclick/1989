@@ -23,7 +23,7 @@ def doc_button(name):
     r.ui.tap(r.ui.wait(lambda n:n.get('package')==r.M and r.ui.label(n).casefold()==name.casefold()))
 
 
-def export():
+def export(*,custom=False):
     doc_button('Export')
     r.ui.wait(lambda n:r.ui.files(n) and n.get('text')=='global.settings')
     in_downloads=any(r.ui.files(n) and (r.ui.label(n)=='Files in Downloads' or
@@ -36,7 +36,7 @@ def export():
     dst=r.D/'global.settings'
     r.adb('pull','/sdcard/Download/global.settings',dst)
     text=dst.read_text(encoding='utf-8');assert '\n  "game"' in text
-    doc=json.loads(text);assert set(doc)=={'format','game',*GROUPS}
+    doc=json.loads(text);assert set(doc)=={'format','game',*GROUPS}|({'betterControls'} if custom else set());assert doc['format']=='1989.global.settings/'+('2' if custom else '1')
     return doc
 
 

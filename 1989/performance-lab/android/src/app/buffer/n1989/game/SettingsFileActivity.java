@@ -19,20 +19,20 @@ public final class SettingsFileActivity extends Activity {
         final Uri uri=getIntent().getData();final boolean save="app.buffer.n1989.EXPORT_GLOBAL".equals(getIntent().getAction());
         if(uri==null||!"content".equals(uri.getScheme())||(!save&&!"app.buffer.n1989.IMPORT_GLOBAL".equals(getIntent().getAction()))||!owner()){finish();return;}
         new Thread(()->{
-            String message;boolean ok=false;
+            String message,imported=null;boolean ok=false;
             try{
                 SharedPreferences p=GameSession.unityStore(this,false);
                 if(p==null)throw new IOException("Open and close your global game once before transferring settings.");
                 if(save){
-                    byte[] json=GlobalSettings.encode(p);try(OutputStream out=getContentResolver().openOutputStream(uri,"wt")){if(out==null)throw new IOException();out.write(json);}
-                    int excluded=GlobalSettings.excluded(p);message="Saved global.settings."+(excluded==0?"":" "+excluded+" unrecognized or runtime entries were not exported.");
+                    String layout=getIntent().getStringExtra("betterControls");byte[] json=GlobalSettings.encode(p,layout);try(OutputStream out=getContentResolver().openOutputStream(uri,"wt")){if(out==null)throw new IOException();out.write(json);}
+                    int excluded=GlobalSettings.excluded(p);message="Saved global.settings."+(layout==null?"":" Better Controls layout included.")+(excluded==0?"":" "+excluded+" unrecognized or runtime entries were not exported.");
                 }else{
-                    try(InputStream in=getContentResolver().openInputStream(uri)){if(in==null)throw new IOException();GlobalSettings.stage(this,in,p);}
+                    try(InputStream in=getContentResolver().openInputStream(uri)){if(in==null)throw new IOException();imported=GlobalSettings.stage(this,in,p,getIntent().getBooleanExtra("supportsBetterControls",false));}
                     message="Imported global.settings. Close and reopen the global game to apply it.";
                 }
                 ok=true;
             }catch(Exception ignored){message=save?"Could not save the global game settings. Your game was not changed.":"Not a compatible global.settings file, or the game has no saved settings yet. Nothing was imported.";}
-            final String text=message;final boolean success=ok;runOnUiThread(()->{if(isDestroyed())return;setResult(success?RESULT_OK:RESULT_CANCELED,new Intent().putExtra("message",text));finish();});
+            final String text=message,profile=imported;final boolean success=ok;runOnUiThread(()->{if(isDestroyed())return;setResult(success?RESULT_OK:RESULT_CANCELED,new Intent().putExtra("message",text).putExtra("betterControls",profile));finish();});
         },"1989 settings document").start();
     }
     private boolean owner(){

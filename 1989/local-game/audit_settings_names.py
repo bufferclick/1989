@@ -25,10 +25,10 @@ def instrument(apk, source):
     # literal table into a DEX or send unmatched names off the clean test device.
     probe=Path(__file__).with_name('fixtures').joinpath('ObservedOptions.java.in').read_text()
     source.with_name('ObservedOptions.java').write_text(probe.replace('@LENGTH@',str(member.file_size)).replace('@ASSET@',member.filename.removeprefix('assets/')))
-    anchor='    static byte[] encode(SharedPreferences player)'
+    anchor='    static byte[] encode(SharedPreferences player,String layout)'
     code=source.read_text();assert code.count(anchor)==1
     source.write_text(code.replace(anchor,'    static void audit(Context c,SharedPreferences player)throws Exception { ObservedOptions.check(c,player,KEYS,TEXT,APPLIED); }\n'+anchor))
-    activity=source.with_name('SettingsFileActivity.java');code=activity.read_text();anchor='byte[] json=GlobalSettings.encode(p);'
+    activity=source.with_name('SettingsFileActivity.java');code=activity.read_text();anchor='byte[] json=GlobalSettings.encode(p,layout);'
     assert code.count(anchor)==1;activity.write_text(code.replace(anchor,'GlobalSettings.audit(this,p);'+anchor))
 
 

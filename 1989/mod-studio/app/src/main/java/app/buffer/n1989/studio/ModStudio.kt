@@ -206,6 +206,7 @@ class ModStudio : Activity() {
     private fun transferSettings(uri:Uri,save:Boolean){
         runCatching{
             val id=settingsGame();val i=Intent(if(save)"app.buffer.n1989.EXPORT_GLOBAL" else "app.buffer.n1989.IMPORT_GLOBAL").setClassName(id,SETTINGS_ACTIVITY).setData(uri)
+            i.putExtra("supportsBetterControls",true);if(save)BetterLayout.savedGlobal(this)?.let{ i.putExtra("betterControls",it) }
             i.clipData=android.content.ClipData.newRawUri("global.settings",uri);i.addFlags(if(save) Intent.FLAG_GRANT_WRITE_URI_PERMISSION else Intent.FLAG_GRANT_READ_URI_PERMISSION)
             startActivityForResult(i,SETTINGS_TRANSFER)
         }.onFailure{live.say(it.localizedMessage?:"Cannot open the global game's settings.")}
@@ -386,7 +387,15 @@ class ModStudio : Activity() {
     }
     @Deprecated("System document picker") override fun onActivityResult(code: Int, result: Int, data: Intent?) {
         super.onActivityResult(code, result, data)
-        if(code==SETTINGS_TRANSFER){live.say(data?.getStringExtra("message")?:"Settings transfer cancelled.");return}
+        if(code==SETTINGS_TRANSFER){
+            val message=data?.getStringExtra("message")?:"Settings transfer cancelled."
+            val profile=data?.getStringExtra("betterControls")
+            if(result==RESULT_OK && profile!=null){
+                val saved=runCatching{require(profile.length<=2048);BetterLayout.read(this,"global",profile).save(this)}.getOrDefault(false)
+                live.say(if(saved) "$message Better Controls restored; sign again to apply the layout." else "$message The Better Controls layout could not be saved.")
+            }else live.say(message)
+            return
+        }
         if(code==ALLOW){
             resultPending=false;val kind=installKind;installKind=null
             if(kind!=null && packageManager.canRequestPackageInstalls()){afterAllow=kind;window.decorView.post {if(active && afterAllow==kind){afterAllow=null;requestInstall(kind)}}} else live.say("Installation not allowed. You can try again when ready.");return
