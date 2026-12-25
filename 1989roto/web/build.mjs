@@ -1,5 +1,5 @@
 import {handbook,oldChapters,txtPath} from './handbook/book.mjs';
-import {trustedRows} from './src/first-party.js';
+import {trustedRows,curatedFeed} from './src/first-party.js';
 import { downloads, catalogue, playerEdition } from './src/downloads.js';
 import { build } from 'esbuild';
 import { cp, readFile, writeFile, mkdir, rm, readdir, stat } from 'node:fs/promises';
@@ -34,14 +34,14 @@ await build({absWorkingDir:process.cwd(),entryPoints:['src/app.js'],outdir:'dist
 const bundleId = createHash('sha256').update(await readFile('dist/app.js')).digest('hex').slice(0,16);
 const styleId = createHash('sha256').update(await readFile('dist/archive.css')).digest('hex').slice(0,16);
 // Keep 'mods' readable by a cached older site that only understands real downloads.
-const registry={schema:1,mods:catalogue.filter(v=>v.download!==null),preview:catalogue.filter(v=>v.download===null)};
+const registry=curatedFeed(catalogue);
 const updates=JSON.parse(await readFile('src/mod-releases.json','utf8'));
 assert(new Set(updates.map(r=>r.bundleId)).size===updates.length && new Set(updates.map(r=>r.id)).size===updates.length);
 const listingKeys=new Set();
 for(const r of updates){
   assert(/^[a-z][a-z0-9]*(?:[.-][a-z0-9]+){1,6}$/.test(r.id) && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(r.bundleId) && /^\d{1,4}(?:\.\d{1,4}){1,2}$/.test(r.version));
   assert(/^[0-9a-f]{64}$/.test(r.sha256) && Number.isInteger(r.bytes) && r.bytes>0 && r.bytes<=17*1024*1024 && Array.isArray(r.legacy) && r.legacy.every(h=>/^[0-9a-f]{64}$/.test(h)));
-  const row=registry.mods.find(v=>v.id===r.id);
+  const row=catalogue.find(v=>v.id===r.id && v.download);
   if(r.community){const {listing,githubId,revision,download}=r.community;
     assert(!row && !listingKeys.has(listing) && /^[-_A-Za-z0-9]{20}$/.test(listing) && /^\d{1,40}$/.test(githubId) && Number.isSafeInteger(revision) && revision>0 && download.startsWith('https://karnlinks.pages.dev/'));listingKeys.add(listing);
     assert(/^https:\/\/github\.com\/bufferclick\/1989\/releases\/download\/roto-(?:mods|compiler)-\d{2}\.\d{1,3}\/[A-Za-z0-9-]{1,80}\.roto$/.test(r.file));
@@ -94,7 +94,7 @@ add('read','reader','Catalogue entry','1989 catalogue and creator pages.','<nosc
 add('404','notfound','Page not found','This address may be a community record or an old link.','<p class="pane"><a href="/mods/">Browse mods</a></p>',true);
 for(const {route,kind,title,intro,content,dynamic} of pages){
   const home=kind==='home',notFound=kind==='notfound',base=notFound||kind==='reader'?'/':route?'../'.repeat(route.split('/').length):'./';
-  const hero=`<section class="hero ${home?'':'smallhero'}"><div class="wrap hero-inner"><div><p class="eyeline">Buffer Software &nbsp; / &nbsp; 1989</p><h1 id="location">${escape(title)}</h1><p id="page-intro">${route==='downloads/android'?`Player <span data-player-edition>${playerEdition}</span> · Android 9 or later`:escape(intro)}</p></div></div></section>`;
+  const hero=kind==='guide'?'<div class="hero" hidden></div>':`<section class="hero ${home?'':'smallhero'}"><div class="wrap hero-inner"><div><p class="eyeline">Buffer Software &nbsp; / &nbsp; 1989</p><h1 id="location">${escape(title)}</h1><p id="page-intro">${route==='downloads/android'?`Player <span data-player-edition>${playerEdition}</span> · Android 9 or later`:escape(intro)}</p></div></div></section>`;
   const side=kind==='mods'?`<aside class="paper pane side"><h2>Creators</h2><p>Have a mod to share?</p>${link('/submit/','Submit a mod')} ${link('/account/submissions/','My submissions','arrow')}</aside>`:'';
   const main=dynamic?`<div class="${side?'catalog-layout':'maincol'}"><section class="board" id="view">${content}</section>${side}</div>`:content;
   const html=template.replaceAll('$BUNDLE',bundleId).replaceAll('$STYLE',styleId).replace('$CANONICAL',kind==='moved'?`<meta http-equiv="refresh" content="0; url=/guide/#ch-${oldChapters[route.split('/')[1]]}"><link rel="canonical" href="https://1989.ro.to/guide/">`:kind==='reader'||notFound?'':`<link rel="canonical" href="https://1989.ro.to/${route?route+'/':''}">`).replace('$ROUTES',JSON.stringify(pages.filter(p=>p.kind!=='notfound').map(p=>'/'+(p.route?p.route+'/':'')))).replace('$FIRST_PARTY',dynamic?`<script type="application/json" id="curated">${feed.replaceAll('<','\\u003c')}</script>`:'').replace('$HERO',hero).replace('$CONTENT',()=>main).replace('$SITE_PR',String(sitePullRequest)).replaceAll('$TITLE',escape(title)).replaceAll('$BASE',base).replace('$ROUTE',kind);

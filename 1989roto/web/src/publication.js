@@ -1,7 +1,7 @@
 // Tab-local warm data for the three public publications ONLY. No generic Firebase path,
 // Auth, draft, moderation or per-user state ever enters storage or speculative reads.
 import {catalogRows,readPublic} from './catalog.js';
-import {trustedRows} from './first-party.js';
+import {trustedRows,curatedFeed} from './first-party.js';
 import {slotId} from './routes.js';
 
 export function notices(obj) {
@@ -21,7 +21,7 @@ export function publications({load=readPublic,storage,now=Date.now,curated=async
     announcements:data=>Object.fromEntries(notices(data).map(({id,...row})=>[id,row])),
     curated:data=>{
       const clean=trustedRows(data,'').map(({creator,curated,publishedAt,...row})=>row);
-      return {schema:1,mods:clean.filter(r=>r.download),preview:clean.filter(r=>!r.download)};
+      return curatedFeed(clean);
     }
   };
   function get(area,refresh=false){

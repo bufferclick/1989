@@ -6,8 +6,9 @@ import argparse, hashlib, json, subprocess
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[2]
-STABLE='e71fcfdb1a3956dac4c6b84ac82b53b9b8637b5d'
-DRAFT='a06696b368d46ad33e6c48f37e8faaa6d7d6eb45'
+# Exact sources recorded in v26.17/provenance.json and mobile-settings/26.17/windows-project.json.
+STABLE='905f019b4f7a7f52265342bece807e6bbc6510e8'
+EDITOR='6122dba4ec0b40cdfed0025a2354e05ace01119b'
 K='1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/'
 A='1989/android/app/src/main/java/app/buffer/n1989/'
 J='1989/performance-lab/android/src/app/buffer/n1989/game/'
@@ -28,7 +29,7 @@ FILES=[
  ('update-record','Stable player discovery','A public game release is not necessarily a player release. Read the tag, package, version and asset checks before following an APK offer.',A+'ManagerReleases.kt'),
  ('unity-reader','Unity maintainer integration sample','This is an example for an editable Unity project with a declared consumer. It is not the Mobile 1.3.3 source, not its production subtitle recipe and not an audio loader.', '1989/host/unity/Assets/1989/RotoMenuSubtitle.cs'),
  ('audio-probes','Two distinguishable audio controls','These original rising/falling tones let a maintainer distinguish actual import and playback from one of the built-in themes. Generating the probes does not install a mod.', '1989/checks/chase-audio/make_probes.py'),
- ('render-profile','Candidate mobile profile','Read the named field changes, the byte readback, and the invariants for unrelated objects. Inputs to this function belong to the host, never the package.', '1989/world-settings/render_budget.py'),
+ ('render-profile','Mobile rendering profile in player 26.17','Read the named field changes, the byte readback, and the invariants for unrelated objects. Inputs to this function belong to the host, never the package.', '1989/world-settings/render_budget.py'),
  ('frame-metrics','Frame interval statistics','Compute average FPS over elapsed time instead of averaging reciprocals. A 100 ms stall belongs in the distribution.', '1989/optimization-lab/metrics.py'),
 ]
 
@@ -38,11 +39,11 @@ def at(ref, path):
 def reference():
     listing=[]
     for key,title,intro,path in FILES:
-        ref=DRAFT if key in ('render-profile','frame-metrics','room-author') else STABLE
-        data=at(ref,path);listing.append(dict(key=key,title=title,intro=intro,path=path,revision=ref,edition='26.17 development snapshot' if ref==DRAFT else '26.16 stable',sha256=hashlib.sha256(data).hexdigest(),code=data.decode('utf-8')))
+        desktop=key in ('compiler','editor');ref=EDITOR if desktop else STABLE
+        data=at(ref,path);listing.append(dict(key=key,title=title,intro=intro,path=path,revision=ref,edition='Tested Windows project worker (not a new public EXE)' if desktop else '26.17 stable source',sha256=hashlib.sha256(data).hexdigest(),code=data.decode('utf-8')))
     code=lambda p:json.loads(at(STABLE,p));r='1989/checks/results/mobile-1.3.3/'
     widgets=code(r+'title-map/contracts.json');input_contract=code(r+'player-input-contract/ingress.json');examples={}
-    for folder in ('fast-intro','performance-stats','granny-spawn-selector','no-start-credits','pocket-menu','double-saturation'):
+    for folder in ('fast-intro','performance-stats','granny-spawn-selector','no-start-credits','granny-optimized','pocket-menu','double-saturation'):
         base='1989roto/mods-src/'+folder+'/';paths=subprocess.check_output(['git','ls-tree','-r','--name-only',STABLE,'--',base],cwd=ROOT,text=True).splitlines()
         examples[folder]={p[len(base):]:at(STABLE,p).decode().strip() for p in paths if p.endswith(('.json','.txt'))};assert 'roto.json' in examples[folder],folder
     return {'sources':listing,'examples':examples,'game':{'version':'1.3.3','stockSha256':widgets['stockSha256'],'engine':widgets['archive']['revision'],'sceneCounts':{k:v['counts'] for k,v in widgets['scenes'].items()},'widgets':widgets['widgetMap'],'namedChoices':input_contract['stockManagedLiterals']['chaseLabels'],'observedTitle':input_contract['titleBindings']['nodes']}}

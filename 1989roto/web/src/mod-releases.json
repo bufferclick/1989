@@ -41,5 +41,15 @@
     "file": "https://github.com/bufferclick/1989/releases/download/roto-compiler-26.15/Granny-Spawn-Selector.roto",
     "legacy": [],
     "requiresPlayer": "26.15"
+  },
+  {
+    "id": "buffer.granny-optimized",
+    "version": "1.0",
+    "bundleId": "86bf0f8c-f696-418f-9223-5fd033a7d70b",
+    "bytes": 15423,
+    "sha256": "9d28c4acfadd76e94943ca4fac33a8f1ff4eab04081e60d119727dbaa89ab5ff",
+    "file": "https://github.com/bufferclick/1989/releases/download/roto-mods-26.17/GrannyOptimized.roto",
+    "legacy": [],
+    "requiresPlayer": "26.17"
   }
 ]

@@ -21,11 +21,13 @@ def targets(text):
     if tuple(map(int,compiler.split('.'))) >= (26,14):files.update(credits='No-Start-Credits.roto')
     if compiler=='26.13':files.update(menu='Pocket-Menu.roto',saturation='Double-Saturation.roto')
     if compiler=='26.11':del files['stats']  # No public compatible meter yet; never invent its release URL.
+    if tuple(map(int,edition.split('.'))) >= (26,17):  # Issued independently of the compiler, never offer on the legacy player feed.
+        files['optimized']='GrannyOptimized.roto'
     if len(rows)!=len(files) or {k:n for k,_,n in rows}!=files:raise ValueError('Mismatch between edition and published downloads')
     players={'1989-player-v'+edition}
     if tuple(map(int,edition.split('.'))) < (26,12):players.add('1989-player-preview-v'+edition)
     for k,t,n in rows:
-        if t not in (players if k=='player' else {'roto-compiler-'+compiler}):raise ValueError('Unexpected release tag: '+t)
+        if t not in (players if k=='player' else {'roto-mods-26.17'} if k=='optimized' else {'roto-compiler-'+compiler}):raise ValueError('Unexpected release tag: '+t)
     return rows
 
 class UnverifiedReleases(ValueError):
@@ -58,6 +60,10 @@ def run():
                 edition=tag.split('-v')[-1];record=json.loads((ROOT/f'1989/checks/results/mod-studio/v{edition}/record.json').read_text())['manager']
                 preview='-preview-v' in tag;pkg='app.buffer.n1989.player'+('.preview'+edition.replace('.','') if preview else '')
                 assert rel['prerelease']==preview and (record['versionName'],record['package'],record['bytes'],record['sha256'])==(edition,pkg,size,digest)
+            elif k=='optimized':
+                receipt=json.loads((ROOT/'1989/checks/results/mod-studio/v26.17/granny-optimized-release.json').read_bytes())
+                row=receipt['catalogue'];assert row in json.loads((ROOT/'1989roto/web/src/mod-releases.json').read_bytes()) and not rel['prerelease']
+                assert (row['file'],row['bytes'],row['sha256'],row['requiresPlayer'])==(url,size,digest,'26.17') and data==(ROOT/'1989/mods'/name).read_bytes()
             else:
                 edition=tag.removeprefix('roto-compiler-');checked=json.loads((ROOT/f'1989/checks/results/compiler/{edition}/release.json').read_text())['assets'][name]
                 assert not rel['prerelease'] and (checked['size'],checked['digest'],checked['browser_download_url'])==(size,'sha256:'+digest,url)

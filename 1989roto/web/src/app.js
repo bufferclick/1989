@@ -1,4 +1,6 @@
 import {navigation} from './navigation.js';
+import {installAppearance} from './appearance.js';
+import {mountGuide} from './guide-reader.js';
 import {likeCache} from './like-cache.js';
 import {followStable} from './stable-player.js';
 import {playerEdition} from './downloads.js';
@@ -29,6 +31,8 @@ import {
   formFlow,
 } from "./dom.js";
 
+installAppearance();
+let detachGuide = mountGuide();
 const base='/';let entry=document.documentElement.dataset.route;
 // Migrate previously shared hashes; the field guide uses its own document anchors.
 const old={catalog:'/mods/',manual:'/guide/',bulletin:'/announcements/',desk:'/account/submissions/'};
@@ -558,7 +562,7 @@ function warmLikes(path){
 }
 async function prepareLikes(path){
   const [a,b]=await Promise.allSettled([published.get('curated'),published.get('catalog')]);
-  const leaf=path.split('/').filter(Boolean).pop(), keys=[...(a.value?.mods??[]).map(v=>v.slug),...Object.keys(b.value??{})];
+  const leaf=path.split('/').filter(Boolean).pop(), keys=[...[...(a.value?.mods??[]),...(a.value?.standalone??[])].map(v=>v.slug),...Object.keys(b.value??{})];
   // Prioritise the requested detail if there are more rows than the warm budget.
   if(keys.includes(leaf))keys.unshift(leaf);
   await timed(likes.warm(keys),4500).catch(()=>{});
@@ -567,10 +571,10 @@ async function prepareLikes(path){
 }
 function commitView(){
   if(!incoming)return;const doc=incoming;incoming=null;
-  document.title=doc.title;document.documentElement.dataset.route=entry;
+  detachGuide();document.title=doc.title;document.documentElement.dataset.route=entry;
   document.querySelector('.hero').replaceWith(doc.querySelector('.hero'));$('#content').replaceWith(doc.querySelector('#content'));
   document.querySelector('link[rel=canonical]')?.remove();const canonical=doc.querySelector('link[rel=canonical]');if(canonical)document.head.append(canonical);
-  updateEdition();
+  detachGuide=mountGuide();updateEdition();
 }
 const navigate=navigation(JSON.parse($('#site-routes').textContent),async path=>{
   if(path.startsWith('/mods/')||path.startsWith('/creators/')||path.startsWith('/members/'))await warmLikes(path);

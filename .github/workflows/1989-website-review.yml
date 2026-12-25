@@ -17,7 +17,7 @@ jobs:
     outputs: {bundle_name: 'public-site-${{ github.run_attempt }}'}
     if: github.repository == 'bufferclick/1989' && github.ref == 'refs/heads/arena/8537d727-captest'
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 16
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: {ref: '${{ github.sha }}', persist-credentials: false}
@@ -59,6 +59,7 @@ jobs:
           ROTO_TEST_ORIGIN=http://127.0.0.1:4182 check_browser check/board-browser.mjs --release
           ROTO_TEST_ORIGIN=http://127.0.0.1:4182 check_browser check/submission.mjs
           ROTO_TEST_ORIGIN=http://127.0.0.1:4182 check_browser check/complete-guide.mjs
+          ROTO_TEST_ORIGIN=http://127.0.0.1:4182 check_browser check/reader-theme.mjs
       - name: Download and verify the first-party URLs shown to players
         env: {GH_TOKEN: '${{ github.token }}'}
         run: |

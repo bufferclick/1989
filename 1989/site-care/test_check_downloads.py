@@ -18,11 +18,16 @@ class CandidateDownloads(unittest.TestCase):
 
     def test_compatible_packs_and_stable_player_are_independent(self):
         text=(ROOT/'1989roto/web/src/downloads.js').read_text()
-        rows=targets(text.replace("playerEdition = '26.15'", "playerEdition = '26.16'").replace('1989-player-v26.15/','1989-player-v26.16/'))
+        import re
+        edition=re.search(r"playerEdition = '(\d+\.\d+)'",text)[1]
+        rows=targets(text)
         self.assertIn(('selector','roto-compiler-26.15','Granny-Spawn-Selector.roto'),rows)
-        self.assertIn(('player','1989-player-v26.16','1989.apk'),rows)
+        self.assertIn(('player','1989-player-v'+edition,'1989.apk'),rows)
+        if any(k=='optimized' for k,_,_ in rows):
+            self.assertIn(('optimized','roto-mods-26.17','GrannyOptimized.roto'),rows)
+            with self.assertRaises(ValueError):targets(text.replace("  optimized: releases + 'roto-mods-", "  optimized: releases + 'roto-compiler-"))
         with self.assertRaises(ValueError):targets(text.replace('/guide/1989-guide.txt','/guide/ai/author-prompt.txt'))
-        with self.assertRaises(ValueError):targets(text.replace('1989-player-v26.16/', '1989-player-preview-v26.16/'))
+        with self.assertRaises(ValueError):targets(text.replace('1989-player-v'+edition+'/', '1989-player-preview-v'+edition+'/'))
         with self.assertRaises(ValueError):targets(text.replace("Granny-Spawn-Selector.roto',", "wrong.roto',"))
 
     def test_single_failed_tag_is_not_a_partial_success(self):

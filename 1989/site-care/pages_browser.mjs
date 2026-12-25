@@ -5,6 +5,7 @@ import {createHash} from 'node:crypto';import {catalogue} from '../../1989roto/w
 const require=createRequire(new URL('../../1989roto/web/package.json',import.meta.url));const {chromium}=require('playwright-core');
 const [phase,cache,revision='26.10']=process.argv.slice(2),manualUpdate=['26.12-manual','26.12-creators','26.12-community'].includes(revision),edition=manualUpdate?'26.12':revision.split('-')[0],site='https://1989.ro.to';assert(['before','after'].includes(phase)&&path.isAbsolute(cache));
 const releases={
+ '26.17-docs':{previousPR:17,oldRoute:'/mods/?edition=26.16',oldTitle:'Granny Spawn Selector',oldScript:'/app.js?v=090b9cb9323adf1e',oldAsset:'assets/account-SHLBGPBQ.js'},
  '26.16-guide':{previousPR:16,oldRoute:'/mods/?edition=26.15',oldTitle:'Granny Spawn Selector',oldScript:'/app.js?v=a0f2e049b93d2fec',oldAsset:'assets/account-4EFUFLVH.js'},
  '26.15':{previousPR:15,oldRoute:'/mods/?edition=26.14',oldTitle:'Granny Spawn Selector',oldScript:'/app.js?v=aec7260f004448ef',oldAsset:'assets/account-4EFUFLVH.js'},
  // Pinned to the served PR 14 tree, not a locally rebuilt PR 14 app.js.
@@ -27,8 +28,16 @@ try{
    await p.goto(site+old.oldRoute,{waitUntil:'domcontentloaded'});await card(old.oldTitle).waitFor();assert((await p.locator('script[type=module]').getAttribute('src')).endsWith(old.oldScript));assert(await stillCached());
    console.log('Warmed the actual previous catalogue and its own JavaScript in an anonymous mobile browser.');
  }else{
-   await p.goto(['26.13-navigation','26.14','26.15','26.16-guide'].includes(revision)?site+'/':site+'/?edition='+edition,{waitUntil:'domcontentloaded'});assert(await stillCached(),'The previous module must still be readable from disk.');
-   if(revision==='26.16-guide'){
+   await p.goto(['26.13-navigation','26.14','26.15','26.16-guide','26.17-docs'].includes(revision)?site+'/':site+'/?edition='+edition,{waitUntil:'domcontentloaded'});assert(await stillCached(),'The previous module must still be readable from disk.');
+   if(revision==='26.17-docs'){
+     assert(!(await p.locator('script[type=module]').getAttribute('src')).endsWith(old.oldScript));await p.locator('#entry-screen').waitFor({state:'hidden'});
+     await p.getByRole('link',{name:'Guide',exact:true}).click();await p.locator('[data-docs][data-enhanced]').waitFor();assert.equal(await p.locator('main a').first().getAttribute('href'),'/guide/1989-guide.txt');
+     await p.getByRole('combobox',{name:'Color theme'}).selectOption('dark');await p.locator('#book-contents > summary').click();await p.getByRole('searchbox',{name:'Filter chapters'}).fill('Custom Theme');await p.locator('.chapter-tree').getByRole('link',{name:/Case study: Custom Theme Songs/}).click();await p.waitForURL('**/guide/#ch-music');
+     assert(await p.locator('#ch-music').isVisible());await p.getByRole('link',{name:'Mods',exact:true}).click();await p.waitForURL('**/mods/');await p.locator('article.card').first().waitFor();assert.equal(await p.locator('.site-revision').innerText(),'PR #18');assert.equal(await p.evaluate(()=>getComputedStyle(document.documentElement).colorScheme),'dark');
+     const optimized=catalogue.find(m=>m.id==='buffer.granny-optimized');const link=card(optimized.title).getByRole('link');await link.click();await p.waitForURL('**/mods/granny-optimized/');const file=p.getByRole('link',{name:'Download .roto',exact:true});await file.waitFor();assert.equal(await file.getAttribute('href'),optimized.download);assert.match(await p.locator('.mod-description').innerText(),/Requires 1989 player 26.17/);
+     const feed=await p.evaluate(async()=>{const r=await fetch('/catalogue.json',{cache:'no-store',credentials:'omit'});if(!r.ok)throw Error('No public feed');return r.json();});assert.equal(feed.mods.length,4);assert.deepEqual(feed.standalone.map(m=>m.download),[optimized.download]);assert(!feed.updates.some(m=>m.id===optimized.id));assert(feed.playerUpdates.some(m=>m.id===optimized.id&&m.requiresPlayer==='26.17'&&m.file===optimized.download));
+     console.log('::notice title=Returning mobile browser::PR 17 module retained. PR 18 chapter navigation, complete TXT and dark mode across routes; separate GO file and compatible feed verified.');
+   }else if(revision==='26.16-guide'){
      assert(!(await p.locator('script[type=module]').getAttribute('src')).endsWith(old.oldScript));await p.locator('#entry-screen').waitFor({state:'hidden'});
      await p.getByRole('link',{name:'Guide',exact:true}).click();await p.getByRole('link',{name:'Download entire guide as .txt'}).waitFor();assert.equal(await p.locator('main a').first().getAttribute('href'),'/guide/1989-guide.txt');
      await p.getByRole('link',{name:/Case study: Custom Theme Songs/}).click();await p.waitForURL('**/guide/#ch-music');await p.getByRole('link',{name:'Mods',exact:true}).click();await p.waitForURL('**/mods/');

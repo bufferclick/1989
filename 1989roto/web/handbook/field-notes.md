@@ -1,6 +1,13 @@
 # reading | Choose the right path
 1989 takes small, declarative mod files and uses them to build a separate, locally signed copy of Granny: Legacy Mobile 1.3.3. A reader with a phone can start at Install. A mod author can start at Soft Fall and build a playable example. Someone implementing a missing feature should start at the stock game map, not at the ZIP writer.
 
+## Can an AI make any mod from this book?
+No. This is a guide to the documented 1989 interfaces for a particular game and player, not every part of Granny: Legacy or an editable copy of the shipped Unity project. More text cannot create a game hook. Distinguish three cases:
+- Supported: “give me a Practice menu with a +25 gold button and a frame meter.” Both actions have consumers. The TXT-only Practice recipe was built and played on Android 14 with public player 26.14: the shop balance went from 0 to 25, the meter produced gameplay samples, and the menu disappeared after disabling and signing again. That proves this recipe on that setup, not every variation.
+- A new combination: pair half gravity with the existing frame meter. Identify both exact slots, check their minimum editions and priority, then test them together and separately. A plausible combination is not automatically a tested one.
+- Missing capability: “play my own chase recording except during Holiday mode.” A stock music selector or a chase option in the shop does not accept an author’s audio file. The Custom Theme Songs case study separates what is known from the new importer, playback integration, state changes and device tests that would be needed.
+Give an AI the complete TXT, the installed player and game versions, and an observable success condition. Ask it to name the documented consumer for each requested effect and supply editable files and a reproducible test. If a consumer is missing, ask for that gap explicitly, not an invented filename, a fake download or a promise that an untested mod works.
+
 ## Which file do I need?
 - I want to play: the original supported game, the stable Android player and one or more separate `.roto` files. You do not need the compiler, an account, Android Studio or a Windows machine.
 - I want to edit: an ordinary source folder, its `roto.json`, exact payload filenames, and optionally a `.1989project`. The project and the published mod are different files. Make a copy of the editable source before experimenting.
@@ -10,7 +17,7 @@
 ## Versions in this book
 The game version is 1.3.3. A player edition such as 26.16 describes 1989 for Android, not Granny. A compiler edition describes the Windows authoring program. A version such as Performance Stats 1.2 identifies an independent mod family. They do not advance together. In particular, 26.16 can change what a previously downloaded `.roto` does after re-signing without changing a byte of that `.roto`.
 
-The stable 26.16 reference comes from a signed, tested release. Entries explicitly marked 26.17 development describe the next player's implementation, not capabilities retroactively added to 26.16. Check the edition installed on your phone. Never select a development slot just because this book describes it. Where the book uses captured numbers, it identifies the test and what it cannot establish.
+The player source reader is pinned to the build that became public 26.17. Android 14 updated the installed public 26.16 app through its normal release channel and read back the exact 26.17 APK. Check the player edition on your own device. The public Windows compiler is still 26.15; the separately labelled project-worker listings describe the tested authoring source, not a newly released EXE. The offline writer in the Practice workshop checks the selected player contract.
 
 ## What “works” means
 ```text
@@ -123,8 +130,8 @@ The pack family requests exactly four fixed room names. It supplies neither worl
 ```
 The stable 26.16 handoff used separate Files import, four games entered in order 3, 1, 4, 2, playable HUD/Pause, then disable and sign again to restore the original layout. A separate non-shipping observer measured the actor against the expected markers. Production player proof used no actor observer. Together these address two questions: can a user finish the flow, and did the actual actor start in the selected area?
 
-## Changing captions in the next layout
-The 26.17 authoring snapshot moves the clone farther below Item Preset and binds the room name in its caption to the visible slider. The intended caption is `Granny spawn (Bedroom)` at stop 3, not a static four-room legend. The recipe activates the added control on Play, not while the title is still loading. It is the player's scene recipe that changes; editing a library label, applying a different icon or reinstalling only the old `.roto` cannot shift a rail in an already installed game.
+## The changing caption in 26.17
+In the 26.17 signed game the selector rail was 79 px below Item Preset at 1440 × 720. Each stop showed one room name: `Granny spawn (Bedroom)` at stop 3, for example. Stops 3, 1, 4 and 2 were played; turning the separate selector mod off and signing again restored the original bundle. The recipe activates the added control on Play, not while the title is still loading. It is the player's scene recipe that changes; editing a library label, applying a different icon or reinstalling only the old `.roto` cannot shift a rail in an already installed game.
 
 ## Useful acceptance photos
 At every stop capture the entire Options surface, not just the new text. Check that there is only one room caption, no neighbouring caption outside the rail, no clipping of the longest room name, and visible gaps to the adjacent Item Preset and Continue controls. Hold the preset unchanged. Enter an actual run, observe a moving game and open Pause. Disable the selector, rebuild and confirm both standard Options and a normal game start. A slider screenshot is a layout test; it is not a spawn-location test.
@@ -133,7 +140,7 @@ At every stop capture the entire Options surface, not just the new text. Check t
 Stock Mobile 1.3.3 contains an authored three-entry startup playlist. The first sprite has an empty recorded name and a 2 s duration. The other entries are `DVloperskylt3` at 2 s and `OmGiCredit_GrannyProjects` at 3.5 s. The optional No Start Credits pack in the released player omits the latter two; it does not make the stock engine wordmark disappear.
 
 ## Why a shorter playlist is not fifty times faster loading
-Several things can overlap: Android creating the process, Unity starting, texture or shader work, a minimum splash display and the first menu frame. A 2.00 s authored interval divided by 50 is 0.04 s. It may not control the engine's own minimum display or total title-ready time. The 26.17 recipe requests the shorter surviving entry without accelerating the global game clock. Two earlier splash-flag experiments still recorded Unity branding; a flag alone is not evidence of a skip.
+Several things can overlap: Android creating the process, Unity starting, texture or shader work, a minimum splash display and the first menu frame. A 2.00 s authored interval divided by 50 is 0.04 s. It may not control the engine's own minimum display or total title-ready time. The 26.17 recipe requests the shorter surviving entry without accelerating the global game clock. The 0.04 s entry was read back in the signed game. At six samples per second, the Unity mark matched eight stock frames and ten modified frames; neither a skip nor a visible fifty-fold reduction was observed.
 
 ## How to test it
 ```text
@@ -158,10 +165,13 @@ Keep the same Performance Stats pack enabled on both sides; if it introduces ove
 
 Use repeated A/B/B/A runs and keep raw producer timestamps, visible meter samples and the duration of each take. Discard setup/loading time only according to a rule chosen before measuring. Count stalls in the observed gameplay window. For aggregate FPS add delivered intervals and divide by total time. Report median and p95 frame times, sample counts and the longest interval as well as FPS. A smoother p95 is useful even if a 60 Hz display cannot show a higher average.
 
-## GrannyOptimized — development contract
-`overlay/graphics/render-budget.json` with `{"profile":"mobile"}` selects a bounded, reversible player recipe, not an arbitrary tuning script. The GO library art identifies the separate pack. Fixed DPI requests a 240-DPI render target and avoids forcing the Android window or display to a different user density. Quality-tier edits limit LOD and texture work, disable LOD cross-fading and soft vegetation, and cap particle collision raycasts. The original tiers already had shadows and antialiasing disabled; listing those as wins would misrepresent the stock input. Lower detail and sharper LOD transitions are tradeoffs.
+## GrannyOptimized — player 26.17 contract
+`overlay/graphics/render-budget.json` with `{"profile":"mobile"}` selects a bounded, reversible player recipe, not an arbitrary tuning script. Download GrannyOptimized 1.0 separately from Mods; the GO library art identifies the pack. It is not bundled in the player or an update for another family. Fixed DPI requests a 240-DPI render target and avoids forcing the Android window or display to a different user density. Quality-tier edits limit LOD and texture work, disable LOD cross-fading and soft vegetation, and cap particle collision raycasts. The original tiers already had shadows and antialiasing disabled; listing those as wins would misrepresent the stock input. Lower detail and sharper LOD transitions are tradeoffs.
 
 The touch path requests unbuffered dispatch for a touchscreen gesture and still forwards it exactly once. This avoids writing an input polling loop or simulating taps. It cannot guarantee lower end-to-end latency on every device. Disabling the mod and signing the same game again should restore the stock quality fields. Do not combine a clock change or an FPS cap override with a test meant to isolate rendering work.
+
+## What the tested player delivered
+On the exact 26.17 player, four Day 1 gameplay windows kept Performance Stats on and the stock selector at FPS Limit (144). In order: A1 off 2.16 FPS / p95 486.43 ms; B1 on 2.22 / 478.11; B2 on after a cold relaunch 2.28 / 465.48; A2 restored 2.11 / 500.66. Summed intervals divided by summed elapsed time: 2.13 FPS off and 2.25 on (+5.4% on this software renderer). All observed intervals exceeded 33.3 ms. The median tap-to-observed-Pause time did not improve. These figures are not handset FPS, battery savings or a physical latency measurement. The earlier +8.4% rehearsal used another player build; do not pool the windows.
 
 ## Measuring the phone, not the emulator
 An API 34 software renderer is useful for reproducible game UI and buffer observations, not estimating an A56's battery drain or surface temperature. For sustained handset measurements, record model, refresh settings, charge state, starting thermal state, room conditions, game area and route. Test identical lengths with rest between runs. An uncapped run may produce more frames and more heat, even if the work per frame goes down. Use uncapped measurements for headroom; choose a sustainable cap for everyday play.
@@ -234,7 +244,7 @@ Verify the visible mod title, creator, version and enabled state. Check Mod deta
 Stop before proceeding if an in-place update was intended. Compare package name, global versus isolated game, player installation and signing history. Two copies with similar visible names may use different game IDs or keys. A settings file is not a keystore. A separate preview is not an upgrade to the permanent stable package. Keep the old installation until you understand which one owns your saves.
 
 ## “The meter didn't move”
-The meter's position is in the local game host supplied by the player. The descriptor does not contain coordinates. Record the player version, sign again with Performance Stats enabled, and check the game that Android actually updated. Compare the letters FPS on equal-resolution captures, not left edges of strings with different digit counts. 26.15 moved the meter two physical pixels right; 26.16 kept that position; the next change targets two physical pixels up with no further horizontal offset.
+The meter's position is in the local game host supplied by the player. The descriptor does not contain coordinates. Record the player version, sign again with Performance Stats enabled, and check the game that Android actually updated. Compare the letters FPS on equal-resolution captures, not left edges of strings with different digit counts. 26.15 moved the meter two physical pixels right; 26.16 kept that position; updating the same installed game from 26.16 to 26.17 moved those glyphs two physical pixels up with no further horizontal offset.
 
 ## “The title appears stuck”
 First distinguish a visible but unresponsive game from Android Home, another activity, a dark transition, or a real title. Record which foreground package you saw, whether Play responds, how long you waited, whether the game remained alive, and whether a completely plain signed copy behaves differently. Do not call an Options reference image proof that your signed game reached Options. Do not clear saves or reinstall everything just to make a test green.
