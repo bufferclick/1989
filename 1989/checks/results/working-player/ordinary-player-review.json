@@ -1,0 +1,75 @@
+{
+  "scope": "Ordinary working build, not the public 26.17 APK or an OTA. Compared both indexed blobs; the ordinary assets/textures.json has observer=false. Same retained signer and edition, different bytes and control retention behavior. Do not distribute under the issued edition.",
+  "source": "606e89e7c4242b6a44d184815506e8ded3146f2d",
+  "run": 51855269825,
+  "build": 160317327818,
+  "review": 160326315689,
+  "index": {
+    "1989.apk": [
+      "ffe91a84d8d4d452fe402db8ad31d374543fdf8d",
+      "38ee6a532802ebba484e954cf9fec3a111a3784e59c763c9fb99c707997fd065"
+    ],
+    "record.json": [
+      "5614323895bd4150d3c6039986577cba935e4591",
+      "6c30d9d8d00aefff1fd248f19afcbb9a96244268b1d8a99f72b122b808ec1ae5"
+    ]
+  },
+  "manager": {
+    "package": "app.buffer.n1989.player",
+    "versionCode": 26017,
+    "versionName": "26.17",
+    "bytes": 6663334,
+    "sha256": "38ee6a532802ebba484e954cf9fec3a111a3784e59c763c9fb99c707997fd065",
+    "signerSha256": [
+      "daae45e497b57f124ac5ab5cca1a355c18e8d0e757a5520a118d0516f362917d"
+    ],
+    "label": "1989",
+    "minSdk": "28",
+    "targetSdk": "35",
+    "launcher": "app.buffer.n1989.studio.ModStudio",
+    "packagedAbis": [],
+    "unityLibrary": false,
+    "il2cppLibrary": false,
+    "rotoMetadataNamePresent": false,
+    "menuSubtitleMetadataNamePresent": false
+  },
+  "public26_17_SHA256": "04269f0351e5aeb4eed6d966efbb1848f71bcfe9ab25a4d4c93dab5fda92360e",
+  "skin": {
+    "sha256": "5a44332704e53d0db3c3e211ba8710bc60a76ef1374aed797360982ec077a388",
+    "observer": false,
+    "meshId": 867,
+    "blocks": 6,
+    "bones": 39
+  },
+  "separatePackSHA256": {
+    "TEXTURES.roto": "312bedb6f7cd252be3972104c92d3b0d0e916731e2f024e356c7bb0dd9b6095f",
+    "Better-Controls.roto": "cd1d68e378d250ae8b3362ee564aa5da0d66228b8ddea65988a94ee4d6a7a7e0",
+    "No-Start-Credits.roto": "a591e4d2f693fae20abd77349a2e8d9ec7fb8c381c6655383c43bd67c4e7cbb9"
+  },
+  "controlPosition": {
+    "control": "movement stick",
+    "stockAt": [
+      210,
+      522
+    ],
+    "movedAt": [
+      414,
+      462
+    ],
+    "sameSignCold": [
+      414,
+      462
+    ],
+    "sensitivityChosen": 566,
+    "sensitivityCold": 566,
+    "afterSign": [
+      414,
+      462
+    ],
+    "sensitivityAfterSign": 566
+  },
+  "conclusions": {
+    "build": "success",
+    "review": "success"
+  }
+}

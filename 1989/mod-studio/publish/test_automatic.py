@@ -7,6 +7,7 @@ import unittest
 from unittest.mock import patch
 import automatic as a
 from run_evidence import outputs
+from upgrade_pair import CREDITS_NAME,credits_input
 
 
 class Promotion(unittest.TestCase):
@@ -16,6 +17,15 @@ class Promotion(unittest.TestCase):
             self.assertEqual(a.runs_for([r|changes],r['head_sha']),{})
         self.assertEqual(a.runs_for([r],r['head_sha']),{'mod-studio':12})
         with self.assertRaises(ValueError):a.runs_for([r,r|dict(id=13)],r['head_sha'])
+
+    def test_issued_and_working_credits_are_not_interchangeable(self):
+        studio=Path(__file__).resolve().parents[1]
+        old=studio/'ci/fixtures/public-26.17'/CREDITS_NAME;working=studio.parent/'mods'/CREDITS_NAME
+        sha=hashlib.sha256(working.read_bytes()).hexdigest()
+        self.assertEqual(credits_input(old,issued=True)['version'],'1.0')
+        self.assertEqual(credits_input(working,issued=False,candidate_sha=sha)['version'],'1.1')
+        for path,public,expected in [(working,True,None),(old,True,sha),(old,False,sha),(working,False,None)]:
+            with self.assertRaises(ValueError):credits_input(path,issued=public,candidate_sha=expected)
 
     def test_release_request_and_corrected_edition(self):
         before,sha,failed_sha='a'*40,'b'*40,'c'*40

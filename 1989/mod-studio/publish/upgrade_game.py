@@ -6,7 +6,7 @@ from pathlib import Path
 import struct, hashlib, io, json, os, re, sys, time, subprocess, zipfile
 from PIL import Image,ImageChops,ImageFilter
 from retained_library import PKG, ROOT, TMP, RESULTS, ui, verified, launch, prior_pack
-from upgrade_pair import pair,edition_code,library_label
+from upgrade_pair import pair,edition_code,library_label,credits_input
 
 OLD, NEW=pair()
 VIEW='app.buffer.n1989.studio.ModStudio'
@@ -150,7 +150,8 @@ def run(public):
         unchanged_game('gameAfterPackUpdate')
     # Include the actual released/candidate credits pack; it does not control the meter.
     credits=(TMP/'published-packs/No-Start-Credits.roto' if public else ROOT/'1989/mods/No-Start-Credits.roto')
-    assert proof(credits)==json.loads((RESULTS/f'v{NEW}/record.json').read_text())['sha256'][credits.name]
+    candidate_sha=None if public else json.loads((RESULTS/f'v{NEW}/record.json').read_bytes())['sha256'][credits.name]
+    obs['creditsInput']=credits_input(credits,issued=public,candidate_sha=candidate_sha)
     ui.push(credits,credits.name);r.add(credits.name);r.own(r.count(2));obs['after']=sign(r,2,'Update','after',TMP/('public-installed.apk' if public else 'reviewed-player.apk'))
     assert obs['after']['signerSha256']==obs['before']['signerSha256'] and obs['after']['sha256']!=obs['before']['sha256']
     if edition_code(OLD)<26015:
@@ -176,7 +177,7 @@ def run(public):
     else:raise ValueError('No meter comparison specified for this pair of editions')
     intro=r.intro_tools();intro.tap(r.COPY,*intro.start_to_tips(r.COPY,'new'));intro.frame(r.COPY,'updated-hud',intro.HUD,intro.STICK)
     obs['gameplaySamples']=meter(r.COPY,'new-gameplay-meter.png');intro.tap(r.COPY,63,60);intro.frame(r.COPY,'updated-pause',intro.PAUSE,intro.OPTIONS)
-    obs['credits']='Verified installed game playlist: Unity splash only'
+    obs['credits']='Installed playlist contains only the blank entry; this readback does not measure wordmark visibility.'
     obs.update(channel='public OTA and production mod catalogue' if public else 'Prepublication same-key Android replacement; original pack retained, not a public mod download',previous=OLD,edition=NEW,statsTo=target if offered else obs['statsFrom'],family=FAMILY)
     obs['screens']={n:proof(r.OUT/n) for n in ('old-meter.png','new-meter.png','new-gameplay-meter.png','updated-pause.png')}
     (r.OUT/'joined-upgrade.json').write_text(json.dumps(obs,indent=2)+'\n');print('::notice title=Observed player to game update::'+json.dumps(obs,separators=(',',':')),flush=True)
