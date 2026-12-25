@@ -21,7 +21,12 @@ def require(ok,why):
 def observed(kind,row):
     if kind=='skin-device':
         views=row['views'];apks=row['apks']
-        require(set(views)=={'narrow','wide','restored'} and all(v['frames']>=4 and v['changedShapePixels']>60 for v in views.values()) and median(views['wide']['foregroundAreas'])>1.3*median(views['narrow']['foregroundAreas']) and row['physicsAndAnimationObjects']>10 and set(apks)=={'original','restored','narrow','wide','disabled'} and len(set(apks.values()))>=3 and all(re.fullmatch(r'[a-f0-9]{64}',h) for h in apks.values()),'Missing installed moving visual comparison, original bindings or restoration')
+        require(set(views)=={'empty','narrow','wide','restored'} and set(apks)=={'original','empty','narrow','wide','restored','disabled'},'Missing installed visual case')
+        empty=views['empty'];areas=empty['foregroundAreas']
+        require(len(areas)==empty['frames']>=6 and empty['samplePixels']==160*144 and all(0<=x<=65 for x in areas),'Blank geometry did not isolate the actual actor')
+        for k in ('narrow','wide','restored'):
+            v=views[k];require(len(v['foregroundAreas'])==v['frames']>=4 and min(v['foregroundAreas'])>100 and v['changedShapePixels']>60,'Missing moving '+k+' silhouette')
+        require(median(views['wide']['foregroundAreas'])>1.3*median(views['narrow']['foregroundAreas']) and row['otherOriginalObjectsChecked']>=row['physicsAndAnimationObjects']>10 and len({apks[k] for k in ('narrow','wide','empty')})==3 and all(re.fullmatch(r'[a-f0-9]{64}',h) for h in apks.values()),'Missing installed comparison, original bindings or restoration')
     elif kind=='boot-check':
         def cold(r,visible):return r['sampleHz']==6 and r['stockMatches']>=2 and r['signedFrames']>=2 and (r['signedMatches']>=2 if visible else r['signedMatches']==0)
         require(cold(row['unity'],False) and cold(row['withoutStats'],False) and cold(row['restored'],True) and row['emulatedBatteryC']==[31.6,35.7] and row['creditsUpdate']==['1.0','1.1'],'Missing cold-launch on, off, solo, updated mod or visible battery readings')

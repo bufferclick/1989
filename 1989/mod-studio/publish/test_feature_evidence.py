@@ -4,7 +4,7 @@ from feature_evidence import observed
 class Features(unittest.TestCase):
     def test_skins_need_different_live_silhouettes(self):
         narrow=dict(foregroundAreas=[380,400,395,401],frames=4,changedShapePixels=67)
-        e=dict(physicsAndAnimationObjects=64,apks={k:f'{i:064x}' for i,k in enumerate(('original','narrow','wide','restored','disabled'))},views=dict(narrow=narrow,restored=narrow,wide=narrow|dict(foregroundAreas=[610,630,627,590])))
+        e=dict(physicsAndAnimationObjects=64,otherOriginalObjectsChecked=500,apks={k:f'{i:064x}' for i,k in enumerate(('original','narrow','wide','empty','restored','disabled'))},views=dict(empty=dict(frames=6,foregroundAreas=[0,3,0,0,1,2],samplePixels=160*144),narrow=narrow,restored=narrow,wide=narrow|dict(foregroundAreas=[610,630,627,590])))
         observed('skin-device',e)
         with self.assertRaises(ValueError):observed('skin-device',e|dict(views=e['views']|dict(wide=narrow)))
     def test_need_real_signed_off_control(self):
