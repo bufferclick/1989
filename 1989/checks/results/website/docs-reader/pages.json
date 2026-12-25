@@ -1,0 +1,32 @@
+{
+  "run": 51821202529,
+  "url": "https://github.com/bufferclick/1989/actions/runs/51821202529",
+  "source": "51b2fa2d50999215ebf807888dd90da4b557b0ad",
+  "jobs": {
+    "review": 160208331139,
+    "merge": 160208603833,
+    "live": 160208670059
+  },
+  "artifacts": {
+    "anonymous-public-http-cache": {
+      "id": 17861569293,
+      "size_in_bytes": 516716,
+      "digest": "sha256:64387fcafe98a4eb432c8cc6ae48c256bb7c20a08f1ad46be154653fdbfc65e2"
+    }
+  },
+  "merge": "c381476820910d3059e5b316874626cf211c0371",
+  "tree": "3f10a382876ee7e93a550e5eadce0cdc39b409fa",
+  "review": "https://github.com/bufferclick/1989roto/pull/18",
+  "site": "https://1989.ro.to/guide/",
+  "download": "https://1989.ro.to/guide/1989-guide.txt",
+  "guide": {
+    "chapters": 40,
+    "bytes": 197281,
+    "sha256": "fcc407b653785e835fbce547a15ea0be74ae7b4855f93c417e3679c9a56da667"
+  },
+  "reader": "Chapter navigation, Back and Forward, the mobile drawer and site-wide System/Light/Dark verified on public Pages at 320, 800 and 1360 pixels.",
+  "book": "Public mobile and desktop browsers without JavaScript read all 40 chapters of the one field guide. The canonical TXT and both old TXT URLs matched the complete text.",
+  "returning": "PR 17 module retained. PR 18 chapter navigation, complete TXT and dark mode across routes; separate GO file and compatible feed verified.",
+  "served": "https://1989.ro.to/ PR #18 c381476820910d3059e5b316874626cf211c0371, 25 public responses match the reviewed tree",
+  "scope": "Anonymous Pages deployment and desktop/mobile browsers; no account, Firebase or release writes in the readback."
+}
