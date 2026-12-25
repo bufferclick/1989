@@ -23,30 +23,40 @@ URI = 'roto1989://app.buffer.n1989.player/textures?profile=global&pad='.ljust(19
 
 def button(level, data):
     bank = Bank(read(data), level)
-    play = bank.named('UI/FirstPart/PlayB').read(); parent = play.m_Father.m_PathID
+    play = bank.named('UI/FirstPart/PlayB').read_typetree()
+    parent = play['m_Father']['m_PathID']
+    shop = bank.named('UI/FirstPart/ShopB').read()
     def component(go, kind):
         return one((o for p in bank.sf.objects[go].read_typetree()['m_Component']
                     for o in [bank.sf.objects[p['component']['m_PathID']]] if o.type.name == 'MonoBehaviour' and level.script(o)[1] == kind), kind)
-    # Copy only the graphic style and the uGUI Button, NOT Play, navigation, purchases
-    # or third-party behaviours. Use a distinct rect, next to the left-hand Play/Quit stack.
-    layer = bank.sf.objects[play.m_GameObject.m_PathID].read().m_Layer
+    # PlayButton has the word PLAY baked into its sprite. Use the same title's
+    # neutral Shop frame (ContinueBuy) and separate caption, not a second PLAY
+    # or any of Shop's behaviours. Mirror Play's centre across the title canvas:
+    # this leaves the Granny/Legacy lettering and the signed-in status alone.
+    require(shop.m_Father.m_PathID == parent and play['m_AnchorMin'] == play['m_AnchorMax'] == xy(.5,.5), 'Unexpected title menu layout')
+    at, size = play['m_AnchoredPosition'], play['m_SizeDelta']
+    require(at['x'] < 0 and at['y'] < 0 and size['x'] > 0 and size['y'] > 0, 'Unknown Play position')
+    layer = bank.sf.objects[shop.m_GameObject.m_PathID].read().m_Layer
     root, rect = bank.trans('1989 TEXTURES', parent, rect=True, layer=layer,
-                          m_AnchorMin=xy(.66,.42), m_AnchorMax=xy(.91,.54), m_Pivot=xy(.5,.5))
-    im = component(play.m_GameObject.m_PathID,'UnityEngine.UI.Image'); image=copy.deepcopy(level.typed(im))
-    # Same title bank: keep Play's own sprite, image type, tint and material.
-    # Only the target object and click listener differ; no substitute artwork.
+                            m_AnchorMin=xy(.5,.5), m_AnchorMax=xy(.5,.5), m_Pivot=xy(.5,.5),
+                            m_AnchoredPosition=xy(-at['x'],at['y']), m_SizeDelta=xy(1.38*size['x'],.76*size['y']))
+    im = component(shop.m_GameObject.m_PathID,'UnityEngine.UI.Image'); image=copy.deepcopy(level.typed(im))
+    play_image = level.typed(component(play['m_GameObject']['m_PathID'],'UnityEngine.UI.Image'))
+    require(image['m_Sprite']['m_PathID'] and image['m_Sprite'] != play_image['m_Sprite'], 'Expected a neutral frame, not the Play sprite')
     image.update(m_GameObject=ref(root), m_RaycastTarget=True)
     graphic = bank.insert(im,image); bank.component(root,bank.body('CanvasRenderer',m_GameObject=ref(root),m_CullTransparentMesh=True)); bank.component(root,graphic)
-    btn = component(play.m_GameObject.m_PathID,'UnityEngine.UI.Button'); value=copy.deepcopy(level.typed(btn)); value.update(m_GameObject=ref(root),m_TargetGraphic=ref(graphic),m_Interactable=True)
+    btn = component(shop.m_GameObject.m_PathID,'UnityEngine.UI.Button'); value=copy.deepcopy(level.typed(btn)); value.update(m_GameObject=ref(root),m_TargetGraphic=ref(graphic),m_Interactable=True,m_Transition=1)
     nav=value['m_Navigation'];nav['m_Mode']=0
     for k in nav:
         if k.startswith('m_SelectOn'):nav[k]=ref(0)
     node=element(child(child(child(level.node(btn),'m_OnClick'),'m_PersistentCalls'),'m_Calls'))
     call=empty(node);call.update(m_TargetAssemblyTypeName='UnityEngine.Application, UnityEngine.CoreModule',m_MethodName='OpenURL',m_Mode=5,m_CallState=2);call['m_Arguments']['m_StringArgument']=URI
     value['m_OnClick']['m_PersistentCalls']['m_Calls']=[call]; button_id=bank.insert(btn,value);bank.component(root,button_id)
-    label,_=bank.trans('Caption',rect,rect=True,layer=layer,m_AnchorMin=xy(0,0),m_AnchorMax=xy(1,1),m_Pivot=xy(.5,.5))
-    font=component(bank.named('UI/FirstPart/LegacyText').read().m_GameObject.m_PathID,'TMPro.TextMeshProUGUI');text=copy.deepcopy(level.typed(font))
-    text.update(m_GameObject=ref(label),m_text='TEXTURES',m_RaycastTarget=False,m_enableAutoSizing=True,m_fontSizeMin=12.,m_fontSizeMax=50.,m_enableWordWrapping=False,m_HorizontalAlignment=2,m_VerticalAlignment=512)
+    # Keep the stock frame's arrow clear; centre the text inside its caption area.
+    label,_=bank.trans('Caption',rect,rect=True,layer=layer,m_AnchorMin=xy(.06,.08),m_AnchorMax=xy(.84,.92),m_Pivot=xy(.5,.5))
+    font=component(bank.named('UI/FirstPart/ShopB/BuyText').read().m_GameObject.m_PathID,'TMPro.TextMeshProUGUI');text=copy.deepcopy(level.typed(font))
+    require(text['m_text'].strip().upper()=='SHOP','Expected the title’s separate Shop lettering')
+    text.update(m_GameObject=ref(label),m_text='TEXTURES',m_RaycastTarget=False,m_enableAutoSizing=True,m_fontSize=52.,m_fontSizeBase=52.,m_fontSizeMin=30.,m_fontSizeMax=52.,m_enableWordWrapping=False,m_HorizontalAlignment=2,m_VerticalAlignment=512,m_margin=dict.fromkeys('xyzw',0.))
     bank.component(label,bank.body('CanvasRenderer',m_GameObject=ref(label),m_CullTransparentMesh=True));bank.component(label,bank.insert(font,text))
     ops=bank.finish();written=read(bytes(apply_edits(data,ops)));o=written.objects[button_id];body=o.get_raw_data();require(body.count(URI.encode())==1,'Expected one local editor link');return ops,o.byte_start+body.index(URI.encode())
 

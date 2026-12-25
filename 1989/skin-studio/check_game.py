@@ -1,4 +1,4 @@
-"""Route the signed title's TEXTURES control to Android Files. Re-sign three times,
+"""Route the signed title's TEXTURES control to Android Files. Re-sign for each change,
 check the actual installed asset banks and observe the live renderer in the disposable
 camera. Do not pass from the recipe, editor, hash or APK alone."""
 import hashlib,io,json,math,os,re,struct,sys,time,traceback,zipfile
@@ -47,6 +47,33 @@ def installed(src,geometry):
     return ident
 
 
+# The new button mirrors stock Play, whose centre is (340,390) on the
+# reviewed 1440×720 AVD. Check the real title *and* a separate caption region
+# before tapping. The old second PLAY, above this row, must not pass.
+BUTTON=(1440-340,390)
+CAPTION=(987,363,1182,415)
+
+def caption(pkg, label, present):
+    import base64
+    raw=r.base.snap(pkg);assert raw, 'Game left title before the TEXTURES observation'
+    with Image.open(io.BytesIO(raw)) as im:
+        assert im.size==(1440,720)
+        mask=im.crop(CAPTION).convert('L').point(lambda p:255 if p>=178 else 0,'1')
+    box=mask.getbbox();pixels=mask.histogram()[-1]
+    (r.OUT/('skin-'+label+'-title.png')).write_bytes(raw)
+    if present:
+        assert box and box[2]-box[0]>88 and box[3]-box[1]>=14 and pixels>=360, ('Missing distinct title caption',label,box,pixels)
+        if label=='original':
+            # Bounded, lossless lettering only; an accessible image for review,
+            # not a generated caption or a replacement for opening the picker.
+            f=io.BytesIO();mask.save(f,'PNG');assert len(f.getvalue())<=2200
+            print('::notice title=Signed TEXTURES lettering::'+base64.b64encode(f.getvalue()).decode(),flush=True)
+    else:
+        with Image.open(r.base.REFS/'before-play.png') as stock:
+            expected=stock.crop(CAPTION).convert('L').point(lambda p:255 if p>=178 else 0,'1')
+        assert expected.histogram()[-1]<100 and pixels<100, ('Title did not restore',pixels)
+
+
 def silhouette(label,blank=False):
     box=(round(.67*1440)+3,round((1-.43-.50)*720)+3,round(.97*1440)-3,round((1-.43)*720)-3)
     end=time.monotonic()+38;areas=[];masks=[];moving=0
@@ -93,8 +120,9 @@ def check():
     del stock,data,scene,mesh,a
     r.install_stock(r.APK);assert 'Success' in r.adb('install',r.MANAGER);r.home();pack=r.OUT/'TEXTURES.roto';r.ui.push(pack,pack.name);r.add(pack.name);r.own(r.count(1));pkg=r.COPY;intro=r.intro_tools()
     signs={};views={}
-    def sign(n,op,key,geo):r.ui.tap(r.tap_sign(n,op));r.opened_game(pkg);title(pkg);signs[key]=installed(src,geo)
-    def files():intro.tap(pkg,1130,380);r.own('Choose GLB in Files');r.click('Choose GLB in Files')
+    def sign(n,op,key,geo):
+        r.ui.tap(r.tap_sign(n,op));r.opened_game(pkg);title(pkg);caption(pkg,key,key!='disabled');signs[key]=installed(src,geo)
+    def files():intro.tap(pkg,*BUTTON);r.own('Choose GLB in Files');r.click('Choose GLB in Files')
     def choose(name,ok):r.ui.file_row(name);r.own(('Selected ' if ok else 'File not accepted.'),how='prefix')
     sign(1,'Install','original',None);files();r.shell('input','keyevent','KEYCODE_BACK');r.own('Cancelled.',how='prefix');r.click('Choose GLB in Files');choose('narrow.glb',True);r.screen('skin-files-selection.png');r.click('Return to 1989');r.own(r.count(1));sign(1,'Update','narrow',shapes['narrow'])
     for k in ('narrow','wide'):
@@ -106,7 +134,7 @@ def check():
     r.base.start(pkg,r.STATS_ACTIVITY);title(pkg);files();choose('empty.glb',True);r.click('Return to 1989');r.own(r.count(1));sign(1,'Update','empty',shapes['empty']);enter_hud(pkg,intro,'skin-empty');views['empty']=silhouette('empty',blank=True)
     from statistics import median
     assert median(views['wide']['foregroundAreas'])>1.30*median(views['narrow']['foregroundAreas']),views
-    r.base.start(pkg,r.STATS_ACTIVITY);title(pkg);intro.tap(pkg,1130,380);r.click('Restore original');r.pos('Restore');r.own('Original selected.',how='prefix');r.click('Return to 1989');r.own(r.count(1));sign(1,'Update','restored',None);enter_hud(pkg,intro,'skin-restored');views['restored']=silhouette('original')
+    r.base.start(pkg,r.STATS_ACTIVITY);title(pkg);intro.tap(pkg,*BUTTON);r.click('Restore original');r.pos('Restore');r.own('Original selected.',how='prefix');r.click('Return to 1989');r.own(r.count(1));sign(1,'Update','restored',None);enter_hud(pkg,intro,'skin-restored');views['restored']=silhouette('original')
     r.home();r.click('TEXTURES, By bufferclick, In use');r.click('Turn off');sign(0,'Update','disabled','disabled');assert len({tuple(s['signerSha256']) for s in signs.values()})==1
     report=dict(edition=r.EDITION,scope='Android 14 side-by-side, private camera tracks living renderer; sign/install for each change, not hot reload. Original colliders and animation components byte-identical, not a physical reach trial.',source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']),views=views,physicsAndAnimationObjects=behaviours,otherOriginalObjectsChecked=len(src['unmodified']),apks={n:s['sha256'] for n,s in signs.items()});print('::notice title=Installed Granny visuals::'+json.dumps(report));(r.OUT/'skin-game.json').write_text(json.dumps(report,indent=2)+'\n')
 if __name__=='__main__':

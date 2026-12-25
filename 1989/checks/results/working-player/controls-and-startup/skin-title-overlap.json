@@ -1,0 +1,24 @@
+{
+  "failedDeviceRun": 51838789508,
+  "readbackRun": 51839950337,
+  "readbackJob": 160268179268,
+  "screen": {
+    "screen": [
+      1440,
+      720
+    ],
+    "sha256": "37d3c747b7c270b321886a3d6d8dbba1184dc0c57922ed1fefe03f12928f5e3d",
+    "averageRGB": [
+      42.1,
+      39.1,
+      36.7
+    ],
+    "titleBoxLumaErrors": [
+      2.5,
+      19.8,
+      0.0,
+      0.0
+    ]
+  },
+  "observation": "The original Play and Quit rows are visible. The added button above the Play row visibly contains PLAY underneath a smaller label and intersects Legacy. Stock descriptors identify PlayButton as a lettered sprite and ShopB as a ContinueBuy frame with a separate SHOP caption. This is not a successful title check or installed mesh selection."
+}
