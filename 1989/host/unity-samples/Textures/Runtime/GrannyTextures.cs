@@ -3,6 +3,7 @@ using System.IO;
 using UnityEngine;
 using UnityEngine.UI;
 
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Buffer.Roto.Textures.Tests")]
 namespace Buffer.Roto.Textures {
     // One persistent service, with a menu Button and a gameplay renderer bound
     // independently. Choosing a document at the title does not spawn an actor.
@@ -11,8 +12,12 @@ namespace Buffer.Roto.Textures {
         public string Status {get;private set;}="Original Granny visual";
         public event Action<string> Changed;
         SkinnedMeshRenderer target; Mesh original,generated; Bounds authoredBounds; bool pending;
-        string Accepted => Path.Combine(Application.persistentDataPath,"1989-skin.glb");
+        DirectoryInfo testDir;
+        // Injection for the engine test. Never point a test at a real player's chosen skin.
+        internal void Isolate(DirectoryInfo empty){if(target||pending||!empty.Exists||empty.GetFileSystemInfos().Length!=0)throw new InvalidOperationException();testDir=empty;}
+        string Accepted => Path.Combine(testDir==null?Application.persistentDataPath:testDir.FullName,"1989-skin.glb");
         string Picked { get {
+            if(testDir!=null)return Path.Combine(testDir.FullName,"1989-picked-skin.glb");
 #if UNITY_ANDROID && !UNITY_EDITOR
             using(var unity=new AndroidJavaClass("com.unity3d.player.UnityPlayer"))using(var a=unity.GetStatic<AndroidJavaObject>("currentActivity"))using(var picker=new AndroidJavaClass("app.buffer.roto.SkinDocuments"))return picker.CallStatic<string>("picked",a);
 #else
