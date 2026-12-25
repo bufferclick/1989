@@ -1,0 +1,13 @@
+{
+  "schema": 2,
+  "bundleUuid": "bb038577-0a46-4b75-baa8-6a6459fca4dd",
+  "modId": "buffer.better-controls",
+  "creator": "bufferclick",
+  "version": "1.0",
+  "apkName": "MyCoolMod.apk",
+  "appName": "",
+  "bundleId": "app.buffer.n1989.grannylegacy.modded",
+  "iconFile": "",
+  "modFolder": "mods-src/better-controls",
+  "modTitle": "Better Controls"
+}

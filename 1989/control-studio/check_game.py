@@ -1,6 +1,6 @@
 """Drive the real signed-game entry, move and resize Pause, then press the moved
 Unity control. An Android editor screenshot alone cannot pass this check."""
-import json,re,sys,time,traceback
+import json,re,sys,time,traceback,zipfile
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2];sys.path.insert(0,str(ROOT/'1989/mod-studio/ci'))
 import device_studio as r
@@ -9,7 +9,14 @@ from local_game import title
 
 def check():
     assert r.M=='app.buffer.n1989.player.rehearsal';r.install_stock(r.APK);assert 'Success' in r.adb('install',r.MANAGER);r.home()
-    f=r.OUT/'Better-Controls.roto';r.ui.push(f,f.name);r.add(f.name);pkg=r.COPY;intro=r.intro_tools()
+    f=r.OUT/'Better-Controls.roto';old=r.D/'Before-Controls.roto'
+    with zipfile.ZipFile(f) as src,zipfile.ZipFile(old,'w') as dst:
+        dst.comment=src.comment
+        for name in src.namelist():
+            b=src.read(name);dst.writestr(name,json.dumps(json.loads(b)|dict(version='0.9')).encode() if name=='manifest.json' else b)
+    r.ui.push(old,old.name);r.add(old.name);r.click('Better Controls, By bufferclick, In use');r.click('Turn off')
+    r.ui.push(f,f.name);r.add(f.name);r.own('1 mod updated');r.home();r.own('1 mod updated');r.click('Details');r.own('Better Controls: v0.9 → v1.0',how='prefix');r.click('OK');r.click('Dismiss');r.click('Better Controls, By bufferclick, Off');r.click('Turn on')
+    pkg=r.COPY;intro=r.intro_tools()
     def sign(n,kind):r.ui.tap(r.tap_sign(n,kind));r.opened_game(pkg);title(pkg)
     def play(label):intro.tap(pkg,*intro.start_to_tips(pkg,label));intro.frame(pkg,label+'-hud',intro.HUD,((136,96,194,228),))
     def pause(x,y,label):intro.tap(pkg,x,y);intro.frame(pkg,label+'-pause',intro.PAUSE,intro.OPTIONS)
@@ -26,10 +33,16 @@ def check():
         return r.ui.wait(lambda n:n.get('package')==r.M and n.get('class')=='android.widget.SeekBar')['content-desc']
     scale=changeSlider('Scale',.72);assert int(re.search(r'\d+',scale)[0])>=145,scale
     r.ui.tap(node('Switch scale or opacity'));alpha=changeSlider('Opacity',.68);assert 48<=int(re.search(r'\d+',alpha)[0])<=86,alpha
+    # Inspect a different tile: apply-to-all copied only appearance, not position.
+    r.ui.tap(node('Select next control'));assert node(alpha);r.ui.tap(node('Switch scale or opacity'));assert node(scale)
+    # Keep Crouch at its stock appearance as an independent HUD/image witness.
+    r.ui.tap(node('Apply to all buttons'));r.ui.tap(node('Reset selected setting'));r.ui.tap(node('Switch scale or opacity'));r.ui.tap(node('Reset selected setting'));r.ui.tap(node('Pause control'))
     r.screen('controls-editor.png');r.ui.tap(node('Save for next sign'));r.own(r.count(1));sign(1,'Update');play('better')
     # The old gear must not open Pause. A press towards the right of the enlarged
     # target must open the actual menu; reject the original-sized target or a dead drawing.
-    intro.tap(pkg,63,60);time.sleep(.7);intro.frame(pkg,'old-location-still-hud',intro.HUD,((136,96,194,228),))
+    intro.tap(pkg,63,60);time.sleep(.7);frame=intro.frame(pkg,'old-location-still-hud',intro.HUD,((136,96,194,228),))
+    from PIL import Image
+    assert not r.base.labels_match(frame,Image.open(intro.PAUSE).convert('L'),intro.OPTIONS),'Old gear still opened Pause'
     stock_radius=44;pause(moved[0]+stock_radius+6,moved[1],'enlarged-hit');intro.tap(pkg,719,383);node('Save for next sign');again=center(node('Pause control'));assert max(abs(a-b) for a,b in zip(moved,again))<=2
     r.ui.tap(node('Cancel'));r.home();r.click('Better Controls, By bufferclick, In use');r.click('Turn off');sign(0,'Update');play('stock-restored');pause(63,60,'restored');intro.tap(pkg,719,383)
     ref=r.base.REFS.parent/'layout-menu/layout-after-7s.png';intro.frame(pkg,'stock-chooser-restored',ref,((28,622,165,667),));assert r.base.foreground()==pkg

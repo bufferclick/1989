@@ -118,11 +118,17 @@ def sensitivity(pkg,intro,label,change=False):
     from statistics import median
     intro.tap(pkg,63,60)
     def read(suffix):
-        b=intro.frame(pkg,label+suffix,intro.PAUSE,intro.OPTIONS)
-        im=Image.open(io.BytesIO(b)).convert('RGB');assert im.size==(1440,720)
-        xs=[x for x in range(416,621) if all(min(im.getpixel((x,y)))>=225 for y in (212,224))]
-        assert 6<=len(xs)<=24,('Sensitivity thumb not found',xs)
-        return round(median(xs))
+        b=intro.frame(pkg,label+suffix,intro.PAUSE,intro.OPTIONS);end=time.monotonic()+7
+        while True:
+            im=Image.open(io.BytesIO(b)).convert('L');assert im.size==(1440,720)
+            # On this black panel the thumb is the only tall light shape above AND
+            # below the thin rail. A focused/pressed thumb need not be pure white.
+            xs=[x for x in range(416,621) if min(im.getpixel((x,y)) for y in (212,224))>=110]
+            if 6<=len(xs)<=24 and xs[-1]-xs[0]<24:
+                (d.OUT/(label+suffix+'.png')).write_bytes(b);return round(median(xs))
+            if time.monotonic()>end:raise AssertionError(('Sensitivity thumb not found',xs))
+            time.sleep(.4);b=d.snap(pkg);assert b
+
     before=after=read('-before')
     if change:
         target=567 if before<521 else 464;intro.tap(pkg,target,218);time.sleep(1);after=read('-changed')
