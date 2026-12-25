@@ -14,7 +14,7 @@ import subprocess
 import tempfile
 import time
 
-from release import BRANCH, REPO, api, check, check_player_proof
+from release import BRANCH, REPO, api, check, check_player_proof, check_budget_proof
 from select_stable import RESULTS, prep
 from upgrade_pair import HERE, edition_code, pair
 
@@ -130,7 +130,11 @@ def apply(folder):
           record['manager']['versionName'] == new and json.loads(prior)['manager']['versionName'] == old,
           'Selection is not bound to this edition and commit')
     dest = RESULTS/('v'+new); dest.mkdir(parents=True,exist_ok=True)
-    for name in ('record.json','provenance.json','clocks.json','release-selector.json'):
+    names=['record.json','provenance.json','clocks.json','release-selector.json']
+    if edition_code(new)>=26017:
+        check_budget_proof(json.loads(read('benchmark.json')),record['manager'],sha,record['run'])
+        names.append('benchmark.json')
+    for name in names:
         (dest/name).write_bytes(read(name))
     dest = RESULTS/('v'+old); dest.mkdir(parents=True,exist_ok=True)
     if (dest/'record.json').exists(): check((dest/'record.json').read_bytes() == prior,'Prior record was replaced')

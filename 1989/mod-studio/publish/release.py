@@ -111,6 +111,17 @@ def check_room_proof(room, manager, source, run, pack):
             re.fullmatch('[0-9a-f]{64}',f['visibleTitle']) and f['visibleTitle']!=f['stalled'] for f in returns),
             'Unknown or unresolved title freeze; no playable room proof')
 
+
+def check_caption_review(notes, room):
+    """Bind the four scored, player-rendered title lines to the four signed plays."""
+    rows=[json.loads(n['message']) for n in notes if n['title']=='Four reviewed caption matches']
+    check(len(rows)==1 and isinstance(rows[0],list) and len(rows[0])==4 and
+          all(type(v) in (float,int) and .78<=v<=1 for v in rows[0]), 'Missing reviewed room title lines')
+    for i,h in enumerate(room['captionSha256'],1):
+        got=[json.loads(n['message'])['source'] for n in notes if n['title']==f'Observed stop-{i}-caption']
+        check(got==[h],'Caption match is not from the selected signed play')
+    return rows[0]
+
 def build_outputs(version):
     # Keep the exact artifact contract for old selections. Newer releases include
     # a matched on/off benchmark on the candidate, independent of the four-room AVD.
@@ -248,6 +259,7 @@ def main():
             room,=[json.loads(n['message']) for n in notes if n['title']=='Standalone room mod']
             check_room_proof(room,manager,src,run,(HERE.parents[1]/'mods/Granny-Spawn-Selector.roto').read_bytes())
         if 'rooms / budget' in jobs:
+            check_caption_review(notes,room)
             rows=api(f"check-runs/{jobs['rooms / budget']['id']}/annotations?per_page=100")
             budget,=[json.loads(n['message']) for n in rows if n['title']=='GrannyOptimized benchmark']
             check_budget_proof(budget,manager,src,run)
@@ -267,7 +279,7 @@ def main():
         if version=='26.16':
             edition_notes = '- **New update available** appears on entry as soon as a newer stable release is known. The APK downloads automatically. **Update** becomes available only after verification; Android still asks before installing. **Later** and the auto-check setting are respected.\n'
         if version=='26.17':
-            edition_notes='- The Granny spawn slider sits lower and names the selected room. Performance Stats is two pixels higher. No Start Credits requests 0.04 s instead of 2 s for the remaining logo; engine loading is not accelerated. GrannyOptimized is a separate optional mobile render profile; no mod is preinstalled.\n'
+            edition_notes='- The Granny spawn slider sits lower and names the selected room. Performance Stats is two pixels higher. No Start Credits removes the two game credits. The Unity wordmark remained visible in the recorded cold launch even with a 0.04 s playlist entry; this is not a 50× loading speedup. GrannyOptimized is a separate optional mobile render profile; no mod is preinstalled.\n'
         notes=d/'notes.md'
         notes.write_text(f'''[**Download 1989.apk**]({url}) · Android 9+. **Player only: no game and no mods are included.** A new installation starts with an empty mod library. An in-place update keeps the library you already have.
 

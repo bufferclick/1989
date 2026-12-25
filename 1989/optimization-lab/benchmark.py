@@ -12,7 +12,6 @@ import device_studio as r
 from game_settings import meter
 from recipe import ASSET, select, read
 from render_budget import mobile_budget
-from hashlib import sha256
 
 P=r.COPY; GO='GrannyOptimized'; STAT='Performance-Stats'; ROW=GO+', By bufferclick'; OUT=r.OUT
 
@@ -45,8 +44,9 @@ def run(rehearsal=False):
     assert r.M==expected_host and r.identity(r.MANAGER)['package']==expected_host and r.shell('getprop','ro.kernel.qemu')=='1';r.install_stock(r.APK);assert 'Success' in r.adb('install',r.MANAGER);r.home();r.own('0 mods loaded')
     for mode in ('wifi','data'):r.shell('svc',mode,'disable')
     r.shell('setprop','log.tag.RotoBench','DEBUG');intro=r.intro_tools();original=fields(r.APK);expected={k:mobile_budget(k,v) for k,v in original.items()};results={};signs={}
-    for name in (STAT,GO):
+    for count,name in enumerate((STAT,GO),1):
         f=ROOT/'mods'/(name+'.roto');r.ui.push(f,f.name);r.add(f.name)
+        r.own(r.count(count))  # Files has returned AND the enabled pack is in the library before leaving.
     for label,enabled,rebuild in [('A1',False,True),('B1',True,True),('B2',True,False),('A2',False,True)]:
         if rebuild:
             r.home();r.click(ROW+(', Off' if enabled else ', In use'));r.click('Turn on' if enabled else 'Turn off');r.own(r.count(2 if enabled else 1));r.ui.tap(r.tap_sign(2 if enabled else 1,'Install' if label=='A1' else 'Update'));r.opened_game(P)

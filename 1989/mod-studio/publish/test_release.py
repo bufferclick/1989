@@ -187,3 +187,14 @@ for missing in ('stockControlTitle','openedPause'):
     try:pub.check_room_proof(room16|{missing:False},manager16,src,12,pack)
     except ValueError:pass
     else:raise AssertionError('Missing '+missing+' was accepted')
+
+# Four different PNG hashes alone do not prove legible captions. Each scored
+# mask in the signed device job must be bound to one of its actual played stops.
+cap={'captionSha256':[str(i)*64 for i in range(1,5)]}
+rows=[dict(title=f'Observed stop-{i}-caption',message=json.dumps({'source':h})) for i,h in enumerate(cap['captionSha256'],1)]
+def match_note(v):return dict(title='Four reviewed caption matches',message=json.dumps(v))
+assert pub.check_caption_review(rows+[match_note([.9]*4)],cap)==[.9]*4
+for bad in (rows,rows+[match_note([1]*3)],rows+[match_note([.77]*4)],rows[1:]+[match_note([1]*4)],rows+rows+[match_note([1]*4)]):
+    try:pub.check_caption_review(bad,cap)
+    except ValueError:pass
+    else:raise AssertionError('Accepted an unreviewed caption')

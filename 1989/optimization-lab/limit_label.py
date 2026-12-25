@@ -31,6 +31,9 @@ def read_limit(frame):
         scores.append((best,row))
     (score,chosen),(runner_up,_)=sorted(scores,key=lambda v:-v[0])[:2]
     xs=[x for x in range(900,1140) if min(im.getpixel((x,y)) for y in (376,391))>=229]
-    if score<.58 or score-runner_up<.08 or not 4<=len(xs)<=25 or abs((min(xs)+max(xs))/2-chosen['x'])>5:
+    # limit_control.py checked <12 px from the TAP on all six frames. Near an end
+    # the handle stops one radius inside the track; it need not center on that tap.
+    # Adjacent taps are >=40 px apart, so the six permitted regions are disjoint.
+    if score<.58 or score-runner_up<.08 or not 4<=len(xs)<=25 or abs((min(xs)+max(xs))/2-chosen['tapX'])>=12:
         raise ValueError(f'Unverified FPS setting (caption {score:.2f}, next {runner_up:.2f}, handle {xs})')
     return chosen['caption'],round(score,3)

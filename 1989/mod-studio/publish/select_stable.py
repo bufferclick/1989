@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 import re
 import subprocess
-from release import BRANCH, REPO, api, check_player_proof, check_room_proof, build_outputs, check_budget_proof
+from release import BRANCH, REPO, api, check_player_proof, check_room_proof, build_outputs, check_budget_proof, check_caption_review
 from upgrade_pair import edition_code, pair
 from run_evidence import outputs
 
@@ -37,9 +37,10 @@ def prep(build, clock, dest, *, prior=None):
     raw=base64.b64decode(''.join(b['content'].split()),validate=True);assert hashlib.sha256(raw).hexdigest()==h and len(raw)==b['size']
     rec=json.loads(raw);check_player_proof(rec);m=rec['manager'];old=json.loads(prior if prior is not None else (RESULTS/f'v{previous}/record.json').read_bytes())['manager']
     assert (rec['source'],rec['run'],m['versionName'],m['versionCode'],m['package'],m['signerSha256'],m['sha256'])==(source,build,edition,edition_code(edition),'app.buffer.n1989.player',old['signerSha256'],idx['1989.apk'][1])
-    room=obs(notes(jobs['rooms / separate']),'Standalone room mod');check_room_proof(room,m,source,build,(ROOT/'1989/mods/Granny-Spawn-Selector.roto').read_bytes())
+    room_notes=notes(jobs['rooms / separate']);room=obs(room_notes,'Standalone room mod');check_room_proof(room,m,source,build,(ROOT/'1989/mods/Granny-Spawn-Selector.roto').read_bytes())
     budget=None
     if 'rooms / budget' in jobs:
+        room['captionMatches']=check_caption_review(room_notes,room)
         budget=obs(notes(jobs['rooms / budget']),'GrannyOptimized benchmark');check_budget_proof(budget,m,source,build)
     times=notes(cj['compare']);clocks={}
     for cond in ('stock','scoped'):
