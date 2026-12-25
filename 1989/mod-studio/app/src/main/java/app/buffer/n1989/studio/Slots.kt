@@ -24,7 +24,7 @@ internal const val STATS="overlay/hud/performance.json"
 internal const val SATURATION="overlay/visuals/saturation.json"
 internal const val MENU="overlay/ui/menu.json"
 internal const val GRAVITY="overlay/world/gravity.json"
-internal val slots=linkedMapOf(BETTER to "Better Controls editor",OPTIMIZED to "Mobile render budget and touch delivery",GRANNY_ROOMS to "Four Granny spawn rooms",START_CREDITS to "Skip two startup credits",TITLE to "Menu subtitle",WAKE to "Wake-up ×10",EXPORT to "App name & filename",ICON to "Launcher icon",CLOCK to "Game clock",INTRO to "Intro clock ×20",GRAVITY to "World gravity", STATS to "FPS and frame time", SATURATION to "Game colour saturation", MENU to "Interactive mod menu")
+internal val slots=linkedMapOf(BETTER to "Better Controls editor",OPTIMIZED to "Mobile render budget and touch delivery",GRANNY_ROOMS to "Four Granny spawn rooms",START_CREDITS to "Quiet startup until title",TITLE to "Menu subtitle",WAKE to "Wake-up ×10",EXPORT to "App name & filename",ICON to "Launcher icon",CLOCK to "Game clock",INTRO to "Intro clock ×20",GRAVITY to "World gravity", STATS to "FPS and frame time", SATURATION to "Game colour saturation", MENU to "Interactive mod menu")
 internal const val STUDIO_GAME="app.buffer.n1989.grannylegacy.modded"
 internal data class Branding(val name:String="Granny: Legacy",val apk:String="1989-Modded-Granny.apk",val id:String=STUDIO_GAME)
 internal data class Stack(val rows:List<Library.Item>,val winners:Map<String,String>,val title:String?,val wake:Boolean,val intro:Boolean,val stats:Boolean,val saturation:Float,val menu:JSONObject?,val branding:Branding,val icon:ByteArray?,val world:Map<String,Float>) {
@@ -83,7 +83,10 @@ internal object Packs {
                     val a=objectOf(f.readBytes(),"rooms").getJSONArray("rooms")
                     require(a.length()==4 && (0..3).map { a.getString(it) }==listOf("basement","living-room","bedroom","middle-floor")){"Use the four supported Granny spawn rooms in order."}
                 }
-                START_CREDITS->require(objectOf(f.readBytes(),"skip").get("skip")==true){"No Start Credits expects skip: true."}
+                START_CREDITS->{val b=f.readBytes();val declared=JSONObject(utf(b)).has("presentation")
+                    val j=if(declared)objectOf(b,"skip","presentation") else objectOf(b,"skip")
+                    require(j.get("skip")==true && (!declared || j.get("presentation")=="loading-until-title")){"Use the built-in quiet startup presentation."}
+                }
                 BETTER->require(objectOf(f.readBytes(),"editor").get("editor")=="better-controls"){"Use the Better Controls editor."}
                 OPTIMIZED->require(objectOf(f.readBytes(),"profile").get("profile")=="mobile"){"Use the mobile render profile."}
                 STATS->require(objectOf(f.readBytes(),"enabled").get("enabled")==true){"Performance Stats expects enabled: true."}

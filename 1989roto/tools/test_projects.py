@@ -24,7 +24,8 @@ class ProjectTests(unittest.TestCase):
         official=ROOT.parent/'1989/mods';fixtures=ROOT.parent/'1989/mod-studio/ci/fixtures'
         expected=json.loads((ROOT/'web/src/mod-releases.json').read_bytes());actual=[]
         for name in ('Fast-Intro','Performance-Stats','No-Start-Credits','Granny-Spawn-Selector'):
-            old=fixtures/(name+'-26.12.roto');row=release(official/(name+'.roto'),[old] if old.exists() else [],'roto-compiler-26.15')
+            old=fixtures/(name+'-26.12.roto');published=fixtures/'public-26.17' if name=='No-Start-Credits' else official
+            row=release(published/(name+'.roto'),[old] if old.exists() else [],'roto-compiler-26.15')
             if name!='Fast-Intro':row['requiresPlayer']='26.15' if name=='Granny-Spawn-Selector' else '26.14'
             actual.append(row)
         optimized=release(official/'GrannyOptimized.roto',[],'roto-mods-26.17');actual.append(optimized|{'requiresPlayer':'26.17'})
@@ -65,8 +66,11 @@ class ProjectTests(unittest.TestCase):
             self.assertEqual(z.comment, ref.comment)
             for name in z.namelist():
                 self.assertEqual(z.read(name), ref.read(name))
-            self.assertEqual(json.loads(z.read('manifest.json'))['title'], 'No Start Credits')
-        for value in (b'{"scale":20}', b'{"skip":1}', b'{"skip":"true"}', b'{"skip":false}', b'{"skip":true,"callback":"custom"}'):
+            m=json.loads(z.read('manifest.json'));self.assertEqual((m['title'],m['version']),('No Start Credits','1.1'))
+            self.assertEqual(json.loads(z.read(p.START_CREDITS)),{'skip':True,'presentation':'loading-until-title'})
+            with zipfile.ZipFile(ROOT.parent/'1989/mod-studio/ci/fixtures/public-26.17/No-Start-Credits.roto') as old:
+                self.assertEqual(old.comment,z.comment);self.assertEqual(json.loads(old.read('manifest.json'))['version'],'1.0');p.check_slots({p.START_CREDITS:old.read(p.START_CREDITS)})
+        for value in (b'{"scale":20}', b'{"skip":1}', b'{"skip":"true"}', b'{"skip":false}', b'{"skip":true,"callback":"custom"}',b'{"skip":true,"presentation":"other"}'):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 p.check_slots({p.START_CREDITS:value})
 

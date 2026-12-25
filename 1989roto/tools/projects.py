@@ -90,7 +90,7 @@ def check_slots(parts):
             if json.loads(b.decode()) != {'rooms': ROOMS}:raise ValueError('Use exactly the four supported Granny spawn rooms in stop order.')
         elif key==START_CREDITS:
             v=json.loads(b.decode())
-            if not isinstance(v,dict) or set(v)!={'skip'} or v['skip'] is not True:raise ValueError('Startup credits expects {"skip":true}.')
+            if not isinstance(v,dict) or v.get('skip') is not True or (set(v)!={'skip'} and v!={'skip':True,'presentation':'loading-until-title'}):raise ValueError('Use skip: true, optionally with the built-in loading-until-title presentation.')
         elif key==STATS:
             v=json.loads(b.decode())
             if not isinstance(v,dict) or set(v)!={'enabled'} or v['enabled'] is not True:raise ValueError('Performance Stats expects {"enabled":true}.')

@@ -92,8 +92,10 @@ def run():
     a=playlist(r.APK);assert a==(True,True,[('',2.0),('DVloperskylt3',2.0),('OmGiCredit_GrannyProjects',3.5)])
     stock,stock_s=capture(r.GAME,r.LAUNCH,'stock');r.shell('am','force-stop',r.GAME)
     assert 'Success' in r.adb('install',r.MANAGER);r.home()
+    old=ROOT/'1989/mod-studio/ci/fixtures/public-26.17/No-Start-Credits.roto';r.ui.push(old,'Published-Credits.roto');r.add('Published-Credits.roto');r.own(r.count(1))
     for name in ('No-Start-Credits','Performance-Stats'):
         f=r.OUT/(name+'.roto');r.ui.push(f,f.name);r.add(f.name)
+    r.own('1 mod updated');r.click('Details');r.own('No Start Credits: v1.0 → v1.1',how='prefix');r.click('OK');r.click('Dismiss')
     r.ui.tap(r.tap_sign(2,'Install'));r.opened_game(r.COPY);installed=r.installed_copy(r.COPY);copy=playlist(installed);assert copy[:2]==a[:2] and len(copy[2])==1 and copy[2][0][0]=='' and abs(copy[2][0][1]-.04)<1e-6 and android_flag(r.APK) and android_flag(installed),copy;modified,signed_s=capture(r.COPY,r.STATS_ACTIVITY,'skipped')
     scores=[]
     for t in templates(r.APK):
