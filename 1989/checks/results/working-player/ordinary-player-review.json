@@ -70,6 +70,78 @@
   },
   "conclusions": {
     "build": "success",
-    "review": "success"
+    "review": "success",
+    "rooms / separate": "failure"
+  },
+  "roomControl": {
+    "job": 160326315909,
+    "archive": {
+      "name": "separate-mod-observations",
+      "id": 17876134130,
+      "digest": "sha256:6314a9fbcd9339e40dc90e1cc9a4fb7a63e6024d9886a5a7fd5d98fab8cc40a2",
+      "size_in_bytes": 18711360
+    },
+    "stock": {
+      "stage": "stock-control",
+      "package": "com.OmegaMegaGigalIntel.GrannyLegacy",
+      "visibleTitle": false,
+      "diagnosticUnavailable": "CalledProcessError"
+    },
+    "enabled": {
+      "stage": "enabled",
+      "package": "app.buffer.n1989.grannylegacy.modded",
+      "visibleTitle": true,
+      "pid": "6572",
+      "windowFocus": true,
+      "foreground": "app.buffer.n1989.grannylegacy.modded",
+      "lifecycle": [
+        "create",
+        "start",
+        "resume",
+        "top_resumed_gained"
+      ],
+      "unity": {
+        "engineInit": 0,
+        "graphicsDevice": 0,
+        "focusEvents": 0,
+        "pauseEvents": 0
+      },
+      "surfaceFrames": [
+        244,
+        265
+      ],
+      "frameContentChanged": true,
+      "lastCaptureSha256": "b7fd3c8e78b009585e6aa1702c46511199804dbe5d6f3e26eb75c9dd535795bd"
+    },
+    "played": [
+      {
+        "stop": 1,
+        "hudSha256": "d243d12a191a7cf137afaf36d9f48cb9856628bf27fb14523c226f0156db701a",
+        "pauseSha256": "34f054bd3cca0afce6acbc2f79f8e1a69c0f6d8140a57e5cc70c649032f4ed6b"
+      },
+      {
+        "stop": 2,
+        "hudSha256": "8bc77adea74f66266941ef5a766081588ec90a077824ba8e8435f1dfb583489e",
+        "pauseSha256": "182aeb5fa1506347b5cf343378cb8377386dff8155e5480bed223e6f4881a11a"
+      },
+      {
+        "stop": 3,
+        "hudSha256": "4ffc5cf0aa83b418d41cc0b716ee6e588f02f1849d537f7ca038d4cfc3bc2cb1",
+        "pauseSha256": "869bb1d778719fdbc1e297759fd8fc58314a03aa8f3795d79b015cfce873a176"
+      },
+      {
+        "stop": 4,
+        "hudSha256": "ba7c93294f93aabf2f25d805e6f3907e00d229f2c122f75b27a13f006d098135",
+        "pauseSha256": "daad2a2351790a928bd2a6986fc92cb1ebdda53b860784e1819e0d545eaf4cfb"
+      }
+    ],
+    "captionIoU": [
+      0.999,
+      0.995,
+      0.982,
+      0.989
+    ],
+    "failure": "Unmodified game control did not reach a visible title on this device",
+    "scope": "The signed room game reached all four HUD/Pause pairs. The stock startup diagnostic was unavailable, so its reason is unknown. Four captions do not override the failed unmodified-game control. No complete standalone room receipt."
   }
 }

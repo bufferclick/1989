@@ -106,6 +106,11 @@ def check_room_proof(room, manager, source, run, pack):
           'Selector playthroughs or disabled-game restore missing')
     if tuple(map(int,manager['versionName'].split('.'))) >= (26,17):
         captions=room.get('captionSha256') or [];check(len(set(captions))==len(captions)==4 and all(re.fullmatch('[0-9a-f]{64}',h) for h in captions),'Four distinct room captions required')
+    if tuple(map(int,manager['versionName'].split('.'))) >= (26,18):
+        stock=room.get('stockControl');check(isinstance(stock,dict),'No stock title control')
+        scores=stock.get('scores')
+        check(type(stock.get('attempt')) is int and stock['attempt'] in (1,2) and isinstance(scores,list) and len(scores)==4 and all(type(v) in (int,float) and .76<v<=1 for v in scores) and
+              isinstance(stock.get('sha256'),str) and re.fullmatch(r'[a-f0-9]{64}',stock['sha256']), 'Missing visible unmodified control before playing')
     if tuple(map(int,manager['versionName'].split('.'))) >= (26,16):
         check(room.get('stockControlTitle') is True and room.get('openedPause') is True,
               'Missing visible stock control or interactive room proof')

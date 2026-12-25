@@ -196,6 +196,15 @@ for missing in ('stockControlTitle','openedPause'):
     except ValueError:pass
     else:raise AssertionError('Missing '+missing+' was accepted')
 
+# The room control starts from the stock game, not a successfully signed copy.
+room18=dict(room16,playerVersion='26.18',captionSha256=[str(i)*64 for i in range(1,5)]);manager18=dict(manager16,versionName='26.18')
+stock=dict(attempt=1,scores=[.99,.98,.95,.92],sha256='2'*64)
+pub.check_room_proof(room18|{'stockControl':stock},manager18,src,12,pack)
+for v in (None,True,stock|{'attempt':3},stock|{'attempt':True},stock|{'scores':[.99,.99,.76,.99]},stock|{'sha256':'missing'}):
+    try:pub.check_room_proof(room18|{'stockControl':v},manager18,src,12,pack)
+    except ValueError:pass
+    else:raise AssertionError('Missing stock title evidence passed')
+
 # Four different PNG hashes alone do not prove legible captions. Each scored
 # mask in the signed device job must be bound to one of its actual played stops.
 cap={'captionSha256':[str(i)*64 for i in range(1,5)]}

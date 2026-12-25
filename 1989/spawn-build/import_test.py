@@ -134,13 +134,17 @@ def run():
     # Same offline AVD, stock game and ordinary launcher first. Capture the renderer and
     # lifecycle in both cases; never reinterpret a stalled title as a successful play.
     r.shell('dumpsys','SurfaceFlinger','--timestats','-enable')
-    r.base.start(r.GAME,r.LAUNCH)
+    # Require a real matched stock title *before* signing or playing. The shared
+    # stock launcher may retry once only after observing Android Home >12 s;
+    # a wrong or black foreground game frame is never a retry or a match.
     try:
-        r.base.get_frame(r.GAME,'stock-control-title.png',r.base.REFS/'before-play.png',r.base.TITLE)
-        stock_visible=True
+        control,_=r.base.title(r.GAME,'stock-control-title.png')
     except RuntimeError:
-        stock_visible=False
-    record_title(r,r.GAME,'stock-control',stock_visible)
+        record_title(r,r.GAME,'stock-control',False)
+        raise
+    record_title(r,r.GAME,'stock-control',True)
+    control=dict(attempt=control['launchAttempt'],scores=control['originalTitleAndButtonsOverlap'],
+                 sha256=sha((r.OUT/'stock-control-title.png').read_bytes()))
     r.shell('input','keyevent','KEYCODE_HOME');r.shell('am','force-stop',r.GAME)
     pack=tmp/slug;assert pack.read_bytes()==(ROOT/'mods'/slug).read_bytes()
     with zipfile.ZipFile(pack) as z:
@@ -170,8 +174,7 @@ def run():
     assert on['signer']==off['signer'] and on['apk']!=off['apk']
     raw,*_=options(intro,'disabled',False);(r.OUT/'restored-options.png').write_bytes(raw)
     restored=play(intro,'restored')
-    assert stock_visible,'Unmodified game control did not reach a visible title on this device'
-    result=dict(captionSha256=captions,stockControlTitle=True,titleFocusReturns=title_returns,mod=slug,sha256=sha(pack.read_bytes()),bytes=pack.stat().st_size,source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']),host=r.M,emptyBeforeImport=True,handleStopAndX=moves,playedStops=played,openedPause=True,enabled=on,disabled=off,restoredPlay=restored,playerSha256=player['sha256'],playerVersion=player['versionName'],releaseCompatibility='Ordinary candidate player; separate mod imported through Files. Not a publication test.')
+    result=dict(captionSha256=captions,stockControlTitle=True,stockControl=control,titleFocusReturns=title_returns,mod=slug,sha256=sha(pack.read_bytes()),bytes=pack.stat().st_size,source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']),host=r.M,emptyBeforeImport=True,handleStopAndX=moves,playedStops=played,openedPause=True,enabled=on,disabled=off,restoredPlay=restored,playerSha256=player['sha256'],playerVersion=player['versionName'],releaseCompatibility='Ordinary candidate player; separate mod imported through Files. Not a publication test.')
     (r.OUT/'standalone-mod.json').write_text(json.dumps(result,indent=2)+'\n');print('::notice title=Standalone room mod::'+json.dumps(result),flush=True)
 
 if __name__=='__main__':

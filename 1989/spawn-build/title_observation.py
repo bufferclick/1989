@@ -6,6 +6,7 @@ A resumed activity, a changing surface, or a stock control cannot pass a signed-
 import hashlib
 import json
 import re
+import subprocess
 import time
 
 
@@ -24,7 +25,14 @@ def observe(r, pkg, stage, matched):
     def frames():
         live=set(r.shell('dumpsys','SurfaceFlinger','--list').splitlines())
         return active_surface(r.shell('dumpsys','SurfaceFlinger','--timestats','-dump'),pkg,live)
-    pid = r.shell('pidof',pkg)
+    try:
+        pid = r.shell('pidof',pkg)
+    except subprocess.CalledProcessError as e:
+        # pidof returns 1 when the process is absent. Preserve the actual
+        # foreground/window and surface diagnostics instead of losing them all.
+        # Neither a missing process nor a diagnostic can match the title.
+        if e.returncode != 1:raise
+        pid = ''
     win = re.search(r'mCurrentFocus=([^\n]+)',r.shell('dumpsys','window','displays'))
     lifecycle = []; unity = {}
     if re.fullmatch(r'\d+',pid):

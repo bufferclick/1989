@@ -1,5 +1,7 @@
 # Stock-game compatibility test
 
+**Working Android player, separate from the stock-only tests below:** [two installed GLB visuals, blank control and restore with actual camera captures](results/working-player/skin-models.md) · [same-source controls, settings, startup and timing results](results/working-player/README.md). The public 26.17 APK has not been replaced by this build.
+
 **If a new signature is acceptable:** [1989 Title Builder produced a working subtitle in a side-by-side game copy](results/title-builder/v1/README.md). That is a different package; the unchanged-stock results below are not reclassified.
 
 **New: [30 distinct routes and deciding tests](mod-routes.md).** Two new installable test APKs and a [new authorable pack](../picker-lab/Lantern-Shift.roto) passed a [playable Android Files control](results/picker-lab/v1/README.md): choosing the file changed both the subtitle and the winning puzzle sequence, and disabling it restored the original. On the **actual stock Mobile 1.3.3 title** the same File Desk manager offered the winning `subtitle.txt`: [off → offered → off frames](results/mobile-1.3.3/file-desk/README.md), **0 opens, no added line**. No test reader was installed in that stock run.

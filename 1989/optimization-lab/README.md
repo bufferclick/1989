@@ -8,7 +8,7 @@ The player derives its profile from the exact 1.3.3 engine settings. Fixed DPI r
 
 One API 34 AVD, the same signed player, same game/signer, Performance Stats 1.2 throughout. **A1 → B1 → B2 → A2**: baseline, optimized, second cold optimized launch, baseline restored. Enter the Day 1 HUD each time. Select the highest observed stock limit and read the actual label in Visuals. Fixed warm-up and a 24 s capture without screen recording or OCR during that window. Only the benchmark opts into `log.tag.RotoBench=DEBUG` on the AVD; the timestamps come from the same texture and producer as the displayed Stats numbers. Calculate FPS as intervals divided by elapsed time, and p95 from individual intervals including stalls. Save all four series, visible meter readings and cap captures. No refresh-rate counter masquerading as FPS.
 
-Three taps per condition open the actual Pause screen, then resume. The reported time from adb tap request to **observed** Pause includes transport, screen capture and matching delay: an upper bound, not touch-to-photon latency. A software-rendered emulator cannot measure a handset's temperature, power draw, thermal throttling or physical touch and display latency. Compare uncapped for capacity; for daily play on a hot phone, use a comfortable frame cap and stop to let it cool if Android shows a thermal warning. A higher uncapped frame rate is not evidence of lower sustained power.
+Three taps per condition open the actual Pause screen, then resume. The reported time from adb tap request to **observed** Pause includes transport, screen capture and matching delay: an upper bound, not touch-to-photon latency. A software-rendered emulator cannot measure a handset's temperature, power draw, thermal throttling or physical touch and display latency. Compare both profiles at the same verified cap. Stock Mobile 1.3.3 offers no independently verified uncapped setting. For daily play on a hot phone, use a comfortable cap and stop to let it cool if Android shows a thermal warning. A higher uncapped frame rate is not evidence of lower sustained power.
 
 ### Stock FPS limit: observed, not guessed
 
@@ -19,6 +19,8 @@ To independently recompute a finished comparison, extract its measurements artif
 ### Selected public player vs. rehearsal
 
 The [public 26.17 player](../checks/results/mod-studio/v26.17/README.md) has a separate [four-take comparison](../checks/results/mod-studio/v26.17/frames.md). Across matched windows it delivered 2.13 FPS off and 2.25 FPS on (+5.4%) on its software-rendered emulator; median time to observed Pause did not improve. Reproduce that table with `python 1989/optimization-lab/report.py 1989/checks/results/mod-studio/v26.17/render-budget.json`. Do not combine those frames with the earlier test below.
+
+[Later working-player check with the thermal label visible](../checks/results/working-player/README.md#render-comparison-after-moving-the-thermal-label-clear-of-continue): both stock Options regions stayed readable in all four takes. The emulator delivered 2.60 FPS off and 2.80 on; both on runs were slower to show Pause. That test used a non-shipping host, not the released APK.
 
 ### Rehearsal on Android 14 (test player, not a handset)
 
