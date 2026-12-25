@@ -15,7 +15,8 @@ def check():
         for name in src.namelist():
             b=src.read(name);dst.writestr(name,json.dumps(json.loads(b)|dict(version='0.9')).encode() if name=='manifest.json' else b)
     r.ui.push(old,old.name);r.add(old.name);r.click('Better Controls, By bufferclick, In use');r.click('Turn off')
-    r.ui.push(f,f.name);r.add(f.name);r.own('1 mod updated');r.home();r.own('1 mod updated');r.click('Details');r.own('Better Controls: v0.9 → v1.0',how='prefix');r.click('OK');r.click('Dismiss');r.click('Better Controls, By bufferclick, Off');r.click('Turn on')
+    r.ui.push(f,f.name);r.add(f.name);r.own('1 mod updated');r.home();r.own('1 mod updated');r.screen('mods-updated-files.png');r.click('Details');r.own('Better Controls: v0.9 → v1.0',how='prefix');r.click('OK');r.click('Dismiss');r.click('Better Controls, By bufferclick, Off');r.click('Turn on')
+    print('::notice title=Files update receipt::An installed, disabled Better Controls 0.9 was replaced by 1.0. The receipt survived re-entry, showed old and new versions, and dismissal preserved the off state.',flush=True)
     pkg=r.COPY;intro=r.intro_tools()
     def sign(n,kind):r.ui.tap(r.tap_sign(n,kind));r.opened_game(pkg);title(pkg)
     def play(label):intro.tap(pkg,*intro.start_to_tips(pkg,label));intro.frame(pkg,label+'-hud',intro.HUD,((136,96,194,228),))
@@ -37,6 +38,7 @@ def check():
     r.ui.tap(node('Select next control'));assert node(alpha) is not None;r.ui.tap(node('Switch scale or opacity'));assert node(scale) is not None
     # Keep Crouch at its stock appearance as an independent HUD/image witness.
     r.ui.tap(node('Apply to all buttons'));r.ui.tap(node('Reset selected setting'));r.ui.tap(node('Switch scale or opacity'));r.ui.tap(node('Reset selected setting'));r.ui.tap(node('Pause control'))
+    print('::notice title=Changed control preview::'+json.dumps(dict(original=before,moved=moved,scale=scale,opacity=alpha)),flush=True)
     r.screen('controls-editor.png');r.ui.tap(node('Save for next sign'));r.own(r.count(1));sign(1,'Update');play('better')
     # The old gear must not open Pause. A press towards the right of the enlarged
     # target must open the actual menu; reject the original-sized target or a dead drawing.

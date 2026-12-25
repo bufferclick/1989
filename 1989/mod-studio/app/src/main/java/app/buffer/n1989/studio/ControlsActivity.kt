@@ -41,11 +41,25 @@ class ControlsActivity : Activity() {
         @Suppress("DEPRECATION") window.decorView.systemUiVisibility=View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
         field=FrameLayout(this);field.background=PracticeField();setContentView(field)
         for(i in model.pads.indices){val tile=label("");tiles+=tile;field.addView(tile);tile.isFocusable=true;tile.setOnClickListener{select(i)}
-            var pointer=-1;var dx=0f;var dy=0f
+            var pointer=-1;var dx=0f;var dy=0f;var downX=0f;var downY=0f
+            fun follow(e:MotionEvent){
+                if(e.getPointerId(0)!=pointer || (e.rawX==downX && e.rawY==downY))return
+                val w=field.width;val h=field.height
+                if(w<tile.width||h<tile.height||w==0||h==0)return
+                val x=(e.rawX-dx).coerceIn(0f,(w-tile.width).toFloat())
+                val y=(e.rawY-dy).coerceIn(0f,(h-tile.height).toFloat())
+                model.pads[i]=model.pads[i].copy(x=(x+tile.width/2f)/w,y=(y+tile.height/2f)/h,moved=true)
+                // Just translate this tile. Don't repaint every icon on each motion event.
+                tile.x=x;tile.y=y
+            }
             tile.setOnTouchListener{v,e->when(e.actionMasked){
-                MotionEvent.ACTION_DOWN->{pointer=e.getPointerId(0);dx=e.rawX-v.x;dy=e.rawY-v.y;select(i);true}
-                MotionEvent.ACTION_MOVE->{if(e.getPointerId(0)==pointer){val p=model.pads[i];val w=field.width;val h=field.height;val x=(e.rawX-dx+v.width/2f).coerceIn(v.width/2f,w-v.width/2f);val y=(e.rawY-dy+v.height/2f).coerceIn(v.height/2f,h-v.height/2f);model.pads[i]=p.copy(x=x/w,y=y/h,moved=true);place()};true}
-                MotionEvent.ACTION_UP->{pointer=-1;v.performClick();true};MotionEvent.ACTION_CANCEL->{pointer=-1;true};else->true}}
+                MotionEvent.ACTION_DOWN->{v.requestUnbufferedDispatch(e);pointer=e.getPointerId(0);downX=e.rawX;downY=e.rawY;dx=downX-v.x;dy=downY-v.y;select(i);true}
+                MotionEvent.ACTION_MOVE->{follow(e);true}
+                // Android need not emit a MOVE at the lift coordinates. Commit the real
+                // final position; using the penultimate sample left fast drags short.
+                MotionEvent.ACTION_UP->{follow(e);pointer=-1;v.performClick();true}
+                MotionEvent.ACTION_POINTER_UP->{if(e.getPointerId(e.actionIndex)==pointer){if(e.actionIndex==0)follow(e);pointer=-1};true}
+                MotionEvent.ACTION_CANCEL->{pointer=-1;true};else->true}}
         }
         tray=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;background=face(0xf2222323.toInt(),0xff080808.toInt());setPadding(dp(5),dp(2),dp(5),dp(2))};field.addView(tray,pin(dp(270),-2,Gravity.TOP or Gravity.CENTER_HORIZONTAL))
         val heading=LinearLayout(this);tray.addView(heading);cycle=action(""){select((selected+1)%tiles.size)};cycle.contentDescription="Select next control";heading.addView(cycle,LinearLayout.LayoutParams(0,-2,1f));heading.addView(action("Move panel"){bottom=!bottom;place()})
