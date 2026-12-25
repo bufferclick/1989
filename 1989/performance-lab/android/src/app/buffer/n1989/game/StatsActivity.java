@@ -27,6 +27,7 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
     private TextureView texture;
     private TextView meter;
     private DeviceHeat heat;
+    private StartupScreen start;
     private Surface output;
     private boolean connected, foreground;
     private long first, last;
@@ -68,7 +69,7 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         if(game.needsImage)getWindow().addFlags(WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED);
         super.onCreate(state);
         FrameLayout content=findViewById(android.R.id.content);
-        if(!game.needsImage){attachMenu(content);return;}
+        if(!game.needsImage){attachMenu(content);if(game.quietStart && state==null)start=new StartupScreen(content,null);return;}
         meter=new TextView(this);meter.setTextColor(Color.WHITE);meter.setBackgroundColor(0xff141414);meter.setAlpha(0.5f);
         meter.setTextSize(10);meter.setIncludeFontPadding(false);meter.setTypeface(android.graphics.Typeface.MONOSPACE);int pad=Math.round(3*getResources().getDisplayMetrics().density);
         meter.setPadding(pad,pad/2,pad,pad/2);meter.setClickable(false);meter.setFocusable(false);meter.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);reset();
@@ -86,7 +87,9 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         meter.setVisibility(game.meter?View.VISIBLE:View.GONE);content.addView(meter,pos);
         heat=new DeviceHeat(this, content, pad);
         attachMenu(content);
+        if(game.quietStart && state==null)start=new StartupScreen(content,texture);
     }
+    @Override protected void onDestroy(){if(start!=null)start.finish();super.onDestroy();}
     private void setSaturation(float amount){
         if (amount==1f) { texture.setLayerPaint(new android.graphics.Paint()); return; }
         android.graphics.ColorMatrix matrix=new android.graphics.ColorMatrix();matrix.setSaturation(amount);

@@ -83,7 +83,7 @@ def unity_comparison(stock,signed):
     result.update(sampleHz=6,stockMatchedSeconds=round(result['stockMatches']/6,2),signedMatchedSeconds=round(result['signedMatches']/6,2))
     print('::notice title=Unity wordmark on cold launch::'+json.dumps(result),flush=True)
     # Regression for the supported feature, not a claim to skip the engine.
-    assert result['stockMatches']>=2 and len(signed)>0,result
+    assert result['stockMatches']>=2 and len(signed)>0 and result['signedMatches']==0,result
     return result
 
 def run():
@@ -102,7 +102,7 @@ def run():
     assert all(x['stockMatches']>=2 and x['signedPeak']<.70 for x in scores),scores
     from game_settings import meter,battery_display
     unity=unity_comparison(stock,modified)
-    samples=meter(r.COPY,'compact-stats.png');heat=battery_display(r.COPY);result={'emulatedBatteryC':heat,'scope':'Isolated Android fixture; Unity wordmark compared with stock at 6 samples/s. A 0.04 s playlist entry is a request, not a measurement of load speed; both reached title.', 'secondsToMatchedTitle':{'stock':stock_s,'signed':signed_s},'stockPlaylist':a[2],'installedPlaylist':copy[2],'installedSplashFlags':copy[:2],'androidSplashEnable':True,'unity':unity,'scores':scores,'displayed':samples};(r.OUT/'boot-check.json').write_text(json.dumps(result,indent=2)+'\n');print('::notice title=Boot comparison::'+json.dumps(result))
+    samples=meter(r.COPY,'compact-stats.png');heat=battery_display(r.COPY);result={'emulatedBatteryC':heat,'scope':'Isolated Android fixture; Unity wordmark compared with stock at 6 samples/s. Local loading presentation until Unity draws the coloured scene; no claim of accelerated engine loading. Both reached title.', 'secondsToMatchedTitle':{'stock':stock_s,'signed':signed_s},'stockPlaylist':a[2],'installedPlaylist':copy[2],'installedSplashFlags':copy[:2],'androidSplashEnable':True,'unity':unity,'scores':scores,'displayed':samples};(r.OUT/'boot-check.json').write_text(json.dumps(result,indent=2)+'\n');print('::notice title=Boot comparison::'+json.dumps(result))
 if __name__=='__main__':
     try:run()
     except Exception:
