@@ -71,7 +71,8 @@
   "conclusions": {
     "build": "success",
     "review": "success",
-    "rooms / separate": "failure"
+    "rooms / separate": "failure",
+    "rooms / budget": "success"
   },
   "roomControl": {
     "job": 160326315909,
@@ -143,5 +144,191 @@
     ],
     "failure": "Unmodified game control did not reach a visible title on this device",
     "scope": "The signed room game reached all four HUD/Pause pairs. The stock startup diagnostic was unavailable, so its reason is unknown. Four captions do not override the failed unmodified-game control. No complete standalone room receipt."
+  },
+  "workflowConclusion": "failure",
+  "budget": {
+    "job": 160326315930,
+    "archive": {
+      "name": "render-budget-benchmark",
+      "id": 17876744633,
+      "size_in_bytes": 49721562,
+      "digest": "sha256:537bbb3cd43f55f99451461e3e2b152491aa1126adf71f8e66d1b4b9c61024b1"
+    },
+    "scope": "Four-take ordinary APK benchmark notice in a failed overall workflow. Not the separate raw-recomputed non-shipping comparison, a handset measurement, or a release handoff.",
+    "weightedOffFPS": 2.21,
+    "weightedOnFPS": 2.47,
+    "changePercent": 11.6,
+    "test": {
+      "managerPackage": "app.buffer.n1989.player",
+      "player": "38ee6a532802ebba484e954cf9fec3a111a3784e59c763c9fb99c707997fd065",
+      "pack": "9d28c4acfadd76e94943ca4fac33a8f1ff4eab04081e60d119727dbaa89ab5ff",
+      "stats": "29bd15a96f37deec9ea3ee2befcac6203184793d85305e231a4b79fb103b7822",
+      "source": "606e89e7c4242b6a44d184815506e8ded3146f2d",
+      "run": 51855269825,
+      "scope": "API 34 software-rendered AVD. Same Performance Stats pack and FPS setting; each take starts at Day 1. Thermal and physical touch latency not measured.",
+      "conditions": {
+        "A1": {
+          "intervals": 53,
+          "seconds": 23.645,
+          "fps": 2.24,
+          "medianMs": 446.45,
+          "p95Ms": 483.17,
+          "longestMs": 498.21,
+          "over33ms": 53,
+          "displayed": [
+            [
+              2.0,
+              457.5
+            ],
+            [
+              2.0,
+              547.9
+            ],
+            [
+              2.0,
+              571.6
+            ]
+          ],
+          "limit": "finite 144",
+          "limitText": "FPS Limit (144)",
+          "captionIoU": 0.996,
+          "optionsIoU": {
+            "heading": 1.0,
+            "continueButton": 0.996
+          },
+          "pauseObservedMs": [
+            3466.7,
+            3282.0,
+            3360.5
+          ]
+        },
+        "B1": {
+          "intervals": 59,
+          "seconds": 23.805,
+          "fps": 2.48,
+          "medianMs": 401.05,
+          "p95Ms": 451.0,
+          "longestMs": 451.57,
+          "over33ms": 59,
+          "displayed": [
+            [
+              3.0,
+              392.1
+            ],
+            [
+              2.0,
+              541.4
+            ],
+            [
+              1.0,
+              857.1
+            ]
+          ],
+          "limit": "finite 144",
+          "limitText": "FPS Limit (144)",
+          "captionIoU": 0.813,
+          "optionsIoU": {
+            "heading": 0.969,
+            "continueButton": 0.88
+          },
+          "pauseObservedMs": [
+            3478.3,
+            3572.4,
+            3726.4
+          ]
+        },
+        "B2": {
+          "intervals": 56,
+          "seconds": 22.719,
+          "fps": 2.46,
+          "medianMs": 403.06,
+          "p95Ms": 449.2,
+          "longestMs": 457.7,
+          "over33ms": 56,
+          "displayed": [
+            [
+              3.0,
+              385.7
+            ],
+            [
+              1.0,
+              680.0
+            ],
+            [
+              1.0,
+              1037.4
+            ]
+          ],
+          "limit": "finite 144",
+          "limitText": "FPS Limit (144)",
+          "captionIoU": 0.817,
+          "optionsIoU": {
+            "heading": 0.969,
+            "continueButton": 0.88
+          },
+          "pauseObservedMs": [
+            3589.2,
+            3466.5,
+            3619.1
+          ]
+        },
+        "A2": {
+          "intervals": 53,
+          "seconds": 24.229,
+          "fps": 2.19,
+          "medianMs": 451.06,
+          "p95Ms": 504.51,
+          "longestMs": 531.83,
+          "over33ms": 53,
+          "displayed": [
+            [
+              2.0,
+              442.0
+            ],
+            [
+              1.0,
+              1439.3
+            ],
+            [
+              1.0,
+              813.8
+            ]
+          ],
+          "limit": "finite 144",
+          "limitText": "FPS Limit (144)",
+          "captionIoU": 0.999,
+          "optionsIoU": {
+            "heading": 1.0,
+            "continueButton": 0.997
+          },
+          "pauseObservedMs": [
+            3238.7,
+            3257.9,
+            3275.3
+          ]
+        }
+      },
+      "signs": {
+        "A1": {
+          "apk": "0f109ae23b387cf5f0f39734a89732ebe31ff40d14c994b50ddfb85fbd54f1df",
+          "signer": [
+            "1996e2b7264743d962a1cade697a20b0d87a9c6d36df8d6501dc78fc8350be49"
+          ]
+        },
+        "B1": {
+          "apk": "8b205bab5da322dfcb2f1632ecd55a3f073031837728bd15ec563c5994c0d390",
+          "signer": [
+            "1996e2b7264743d962a1cade697a20b0d87a9c6d36df8d6501dc78fc8350be49"
+          ]
+        },
+        "A2": {
+          "apk": "b063e901b37dbec685b7f0f63eb718633467d1c5a42497856393523f18fce282",
+          "signer": [
+            "1996e2b7264743d962a1cade697a20b0d87a9c6d36df8d6501dc78fc8350be49"
+          ]
+        }
+      },
+      "restored": true
+    }
   }
 }
