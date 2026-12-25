@@ -43,12 +43,17 @@ def sha(data):
 
 
 
-def check_standalone_player(data):
+def check_standalone_player(data, *, requires_visual=False):
     with zipfile.ZipFile(io.BytesIO(data)) as app:
         entries=app.namelist()
         check('AndroidManifest.xml' in entries and len(entries)==len(set(entries)) and
               not any(p.lower().endswith(('.roto','.1989project','.apk','.p12','.jks','.keystore')) for p in entries),
               'The player download must not contain mods, projects, another APK or signing keys')
+
+        if requires_visual or 'assets/textures.json' in entries:
+            path='assets/textures.json'
+            check(path in entries and 0<app.getinfo(path).file_size<=2*1024*1024,'Missing ordinary visual recipe')
+            spec=json.loads(app.read(path));check(spec.get('schema')==1 and spec.get('observer') is False and not any(n.lower().endswith('.glb') for n in entries),'A non-shipping visual fixture cannot be published')
 
 
 def check_stable_predecessor(version, signer, folder, expected=None):
@@ -259,7 +264,7 @@ def main():
         from upgrade_pair import edition_code
         check(manager['versionCode']==edition_code(version),'Manager version code does not match the edition')
         check_player_proof(record)
-        check_standalone_player(data)
+        check_standalone_player(data, requires_visual=tuple(map(int,version.split('.'))) >= (26,18))
         if rooms:
             job=jobs['rooms / separate']
             notes=api(f"check-runs/{job['id']}/annotations?per_page=100")

@@ -1,0 +1,8 @@
+{
+  "run": 51838789508,
+  "source": "aee7a0dde8f63c37bbfab86c2f0681c483550815",
+  "job": 160264465082,
+  "archive": 17869387447,
+  "digest": "sha256:23b971a9105732a84077bedc6e851a56fbdaf9277ac5ab4eb053f57e3d659675",
+  "stage": "Android installed and launched the signed game with TEXTURES enabled, but the strict four-crop title matcher timed out in the foreground. No Files or model swap observation from this run."
+}

@@ -16,6 +16,14 @@ for name in ('assets/a.roto','assets/a.ROTO','assets/example.1989project','asset
     except ValueError:pass
     else:raise AssertionError('Bundled content in the player: '+name)
 
+for observer in (True,False,None):
+    b=io.BytesIO(player_fixture())
+    if observer is not None:
+        with zipfile.ZipFile(b,'a') as z:z.writestr('assets/textures.json',json.dumps(dict(schema=1,observer=observer)))
+    try:pub.check_standalone_player(b.getvalue(),requires_visual=True)
+    except ValueError:assert observer is not False
+    else:assert observer is False
+
 with tempfile.TemporaryDirectory() as temp:
     root=Path(temp);here=root/'publish';here.mkdir();(root/'version.txt').write_text('26.13\n');src='a'*40;blob=player_fixture();sha=pub.sha(blob);fp='f'*64
     env={'GITHUB_REPOSITORY':pub.REPO,'GITHUB_REF':'refs/heads/'+pub.BRANCH,'RUNNER_ENVIRONMENT':'github-hosted','GITHUB_SHA':'b'*40,'RUNNER_TEMP':temp}
