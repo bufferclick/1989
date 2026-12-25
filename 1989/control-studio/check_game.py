@@ -46,7 +46,14 @@ def check():
     from PIL import Image
     assert not r.base.labels_match(frame,Image.open(intro.PAUSE).convert('L'),intro.OPTIONS),'Old gear still opened Pause'
     stock_radius=44;pause(moved[0]+stock_radius+6,moved[1],'enlarged-hit');intro.tap(pkg,719,383);node('Save for next sign');again=center(node('Pause control'));assert max(abs(a-b) for a,b in zip(moved,again))<=2
-    r.ui.tap(node('Cancel'));r.home();r.click('Better Controls, By bufferclick, In use');r.click('Turn off');sign(0,'Update');play('stock-restored');pause(63,60,'restored');intro.tap(pkg,719,383)
+    print('::notice title=Signed control hit targets::'+json.dumps(dict(former=before,formerIgnored=True,center=moved,enlargedHit=[moved[0]+stock_radius+6,moved[1]],openedPause=True,persisted=again)),flush=True)
+    # Cancel from the external editor returns to the signed game task. Don't race
+    # that pending resume by force-stopping and immediately starting the manager.
+    r.ui.tap(node('Cancel'));r.opened_game(pkg);r.shell('input','keyevent','KEYCODE_HOME');end=time.monotonic()+12
+    while r.base.foreground() not in ('com.google.android.apps.nexuslauncher','com.android.launcher3'):
+        if time.monotonic()>end:raise AssertionError('The game did not return to the Android launcher')
+        time.sleep(.2)
+    r.home();r.click('Better Controls, By bufferclick, In use');r.click('Turn off');sign(0,'Update');play('stock-restored');pause(63,60,'restored');intro.tap(pkg,719,383)
     ref=r.base.REFS.parent/'layout-menu/layout-after-7s.png';intro.frame(pkg,'stock-chooser-restored',ref,((28,622,165,667),));assert r.base.foreground()==pkg
     # Rebuild the manager-side draft from the same global.settings that carries
     # stock sensitivity and positioning. Reject corrupted layout before replacing either.

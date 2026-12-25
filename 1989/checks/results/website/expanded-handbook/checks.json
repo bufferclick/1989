@@ -1,0 +1,46 @@
+{
+  "source": "697687582009298aa679d017b18657df84803ebc",
+  "bytes": 342395,
+  "chapters": 55,
+  "listings": 49,
+  "practice": {
+    "job": 160255832637,
+    "player": "4449f7ed5a32781efc82d9d7e738dde1edaf0ee94f7d9733670387bce0591ad4",
+    "edition": "26.14",
+    "pack": "ed7fffa7c45a37fd7ecbc11802d2d03a1bb0377767b960dd9ea086a23f6f6c09",
+    "guide": "8e28a5f6ed004ed518531cfa864b288f715e7d962f8186eb8cdf680db942335a",
+    "shop": [
+      0,
+      25,
+      25
+    ],
+    "gameplaySamples": [
+      [
+        1.0,
+        767.8
+      ],
+      [
+        2.0,
+        509.7
+      ],
+      [
+        1.0,
+        757.7
+      ]
+    ],
+    "removedMenu": true,
+    "gamePackage": "app.buffer.n1989.grannylegacy.modded",
+    "signer": [
+      "297a00190f4375792c6855dccbf73bc185da50659220b8e3ad62e1996a7f4ebe"
+    ],
+    "run": 51836095908
+  },
+  "website": {
+    "run": 51836095901,
+    "jobs": {
+      "build": 160255832792,
+      "review": 160256566533
+    },
+    "scope": "Build, browser checks and proposal preview only; not a merge or deployment."
+  }
+}

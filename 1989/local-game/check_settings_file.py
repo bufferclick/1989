@@ -106,16 +106,20 @@ def run(after_boot=False):
     r.base.start(r.COPY,r.STATS_ACTIVITY);shop(r.COPY,'imported',937,unlocked=True)
     restored=visual(r.COPY,'restored',True,r.STATS_ACTIVITY)
     assert initial['after']-restored['after']>65
-    r.base.start(r.COPY,r.STATS_ACTIVITY);stick=_stick(enter_hud(r.COPY,intro,'transfer-restored'));thumb=sensitivity(r.COPY,intro,'transfer-restored-slider')
-    from math import dist
-    assert dist(other_stick,stick)>120 and dist(stick,layout['movedAt'])<=6 and abs(layout['sensitivityChosen']-thumb)<=2 and abs(other-thumb)>60, (layout,other,thumb,stick)
-
     # Only move the test document this very run created in Downloads; prevent Files
     # auto-suffixing the second export. Never read private app files or clear game data.
     r.shell('mv','/sdcard/Download/global.settings','/sdcard/Download/first-export.settings')
     r.home();again=export();coverage('secondCoverage',again)
     mismatches={g:sorted(k for k in doc[g].keys()|again[g].keys() if doc[g].get(k)!=again[g].get(k)) for g in GROUPS}
     assert again==doc, ('Cold-launch re-export differed from the imported file',mismatches)
+    # Export at the cold title before starting another randomized Day 1. The game
+    # is allowed to choose a new item Preset when Play starts a new run. Do not
+    # exempt Preset (or any other key) from the document equality check above.
+    r.base.start(r.COPY,r.STATS_ACTIVITY);stick=_stick(enter_hud(r.COPY,intro,'transfer-restored'));thumb=sensitivity(r.COPY,intro,'transfer-restored-slider')
+    from math import dist
+    assert dist(other_stick,stick)>120 and dist(stick,layout['movedAt'])<=6 and abs(layout['sensitivityChosen']-thumb)<=2 and abs(other-thumb)>60, (layout,other,thumb,stick)
+
+    print('::notice title=Settings transfer in gameplay::'+json.dumps(dict(differentStick=other_stick,restoredStick=stick,differentThumb=other,importedThumb=thumb,fullColdExport=True)),flush=True)
     record={'scope':'Android Files and signed-out game UI on an isolated test fixture; only settings initialized on this device.',
             'exported':'global.settings','backupKeys':sorted(k for g in GROUPS for k in doc[g]),
             'balance':[995,937],'FOV':[85,65],'knobs':[initial['after'],restored['after']],
