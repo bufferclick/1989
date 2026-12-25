@@ -137,7 +137,7 @@ def sensitivity(pkg,intro,label,change=False):
     return after
 
 
-def position(pkg,intro):
+def move_stock_stick(pkg,intro,name,label):
     """Use the stock device check's tap/green-preview/shake sequence, in THIS signed game.
     Observe the white gameplay stick before the edit, after Resume, and on a cold start of
     the same generation. Merely moving a preview or resetting on every launch is not enough.
@@ -158,10 +158,16 @@ def position(pkg,intro):
             intro.tap(pkg,63,60);intro.frame(pkg,'layout-options',intro.PAUSE,intro.OPTIONS)
             intro.tap(pkg,719,383);intro.frame(pkg,'layout-select',ref,self.chooser_boxes)
 
-    original=_stick(intro.frame(pkg,'layout-original',intro.HUD,intro.STICK))
-    probe=SignedProbe(d.OUT);profile=HERE/'packs/Left-Middle.roto'
-    frame=probe.profile('layout',profile);(d.OUT/'layout-moved.png').write_bytes(frame);moved=_stick(frame)
+    original=_stick(intro.frame(pkg,label+'-original',intro.HUD,intro.STICK))
+    probe=SignedProbe(d.OUT);profile=HERE/'packs'/name
+    frame=probe.profile(label,profile);(d.OUT/(label+'-moved.png')).write_bytes(frame);moved=_stick(frame)
     assert math.dist(original,moved)>120 and math.dist(point(profile),moved)<40,(original,moved)
+    return original,moved
+
+
+def position(pkg,intro):
+    import math
+    original,moved=move_stock_stick(pkg,intro,'Left-Middle.roto','layout')
     chosen=sensitivity(pkg,intro,'sensitivity',True)
     d.shell('input','keyevent','KEYCODE_HOME');time.sleep(2);d.start(pkg,'app.buffer.n1989.game.StatsActivity')
     saved=_stick(enter_hud(pkg,intro,'layout-saved'))

@@ -75,7 +75,7 @@ def unity_template(frames):
     raise AssertionError('Did not identify the Unity wordmark in the stock control recording')
 
 
-def unity_comparison(stock,signed):
+def unity_comparison(stock,signed,*,visible=False):
     box,tile=unity_template(stock);x,y,r,b=box
     def scores(frames):return [float(cv2.matchTemplate(f[max(0,y-4):b+4,max(0,x-4):r+4],tile,cv2.TM_CCOEFF_NORMED).max()) for f in frames]
     on,off=scores(stock),scores(signed)
@@ -83,7 +83,7 @@ def unity_comparison(stock,signed):
     result.update(sampleHz=6,stockMatchedSeconds=round(result['stockMatches']/6,2),signedMatchedSeconds=round(result['signedMatches']/6,2))
     print('::notice title=Unity wordmark on cold launch::'+json.dumps(result),flush=True)
     # Regression for the supported feature, not a claim to skip the engine.
-    assert result['stockMatches']>=2 and len(signed)>0 and result['signedMatches']==0,result
+    assert result['stockMatches']>=2 and len(signed)>0 and (result['signedMatches']>=2 if visible else result['signedMatches']==0),result
     return result
 
 def run():
@@ -102,7 +102,18 @@ def run():
     assert all(x['stockMatches']>=2 and x['signedPeak']<.70 for x in scores),scores
     from game_settings import meter,battery_display
     unity=unity_comparison(stock,modified)
-    samples=meter(r.COPY,'compact-stats.png');heat=battery_display(r.COPY);result={'emulatedBatteryC':heat,'scope':'Isolated Android fixture; Unity wordmark compared with stock at 6 samples/s. Local loading presentation until Unity draws the coloured scene; no claim of accelerated engine loading. Both reached title.', 'secondsToMatchedTitle':{'stock':stock_s,'signed':signed_s},'stockPlaylist':a[2],'installedPlaylist':copy[2],'installedSplashFlags':copy[:2],'androidSplashEnable':True,'unity':unity,'scores':scores,'displayed':samples};(r.OUT/'boot-check.json').write_text(json.dumps(result,indent=2)+'\n');print('::notice title=Boot comparison::'+json.dumps(result))
+    samples=meter(r.COPY,'compact-stats.png');heat=battery_display(r.COPY)
+    # Restore on the SAME installed signed game and then exercise quietStart without
+    # Stats (the SurfaceView and TextureView presentation paths are different).
+    def flip(name,on):r.click(name+', By bufferclick, '+('Off' if on else 'In use'));r.click('Turn on' if on else 'Turn off')
+    r.home();flip('No Start Credits',False);r.ui.tap(r.tap_sign(1,'Update'));r.opened_game(r.COPY)
+    assert playlist(r.installed_copy(r.COPY))==a;again,off_s=capture(r.COPY,r.STATS_ACTIVITY,'restored');restored=unity_comparison(stock,again,visible=True)
+    r.home();flip('Performance Stats',False);flip('No Start Credits',True);r.ui.tap(r.tap_sign(1,'Update'));r.opened_game(r.COPY)
+    alone,solo_s=capture(r.COPY,r.STATS_ACTIVITY,'without-stats');solo=unity_comparison(stock,alone)
+    intro=r.intro_tools();intro.tap(r.COPY,340,390);intro.frame(r.COPY,'title-remains-interactive',r.base.REFS/'after-play-8s.png',((1170,628,1393,687),(626,25,827,67)))
+    # The separate document test reuses these two library entries without clearing either app.
+    r.home();flip('Performance Stats',True)
+    result={'emulatedBatteryC':heat,'scope':'Isolated Android fixture; Unity wordmark compared with stock at 6 samples/s. Local loading presentation until Unity draws the coloured scene; no claim of accelerated engine loading. Both reached title.', 'secondsToMatchedTitle':{'stock':stock_s,'signed':signed_s,'signedOff':off_s,'signedWithoutStats':solo_s},'restored':restored,'withoutStats':solo,'stockPlaylist':a[2],'installedPlaylist':copy[2],'installedSplashFlags':copy[:2],'androidSplashEnable':True,'unity':unity,'scores':scores,'displayed':samples};(r.OUT/'boot-check.json').write_text(json.dumps(result,indent=2)+'\n');print('::notice title=Boot comparison::'+json.dumps(result))
 if __name__=='__main__':
     try:run()
     except Exception:
