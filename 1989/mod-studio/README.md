@@ -20,6 +20,16 @@ If stable **26.14** is installed, open 1989 online with automatic checks on. It 
 
 **When does the notice appear?** Public 26.15 shows **Update 1989?** after a newer package downloads and verifies. In the [26.16 updater rehearsal](../checks/results/mod-studio/v26.16/available-before-download.png), **New update available** appeared before the download finished. **Update** stayed disabled until the APK was verified, and Android still required confirmation. The numbered preview does not check for stable player updates. [26.16 preview verification and stable blocker](../checks/results/mod-studio/v26.16/README.md).
 
+### Two 1989 icons and no update pop-up?
+
+Open **⋯ → Updates** in each app. Both icons can say **1989**, but the screens tell them apart:
+
+- **“This is a side-by-side preview”** identifies the numbered preview. It has its own library and does not receive player updates. Installing its APK again will not update the stable app.
+- **“Installed: 26.15”** in the original player identifies stable 26.15. While 26.15 is the newest stable release, **Check now** should report **“Up to date · v26.15”** when online. No pop-up is expected. A public preview is not a newer *stable* release.
+- **“Installed: 26.14”** in the stable player: use **Check now** while online. Once 26.15 is verified, tap **Update**, then confirm Android’s **Update** prompt. If you use an APK instead and Android offers **Install** for a second app rather than **Update** for the existing one, cancel and check which download you selected.
+
+Keep the app that holds your mods and signs your game. **Do not uninstall it or clear its data** to try to get an update. A stable update must use the existing Android package ID and signing key; there is no setting that converts a preview into one.
+
 ## Global settings and mod updates
 
 Leave **Global settings** on to keep using the same signed game. Settings and progress are saved by the game during play. On a new sign only the six control positions are reset; reopening the same build does not reset a layout you just edited. Turn the switch off to make an isolated game without touching the global one. The [Android 14 test](../checks/results/mod-studio/v26.13/README.md) observed that the FOV stayed at **85f**, a **995** balance and purchase survived, and the isolated game started at **0**. It did not earn an achievement.
