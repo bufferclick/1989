@@ -148,6 +148,15 @@ def check_budget_proof(b, manager, source, run):
               abs(w['fps']-w['intervals']/w['seconds'])<.1 and len(w['displayed'])>=2 and len(w['pauseObservedMs'])==3 and min(w['pauseObservedMs'])>0 for w in states.values()),
           'Incomplete matched Android benchmark')
 
+    if tuple(map(int,manager['versionName'].split('.'))) >= (26,18):
+        # Keep the full Continue button AND the heading independently readable
+        # at both render scales. Earlier issued players didn't record these scores.
+        for take,w in states.items():
+            scores=w.get('optionsIoU')
+            check(isinstance(scores,dict) and set(scores)=={'continueButton','heading'} and
+                  all(type(x) in (float,int) and .76<x<=1 for x in scores.values()),
+                  'Missing stock Options lettering in '+take)
+
 def check_player_proof(record):
     builds=record['builds'];fresh=record['signedGameHUD'];restart=record['restartGameHUD']
     phases={'GameManager/Days':20.,'UI_Elements/DaysUITexts/Day1Text':20.,'UI_Elements/MainUIElements':1.}

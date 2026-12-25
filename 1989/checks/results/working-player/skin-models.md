@@ -15,6 +15,8 @@ The last column summarizes six frames sampled over 23,040 pixels per inset. Both
 
 The installed readback compared 27,934 other original scene objects, including 2,765 physics and animation objects, without changing their bytes. This is a sign-time visual change to the **living** renderer, not a replacement for Granny’s material, rig, ragdoll or hitbox, and not a measurement of attack reach. Both cameras are test instrumentation, not part of the ordinary player.
 
+**Compatibility:** the current sign-time TEXTURES profile cannot be signed together with Better Controls, the menu subtitle, scoped intro or room selector. Turn those off before signing with TEXTURES; the player does not disable them silently. The separate Better Controls check is not a test of that combination.
+
 ## Earlier whole-body trial: why a blank mattered
 
 These are game captures, not previews generated from the GLBs. On a disposable Android 14 device the tester installed the TEXTURES pack, tapped [TEXTURES on the signed game's title](controls-and-startup/skin-title-control.png), selected a GLB through Android Files, signed and approved the game update, then entered the Day 1 HUD. Each switch required another sign and install. The green background belongs to a test camera on the original living actor's layer; this camera is not for distribution.

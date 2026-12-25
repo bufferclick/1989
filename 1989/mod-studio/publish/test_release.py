@@ -206,3 +206,19 @@ for bad in (rows,rows+[match_note([1]*3)],rows+[match_note([.77]*4)],rows[1:]+[m
     try:pub.check_caption_review(bad,cap)
     except ValueError:pass
     else:raise AssertionError('Accepted an unreviewed caption')
+
+# The published 26.17 measurement predates the thermal label. Future receipts
+# must include both full stock regions for every take; no speedup is required.
+old_dir=Path(__file__).resolve().parents[2]/'checks/results/mod-studio/v26.17'
+manager=json.loads((old_dir/'record.json').read_bytes())['manager']
+record=json.loads((old_dir/'benchmark.json').read_bytes())
+pub.check_budget_proof(record,manager,record['source'],record['run'])
+future=manager|dict(versionName='26.18')
+for w in record['conditions'].values():w['optionsIoU']=dict(continueButton=.88,heading=.97)
+pub.check_budget_proof(record,future,record['source'],record['run'])
+for bad in (None,{},dict(heading=1),dict(continueButton=.76,heading=.99),dict(heading=.7,continueButton=.95)):
+    record['conditions']['B1']['optionsIoU']=bad
+    try:pub.check_budget_proof(record,future,record['source'],record['run'])
+    except ValueError as e:assert 'B1' in str(e)
+    else:raise AssertionError('A covered/missing Options control passed')
+print('26.18 additionally requires separate readable Continue and Options regions on all four takes.')
