@@ -2,14 +2,16 @@
 
 **Passed on the working player.** [Android 14 run 51855269888](https://github.com/bufferclick/1989/actions/runs/51855269888) opened Files from the title, rejected the invalid document, accepted both rigged GLBs and updated the installed game after each selection. The tester then selected the degenerate mesh, restored the stock Granny visual through the picker, and finally turned the pack off and signed again. The original title returned and the installed `data.unity3d` was byte-for-byte stock with the pack off. [Same-source observations](feature-review.json).
 
-| After signing and installing | Whole body: median foreground pixels | Upper body: median foreground pixels |
-| --- | ---: | ---: |
-| Narrow | 886.5 | 2,665.5 |
-| Wide | 1,710 | 6,278.5 |
-| Empty triangles | 364.5 | 0 |
-| Restore original | 3,356 | 12,426.5 |
+| Signed choice | Whole-body frame | Upper-body frame | Median counts: whole / upper |
+| --- | :---: | :---: | ---: |
+| Narrow GLB | ![Narrow GLB: full-body camera](controls-and-startup/paired/narrow-overview.jpg) | ![Narrow GLB: upper-body camera](controls-and-startup/paired/narrow-upperBody.jpg) | 886.5 / 2,665.5 |
+| Wide GLB | ![Wide GLB: full-body camera](controls-and-startup/paired/wide-overview.jpg) | ![Wide GLB: upper-body camera](controls-and-startup/paired/wide-upperBody.jpg) | 1,710 / 6,278.5 |
+| Empty triangles | ![Empty triangles: full-body camera](controls-and-startup/paired/empty-overview.jpg) | ![Empty triangles: upper-body camera](controls-and-startup/paired/empty-upperBody.jpg) | 364.5 / 0 |
+| Restore original | ![Restore original: full-body camera](controls-and-startup/paired/restored-overview.jpg) | ![Restore original: upper-body camera](controls-and-startup/paired/restored-upperBody.jpg) | 3,356 / 12,426.5 |
 
-Each cell summarizes six frames sampled over 23,040 pixels per inset. Both views recorded shape changes with each real mesh and after restoring the original. The six upper-body blank counts were **0, 0, 14, 0, 0, 27**; every one was below the predeclared 65-pixel ceiling. The overview independently retained other geometry. Its counts are for the dressed actor, not the selected mesh alone.
+The paired insets in each row came from **the same original game screenshot**. A separate [archive readback](https://github.com/bufferclick/1989/actions/runs/51857307574) reproduced all eight captured area counts before encoding these thumbnails. [Image hashes, sample counts and crop coordinates](controls-and-startup/paired/frames.json).
+
+The last column summarizes six frames sampled over 23,040 pixels per inset. Both views recorded shape changes with each real mesh and after restoring the original. The six upper-body blank counts were **0, 0, 14, 0, 0, 27**; every one was below the predeclared 65-pixel ceiling. The overview independently retained other geometry. Its counts are for the dressed actor, not the selected mesh alone.
 
 The installed readback compared 27,934 other original scene objects, including 2,765 physics and animation objects, without changing their bytes. This is a sign-time visual change to the **living** renderer, not a replacement for Granny’s material, rig, ragdoll or hitbox, and not a measurement of attack reach. Both cameras are test instrumentation, not part of the ordinary player.
 
