@@ -1,0 +1,69 @@
+{
+  "builds": [
+    {
+      "run": 51795927983,
+      "source": "e71fcfdb1a3956dac4c6b84ac82b53b9b8637b5d",
+      "job": 160127836504,
+      "index": 160135929447,
+      "version": "26.16",
+      "apk": "9a460c50e8dcd1cd53bb9ea03222ab8ae88d9f8bf5b6118c6e08a302e60a3f50"
+    },
+    {
+      "run": 51812203643,
+      "source": "905f019b4f7a7f52265342bece807e6bbc6510e8",
+      "job": 160179596552,
+      "index": 160188665825,
+      "version": "26.17",
+      "apk": "04269f0351e5aeb4eed6d966efbb1848f71bcfe9ab25a4d4c93dab5fda92360e"
+    }
+  ],
+  "measurements": [
+    {
+      "image": "performance-stats.png",
+      "before": [
+        2.0,
+        429.2
+      ],
+      "after": [
+        2.0,
+        525.3
+      ],
+      "hashes": [
+        "c8244f77b883550dc38ba28bb56310d6c7fa84fb68e259893245879be08c29c0",
+        "6adafb82236608b7648e57bc5c7c0b547ec6e62780e535501ee8a65e5a4d74ac"
+      ],
+      "dxPixels": 0,
+      "dyPixels": -2,
+      "glyphMaskIoU": 0.9759,
+      "referenceBox": [
+        37,
+        688,
+        72,
+        705
+      ]
+    }
+  ],
+  "scope": "Same-width FPS glyphs, two independent API 34 device builds. Not a public OTA, same-device or handset test. The 26.17 image is from the corrected signed player, not the superseded caption experiment. These meter readings are not GO performance comparisons.",
+  "crops": [
+    {
+      "file": "26.16-gameplay-meter.png",
+      "box": [
+        0,
+        663,
+        240,
+        720
+      ],
+      "sha256": "155992148593dc62f0c4b7c8a1187b3f95604750f3dc1ca308c0c3d5e294b875"
+    },
+    {
+      "file": "26.17-corrected-gameplay-meter.png",
+      "box": [
+        0,
+        663,
+        240,
+        720
+      ],
+      "sha256": "aa19b0801a1bec9beacfeca65ba4a4abfba18cb7a8668985c6e1f36d7194b864"
+    }
+  ]
+}
