@@ -24,6 +24,12 @@ Leave **Global settings** on to keep using the same signed game. Settings and pr
 
 1989 checks its library against the [public mod catalogue](https://1989.ro.to/mods/). On Home, tap **1 mod can be updated** (or the count shown). This updates the library entries in place and keeps their priority and on/off switches. **Sign Granny** again and confirm **Update** in Android to change the installed game. In the [public Android 14 test](../checks/results/mod-studio/v26.14/public-game.json), neither updating the player nor replacing Stats 1.1 with 1.2 changed a byte of the installed game before that last step. Community updates require a reviewed release, not just a matching title or a landing page.
 
+## Does each new mod need a player update?
+
+No. A `.roto` file tells 1989 what to change; the player knows how to apply those instructions to the supported game (Granny: Legacy Mobile 1.3.3). A pack that uses existing features—say, a new menu using the existing buttons and actions—can ship without a new Android player. Signing and installing the game to apply that pack is **not** an update to 1989.
+
+The mod version and the minimum player version are separate. **Performance Stats 1.2 · player 26.14+** means the same `.roto` works on 26.14 and 26.15: it enables a meter that the player supplies. **Granny Spawn Selector 1.1 · player 26.15+** has a higher minimum because 26.14 does not know how to add the four-room selector to Options. The `+` is a minimum, not a requirement to replace the mod every time the player updates.
+
 ## Mods and author tools
 
 The [mods catalogue](https://1989.ro.to/mods/) lists optional `.roto` files individually. Neither the Android player nor the Windows editor comes with any mods.

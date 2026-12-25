@@ -2,6 +2,12 @@
 
 A candidate attachment, a Windows compiler tag and a website version label **do not update an installed Android player**. A public update needs a strictly higher Android version code, the permanent `app.buffer.n1989.player` package, the retained owner signing identity, and a non-draft, non-preview `1989-player-vYY.N` release with `1989.apk` and its own `latest.json`.
 
+## Public releases; mod-only changes first
+
+Publish every verified player update on the public stable channel without waiting for a separate request. A workspace APK is not a release. If a release check fails, keep the previous stable download and in-app update channel working, and report which check blocked publication. Do not present a preview as a stable update.
+
+For a mod request, test the `.roto` on the existing public player first. If that player already implements the requested behavior, publish the pack separately and update its catalogue entry; do not bump `version.txt` just to distribute it. For a pack revision, keep its bundle ID. The catalogue's `requiresPlayer` is the **minimum supported player**, not the pack version, the compiler release containing the download, or today's player version. Only raise that minimum for an actual dependency, and name the missing behavior in the changelog. If a new player capability really is needed, publish the supporting player before advertising the dependent pack.
+
 ## Normal path
 
 1. Set `previous-stable.txt` to the latest public stable edition. Set `../version.txt` to the new edition in the same push. If an earlier APK was handed out, never issue different bytes at that edition: use the next number. Keep any changed predecessor pack needed for the retained-library test in `../ci/fixtures/`.
