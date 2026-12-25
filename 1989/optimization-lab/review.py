@@ -12,3 +12,11 @@ for name in ([f'stop-{n}-caption' for n in (1,2,3,4)] if rooms else [name+'-limi
     if not rooms:box=(846,312,1205,365);im=im.convert('L').crop(box).point(lambda v:255 if v>=165 else 0,mode='1')
     buf=io.BytesIO();im.save(buf,'PNG',optimize=True);b=buf.getvalue();assert len(b)<3000
     print('::notice title=Observed '+name+'::'+json.dumps({'source':hashlib.sha256(raw).hexdigest(),'box':box,'png':base64.b64encode(b).decode()}) )
+
+if sys.argv[1]=='rooms':
+    sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'spawn-lab'))
+    from review_caption import match
+    scores=[]
+    for n in range(1,5):
+        with Image.open(out/f'stop-{n}-caption.png') as im:scores.append(match(im,n))
+    print('::notice title=Four reviewed caption matches::'+json.dumps(scores),flush=True)

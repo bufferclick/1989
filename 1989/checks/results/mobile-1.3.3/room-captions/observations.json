@@ -1,0 +1,167 @@
+{
+  "run": 51810049197,
+  "source": "a06696b368d46ad33e6c48f37e8faaa6d7d6eb45",
+  "job": 160172706198,
+  "result": "success",
+  "stops": [
+    {
+      "stop": 1,
+      "caption": "Granny spawn (Basement)",
+      "captionSha256": "017358b589c1ea6d8e939360e0d12edcfc00dd53fc015740ecf8598133d18a23",
+      "actor": {
+        "stop": 1,
+        "candidateRoom": "Basement",
+        "expected": [
+          0.53,
+          7.314,
+          0.67
+        ],
+        "observed": [
+          [
+            0.6388888888888893,
+            7.194444444444445,
+            0.6944444444444446
+          ],
+          [
+            0.6388888888888893,
+            7.194444444444445,
+            0.6944444444444446
+          ]
+        ]
+      },
+      "geometry": {
+        "stop": 1,
+        "row": 513,
+        "left": 1119.5,
+        "rightEdge": 1299,
+        "requested": 1120,
+        "observed": 1119.5,
+        "input": "drag"
+      }
+    },
+    {
+      "stop": 2,
+      "caption": "Granny spawn (Living room)",
+      "captionSha256": "33c453bea005a5f1d428be4687faa75e6130929adee2b02a0b88e60491653895",
+      "actor": {
+        "stop": 2,
+        "candidateRoom": "Living room",
+        "expected": [
+          -18.879,
+          13.345,
+          -7.755
+        ],
+        "observed": [
+          [
+            -18.805555555555557,
+            13.416666666666666,
+            -7.861111111111111
+          ],
+          [
+            -18.805555555555557,
+            13.222222222222221,
+            -7.861111111111111
+          ]
+        ]
+      },
+      "geometry": {
+        "stop": 2,
+        "row": 513,
+        "left": 1119.5,
+        "rightEdge": 1299,
+        "requested": 1176,
+        "observed": 1175.75,
+        "input": "drag"
+      }
+    },
+    {
+      "stop": 3,
+      "caption": "Granny spawn (Bedroom)",
+      "captionSha256": "42fce7cb57298b7fb73c1c3fb440ad0ab420e028e54ea1a38e67e8c663660ea6",
+      "actor": {
+        "stop": 3,
+        "candidateRoom": "Bedroom",
+        "expected": [
+          -10.249,
+          20.164,
+          0.595
+        ],
+        "observed": [
+          [
+            -10.25,
+            20.02777777777778,
+            0.6944444444444446
+          ],
+          [
+            -10.25,
+            20.02777777777778,
+            0.6944444444444446
+          ]
+        ]
+      },
+      "geometry": {
+        "stop": 3,
+        "row": 513,
+        "left": 1119.5,
+        "rightEdge": 1299,
+        "requested": 1232,
+        "observed": 1232.5,
+        "input": "tap"
+      }
+    },
+    {
+      "stop": 4,
+      "caption": "Granny spawn (Middle floor)",
+      "captionSha256": "695d6e37ad6b30e282a10f6720fcc7a6c27ce63abc5d671c402817efc4d87701",
+      "actor": {
+        "stop": 4,
+        "candidateRoom": "Middle floor",
+        "expected": [
+          2.915,
+          12.484,
+          -23.315
+        ],
+        "observed": [
+          [
+            2.9722222222222214,
+            12.444444444444445,
+            -23.416666666666664
+          ],
+          [
+            2.9722222222222214,
+            12.444444444444445,
+            -23.416666666666664
+          ]
+        ]
+      },
+      "geometry": {
+        "stop": 4,
+        "row": 513,
+        "left": 1119.5,
+        "rightEdge": 1299,
+        "requested": 1289,
+        "observed": 1289.25,
+        "input": "drag"
+      }
+    }
+  ],
+  "stockRailY": 434,
+  "frame": [
+    1440,
+    720
+  ],
+  "options": {
+    "name": "3-selected",
+    "original": "stop-3-selected.png",
+    "box": [
+      960,
+      335,
+      1435,
+      605
+    ],
+    "pngSha256": "973626683eec7c98bd3eba4b706e953d641d7043fc586e5a3a16159eba2f2ea6",
+    "jpegSha256": "593edda56e6fca4e730b1c880067ba47f3436f72aad13f2d411cbee946c630d0",
+    "bytes": 6535
+  },
+  "scope": "Test scene on Android 14: each caption read independently; both rails visible, original preset unchanged, two observations of the actor at each named room. Not an observer-free play test or public APK."
+}
