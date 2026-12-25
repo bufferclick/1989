@@ -1,0 +1,47 @@
+{
+  "run": 51811099180,
+  "url": "https://github.com/bufferclick/1989/actions/runs/51811099180",
+  "source": "7f132d1a4b8c6ae050af956d81cc8cb5f43120f7",
+  "jobs": {
+    "guide": 160176088191
+  },
+  "artifacts": {
+    "guide-practice-observations": {
+      "id": 17859051674,
+      "digest": "sha256:094d6e4a786bb1a159bc882a3733544c6f91a501c7aa722725fb9be94a26a428",
+      "size_in_bytes": 4921403
+    }
+  },
+  "observation": {
+    "player": "4449f7ed5a32781efc82d9d7e738dde1edaf0ee94f7d9733670387bce0591ad4",
+    "edition": "26.14",
+    "pack": "3af35aa249afab56fef7a52b4968f2cd4d99cc67cdfae06a2c9385cf725b3983",
+    "guide": "2ca31d827138403e2fc187b2d1722df5d4d08139ea87c5c0dec356d9a9285bc9",
+    "shop": [
+      0,
+      25,
+      25
+    ],
+    "gameplaySamples": [
+      [
+        1.0,
+        1441.3
+      ],
+      [
+        2.0,
+        652.1
+      ],
+      [
+        1.0,
+        1276.8
+      ]
+    ],
+    "removedMenu": true,
+    "gamePackage": "app.buffer.n1989.grannylegacy.modded",
+    "signer": [
+      "c811d86e199ece950615bea11ab5b5b88ff16828efdac89ab69537c3cf873377"
+    ],
+    "run": 51811099180
+  },
+  "scope": "The downloaded complete book alone produced the Practice pack, subsequently installed in public 26.14 on an API 34 AVD. Real game UI; not an upgraded Android player."
+}

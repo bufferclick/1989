@@ -1,0 +1,28 @@
+{
+  "run": 51811785857,
+  "url": "https://github.com/bufferclick/1989/actions/runs/51811785857",
+  "source": "f0e7363675ee27e19e38b0eee0f38b1818651655",
+  "jobs": {
+    "review": 160178243845,
+    "merge": 160178478393,
+    "live": 160178530098
+  },
+  "artifacts": {
+    "anonymous-public-http-cache": {
+      "id": 17858429302,
+      "digest": "sha256:2aa4c3054aa727c3f2fca7dca8cb32003d84558596ab4dd963b5e8c5dc71164e",
+      "size_in_bytes": 464699
+    }
+  },
+  "merge": "2498a6d9886543310c827303d1c0a07184eeacc6",
+  "tree": "73515f08ddad6aef7bfd183829ed1a620227570b",
+  "site": "https://1989.ro.to/guide/",
+  "download": "https://1989.ro.to/guide/1989-guide.txt",
+  "review": "https://github.com/bufferclick/1989roto/pull/17",
+  "served": "https://1989.ro.to/ PR #17 2498a6d9886543310c827303d1c0a07184eeacc6, 22 public responses match the reviewed tree",
+  "returning": "Old PR 16 module retained; PR 17 served one complete guide and no mod disclosure label.",
+  "book": "Public mobile and desktop browsers without JavaScript read all 40 chapters of the one field guide. The canonical TXT and both old TXT URLs matched the complete text.",
+  "bytes": 191100,
+  "sha256": "2ca31d827138403e2fc187b2d1722df5d4d08139ea87c5c0dec356d9a9285bc9",
+  "scope": "Public anonymous Pages responses and browser with its PR16 disk cache retained. No sign-in, Firebase change or Android release."
+}
