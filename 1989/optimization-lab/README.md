@@ -28,3 +28,9 @@ To independently recompute a finished comparison, extract its measurements artif
 | A2 | Off, stock settings restored | 2.70 | 371.67 ms | 388.12 ms | 3067.3 ms |
 
 Across the two off windows: 124 intervals in 46.291 seconds (**2.68 FPS**). Across the two on windows: 136 in 46.841 seconds (**2.90 FPS, +8.4%**). Both on runs had shorter median and p95 intervals. All measured intervals still exceeded 33.3 ms; the extremely low absolute rates are from software rendering, not predicted handset FPS. Pause detection was **slower**, not faster, in both on runs. This experiment supports a rendering improvement on this emulator, **not** a claim of less input lag or heat on a phone. It does not qualify a player APK for release.
+
+[Independent raw-archive check](https://github.com/bufferclick/1989/actions/runs/51814965191) · [All 264 frame timestamps](../checks/results/mobile-settings/26.17/frame-series.json). Recompute the table offline with standard Python, even after the Actions screenshot archive expires:
+
+```sh
+python 1989/optimization-lab/report.py 1989/checks/results/mobile-settings/26.17/render-budget.json
+```

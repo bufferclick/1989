@@ -43,10 +43,19 @@ def compare(record, captures):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('artifact', type=Path, help='Extracted directory containing benchmark.json and the four -timestamps.json files')
-    folder = parser.parse_args().artifact
-    read = lambda name: json.loads((folder / name).read_text())
-    print(compare(read('benchmark.json'), {k:read(k+'-timestamps.json') for k in ('A1','B1','B2','A2')}))
+    parser.add_argument('measurements', type=Path, help='Extracted artifact directory, or a saved render-budget.json next to frame-series.json')
+    path = parser.parse_args().measurements
+    if path.is_dir():
+        read = lambda name: json.loads((path / name).read_bytes())
+        record = read('benchmark.json')
+        frames = {k: read(k + '-timestamps.json') for k in ('A1', 'B1', 'B2', 'A2')}
+    else:
+        receipt = json.loads(path.read_bytes())
+        saved = json.loads(path.with_name('frame-series.json').read_bytes())
+        if saved['originalArtifact'] != receipt['artifact']:
+            raise ValueError('Saved timestamps came from a different artifact')
+        record, frames = receipt['test'], saved['timestamps']
+    print(compare(record, frames))
 
 if __name__ == '__main__':
     main()
