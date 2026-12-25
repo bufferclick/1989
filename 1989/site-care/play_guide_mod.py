@@ -29,7 +29,7 @@ def run():
     with zipfile.ZipFile(installed) as z:assert b'menu=' in z.read('assets/1989-game.properties').splitlines()
     title(pkg);nodes=r.ui.tree();assert any(n.get('package')==pkg for n in nodes) and not any(n.get('content-desc')=='Mod menu' for n in nodes)
     shop(pkg,'guide-restored',25)
-    proof=dict(player=player['sha256'],edition=player['versionName'],pack=hashlib.sha256(f.read_bytes()).hexdigest(),guide=hashlib.sha256((ROOT/'1989roto/Ai knowledge.readme').read_bytes()).hexdigest(),shop=[0,25,25],gameplaySamples=readings,removedMenu=True,gamePackage=pkg,signer=off['signerSha256'],run=int(os.environ['GITHUB_RUN_ID']))
+    proof=dict(player=player['sha256'],edition=player['versionName'],pack=hashlib.sha256(f.read_bytes()).hexdigest(),guide=hashlib.sha256((f.parent/'1989-guide.txt').read_bytes()).hexdigest(),shop=[0,25,25],gameplaySamples=readings,removedMenu=True,gamePackage=pkg,signer=off['signerSha256'],run=int(os.environ['GITHUB_RUN_ID']))
     (r.OUT/'guide-check.json').write_text(json.dumps(proof,indent=2)+'\n');print('::notice title=Guide-only mod in public player::'+json.dumps(proof))
 
 

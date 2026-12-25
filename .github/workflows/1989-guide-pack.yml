@@ -1,8 +1,8 @@
-name: Build a mod from only the AI guide and play it in public 26.14
+name: Build a mod from only the entire offline guide and play it in public 26.14
 on:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['1989roto/Ai knowledge.readme','1989/site-care/check_guide_only.py','1989/site-care/play_guide_mod.py','.github/workflows/1989-guide-pack.yml']
+    paths: ['1989roto/web/handbook/**','1989roto/web/guide.mjs','1989/site-care/check_guide_only.py','1989/site-care/play_guide_mod.py','.github/workflows/1989-guide-pack.yml']
 permissions: {contents: read}
 jobs:
   guide:
@@ -22,7 +22,8 @@ jobs:
           d="$RUNNER_TEMP/studio"; mkdir -p "$d/out"; echo 'app.buffer.n1989.player' > "$d/manager-package"
           gh release download 1989-player-v26.14 -p 1989.apk -D "$d/out"
           gh release download v1.3.3 -p granny-legacy-v1.3.3.apk -D "$RUNNER_TEMP"
-          python3 1989/site-care/check_guide_only.py --output "$RUNNER_TEMP/Practice.roto"
+          node 1989roto/web/handbook/export.mjs > "$RUNNER_TEMP/1989-guide.txt"
+          python3 1989/site-care/check_guide_only.py --guide "$RUNNER_TEMP/1989-guide.txt" --output "$RUNNER_TEMP/Practice.roto"
           python3 -m pip install -q UnityPy==1.25.4 lz4==4.4.5 Pillow==11.3.0 TypeTreeGeneratorAPI==0.0.10 imageio-ffmpeg==0.6.0
           command -v tesseract || { sudo apt-get update -qq && sudo apt-get install -y tesseract-ocr tesseract-ocr-eng; }
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

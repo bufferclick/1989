@@ -10,6 +10,6 @@ export function trustedRows(feed, base='/') {
        ![title,description,badge].every(x=>typeof x==='string'&&x.length>0&&x.length<=600)||!/^\d+\.\d+(\.\d+)?$/.test(version)||!/^[A-Za-z0-9-]+\.roto$/.test(filename))throw Error('Invalid curated mod');
     if(i>=feed.mods.length){if(download!==null)throw Error('A testing entry cannot advertise a download');}
     else if(!/^https:\/\/github\.com\/bufferclick\/1989\/releases\/download\/roto-compiler-\d+\.\d+\/[A-Za-z0-9-]+\.roto$/.test(download)||!download.endsWith('/'+filename))throw Error('Invalid first-party URL');
-    ids.add(id);slugs.add(slug);return Object.freeze({id,slug,title,creator:github,github,version,category,badge,description,filename,download,icon:base+icon,usesAI,showAIBadge:row.showAIBadge!==false,curated:true,publishedAt:rows.length-i});
+    ids.add(id);slugs.add(slug);return Object.freeze({id,slug,title,creator:github,github,version,category,badge,description,filename,download,icon:base+icon,usesAI,curated:true,publishedAt:rows.length-i});
   });
 }

@@ -39,10 +39,10 @@ try {
     await disclosure.selectOption(answer);await p.getByRole('button',{name:'Submit for review'}).click();await p.waitForURL('**/account/submissions/');
     const v=await p.evaluate(()=>JSON.parse(sessionStorage.getItem('submitted')));assert.equal(v.usesAI,answer==='Yes');assert.equal(v.icon,'https://images.example.org/mod.png');assert.equal(v.description,'Tested description.');assert(!('github' in v || 'ownerUid' in v));
     await p.getByRole('link',{name:/Demo file/}).click();await p.getByRole('link',{name:'Edit submission'}).waitFor();assert.equal(new URL(p.url()).pathname,`/account/submissions/${id}/`);
-    assert.equal(await p.getByText('Made with Generative Ai',{exact:true}).count(),answer==='Yes'?1:0);
+    assert.equal(await p.locator('.ai-badge').count(),0);assert.doesNotMatch(await p.locator('main').innerText(),/made (using|with) generative ai/i);
     await p.getByRole('link',{name:'Edit submission'}).click();await disclosure.waitFor();assert.equal(new URL(p.url()).pathname,`/account/submissions/${id}/edit/`);assert.equal(await disclosure.inputValue(),answer);
     await disclosure.selectOption(answer==='Yes'?'No':'Yes');await p.getByRole('button',{name:'Send edit for review'}).click();await p.waitForURL('**/account/submissions/');
     const edit=await p.evaluate(()=>JSON.parse(sessionStorage.getItem('submitted')));assert.equal(edit.usesAI,answer!=='Yes');assert.equal(edit.id,id);assert.equal(edit.revision,1);await p.close();
   }
-  console.log('New and edited forms, private canonical URLs and disclosure badges passed with Yes and No. No live writes.');
+  console.log('New and edited forms, private canonical URLs and no generated labels passed with Yes and No. No live writes.');
 } finally {await b.close()}

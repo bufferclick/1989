@@ -16,7 +16,8 @@ PLAYER = {'index.html','mods/index.html','account/index.html','admin/index.html'
           'README.md','catalogue.json','ops/pack.py','web/page.html','web/check/root.mjs','web/src/first-party.js','web/check/returning.mjs','web/test/first-party.test.mjs','web/home.html','web/build.mjs','web/package.json','web/src/app.js','web/src/downloads.js','web/check/board-browser.mjs'}
 
 EXTRA_ROUTES = 'downloads downloads/android downloads/windows downloads/compiler guide guide/install guide/authoring guide/format guide/testing guide/publishing guide/ai guide/mobile-signing mods/fast-intro mods/performance-stats mods/no-start-credits mods/granny-spawn-selector mods/pocket-menu mods/double-saturation creators/bufferclick announcements account/submissions submit moderation moderation/submissions admin/announcements/new read'.split()
-PLAYER.update({'guide/ai/author-prompt.txt','guide/authoring/offline-guide.txt','roto-mod-instructions.readme','web/check/submission.mjs','web/check/complete-guide.mjs','web/src/dom.js','web/src/account.js','functions/index.js','web/check/account-browser.mjs','web/check/account-emulators.mjs','ops/FIREBASE.md'})
+BOOK={'web/handbook/export.mjs','web/handbook/book.mjs','web/handbook/author.py','web/handbook/field-notes.md','web/handbook/reference.json'}
+PLAYER.update(BOOK | {'guide/1989-guide.txt','guide/ai/author-prompt.txt','guide/authoring/offline-guide.txt','roto-mod-instructions.readme','web/check/submission.mjs','web/check/complete-guide.mjs','web/src/dom.js','web/src/account.js','functions/index.js','web/check/account-browser.mjs','web/check/account-emulators.mjs','ops/FIREBASE.md'})
 PLAYER.update({n+'/index.html' for n in EXTRA_ROUTES} | {'404.html','archive.css','web/public/archive.css','art/fast-intro.svg','art/performance-stats.svg','web/public/art/fast-intro.svg','web/public/art/performance-stats.svg','web/src/catalog.js','web/src/disclosure.js','web/src/routes.js','web/serve.mjs','web/guide.mjs','functions/policy.js','functions/test/policy.test.js','functions/test/handlers-emulators.mjs'})
 SUBMISSION_FILES = {'ops/SUBMISSIONS.md','ops/submission-status.py','ops/submissions.sh','functions/test/callable-http.mjs'}
 COMMUNITY_FILES={'functions/registration.js','ops/community-rules.py','ops/community-status.py','ops/rule-history/pr11.snapshot.json','ops/rule-history/pr12.snapshot.json','ops/rule-history/pr13.snapshot.json'}
@@ -40,14 +41,15 @@ def prepare(dist=SRC/'web/dist', *, layout_only=False, player_only=False):
         for p in sorted(SRC.glob(pattern)):
             n=p.relative_to(SRC).as_posix()
             if n in tracked:add(n,p)
-    add('roto-mod-instructions.readme',SRC/'Ai knowledge.readme')
+    for n in sorted(BOOK):add(n,SRC/n)
+    add('roto-mod-instructions.readme',dist/'guide/1989-guide.txt')
     chunks=set()
     for p in sorted(dist.rglob('*')):
         assert not p.is_symlink(), 'No symlinks in the public build'
         if not p.is_file():continue
         n=p.relative_to(dist).as_posix()
         if n in guards or n=='.nojekyll':continue
-        assert n in {k+'/index.html' for k in EXTRA_ROUTES}|{'404.html','guide/ai/author-prompt.txt','guide/authoring/offline-guide.txt'} or re.fullmatch(r'(?:account/|admin/|mods/)?index\.html|catalogue\.json|archive\.css|app\.js|public-config\.js|art/[a-zA-Z0-9-]+\.svg|assets/(?:account|chunk)-[A-Z0-9]+\.js',n),n
+        assert n in {k+'/index.html' for k in EXTRA_ROUTES}|{'404.html','guide/1989-guide.txt','guide/ai/author-prompt.txt','guide/authoring/offline-guide.txt'} or re.fullmatch(r'(?:account/|admin/|mods/)?index\.html|catalogue\.json|archive\.css|app\.js|public-config\.js|art/[a-zA-Z0-9-]+\.svg|assets/(?:account|chunk)-[A-Z0-9]+\.js',n),n
         add(n,p)
         if n.startswith('assets/'):chunks.add(n)
     required={'index.html','account/index.html','admin/index.html','mods/index.html','app.js','archive.css','public-config.js','art/sigil.svg','art/1989-transparent.svg','art/load-order.svg'}

@@ -1,0 +1,971 @@
+{
+ "sources": [
+  {
+   "key": "compiler",
+   "title": "Package writer",
+   "intro": "Start at make(); compare read_parts() with write_archive(). The former accepts a limited container vocabulary. It does not decide whether a particular game will consume a slot.",
+   "path": "1989roto/tools/compiler.py",
+   "revision": "e71fcfdb1a3956dac4c6b84ac82b53b9b8637b5d",
+   "edition": "26.16 stable",
+   "sha256": "ca5861354eb1f69c005ed30a1f02817a5c519a1cf96dc77b5222ebd32dd0bfbf",
+   "code": "\"\"\"1989 / ROTO 1. Build deterministic, data-only packages. No game or code execution.\"\"\"\n\nimport argparse\nimport hashlib\nimport json\nimport os\nimport re\nimport stat\nimport tempfile\nimport uuid\nimport zipfile\nfrom pathlib import Path\n\nLIMIT = 4 * 1024**2\nTOTAL = 16 * 1024**2\nSEG = r\"[a-z0-9][a-z0-9_-]{0,47}\"\nPATH = re.compile(rf\"overlay/(?:{SEG}/){{0,5}}{SEG}\\.(?:png|json|txt)\")\nID = re.compile(r\"[a-z][a-z0-9]*(?:[.-][a-z0-9]+){1,6}\")\n\n\ndef checked_output(source, output):\n    output = Path(output)\n    if output.is_symlink(): raise ValueError('A link is not an output file.')\n    output = output.resolve()\n    if output.suffix != '.roto' or output.is_relative_to(source) or output.exists():\n        raise ValueError('Choose a new .roto file outside the mod folder.')\n    return output\n\n\nBUNDLE = re.compile(r'[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}')\nBUNDLE_PREFIX = '1989.bundle/1:'\n\n\ndef new_bundle():\n    return str(uuid.uuid4())\n\n\ndef validate_meta(meta):\n    if 'bundleUuid' in meta and (not isinstance(meta['bundleUuid'], str) or not BUNDLE.fullmatch(meta['bundleUuid'])):\n        raise ValueError('Invalid generated mod bundle UUID.')\n    if set(meta) - {'bundleUuid'} != {'id', 'title', 'creator', 'version', 'target'}:\n        raise ValueError('roto.json requires exactly id, title, creator, version and target.')\n    if any(not isinstance(v, str) or not v.strip() or v != v.strip() or len(v.encode()) > 96 or any(ord(c) < 32 or ord(c) == 127 for c in v) for v in meta.values()):\n        raise ValueError('Manifest values must be short, non-empty single-line strings.')\n    if not ID.fullmatch(meta['id']) or len(meta['id']) > 64 or not re.fullmatch(r'[0-9]{1,4}(?:\\.[0-9]{1,4}){1,2}',meta['version']) or meta['target'] != 'granny-legacy-android':\n        raise ValueError('Invalid id, version or target. See roto-mod-instructions.readme.')\n\n\ndef read_parts(source):\n    if not (source/'overlay').is_dir() or (source/'overlay').is_symlink():\n        raise ValueError('Expected a real overlay/ directory.')\n    parts = []; total = 0\n    for p in sorted(source.rglob('*')):\n        rel = p.relative_to(source).as_posix()\n        if p.is_symlink() or (getattr(p.lstat(), 'st_file_attributes', 0) & getattr(stat, 'FILE_ATTRIBUTE_REPARSE_POINT', 1024)):\n            raise ValueError('Links and reparse points are not supported.')\n        if rel == 'roto.json' or p.is_dir(): continue\n        if not p.is_file() or not PATH.fullmatch(rel) or p.stat().st_size > LIMIT or len(parts) >= 64:\n            raise ValueError(f'Unsupported or oversized input: {rel}')\n        with p.open('rb') as f: data = f.read(LIMIT+1)\n        total += len(data)\n        if not data or len(data)>LIMIT or total>TOTAL: raise ValueError('Overlay exceeds size limits or is empty.')\n        if rel.endswith('.png') and not data.startswith(b'\\x89PNG\\r\\n\\x1a\\n'): raise ValueError('Bad PNG signature: '+rel)\n        if rel.endswith('.txt'): data.decode('utf8')\n        if rel.endswith('.json') and not isinstance(json.loads(data.decode('utf8')), (dict,list)): raise ValueError('JSON payload must be an object or list.')\n        parts.append((rel,data))\n    if not parts: raise ValueError('No overlay files found.')\n    return parts\n\n\ndef read_meta(source):\n    spec = source / 'roto.json'\n    if spec.is_symlink() or not spec.is_file() or spec.stat().st_size > 8192:\n        raise ValueError('Expected a small roto.json in the mod folder.')\n    meta = json.loads(spec.read_text(encoding='utf-8')); validate_meta(meta); return meta\n\n\ndef make(source, output):\n    source = Path(source).resolve(); output = checked_output(source, output)\n    return write_archive(output, read_meta(source), read_parts(source))\n\n\ndef write_archive(output, meta, parts):\n    validate_meta(meta)\n    meta = dict(meta)\n    bundle = meta.pop('bundleUuid', None)\n    if not bundle:\n        raise ValueError('Save a project or run compiler.py --init-id SOURCE once; keep that generated ID for updates.')\n    parts = sorted(parts)\n    rows = [dict(path=p, bytes=len(b), sha256=hashlib.sha256(b).hexdigest()) for p,b in parts]\n    manifest=json.dumps(dict(schema=1, **meta, files=rows),sort_keys=True,ensure_ascii=False,separators=(',',':')).encode()\n    fd,tmp=tempfile.mkstemp(dir=output.parent,suffix='.partial');os.close(fd)\n    try:\n        with zipfile.ZipFile(tmp,'w',allowZip64=False) as z:\n            z.comment = (BUNDLE_PREFIX + bundle).encode('ascii')\n            for name,data in [('manifest.json',manifest),*parts]:\n                info=zipfile.ZipInfo(name,(1989,1,1,0,0,0));info.create_system=3;info.external_attr=0o100644<<16\n                z.writestr(info,data,compress_type=zipfile.ZIP_DEFLATED,compresslevel=6)\n        # Do not replace an existing user's package.\n        with output.open('xb') as dst, open(tmp,'rb') as src:\n            try:\n                import shutil\n                shutil.copyfileobj(src,dst)\n            except BaseException:\n                dst.close();output.unlink(missing_ok=True);raise\n    finally: os.unlink(tmp)\n    return len(parts)\n\n\ndef main():\n    ap=argparse.ArgumentParser(description=__doc__)\n    ap.add_argument('--init-id', metavar='SOURCE', help='Assign a stable random bundle ID to a raw source folder (once).')\n    ap.add_argument('--project', metavar='FILE', help='Build a saved Mod Studio project instead of a raw source folder.')\n    ap.add_argument('paths', nargs='*', metavar='PATH'); args=ap.parse_args()\n    try:\n        if args.init_id and not args.project and not args.paths:\n            root=Path(args.init_id);meta=read_meta(root);spec=root/'roto.json'\n            if 'bundleUuid' not in meta:\n                meta['bundleUuid']=new_bundle()\n                with tempfile.NamedTemporaryFile('w',encoding='utf8',dir=root,delete=False) as f:\n                    path=Path(f.name);json.dump(meta,f,indent=2);f.write('\\n')\n                try:os.replace(path,spec)\n                finally:path.unlink(missing_ok=True)\n            print(meta['bundleUuid']);return\n        if args.project and len(args.paths)==1:\n            from projects import build, load\n            count=build(load(args.project),args.paths[0])\n        elif not args.project and len(args.paths)==2: count=make(*args.paths)\n        else: ap.error('Use SOURCE NEW.roto or --project PROJECT NEW.roto. For the editor, open the Electron ROTO Compiler.')\n        if os.sys.stdout is not None: print(f'{count} files compiled.')\n    except (ValueError,OSError,RuntimeError) as exc:\n        ap.exit(1,f'Could not compile: {exc}\\n')\n\nif __name__=='__main__': main()\n"
+  },
+  {
+   "key": "editor",
+   "title": "Project and effect validation",
+   "intro": "Start at check_slots(), then follow build(). This is the desktop worker; an editor project is not a payload for Android.",
+   "path": "1989roto/tools/projects.py",
+   "revision": "e71fcfdb1a3956dac4c6b84ac82b53b9b8637b5d",
+   "edition": "26.16 stable",
+   "sha256": "6c7604b5ef11a2d67d8834fbce1a8061f02f40ab957febd5a393004fcf89a16a",
+   "code": "\"\"\"Local project settings for the 1989 Mod Studio consumer. Only canonical payloads enter a .roto.\"\"\"\nimport io\nimport json\nimport os\nimport re\nimport stat\nimport tempfile\nfrom pathlib import Path\n\nimport compiler\n\nDEFAULT_ID = 'app.buffer.n1989.grannylegacy.modded'\nPACKAGE = re.compile(r'app\\.buffer\\.n1989\\.mods(?:\\.[a-z][a-z0-9_]{0,30}){1,4}')\nTITLE, WAKE, EXPORT, ICON = 'overlay/menu/subtitle.txt','overlay/player/wake.json','overlay/app/export.json','overlay/app/icon.png'\nCLOCK, GRAVITY, INTRO = 'overlay/game/clock.json', 'overlay/world/gravity.json', 'overlay/player/intro.json'\nWORLD = {CLOCK: ('scale',(0.5,1,2,4)), GRAVITY: ('multiplier',(0.5,1,1.5,2)), INTRO: ('scale',(20,))}\nSTATS = 'overlay/hud/performance.json'\nSATURATION = 'overlay/visuals/saturation.json'\nMENU = 'overlay/ui/menu.json'\nSTART_CREDITS = \"overlay/start/credits.json\"\nROOM_SELECTOR = 'overlay/options/granny-spawn.json'\nROOMS = ['basement','living-room','bedroom','middle-floor']\nLIBRARY_ICON = 'overlay/library/icon.png'  # presentation only; never a launcher or a winning game slot\nSLOTS = {ROOM_SELECTOR,LIBRARY_ICON,START_CREDITS,TITLE,WAKE,EXPORT,ICON,STATS,SATURATION,MENU,*WORLD}\n\ndef new():\n    bundle=compiler.new_bundle()\n    return dict(schema=1, bundleUuid=bundle, modId='local.'+bundle.replace('-',''), creator='Buffer', version='1.0', apkName='MyCoolMod.apk', appName='', bundleId=DEFAULT_ID, iconFile='', modFolder='', addWake=False, subtitle='')\n\ndef new_editor():\n    p=new();p.pop('addWake');p.pop('subtitle');p.update(schema=2,modTitle='My mod');return p\n\ndef package(v):\n    if not (v==DEFAULT_ID or len(v)<=96 and PACKAGE.fullmatch(v)):\n        raise ValueError('Bundle ID: use the Studio default or app.buffer.n1989.mods.yourname (lowercase).')\n\ndef branding(app,apk,bundle):\n    package(bundle)\n    if not app or app.strip()!=app or len(app.encode())>64 or any(ord(c)<32 or ord(c)==127 for c in app):raise ValueError('App name must be one trimmed line, up to 64 UTF-8 bytes.')\n    if not re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9 _.\\-]{0,55}\\.apk',apk) or '..' in apk or re.fullmatch('con|prn|aux|nul|com[1-9]|lpt[1-9]',apk.partition('.')[0].rstrip(),re.I):raise ValueError('APK name: use a simple filename such as MyCoolMod.apk.')\n    return dict(apkName=apk,appName=app,bundleId=bundle)\n\ndef regular(p):\n    st=p.lstat()\n    if p.is_symlink() or getattr(st,'st_file_attributes',0)&getattr(stat,'FILE_ATTRIBUTE_REPARSE_POINT',1024):raise ValueError('Links are not project inputs.')\n    return st\n\ndef image(b,resize):\n    try:from PIL import Image,ImageOps\n    except ImportError as e:raise ValueError('The source editor needs Pillow for icons. The Windows download includes it.') from e\n    with Image.open(io.BytesIO(b)) as im:\n        if im.format not in ({'PNG','JPEG','WEBP'} if resize else {'PNG'}) or max(im.size)>8192 or im.width*im.height>16_777_216 or getattr(im,'n_frames',1)!=1:raise ValueError('Choose a still PNG, JPG or WebP up to 16 megapixels.')\n        if not resize:\n            if im.size!=(256,256) or len(b)>320*1024:raise ValueError('Pack icon must be a 256 × 256 PNG up to 320 KiB.')\n            im.load();return b\n        tile=ImageOps.exif_transpose(im).convert('RGBA');tile.thumbnail((256,256),Image.Resampling.LANCZOS)\n        icon=Image.new('RGBA',(256,256));icon.paste(tile,((256-tile.width)//2,(256-tile.height)//2));out=io.BytesIO();icon.save(out,'PNG');return out.getvalue()\n\ndef menu(v):\n    def label(s):return isinstance(s,str) and bool(s) and s.strip()==s and len(s.encode())<=48 and all(ord(c)>=32 and ord(c)!=127 for c in s)\n    if not isinstance(v,dict) or v.keys()!={'title','buttons'} or not label(v['title']) or not isinstance(v['buttons'],list) or not 1<=len(v['buttons'])<=6:raise ValueError('A menu needs a title and 1–6 labelled buttons.')\n    for b in v['buttons']:\n        if not isinstance(b,dict) or not label(b.get('label')):raise ValueError('Invalid button label.')\n        op=b.get('action');x=b.get('value')\n        if op=='toggleStats' and b.keys()=={'label','action'}:continue\n        if b.keys()=={'label','action','value'} and (op=='addGold' and type(x)==int and 1<=x<=1000 or op=='setSaturation' and type(x) in (int,float) and 0<=x<=3):continue\n        raise ValueError('Invalid menu action/value. Use addGold, setSaturation or toggleStats.')\n\ndef check_slots(parts):\n    if set(parts)=={LIBRARY_ICON}:raise ValueError(\"Library artwork alone is not a game mod.\")\n    for key,b in parts.items():\n        if key not in SLOTS:raise ValueError('Mod Studio cannot apply '+key+'. No mod file was built.')\n        if key in (ICON,LIBRARY_ICON):image(b,False);continue\n        if not 1<=len(b)<=1024:raise ValueError('Text/JSON slot exceeds 1 KiB: '+key)\n        if key==TITLE:\n            t=b.decode('ascii').removesuffix('\\n').removesuffix('\\r')\n            if not 1<=len(t)<=32 or t.strip()!=t or not all(32<=ord(c)<=126 and c not in '<>' for c in t):raise ValueError('Subtitle: one trimmed line of 1–32 plain ASCII characters, without < or >.')\n        elif key==SATURATION:\n            v=json.loads(b.decode());x=v.get('multiplier') if isinstance(v,dict) else None\n            if type(x) not in (float,int) or v.keys()!={'multiplier'} or not 0<=x<=3:raise ValueError('Saturation multiplier must be between 0 and 3 (2 doubles saturation).')\n        elif key==MENU:\n            menu(json.loads(b.decode()))\n        elif key==ROOM_SELECTOR:\n            if json.loads(b.decode()) != {'rooms': ROOMS}:raise ValueError('Use exactly the four supported Granny spawn rooms in stop order.')\n        elif key==START_CREDITS:\n            v=json.loads(b.decode())\n            if not isinstance(v,dict) or set(v)!={'skip'} or v['skip'] is not True:raise ValueError('Startup credits expects {\"skip\":true}.')\n        elif key==STATS:\n            v=json.loads(b.decode())\n            if not isinstance(v,dict) or set(v)!={'enabled'} or v['enabled'] is not True:raise ValueError('Performance Stats expects {\"enabled\":true}.')\n        elif key==WAKE:\n            v=json.loads(b.decode());\n            if v!={'speed':10} or type(v['speed'])!=int:raise ValueError('Wake slot accepts exactly {\"speed\":10}.')\n        elif key in WORLD:\n            prop,allowed=WORLD[key];v=json.loads(b.decode())\n            if not isinstance(v,dict) or set(v)!={prop} or type(v[prop]) not in (int,float) or v[prop] not in allowed:raise ValueError(f'{key}: expected {prop} in {allowed}.')\n        elif key==EXPORT:\n            v=json.loads(b.decode());\n            if not isinstance(v,dict) or v.keys()!={'apkName','appName','bundleId'} or not all(isinstance(i,str) for i in v.values()):raise ValueError('Invalid app export settings.')\n            branding(v['appName'],v['apkName'],v['bundleId'])\n\ndef source(folder):\n    if not folder:raise ValueError('Choose a mod folder first. An empty project folder works too.')\n    path=Path(folder);regular(path)\n    if not path.is_dir():raise ValueError('The mod folder is not a directory.')\n    if not any(path.iterdir()):return None,{}\n    # Folder is an explicit code-free author source, not a workspace to package recursively.\n    if not (path/'overlay').is_dir():raise ValueError('Choose an empty folder or the source folder containing overlay/.')\n    m=compiler.read_meta(path) if (path/'roto.json').exists() else None\n    parts=dict(compiler.read_parts(path));check_slots(parts);return m,parts\n\ndef seed(folder):\n    m,parts=source(folder);s={'modFolder':str(Path(folder).resolve()),'addWake':WAKE in parts,'subtitle':parts.get(TITLE,b'').decode().rstrip('\\r\\n'),'iconFile':''}\n    if m and 'bundleUuid' in m:s['bundleUuid']=m['bundleUuid']\n    if m:s.update(modId=m['id'],creator=m['creator'],version=m['version'])\n    if EXPORT in parts:s.update(json.loads(parts[EXPORT]))\n    return s\n\ndef seed_editor(folder, base=None):\n    original,parts=source(folder);p=dict(base) if base else new_editor();p['modFolder']=str(Path(folder).resolve())\n    if original and 'bundleUuid' in original:p['bundleUuid']=original['bundleUuid']\n    if original:p.update(modId=original['id'],modTitle=original['title'],creator=original['creator'],version=original['version'])\n    if EXPORT in parts:p.update(json.loads(parts[EXPORT]))\n    return p\n\ndef validate(p):\n    if not isinstance(p,dict) or type(p.get('schema'))!=int or p['schema'] not in (1,2):raise ValueError('Not a supported .1989project.')\n    legacy=p['schema']==1; keys=new() if legacy else new_editor()\n    if p.keys()!=keys.keys() or any(not isinstance(p[k],str) for k in keys if k not in {'schema','addWake'}) or (legacy and type(p['addWake'])!=bool):raise ValueError('Invalid project fields.')\n    brand=branding(p['appName'] or 'Granny: Legacy',p['apkName'],p['bundleId']);meta=dict(bundleUuid=p['bundleUuid'],title=(p['appName'] or p['modId']) if legacy else p['modTitle'],creator=p['creator'],version=p['version'],id=p['modId'],target='granny-legacy-android');compiler.validate_meta(meta)\n    if legacy and p['subtitle']:check_slots({TITLE:p['subtitle'].encode()})\n    return brand,meta\n\ndef build(p,output):\n    brand,meta=validate(p);original,parts=source(p['modFolder']);legacy=p['schema']==1\n    if legacy and not p['appName'] and original:meta['title']=original['title']\n    output=compiler.checked_output(Path(p['modFolder']).resolve(),output)\n    # A world-only mod should not override another mod's branding when stacked.\n    if legacy or EXPORT in parts or not parts or p['appName'] or p['bundleId']!=DEFAULT_ID or p['apkName']!=new()['apkName']:\n        parts[EXPORT]=(json.dumps(brand,sort_keys=True,ensure_ascii=False,separators=(',',':'))+'\\n').encode()\n    # Old .1989project files carry two explicit overrides. New projects use authored folder data verbatim.\n    if legacy:\n        if p['addWake']:parts[WAKE]=b'{\"speed\":10}\\n'\n        else:parts.pop(WAKE,None)\n        if p['subtitle']:parts[TITLE]=(p['subtitle']+'\\n').encode('ascii')\n        else:parts.pop(TITLE,None)\n    if p['iconFile']:\n        f=Path(p['iconFile']);st=regular(f)\n        if not f.is_file() or st.st_size>16*1024**2:raise ValueError('Choose a local image no larger than 16 MiB.')\n        with f.open('rb') as h:b=h.read(16*1024**2+1)\n        if len(b)>16*1024**2:raise ValueError('Image exceeds 16 MiB.')\n        parts[ICON]=image(b,True)\n    else:parts.pop(ICON,None)  # No image selected means retain the original game icon.\n    if not parts:parts[EXPORT]=(json.dumps(brand,sort_keys=True,separators=(',',':'))+'\\n').encode()\n    check_slots(parts);return compiler.write_archive(output,meta,parts.items())\n\ndef load(filename):\n    path=Path(filename)\n    if regular(path).st_size>32768:raise ValueError('Project file is too large.')\n    p=json.loads(path.read_text(encoding='utf-8'))\n    migrate=isinstance(p,dict) and 'bundleUuid' not in p\n    if migrate:\n        folder=path.parent/p.get('modFolder','');meta=compiler.read_meta(folder) if (folder/'roto.json').is_file() else {}\n        p['bundleUuid']=meta.get('bundleUuid') or compiler.new_bundle()\n    validate(p)\n    for k in ('iconFile','modFolder'):\n        if p[k]:p[k]=os.path.abspath(path.parent/p[k])\n    if migrate:\n        # One-time upgrade, atomically and only after validating every old field. A\n        # read-only original must be copied first; do not silently mint new IDs per build.\n        save(p,path)\n    return p\n\ndef save(p,filename):\n    validate(p);dst=Path(filename)\n    if dst.suffix!='.1989project' or dst.is_symlink() or (p['modFolder'] and dst.resolve().is_relative_to(Path(p['modFolder']).resolve())):raise ValueError('Save the .1989project outside the chosen mod folder.')\n    obj=dict(p)\n    for k in ('iconFile','modFolder'):\n        if p[k]:\n            full=Path(p[k]).absolute()\n            try:obj[k]=os.path.relpath(full,dst.parent.absolute())\n            except ValueError:obj[k]=str(full)  # Different Windows drive\n    with tempfile.NamedTemporaryFile('w',encoding='utf8',dir=dst.parent,delete=False) as f:tmp=Path(f.name)\n    try:tmp.write_text(json.dumps(obj,ensure_ascii=False,indent=2)+'\\n',encoding='utf8');os.replace(tmp,dst)\n    finally:tmp.unlink(missing_ok=True)\n"
+  },
+  {
+   "key": "android-format",
+   "title": "Android archive reader",
+   "intro": "Follow a manifest file row to the bytes that reach staging. A valid ZIP is only the first gate.",
+   "path": "1989/android/app/src/main/java/app/buffer/n1989/PackageFormat.kt",
+   "revision": "e71fcfdb1a3956dac4c6b84ac82b53b9b8637b5d",
+   "edition": "26.16 stable",
+   "sha256": "55c43be695a3cfd296b5d329b97d55a02a5cf1a5bfdea758a2523445a83e81af",
+   "code": "package app.buffer.n1989\n\nimport org.json.JSONArray\nimport org.json.JSONObject\nimport java.io.*\nimport java.security.MessageDigest\nimport java.util.zip.ZipFile\n\nobject PackageFormat {\n    const val MAX_ARCHIVE = 17L * 1024 * 1024\n    const val MAX_DATA = 16L * 1024 * 1024\n    private const val FILE_LIMIT = 4L * 1024 * 1024\n    private const val SEG = \"[a-z0-9][a-z0-9_-]{0,47}\"\n    val path = Regex(\"overlay/(?:$SEG/){0,5}$SEG\\\\.(png|json|txt)\")\n    val id = Regex(\"[a-z][a-z0-9]*(?:[.-][a-z0-9]+){1,6}\")\n    private val png = byteArrayOf(-119,80,78,71,13,10,26,10)\n    fun transfer(input: InputStream, out: OutputStream, limit: Long): Long {\n        val buf = ByteArray(32768); var sum = 0L\n        while (true) { val n = input.read(buf); if (n < 0) return sum\n            sum += n; require(sum <= limit) { \"File exceeds the ROTO size limit.\" }; out.write(buf,0,n) }\n    }\n    fun digest(bytes: ByteArray) = MessageDigest.getInstance(\"SHA-256\").digest(bytes).joinToString(\"\") { \"%02x\".format(it) }\n    private fun keys(o: JSONObject, vararg names: String) = require(o.keys().asSequence().toSet() == names.toSet()) { \"Unexpected manifest fields.\" }\n    private fun text(o: JSONObject,k:String):String { val v=o.get(k); require(v is String && v.isNotBlank() && v == v.trim() && v.toByteArray().size <= 96 && v.none { it.code < 32 || it.code == 127 }) { \"Invalid $k.\" }; return v }\n    private fun utf8(b:ByteArray) = Charsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(b)).toString()\n    // destination is an empty private staging directory; files become visible only on successful commit.\n    fun unpack(archive:File,destination:File):JSONObject {\n        require(archive.length() in 1..MAX_ARCHIVE && destination.isDirectory && destination.list()?.isEmpty()==true)\n        ZipFile(archive).use { z ->\n            require(z.size() in 2..65) { \"Expected 1–64 overlay files.\" }\n            val all=z.entries().asSequence().toList(); val names=all.map { it.name }.toSet()\n            require(names.size==all.size && all.none { it.isDirectory } && names.all { it==\"manifest.json\" || path.matches(it) }) { \"Unknown, duplicate or unsafe entry.\" }\n            fun read(name:String,max:Long):ByteArray { val e=z.getEntry(name) ?: error(\"Missing $name\"); require(e.size in 1..max) { \"Invalid length for $name\" }; return z.getInputStream(e).use { src -> ByteArrayOutputStream().use { b -> transfer(src,b,max);b.toByteArray() } } }\n            val m=JSONObject(utf8(read(\"manifest.json\",65536))); keys(m,\"schema\",\"id\",\"title\",\"creator\",\"version\",\"target\",\"files\")\n            require(m.get(\"schema\")==1 && text(m,\"target\")==\"granny-legacy-android\") { \"Incompatible overlay format or target.\" }\n            require(text(m,\"id\").let { it.length<=64 && id.matches(it) } && Regex(\"[0-9]{1,4}(?:\\\\.[0-9]{1,4}){1,2}\").matches(text(m,\"version\"))) { \"Invalid overlay ID or version.\" }\n            text(m,\"title\");text(m,\"creator\");val rows=m.getJSONArray(\"files\"); val seen=mutableSetOf(\"manifest.json\");var total=0L\n            require(rows.length()==names.size-1)\n            for (i in 0 until rows.length()) { val row=rows.getJSONObject(i);keys(row,\"path\",\"bytes\",\"sha256\");val name=row.getString(\"path\")\n                require(path.matches(name) && seen.add(name) && name in names); val size=row.get(\"bytes\"); require(size is Int && size.toLong() in 1..FILE_LIMIT)\n                total+=size;require(total<=MAX_DATA);val b=read(name,size.toLong());require(b.size==size && digest(b)==row.getString(\"sha256\")) { \"Integrity check failed for $name.\" }\n                when(name.substringAfterLast('.')) { \"png\" -> require(b.take(8).toByteArray().contentEquals(png)); \"txt\" -> utf8(b); \"json\" -> { val s=utf8(b).trim(); if(s.startsWith(\"[\")) JSONArray(s) else JSONObject(s) } }\n                val dest=File(destination,name);dest.parentFile!!.mkdirs();dest.writeBytes(b)\n            };require(seen==names);File(destination,\"manifest.json\").writeText(m.toString());return m\n        }\n    }\n}\n"
+  },
+  {
+   "key": "library",
+   "title": "Import, enable and order",
+   "intro": "Compare adding a new family with replacing an existing version. Look for the preserved priority and enabled flag.",
+   "path": "1989/android/app/src/main/java/app/buffer/n1989/Library.kt",
+   "revision": "e71fcfdb1a3956dac4c6b84ac82b53b9b8637b5d",
+   "edition": "26.16 stable",
+   "sha256": "72ab1f045348fd5fc81e700db3673ed23cda01f6eba22af4ed21f57e93dd6805",
+   "code": "package app.buffer.n1989\n\nimport android.content.Context\nimport android.os.ParcelFileDescriptor\nimport org.json.JSONArray\nimport org.json.JSONObject\nimport java.io.File\nimport java.util.UUID\nimport java.util.zip.ZipFile\n\nclass Library(private val c:Context) {\n    companion object {\n        val lock=Any()\n        val uuid=Regex(\"[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\")\n        private const val PREFIX=\"1989.bundle/1:\"\n        // Pre-UUID installs retained the validated manifest, not the source ZIP. The\n        // catalogue may adopt only these exact historical contents, never a title/slug.\n        fun legacyKey(m:JSONObject):String {\n            val a=m.getJSONArray(\"files\")\n            val parts=listOf(\"id\",\"version\",\"title\",\"creator\",\"target\").map(m::getString)+\n                (0 until a.length()).map(a::getJSONObject).sortedBy { it.getString(\"path\") }.map {\n                    listOf(it.getString(\"path\"),it.getInt(\"bytes\"),it.getString(\"sha256\")).joinToString(\"\\t\") }\n            return PackageFormat.digest(parts.joinToString(\"\\n\").toByteArray(Charsets.UTF_8))\n        }\n    }\n    private val root=File(c.filesDir,\"library\").also { it.mkdirs() }\n    private val prefs=c.getSharedPreferences(\"1989.stack\",0)\n    data class Item(val id:String,val on:Boolean,val manifest:JSONObject,val bundle:String?=null,val dir:String=id)\n    fun items():MutableList<Item> = synchronized(lock) {\n        val array=JSONArray(prefs.getString(\"ordered\",\"[]\"));(0 until array.length()).map { i ->\n            val row=array.getJSONObject(i);val id=row.getString(\"id\");require(PackageFormat.id.matches(id))\n            val dir=row.optString(\"dir\",id);require(dir==id || (dir.startsWith(\".rev-\") && uuid.matches(dir.removePrefix(\".rev-\"))))\n            val bundle=if(row.has(\"bundle\"))row.getString(\"bundle\").also { require(uuid.matches(it)) } else null\n            Item(id,row.getBoolean(\"on\"),JSONObject(File(root,\"$dir/manifest.json\").readText()),bundle,dir)\n        }.toMutableList()\n    }\n    private fun save(items:List<Item>) {\n        val a=JSONArray();items.forEach { a.put(JSONObject().put(\"id\",it.id).put(\"on\",it.on).put(\"dir\",it.dir).put(\"bundle\",it.bundle)) }\n        check(prefs.edit().putString(\"ordered\",a.toString()).commit()) { \"Could not save the stack.\" }\n    }\n    fun install(file:File, validate:(File,JSONObject)->Unit={_,_->}):String = put(file,null,null,validate)\n    /** The caller has verified the archive against the reviewed catalogue. Recheck the\n     * installed row under lock; a stale offer can never insert, reorder or enable a mod. */\n    fun update(file:File, current:Item, bundle:String, version:String, validate:(File,JSONObject)->Unit):String =\n        put(file,current,bundle to version,validate)\n    private fun put(file:File, old:Item?, expected:Pair<String,String>?, validate:(File,JSONObject)->Unit):String = synchronized(lock) {\n        val rows=items();val i=if(old==null)-1 else rows.indexOfFirst { it.id==old.id && it.dir==old.dir }\n        if(old==null)require(rows.size<32){\"Stack limit is 32 mods.\"} else require(i>=0){\"The installed mod changed. Check again.\"}\n        val bundle=ZipFile(file).use { z -> z.comment?.takeIf(String::isNotEmpty)?.let { comment ->\n            require(comment.startsWith(PREFIX) && uuid.matches(comment.removePrefix(PREFIX))){\"Invalid mod bundle ID.\"};comment.removePrefix(PREFIX)\n        } }\n        // A durable preference points at one immutable revision directory. Until commit\n        // readers see the old directory, including after process death during extraction.\n        val stage=File(root,\".rev-\"+UUID.randomUUID()).also { check(it.mkdir()) };var committed=false\n        try {\n            val m=PackageFormat.unpack(file,stage);validate(stage,m);val id=m.getString(\"id\")\n            require(rows.withIndex().none { (n,r)-> n!=i && (r.id==id || (bundle!=null && r.bundle==bundle)) }){\"This mod ID or bundle ID is already in your library.\"}\n            if(i>=0){\n                require(id==old!!.id && bundle!=null && bundle==expected!!.first && m.getString(\"version\")==expected.second && (old.bundle==null || old.bundle==bundle)){\"Not the selected mod release.\"}\n                rows[i]=Item(id,rows[i].on,m,bundle,stage.name)\n            } else rows.add(0,Item(id,true,m,bundle,stage.name))\n            save(rows);committed=true\n            val used=rows.map { it.dir }.toSet();root.listFiles()?.filter { it.name !in used && (it.name.startsWith(\".rev-\") || it.name==old?.dir) }?.forEach { it.deleteRecursively() }\n            m.getString(\"title\")\n        } finally {if(!committed)stage.deleteRecursively()}\n    }\n    fun edit(id:String,op:String) = synchronized(lock) { val rows=items();val i=rows.indexOfFirst { it.id==id };require(i>=0);val r=rows[i];when(op){\"toggle\"-> rows[i]=r.copy(on=!r.on);\"up\"-> if(i>0){rows.removeAt(i);rows.add(i-1,r)};\"down\"-> if(i<rows.lastIndex){rows.removeAt(i);rows.add(i+1,r)};\"remove\"->rows.removeAt(i);else->error(\"Unknown stack operation\")};save(rows);if(op==\"remove\")File(root,r.dir).deleteRecursively();Unit }\n    /** Read one row's own imported artwork, including disabled and shadowed rows.\n     * Do not use the stack winner for a library thumbnail. Revision directories are immutable. */\n    internal fun artwork(row: Item, path: String) = synchronized(lock) {\n        require(path == \"overlay/library/icon.png\" || path == \"overlay/app/icon.png\")\n        File(root, \"${row.dir}/$path\").takeIf { it.isFile && it.length() in 1..320L*1024 }?.readBytes()\n    }\n    internal fun winningId(path: String): String? = synchronized(lock) {\n        require(PackageFormat.path.matches(path));items().firstOrNull { it.on && File(root, \"${it.dir}/$path\").isFile }?.id\n    }\n    fun openWithOwner(path: String): Pair<String, ParcelFileDescriptor> = synchronized(lock) {\n        require(PackageFormat.path.matches(path));val item=items().firstOrNull { it.on && File(root,\"${it.dir}/$path\").isFile } ?: throw java.io.FileNotFoundException(path)\n        item.id to ParcelFileDescriptor.open(File(root,\"${item.dir}/$path\"),ParcelFileDescriptor.MODE_READ_ONLY)\n    }\n}\n"
+  },
+  {
+   "key": "slots",
+   "title": "Winning slots on Android",
+   "intro": "Read validate() for exact accepted keys and types, then stack() for first-winner precedence. The pack does not select a class, field offset or arbitrary file to modify.",
+   "path": "1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/Slots.kt",
+   "revision": "e71fcfdb1a3956dac4c6b84ac82b53b9b8637b5d",
+   "edition": "26.16 stable",
+   "sha256": "2ea4d90f03949c68ee7929d9ea502b71b908822e182a88902367797e795406bd",
+   "code": "package app.buffer.n1989.studio\n\nimport android.graphics.BitmapFactory\nimport android.os.ParcelFileDescriptor\nimport app.buffer.n1989.Library\nimport app.buffer.n1989.title.studioPackage\nimport app.buffer.n1989.title.subtitle\nimport org.json.JSONObject\nimport java.io.File\nimport java.nio.ByteBuffer\n\ninternal const val TITLE=\"overlay/menu/subtitle.txt\"\ninternal const val START_CREDITS=\"overlay/start/credits.json\"\ninternal const val GRANNY_ROOMS=\"overlay/options/granny-spawn.json\"\ninternal const val WAKE=\"overlay/player/wake.json\"\ninternal const val EXPORT=\"overlay/app/export.json\"\ninternal const val LIBRARY_ICON=\"overlay/library/icon.png\"\ninternal const val ICON=\"overlay/app/icon.png\"\ninternal const val CLOCK=\"overlay/game/clock.json\"\ninternal const val INTRO=\"overlay/player/intro.json\"\ninternal const val STATS=\"overlay/hud/performance.json\"\ninternal const val SATURATION=\"overlay/visuals/saturation.json\"\ninternal const val MENU=\"overlay/ui/menu.json\"\ninternal const val GRAVITY=\"overlay/world/gravity.json\"\ninternal val slots=linkedMapOf(GRANNY_ROOMS to \"Four Granny spawn rooms\",START_CREDITS to \"Skip two startup credits\",TITLE to \"Menu subtitle\",WAKE to \"Wake-up ×10\",EXPORT to \"App name & filename\",ICON to \"Launcher icon\",CLOCK to \"Game clock\",INTRO to \"Intro clock ×20\",GRAVITY to \"World gravity\", STATS to \"FPS and frame time\", SATURATION to \"Game colour saturation\", MENU to \"Interactive mod menu\")\ninternal const val STUDIO_GAME=\"app.buffer.n1989.grannylegacy.modded\"\ninternal data class Branding(val name:String=\"Granny: Legacy\",val apk:String=\"1989-Modded-Granny.apk\",val id:String=STUDIO_GAME)\ninternal data class Stack(val rows:List<Library.Item>,val winners:Map<String,String>,val title:String?,val wake:Boolean,val intro:Boolean,val stats:Boolean,val saturation:Float,val menu:JSONObject?,val branding:Branding,val icon:ByteArray?,val world:Map<String,Float>) {\n    val selectGrannyRoom get()=GRANNY_ROOMS in winners\n    val noStartCredits get()=START_CREDITS in winners\n    val count=winners.values.toSet().size\n    val countText get()=if(count==1) \"1 mod\" else \"$count mods\"\n    val names get()=rows.filter{it.id in winners.values}.joinToString(\", \"){it.manifest.getString(\"title\")}\n}\nprivate fun utf(b:ByteArray)=Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(b)).toString()\nprivate fun objectOf(b:ByteArray,vararg keys:String):JSONObject {\n    val s=utf(b).trim();require(s.startsWith('{') && s.endsWith('}')){\"Expected a JSON object.\"};val j=JSONObject(s)\n    require(j.keys().asSequence().toSet()==keys.toSet()){ \"Expected exactly: ${keys.joinToString()}.\" };return j\n}\nprivate fun factor(bytes: ByteArray, key: String, allowed: Set<Double>): Float {\n    val v = objectOf(bytes, key).get(key)\n    require(v is Number && v.toDouble() in allowed) { \"$key must be one of ${allowed.joinToString()}.\" }\n    return v.toFloat()\n}\nprivate fun saturation(b:ByteArray):Float {\n    val v=objectOf(b,\"multiplier\").get(\"multiplier\");require(v is Number && v.toDouble() in 0.0..3.0){\"Saturation multiplier must be between 0 and 3.\"};return v.toFloat()\n}\nprivate fun menu(b:ByteArray):JSONObject {\n    fun label(v:Any)=v is String && v.isNotBlank() && v==v.trim() && v.toByteArray().size<=48 && v.none { it.code<32 || it.code==127 }\n    val spec=objectOf(b,\"title\",\"buttons\");val buttons=spec.getJSONArray(\"buttons\");require(label(spec.get(\"title\")) && buttons.length() in 1..6)\n    for(i in 0 until buttons.length()){\n        val j=buttons.getJSONObject(i);val op=j.getString(\"action\");require(label(j.get(\"label\")))\n        val keys=if(op==\"toggleStats\")setOf(\"label\",\"action\") else setOf(\"label\",\"action\",\"value\");require(j.keys().asSequence().toSet()==keys)\n        val v=j.opt(\"value\");require(when(op){\"addGold\" -> v is Int && v in 1..1000; \"setSaturation\" -> v is Number && v.toDouble() in 0.0..3.0; \"toggleStats\" -> true;else -> false}) { \"Unsupported menu action or value.\" }\n    };return spec\n}\nprivate fun clock(b:ByteArray) = factor(b,\"scale\",setOf(0.5,1.0,2.0,4.0))\nprivate fun gravity(b:ByteArray) = factor(b,\"multiplier\",setOf(0.5,1.0,1.5,2.0))\nprivate fun branding(b:ByteArray):Branding {\n    val j=objectOf(b,\"appName\",\"apkName\",\"bundleId\");val id=j.get(\"bundleId\");require(id is String && studioPackage(id)){\"Use the Studio game ID or an ID under app.buffer.n1989.mods.\"};val name=j.get(\"appName\");val file=j.get(\"apkName\")\n    require(name is String && name.isNotBlank() && name==name.trim() && name.toByteArray().size<=64 && name.none{it.code<32 || it.code==127}) {\"App name must fit 64 UTF-8 bytes on one line.\"}\n    require(file is String && file.matches(Regex(\"[a-zA-Z0-9][a-zA-Z0-9 _.-]{0,55}\\\\.apk\")) && !file.contains(\"..\") && !file.substringBefore('.').trimEnd().matches(Regex(\"(?i)con|prn|aux|nul|com[1-9]|lpt[1-9]\"))) {\"Use a simple APK filename, such as MyCoolMod.apk.\"}\n    return Branding(name,file,id)\n}\ninternal object Packs {\n    fun validate(dir:File,manifest:JSONObject){\n        val a=manifest.getJSONArray(\"files\")\n        require((0 until a.length()).any { a.getJSONObject(it).getString(\"path\") != LIBRARY_ICON }) { \"Library artwork alone is not a game mod.\" }\n        for(i in 0 until a.length()){\n            val path=a.getJSONObject(i).getString(\"path\");val f=File(dir,path)\n            require(path in slots || path==LIBRARY_ICON){\"This edition cannot apply $path. No mod was added.\"}\n            require(f.length() in 1..(if(path==ICON || path==LIBRARY_ICON) 320L*1024 else 1024L)){\"$path exceeds its slot limit.\"}\n            when(path){\n                TITLE->subtitle(utf(f.readBytes()))\n                WAKE->{val n=objectOf(f.readBytes(),\"speed\").get(\"speed\");require(n is Int && n==10){\"Wake-up speed must be the integer 10.\"}}\n                SATURATION->saturation(f.readBytes())\n                MENU->menu(f.readBytes())\n                GRANNY_ROOMS->{\n                    val a=objectOf(f.readBytes(),\"rooms\").getJSONArray(\"rooms\")\n                    require(a.length()==4 && (0..3).map { a.getString(it) }==listOf(\"basement\",\"living-room\",\"bedroom\",\"middle-floor\")){\"Use the four supported Granny spawn rooms in order.\"}\n                }\n                START_CREDITS->require(objectOf(f.readBytes(),\"skip\").get(\"skip\")==true){\"No Start Credits expects skip: true.\"}\n                STATS->require(objectOf(f.readBytes(),\"enabled\").get(\"enabled\")==true){\"Performance Stats expects enabled: true.\"}\n                INTRO->factor(f.readBytes(),\"scale\",setOf(20.0))\n                CLOCK->clock(f.readBytes())\n                GRAVITY->gravity(f.readBytes())\n                EXPORT->branding(f.readBytes())\n                ICON, LIBRARY_ICON->{val b=f.readBytes();val opt=BitmapFactory.Options().apply{inJustDecodeBounds=true};BitmapFactory.decodeByteArray(b,0,b.size,opt)\n                    require(opt.outMimeType==\"image/png\" && opt.outWidth==256 && opt.outHeight==256){\"Use a 256 × 256 PNG icon.\"}\n                    requireNotNull(BitmapFactory.decodeByteArray(b,0,b.size)){\"Cannot read icon pixels.\"}.recycle()}\n            }\n        }\n    }\n    fun stack(lib:Library):Stack=synchronized(Library.lock){\n        val rows=lib.items();val win=linkedMapOf<String,String>()\n        for(r in rows.filter{it.on}){val files=r.manifest.getJSONArray(\"files\");for(i in 0 until files.length()){val p=files.getJSONObject(i).getString(\"path\");if(p in slots)win.putIfAbsent(p,r.id)}}\n        fun bytes(path:String):ByteArray? {if(path !in win)return null;val (id,fd)=lib.openWithOwner(path);check(id==win[path]);return ParcelFileDescriptor.AutoCloseInputStream(fd).use{it.readBytes()}}\n        Stack(rows,win,bytes(TITLE)?.let{subtitle(utf(it))},WAKE in win,INTRO in win,STATS in win,bytes(SATURATION)?.let(::saturation)?:1f,bytes(MENU)?.let(::menu),bytes(EXPORT)?.let(::branding)?:Branding(),bytes(ICON),buildMap {\n            bytes(CLOCK)?.let { put(\"scale\",clock(it)) };bytes(GRAVITY)?.let { put(\"gravity\",gravity(it)) }\n        })\n    }\n}\n"
+  },
+  {
+   "key": "assembly",
+   "title": "How the player builds a game",
+   "intro": "Follow the resolved stack through recipe selection and generation of the local game configuration. The authorized stock input stays separate; a mod pack contains no signed game.",
+   "path": "1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/StudioPlan.kt",
+   "revision": "e71fcfdb1a3956dac4c6b84ac82b53b9b8637b5d",
+   "edition": "26.16 stable",
+   "sha256": "fda12706378435f278b302a03d4363492adf9c5899d6f55ca92cfee2c1d9d297",
+   "code": "package app.buffer.n1989.studio\n\nimport android.content.Context\nimport android.graphics.Bitmap\nimport android.graphics.BitmapFactory\nimport app.buffer.n1989.title.*\nimport net.jpountz.lz4.LZ4Factory\nimport org.json.JSONObject\nimport java.io.*\nimport java.nio.ByteBuffer\nimport java.nio.ByteOrder\n\nprivate fun le(bytes:ByteArray)=ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)\n/** Append to the first (unstyled) string pool. Keep all resource and attribute string indices stable. */\nprivate fun poolString(src:ByteArray,old:String,fresh:String,utf8:Boolean):ByteArray {\n    val b=le(src);val pool=b.getShort(2).toInt();val h=b.getShort(pool+2).toInt();val n=b.getInt(pool+8);val end=pool+b.getInt(pool+4);val first=pool+b.getInt(pool+20)\n    val flags=b.getInt(pool+16);require(b.getShort(pool).toInt()==1 && h==28 && b.getInt(pool+12)==0 && ((flags and 256)!=0)==utf8 && b.getInt(pool+24)==0)\n    val cs=if(utf8) Charsets.UTF_8 else Charsets.UTF_16LE;val expected=old.toByteArray(cs)\n    val idx=(0 until n).single{ i->val p=first+b.getInt(pool+h+i*4)\n        val match=if(utf8) src[p].toInt()==old.length && src[p+1].toInt()==expected.size else b.getShort(p).toInt()==old.length\n        match && src.copyOfRange(p+2,p+2+expected.size).contentEquals(expected) }\n    val text=fresh.toByteArray(cs);require(fresh.length in 1..96 && (!utf8 || text.size<=64));val extra=(2+text.size+(if(utf8)1 else 2)+3) and -4\n    val dst=ByteArray(src.size+extra);src.copyInto(dst,0,0,end);src.copyInto(dst,end+extra,end);val out=le(dst)\n    if(utf8){dst[end]=fresh.length.toByte();dst[end+1]=text.size.toByte()} else out.putShort(end,fresh.length.toShort())\n    text.copyInto(dst,end+2);out.putInt(4,dst.size);out.putInt(pool+4,end-pool+extra);out.putInt(pool+16,flags and 1.inv());out.putInt(pool+h+idx*4,end-first);return dst\n}\ninternal class StudioPlan(c:Context,private val stack:Stack,private val global:Boolean):GameCopyPlan {\n    private fun read(c:Context,n:String)=JSONObject(c.assets.open(n).bufferedReader().use{it.readText()})\n    private val title=Scene(read(c,\"profile.json\"));private val spec=read(c,\"wake.json\").also{require(it.getString(\"stock\")==STOCK_SHA && it.getInt(\"schema\")==1)}\n    override val packageId=stack.branding.id.also{require(studioPackage(it))}\n    override val editBundle=stack.title!=null || stack.wake || stack.intro || stack.world.isNotEmpty() || stack.noStartCredits || stack.selectGrannyRoom\n    private val world=if(stack.world.isEmpty() && !stack.noStartCredits) null else read(c,\"world.json\").also { require(it.getString(\"stock\")==STOCK_SHA && it.getInt(\"schema\")==1) }\n    private val rooms=if(!stack.selectGrannyRoom) null else read(c,\"room-layouts.json\").let { all->\n        require(all.getString(\"stock\")==STOCK_SHA && all.getInt(\"schema\")==1)\n        all.getJSONObject(\"variants\").getJSONObject((if(stack.title!=null) \"t\" else \"-\")+(if(stack.intro) \"i\" else \"-\"))\n    }\n    private val intro=if(!stack.intro || rooms!=null) null else read(c,\"intro.json\").also { require(it.getString(\"stock\")==STOCK_SHA && it.getInt(\"schema\")==1) }\n    override val extraImages=if(stack.icon==null) emptySet() else spec.getJSONObject(\"icons\").keys().asSequence().toSet()\n    private val adapter=global || stack.stats || stack.menu!=null || stack.saturation!=1f\n    override val gameConfig=if(adapter) (\"meter=${stack.stats}\\nsaturation=${stack.saturation}\\nmenu=${stack.menu?.let { android.util.Base64.encodeToString(it.toString().toByteArray(Charsets.UTF_8),android.util.Base64.NO_WRAP) } ?: \"\"}\\n\"+\n            (if(global) \"layoutGeneration=${java.util.UUID.randomUUID()}\\nsettingsManager=${c.packageName}\\nsettingsSigner=${hash(requireNotNull(c.packageManager.getPackageInfo(c.packageName,android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES).signingInfo).apkContentsSigners.single().toByteArray())}\\n\" else \"\")).toByteArray(Charsets.US_ASCII) else null\n    override val frameMeter=if(!adapter) null else read(c,\"frame-meter.json\").let { spec ->\n        val data=c.assets.open(\"frame-meter.bin\").use { it.readBytes() };require(data.size==spec.getInt(\"bytes\") && hash(data)==spec.getString(\"sha256\"));spec.getString(\"member\") to data\n    }\n    override fun resource(name:String,input:ByteArray):ByteArray {\n        if(name in extraImages){\n            val bytes=requireNotNull(stack.icon);val bmp=BitmapFactory.decodeByteArray(bytes,0,bytes.size);val dims=spec.getJSONObject(\"icons\").getJSONArray(name)\n            val scaled=Bitmap.createScaledBitmap(bmp,dims.getInt(0),dims.getInt(1),true)\n            try{return ByteArrayOutputStream().also{check(scaled.compress(Bitmap.CompressFormat.PNG,100,it))}.toByteArray()}finally{if(scaled!==bmp)scaled.recycle();bmp.recycle()}\n        }\n        val b=title.renamed(name,input)\n        if(name==\"AndroidManifest.xml\"){\n            val m=poolString(b,CUSTOM,packageId,false)\n            val manifest=if(adapter) poolString(m,\"com.unity3d.player.UnityPlayerActivity\",\"app.buffer.n1989.game.StatsActivity\",false) else m\n            return if(global)withSettingsComponent(manifest) else manifest\n        }\n        require(name==\"resources.arsc\");val r=le(b);val pool=r.getShort(2).toInt();val pkg=pool+r.getInt(pool+4)\n        require(r.getShort(pkg).toInt()==0x0200 && r.getShort(pkg+2)>=284);val at=pkg+12;val old=CUSTOM.toByteArray(Charsets.UTF_16LE)\n        require(b.copyOfRange(at,at+old.size).contentEquals(old) && (at+old.size until at+256).all{b[it]==0.toByte()})\n        b.fill(0,at,at+256);packageId.toByteArray(Charsets.UTF_16LE).copyInto(b,at)\n        return poolString(b,\"1989: Subtitle\",stack.branding.name,true)\n    }\n    override fun bundle(input:InputStream,output:OutputStream){\n        if(!stack.wake && world==null && intro==null && rooms==null){title.write(input,output,requireNotNull(stack.title));return}\n        val layout=when { stack.title!=null && stack.wake -> \"both\"; stack.title!=null -> \"title\"; stack.wake -> \"wake\"; else -> \"plain\" }\n        val header=rooms?.getJSONObject(\"headers\")?.getString((if(stack.wake) \"w\" else \"-\")+(if(world!=null) \"g\" else \"-\"))\n            ?: intro?.getJSONObject(\"headers\")?.getString((if(world!=null) \"world-\" else \"\")+layout)\n            ?: world?.getJSONObject(\"headers\")?.getString(layout) ?: spec.getString(if(stack.title==null) \"onlyWakeHeader\" else \"bothHeader\")\n        val src=DataInputStream(input.buffered());output.write(decode(header));src.readFully(ByteArray(title.skip));var pos=title.skip\n        val steps=sortedMapOf<Int,()->Int>()\n        if(rooms==null) stack.title?.let { line -> steps[title.start]={title.titleWindow(src,output,line)} }\n        val lz=LZ4Factory.safeInstance().safeDecompressor()\n        fun blocks(bank:JSONObject, edit:(JSONObject,ByteArray)->ByteArray){\n            val rows=bank.getJSONArray(\"blocks\")\n            for(i in 0 until rows.length()){\n                val r=rows.getJSONObject(i);val start=r.getInt(\"sourceAt\");require(start !in steps)\n                steps[start]={\n                    val l=r.getJSONArray(\"layout\");val n=l.getInt(0);val used=l.getInt(1)\n                    require(n in 1..262144 && used in 1..270000);val packed=ByteArray(used);src.readFully(packed)\n                    val data=when(l.getInt(2) and 63){0->packed;2,3->lz.decompress(packed,n);else->error(\"Unsupported asset block\")}\n                    require(data.size==n && hash(data)==r.getString(\"before\"));output.write(edit(r,data));used\n                }\n            }\n        }\n        if(stack.wake)blocks(spec){r,data->\n            val b=le(data);for(op in listOf(\"time\",\"slope\")){val list=le(decode(r.getString(op)));while(list.hasRemaining()){val off=(list.short.toInt() and 65535)*4;val v=b.getFloat(off);b.putFloat(off,if(op==\"time\") v/10f else v*10f)}}\n            require(hash(data)==r.getString(\"after\")){\"Wake curve validation failed.\"};data\n        }\n        world?.let { bank->blocks(bank){r,data->\n            val b=le(data)\n            if(stack.noStartCredits)r.optJSONArray(\"boot\")?.let { ops->for(k in 0 until ops.length()){\n                val op=ops.getJSONArray(k);val a=op.getInt(1);val v=op.getInt(2);val n=op.getInt(3)\n                when(op.getString(0)){\n                    \"int\"->{require(b.getInt(a)==v);b.putInt(a,n)}\n                    \"copy\"->System.arraycopy(data,a,data,v,n)\n                    \"zero\"->data.fill(0,a,a+v)\n                    else->error(\"Unknown built-in boot recipe\")\n                }\n            } }\n            val edits=r.getJSONArray(\"edits\");for(j in 0 until edits.length()){\n                val e=edits.getJSONObject(j);val off=e.getInt(\"at\");val stock=e.getDouble(\"stock\").toFloat();require(b.getFloat(off)==stock)\n                stack.world[e.getString(\"key\")]?.let { b.putFloat(off,stock*it) }\n            };data\n        } }\n        val label=if(rooms!=null) stack.title?.let(title::label) else null\n        (rooms ?: intro)?.let { bank->blocks(bank){r,data->sceneBlock(r,data,stack.world[\"scale\"] ?: 1f,label)} }\n        for((start,write) in steps){transfer(src,output,start-pos);pos=start+write()}\n        transfer(src,output,title.sourceBytes-pos);require(src.read()==-1)\n    }\n}\n\n/** Only the app supplies byte edits. The mod chooses a supported feature, never offsets or callbacks. */\nprivate fun sceneBlock(r:JSONObject, data:ByteArray, restore:Float, label:ReservedSubtitle?):ByteArray {\n    val dest=ByteArray(r.getInt(\"size\").also { require(it in 1..262144) });var from=0;var to=0\n    val edits=r.getJSONArray(\"edits\")\n    for(i in 0 until edits.length()){\n        val e=edits.getJSONArray(i);val at=e.getInt(0);val removed=e.getInt(1);val inserted=decode(e.getString(2))\n        require(at in from..data.size && removed in 0..data.size-at && at-from+inserted.size<=dest.size-to)\n        data.copyInto(dest,to,from,at);to+=at-from;inserted.copyInto(dest,to);to+=inserted.size;from=at+removed\n    }\n    require(dest.size-to==data.size-from);data.copyInto(dest,to,from);require(hash(dest)==r.getString(\"after\")){\"Scene validation failed.\"}\n    if(r.has(\"restoreAt\")){val at=r.getInt(\"restoreAt\");val b=le(dest);require(b.getFloat(at)==1f);b.putFloat(at,restore)}\n    if(r.has(\"titleLengthAt\"))requireNotNull(label).writeBody(dest,r.getInt(\"titleLengthAt\"),r.getInt(\"titleEnd\"))\n    if(r.has(\"titleSizeAt\"))requireNotNull(label).writeSize(dest,r.getInt(\"titleSizeAt\"))\n    return dest\n}\n"
+  },
+  {
+   "key": "title-author",
+   "title": "Stock-style scene authoring",
+   "intro": "This is 1989 authoring code, not decompiled Granny C#. It works against a pinned arrangement of serialized objects rather than promising a generic scene editor.",
+   "path": "1989/title-build/tools/scene.py",
+   "revision": "e71fcfdb1a3956dac4c6b84ac82b53b9b8637b5d",
+   "edition": "26.16 stable",
+   "sha256": "2979f801a64d3b4e73f19fa1a0f0e02e52087c77ca040e29715d7e3a5022225a",
+   "code": "\"\"\"Add a UI label to an exact plain Mobile 1.3.3 level0. No game code changes.\n\nReturn sparse insertions/field updates, not the level. All old object bodies stay\nbyte-identical. Only the parent RectTransform gets a new child; the four new\nobjects have new local IDs. The last object reserves room for a short UTF-8 field.\n\"\"\"\nimport base64\nimport struct\nfrom UnityPy import Environment\nfrom UnityPy.streams import EndianBinaryReader\nfrom UnityPy.files.SerializedFile import SerializedFile\n\nMARK = b'X' * 32\nPRE = b'<align=center><size=38><color=#ffffff>'\nPOST = b'</color></size></align>'\n\ndef require(ok, why):\n    if not ok:\n        raise ValueError(why)\n\ndef one(seq, why):\n    a = list(seq)\n    require(len(a) == 1, why)\n    return a[0]\n\ndef u32(n): return struct.pack('<I', n)\ndef align(n, k): return (n + k - 1) // k * k\ndef read(b): return SerializedFile(EndianBinaryReader(b), parent=Environment(), name='level0')\ndef ref(i): return {'m_FileID': 0, 'm_PathID': i}\n\ndef apply_edits(src, edits):\n    pos = 0; out = bytearray()\n    for at, removed, inserted in sorted(edits):\n        require(pos <= at <= at + removed <= len(src), 'Overlapping scene edits')\n        out += src[pos:at] + inserted; pos = at + removed\n    out += src[pos:]\n    return out\n\ndef make(bank):\n    sf = read(bank); h = sf.header; objs = sf.objects\n    require((h.version, h.endian, h.file_size) == (22, '<', len(bank)), 'Unexpected serialized scene layout')\n    rects = {k: o.read_typetree() for k, o in objs.items() if o.type.name == 'RectTransform'}\n    def path(i):\n        p = []\n        while i in rects and len(p) < 30:\n            t = rects[i]; p.insert(0, objs[t['m_GameObject']['m_PathID']].peek_name()); i = t['m_Father']['m_PathID']\n        return '/'.join(p)\n    def named(p): return one((i for i in rects if path(i) == p), p)\n    rect_id = named('UI/FirstPart/LegacyText'); parent_id = rects[rect_id]['m_Father']['m_PathID']\n    src_go = objs[rects[rect_id]['m_GameObject']['m_PathID']]; go = src_go.read_typetree()\n    def components(g): return [objs[c['component']['m_PathID']] for c in g['m_Component']]\n    bytype = {o.type.name: o for o in components(go)}\n    require(len(components(go)) == 3 and set(bytype) == {'RectTransform','CanvasRenderer','MonoBehaviour'}, 'Expected plain title node')\n    # Use a known mixed-case menu TMP style, rather than LEGACY's lowercase style.\n    sample_rect = rects[named('UI/SecondPart/ChasesSlider/TextOption')]\n    sample_go = objs[sample_rect['m_GameObject']['m_PathID']].read_typetree(); source_text = b'Chase Music (default)'\n    template = one((o for o in components(sample_go) if o.type.name == 'MonoBehaviour' and\n                    o.get_raw_data()[88:92+len(source_text)] == u32(len(source_text)) + source_text), 'Mixed-case TMP template missing')\n    raw = template.get_raw_data(); legacy = bytype['MonoBehaviour'].get_raw_data()\n    require(legacy[88:98] == u32(6) + b'LEGACY' and raw[16:28] == legacy[16:28], 'TMP type/field witness mismatch')\n    new_go, new_rect, new_canvas, new_label = range(max(objs)+1, max(objs)+5)\n    repl = {bytype[k].path_id: v for k,v in [('RectTransform',new_rect),('CanvasRenderer',new_canvas),('MonoBehaviour',new_label)]}\n    go['m_Name'] = 'RotoSubtitle'; go['m_IsActive'] = True\n    for component in go['m_Component']:\n        component['component'] = ref(repl[component['component']['m_PathID']])\n    rect = rects[rect_id]; require(not rect['m_Children'], 'Unexpected title children'); rect['m_GameObject'] = ref(new_go)\n    rect['m_LocalRotation'] = dict(x=0., y=0., z=0., w=1.); rect['m_LocalScale'] = dict(x=1.,y=1.,z=1.)\n    # Same centre anchor as GrannyText; lower than the original script label.\n    rect['m_AnchoredPosition'] = dict(x=475.,y=-27.); rect['m_SizeDelta'] = dict(x=590.,y=75.)\n    canvas = bytype['CanvasRenderer'].read_typetree(); canvas['m_GameObject'] = ref(new_go)\n    parent = rects[parent_id]; parent['m_Children'].append(ref(new_rect))\n    text = PRE + MARK + POST; end = align(92+len(source_text), 4)\n    tmp = bytearray(raw[:88] + u32(len(text)) + text + bytes(-len(text)%4) + raw[end:]); struct.pack_into('<iq', tmp, 0, 0, new_go)\n    # Graphic.m_RaycastTarget: this purely decorative label must not take touches.\n    require(tmp[60] in (0,1), 'Unexpected Graphic layout'); tmp[60] = 0\n    bodies = [(parent_id, objs[parent_id], objs[parent_id].save_typetree(parent)),\n              (new_go, src_go, src_go.save_typetree(go)), (new_rect, objs[rect_id], objs[rect_id].save_typetree(rect)),\n              (new_canvas, bytype['CanvasRenderer'], bytype['CanvasRenderer'].save_typetree(canvas)), (new_label, template, bytes(tmp))]\n    def row(i,o,offset,length): return struct.pack('<qqIi', i, offset, length, o.type_id)\n    table = b''.join(row(i,o,o.byte_start-h.data_offset,o.byte_size) for i,o in objs.items())\n    start = bank.find(table, 48, h.data_offset); require(start >= 52, 'Object table layout not matched')\n    count = one((p for p in range(start-7, start-3) if bank[p:p+4] == u32(len(objs)) and not any(bank[p+4:start])), 'Object count not matched')\n    table_end = start+len(table); parent_row = start + list(objs).index(parent_id)*24\n    tail = bytearray(); rows = bytearray(); edits = []; insertion_size = 4*24\n    for i, obj, body in bodies:\n        tail += bytes(-(len(bank)+len(tail)-h.data_offset)%8); at = len(bank)+len(tail); tail += body\n        r = row(i,obj,at-h.data_offset,len(body))\n        if i == parent_id: edits.append((parent_row+8, 12, r[8:20]))\n        else: rows += r\n    tail += bytes(-(len(bank)+len(tail)-h.data_offset)%8)\n    size = len(bank)+len(tail)+insertion_size\n    edits += [(20,20,struct.pack('>IQQ',h.metadata_size+insertion_size,size,h.data_offset+insertion_size)),\n              (count,4,u32(len(objs)+4)), (table_end,0,bytes(rows)), (len(bank),0,bytes(tail))]\n    new = apply_edits(bank, edits); check = read(bytes(new)); newobj = check.objects[new_label]\n    require(check.objects[new_go].peek_name() == 'RotoSubtitle' and check.objects[parent_id].read().m_Children[-1].m_PathID == new_rect, 'New label hierarchy did not round-trip')\n    require(check.objects[bytype['MonoBehaviour'].path_id].get_raw_data() == legacy and newobj.get_raw_data() == tmp, 'Scene readback mismatch')\n    slot = dict(lengthAt=newobj.byte_start+88, sizeAt=table_end+3*24+16, objectEnd=newobj.byte_start+len(tmp), prefix=PRE.decode(), suffix=POST.decode(), max=len(MARK))\n    return sorted(edits), slot, len(new)\n"
+  },
+  {
+   "key": "room-author",
+   "title": "Rooms, slider and deferred activation",
+   "intro": "Find clone_slider(), the selection relay, and the Play activation. Distinguish the Options handle, actual room relays, and presentation; a label alone cannot move Granny.",
+   "path": "1989/spawn-lab/selector.py",
+   "revision": "a06696b368d46ad33e6c48f37e8faaa6d7d6eb45",
+   "edition": "26.17 development snapshot",
+   "sha256": "588178146c9f022be61ec3babcb17fcaf6394a060ec0c93c2ed385ed8cf0b19b",
+   "code": "\"\"\"A non-shipping Mobile 1.3.3 scene prototype. No executable patches or game input simulation.\n\nClone the game's actual whole-number uGUI Slider under Item Preset. Three private,\nnon-interactive Slider components listen to it. Each advances ONE segment of the\nfour-stop path: below its range it's at the start, above it it's at the end. Their\nhandles are nested, renderless RectTransforms in the common asset bank, not objects\nin the departing title scene. The run controller reads the final Transform in place\nof its random choice; other users of the original four spawn markers stay intact.\nThe device check, NOT the saved references, decides whether this survives scene load.\n\"\"\"\nimport base64\nimport copy\nimport io\nimport json\nimport math\nimport re\nimport sys\nfrom pathlib import Path\n\nHERE = Path(__file__).resolve().parents[1]\nsys.path.insert(0, str(HERE/'intro-lab'))\nfrom survey import Level, select, read\nfrom markers import Append, empty, encode, child, element\nfrom bundle import header, plan\nfrom recipe import directory, expand, sha, require, one\nfrom scene import ref, apply_edits\nfrom UnityPy.helpers.Tpk import get_typetree_node\n\nCOMMON = 'sharedassets0.assets'\nPRESET = 'UI/SecondPart/PresetSlider'\nROOMS = ('Basement','Living room','Bedroom','Middle floor')\n# Candidate starting points for on-device location review, not a published room mapping.\nPOINTS = ('GrannyStartPos1','GrannyStartPos3','GrannyStartPos2','GrannyStartPos4')\nSLIDER = 'UnityEngine.UI.Slider'\nSLIDER_TYPE = 'UnityEngine.UI.Slider, UnityEngine.UI'\n\ndef vec(p): return dict(zip('xyz', p))\ndef xy(x,y): return dict(x=x,y=y)\ndef quat(q): return dict(zip('xyzw',q))\nIDENT = quat((0,0,0,1))\n\ndef sub(a,b): return tuple(x-y for x,y in zip(a,b))\ndef add(a,b): return tuple(x+y for x,y in zip(a,b))\ndef cross(a,b): return (a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0])\ndef rotate(q,v):\n    u=cross(q[:3],v); w=cross(q[:3],u)\n    return tuple(x+2*(q[3]*a+b) for x,a,b in zip(v,u,w))\ndef segment(p,q):\n    d=sub(q,p); length=math.hypot(*d); require(length>1e-4,'Coincident spawn points')\n    a,b,c=[v/length for v in d]; r=(0,-c,b,1+a) if a>-.9999999 else (0,1,0,0)\n    r=tuple(v/math.hypot(*r) for v in r);require(math.dist(rotate(r,(length,0,0)),d)<.001,'Wrong segment orientation')\n    return length,r\n\ndef ext(sf,name,idx):\n    file=one((i+1 for i,e in enumerate(sf.externals) if e.path==name),'Missing shared bank '+name)\n    return {'m_FileID':file,'m_PathID':idx}\n\ndef normal(o): return get_typetree_node(o.class_id,o.assets_file.version)\n\nclass Bank:\n    \"\"\"Keep unrelated object bodies and indices intact. Only new native types may cross banks.\"\"\"\n    def __init__(self,sf,level,templates=None,scene=True):\n        self.sf=sf;self.level=level;self.out=Append(sf);self.rows={};self.templates={};self.tr={};self.names={}\n        for o in (templates or sf).objects.values(): self.templates.setdefault(o.type.name,o)\n        if scene:\n            for o in sf.objects.values():\n                if o.type.name in ('Transform','RectTransform'):\n                    self.tr[o.read().m_GameObject.m_PathID]=o\n                elif o.type.name=='GameObject': self.names[o.path_id]=o.peek_name()\n    def path(self,tr):\n        parts=[]\n        while tr:\n            t=self.sf.objects[tr].read();parts.append(self.names[t.m_GameObject.m_PathID]);tr=t.m_Father.m_PathID\n            require(len(parts)<100,'Cyclic hierarchy')\n        return '/'.join(reversed(parts))\n    def named(self,path):\n        return one((tr for i,tr in self.tr.items() if self.names[i]==path.rsplit('/',1)[-1] and self.path(tr.path_id)==path),path)\n    def world(self,tr):\n        p=(0.,0.,0.)\n        while tr:\n            t=self.sf.objects[tr].read_typetree();s=t['m_LocalScale'];q=t['m_LocalRotation'];v=t['m_LocalPosition']\n            p=add(tuple(v[k] for k in 'xyz'),rotate(tuple(q[k] for k in 'xyzw'),tuple(a*s[k] for k,a in zip('xyz',p))));tr=t['m_Father']['m_PathID']\n        return p\n    def new(self): return next(iter(self.out.reserve(1)))\n    def node(self,proto): return self.level.node(proto) if proto.type.name=='MonoBehaviour' else normal(proto)\n    def existing(self,idx):\n        if idx not in self.rows:\n            o=self.sf.objects[idx];n=self.node(o);v=o.read_typetree(nodes=n,check_read=True)\n            require(encode(n,v,self.sf)==o.get_raw_data(),'Cannot round-trip '+str(idx));self.rows[idx]=(o,v)\n        return self.rows[idx][1]\n    def insert(self,proto,v):\n        idx=self.new();self.rows[idx]=(proto,v);return idx\n    def body(self,kind,**values):return self.insert(self.templates[kind],empty(normal(self.templates[kind]))|values)\n    def trans(self,name,parent=0,rect=False,pos=(0,0,0),rotation=IDENT,layer=0,**layout):\n        go=self.body('GameObject',m_Name=name,m_Layer=layer,m_IsActive=True)\n        typ='RectTransform' if rect else 'Transform';tr=self.body(typ,m_GameObject=ref(go),m_Father=ref(parent),m_LocalScale=vec((1,1,1)),m_LocalRotation=rotation,m_LocalPosition=vec(pos),**layout)\n        self.component(go,tr)\n        if parent:self.existing(parent)['m_Children'].append(ref(tr))\n        return go,tr\n    def component(self,go,idx): self.existing(go)['m_Component'].append({'component':ref(idx)})\n    def native_index(self,proto):\n        t=proto.serialized_type\n        require(proto.class_id in (1,4,224) and t.script_type_index==-1 and not self.sf._enable_type_tree,'Unexpected cross-bank component')\n        for i,other in enumerate(self.sf.types+self.out.new_types):\n            if other.class_id==t.class_id:\n                require(t.old_type_hash==other.old_type_hash,'Different native type layout');return i\n        self.out.new_types.append(t);return len(self.sf.types)+len(self.out.new_types)-1\n    def finish(self):\n        for idx,(proto,v) in self.rows.items():\n            data=encode(self.node(proto),v,self.sf)\n            if proto.assets_file is self.sf:self.out.put(idx,proto,data)\n            else:self.out.bodies[idx]=(self.native_index(proto),data)\n        return self.out.finish()\n\ndef enable_in_options(bank, selector_go):\n    \"\"\"Keep the stock cold-title lifecycle: initialize our extra controls on Play, not on scene load.\"\"\"\n    # The original preset starts inactive. Eagerly activating the cloned hierarchy can\n    # initialize TMP and three driven RectTransforms (shared with the next scene) while\n    # Unity is still loading the title. Nothing in the new control is used on that page.\n    go=bank.named('UI/FirstPart/PlayB').read().m_GameObject.m_PathID\n    components=bank.sf.objects[go].read_typetree()['m_Component']\n    button=one((o for row in components for o in [bank.sf.objects[row['component']['m_PathID']]]\n                if o.type.name=='MonoBehaviour' and bank.level.script(o)[1]=='UnityEngine.UI.Button'), 'Stock Play button')\n    button_data=bank.existing(button.path_id);calls=button_data['m_OnClick']['m_PersistentCalls']['m_Calls']\n    require(not bank.existing(selector_go)['m_IsActive'], 'Room control must be dormant at the cold title')\n    before=copy.deepcopy(calls)\n    node=element(child(child(child(bank.node(button),'m_OnClick'),'m_PersistentCalls'),'m_Calls'))\n    call=empty(node);call.update(m_Target=ref(selector_go),m_TargetAssemblyTypeName='UnityEngine.GameObject, UnityEngine.CoreModule',\n                                 m_MethodName='SetActive',m_Mode=6,m_CallState=2)\n    call['m_Arguments']['m_BoolArgument']=True\n    calls.append(call)  # Preserve every existing listener. Re-entering Options is idempotent.\n    require(calls[:-1]==before and calls[-1]['m_Target']==ref(selector_go),'Changed a stock Play action')\n\ndef clone_slider(bank):\n    sf=bank.sf;root=bank.named(PRESET);go=root.read().m_GameObject.m_PathID;nodes={};scripts={};allowed={SLIDER,'TMPro.TextMeshProUGUI','UnityEngine.UI.Image'}\n    def walk(i):\n        for p in sf.objects[i].read_typetree()['m_Component']:\n            o=sf.objects[p['component']['m_PathID']];kind=o.type.name\n            if kind=='MonoBehaviour':\n                s=bank.level.script(o)[1];require(s in allowed,'Unexpected preset component: '+s);scripts[o.path_id]=s\n            else:require(kind in ('RectTransform','CanvasRenderer'),'Unexpected preset component: '+kind)\n            nodes[o.path_id]=o\n        nodes[i]=sf.objects[i]\n        for ch in bank.tr[i].read().m_Children:walk(sf.objects[ch.m_PathID].read().m_GameObject.m_PathID)\n    walk(go);ids={i:bank.new() for i in nodes}\n    def remap(v):\n        if isinstance(v,list):return [remap(x) for x in v]\n        if isinstance(v,dict):\n            if v.get('m_FileID')==0 and v.get('m_PathID') in ids:return ref(ids[v['m_PathID']])\n            return {k:remap(w) for k,w in v.items()}\n        return v\n    for i,o in nodes.items():bank.rows[ids[i]]=(o,remap(o.read_typetree(nodes=bank.node(o),check_read=True)))\n    newroot=ids[root.path_id];r=bank.existing(newroot);r['m_AnchoredPosition']['y']-=120;r['m_LocalPosition']['y']-=120\n    bank.existing(root.read().m_Father.m_PathID)['m_Children'].append(ref(newroot))\n    require(not nodes[go].read().m_IsActive,'Unexpected initial preset state')\n    bank.existing(ids[go]).update(m_Name='1989 Granny spawn',m_IsActive=False)\n    enable_in_options(bank,ids[go])\n    sid=ids[one((i for i,k in scripts.items() if k==SLIDER),'Expected one slider')]\n    slider=bank.existing(sid);slider.update(m_MinValue=0.,m_MaxValue=3.,m_Value=0.,m_WholeNumbers=True,m_Interactable=True,m_Enabled=1)\n    source=one((i for i,k in scripts.items() if k=='TMPro.TextMeshProUGUI'),'Expected a single preset caption')\n    # Keep the stock caption's transform (anchors, font scaling, y inset), but use its\n    # rectangle as a viewport. A non-interactive, integer slider moves a four-page strip.\n    # No Update loop, changed Item Preset listener, pointer handler or game script.\n    label_go=nodes[source].parse_monobehaviour_head().m_GameObject.m_PathID\n    viewport=ids[bank.tr[label_go].path_id];layer=bank.existing(ids[label_go])['m_Layer']\n    cap=bank.existing(ids[source]);font=copy.deepcopy(cap);cap['m_text']='';cap['m_RaycastTarget']=False\n    # The stock label's hierarchy scales the child coordinates. A 420-unit stride\n    # left neighbouring TMP strings visible inside its mask on Android. Drive whole\n    # pages beyond the entire Canvas instead, without depending on stencil clipping.\n    step=16384\n    center=xy(.5,.5);left=xy(0,.5)\n    # The new caption is wider than \"Item Preset Chooser\" but doesn't wrap over its rail.\n    bank.existing(viewport)['m_SizeDelta']['x']=max(400,bank.existing(viewport)['m_SizeDelta']['x'])\n    rg,rail=bank.trans('Caption track',viewport,rect=True,layer=layer,m_AnchorMin=center,m_AnchorMax=center,m_Pivot=left,m_SizeDelta=xy(3*step,60))\n    _,page=bank.trans('Current caption',rail,rect=True,layer=layer,m_AnchorMin=left,m_AnchorMax=left,m_Pivot=center)\n    for n,room in enumerate(ROOMS):\n        name='Granny spawn ('+room+')';g,_=bank.trans(name,page,rect=True,layer=layer,m_AnchorMin=center,m_AnchorMax=center,m_Pivot=center,m_AnchoredPosition=xy(-step*n,0),m_SizeDelta=xy(400,60))\n        bank.component(g,bank.body('CanvasRenderer',m_GameObject=ref(g),m_CullTransparentMesh=True))\n        bank.component(g,bank.insert(nodes[source],font|dict(m_GameObject=ref(g),m_text=name,m_RaycastTarget=False,m_enableWordWrapping=False)))\n    proto=bank.rows[sid][0];relay=empty(bank.node(proto));relay.update(m_GameObject=ref(rg),m_Script=slider['m_Script'],m_Enabled=1,m_Interactable=False,m_MinValue=0.,m_MaxValue=3.,m_Value=0.,m_WholeNumbers=True,m_HandleRect=ref(page))\n    idx=bank.insert(proto,relay);bank.component(rg,idx)\n    return sid,newroot,idx\n\ndef calls(bank,proto,slider):\n    out=slider['m_OnValueChanged']['m_PersistentCalls']['m_Calls'];out.clear()\n    node=element(child(child(child(bank.node(proto),'m_OnValueChanged'),'m_PersistentCalls'),'m_Calls'))\n    def listen(target):\n        call=empty(node);call.update(m_Target=ref(target),m_TargetAssemblyTypeName=SLIDER_TYPE,m_MethodName='set_value',m_Mode=0,m_CallState=2);out.append(call)\n    return listen\n\ndef author(z,raw,witness=False):\n    level=Level(z,raw);extra,_=select(raw,re.compile(r'level0|sharedassets0\\.assets'))\n    return author_banks(level,extra['level0'],level.sf,extra[COMMON],witness)\n\ndef author_banks(level,title_bytes,run_scene,common_bytes,witness=False):\n    title=Bank(read(title_bytes),level);run=Bank(run_scene,level);common=Bank(read(common_bytes),level,title.sf,scene=False)\n    markers=[run.named('Entities/Granny-Stuff/Granny_SpawnPoints/'+name).path_id for name in POINTS];points=[run.world(t) for t in markers]\n    sid,visible,caption=clone_slider(title);proto,slider=title.rows[sid];listen=calls(title,proto,slider);listen(caption)\n    _,parent=common.trans('1989 spawn origin',pos=points[0]);center=xy(0,.5);origin=xy(0,0)\n    for i,(a,b) in enumerate(zip(points,points[1:])):\n        size,q=segment(a,b)\n        _,rail=common.trans(f'1989 segment {i+1}',parent,rect=True,rotation=quat(q),m_Pivot=center,m_AnchorMin=center,m_AnchorMax=center,m_SizeDelta=xy(size,0))\n        _,parent=common.trans(f'1989 endpoint {i+1}',rail,rect=True,rotation=quat((*(-v for v in q[:3]),q[3])),m_Pivot=center,m_AnchorMin=origin,m_AnchorMax=xy(0,1))\n        go,_=title.trans(f'1989 range {i+1}',visible,rect=True)\n        relay=empty(title.node(proto));relay.update(m_GameObject=ref(go),m_Script=slider['m_Script'],m_Enabled=1,m_MinValue=float(i),m_MaxValue=float(i+1),m_WholeNumbers=True,m_Value=float(i),m_HandleRect=ext(title.sf,COMMON,parent))\n        idx=title.insert(proto,relay);title.component(go,idx);listen(idx)\n    controller=one((o for o in run.sf.objects.values() if o.type.name=='MonoBehaviour' and level.script(o)==('Assembly-CSharp','EnemyController')),'Expected one enemy controller')\n    t=run.existing(controller.path_id);require({t[f'Pos{i}Granny']['m_PathID'] for i in range(1,5)}==set(markers),'Unexpected enemy destinations')\n    for i in range(1,5):\n        require(t[f'Pos{i}Granny']['m_FileID']==0,'Expected a local marker');t[f'Pos{i}Granny']=ext(run.sf,COMMON,parent)\n    if witness:\n        from observer import add_observer\n        add_observer(run)\n    return {'level0':title.finish(),'level1':run.finish(),COMMON:common.finish()},dict(zip(ROOMS,points))\n\ndef trial_bundle(z,raw,_wake):\n    ops,points=author(z,raw,witness=True);blocks,growth=plan(raw,ops);affected={row['sourceAt']:row for row in blocks};out=io.BytesIO(header(raw,blocks,growth));out.seek(0,2)\n    for _,at,n,c,bits in directory(raw)[2]:\n        data=raw[at:at+c];row=affected.get(at)\n        if row:\n            data=apply_edits(expand(data,bits&63,n),[(p,r,base64.b64decode(b)) for p,r,b in row['edits']]);require(sha(data)==row['after'],'Wrong edited block')\n        out.write(data)\n    print('::notice title=Assembled spawn trial::'+json.dumps({'pointsForReview':points,'editedBlocks':len(blocks),'growth':growth}),flush=True)\n    return out.getvalue()\n\nif __name__=='__main__':\n    from trial import make\n    make(Path(sys.argv[1]),Path(sys.argv[2]),trial_bundle)\n"
+  },
+  {
+   "key": "composition",
+   "title": "Composing room, intro and world edits",
+   "intro": "A recipe that works alone can still address the wrong block after a title edit. Look for exact input and layout checks; an unknown base must stop the build.",
+   "path": "1989/spawn-build/player_recipe.py",
+   "revision": "e71fcfdb1a3956dac4c6b84ac82b53b9b8637b5d",
+   "edition": "26.16 stable",
+   "sha256": "63cf0f13425e178b1759cfe369b3b520c1391a2893f6252a972b319315b427d9",
+   "code": "\"\"\"Build sparse app-owned spawn edits for all existing title/intro/wake/world combinations.\nUse the same exact stock scene author and native UI as the device trial, WITHOUT cameras,\nmarkers or any executable member. The archive directory comes from each actual layout;\nnever combine source bank offsets from independent JSON files on a phone.\n\"\"\"\nimport argparse,base64,json,re,struct,sys\nfrom pathlib import Path\nHERE=Path(__file__).resolve().parents[1]\nsys.path[:0]=[str(HERE/'spawn-lab'),str(HERE/'intro-lab')]\nfrom selector import COMMON,author_banks\nfrom survey import Level\nfrom recipe import ASSET,STOCK,stock_zip,directory,select,expand,b64,sha,require,one\nfrom scene import make as title_edits,read,apply_edits\nfrom markers import make_markers\nfrom bundle import plan,header\nfrom splices import compose,retained_interval\n\n\ndef starts(rows,blocks):\n    sizes={b['sourceAt']:b['size'] for b in blocks};offset=0;out={}\n    for _,at,n,c,f in rows:out[at]=offset;offset+=sizes.get(at,n)\n    return out\n\ndef bank_start(banks,name,growth):\n    a=banks[name][0];return a+sum(g for k,g in growth.items() if sum(banks[k])<=a)\n\ndef param(blocks,positions,p,n):\n    b=one((row for row in blocks if positions[row['sourceAt']]<=p and p+n<=positions[row['sourceAt']]+row['size']),'Parameter crossed an edited block');return b,p-positions[b['sourceAt']]\n\ndef build(apk,world,existing_intro):\n    with stock_zip(apk) as z:\n        raw=z.read(ASSET);level=Level(z,raw);data,_=select(raw,re.compile(r'level0|sharedassets0\\.assets'));data['level1']=level.sf.reader.bytes\n        wake=json.loads((HERE/'mod-studio/app/src/main/recipes/wake.json').read_bytes())\n        require(all(r['stock']==STOCK for r in (world,wake,existing_intro)),'Mismatched built-in recipe')\n        rows,banks=directory(raw)[2:];te,slot,_=title_edits(data['level0']);ie=make_markers(z,raw)['level1']\n        ib=existing_intro['blocks'];restore=one((r for r in ib if 'restoreAt'in r),'Missing restore parameter');restore_offset=starts(rows,ib)[restore['sourceAt']]+restore['restoreAt']-banks['level1'][0]\n        variants={}\n        for t,i in ((False,False),(True,False),(False,True),(True,True)):\n            key=('t' if t else '-')+('i' if i else '-');old={'level0':te if t else [],'level1':ie if i else [],COMMON:[]}\n            base={n:bytes(apply_edits(data[n],edits)) if edits else data[n] for n,edits in old.items()};added,points=author_banks(level,base['level0'],read(base['level1']),base[COMMON]);merged={}\n            for name,edits in added.items():\n                merged[name]=compose(len(data[name]),old[name],edits)\n                require(apply_edits(data[name],merged[name])==apply_edits(base[name],edits),'Composition changed '+name)\n            blocks,growth=plan(raw,merged);pos=starts(rows,blocks);headers={}\n            # Time/physics/credits and wake clips have independent settings blocks.\n            for w,g in ((False,False),(True,False),(False,True),(True,True)):\n                other=[dict(row,size=row['layout'][0]) for row in ((wake['blocks'] if w else [])+(world['blocks'] if g else []))]\n                require(len({b['sourceAt'] for b in blocks+other})==len(blocks+other),'Overlapping independently parameterized block')\n                headers[('w' if w else '-')+('g' if g else '-')]=b64(header(raw,blocks+other,growth))\n            if t:\n                start=bank_start(banks,'level0',growth);n=slot['objectEnd']-slot['lengthAt']\n                r,at=param(blocks,pos,start+retained_interval(slot['lengthAt'],n,added['level0']),n);r.update(titleLengthAt=at,titleEnd=at+n)\n                r,at=param(blocks,pos,start+retained_interval(slot['sizeAt'],4,added['level0']),4);r['titleSizeAt']=at\n            if i:\n                p=bank_start(banks,'level1',growth)+retained_interval(restore_offset,4,added['level1']);r,at=param(blocks,pos,p,4);r['restoreAt']=at\n            for row in blocks:\n                n,c,f=row['layout'];at=row['sourceAt'];b=apply_edits(expand(raw[at:at+c],f&63,n),[(p,k,base64.b64decode(v)) for p,k,v in row['edits']]);require(sha(b)==row['after'],'Output block changed')\n                if 'restoreAt' in row:require(struct.unpack_from('<f',b,row['restoreAt'])==(1.,),'Not a base clock')\n                if 'titleLengthAt' in row:\n                    p=row['titleLengthAt'];wanted=(slot['prefix']+'X'*slot['max']+slot['suffix']).encode();require(b[p:p+4]==struct.pack('<I',len(wanted)) and b[p+4:p+4+len(wanted)]==wanted,'Not the reserved subtitle')\n            variants[key]={'headers':headers,'blocks':blocks};print('Verified layout',key,'with',len(blocks),'bounded spawn/title/intro blocks',flush=True)\n    return {'schema':1,'stock':STOCK,'variants':variants}\n\nif __name__=='__main__':\n    p=argparse.ArgumentParser(description=__doc__);p.add_argument('stock',type=Path);p.add_argument('world',type=Path);p.add_argument('intro',type=Path);p.add_argument('out',type=Path);a=p.parse_args();a.out.write_text(json.dumps(build(a.stock,json.loads(a.world.read_bytes()),json.loads(a.intro.read_bytes())),separators=(',',':'))+'\\n')\n"
+  },
+  {
+   "key": "game-host",
+   "title": "Game frame delivery",
+   "intro": "Read onSurfaceTextureUpdated() and the resets on lifecycle changes. This is Java that ships in the local game, not Java accepted from a .roto.",
+   "path": "1989/performance-lab/android/src/app/buffer/n1989/game/StatsActivity.java",
+   "revision": "e71fcfdb1a3956dac4c6b84ac82b53b9b8637b5d",
+   "edition": "26.16 stable",
+   "sha256": "633d743922958f1885c71ebe0770999f2447ec02b24f671554d6c265bb496947",
+   "code": "package app.buffer.n1989.game;\n\nimport android.graphics.Color;\nimport android.graphics.SurfaceTexture;\nimport android.os.Bundle;\nimport android.util.Log;\nimport android.view.WindowManager;\nimport android.view.Gravity;\nimport android.view.Surface;\nimport android.view.TextureView;\nimport android.view.View;\nimport android.view.ViewGroup;\nimport android.widget.FrameLayout;\nimport android.widget.TextView;\nimport com.unity3d.player.UnityPlayerActivity;\nimport java.lang.reflect.Method;\nimport java.util.Locale;\n\n/** Optional host-owned activity for this *one* Unity release. No code, class, format string or method name comes from a mod.\n * Unity supplies the image buffers through its public Android external-display API. Unlike Choreographer or\n * Window.FrameMetrics, the texture callback observes the game's own output, not the activity or the display refresh rate.\n */\npublic final class StatsActivity extends UnityPlayerActivity implements TextureView.SurfaceTextureListener {\n    private GameSession game;\n    private Object player;\n    private Method displayChanged;\n    private TextureView texture;\n    private TextView meter;\n    private Surface output;\n    private boolean connected, foreground;\n    private long first, last;\n    private int intervals;\n    private boolean seenBuffer;\n    private static View findPlayer(View node) {\n        if (node.getClass().getName().equals(\"com.unity3d.player.UnityPlayer\")) return node;\n        if (node instanceof ViewGroup) {\n            ViewGroup g=(ViewGroup)node;\n            for (int i=0;i<g.getChildCount();i++) {View found=findPlayer(g.getChildAt(i)); if(found!=null)return found;}\n        }\n        return null;\n    }\n    @Override protected void onCreate(Bundle state) {\n        // Games with a SurfaceView can render fine inside a software-composited Activity.\n        // TextureView cannot: no available/updated callbacks are delivered in that case.\n        // Request HWUI before the base activity installs its content, for this opt-in window only.\n        game=new GameSession(this);\n        if(game.needsImage)getWindow().addFlags(WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED);\n        super.onCreate(state);\n        FrameLayout content=findViewById(android.R.id.content);\n        if(!game.needsImage){attachMenu(content);return;}\n        meter=new TextView(this);meter.setTextColor(Color.WHITE);meter.setBackgroundColor(0xff141414);meter.setAlpha(0.5f);\n        meter.setTextSize(10);meter.setIncludeFontPadding(false);meter.setTypeface(android.graphics.Typeface.MONOSPACE);int pad=Math.round(3*getResources().getDisplayMetrics().density);\n        meter.setPadding(pad,pad/2,pad,pad/2);meter.setClickable(false);meter.setFocusable(false);meter.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);reset();\n        FrameLayout.LayoutParams pos=new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.LEFT);// Two physical pixels to the right of the 26.14 meter. Preserve its bottom inset, size and opacity.\n        pos.setMargins(pad*2+2,pad*2,pad*2,pad*2);\n        try {\n            player=findPlayer(content);if(player==null)throw new IllegalStateException();\n            displayChanged=player.getClass().getMethod(\"displayChanged\",int.class,Surface.class);\n            texture=new TextureView(this);texture.setClickable(false);texture.setFocusable(false);texture.setOpaque(true);\n            texture.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);texture.setSurfaceTextureListener(this);\n            setSaturation(game.saturation);\n            content.addView(texture,new FrameLayout.LayoutParams(-1,-1));\n            texture.post(()->Log.i(\"RotoFrameStats\", \"Texture attached; HWUI=\"+texture.isHardwareAccelerated()));\n        } catch (ReflectiveOperationException|RuntimeException unavailable) { Log.w(\"RotoFrameStats\", \"Display adapter unavailable\");meter.setText(\"Frame stats unavailable\"); }\n        meter.setVisibility(game.meter?View.VISIBLE:View.GONE);content.addView(meter,pos);\n        attachMenu(content);\n    }\n    private void setSaturation(float amount){\n        android.graphics.ColorMatrix matrix=new android.graphics.ColorMatrix();matrix.setSaturation(amount);\n        android.graphics.Paint paint=new android.graphics.Paint();paint.setColorFilter(new android.graphics.ColorMatrixColorFilter(matrix));texture.setLayerPaint(paint);\n    }\n    private void attachMenu(FrameLayout content){\n        if(game.menu==null)return;\n        RewardMenu.attach(content,game,button->{\n            switch(button.optString(\"action\")){\n                case \"setSaturation\": if(texture!=null)setSaturation((float)button.optDouble(\"value\"));break;\n                case \"toggleStats\": if(meter!=null){reset();meter.setVisibility(meter.getVisibility()==View.VISIBLE?View.GONE:View.VISIBLE);}break;\n                case \"addGold\":int n=button.optInt(\"value\");boolean saved=game.awardGold(n);\n                    android.widget.Toast.makeText(this,saved?\"Added \"+n+\" gold\":\"Gold was not changed\",android.widget.Toast.LENGTH_SHORT).show();break;\n            }\n        });\n    }\n    private boolean route(Surface to) {\n        try {return !Boolean.FALSE.equals(displayChanged.invoke(player,0,to));}\n        catch (ReflectiveOperationException|RuntimeException unavailable) {return false;}\n    }\n    private void reset(){first=last=0;intervals=0;if(meter!=null)meter.setText(\"— FPS · — ms\");}\n    @Override protected void onResume(){super.onResume();foreground=true;reset();}\n    @Override protected void onPause(){foreground=false;reset();super.onPause();}\n    @Override public void onSurfaceTextureAvailable(SurfaceTexture s,int w,int h){\n        s.setDefaultBufferSize(w,h);output=new Surface(s);connected=route(output);Log.i(\"RotoFrameStats\", \"Output \"+w+\"x\"+h+\"; routed=\"+connected);\n        if(!connected){route(null);meter.setText(\"Frame stats unavailable\");texture.post(()->texture.setVisibility(View.GONE));}\n    }\n    @Override public void onSurfaceTextureSizeChanged(SurfaceTexture s,int w,int h){s.setDefaultBufferSize(w,h);reset();}\n    @Override public boolean onSurfaceTextureDestroyed(SurfaceTexture s){if(connected)route(null);connected=false;if(output!=null){output.release();output=null;}reset();return true;}\n    @Override public void onSurfaceTextureUpdated(SurfaceTexture s){\n        if(!connected||!foreground||meter.getVisibility()!=View.VISIBLE)return;\n        long stamp=s.getTimestamp(); // producer's unscaled monotonic ns; redraws of our text never count\n        if(!seenBuffer){Log.i(\"RotoFrameStats\", \"Received first game image; positive timestamp=\"+(stamp>0));seenBuffer=true;}\n        if(stamp<=0||stamp==last)return;\n        if(last==0||stamp<last||stamp-last>3_000_000_000L){first=last=stamp;intervals=0;return;}\n        last=stamp;intervals++;\n        if(stamp-first<700_000_000L)return;\n        double ms=(stamp-first)/(1_000_000.0*intervals);\n        meter.setText(String.format(Locale.ROOT,\"%d FPS · %.1f ms\",Math.round(1000.0/ms),ms));first=stamp;intervals=0;\n    }\n}\n"
+  },
+  {
+   "key": "menu-actions",
+   "title": "The local menu action boundary",
+   "intro": "GameSession reads fixed keys from the signed build and only uses preferences in its own context. A labelled button is not arbitrary game code.",
+   "path": "1989/performance-lab/android/src/app/buffer/n1989/game/GameSession.java",
+   "revision": "e71fcfdb1a3956dac4c6b84ac82b53b9b8637b5d",
+   "edition": "26.16 stable",
+   "sha256": "c33cc40027e6ff21b3dcc95103f48d29c1c0a7e3ea973c46f7e3bc8fcb986689",
+   "code": "package app.buffer.n1989.game;\n\nimport android.content.Context;\nimport android.content.SharedPreferences;\nimport java.io.IOException;\nimport java.io.InputStream;\nimport java.util.Properties;\n\n/** Only in the locally signed 1.3.3 game. No external storage, other app, account,\n * purchase flag, achievement or user-selected preference name is accessed here. */\nfinal class GameSession {\n    final boolean meter;\n    final float saturation;\n    final org.json.JSONObject menu;\n    final boolean needsImage;\n    private static final String UNITY_STORE = \".v2.playerprefs\";\n    private final Context context;\n\n    // A rebranded installation can still use the original Unity application identifier\n    // for its store name. Resolve only Unity’s ordinary preferences INSIDE this game.\n    static SharedPreferences unityStore(Context context, boolean allowNew) {\n        java.io.File dir=new java.io.File(context.getDataDir(), \"shared_prefs\");\n        String[] stores=dir.list((d,n)->n.endsWith(UNITY_STORE+\".xml\"));\n        if(stores!=null && stores.length>1){\n            // Prefer playing with no adapter write over guessing a store or crashing on\n            // launch. Never combine, rename or delete an older game's preferences.\n            android.util.Log.w(\"RotoLocalGame\", \"Multiple Unity stores; leaving game preferences unchanged\");\n            return null;\n        }\n        if(!allowNew && (stores==null || stores.length!=1))return null;\n        String name=stores!=null && stores.length==1 ? stores[0].substring(0,stores[0].length()-4) : context.getPackageName()+UNITY_STORE;\n        return context.getSharedPreferences(name,Context.MODE_PRIVATE);\n    }\n\n    GameSession(Context c) {\n        Properties config = new Properties();\n        try (InputStream in = c.getAssets().open(\"1989-game.properties\")) { config.load(in); }\n        catch (IOException e) { throw new IllegalStateException(\"Missing signed game configuration\", e); }\n        meter = \"true\".equals(config.getProperty(\"meter\"));\n        saturation = Float.parseFloat(config.getProperty(\"saturation\"));\n        String encoded=config.getProperty(\"menu\", \"\");\n        try {\n            menu=encoded.isEmpty()?null:new org.json.JSONObject(new String(android.util.Base64.decode(encoded,android.util.Base64.NO_WRAP),java.nio.charset.StandardCharsets.UTF_8));\n            boolean image=meter || saturation!=1f;\n            if(menu!=null){org.json.JSONArray buttons=menu.getJSONArray(\"buttons\");for(int i=0;i<buttons.length();i++)image |= !\"addGold\".equals(buttons.getJSONObject(i).getString(\"action\"));}\n            needsImage=image;\n        }catch(org.json.JSONException bad){throw new IllegalStateException(\"Invalid signed menu\",bad);}\n        if (!(saturation>=0 && saturation<=3))throw new IllegalStateException(\"Invalid colour setting\");\n        context=c.getApplicationContext();\n        // Run before Unity creates its cached PlayerPrefs. Reset exactly the six controls,\n        // once per new sign, NOT each time Android resumes or recreates the activity.\n        String generation = config.getProperty(\"layoutGeneration\", \"\");\n        SharedPreferences book = context.getSharedPreferences(\"1989-build\",Context.MODE_PRIVATE);\n        if(!generation.isEmpty() && !generation.equals(book.getString(ControlLayout.GENERATION,\"\"))){\n            SharedPreferences player=unityStore(context,true);\n            if(player==null)return;\n            SharedPreferences.Editor edit=player.edit();\n            // On a fresh install do not create a competing Unity prefs file before Unity\n            // has chosen its name. No changes are made in the store if no saved layout entry exists.\n            int[] removed={0};\n            ControlLayout.onNewSign(generation,book.getString(ControlLayout.GENERATION,\"\"), key->{\n                if(player.contains(key)){edit.remove(key);removed[0]++;}\n            });\n            if(removed[0]==0 || edit.commit())book.edit().putString(ControlLayout.GENERATION,generation).commit();\n        }\n        if(!generation.isEmpty())GlobalSettings.applyPending(context,unityStore(context,false));\n    }\n\n    boolean awardGold(int award) {\n        if (award<1 || award>1000) return false;\n        try {\n            SharedPreferences player=unityStore(context,true);\n            if(player==null)return false;\n            // Stock Shop prices and the displayed balance are floats, although the button\n            // grants a whole amount. A Java integer entry is not a Unity float preference.\n            float current;\n            try { current=player.getFloat(\"Coins\",0f); }\n            catch(ClassCastException oldInt){current=player.getInt(\"Coins\",0);}\n            float next=current+award;\n            if(!Float.isFinite(current) || current<0 || next-current!=award)return false;\n            boolean saved=player.edit().putFloat(\"Coins\",next).commit();\n            android.util.Log.i(\"RotoLocalGame\", \"Local float credit committed=\"+saved);\n            return saved;\n        } catch (ClassCastException | IllegalStateException incompatible) {return false;}\n    }\n}\n"
+  },
+  {
+   "key": "control-layout",
+   "title": "What resets when signing",
+   "intro": "Notice exactly which authored controls are reset on a new sign. Do not infer that the game data directory or the whole settings store is erased.",
+   "path": "1989/performance-lab/android/src/app/buffer/n1989/game/ControlLayout.java",
+   "revision": "e71fcfdb1a3956dac4c6b84ac82b53b9b8637b5d",
+   "edition": "26.16 stable",
+   "sha256": "02eda46a6fd746cd6e83c91383c6899f5acf5c7ea4c75f04b15126106424fca5",
+   "code": "package app.buffer.n1989.game;\n\nimport java.util.function.Consumer;\n\n/** Restore the stock layout without enumerating game preferences. Mobile 1.3.3\n * uses a separate Customized selector for each pair of absolute coordinates. */\nfinal class ControlLayout {\n    static final String GENERATION = \"app.buffer.n1989/control-layout-generation\";\n\n    static boolean onNewSign(String generation, String previous, Consumer<String> removeKey) {\n        if (generation.isEmpty() || generation.equals(previous)) return false;\n        for (String name : new String[]{\"Crouch\", \"Drop\", \"Use\", \"Settings\", \"Joystick\", \"Main\"}) {\n            // Removing only the axes leaves the selector active: Unity interprets a\n            // missing position as (0,0) in the custom anchor instead of its stock anchor.\n            removeKey.accept(\"Customized\" + name);\n            removeKey.accept(name + \"X\");\n            removeKey.accept(name + \"Y\");\n        }\n        return true;\n    }\n}\n"
+  },
+  {
+   "key": "preference-file",
+   "title": "Portable global settings",
+   "intro": "The import is a bounded, versioned selection of preferences. It is not an account, a keystore or a complete Android backup.",
+   "path": "1989/performance-lab/android/src/app/buffer/n1989/game/GlobalSettings.java",
+   "revision": "e71fcfdb1a3956dac4c6b84ac82b53b9b8637b5d",
+   "edition": "26.16 stable",
+   "sha256": "d101bcede446859c621f78b1b37cbaeeae5e056bfd08af81308f97be68fffcde",
+   "code": "package app.buffer.n1989.game;\n\nimport android.content.Context;\nimport android.content.SharedPreferences;\nimport android.util.JsonReader;\nimport android.util.JsonToken;\nimport android.util.JsonWriter;\nimport java.io.*;\nimport java.nio.charset.StandardCharsets;\nimport java.util.*;\n\n/** Local game preferences, not an archive of the app sandbox. Never serialize arbitrary\n * Unity/SDK keys, identity, sessions, URIs or signing data. Absent entries mean stock default. */\nfinal class GlobalSettings {\n    static final int LIMIT=65536;\n    private static final String FORMAT=\"1989.global.settings/1\", GAME=\"Granny: Legacy Mobile 1.3.3\";\n    private static final String PENDING=\"1989-settings-transfer\", APPLIED=\"app.buffer.n1989/applied-global-document\";\n    private static final String[] GROUPS={\"integers\",\"decimals\",\"switches\",\"text\"};\n    private static Set<String> words(String s){return s.isEmpty()?Collections.emptySet():new HashSet<>(Arrays.asList(s.split(\" \")));}\n    // Offline preferences only. A hand-edited document cannot create an arbitrary preference name.\n    private static final Set<String> KEYS=words(StockSettingsNames.NUMBER), TEXT=words(StockSettingsNames.TEXT);\n    private static final Map<String,String> LABELS=new HashMap<>();\n    static {\n        LABELS.put(\"Coins\",\"goldCoins\");LABELS.put(\"FOV\",\"fieldOfViewDegrees\");LABELS.put(\"GRANDPA_BOUGHT\",\"grandpaOptionPurchased\");\n        LABELS.put(\"FPSValue\",\"fpsLimitSetting\");LABELS.put(\"GlitchesAndShit\",\"glitchesSetting\");LABELS.put(\"CamSmoothness\",\"cameraSmoothness\");\n    }\n    private static String internal(String label){for(Map.Entry<String,String> e:LABELS.entrySet())if(e.getValue().equals(label))return e.getKey();return label;}\n    private static Number sameType(Number original,int value){if(original instanceof Float)return Float.valueOf(value);return Integer.valueOf(value);}\n    // The actual mobile slider stores preset 0..7. Show and accept the degrees printed by the game.\n    private static Object externalValue(String k,Object v)throws IOException{\n        if(!k.equals(\"FOV\"))return v;check(v instanceof Number);Number n=(Number)v;check(n.doubleValue()==n.intValue() && n.intValue()>=0 && n.intValue()<=7);return sameType(n,60+5*n.intValue());\n    }\n    private static Object internalValue(String label,Object v)throws IOException{\n        if(!label.equals(\"fieldOfViewDegrees\"))return v;check(v instanceof Number);Number n=(Number)v;int degrees=n.intValue();\n        check(n.doubleValue()==degrees && degrees>=60 && degrees<=95 && (degrees-60)%5==0);return sameType(n,(degrees-60)/5);\n    }\n    static int excluded(SharedPreferences p){int count=0;for(String k:p.getAll().keySet())if(!KEYS.contains(k)&&!TEXT.contains(k)&&!k.equals(APPLIED))count++;return count;}\n    private static int group(Object v){return v instanceof Integer?0:v instanceof Float?1:v instanceof Boolean?2:v instanceof String?3:-1;}\n    private static void check(boolean ok)throws IOException{if(!ok)throw new IOException(\"Invalid global.settings\");}\n    private static void valid(String key,Object v)throws IOException{\n        int group=group(v);check(group>=0 && (group==3?TEXT.contains(key):KEYS.contains(key)||TEXT.contains(key)));\n        if(group==1)check(Float.isFinite((Float)v));\n        if(group==3){String s=(String)v;check(s.length()<=128 && !s.matches(\"(?s).*[\\\\p{Cntrl}].*\"));}\n    }\n    static byte[] encode(SharedPreferences player)throws IOException{\n        Map<String,Object> settings=new TreeMap<>();\n        for(Map.Entry<String,?> e:player.getAll().entrySet())if(KEYS.contains(e.getKey())||TEXT.contains(e.getKey())){\n            valid(e.getKey(),e.getValue());settings.put(e.getKey(),e.getValue());\n        }\n        return format(settings);\n    }\n    private static byte[] format(Map<String,Object> values)throws IOException{\n        StringWriter text=new StringWriter();try(JsonWriter w=new JsonWriter(text)){w.setIndent(\"  \");w.beginObject();w.name(\"format\").value(FORMAT);w.name(\"game\").value(GAME);\n            for(int i=0;i<GROUPS.length;i++){w.name(GROUPS[i]).beginObject();for(Map.Entry<String,Object> e:values.entrySet()){\n                Object v=e.getValue();if(group(v)!=i)continue;w.name(LABELS.getOrDefault(e.getKey(),e.getKey()));v=externalValue(e.getKey(),v);if(v instanceof Number)w.value((Number)v);else if(v instanceof Boolean)w.value((boolean)v);else w.value((String)v);\n            }w.endObject();}w.endObject();}\n        byte[] b=(text+\"\\n\").getBytes(StandardCharsets.UTF_8);check(b.length<=LIMIT);return b;\n    }\n    private static Map<String,Object> parse(byte[] doc)throws IOException{\n        check(doc.length>0&&doc.length<=LIMIT);Map<String,Object> values=new TreeMap<>();Set<String> seen=new HashSet<>();\n        try(JsonReader r=new JsonReader(new InputStreamReader(new ByteArrayInputStream(doc),StandardCharsets.UTF_8.newDecoder()))){\n            r.setLenient(false);r.beginObject();while(r.hasNext()){String field=r.nextName();check(seen.add(field));\n                if(field.equals(\"format\")||field.equals(\"game\")){check(r.peek()==JsonToken.STRING && r.nextString().equals(field.equals(\"format\")?FORMAT:GAME));continue;}\n                int g=Arrays.asList(GROUPS).indexOf(field);check(g>=0);r.beginObject();while(r.hasNext()){\n                    String label=r.nextName(),k=internal(label);check(!values.containsKey(k));JsonToken tok=r.peek();Object v;\n                    if(g==0){check(tok==JsonToken.NUMBER);v=r.nextInt();}else if(g==1){check(tok==JsonToken.NUMBER);v=(float)r.nextDouble();}\n                    else if(g==2){check(tok==JsonToken.BOOLEAN);v=r.nextBoolean();}else{check(tok==JsonToken.STRING);v=r.nextString();}\n                    v=internalValue(label,v);valid(k,v);if(k.equals(\"FOV\"))externalValue(k,v);values.put(k,v);\n                }r.endObject();}r.endObject();check(seen.size()==6 && r.peek()==JsonToken.END_DOCUMENT);\n        }return values;\n    }\n    static void stage(Context c,InputStream in,SharedPreferences player)throws IOException{\n        ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] buf=new byte[4096];int n;\n        while((n=in.read(buf))!=-1){check(n>0&&out.size()+n<=LIMIT);out.write(buf,0,n);}Map<String,Object> v=parse(out.toByteArray());\n        for(Map.Entry<String,?> e:player.getAll().entrySet())if(v.containsKey(e.getKey()))check(group(v.get(e.getKey()))==group(e.getValue()));\n        check(c.getSharedPreferences(PENDING,0).edit().putString(\"document\",new String(format(v),StandardCharsets.UTF_8)).putString(\"id\",UUID.randomUUID().toString()).commit());\n    }\n    static void applyPending(Context c,SharedPreferences player){\n        if(player==null)return;SharedPreferences p=c.getSharedPreferences(PENDING,0);String doc=p.getString(\"document\",null),id=p.getString(\"id\",null);\n        if(doc==null||id==null)return;\n        try{if(!id.equals(player.getString(APPLIED,\"\"))){Map<String,Object> v=parse(doc.getBytes(StandardCharsets.UTF_8));SharedPreferences.Editor e=player.edit();\n            for(String k:KEYS)if(!v.containsKey(k))e.remove(k);for(String k:TEXT)if(!v.containsKey(k))e.remove(k);\n            for(Map.Entry<String,Object> row:v.entrySet()){String k=row.getKey();Object val=row.getValue();switch(group(val)){\n                case 0:e.putInt(k,(Integer)val);break;case 1:e.putFloat(k,(Float)val);break;case 2:e.putBoolean(k,(Boolean)val);break;case 3:e.putString(k,(String)val);break;default:throw new IOException();}}\n            if(!e.putString(APPLIED,id).commit())return;\n        }p.edit().remove(\"document\").remove(\"id\").commit();}catch(IOException|RuntimeException invalid){android.util.Log.w(\"RotoGlobalSettings\",\"Saved import was not applied\");}\n    }\n}\n"
+  },
+  {
+   "key": "update-record",
+   "title": "Stable player discovery",
+   "intro": "A public game release is not necessarily a player release. Read the tag, package, version and asset checks before following an APK offer.",
+   "path": "1989/android/app/src/main/java/app/buffer/n1989/ManagerReleases.kt",
+   "revision": "e71fcfdb1a3956dac4c6b84ac82b53b9b8637b5d",
+   "edition": "26.16 stable",
+   "sha256": "0e17cfef21ebfd693b7fa12c6e3742983f3701fd3efb1ab59a980257614d9182",
+   "code": "package app.buffer.n1989\n\nimport org.json.JSONArray\nimport org.json.JSONObject\nimport java.io.ByteArrayOutputStream\nimport java.io.IOException\nimport java.io.InputStream\nimport java.net.URI\nimport java.net.URL\nimport javax.net.ssl.HttpsURLConnection\n\n/** Distinct namespaces: a phone player must never consume the daily manager or game feed. */\ninternal object ReleaseTrack {\n    val player = BuildConfig.APPLICATION_ID.startsWith(\"app.buffer.n1989.player\")\n    val prefix = if (player) \"1989-player-v\" else \"v\"\n    val packageId = if (player) \"app.buffer.n1989.player\" else \"app.buffer.n1989\"\n    fun apk(version: String) = if (player) \"1989.apk\" else \"1989.$version.apk\"\n}\n/** 1989 shares a repository with the game and website. /releases/latest is NOT a manager feed. */\ninternal data class ManagerOffer(val version: String, val bytes: Long, val digest: String, val stable: Boolean) {\n    val code = editionCode(version)\n    val name = ReleaseTrack.apk(version)\n    val url = \"https://github.com/bufferclick/1989/releases/download/${ReleaseTrack.prefix}$version/$name\"\n    init { require(bytes in 1..MAX_BYTES && sha.matches(digest)) { \"Invalid manager asset identity.\" } }\n    fun record(): String = JSONObject().put(\"schema\", 1).put(\"package\", ReleaseTrack.packageId)\n        .put(\"version\", version).put(\"versionCode\", code).put(\"channel\", if (stable) \"stable\" else \"preview\")\n        .put(\"apk\", \"downloads/$name\").put(\"sha256\", digest).put(\"bytes\", bytes).toString()\n\n    companion object {\n        const val MAX_BYTES = 32L * 1024 * 1024\n        val edition = Regex(\"[0-9]{2}\\\\.[1-9][0-9]{0,2}\")\n        private val sha = Regex(\"[0-9a-f]{64}\")\n        fun editionCode(v: String): Int {\n            require(edition.matches(v)) { \"Invalid manager edition.\" }\n            return v.substringBefore('.').toInt() * 1000 + v.substringAfter('.').toInt()\n        }\n        fun size(j: JSONObject, field: String): Long = when (val n = j.get(field)) {\n            is Int -> n.toLong(); is Long -> n; else -> error(\"Invalid manager asset size.\")\n        }\n        fun parse(text: String): ManagerOffer {\n            val j = JSONObject(text); val channel = j.getString(\"channel\")\n            require(j.get(\"schema\") == 1 && j.getString(\"package\") == ReleaseTrack.packageId && channel in setOf(\"stable\", \"preview\"))\n            val o = ManagerOffer(j.getString(\"version\"), size(j, \"bytes\"), j.getString(\"sha256\"), channel == \"stable\")\n            require(j.get(\"versionCode\") == o.code && j.getString(\"apk\") == \"downloads/${o.name}\")\n            return o\n        }\n    }\n}\n\ninternal data class ManagerChannel(val newest: ManagerOffer, val upgrade: ManagerOffer?)\ninternal interface ManagerSource {\n    fun channel(installedCode: Int): ManagerChannel\n    fun <T> download(o: ManagerOffer, read: (InputStream) -> T): T\n}\n\ninternal object ManagerIndex {\n    fun versions(text: String): List<String> {\n        val a = JSONArray(text); val prefix = \"refs/tags/${ReleaseTrack.prefix}\"\n        return (0 until a.length()).map { a.getJSONObject(it).getString(\"ref\") }\n            .filter { it.startsWith(prefix) }.map { it.removePrefix(prefix) }.filter(ManagerOffer.edition::matches)\n    }\n    const val REF_LIMIT = 256 * 1024\n    private val tagLine = Regex(\"(?:[0-9a-f]{40}|[0-9a-f]{64}) refs/tags/${Regex.escape(ReleaseTrack.prefix)}(${ManagerOffer.edition.pattern})\")\n\n    // Git smart HTTP v0's read-only ref advertisement. Read names only, not packs, trees or objects.\n    // Require the terminating flush before selecting the newest edition. Ignore branches and peeled tag refs.\n    fun advertisedVersions(bytes: ByteArray): List<String> {\n        require(bytes.size in 1..REF_LIMIT) { \"Invalid manager tag list.\" }\n        var at = 0\n        fun packet(): String? {\n            require(at + 4 <= bytes.size) { \"Incomplete manager tag list.\" }\n            val header = String(bytes, at, 4, Charsets.US_ASCII); at += 4\n            require(header.all { it in '0'..'9' || it in 'a'..'f' }) { \"Invalid tag packet.\" }\n            val n = header.toInt(16)\n            if (n == 0) return null\n            require(n in 5..65520 && at + n - 4 <= bytes.size) { \"Invalid tag packet length.\" }\n            return String(bytes, at, n - 4, Charsets.UTF_8).also { at += n - 4 }\n        }\n        require(packet() == \"# service=git-upload-pack\\n\" && packet() == null) { \"Unexpected tag service.\" }\n        val editions = mutableListOf<String>()\n        while (at < bytes.size) {\n            val row = packet()\n            if (row == null) {\n                require(at == bytes.size) { \"Unexpected data after tag list.\" }\n                return editions\n            }\n            val name = row.substringBefore('\\u0000').trimEnd('\\n')\n            tagLine.matchEntire(name)?.let { editions.add(it.groupValues[1]) }\n        }\n        error(\"Incomplete manager tag list.\")\n    }\n    fun publishedRecord(tag: String, text: String) = ManagerOffer.parse(text).also {\n        require(it.version == tag) { \"Published update record does not match its release tag.\" }\n    }\n    fun release(version: String, text: String): ManagerOffer? {\n        val j = JSONObject(text); require(j.getString(\"tag_name\") == \"${ReleaseTrack.prefix}$version\")\n        if (j.get(\"draft\") == true) return null\n        require(j.get(\"draft\") == false && j.get(\"prerelease\") is Boolean)\n        val assets = j.getJSONArray(\"assets\"); val name = ReleaseTrack.apk(version)\n        val matches = (0 until assets.length()).map(assets::getJSONObject).filter { it.getString(\"name\") == name }\n        if (matches.isEmpty()) return null // Tag for another product, or not yet published.\n        val a = matches.single(); require(a.getString(\"state\") == \"uploaded\")\n        val digest = a.getString(\"digest\"); require(digest.startsWith(\"sha256:\"))\n        val o = ManagerOffer(version, ManagerOffer.size(a, \"size\"), digest.removePrefix(\"sha256:\"), !j.getBoolean(\"prerelease\"))\n        require(a.getString(\"browser_download_url\") == o.url) { \"Unexpected manager download origin.\" }\n        return o\n    }\n    fun select(versions: List<String>, installed: Int, lookup: (String) -> ManagerOffer?): ManagerChannel {\n        var newest: ManagerOffer? = null\n        for ((index, v) in versions.distinct().sortedByDescending { ManagerOffer.editionCode(it) }.withIndex()) {\n            if (newest != null && ManagerOffer.editionCode(v) <= installed) break\n            require(index < 16) { \"Too many releases to identify a verified update.\" }\n            val offer = lookup(v) ?: continue\n            if (newest == null) newest = offer\n            if (offer.code <= installed) break\n            if (offer.stable) return ManagerChannel(newest, offer)\n        }\n        return ManagerChannel(newest ?: error(if (ReleaseTrack.player) \"No stable 1989 player release published yet.\" else \"No published 1989 manager release found.\"), null)\n    }\n    fun assetRedirect(location: String): URL {\n        val u = URI(location)\n        require(u.scheme == \"https\" && u.host in setOf(\"release-assets.githubusercontent.com\", \"objects.githubusercontent.com\") &&\n            u.port in setOf(-1, 443) && u.rawUserInfo == null && u.rawFragment == null && !u.rawPath.isNullOrEmpty()) { \"Untrusted release redirect.\" }\n        return u.toURL()\n    }\n}\n\n/** Fixed public GitHub endpoints, default platform TLS, no credentials or URL from an intent/setting. */\ninternal object GitHubManager : ManagerSource {\n    private const val API = \"https://api.github.com/repos/bufferclick/1989/\"\n    private data class Page(val text: String, val next: Boolean, val etag: String?)\n    // The updater has one worker. Conditional requests still check on re-entry; cached text alone never means 'current'.\n    private val cache = LinkedHashMap<String, Page>()\n    private fun connection(url: URL) = (url.openConnection() as HttpsURLConnection).apply {\n        instanceFollowRedirects = false; connectTimeout = 8000; readTimeout = 12000; useCaches = false\n        setRequestProperty(\"User-Agent\", \"1989-Manager/${BuildConfig.VERSION_NAME}\")\n    }\n    private fun page(path: String): Page? {\n        val c = connection(URL(API + path)); val old = cache[path]\n        try {\n            c.setRequestProperty(\"Accept\", \"application/vnd.github+json\")\n            old?.etag?.let { c.setRequestProperty(\"If-None-Match\", it) }\n            when (c.responseCode) {\n                304 -> return old ?: error(\"No cached release record.\")\n                404 -> { cache.remove(path); return null }\n                403, 429 -> error(\"GitHub release requests limited. Try again later.\")\n                200 -> Unit\n                else -> throw IOException(\"Release service unavailable (HTTP ${c.responseCode}).\")\n            }\n            val text = c.inputStream.use { input -> ByteArrayOutputStream().use { out ->\n                PackageFormat.transfer(input, out, 256L * 1024); out.toString(\"UTF-8\")\n            } }\n            val p = Page(text, c.getHeaderField(\"Link\").orEmpty().contains(\"rel=\\\"next\\\"\"), c.getHeaderField(\"ETag\"))\n            if (cache.size >= 20 && !cache.containsKey(path)) cache.remove(cache.keys.first())\n            cache[path] = p; return p\n        } finally { c.disconnect() }\n    }\n    private fun apiOffer(v: String) = page(\"releases/tags/${ReleaseTrack.prefix}$v\")?.let { ManagerIndex.release(v, it.text) }\n    private fun apiChannel(installedCode: Int): ManagerChannel {\n        val tags = mutableListOf<String>()\n        for (i in 1..5) {\n            val p = page(\"git/matching-refs/tags/${ReleaseTrack.prefix}?per_page=100&page=$i\") ?: error(\"Manager release index unavailable.\")\n            tags += ManagerIndex.versions(p.text)\n            if (!p.next) return ManagerIndex.select(tags, installedCode, ::apiOffer)\n        }\n        error(\"Manager release index incomplete.\")\n    }\n    private const val REPO = \"https://github.com/bufferclick/1989\"\n    private fun body(c: HttpsURLConnection, limit: Int) = c.inputStream.use { input ->\n        ByteArrayOutputStream().use { out -> PackageFormat.transfer(input, out, limit.toLong()); out.toByteArray() }\n    }\n    private fun publicTags(): List<String> {\n        val c = connection(URL(\"$REPO.git/info/refs?service=git-upload-pack\"))\n        try {\n            c.setRequestProperty(\"Git-Protocol\", \"version=0\")\n            c.setRequestProperty(\"Accept\", \"application/x-git-upload-pack-advertisement\")\n            when (c.responseCode) {\n                200 -> Unit\n                403, 429 -> error(\"GitHub release requests limited. Try again later.\")\n                else -> throw IOException(\"Tag service unavailable.\")\n            }\n            if (c.contentType?.substringBefore(';') != \"application/x-git-upload-pack-advertisement\") throw IOException(\"Tag service unavailable.\")\n            return ManagerIndex.advertisedVersions(body(c, ManagerIndex.REF_LIMIT))\n        } finally { c.disconnect() }\n    }\n    override fun channel(installedCode: Int): ManagerChannel {\n        // Anonymous phones normally need just public tag names and a tiny, versioned release asset.\n        // No account/token, repository-wide /latest, dependence on shared REST quota, or website deployment.\n        return try {\n            ManagerIndex.select(publicTags(), installedCode) { v ->\n                releaseFile(URL(\"$REPO/releases/download/${ReleaseTrack.prefix}$v/latest.json\"), missing = { null }) { c ->\n                    ManagerIndex.publishedRecord(v, String(body(c, 8192), Charsets.UTF_8))\n                } ?: apiOffer(v) // Tags older than versioned manifests, or non-manager releases.\n            }\n        } catch (_: IOException) {\n            // Independent public HTTPS path for transient transport failures. Never ignore invalid records or signatures.\n            apiChannel(installedCode)\n        }\n    }\n    private fun <T> releaseFile(origin: URL, missing: () -> T, consume: (HttpsURLConnection) -> T): T {\n        var url = origin\n        repeat(3) {\n            val c = connection(url)\n            try {\n                when (c.responseCode) {\n                    200 -> return consume(c)\n                    404 -> return missing()\n                    403, 429 -> error(\"GitHub release requests limited. Try again later.\")\n                    301, 302, 303, 307, 308 -> url = ManagerIndex.assetRedirect(c.getHeaderField(\"Location\") ?: error(\"Missing release location.\"))\n                    else -> throw IOException(\"Release download unavailable (HTTP ${c.responseCode}).\")\n                }\n            } finally { c.disconnect() }\n        }\n        error(\"Too many release redirects.\")\n    }\n    /** Same bounded HTTPS redirect policy as the manager, but never an APK endpoint. */\n    fun <T> modFile(url:String,read:(InputStream)->T):T {\n        require(modAsset.matches(url)) { \"Unreviewed mod release URL.\" }\n        return releaseFile(URL(url),missing={ error(\"Mod release missing.\") }) { c -> c.inputStream.use(read) }\n    }\n    val modAsset=Regex(\"https://github[.]com/bufferclick/1989/releases/download/roto-(?:compiler|mods)-[0-9]{2}[.][0-9]{1,3}/[A-Za-z0-9-]{1,80}[.]roto\")\n    override fun <T> download(o: ManagerOffer, read: (InputStream) -> T): T =\n        releaseFile(URL(o.url), missing = { error(\"This release APK is no longer available.\") }) { c ->\n            require(c.contentLengthLong == -1L || c.contentLengthLong == o.bytes) { \"Unexpected APK length.\" }\n            c.inputStream.use(read)\n        }\n}\n"
+  },
+  {
+   "key": "unity-reader",
+   "title": "Unity maintainer integration sample",
+   "intro": "This is an example for an editable Unity project with a declared consumer. It is not the Mobile 1.3.3 source, not its production subtitle recipe and not an audio loader.",
+   "path": "1989/host/unity/Assets/1989/RotoMenuSubtitle.cs",
+   "revision": "e71fcfdb1a3956dac4c6b84ac82b53b9b8637b5d",
+   "edition": "26.16 stable",
+   "sha256": "8a6c1d434b865672e2e0485ce8193fe4a352bdb309bc83d35e8975ba050f185f",
+   "code": "using System.Collections;\nusing UnityEngine;\nusing UnityEngine.UI;\n\nnamespace Buffer.Roto\n{\n    // Attach to a dedicated uGUI Text in the real menu scene, not the title or an overlay window.\n    [DisallowMultipleComponent, RequireComponent(typeof(Text))]\n    public sealed class RotoMenuSubtitle : MonoBehaviour\n    {\n        Text label;\n        string authored;\n        bool authoredRichText;\n\n        void Awake()\n        {\n            label = GetComponent<Text>();\n            authored = label.text;\n            authoredRichText = label.supportRichText;\n        }\n        void OnEnable() { Refresh(); }\n        void OnDisable() { Restore(); }\n        void OnApplicationPause(bool paused)\n        {\n            if (!isActiveAndEnabled) return;\n            if (paused) Restore(); else Refresh();\n        }\n        public void Refresh()\n        {\n            Restore();\n#if UNITY_ANDROID && !UNITY_EDITOR\n            if (isActiveAndEnabled) StartCoroutine(Apply());\n#endif\n        }\n        void Restore()\n        {\n            StopAllCoroutines();\n            if (label == null) return;\n            label.text = authored;\n            label.supportRichText = authoredRichText;\n        }\n#if UNITY_ANDROID && !UNITY_EDITOR\n        // Never keep an Activity, launch token or resource after the menu is disabled.\n        const string Bridge = \"app.buffer.roto.RotoSubtitle\";\n        static bool TryRead(out string id, out string value)\n        {\n            id = value = null;\n            try\n            {\n                using (var unity = new AndroidJavaClass(\"com.unity3d.player.UnityPlayer\"))\n                using (var activity = unity.GetStatic<AndroidJavaObject>(\"currentActivity\"))\n                using (var reader = new AndroidJavaClass(Bridge))\n                {\n                    id = reader.CallStatic<string>(\"launchId\", activity);\n                    if (id != null) value = reader.CallStatic<string>(\"read\", activity, id);\n                }\n            }\n            catch (AndroidJavaException) { return false; }\n            return !string.IsNullOrEmpty(value);\n        }\n        static void Confirm(string id)\n        {\n            try\n            {\n                using (var unity = new AndroidJavaClass(\"com.unity3d.player.UnityPlayer\"))\n                using (var activity = unity.GetStatic<AndroidJavaObject>(\"currentActivity\"))\n                using (var reader = new AndroidJavaClass(Bridge))\n                    reader.CallStatic<bool>(\"confirm\", activity, id);\n            }\n            catch (AndroidJavaException) { /* Manager removed, or the launch expired. */ }\n        }\n        IEnumerator Apply()\n        {\n            yield return null; // allow a newly delivered launcher Intent to become current\n            string id, value;\n            if (!TryRead(out id, out value)) yield break;\n            label.supportRichText = false;\n            label.text = value;\n            yield return new WaitForEndOfFrame();\n            if (isActiveAndEnabled && label.isActiveAndEnabled && label.canvas != null && label.canvas.isActiveAndEnabled\n                && label.text == value && !label.canvasRenderer.cull && label.canvasRenderer.GetInheritedAlpha() > 0\n                && label.cachedTextGenerator.characterCountVisible > 0)\n                Confirm(id); // a host acknowledgement is still not independent visual proof\n        }\n#endif\n    }\n}\n"
+  },
+  {
+   "key": "audio-probes",
+   "title": "Two distinguishable audio controls",
+   "intro": "These original rising/falling tones let a maintainer distinguish actual import and playback from one of the built-in themes. Generating the probes does not install a mod.",
+   "path": "1989/checks/chase-audio/make_probes.py",
+   "revision": "e71fcfdb1a3956dac4c6b84ac82b53b9b8637b5d",
+   "edition": "26.16 stable",
+   "sha256": "1d431d280f06feb1b594b6d947bc02eb0cdf9e2e3a3a1be6b3fd476a797967de",
+   "code": "\"\"\"Make two quiet, original and distinguishable WAVs. No game, network, codecs or samples needed.\"\"\"\nimport argparse\nfrom array import array\nfrom pathlib import Path\nimport sys\nimport wave\n\nRATE=22050\nBEAT=RATE//2\nSEQUENCES={'Lantern-Rise.wav':(330,440,660,None), 'Lantern-Fall.wav':(660,440,330,None)}\n\ndef samples(notes):\n    out=array('h');duration=BEAT*3//4\n    for hz in notes:\n        for i in range(BEAT):\n            if hz is None or i>=duration:\n                out.append(0);continue\n            phase=(i*hz)%RATE\n            tri=RATE-4*abs(phase-RATE//2)\n            # 25 ms attack, decay to zero, peak amplitude < 1/8 full scale.\n            attack=min(i,RATE//40);decay=duration-i\n            out.append(tri*3550*attack*decay//(RATE*(RATE//40)*duration))\n    if sys.byteorder!='little':out.byteswap()\n    return out.tobytes()\n\ndef write(out):\n    out.mkdir(parents=True,exist_ok=True)\n    for name,notes in SEQUENCES.items():\n        with (out/name).open('xb') as file, wave.open(file,'wb') as w:\n            w.setnchannels(1);w.setsampwidth(2);w.setframerate(RATE);w.writeframes(samples(notes))\n\nif __name__=='__main__':\n    p=argparse.ArgumentParser(description=__doc__);p.add_argument('new_output_folder',type=Path);write(p.parse_args().new_output_folder)\n"
+  },
+  {
+   "key": "render-profile",
+   "title": "Candidate mobile profile",
+   "intro": "Read the named field changes, the byte readback, and the invariants for unrelated objects. Inputs to this function belong to the host, never the package.",
+   "path": "1989/world-settings/render_budget.py",
+   "revision": "a06696b368d46ad33e6c48f37e8faaa6d7d6eb45",
+   "edition": "26.17 development snapshot",
+   "sha256": "5c45757970a61286ece03e92719e3ed177e27cb5a9dd093585ed439ec0e4d1b2",
+   "code": "\"\"\"Compile one conservative Mobile 1.3.3 render profile. No FPS cap, time, AI or physics edits.\nThe pack selects a name. Only the built-in recipe supplies serialized settings or field positions.\n\"\"\"\nimport copy\nimport re\nimport struct\n\n\ndef mobile_budget(kind, original):\n    tree = copy.deepcopy(original)\n    if kind == 'PlayerSettings':\n        if tree['resolutionScalingMode'] != 0:\n            raise ValueError('Expected native-resolution stock player')\n        tree.update(resolutionScalingMode=1, targetPixelDensity=240)  # Unity Fixed DPI, not Android wm density\n    elif kind == 'QualitySettings':\n        for q in tree['m_QualitySettings']:\n            # Never raise an existing budget. Keep the user's selected quality tier and framerate.\n            q.update(resolutionScalingFixedDPIFactor=min(1.,q['resolutionScalingFixedDPIFactor']),\n                     globalTextureMipmapLimit=max(1,q['globalTextureMipmapLimit']),\n                     lodBias=min(.5,q['lodBias']),enableLODCrossFade=False,\n                     softVegetation=False,particleRaycastBudget=min(16,q['particleRaycastBudget']))\n    else:\n        raise ValueError('Unexpected settings object')\n    return tree\n\n\ndef extend(raw, groups):\n    from recipe import select, read, directory, one, require, sha, expand\n    name='globalgamemanagers';parts,_=select(raw,re.compile(name));data=parts[name];sf=read(data)\n    _,_,blocks,banks=directory(raw);base=banks[name][0];edited=bytearray(data);by={b['sourceAt']:b for b in groups};expected={}\n    for kind in ('PlayerSettings','QualitySettings'):\n        obj=one((o for o in sf.objects.values() if o.type.name==kind),kind)\n        old=obj.get_raw_data();tree=obj.read_typetree();require(obj.save_typetree(tree)==old,'No exact '+kind+' layout')\n        wanted=mobile_budget(kind,tree);new=obj.save_typetree(wanted);expected[obj.path_id]=wanted\n        require(len(old)==len(new) and old!=new,kind+' not a fixed-size edit')\n        for j in range(0,len(old),4):\n            a,b=old[j:j+4],new[j:j+4]\n            if a==b:continue\n            require(len(b)==4,'Unaligned render field');at=obj.byte_start+j;abs_at=base+at\n            pos,phys,n,used,bits=one((r for r in blocks if r[0]<=abs_at and abs_at+4<=r[0]+r[2]),'Graphics settings block')\n            if phys not in by:\n                row=dict(pos=pos,sourceAt=phys,layout=[n,used,bits],before=sha(expand(raw[phys:phys+used],bits&63,n)),edits=[]);groups.append(row);by[phys]=row\n            op=[abs_at-pos,struct.unpack('<i',a)[0],struct.unpack('<i',b)[0]]\n            by[phys].setdefault('renderBudget',[]).append(op);require(edited[at:at+4]==a,'Overlapping graphics edits');edited[at:at+4]=b\n    check=read(bytes(edited));require(all(check.objects[k].read_typetree()==v for k,v in expected.items()),'Graphics profile readback failed')\n    require(all(check.objects[k].get_raw_data()==o.get_raw_data() for k,o in sf.objects.items() if k not in expected),'Changed an unrelated settings object')\n    groups.sort(key=lambda r:r['sourceAt'])\n"
+  },
+  {
+   "key": "frame-metrics",
+   "title": "Frame interval statistics",
+   "intro": "Compute average FPS over elapsed time instead of averaging reciprocals. A 100 ms stall belongs in the distribution.",
+   "path": "1989/optimization-lab/metrics.py",
+   "revision": "a06696b368d46ad33e6c48f37e8faaa6d7d6eb45",
+   "edition": "26.17 development snapshot",
+   "sha256": "f5dcfb71845695da862bdad168febb76513fc797d5d052a72547c2cf0aab0b1c",
+   "code": "\"\"\"Summarise one uninterrupted window of actual game buffer timestamps, including stalls.\"\"\"\nfrom math import ceil\nfrom statistics import median\n\n\ndef summarize(stamps):\n    dt=[(b-a)/1e6 for a,b in zip(stamps,stamps[1:])]\n    if len(dt)<8 or min(dt)<=0 or sum(dt)<10000:\n        raise ValueError('Missing or discontinuous frame window')\n    return dict(intervals=len(dt),seconds=round(sum(dt)/1000,3),fps=round(1000*len(dt)/sum(dt),2),\n                medianMs=round(median(dt),2),p95Ms=round(sorted(dt)[ceil(.95*len(dt))-1],2),\n                longestMs=round(max(dt),2),over33ms=sum(x>100/3 for x in dt))\n"
+  }
+ ],
+ "examples": {
+  "fast-intro": {
+   "overlay/app/export.json": "{\"apkName\":\"Fast-Intro.apk\",\"appName\":\"Fast Intro\",\"bundleId\":\"app.buffer.n1989.grannylegacy.modded\"}",
+   "overlay/player/intro.json": "{\"scale\":20}",
+   "roto.json": "{\n  \"id\": \"buffer.speedrun\",\n  \"title\": \"Fast Intro mod\",\n  \"creator\": \"bufferclick\",\n  \"version\": \"3.2\",\n  \"target\": \"granny-legacy-android\",\n  \"bundleUuid\": \"ab106454-62d5-439d-a57a-405263128337\"\n}"
+  },
+  "performance-stats": {
+   "overlay/hud/performance.json": "{\"enabled\":true}",
+   "roto.json": "{\n  \"id\": \"buffer.performance-stats\",\n  \"title\": \"Performance Stats\",\n  \"creator\": \"bufferclick\",\n  \"version\": \"1.2\",\n  \"target\": \"granny-legacy-android\",\n  \"bundleUuid\": \"16978da8-36a3-4a52-a854-3304743086b3\"\n}"
+  },
+  "granny-spawn-selector": {
+   "overlay/options/granny-spawn.json": "{\"rooms\":[\"basement\",\"living-room\",\"bedroom\",\"middle-floor\"]}",
+   "roto.json": "{\n  \"id\": \"buffer.granny-spawn-selector\",\n  \"title\": \"Granny Spawn Selector\",\n  \"creator\": \"bufferclick\",\n  \"version\": \"1.1\",\n  \"target\": \"granny-legacy-android\",\n  \"bundleUuid\": \"2eb0c1a6-69ec-4515-876b-db1c7f5c5829\"\n}"
+  },
+  "no-start-credits": {
+   "overlay/start/credits.json": "{\"skip\":true}",
+   "roto.json": "{\n  \"id\": \"buffer.no-start-credits\",\n  \"title\": \"No Start Credits\",\n  \"creator\": \"bufferclick\",\n  \"version\": \"1.0\",\n  \"target\": \"granny-legacy-android\",\n  \"bundleUuid\": \"9a541bb9-3688-46f3-9add-12e3051acc94\"\n}"
+  },
+  "pocket-menu": {
+   "overlay/ui/menu.json": "{\"title\":\"Mods\",\"buttons\":[{\"label\":\"+1000 gold\",\"action\":\"addGold\",\"value\":1000}]}",
+   "roto.json": "{\n  \"id\": \"buffer.pocket-menu\",\n  \"title\": \"Pocket Menu\",\n  \"creator\": \"bufferclick\",\n  \"version\": \"1.0\",\n  \"target\": \"granny-legacy-android\",\n  \"bundleUuid\": \"02a9315c-1379-44e4-ae65-7ab3e0a45705\"\n}"
+  },
+  "double-saturation": {
+   "overlay/visuals/saturation.json": "{\"multiplier\":2}",
+   "roto.json": "{\n  \"id\": \"buffer.double-saturation\",\n  \"title\": \"Double Saturation\",\n  \"creator\": \"bufferclick\",\n  \"version\": \"1.0\",\n  \"target\": \"granny-legacy-android\",\n  \"bundleUuid\": \"c92504d8-b1c5-4b35-aec2-6f8bd419963b\"\n}"
+  }
+ },
+ "game": {
+  "version": "1.3.3",
+  "stockSha256": "1ae4c210feedbbb12aab7341bc8b3f5a5ad73f887d2d60e97409346c4160844c",
+  "engine": "2022.3.62f2",
+  "sceneCounts": {
+   "level0": {
+    "rectBehaviourHeaders": 1042,
+    "TextMeshProUGUI": 317,
+    "Image": 394,
+    "Toggle": 88,
+    "Button": 43,
+    "Slider": 14,
+    "Text": 13,
+    "InputField": 2,
+    "TMP_InputField": 1,
+    "decodedLabels": 314
+   },
+   "level1": {
+    "rectBehaviourHeaders": 234,
+    "TextMeshProUGUI": 50,
+    "Image": 92,
+    "Button": 45,
+    "Toggle": 2,
+    "Slider": 2,
+    "decodedLabels": 50
+   },
+   "level2": {
+    "rectBehaviourHeaders": 3,
+    "Image": 1,
+    "decodedLabels": 0
+   }
+  },
+  "widgets": {
+   "level0": {
+    "sliders": [
+     {
+      "uiGroup": [
+       "UI",
+       "SecondPart",
+       "ChasesSlider"
+      ],
+      "range": {
+       "minimum": 0.0,
+       "maximum": 3.0,
+       "wholeNumbers": true,
+       "initialValue": 0.0
+      }
+     },
+     {
+      "uiGroup": [
+       "UI",
+       "KeyMenu",
+       "SliderInteract"
+      ],
+      "range": {
+       "minimum": 0.0,
+       "maximum": 5.0,
+       "wholeNumbers": true,
+       "initialValue": 0.0
+      }
+     },
+     {
+      "uiGroup": [
+       "UI",
+       "SecondPart",
+       "VolumeSlider"
+      ],
+      "range": {
+       "minimum": 0.0,
+       "maximum": 1.0,
+       "wholeNumbers": false,
+       "initialValue": 0.0
+      }
+     },
+     {
+      "uiGroup": [
+       "UI",
+       "SecondPart",
+       "DiffSlider"
+      ],
+      "range": {
+       "minimum": 0.0,
+       "maximum": 3.0,
+       "wholeNumbers": true,
+       "initialValue": 0.0
+      }
+     },
+     {
+      "uiGroup": [
+       "UI",
+       "SecondPart",
+       "GrandpaSlider"
+      ],
+      "range": {
+       "minimum": 0.0,
+       "maximum": 1.0,
+       "wholeNumbers": true,
+       "initialValue": 0.0
+      }
+     },
+     {
+      "uiGroup": [
+       "UI",
+       "PartVisuals",
+       "FPSSlider"
+      ],
+      "range": {
+       "minimum": 0.0,
+       "maximum": 5.0,
+       "wholeNumbers": true,
+       "initialValue": 0.0
+      }
+     },
+     {
+      "uiGroup": [
+       "UI",
+       "SecondPart",
+       "Option_HolidayStuff"
+      ],
+      "range": {
+       "minimum": 0.0,
+       "maximum": 7.0,
+       "wholeNumbers": true,
+       "initialValue": 0.0
+      }
+     },
+     {
+      "uiGroup": [
+       "UI",
+       "SecondPart",
+       "VersionSlider"
+      ],
+      "range": {
+       "minimum": 0.0,
+       "maximum": 8.0,
+       "wholeNumbers": true,
+       "initialValue": 0.0
+      }
+     },
+     {
+      "uiGroup": [
+       "UI",
+       "SecondPart",
+       "PresetSlider"
+      ],
+      "range": {
+       "minimum": 0.0,
+       "maximum": 6.0,
+       "wholeNumbers": true,
+       "initialValue": 0.0
+      }
+     },
+     {
+      "uiGroup": [
+       "UI",
+       "SecondPart",
+       "GrannyWP"
+      ],
+      "range": {
+       "minimum": 0.0,
+       "maximum": 2.0,
+       "wholeNumbers": true,
+       "initialValue": 0.0
+      }
+     },
+     {
+      "uiGroup": [
+       "UI",
+       "SecondPart",
+       "ArachnoSlider"
+      ],
+      "range": {
+       "minimum": 0.0,
+       "maximum": 1.0,
+       "wholeNumbers": false,
+       "initialValue": 0.0
+      }
+     },
+     {
+      "uiGroup": [
+       "UI",
+       "PartVisuals",
+       "FOVSlider"
+      ],
+      "range": {
+       "minimum": 0.0,
+       "maximum": 7.0,
+       "wholeNumbers": true,
+       "initialValue": 0.0
+      }
+     },
+     {
+      "uiGroup": [
+       "UI",
+       "PartVisuals",
+       "QualitySlider"
+      ],
+      "range": {
+       "minimum": 0.0,
+       "maximum": 3.0,
+       "wholeNumbers": true,
+       "initialValue": 0.0
+      }
+     },
+     {
+      "uiGroup": [
+       "UI",
+       "PartVisuals",
+       "OutlinesS"
+      ],
+      "range": {
+       "minimum": 0.0,
+       "maximum": 10.0,
+       "wholeNumbers": true,
+       "initialValue": 0.0
+      }
+     }
+    ],
+    "homeWitnesses": [
+     "achievements",
+     "legacy",
+     "shop",
+     "v1.3.3"
+    ],
+    "titleCandidateCount": 12,
+    "titleCandidates": [
+     {
+      "group": [
+       "UI",
+       "FirstPart",
+       "Pro",
+       "TextPro"
+      ],
+      "kind": "TextMeshProUGUI",
+      "selection": "home neighbours",
+      "allAncestorsInitiallyActive": true,
+      "sameNodeComponents": [
+       "TextMeshProUGUI"
+      ],
+      "rect": {
+       "anchorMin": [
+        1.0,
+        1.0
+       ],
+       "anchorMax": [
+        1.0,
+        1.0
+       ],
+       "pivot": [
+        0.5,
+        0.5
+       ],
+       "position": [
+        -185.34,
+        -82.65
+       ],
+       "sizeDelta": [
+        467.1,
+        91.7
+       ],
+       "scale": [
+        -0.64,
+        2.04
+       ]
+      },
+      "label": "ACHIEVEMENTS"
+     },
+     {
+      "group": [
+       "UI",
+       "FirstPart",
+       "LegacyText"
+      ],
+      "kind": "TextMeshProUGUI",
+      "selection": "home neighbours",
+      "allAncestorsInitiallyActive": true,
+      "sameNodeComponents": [
+       "TextMeshProUGUI"
+      ],
+      "rect": {
+       "anchorMin": [
+        0.5,
+        0.5
+       ],
+       "anchorMax": [
+        0.5,
+        0.5
+       ],
+       "pivot": [
+        0.5,
+        0.5
+       ],
+       "position": [
+        639.1,
+        54.26
+       ],
+       "sizeDelta": [
+        1468.3,
+        50.0
+       ],
+       "scale": [
+        1.0,
+        1.0
+       ]
+      },
+      "label": "LEGACY"
+     },
+     {
+      "group": [
+       "UI",
+       "FirstPart",
+       "VersionNumber"
+      ],
+      "kind": "TextMeshProUGUI",
+      "selection": "home neighbours",
+      "allAncestorsInitiallyActive": true,
+      "sameNodeComponents": [
+       "TextMeshProUGUI"
+      ],
+      "rect": {
+       "anchorMin": [
+        0.0,
+        1.0
+       ],
+       "anchorMax": [
+        0.0,
+        1.0
+       ],
+       "pivot": [
+        0.5,
+        0.5
+       ],
+       "position": [
+        -325.37,
+        -36.0
+       ],
+       "sizeDelta": [
+        635.6,
+        50.0
+       ],
+       "scale": [
+        1.0,
+        1.0
+       ]
+      },
+      "label": "V1.3.3"
+     },
+     {
+      "group": [
+       "UI",
+       "FirstPart",
+       "ShopB",
+       "BuyText"
+      ],
+      "kind": "TextMeshProUGUI",
+      "selection": "home neighbours",
+      "allAncestorsInitiallyActive": true,
+      "sameNodeComponents": [
+       "TextMeshProUGUI"
+      ],
+      "rect": {
+       "anchorMin": [
+        1.0,
+        1.0
+       ],
+       "anchorMax": [
+        1.0,
+        1.0
+       ],
+       "pivot": [
+        0.5,
+        0.5
+       ],
+       "position": [
+        -174.8,
+        -82.65
+       ],
+       "sizeDelta": [
+        336.5,
+        91.7
+       ],
+       "scale": [
+        -1.0,
+        2.04
+       ]
+      },
+      "label": "SHOP"
+     },
+     {
+      "group": [
+       "UI",
+       "FirstPart",
+       "KeycodesB",
+       "BuyText"
+      ],
+      "kind": "TextMeshProUGUI",
+      "selection": "home neighbours",
+      "allAncestorsInitiallyActive": false,
+      "sameNodeComponents": [
+       "TextMeshProUGUI"
+      ],
+      "rect": {
+       "anchorMin": [
+        1.0,
+        1.0
+       ],
+       "anchorMax": [
+        1.0,
+        1.0
+       ],
+       "pivot": [
+        0.5,
+        0.5
+       ],
+       "position": [
+        -174.8,
+        -82.65
+       ],
+       "sizeDelta": [
+        336.5,
+        91.7
+       ],
+       "scale": [
+        -1.0,
+        2.04
+       ]
+      },
+      "label": "KEYBINDS"
+     },
+     {
+      "group": [
+       "UI",
+       "FirstPart",
+       "GrannyText"
+      ],
+      "kind": "Image",
+      "selection": "home neighbours",
+      "allAncestorsInitiallyActive": true,
+      "sameNodeComponents": [
+       "Image"
+      ],
+      "rect": {
+       "anchorMin": [
+        0.5,
+        0.5
+       ],
+       "anchorMax": [
+        0.5,
+        0.5
+       ],
+       "pivot": [
+        0.5,
+        0.5
+       ],
+       "position": [
+        474.81,
+        225.29
+       ],
+       "sizeDelta": [
+        100.0,
+        100.0
+       ],
+       "scale": [
+        7.0,
+        4.24
+       ]
+      },
+      "assetDescriptorName": "GrannyText"
+     },
+     {
+      "group": [
+       "UI",
+       "FirstPart",
+       "ShopB"
+      ],
+      "kind": "Image",
+      "selection": "home neighbours",
+      "allAncestorsInitiallyActive": true,
+      "sameNodeComponents": [
+       "Button",
+       "Image"
+      ],
+      "rect": {
+       "anchorMin": [
+        0.5,
+        1.0
+       ],
+       "anchorMax": [
+        0.5,
+        1.0
+       ],
+       "pivot": [
+        0.5,
+        0.5
+       ],
+       "position": [
+        -704.79,
+        -101.9
+       ],
+       "sizeDelta": [
+        333.65,
+        165.31
+       ],
+       "scale": [
+        -0.7,
+        0.4
+       ]
+      },
+      "assetDescriptorName": "ContinueBuy"
+     },
+     {
+      "group": [
+       "UI",
+       "FirstPart",
+       "Pro"
+      ],
+      "kind": "Image",
+      "selection": "home neighbours",
+      "allAncestorsInitiallyActive": true,
+      "sameNodeComponents": [
+       "Button",
+       "Image"
+      ],
+      "rect": {
+       "anchorMin": [
+        0.5,
+        1.0
+       ],
+       "anchorMax": [
+        0.5,
+        1.0
+       ],
+       "pivot": [
+        0.5,
+        0.5
+       ],
+       "position": [
+        -288.0,
+        -101.9
+       ],
+       "sizeDelta": [
+        333.65,
+        165.31
+       ],
+       "scale": [
+        -1.1,
+        0.4
+       ]
+      },
+      "assetDescriptorName": "ContinueBuy"
+     },
+     {
+      "group": [
+       "UI",
+       "FirstPart",
+       "PlayB"
+      ],
+      "kind": "Image",
+      "selection": "home neighbours",
+      "allAncestorsInitiallyActive": true,
+      "sameNodeComponents": [
+       "Button",
+       "Image"
+      ],
+      "rect": {
+       "anchorMin": [
+        0.5,
+        0.5
+       ],
+       "anchorMax": [
+        0.5,
+        0.5
+       ],
+       "pivot": [
+        0.5,
+        0.5
+       ],
+       "position": [
+        -606.88,
+        -133.49
+       ],
+       "sizeDelta": [
+        333.65,
+        165.31
+       ],
+       "scale": [
+        1.0,
+        1.0
+       ]
+      },
+      "assetDescriptorName": "PlayButton"
+     },
+     {
+      "group": [
+       "UI",
+       "FirstPart",
+       "QuitB"
+      ],
+      "kind": "Image",
+      "selection": "home neighbours",
+      "allAncestorsInitiallyActive": true,
+      "sameNodeComponents": [
+       "Button",
+       "Image"
+      ],
+      "rect": {
+       "anchorMin": [
+        0.5,
+        0.5
+       ],
+       "anchorMax": [
+        0.5,
+        0.5
+       ],
+       "pivot": [
+        0.5,
+        0.5
+       ],
+       "position": [
+        -606.88,
+        -431.3
+       ],
+       "sizeDelta": [
+        333.65,
+        165.31
+       ],
+       "scale": [
+        1.14,
+        1.04
+       ]
+      },
+      "assetDescriptorName": "QuitButtonPress"
+     },
+     {
+      "group": [
+       "UI",
+       "FirstPart",
+       "ChristmasDecoMenu"
+      ],
+      "kind": "Image",
+      "selection": "home neighbours",
+      "allAncestorsInitiallyActive": false,
+      "sameNodeComponents": [
+       "Image"
+      ],
+      "rect": {
+       "anchorMin": [
+        0.5,
+        0.5
+       ],
+       "anchorMax": [
+        0.5,
+        0.5
+       ],
+       "pivot": [
+        0.5,
+        0.5
+       ],
+       "position": [
+        473.1,
+        -173.74
+       ],
+       "sizeDelta": [
+        100.0,
+        100.0
+       ],
+       "scale": [
+        3.2,
+        3.2
+       ]
+      },
+      "assetDescriptorName": "ChristmasDecoration"
+     },
+     {
+      "group": [
+       "UI",
+       "FirstPart",
+       "KeycodesB"
+      ],
+      "kind": "Image",
+      "selection": "home neighbours",
+      "allAncestorsInitiallyActive": false,
+      "sameNodeComponents": [
+       "Button",
+       "Image"
+      ],
+      "rect": {
+       "anchorMin": [
+        0.5,
+        0.5
+       ],
+       "anchorMax": [
+        0.5,
+        0.5
+       ],
+       "pivot": [
+        0.5,
+        0.5
+       ],
+       "position": [
+        -704.79,
+        205.5
+       ],
+       "sizeDelta": [
+        333.65,
+        165.31
+       ],
+       "scale": [
+        -0.7,
+        0.4
+       ]
+      },
+      "assetDescriptorName": "ContinueBuy"
+     }
+    ],
+    "resolvedDrawables": 338
+   }
+  },
+  "namedChoices": [
+   "Chase Music (1.7.9.3)",
+   "Chase Music (Granny 2)",
+   "Chase Music (Granny 3)",
+   "Chase Music (default)"
+  ],
+  "observedTitle": {
+   "UI/FirstPart/GrannyText": {
+    "CanvasRenderer": 1,
+    "RectTransform": 1,
+    "UnityEngine.UI.Image": 1
+   },
+   "UI/FirstPart/LegacyText": {
+    "CanvasRenderer": 1,
+    "RectTransform": 1,
+    "TMPro.TextMeshProUGUI": 1
+   },
+   "UI/FirstPart/PlayB": {
+    "CanvasRenderer": 1,
+    "RectTransform": 1,
+    "UnityEngine.UI.Button": 1,
+    "UnityEngine.UI.Image": 1,
+    "other script": 1
+   },
+   "UI/FirstPart/QuitB": {
+    "CanvasRenderer": 1,
+    "RectTransform": 1,
+    "UnityEngine.UI.Button": 1,
+    "UnityEngine.UI.Image": 1,
+    "other script": 1
+   },
+   "UI/FirstPart": {
+    "RectTransform": 1
+   },
+   "UI": {
+    "Canvas": 1,
+    "RectTransform": 1,
+    "UnityEngine.UI.CanvasScaler": 1,
+    "UnityEngine.UI.GraphicRaycaster": 1
+   }
+  }
+ }
+}

@@ -22,12 +22,16 @@ def android_flag(file):
 
 def capture(pkg,activity,label):
     r.shell('am','force-stop',pkg);remote='/sdcard/1989-boot-'+label+'.mp4';local=r.OUT/('boot-'+label+'.mp4');proc=subprocess.Popen(['adb','shell','screenrecord','--size','720x360','--bit-rate','2500000','--time-limit','110',remote]);time.sleep(1)
-    try:r.base.start(pkg,activity);r.base.get_frame(pkg,label+'-menu.png',r.base.REFS/'before-play.png',r.base.TITLE)
+    started=time.monotonic()
+    try:
+        r.base.start(pkg,activity);r.base.get_frame(pkg,label+'-menu.png',r.base.REFS/'before-play.png',r.base.TITLE)
+        title_seconds=round(time.monotonic()-started,3)
     finally:
-        pid=r.shell('pidof','screenrecord')
+        # A stock startup failure must not be masked by an already-finished recorder.
+        pid=subprocess.run(['adb','shell','pidof','screenrecord'],capture_output=True,text=True).stdout.strip()
         if re.fullmatch(r'\d+',pid):r.shell('kill','-2',pid)
         proc.wait(timeout=20);r.adb('pull',remote,local,timeout=80);r.shell('rm','-f',remote)
-    raw=subprocess.check_output([get_ffmpeg_exe(),'-loglevel','error','-i',local,'-an','-vf','fps=6,scale=320:160','-f','rawvideo','-pix_fmt','gray','pipe:1']);return np.frombuffer(raw,np.uint8).reshape(-1,160,320)
+    raw=subprocess.check_output([get_ffmpeg_exe(),'-loglevel','error','-i',local,'-an','-vf','fps=6,scale=320:160','-f','rawvideo','-pix_fmt','gray','pipe:1']);return np.frombuffer(raw,np.uint8).reshape(-1,160,320),title_seconds
 
 def templates(apk):
     import UnityPy
@@ -76,18 +80,21 @@ def unity_comparison(stock,signed):
     def scores(frames):return [float(cv2.matchTemplate(f[max(0,y-4):b+4,max(0,x-4):r+4],tile,cv2.TM_CCOEFF_NORMED).max()) for f in frames]
     on,off=scores(stock),scores(signed)
     result=dict(stockBox=box,stockMatches=sum(v>.85 for v in on),signedMatches=sum(v>.85 for v in off),signedPeak=round(max(off),3),signedFrames=len(off))
+    result.update(sampleHz=6,stockMatchedSeconds=round(result['stockMatches']/6,2),signedMatchedSeconds=round(result['signedMatches']/6,2))
     print('::notice title=Unity wordmark on cold launch::'+json.dumps(result),flush=True)
     # Regression for the supported feature, not a claim to skip the engine.
     assert result['stockMatches']>=2 and len(signed)>0,result
     return result
 
 def run():
-    assert r.M=='app.buffer.n1989.player.rehearsal';r.install_stock(r.APK);assert 'Success' in r.adb('install',r.MANAGER);r.home()
+    assert r.M=='app.buffer.n1989.player.rehearsal';r.install_stock(r.APK)
+    for mode in ('wifi','data'):r.shell('svc',mode,'disable')
     a=playlist(r.APK);assert a==(True,True,[('',2.0),('DVloperskylt3',2.0),('OmGiCredit_GrannyProjects',3.5)])
-    stock=capture(r.GAME,r.LAUNCH,'stock');r.home()
+    stock,stock_s=capture(r.GAME,r.LAUNCH,'stock');r.shell('am','force-stop',r.GAME)
+    assert 'Success' in r.adb('install',r.MANAGER);r.home()
     for name in ('No-Start-Credits','Performance-Stats'):
         f=r.OUT/(name+'.roto');r.ui.push(f,f.name);r.add(f.name)
-    r.ui.tap(r.tap_sign(2,'Install'));r.opened_game(r.COPY);installed=r.installed_copy(r.COPY);copy=playlist(installed);assert copy[:2]==a[:2] and len(copy[2])==1 and copy[2][0][0]=='' and abs(copy[2][0][1]-.04)<1e-6 and android_flag(r.APK) and android_flag(installed),copy;modified=capture(r.COPY,r.STATS_ACTIVITY,'skipped')
+    r.ui.tap(r.tap_sign(2,'Install'));r.opened_game(r.COPY);installed=r.installed_copy(r.COPY);copy=playlist(installed);assert copy[:2]==a[:2] and len(copy[2])==1 and copy[2][0][0]=='' and abs(copy[2][0][1]-.04)<1e-6 and android_flag(r.APK) and android_flag(installed),copy;modified,signed_s=capture(r.COPY,r.STATS_ACTIVITY,'skipped')
     scores=[]
     for t in templates(r.APK):
         on=matching(stock,t);off=matching(modified,t);row={'stockPeak':round(float(on.max()),3),'stockMatches':int((on>.75).sum()),'signedPeak':round(float(off.max()),3)};scores.append(row)
@@ -95,7 +102,7 @@ def run():
     assert all(x['stockMatches']>=2 and x['signedPeak']<.70 for x in scores),scores
     from game_settings import meter
     unity=unity_comparison(stock,modified)
-    samples=meter(r.COPY,'compact-stats.png');result={'scope':'Isolated Android fixture; Unity wordmark compared with stock at 6 samples/s. A 0.04 s playlist entry is a request, not a measurement of load speed; both reached title.', 'stockPlaylist':a[2],'installedPlaylist':copy[2],'installedSplashFlags':copy[:2],'androidSplashEnable':True,'unity':unity,'scores':scores,'displayed':samples};(r.OUT/'boot-check.json').write_text(json.dumps(result,indent=2)+'\n');print('::notice title=Boot comparison::'+json.dumps(result))
+    samples=meter(r.COPY,'compact-stats.png');result={'scope':'Isolated Android fixture; Unity wordmark compared with stock at 6 samples/s. A 0.04 s playlist entry is a request, not a measurement of load speed; both reached title.', 'secondsToMatchedTitle':{'stock':stock_s,'signed':signed_s},'stockPlaylist':a[2],'installedPlaylist':copy[2],'installedSplashFlags':copy[:2],'androidSplashEnable':True,'unity':unity,'scores':scores,'displayed':samples};(r.OUT/'boot-check.json').write_text(json.dumps(result,indent=2)+'\n');print('::notice title=Boot comparison::'+json.dumps(result))
 if __name__=='__main__':
     try:run()
     except Exception:

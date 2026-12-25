@@ -17,7 +17,7 @@ def pack(out):
         raise ValueError('Invalid edition or APK path')
     files = set('index.html mods/index.html account/index.html admin/index.html app.js catalogue.json archive.css public-config.js CNAME .nojekyll art/1989-transparent.svg art/load-order.svg art/sigil.svg downloads/roto-mod-compiler.exe updates/latest.json'.split()) | {meta['apk']}
     from_site = ['downloads','downloads/android','downloads/windows','downloads/compiler','guide','guide/install','guide/authoring','guide/format','guide/testing','guide/publishing','guide/ai','guide/mobile-signing','mods/fast-intro','mods/performance-stats','mods/no-start-credits','mods/granny-spawn-selector','mods/pocket-menu','mods/double-saturation','creators/bufferclick','announcements','account/submissions','submit','moderation','moderation/submissions','admin/announcements/new','read']
-    files |= {n+'/index.html' for n in from_site}|{'404.html','guide/ai/author-prompt.txt','guide/authoring/offline-guide.txt','art/fast-intro.svg','art/performance-stats.svg','art/no-start-credits.svg','art/granny-spawn-selector.svg','art/pocket-menu.svg','art/double-saturation.svg'}
+    files |= {n+'/index.html' for n in from_site}|{'404.html','guide/1989-guide.txt','guide/ai/author-prompt.txt','guide/authoring/offline-guide.txt','art/fast-intro.svg','art/performance-stats.svg','art/no-start-credits.svg','art/granny-spawn-selector.svg','art/pocket-menu.svg','art/double-saturation.svg'}
     # Include only JS chunks actually reachable from this build's entrypoint.
     todo = ['app.js']; visited = set()
     while todo:

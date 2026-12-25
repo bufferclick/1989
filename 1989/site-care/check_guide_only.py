@@ -12,12 +12,12 @@ import tempfile
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
-SOURCE = ROOT / '1989roto/Ai knowledge.readme'
+EXPORT = ROOT / '1989roto/web/handbook/export.mjs'
 TOOLS = ROOT / '1989roto/tools'
 
 
 def check(guide, output=None):
-    text = guide.read_text(encoding='utf-8')
+    text = guide.read_text(encoding='utf-8') if guide else subprocess.check_output(['node',EXPORT],text=True,encoding='utf-8')
     rows = re.findall(r'^BEGIN FILE: ([^\n]+)\n(.*?)^END FILE$', text, re.M | re.S)
     names = ['Practice/roto.json','Practice/overlay/ui/menu.json','author.py']
     assert [n for n,_ in rows] == names
@@ -47,8 +47,9 @@ def check(guide, output=None):
         menu=base/names[1];menu.write_text(json.dumps({'title':'Bad','buttons':[{'label':'Bad','action':'invented','value':1}]}));run('Bad.roto',error='Unknown action')
         menu.unlink();room=src/projects.ROOM_SELECTOR;room.parent.mkdir(parents=True);room.write_text(json.dumps({'rooms':projects.ROOMS}));run('Too-early.roto',error='require 26.15');run('Room.roto','26.15')
         room.write_text(json.dumps({'rooms':projects.ROOMS[::-1]}));run('Reversed.roto','26.15',error='Four fixed rooms')
+        room.unlink();mobile=src/projects.OPTIMIZED;mobile.parent.mkdir(parents=True);mobile.write_text('{"profile":"mobile"}');run('Old-mobile.roto','26.16',error='requires 26.17');run('Mobile.roto','26.17')
     print('Copied guide only: stock Python built Practice, retained its UUID, matched the real compiler byte-for-byte, and refused invalid or incompatible requests.')
 
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--guide',type=Path,default=SOURCE);p.add_argument('--output',type=Path);a=p.parse_args();check(a.guide,a.output)
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--guide',type=Path);p.add_argument('--output',type=Path);a=p.parse_args();check(a.guide,a.output)
