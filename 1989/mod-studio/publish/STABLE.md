@@ -8,7 +8,13 @@ Publish every verified player update on the public stable channel without waitin
 
 For a mod request, test the `.roto` on the existing public player first. If that player already implements the requested behavior, publish the pack separately and update its catalogue entry; do not bump `version.txt` just to distribute it. For a pack revision, keep its bundle ID. The catalogue's `requiresPlayer` is the **minimum supported player**, not the pack version, the compiler release containing the download, or today's player version. Only raise that minimum for an actual dependency, and name the missing behavior in the changelog. If a new player capability really is needed, publish the supporting player before advertising the dependent pack.
 
-## Normal path
+## Public opt-in preview for every new edition
+
+A deliberate `version.txt` bump also starts [the public preview workflow](../../../.github/workflows/1989-public-player-preview.yml). It does **not** upload the stable candidate. It builds the `preview` variant without the owner key, checks its manifest, signer and contents, installs it **beside** the public predecessor on Android 14, and checks both installed APKs and libraries. Only those tested preview bytes go on the public, non-draft `1989-player-preview-vYY.N` prerelease as `1989.apk`. The publisher reads the download back anonymously. There is no `latest.json`, in-place player update or game download on this channel. The stable path below still runs all its original checks independently.
+
+For an edition already bumped but not yet issued as a preview, commit `preview-request.json` here with that `edition` and a positive `attempt` number. Keep the request at the tip until publication. If the device job fails, fix the issue and increment the attempt **only if the preview hasn't been issued**. For a transient publisher error, rerun only the failed job to reuse the tested bytes. Never delete a tag or rebuild and replace an issued APK; use a new edition for a changed download. Ordinary builds and mod-only changes are not release requests.
+
+## Normal stable path
 
 1. Set `previous-stable.txt` to the latest public stable edition. Set `../version.txt` to the new edition in the same push. If an earlier APK was handed out, never issue different bytes at that edition: use the next number. Keep any changed predecessor pack needed for the retained-library test in `../ci/fixtures/`.
 2. The version bump starts the Android player/rooms tests, independent clock comparison and **Ship a new player edition and verify the public update**. The last workflow waits for both exact-source runs, validates the recorded stable APK/pack identities and runs the installed-game, recordings and offline library checks. No separate “publish this candidate” request is required. Keep the release-request commit at the branch tip until the publisher has tagged it.

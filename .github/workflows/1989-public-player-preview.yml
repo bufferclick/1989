@@ -1,0 +1,78 @@
+name: Publish a side-by-side 1989 Android preview
+on:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['1989/mod-studio/version.txt', '1989/mod-studio/publish/preview-request.json']
+permissions: {}
+jobs:
+  android:
+    if: github.repository == 'bufferclick/1989' && github.ref == 'refs/heads/arena/8537d727-captest'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions: {contents: read}
+    outputs:
+      proof: ${{ steps.receipt.outputs.proof }}
+      bundle: ${{ steps.receipt.outputs.bundle }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false, fetch-depth: 0}
+      - name: Check the release request and download the public baseline
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -eu
+          python3 1989/mod-studio/publish/test_preview.py
+          python3 1989/mod-studio/publish/preview.py preflight
+          gh release download v1.3.3 -R bufferclick/1989 -p granny-legacy-v1.3.3.apk -D "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP"
+          echo '1ae4c210feedbbb12aab7341bc8b3f5a5ad73f887d2d60e97409346c4160844c  granny-legacy-v1.3.3.apk' | sha256sum -c -
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - uses: android-actions/setup-android@v3
+        with: {packages: 'platforms;android-35 build-tools;35.0.0'}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {gradle-version: '8.9', cache-read-only: true}
+      - name: Build only the numbered preview using its disposable signer
+        run: |
+          set -eu
+          python -m pip install -q UnityPy==1.25.4 lz4==4.4.5 Pillow==11.3.0 TypeTreeGeneratorAPI==0.0.10
+          PLAYER_STABLE=false bash 1989/mod-studio/ci/build.sh --preview-only
+          env -u PLAYER_SIGNING bash 1989/mod-studio/ci/sign-player.sh
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm; sudo udevadm settle; test -w /dev/kvm
+      - name: Install beside the public stable player and read both back on Android 14
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-boot-timeout: 480
+          emulator-options: -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -skin 720x1440
+          script: python 1989/mod-studio/publish/preview.py device
+      - id: receipt
+        run: |
+          echo "proof=$(sha256sum "$RUNNER_TEMP/preview-out/preview.json" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "bundle=numbered-preview-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ${{ steps.receipt.outputs.bundle }}
+          path: |
+            ${{ runner.temp }}/preview-out/1989.apk
+            ${{ runner.temp }}/preview-out/preview.json
+          if-no-files-found: error
+          retention-days: 14
+  publish:
+    needs: android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions: {actions: read, contents: write}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with: {name: '${{ needs.android.outputs.bundle }}', path: '${{ runner.temp }}/preview-out'}
+      - name: Publish only the tested APK and verify the anonymous download
+        env: {GH_TOKEN: '${{ github.token }}', PREVIEW_RECEIPT: '${{ needs.android.outputs.proof }}'}
+        run: python3 1989/mod-studio/publish/preview.py publish
