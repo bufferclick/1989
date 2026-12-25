@@ -11,4 +11,8 @@ A candidate attachment, a Windows compiler tag and a website version label **do 
 
 If checks fail **before publication**, fix the issue and commit a `retry.json` beside this file with `edition` and `retryOf` (the numeric ID of the failed automatic request). This starts fresh player and clock checks on the corrected source and goes through the same publisher. A ticket is ignored on a normal version bump; a retry must refer to a failed request for the same edition on this branch. Never reuse a number for an APK already distributed. If the release is already public and only the production check failed, investigate and repeat that check rather than trying to republish it.
 
+For an infrastructure-only failure you can also rerun the failed device job on the same source, followed by the failed publish workflow. The selector resolves GitHub’s copied success IDs back to the exact job execution that produced the observations, by run, job, start and finish. An earlier failed screenshot archive is not passing evidence.
+
+`edition.json` in the checkout records the last manual selection. Automatic releases restore their selections on disposable runners. The public stable tag and its verified assets tell users which edition is current.
+
 For separately reviewed handoffs, `select_stable.py PLAYER_RUN CLOCK_RUN NEW_FOLDER` prepares receipts for explicit selection via `edition.json` and the versioned results directory. Both paths use the same handoff and publisher. Do not replace an existing tag or asset, change keys, or advertise unfinished downloads on Pages. Mod releases and their compatible catalogue entries are verified separately.

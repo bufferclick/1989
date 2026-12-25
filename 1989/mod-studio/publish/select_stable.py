@@ -10,6 +10,7 @@ import re
 import subprocess
 from release import BRANCH, REPO, api, check_player_proof, check_room_proof
 from upgrade_pair import edition_code, pair
+from run_evidence import outputs
 
 ROOT=Path(__file__).resolve().parents[3]
 RESULTS=ROOT/'1989/checks/results/mod-studio'
@@ -20,10 +21,13 @@ def prep(build, clock, dest, *, prior=None):
     def workflow(run, name):
         route=f'actions/runs/{run}'; record=api(route)
         assert (record['path'],record['conclusion'],record['head_branch'],record['head_repository']['full_name'])==(f'.github/workflows/1989-{name}.yml','success',BRANCH,REPO)
-        jobs=api(route+'/jobs')['jobs'];assert jobs and all(j['conclusion']=='success' for j in jobs)
-        artifacts=api(route+'/artifacts')['artifacts'];assert all(not a['expired'] and re.fullmatch('sha256:[a-f0-9]{64}',a['digest']) for a in artifacts)
-        return record['head_sha'],{j['name']:j['id'] for j in jobs},{a['name']:a for a in artifacts}
-    source,jobs,arts=workflow(build,'mod-studio');cs,cj,ca=workflow(clock,'intro-restart')
+        player = name == 'mod-studio'
+        names = {'build','review','rooms / separate'} if player else {'compare'}
+        writers = {'mod-studio-output':'build','separate-mod-observations':'rooms / separate'} if player else {'intro-restart-timings-not-an-apk':'compare'}
+        jobs,artifacts=outputs(api,route,record,names,writers)
+        assert all(not a['expired'] and re.fullmatch('sha256:[a-f0-9]{64}',a['digest']) for a in artifacts.values())
+        return record['head_sha'],{n:j['id'] for n,j in jobs.items()},artifacts,record['run_attempt']
+    source,jobs,arts,attempt=workflow(build,'mod-studio');cs,cj,ca,clock_attempt=workflow(clock,'intro-restart')
     assert cs==source and jobs.keys()=={'build','review','rooms / separate'} and arts.keys()=={'mod-studio-output','separate-mod-observations'} and cj.keys()=={'compare'}
     subprocess.run(['git','merge-base','--is-ancestor',source,'HEAD'],check=True)
     notes=lambda job:api(f'check-runs/{job}/annotations?per_page=100')
@@ -46,10 +50,10 @@ def prep(build, clock, dest, *, prior=None):
             clocks[cond][route]=dict(secondsLoadedToControl=elapsed,recording=tim['recording'],pid=tim['pid'])
     assert all(clocks['scoped'][r]['secondsLoadedToControl']<clocks['stock'][r]['secondsLoadedToControl'] for r in ('fresh','restart'))
     art=arts['mod-studio-output'];assert art['size_in_bytes']<64<<20
-    prov=dict(run=build,clockComparison=clock,source=source,artifact=art['id'],archiveDigest=art['digest'],jobs=jobs,sha256={n:idx[n][1] for n in ('record.json','1989.apk')})
+    prov=dict(run=build,attempt=attempt,clockComparison=clock,source=source,artifact=art['id'],archiveDigest=art['digest'],jobs=jobs,sha256={n:idx[n][1] for n in ('record.json','1989.apk')})
     receipt=dict(channel='stable',tag='1989-player-v'+edition,run=build,source=source,artifact=art['id'],apkSha256=m['sha256'],clockComparison=clock,tagTarget='reviewed-branch-head')
     dest.mkdir(parents=True,exist_ok=False);(dest/'record.json').write_bytes(raw)
-    for name,data in [('provenance',prov),('clocks',dict(run=clock,source=cs,jobs=cj,artifacts={n:a['digest'] for n,a in ca.items()},measurements=clocks)),('release-selector',room),('edition',receipt)]:
+    for name,data in [('provenance',prov),('clocks',dict(run=clock,attempt=clock_attempt,source=cs,jobs=cj,artifacts={n:a['digest'] for n,a in ca.items()},measurements=clocks)),('release-selector',room),('edition',receipt)]:
         (dest/(name+'.json')).write_text(json.dumps(data,indent=2)+'\n')
     print('Ready for the gated stable publisher:',receipt['tag'],m['sha256'])
 

@@ -29,9 +29,43 @@ def read_installed(on):
         else:assert real==original,'Disabling the mod did not restore the stock bundle'
     return dict(package=pkg,apk=info['sha256'],signer=info['signerSha256'],bundleSha256=sha(real),verified='Three installed banks byte-exact, no observer' if on else 'Entire installed bundle identical to stock')
 
+# Exact, unmodified last frame from two failed API 34 runs, not a passing
+# reference. Never brighten it, tap through it, or accept it as a playable title.
+STALLED_FADE = '306f848b06c07a0ab0d69b8537ea6d3f679152e6d0e22638e4cf7dc8d2eda2ac'
+title_returns = []
+
+def android_home():
+    assert r.base.foreground()==pkg
+    r.shell('input','keyevent','KEYCODE_HOME')
+    deadline=time.monotonic()+15
+    while time.monotonic()<deadline:
+        if r.base.foreground() in ('com.google.android.apps.nexuslauncher','com.android.launcher3'):return
+        time.sleep(.25)
+    raise AssertionError('Android did not return to its launcher')
+
 def title(label):
-    try:r.base.get_frame(pkg,label+'-title.png',r.base.REFS/'before-play.png',r.base.TITLE,detect_home=True)
-    except r.base.ReturnedHome:r.base.start(pkg,r.STATS_ACTIVITY);r.base.get_frame(pkg,label+'-title.png',r.base.REFS/'before-play.png',r.base.TITLE)
+    def normal(detect=False):return r.base.get_frame(pkg,label+'-title.png',r.base.REFS/'before-play.png',r.base.TITLE,detect_home=detect)
+    try:normal(True)
+    except r.base.ReturnedHome:
+        r.base.start(pkg,r.STATS_ACTIVITY);normal()
+    except RuntimeError:
+        last=r.OUT/'last-frame.png'
+        if not last.is_file():raise
+        sys.path.insert(0,str(ROOT/'mod-studio/publish'));from read_game_frame import summary
+        summary(last,r.base.REFS/'before-play.png')
+        # One user-visible Home/return on the *same* game process for the known
+        # first fade frame only. A black/wrong frame, dead process, second stall
+        # or failed normal title is still a failure. Keep the unsuccessful frame.
+        if title_returns or sha(last.read_bytes())!=STALLED_FADE or r.base.foreground()!=pkg:raise
+        current=r.base.snap(pkg)
+        if not current or sha(current)!=STALLED_FADE:raise
+        pid=r.shell('pidof',pkg);assert re.fullmatch(r'[0-9]+',pid)
+        (r.OUT/(label+'-stalled.png')).write_bytes(last.read_bytes());android_home()
+        assert 'Status: ok' in r.adb('shell','am','start','-W','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER','-f','0x10200000','-n',pkg+'/'+r.STATS_ACTIVITY,timeout=100)
+        assert r.shell('pidof',pkg)==pid
+        raw,_=normal();assert r.shell('pidof',pkg)==pid
+        obs=dict(stage=label,pid=pid,stalled=STALLED_FADE,visibleTitle=sha(raw))
+        title_returns.append(obs);print('::notice title=Title after Android Home and return::'+json.dumps(obs),flush=True)
 
 def open_game(steps,action,label):
     r.ui.tap(r.tap_sign(steps,action));r.opened_game(pkg);title(label)
@@ -101,7 +135,9 @@ def run():
     # Re-enter the same installed game's Options and actually continue at *each* stop.
     for index in (2,0,3,1):
         label=f'stop-{index+1}'
-        if moves:r.base.start(pkg,r.STATS_ACTIVITY);title(label)
+        if moves:
+            # Leave the previous Pause screen normally before a fresh launcher start.
+            android_home();r.base.start(pkg,r.STATS_ACTIVITY);title(label)
         x=choose(intro,index,label);moves.append([index+1,x]);played.append({'stop':index+1,**play(intro,label)})
         print('::notice title=Imported selector stop::'+json.dumps(played[-1]),flush=True)
     r.home();r.click(row+', In use');r.click('Turn off');r.own(row+', Off')
@@ -109,7 +145,7 @@ def run():
     assert on['signer']==off['signer'] and on['apk']!=off['apk']
     raw,*_=options(intro,'disabled',False);(r.OUT/'restored-options.png').write_bytes(raw)
     restored=play(intro,'restored')
-    result=dict(mod=slug,sha256=sha(pack.read_bytes()),bytes=pack.stat().st_size,source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']),host=r.M,emptyBeforeImport=True,handleStopAndX=moves,playedStops=played,openedPause=True,enabled=on,disabled=off,restoredPlay=restored,playerSha256=player['sha256'],playerVersion=player['versionName'],releaseCompatibility='Ordinary candidate player; separate mod imported through Files. Not a publication test.')
+    result=dict(titleFocusReturns=title_returns,mod=slug,sha256=sha(pack.read_bytes()),bytes=pack.stat().st_size,source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']),host=r.M,emptyBeforeImport=True,handleStopAndX=moves,playedStops=played,openedPause=True,enabled=on,disabled=off,restoredPlay=restored,playerSha256=player['sha256'],playerVersion=player['versionName'],releaseCompatibility='Ordinary candidate player; separate mod imported through Files. Not a publication test.')
     (r.OUT/'standalone-mod.json').write_text(json.dumps(result,indent=2)+'\n');print('::notice title=Standalone room mod::'+json.dumps(result),flush=True)
 
 if __name__=='__main__':

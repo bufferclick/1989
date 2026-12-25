@@ -93,6 +93,13 @@ def check_room_proof(room, manager, source, run, pack):
           [r['stop'] for r in room['playedStops']]==[3,1,4,2] and
           all(re.fullmatch('[0-9a-f]{64}',r[k]) for r in room['playedStops']+[room['restoredPlay']] for k in ('hudSha256','pauseSha256')),
           'Selector playthroughs or disabled-game restore missing')
+    if tuple(map(int,manager['versionName'].split('.'))) >= (26,16):
+        returns=room.get('titleFocusReturns')
+        check(isinstance(returns,list) and len(returns)<=1 and all(
+            f['stage'] in ('enabled','disabled','stop-1','stop-2','stop-4') and re.fullmatch(r'[1-9][0-9]*',f['pid']) and
+            f['stalled']=='306f848b06c07a0ab0d69b8537ea6d3f679152e6d0e22638e4cf7dc8d2eda2ac' and
+            re.fullmatch('[0-9a-f]{64}',f['visibleTitle']) and f['visibleTitle']!=f['stalled'] for f in returns),
+            'Unknown or unresolved title freeze; no playable room proof')
 
 def check_player_proof(record):
     builds=record['builds'];fresh=record['signedGameHUD'];restart=record['restartGameHUD']
@@ -177,15 +184,13 @@ def main():
     r = api(route)
     check((r['conclusion'], r['head_sha'], r['head_branch'], r['head_repository']['full_name'], r['path']) ==
           ('success', src, BRANCH, REPO, '.github/workflows/1989-mod-studio.yml'), 'Wrong Android build')
-    jobs = api(route + '/jobs')['jobs']
+    from run_evidence import outputs
     rooms = has_library_art(version)
     expected_jobs = {'build','review','rooms / separate'} if rooms else {'build','review'}
-    check(len(jobs)==len(expected_jobs) and {j['name'] for j in jobs}==expected_jobs and
-          all(j['conclusion']=='success' for j in jobs), 'Android checks did not pass')
-    artifacts=api(route+'/artifacts')['artifacts']
-    expected_names={'mod-studio-output','separate-mod-observations'} if rooms else {'mod-studio-output'}
-    check(len(artifacts)==len(expected_names) and {a['name'] for a in artifacts}==expected_names,'Unexpected player artifacts')
-    art, = [a for a in artifacts if a['name']=='mod-studio-output']
+    writers = {'mod-studio-output':'build'}
+    if rooms: writers['separate-mod-observations']='rooms / separate'
+    jobs, artifacts = outputs(api,route,r,expected_jobs,writers)
+    art = artifacts['mod-studio-output']
     check(art['id'] == artifact and art['name'] == 'mod-studio-output' and not art['expired'] and
           art['size_in_bytes'] <= 64 * 1024**2, 'Not the reviewed artifact')
     with tempfile.TemporaryDirectory(dir=os.environ['RUNNER_TEMP']) as temp:
@@ -209,7 +214,7 @@ def main():
         check_player_proof(record)
         check_standalone_player(data)
         if rooms:
-            job,=[j for j in jobs if j['name']=='rooms / separate']
+            job=jobs['rooms / separate']
             notes=api(f"check-runs/{job['id']}/annotations?per_page=100")
             room,=[json.loads(n['message']) for n in notes if n['title']=='Standalone room mod']
             check_room_proof(room,manager,src,run,(HERE.parents[1]/'mods/Granny-Spawn-Selector.roto').read_bytes())
