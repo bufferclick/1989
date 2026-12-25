@@ -1,0 +1,33 @@
+name: Build two original skinned visuals against the actual mobile rest rig
+on:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['1989/host/unity-samples/Textures/Authoring/**','.github/workflows/1989-mobile-skin-rig.yml']
+permissions: {contents: read}
+jobs:
+  rig:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - name: Derive the compatible joint space and generate two distinguishable inputs, not a modded game
+        env: {GH_TOKEN: '${{ github.token }}'}
+        working-directory: 1989/host/unity-samples/Textures/Authoring
+        run: |
+          set -euo pipefail
+          gh release download v1.3.3 -p granny-legacy-v1.3.3.apk -D "$RUNNER_TEMP"
+          python -m pip install -q UnityPy==1.25.4
+          python mobile_rig.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" "$RUNNER_TEMP/rig.json" > "$RUNNER_TEMP/meta" 2> "$RUNNER_TEMP/rig.err" || { echo "::error title=Mobile skin rig::$(tail -8 "$RUNNER_TEMP/rig.err" | tr '\n' ' ')"; exit 1; }
+          echo "::notice title=Mobile skin rig::$(cat "$RUNNER_TEMP/meta")"
+          for shape in narrow wide; do python build_skin.py "$RUNNER_TEMP/rig.json" "$RUNNER_TEMP/$shape.glb" --probe "$shape"; done
+          python - <<'PY'
+          import hashlib,json,os,struct
+          from pathlib import Path
+          d=Path(os.environ['RUNNER_TEMP']);out={};poses=[]
+          for n in ('narrow','wide'):
+              b=(d/(n+'.glb')).read_bytes();j=struct.unpack_from('<I',b,12)[0];doc=json.loads(b[20:20+j]);assert len(doc['skins'][0]['joints'])==39;prim=doc['meshes'][0]['primitives'][0];acc=doc['accessors'][prim['attributes']['POSITION']];v=doc['bufferViews'][acc['bufferView']];poses.append(b[28+j+v['byteOffset']:28+j+v['byteOffset']+v['byteLength']]);out[n]=dict(vertices=acc['count'],bytes=len(b),sha256=hashlib.sha256(b).hexdigest())
+          assert poses[0]!=poses[1] and len(poses[0])==len(poses[1]);print('::notice title=Original rigged inputs::'+json.dumps(out))
+          PY
