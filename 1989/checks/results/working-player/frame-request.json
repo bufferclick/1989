@@ -1,10 +1,10 @@
 {
   "profile": "skin",
-  "inspection": "whole-body",
-  "run": 51853419065,
-  "job": 160311338635,
-  "source": "e25ea308d073067baf5968c88a59644f926c53ef",
-  "archive": 17874787927,
-  "digest": "sha256:e6c55e1e2e02c7474a5038e3dfa57a9e9d7b242860f1466abe030faaf278c30a",
-  "stage": "Strict empty control failed after two moving selections. Read the actual first and last model frames; do not use this check to pass the installed skin workflow."
+  "inspection": "paired-models",
+  "run": 51855269888,
+  "job": 160317327760,
+  "source": "606e89e7c4242b6a44d184815506e8ded3146f2d",
+  "archive": 17876805235,
+  "digest": "sha256:fcda0cdc2bf592c634cbe097792b11cc7a98b8c593c58d10ae4fb6011c7afd93",
+  "stage": "Successful same-source installed visual check. Recount the first narrow, wide and restored insets and final blank from the original captures before making thumbnails."
 }

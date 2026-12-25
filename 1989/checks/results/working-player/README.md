@@ -2,12 +2,28 @@
 
 The stable download is still [26.17](../mod-studio/v26.17/README.md). Test APKs on this branch are not an update to that download. Do not reinstall or clear a player's data to try these results.
 
-| Question | What happened on the Android 14 fixture |
-| --- | --- |
-| Does moving a control change its actual hit area? | [Better Controls passed](controls-and-startup/controls-device-pass.json). The old Pause tap at (63,60) stopped working; the enlarged hit at (1120,455) opened Pause. Disabling and signing restored the stock chooser. Files rejected a bad opacity and all six saved rows survived a valid export/import/re-export. |
-| Do stock settings survive a transfer, including `Preset`? | [Standalone round trip](controls-and-startup/stock-settings-file.json) and [combined boot/settings run](controls-and-startup/credits-and-settings-device-pass.json) passed. With the stick and slider deliberately displaced, importing restored (414,462) and thumb x=566. The full parsed cold export matched **before** starting another Day 1. This covers initialized portable options, not all Unity preferences. |
-| What did the credits update and the heat display do? | The [combined run](controls-and-startup/credits-and-settings-device-pass.json) replaced 1.0 with 1.1 via Files. At six samples per second it found the wordmark in 9 stock frames, 0/77 with Stats and the mod on, 10/110 with it off, and 0/67 with the mod alone. The game still initialized Unity. Android's simulated battery readings were 31.6 and 35.7 °C, not CPU temperatures. The public 1.0 download has not been changed. |
-| Does the thermal label obscure Continue? | The [failed B1 screen](controls-and-startup/budget-options-overlap.json) showed the label crossing the lower border. After moving the heat label, not the FPS meter, the [four-take comparison](controls-and-startup/budget-options-clear.json) passed the original full Continue and heading checks, with the real cap set to 144. This is not a handset cooling or latency test. |
-| Does a picked mesh appear on the living actor? | [View the narrow, wide and empty meshes in the game](skin-models.md): the [complete TEXTURES control](controls-and-startup/skin-title-control.png) opened Files. Six moving frames each were recorded after installing the narrow and wide meshes. But the [empty mesh](controls-and-startup/whole-body-blank.jpg) left other geometry in the whole-body camera. **That run failed isolation and did not reach restore/off.** A paired upper-body and overview check is separate; do not substitute these partial measurements for it. |
+## Same-source integration check
 
-The release selector requires successful boot, stock document, Better Controls and installed visual checks **from the proposed player's own source**. Individual passes on different commits do not release a player or any of the three dependent packs. [Offline guide and its exact-byte verification](../website/expanded-handbook/README.md).
+[All four device observations](feature-review.json) were gathered on development commit [`606e89e`](https://github.com/bufferclick/1989/commit/606e89e7c4242b6a44d184815506e8ded3146f2d). Each check signed and installed an actual game; none of the disposable player APKs is a download for users.
+
+| What was tested | What the device showed |
+| --- | --- |
+| [TEXTURES](skin-models.md) | Two GLBs chosen through Android Files produced distinguishable, moving visuals on the living renderer. In the separate upper-body camera the empty geometry left at most 27 of 23,040 pixels. Restoring the original and disabling the pack both passed. |
+| [Better Controls](https://github.com/bufferclick/1989/actions/runs/51855269831) | Pause moved from (63,60) to (1070,455) at 163% scale and 70% opacity. The original hit no longer opened Pause; the enlarged hit did. The profile survived a cold launch and a Files round trip. Turning the mod off restored the stock editor. |
+| [Global settings](https://github.com/bufferclick/1989/actions/runs/51855269843) | After the stick and slider were deliberately changed, import restored the stick to (414,462) and the sensitivity thumb from x=464 to x=566. All 42 exported options matched after a cold launch, including `Preset`. A document with an unknown key was refused. This is not a complete save backup. |
+| [Startup](https://github.com/bufferclick/1989/actions/runs/51855269836) | With the 1.0 → 1.1 pack update, cold-launch sampling at 6 Hz found 9 stock wordmark matches, 0/62 with the mod and Stats, 11/86 with the mod off, and 0/61 with the mod alone. Seconds to a matched title: 18.698, 9.414, 13.319 and 9.170, respectively. This measures presentation, not disabling Unity or speeding the engine up 50×. Simulated battery readings changed from 31.6 to 35.7 °C, not CPU temperatures. |
+
+### Render comparison after moving the thermal label clear of Continue
+
+[Android run and raw timing archive](https://github.com/bufferclick/1989/actions/runs/51855269837) · [Report checked against the four timestamp series](performance-review.json). Performance Stats was on for every take. The original Continue and Options heading checks passed and the configured caption read **FPS Limit (144)** each time, not uncapped.
+
+| Day 1 take | GO | Delivered FPS | p95 frame (ms) | Median tap → observed Pause (ms) |
+| --- | --- | ---: | ---: | ---: |
+| A1 | Off | 2.55 | 424.07 | 3,067.6 |
+| B1 | On | 2.78 | 393.90 | 3,273.9 |
+| B2 | On, cold launch | 2.81 | 386.57 | 3,362.2 |
+| A2 | Off, restored | 2.65 | 400.31 | 3,056.7 |
+
+Across both windows the time-weighted rate was **2.60 FPS off → 2.80 on (+7.5%)** on the software-rendered emulator. Every measured interval exceeded 33.3 ms. Both on runs took longer to observe Pause than either off run. ADB and screenshot matching are included in that timing; it is not physical touch latency. No handset cooling or ≤1 ms response result was obtained. [Earlier overlap and fix](controls-and-startup/budget-options-clear.json) · [Issued 26.17 player results, a different test](../mod-studio/v26.17/frames.md).
+
+**Publication is separate.** These are same-source development observations, not a newer public edition or three publicly released packs. Keep the issued 1.0 No Start Credits file intact. The [offline guide](../website/expanded-handbook/README.md) also has its own verification and publication status.

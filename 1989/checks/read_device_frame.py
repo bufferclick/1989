@@ -1,4 +1,4 @@
-"""Review named game screenshots from one pinned failed job, without unpacking its archive."""
+"""Review named game screenshots from one pinned Android job, without unpacking its archive."""
 import hashlib
 import io
 import json
@@ -24,14 +24,19 @@ def get(route):
 
 def verified_archive(row):
     workflow, name, archive = PROFILES[row['profile']]
+    kind = row.get('inspection', 'last-frame')
+    assert kind in ('last-frame', 'whole-body', 'paired-models')
+    assert kind == 'last-frame' or row['profile'] == 'skin'
+    # Only the complete paired visual report can select a *successful* test.
+    conclusion = 'success' if kind == 'paired-models' else 'failure'
     assert type(row['run']) is int and type(row['job']) is int and type(row['archive']) is int
     assert re.fullmatch('[a-f0-9]{40}', row['source']) and re.fullmatch('sha256:[a-f0-9]{64}', row['digest'])
     route = f"actions/runs/{row['run']}"
     run = json.loads(get(route)); attempt = run['run_attempt']
     assert (run['head_repository']['full_name'], run['head_branch'], run['head_sha'], run['path'], run['event'], run['conclusion']) == (
-        REPO, BRANCH, row['source'], f'.github/workflows/{workflow}.yml', 'push', 'failure')
+        REPO, BRANCH, row['source'], f'.github/workflows/{workflow}.yml', 'push', conclusion)
     job, = [j for j in json.loads(get(f'{route}/attempts/{attempt}/jobs'))['jobs'] if j['id'] == row['job']]
-    assert job['head_sha'] == row['source'] and job['name'] == name and job['conclusion'] == 'failure'
+    assert job['head_sha'] == row['source'] and job['name'] == name and job['conclusion'] == conclusion
     a, = [a for a in json.loads(get(route+'/artifacts'))['artifacts'] if a['id'] == row['archive']]
     assert (a['name'], a['digest']) == (archive, row['digest']) and not a['expired']
     assert job['started_at'] <= a['created_at'] <= job['completed_at'] and 0 < a['size_in_bytes'] < 32 << 20
@@ -40,11 +45,23 @@ def verified_archive(row):
     return data
 
 
-def png(z, name):
+def member(z, name, byte_limit):
     files = [e for e in z.infolist() if e.filename == name]
-    if len(files) != 1 or not 0 < files[0].file_size < 4 << 20:
-        raise ValueError('Missing, ambiguous or oversized game capture: ' + name)
+    if len(files) != 1 or not 0 < files[0].file_size < byte_limit:
+        raise ValueError('Missing, ambiguous or oversized game observation: ' + name)
     return z.read(files[0])
+
+
+def measured(z, name, box):
+    from PIL import Image
+    data = member(z, name, 4 << 20)
+    with Image.open(io.BytesIO(data)) as im:
+        if im.format != 'PNG' or im.size != (1440,720):
+            raise ValueError('Expected a full landscape game PNG')
+        crop = im.convert('RGB').crop(box)
+    mask = Image.new('L', (160,144))
+    mask.putdata([0 if g > 140 and g > max(r,b)+70 else 255 for r,g,b in crop.resize(mask.size).getdata()])
+    return crop, mask, hashlib.sha256(data).hexdigest()
 
 
 def overview(z, body):
@@ -55,17 +72,9 @@ def overview(z, body):
     from the models. Area includes accessory geometry, even with the blank mesh.
     """
     import base64
-    from PIL import Image, ImageChops
+    from PIL import ImageChops
     box = (968,53,1394,407)
-    def frame(name):
-        data = png(z, name)
-        with Image.open(io.BytesIO(data)) as im:
-            if im.format != 'PNG' or im.size != (1440,720):
-                raise ValueError('Expected a full landscape game PNG')
-            crop = im.convert('RGB').crop(box)
-        mask = Image.new('L', (160,144))
-        mask.putdata([0 if g > 140 and g > max(r,b)+70 else 255 for r,g,b in crop.resize(mask.size).getdata()])
-        return crop, mask, hashlib.sha256(data).hexdigest()
+    def frame(name):return measured(z,name,box)
 
     result = {}
     for choice in ('narrow','wide','empty'):
@@ -87,12 +96,56 @@ def overview(z, body):
     return result
 
 
+def paired(z, selection, target):
+    """Compare eight real inset counts and the installed report to the selected job.
+
+    Fixed filenames only. The first accepted frames for each positive view and
+    the final consecutive blank frame were saved by the device itself. They are
+    not illustrations built from the report or from the input GLBs.
+    """
+    import base64
+    sys.path[:0] = [str(ROOT/'skin-studio'), str(ROOT/'mod-studio/publish')]
+    from viewports import pixel_box
+    from feature_evidence import observed
+    run=selection['features']['skin-device'];record=run['observation']
+    assert (run['run'],run['job'],run['artifact'],run['digest'],selection['source']) == tuple(target[k] for k in ('run','job','archive','digest','source'))
+    assert (record['run'],record['source'],record['edition']) == (run['run'],target['source'],selection['editionUnderTest'])
+    if json.loads(member(z,'skin-game.json',64 << 10)) != record:
+        raise ValueError('Archive report differs from selected Android observations')
+    observed('skin-device',record)
+    result = {}
+    for choice in ('narrow','wide','empty','restored'):
+        for view, series in [('overview','overview'),('upperBody','views')]:
+            name = 'empty-actor.png' if choice=='empty' else f'{choice}-{view}-actor.png'
+            box=pixel_box(view,1440,720);crop,mask,h=measured(z,name,box);count=mask.histogram()[255]
+            if count != record[series][choice]['foregroundAreas'][-1 if choice=='empty' else 0]:
+                raise ValueError('Captured area differs: '+choice+' '+view)
+            row=dict(member=name,pngSHA256=h,box=box,foreground=count)
+            # Eight views must fit in one step (ten notices, 4096 chars each).
+            # Keep the native aspect of the entire inset; recount before JPEG.
+            for bound in ((208,160),(144,120),(96,80)):
+                crop.thumbnail(bound)
+                for quality in (65,50,35):
+                    f=io.BytesIO();crop.save(f,'JPEG',quality=quality);data=f.getvalue()
+                    message=json.dumps(row|dict(thumbnailSHA256=hashlib.sha256(data).hexdigest(),jpeg=base64.b64encode(data).decode()),separators=(',',':'))
+                    if len(message)<=3900:break
+                if len(message)<=3900:break
+            assert len(message)<=3900
+            result[choice+' '+view]=message
+    return result
+
+
 def main():
     from PIL import Image
     root = ROOT/'checks/results/working-player'
     row = json.loads((root/'frame-request.json').read_bytes())
     kind = row.get('inspection','last-frame')
     with zipfile.ZipFile(io.BytesIO(verified_archive(row))) as z:
+        if kind == 'paired-models':
+            selection=json.loads((root/'feature-review.json').read_bytes())
+            for key,message in paired(z,selection,row).items():
+                print('::notice title=Installed visual '+key+'::'+message,flush=True)
+            return
         if kind == 'whole-body':
             proof = json.loads((root/'controls-and-startup/skin-swaps-and-blank.json').read_bytes())
             assert row['profile'] == 'skin' and proof['conclusion'] == 'failure'
@@ -109,7 +162,7 @@ def main():
                     print(f'::notice title=Whole-body crop {choice}::{offset} '+payload[offset:offset+2700],flush=True)
             return
         if kind != 'last-frame':raise ValueError('Unknown inspection')
-        data = png(z,'last-frame.png')
+        data = member(z,'last-frame.png',4 << 20)
     with Image.open(io.BytesIO(data)) as im:
         assert im.format == 'PNG' and im.size in ((1440,720),(720,1440)); im.verify()
     f = Path(os.environ['RUNNER_TEMP'])/'reviewed-last-frame.png'; f.write_bytes(data)

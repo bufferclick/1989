@@ -1,8 +1,8 @@
-name: Review captured screens from a failed disposable game check
+name: Review captured screens from a pinned disposable game check
 on:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['1989/checks/results/working-player/frame-request.json', '1989/checks/read_failed_frame.py', '.github/workflows/1989-device-frame.yml']
+    paths: ['1989/checks/results/working-player/frame-request.json', '1989/checks/read_device_frame.py', '.github/workflows/1989-device-frame.yml']
 permissions: {contents: read, actions: read}
 jobs:
   frame:
@@ -12,6 +12,6 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with: {persist-credentials: false}
       - run: python3 -m pip install -q --user --break-system-packages Pillow==11.3.0
-      - name: Verify the pinned failed job, archive and named game captures
+      - name: Verify the pinned Android job, archive and named game captures
         env: {GH_TOKEN: '${{ github.token }}'}
-        run: python3 1989/checks/read_failed_frame.py
+        run: python3 1989/checks/read_device_frame.py

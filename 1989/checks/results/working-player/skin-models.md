@@ -1,5 +1,20 @@
 # What the TEXTURES picker changed in the game
 
+**Passed on the working player.** [Android 14 run 51855269888](https://github.com/bufferclick/1989/actions/runs/51855269888) opened Files from the title, rejected the invalid document, accepted both rigged GLBs and updated the installed game after each selection. The tester then selected the degenerate mesh, restored the stock Granny visual through the picker, and finally turned the pack off and signed again. The original title returned and the installed `data.unity3d` was byte-for-byte stock with the pack off. [Same-source observations](feature-review.json).
+
+| After signing and installing | Whole body: median foreground pixels | Upper body: median foreground pixels |
+| --- | ---: | ---: |
+| Narrow | 886.5 | 2,665.5 |
+| Wide | 1,710 | 6,278.5 |
+| Empty triangles | 364.5 | 0 |
+| Restore original | 3,356 | 12,426.5 |
+
+Each cell summarizes six frames sampled over 23,040 pixels per inset. Both views recorded shape changes with each real mesh and after restoring the original. The six upper-body blank counts were **0, 0, 14, 0, 0, 27**; every one was below the predeclared 65-pixel ceiling. The overview independently retained other geometry. Its counts are for the dressed actor, not the selected mesh alone.
+
+The installed readback compared 27,934 other original scene objects, including 2,765 physics and animation objects, without changing their bytes. This is a sign-time visual change to the **living** renderer, not a replacement for Granny’s material, rig, ragdoll or hitbox, and not a measurement of attack reach. Both cameras are test instrumentation, not part of the ordinary player.
+
+## Earlier whole-body trial: why a blank mattered
+
 These are game captures, not previews generated from the GLBs. On a disposable Android 14 device the tester installed the TEXTURES pack, tapped [TEXTURES on the signed game's title](controls-and-startup/skin-title-control.png), selected a GLB through Android Files, signed and approved the game update, then entered the Day 1 HUD. Each switch required another sign and install. The green background belongs to a test camera on the original living actor's layer; this camera is not for distribution.
 
 | Narrow mesh | Wide mesh | Empty triangles, same rig |
