@@ -1,46 +1,68 @@
 {
-  "source": "697687582009298aa679d017b18657df84803ebc",
-  "bytes": 342395,
-  "chapters": 55,
-  "listings": 49,
-  "practice": {
-    "job": 160255832637,
-    "player": "4449f7ed5a32781efc82d9d7e738dde1edaf0ee94f7d9733670387bce0591ad4",
-    "edition": "26.14",
-    "pack": "ed7fffa7c45a37fd7ecbc11802d2d03a1bb0377767b960dd9ea086a23f6f6c09",
-    "guide": "8e28a5f6ed004ed518531cfa864b288f715e7d962f8186eb8cdf680db942335a",
-    "shop": [
-      0,
-      25,
-      25
-    ],
-    "gameplaySamples": [
-      [
-        1.0,
-        767.8
-      ],
-      [
-        2.0,
-        509.7
-      ],
-      [
-        1.0,
-        757.7
-      ]
-    ],
-    "removedMenu": true,
-    "gamePackage": "app.buffer.n1989.grannylegacy.modded",
-    "signer": [
-      "297a00190f4375792c6855dccbf73bc185da50659220b8e3ad62e1996a7f4ebe"
-    ],
-    "run": 51836095908
-  },
-  "website": {
-    "run": 51836095901,
-    "jobs": {
-      "build": 160255832792,
-      "review": 160256566533
+  "source": "046769d36054dae25c3e519581a2b70bb0d74108",
+  "sha256": "87ea394d2ccdfb6091afad04e08f6171798d1c79fbe1a1c769492f3e794c180f",
+  "bytes": 413940,
+  "chapters": 62,
+  "listings": 58,
+  "runs": {
+    "practice": {
+      "run": 51839239238,
+      "jobs": {
+        "guide": 160265903398
+      },
+      "archive": {
+        "id": 17868773719,
+        "size_in_bytes": 4919703,
+        "digest": "sha256:b67a01e6d521d470017da2a7c0efa9307aab021b99e6ab715fff3ddd257232c9"
+      },
+      "observation": {
+        "player": "4449f7ed5a32781efc82d9d7e738dde1edaf0ee94f7d9733670387bce0591ad4",
+        "edition": "26.14",
+        "pack": "278c36c67f6e33c96a8e860508a3d4d9eba3292d0b911461148cd600510e8aee",
+        "guide": "87ea394d2ccdfb6091afad04e08f6171798d1c79fbe1a1c769492f3e794c180f",
+        "shop": [
+          0,
+          25,
+          25
+        ],
+        "gameplaySamples": [
+          [
+            1.0,
+            774.3
+          ],
+          [
+            2.0,
+            631.7
+          ],
+          [
+            1.0,
+            833.1
+          ]
+        ],
+        "removedMenu": true,
+        "gamePackage": "app.buffer.n1989.grannylegacy.modded",
+        "signer": [
+          "2f3f3d214df8f7604221f3ef64997b4f8baea4a87f893719e68703aaefc10a1e"
+        ],
+        "run": 51839239238
+      },
+      "identity": "Practice generates a fresh UUID on first build and retains it on rebuild. The observed digest identifies this runner\u2019s actual pack, not every reader\u2019s new family."
     },
-    "scope": "Build, browser checks and proposal preview only; not a merge or deployment."
-  }
+    "website": {
+      "run": 51839239261,
+      "jobs": {
+        "build": 160267095747,
+        "review": 160267955443
+      },
+      "scope": "Build, browser, download readbacks and companion plan; the PR step was skipped. Not deployment."
+    },
+    "companion": {
+      "run": 51839239298,
+      "jobs": {
+        "accounts": 160265903408,
+        "phone-tools": 160265903759
+      }
+    }
+  },
+  "scope": "Exactly this TXT produced Practice on the released 26.14 player. The three development packs with existing families were rebuilt offline, not installed by the guide test. Account and phone-tools checks used emulators."
 }
