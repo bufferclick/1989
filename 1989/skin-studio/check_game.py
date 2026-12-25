@@ -39,7 +39,7 @@ def installed(src,geometry):
     if geometry is None:assert ptr==src['ref']
     else:
         assert ptr['m_PathID']!=588;m=bank.objects[ptr['m_PathID']].read_typetree();assert m['m_Name']=='1989 chosen visual' and m['m_BindPose']==src['bind'] and m['m_VertexData']['m_VertexCount']==1024
-        verts=m['m_VertexData']['m_DataSize'];ix=bytes(m['m_IndexBuffer']);assert len(verts)==1024*72 and len(ix)==3072*2
+        verts=bytes(m['m_VertexData']['m_DataSize']);ix=bytes(m['m_IndexBuffer']);assert len(verts)==1024*72 and len(ix)==3072*2
         for i,v in enumerate(geometry['vertices']):
             x,y,z=v['position'];actual=struct.unpack_from('<3f',verts,24*i);assert math.dist(actual,(x,y,-z))<1e-4
             name,= [w[0] for w in v['weights']];assert struct.unpack_from('<4f4i',verts,40*1024+32*i)==(1.,0.,0.,0.,src['names'].index(name),0,0,0)
@@ -108,9 +108,8 @@ def check():
     assert r.M=='app.buffer.n1989.player.rehearsal';d=r.D;doc,_=inspect(r.APK);bones,world=rig(doc)
     shapes={n:probe(bones,world,n) for n in ('narrow','wide')}
     shapes['empty']=dict(vertices=shapes['narrow']['vertices'],triangles=[[0,0,0]])
-    for k,geo in shapes.items():
-        f=d/(k+'.glb');f.write_bytes(encode(bones,geo));r.ui.push(f,f.name)
-    bad=d/'invalid.glb';bad.write_bytes(b'glTF'+bytes(40));r.ui.push(bad,bad.name)
+    documents={k+'.glb':encode(bones,geo) for k,geo in shapes.items()}
+    documents['invalid.glb']=b'glTF'+bytes(40)
     with zipfile.ZipFile(r.APK) as z:stock=z.read(ASSET)
     data,_=select(stock,re.compile(r'level1|sharedassets0\.assets'));scene=read(data['level1']);mesh=read(data['sharedassets0.assets']).objects[588];a=actor(scene);v=a.read_typetree()
     agent,=[o for o in scene.objects.values() if o.type.name=='NavMeshAgent' and scene.objects[o.read().m_GameObject.m_PathID].peek_name()=='GrannyParent']
@@ -118,10 +117,19 @@ def check():
     behaviours=sum(o.type.name.endswith('Collider') or o.type.name in ('Animation','Animator','NavMeshAgent','Rigidbody','CharacterController') for o in scene.objects.values());assert behaviours>10
     src=dict(actor=a.path_id,ref=v['m_Mesh'],renderer=v,stockMesh=mesh.get_raw_data(),bind=mesh.read_typetree()['m_BindPose'],names=[b['name'] for b in bones],bundle=hashlib.sha256(stock).hexdigest(),holder=tr.path_id,parent=tr.read_typetree(),unmodified={o.path_id:hashlib.sha256(o.get_raw_data()).digest() for o in scene.objects.values() if o.path_id not in (a.path_id,tr.path_id)})
     del stock,data,scene,mesh,a
-    r.install_stock(r.APK);assert 'Success' in r.adb('install',r.MANAGER);r.home();pack=r.OUT/'TEXTURES.roto';r.ui.push(pack,pack.name);r.add(pack.name);r.own(r.count(1));pkg=r.COPY;intro=r.intro_tools()
+    # First verify the disposable API-34 device, unlock its Android user and
+    # finish stock installation. Downloads is not guaranteed to exist at boot.
+    r.install_stock(r.APK);assert 'Success' in r.adb('install',r.MANAGER);r.home()
+    r.shell('mkdir','-p','/sdcard/Download')
+    for name,data in documents.items():
+        f=d/name;f.write_bytes(data);r.ui.push(f,name)
+        assert r.shell('sha256sum','/sdcard/Download/'+name).split()[0]==hashlib.sha256(data).hexdigest(), 'Incomplete fixture '+name
+    print('::notice title=Skin documents staged::Verified narrow, wide, empty and invalid picker inputs in Downloads on the unlocked test device.',flush=True)
+    pack=r.OUT/'TEXTURES.roto';r.ui.push(pack,pack.name);r.add(pack.name);r.own(r.count(1));pkg=r.COPY;intro=r.intro_tools()
     signs={};views={}
     def sign(n,op,key,geo):
         r.ui.tap(r.tap_sign(n,op));r.opened_game(pkg);title(pkg);caption(pkg,key,key!='disabled');signs[key]=installed(src,geo)
+        print('::notice title=Installed skin asset readback::'+json.dumps({'choice':key,'apk':signs[key]['sha256'],'scope':'Installed bytes and title, not a moving silhouette'}),flush=True)
     def files():intro.tap(pkg,*BUTTON);r.own('Choose GLB in Files');r.click('Choose GLB in Files')
     def choose(name,ok):r.ui.file_row(name);r.own(('Selected ' if ok else 'File not accepted.'),how='prefix')
     sign(1,'Install','original',None);files();r.shell('input','keyevent','KEYCODE_BACK');r.own('Cancelled.',how='prefix');r.click('Choose GLB in Files');choose('narrow.glb',True);r.screen('skin-files-selection.png');r.click('Return to 1989');r.own(r.count(1));sign(1,'Update','narrow',shapes['narrow'])
