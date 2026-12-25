@@ -1,0 +1,26 @@
+name: Publish the device-tested GrannyOptimized pack after the production player update
+on:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['1989/checks/results/mod-studio/v26.17/public-update.json']
+permissions: {}
+jobs:
+  pack:
+    if: github.repository == 'bufferclick/1989' && github.ref == 'refs/heads/arena/8537d727-captest'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    permissions: {contents: write, actions: read, checks: read}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false, fetch-depth: 0}
+      - name: Rebuild the separate authored pack; compare to the tested bytes
+        run: |
+          python3 -m venv "$RUNNER_TEMP/pack-tools"
+          source "$RUNNER_TEMP/pack-tools/bin/activate"
+          python -m pip install --only-binary=:all: -q Pillow==11.3.0
+          python 1989/optimization-lab/test_publish_pack.py
+          python 1989roto/tools/compiler.py --project 1989roto/GrannyOptimized.1989project "$RUNNER_TEMP/GrannyOptimized.roto"
+          cmp 1989/mods/GrannyOptimized.roto "$RUNNER_TEMP/GrannyOptimized.roto"
+      - name: Verify the public player, production OTA and four game measurements; publish and download just the mod
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: python3 1989/optimization-lab/publish_pack.py
