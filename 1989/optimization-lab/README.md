@@ -34,3 +34,5 @@ Across the two off windows: 124 intervals in 46.291 seconds (**2.68 FPS**). Acro
 ```sh
 python 1989/optimization-lab/report.py 1989/checks/results/mobile-settings/26.17/render-budget.json
 ```
+
+For a phone-specific comparison, see [the local handset trial](PHONE.md). It keeps the real frame data, available battery/thermal readings and cap declaration for each take; physical response needs a separate visual measurement. No handset improvement is assumed from the emulator results.
