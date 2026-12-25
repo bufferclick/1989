@@ -1,0 +1,77 @@
+{
+  "stockControlTitle": true,
+  "titleFocusReturns": [],
+  "mod": "Granny-Spawn-Selector.roto",
+  "sha256": "d826ac5479b1c284dd47ab5190c14a7dbe7a98bd3802648fa9913874d4f6717b",
+  "bytes": 8062,
+  "source": "e71fcfdb1a3956dac4c6b84ac82b53b9b8637b5d",
+  "run": 51795927983,
+  "host": "app.buffer.n1989.player",
+  "emptyBeforeImport": true,
+  "handleStopAndX": [
+    [
+      3,
+      1232.5
+    ],
+    [
+      1,
+      1119.5
+    ],
+    [
+      4,
+      1289.25
+    ],
+    [
+      2,
+      1175.75
+    ]
+  ],
+  "playedStops": [
+    {
+      "stop": 3,
+      "hudSha256": "95aba9fd814de3b9a46b578a098382fd6b76e2f0c8c34601ac35414e02e44545",
+      "pauseSha256": "00188d4375fcce9104aa63b7deda94f831777c67bd3615be6875b365834b4797"
+    },
+    {
+      "stop": 1,
+      "hudSha256": "c61236b2369e69f89c142368208bfd022e91f3b97bb47f1a19baf9b9dfb343b2",
+      "pauseSha256": "c9b0a5a0b67bc201c93f80ba5f344a241a77bc2e4c9673aa0fbf986a68a698a5"
+    },
+    {
+      "stop": 4,
+      "hudSha256": "3fd1ebde9a6d4e8c18b4d3f9e7d08571b7602207d3b504954e57f0d13f9f4f42",
+      "pauseSha256": "a648009788e99302cf6b2a59c3e82ee94de7f63a7ee76a6f91cde49eba2222b2"
+    },
+    {
+      "stop": 2,
+      "hudSha256": "c61236b2369e69f89c142368208bfd022e91f3b97bb47f1a19baf9b9dfb343b2",
+      "pauseSha256": "6f1f0af273d97be5bcdf4098c391481abf34697b418dada94199809b74d74535"
+    }
+  ],
+  "openedPause": true,
+  "enabled": {
+    "package": "app.buffer.n1989.grannylegacy.modded",
+    "apk": "3efd6937c765ad3bd9770daf40e8a180c85eaf4d20d8fa6d06b6fa8a111743ba",
+    "signer": [
+      "d13e9b5adeda8d2a07e4678344902d1cab1725ab968ce52a680874ef641b92fe"
+    ],
+    "bundleSha256": "48e48de849c235c4188f76292878293d8081be25161642b26607c9a047cbd491",
+    "verified": "Three installed banks byte-exact, no observer"
+  },
+  "disabled": {
+    "package": "app.buffer.n1989.grannylegacy.modded",
+    "apk": "ef8135793285bca37b3ae606efb13d1ef45061042640d997ca922a7242932fe3",
+    "signer": [
+      "d13e9b5adeda8d2a07e4678344902d1cab1725ab968ce52a680874ef641b92fe"
+    ],
+    "bundleSha256": "e8930bc3b7ef2ba9b74bd2af277d45c01a905bf40e3f1a65e5cf8c00bfd65cc8",
+    "verified": "Entire installed bundle identical to stock"
+  },
+  "restoredPlay": {
+    "hudSha256": "3fd1ebde9a6d4e8c18b4d3f9e7d08571b7602207d3b504954e57f0d13f9f4f42",
+    "pauseSha256": "db93334098d36e6476df12e4ff348febd60842449000e7de141ee5b392c288fe"
+  },
+  "playerSha256": "9a460c50e8dcd1cd53bb9ea03222ab8ae88d9f8bf5b6118c6e08a302e60a3f50",
+  "playerVersion": "26.16",
+  "releaseCompatibility": "Ordinary candidate player; separate mod imported through Files. Not a publication test."
+}

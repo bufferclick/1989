@@ -1,0 +1,32 @@
+{
+  "run": 51795928002,
+  "attempt": 2,
+  "job": 160146987466,
+  "artifact": 17854866754,
+  "archiveDigest": "sha256:774a5b92642dcd8a7a798eea9e5bf0d10a94b422166a3d12b22f57a4691b065d",
+  "result": {
+    "previous": "9257d8bbac87a59fee450c690abf3858950d044e51fcdc15aa929f80b98e6281",
+    "installed": "9a460c50e8dcd1cd53bb9ea03222ab8ae88d9f8bf5b6118c6e08a302e60a3f50",
+    "package": "app.buffer.n1989.player",
+    "previousVersion": "26.15",
+    "version": "26.16",
+    "versionCode": 26016,
+    "source": "Production stable channel on entry; no account, manual check, loopback server or injected APK.",
+    "automaticDownload": true,
+    "offerUi": "Automatic Update 1989? dialog on entry.",
+    "androidConsent": true,
+    "sha256": {
+      "public-offer.png": "b1c9553c5d092de301edcb6e2edfb91cfc848f5a4a84717583faa93579ef3d99",
+      "android-confirm.png": "9f1c886e8dd0e8a42985ed67e09d7c71ca012888dd644cdab838e92138482b29",
+      "updated-player.png": "91f4672f9bd79e46f860416ef4cd8a1ce73e2f8d8b9fa6839cf775e4f36bfc51"
+    }
+  },
+  "source": "e71fcfdb1a3956dac4c6b84ac82b53b9b8637b5d",
+  "priorAttempt": {
+    "attempt": 1,
+    "job": 160145176044,
+    "conclusion": "failure",
+    "observed": "Installed: 26.15 | Release service unreachable. Check your connection, then reopen 1989.",
+    "retried": "Only the public phone check; no rebuild or republication."
+  }
+}

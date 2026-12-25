@@ -1,0 +1,241 @@
+{
+  "release": "https://github.com/bufferclick/1989/releases/tag/1989-player-v26.16",
+  "publisher": 51795928002,
+  "target": "e71fcfdb1a3956dac4c6b84ac82b53b9b8637b5d",
+  "assets": {
+    "1989.apk": {
+      "size": 6339618,
+      "digest": "sha256:9a460c50e8dcd1cd53bb9ea03222ab8ae88d9f8bf5b6118c6e08a302e60a3f50",
+      "browser_download_url": "https://github.com/bufferclick/1989/releases/download/1989-player-v26.16/1989.apk"
+    },
+    "latest.json": {
+      "size": 344,
+      "digest": "sha256:1fa56de87686e114f560915d3e9e7cc9ccd9e3160a62eb26dc200b501f40729d",
+      "browser_download_url": "https://github.com/bufferclick/1989/releases/download/1989-player-v26.16/latest.json"
+    },
+    "tested-player.json": {
+      "size": 15503,
+      "digest": "sha256:548964665128643e7709a2d0816d1a29a5ddbfe14ba2cc889e16a926d3cca220",
+      "browser_download_url": "https://github.com/bufferclick/1989/releases/download/1989-player-v26.16/tested-player.json"
+    }
+  },
+  "feed": {
+    "schema": 1,
+    "channel": "stable",
+    "package": "app.buffer.n1989.player",
+    "version": "26.16",
+    "versionCode": 26016,
+    "bytes": 6339618,
+    "apk": "downloads/1989.apk",
+    "sha256": "9a460c50e8dcd1cd53bb9ea03222ab8ae88d9f8bf5b6118c6e08a302e60a3f50",
+    "signerSha256": "daae45e497b57f124ac5ab5cca1a355c18e8d0e757a5520a118d0516f362917d"
+  },
+  "retainedLibrary": {
+    "old": "9257d8bbac87a59fee450c690abf3858950d044e51fcdc15aa929f80b98e6281",
+    "new": "9a460c50e8dcd1cd53bb9ea03222ab8ae88d9f8bf5b6118c6e08a302e60a3f50",
+    "ordered": [
+      "Performance Stats, By bufferclick, In use",
+      "Fast Intro mod, By bufferclick, Off",
+      "Legacy: Granny, By Buffer, In use"
+    ],
+    "from": "26.15",
+    "to": "26.16",
+    "retainedFamilies": [
+      [
+        "buffer.legacy-granny",
+        "1.0",
+        "legacy-87dfaf94c35cef2c6692010c92bec84d0435f9891ab5974ebe6a8ecab129d4a9"
+      ],
+      [
+        "buffer.speedrun",
+        "3.2",
+        "ab106454-62d5-439d-a57a-405263128337"
+      ],
+      [
+        "buffer.performance-stats",
+        "1.2",
+        "16978da8-36a3-4a52-a854-3304743086b3"
+      ]
+    ],
+    "scope": "Exact stable APKs. Android install -r with no data clear; Files imports, order, switches, versions and family IDs read back offline. Not the public OTA test."
+  },
+  "installedGame": {
+    "statsFrom": "1.2",
+    "before": {
+      "package": "app.buffer.n1989.grannylegacy.modded",
+      "sha256": "01e74cae0587e0fc7f55008dc5e887ae47256650638bc62c2515ecee93a69490",
+      "signerSha256": [
+        "76e3c6baf2ddde4d6ed19fa17056124a3b85aad18dc8dc6ab07adac0b570f800"
+      ],
+      "launcher": "app.buffer.n1989.game.StatsActivity",
+      "hostSha256": "1f99bc55cacd71ee779b3476f55ddc21e4b09363e172d1e508766c76cc05f056",
+      "playlist": [
+        [
+          "",
+          2.0
+        ],
+        [
+          "DVloperskylt3",
+          2.0
+        ],
+        [
+          "OmGiCredit_GrannyProjects",
+          3.5
+        ]
+      ]
+    },
+    "oldSamples": [
+      [
+        6.0,
+        171.6
+      ],
+      [
+        5.0,
+        193.5
+      ],
+      [
+        6.0,
+        178.3
+      ]
+    ],
+    "gameAfterPlayerUpdate": "01e74cae0587e0fc7f55008dc5e887ae47256650638bc62c2515ecee93a69490",
+    "after": {
+      "package": "app.buffer.n1989.grannylegacy.modded",
+      "sha256": "9cfc08df4c6bed2ee5d11e832a7a57606b623e2515594e6b4794308be035a525",
+      "signerSha256": [
+        "76e3c6baf2ddde4d6ed19fa17056124a3b85aad18dc8dc6ab07adac0b570f800"
+      ],
+      "launcher": "app.buffer.n1989.game.StatsActivity",
+      "hostSha256": "1f99bc55cacd71ee779b3476f55ddc21e4b09363e172d1e508766c76cc05f056",
+      "playlist": [
+        [
+          "",
+          2.0
+        ]
+      ]
+    },
+    "newSamples": [
+      [
+        6.0,
+        180.8
+      ],
+      [
+        6.0,
+        166.8
+      ],
+      [
+        5.0,
+        201.1
+      ]
+    ],
+    "fonts": {
+      "old": {
+        "glyphRows": 12,
+        "contrastP98": 117
+      },
+      "new": {
+        "glyphRows": 12,
+        "contrastP98": 117
+      }
+    },
+    "position": {
+      "dxPixels": 0,
+      "dyPixels": 0,
+      "glyphMaskIoU": 1.0,
+      "referenceBox": [
+        37,
+        688,
+        72,
+        705
+      ]
+    },
+    "gameplaySamples": [
+      [
+        2.0,
+        572.3
+      ],
+      [
+        1.0,
+        764.9
+      ],
+      [
+        1.0,
+        1315.8
+      ]
+    ],
+    "credits": "Verified installed game playlist: Unity splash only",
+    "channel": "Prepublication same-key Android replacement; original pack retained, not a public mod download",
+    "previous": "26.15",
+    "edition": "26.16",
+    "statsTo": "1.2",
+    "family": "16978da8-36a3-4a52-a854-3304743086b3",
+    "screens": {
+      "old-meter.png": "d73b92fc6b0d338a7324b1f0de94b335437dd3329cc951361fa9add2ea2fa593",
+      "new-meter.png": "beb39c5f50e18a2a547655015ba1b5b8d81176657eaaa797748ef0592182fb65",
+      "new-gameplay-meter.png": "80fe35280c3996af50a89b78125aba00cbe0f67fc218556fc711ba1f8c09d761",
+      "updated-pause.png": "21aeb7f79a4f253e90ff0858d2c436f218443af83d197a8feb15efc7900a182f"
+    }
+  },
+  "roomObservations": [
+    {
+      "stage": "enabled",
+      "package": "app.buffer.n1989.grannylegacy.modded",
+      "visibleTitle": true,
+      "pid": "6212",
+      "windowFocus": true,
+      "foreground": "app.buffer.n1989.grannylegacy.modded",
+      "lifecycle": [
+        "create",
+        "start",
+        "resume",
+        "top_resumed_gained"
+      ],
+      "unity": {
+        "engineInit": 0,
+        "graphicsDevice": 0,
+        "focusEvents": 0,
+        "pauseEvents": 0
+      },
+      "surfaceFrames": [
+        226,
+        245
+      ],
+      "frameContentChanged": true,
+      "lastCaptureSha256": "6b3c67a4a73f5600f4c9451e10df53e082c8b3164a0f5ad6e8f3951e648224f8"
+    },
+    {
+      "stage": "stock-control",
+      "package": "com.OmegaMegaGigalIntel.GrannyLegacy",
+      "visibleTitle": true,
+      "pid": "4815",
+      "windowFocus": true,
+      "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy",
+      "lifecycle": [
+        "create",
+        "start",
+        "resume",
+        "top_resumed_gained"
+      ],
+      "unity": {
+        "engineInit": 0,
+        "graphicsDevice": 0,
+        "focusEvents": 0,
+        "pauseEvents": 0
+      },
+      "surfaceFrames": [
+        178,
+        201
+      ],
+      "frameContentChanged": true,
+      "lastCaptureSha256": "8b7ae0c112454e0a35f49c54635ad9b73bb0046713e3675a6bacbe9479fbf8dc"
+    }
+  ],
+  "jobs": {
+    "public-update / public-update": 160146987466,
+    "select": 160127836428,
+    "release / recordings / game": 160142111143,
+    "release / recordings / recordings": 160140610383,
+    "release / publish": 160145047737
+  },
+  "scope": "Exact, retained-key player and real predecessor. Anonymous public readback performed by the publisher. Supersedes the earlier hold. No existing release was edited."
+}
