@@ -1,6 +1,6 @@
 """Short, independent Android regression for the local Shop. Use the same manager, Files
 picker, signing flow and real game as release CI; no private files or balances are seeded.
-Builds the current checkout with an isolated preview identity; it can never publish a release.
+Builds the current checkout with an isolated test fixture identity; it can never publish a release.
 """
 import json,math,sys,traceback
 from pathlib import Path
@@ -13,7 +13,7 @@ from device_test import adb,ui
 def run():
     info=runner.identity(runner.MANAGER)
     assert info['versionName']==runner.EDITION and info['package']==runner.M
-    assert info['package']=='app.buffer.n1989.player.preview'+runner.EDITION.replace('.','') and len(info['signerSha256'])==1
+    assert info['package']=='app.buffer.n1989.player.rehearsal' and len(info['signerSha256'])==1
     runner.install_stock(runner.APK);assert 'Success' in adb('install',runner.MANAGER);runner.home()
     for pack in ['Pocket-Menu','Double-Saturation']:
         f=ROOT/'1989/mods'/(pack+'.roto');ui.push(f,f.name);runner.add(f.name)

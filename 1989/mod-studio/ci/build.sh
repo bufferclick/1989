@@ -1,5 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
+track=stable
+if (( $# )); then
+  [[ $# == 1 && $1 == --device-test-only ]] || { echo 'Unknown player build mode' >&2; exit 2; }
+  track=fixture
+fi
 s=1989/mod-studio; d="$RUNNER_TEMP/studio"; t="$ANDROID_HOME/build-tools/35.0.0"; mkdir -p "$d/out"
 python 1989/wake-lab/recipe.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" 1989/title-build/app/src/main/assets/profile.json "$t" "$d/wake.json"
 cmp "$d/wake.json" "$s/app/src/main/recipes/wake.json"
@@ -21,7 +26,7 @@ cp 1989/mods/Legacy-Granny.roto "$d/out/"
 # Windows run 51371309805, item From-EXE.roto in artifact 17678078648.
 echo '8a52205197d61265668a2b07bdca213ca6806df4fd381a5e43820ff9c8ba5ac8  1989/mod-studio/ci/fixtures/Morning.roto' | sha256sum --check -
 cp "$s/ci/fixtures/Morning.roto" "$d/Morning.roto"
-version=$(cat "$s/version.txt"); track=preview; [[ "${PLAYER_STABLE:-false}" == true ]] && track=stable
+version=$(cat "$s/version.txt")
 build() {
   if ! gradle -p 1989/android :app:assembleModstudio "$@" --console plain > "$d/compile" 2>&1; then
     tail -90 "$d/compile"; echo "::error title=Player build::$(grep -iE '(^e:|error:|^\* What went wrong:|Execution failed|^> A failure occurred)' "$d/compile" | tail -15 | tr '\n' ' ')"; return 1
@@ -29,7 +34,7 @@ build() {
 }
 unsigned=1989/android/app/build/outputs/apk/modstudio/app-modstudio-unsigned.apk
 build -PplayerTrack="$track"; cp "$unsigned" "$d/player-unsigned.apk"
-if [[ "${1:-}" == --preview-only ]]; then [[ "$track" == preview && $# == 1 ]]; exit; fi
+if [[ "$track" == fixture ]]; then exit 0; fi
 # Exercise the real updater with TWO isolated, non-shipping versions. The retained signer never signs fixtures.
 umask 077; key="$d/fixture-signing.p12"; trap 'rm -f -- "$key"' EXIT
 export TEST_PASS="$(openssl rand -hex 24)"; keytool -genkeypair -noprompt -keystore "$key" -storepass:env TEST_PASS -storetype PKCS12 -alias fixture -keyalg RSA -keysize 2048 -validity 30 -dname 'CN=Non-shipping update fixture'

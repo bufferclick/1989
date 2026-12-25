@@ -2,7 +2,7 @@ name: Compare the two actual startup logos on stock and signed Android cold laun
 on:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['1989/local-game/check_boot.py','1989/local-game/check_settings_file.py','1989/local-game/preview_kit.py','1989/performance-lab/android/host-max-bytes.txt','1989/performance-lab/android/src/app/buffer/n1989/game/StatsActivity.java','1989/mod-studio/ci/game_settings.py','1989/world-settings/boot_logos.py','1989roto/mods-src/no-start-credits/**','.github/workflows/1989-boot-check.yml']
+    paths: ['1989/local-game/check_boot.py','1989/local-game/check_settings_file.py','1989/local-game/verify_fixture.py','1989/performance-lab/android/host-max-bytes.txt','1989/performance-lab/android/src/app/buffer/n1989/game/StatsActivity.java','1989/mod-studio/ci/game_settings.py','1989/world-settings/boot_logos.py','1989roto/mods-src/no-start-credits/**','.github/workflows/1989-boot-check.yml']
 permissions: {contents: read}
 jobs:
   startup:
@@ -29,10 +29,10 @@ jobs:
         with: {packages: 'platforms;android-35 build-tools;35.0.0'}
       - uses: gradle/actions/setup-gradle@v4
         with: {gradle-version: '8.9'}
-      - name: Assemble a fresh preview with an isolated test signer
+      - name: Assemble a non-shipping device fixture
         run: |
-          bash 1989/mod-studio/ci/build.sh --preview-only
-          bash 1989/mod-studio/ci/sign-player.sh
+          bash 1989/mod-studio/ci/build.sh --device-test-only
+          bash 1989/mod-studio/ci/sign-player.sh --device-test-only
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -46,8 +46,8 @@ jobs:
           script: |
             python 1989/local-game/check_boot.py
             python 1989/local-game/check_settings_file.py --after-boot
-      - name: Check the observed preview; upload only measurements, never an installer kit
-        run: python 1989/local-game/preview_kit.py "$RUNNER_TEMP/studio/out"
+      - name: Check the device fixture; upload only measurements, never an installer kit
+        run: python 1989/local-game/verify_fixture.py "$RUNNER_TEMP/studio/out"
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:

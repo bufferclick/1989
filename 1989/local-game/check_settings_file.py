@@ -1,5 +1,5 @@
 """Round-trip a user-selected document through Android Files and the game's own UI.
-The separate coverage run instruments a disposable build; the playable preview never does.
+The separate coverage run instruments a disposable build; the playable test fixture never does.
 """
 import argparse
 import hashlib
@@ -46,7 +46,7 @@ def select(doc,name):
     r.ui.push(f,name);doc_button('Import');r.ui.file_row(name)
 
 
-def installed_preview():
+def installed_fixture():
     path=r.shell('pm','path',r.M).removeprefix('package:')
     assert path.startswith('/data/app/') and path.endswith('/base.apk') and '\n' not in path
     installed=r.D/'installed-manager.apk';r.adb('pull',path,installed)
@@ -57,12 +57,12 @@ def installed_preview():
 
 
 def run(after_boot=False):
-    assert r.M=='app.buffer.n1989.player.preview'+r.EDITION.replace('.','')
+    assert r.M=='app.buffer.n1989.player.rehearsal'
     proofs={}
     if after_boot:
         # Reuse the same manager, game installation, signer and two enabled packs; no reinstall or data clear.
         assert (r.OUT/'boot-check.json').is_file()
-        proofs['installedPreviewSha256']=installed_preview()
+        proofs['installedFixtureSha256']=installed_fixture()
         r.home();r.own('2 mods loaded')
         # The first half has already read the live meter. Stop its continuous text
         # updates before UIAutomator waits for the accessibility tree of Pocket Menu.
@@ -101,7 +101,7 @@ def run(after_boot=False):
     r.home();again=export();coverage('secondCoverage',again)
     mismatches={g:sorted(k for k in doc[g].keys()|again[g].keys() if doc[g].get(k)!=again[g].get(k)) for g in GROUPS}
     assert again==doc, ('Cold-launch re-export differed from the imported file',mismatches)
-    record={'scope':'Android Files and signed-out game UI on an isolated preview; only settings initialized on this device.',
+    record={'scope':'Android Files and signed-out game UI on an isolated test fixture; only settings initialized on this device.',
             'exported':'global.settings','backupKeys':sorted(k for g in GROUPS for k in doc[g]),
             'balance':[995,937],'FOV':[85,65],'knobs':[initial['after'],restored['after']],
             'purchaseRetained':True,'unknownKeyRejected':True,'fullDocumentMatchedAfterColdLaunch':True,**proofs}
@@ -111,7 +111,7 @@ def run(after_boot=False):
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--after-boot',action='store_true',help='Check the exact playable, non-instrumented preview after its boot comparison')
+    parser.add_argument('--after-boot',action='store_true',help='Check the exact playable, non-instrumented fixture after its boot comparison')
     try:run(parser.parse_args().after_boot)
     except Exception:
         print('::error title=Settings file check::'+' | '.join(traceback.format_exc(limit=6).splitlines())[-2600:],flush=True)

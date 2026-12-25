@@ -27,9 +27,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: {gradle-version: '8.9', cache-read-only: false}
       - name: Build player and isolated upgrade fixtures (no private signing material)
-        env: {PLAYER_STABLE: "${{ secrets.ANDROID_PLAYER_SIGNING != '' }}"}
         run: bash 1989/mod-studio/ci/build.sh
-      - name: Sign only the player with its own release identity or an isolated preview identity
+      - name: Sign the permanent player with its retained release identity (no fallback)
         env: {PLAYER_SIGNING: '${{ secrets.ANDROID_PLAYER_SIGNING }}'}
         run: bash 1989/mod-studio/ci/sign-player.sh
       - name: Prepare a disposable test device

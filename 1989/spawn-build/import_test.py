@@ -7,6 +7,7 @@ from PIL import Image
 ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'mod-studio/ci'),str(ROOT/'spawn-lab')]
 import device_studio as r
+from title_observation import record as record_title
 from on_device import handle_and_end,track_center
 from selector import COMMON,author,apply_edits
 from recipe import ASSET,select,stock_zip
@@ -44,7 +45,13 @@ def android_home():
     raise AssertionError('Android did not return to its launcher')
 
 def title(label):
-    def normal(detect=False):return r.base.get_frame(pkg,label+'-title.png',r.base.REFS/'before-play.png',r.base.TITLE,detect_home=detect)
+    def normal(detect=False):
+        try: result=r.base.get_frame(pkg,label+'-title.png',r.base.REFS/'before-play.png',r.base.TITLE,detect_home=detect)
+        except RuntimeError:
+            record_title(r,pkg,label+('-first' if detect else '-return'),False)
+            raise
+        if label=='enabled':record_title(r,pkg,label,True)
+        return result
     try:normal(True)
     except r.base.ReturnedHome:
         r.base.start(pkg,r.STATS_ACTIVITY);normal()
@@ -115,9 +122,20 @@ def play(intro,label):
     return {'hudSha256':sha(hud),'pauseSha256':sha(pause)}
 
 def run():
-    player=r.identity(r.MANAGER);assert player['versionName']==r.EDITION and player['package']==r.M and r.M in {'app.buffer.n1989.player','app.buffer.n1989.player.preview'+r.EDITION.replace('.','')}
+    player=r.identity(r.MANAGER);assert player['versionName']==r.EDITION and player['package']==r.M=='app.buffer.n1989.player'
     r.install_stock(r.APK)
     for mode in ('wifi','data'):r.shell('svc',mode,'disable')
+    # Same offline AVD, stock game and ordinary launcher first. Capture the renderer and
+    # lifecycle in both cases; never reinterpret a stalled title as a successful play.
+    r.shell('dumpsys','SurfaceFlinger','--timestats','-enable')
+    r.base.start(r.GAME,r.LAUNCH)
+    try:
+        r.base.get_frame(r.GAME,'stock-control-title.png',r.base.REFS/'before-play.png',r.base.TITLE)
+        stock_visible=True
+    except RuntimeError:
+        stock_visible=False
+    record_title(r,r.GAME,'stock-control',stock_visible)
+    r.shell('input','keyevent','KEYCODE_HOME');r.shell('am','force-stop',r.GAME)
     pack=tmp/slug;assert pack.read_bytes()==(ROOT/'mods'/slug).read_bytes()
     with zipfile.ZipFile(pack) as z:
         slot='overlay/options/granny-spawn.json';icon='overlay/library/icon.png'
@@ -145,7 +163,8 @@ def run():
     assert on['signer']==off['signer'] and on['apk']!=off['apk']
     raw,*_=options(intro,'disabled',False);(r.OUT/'restored-options.png').write_bytes(raw)
     restored=play(intro,'restored')
-    result=dict(titleFocusReturns=title_returns,mod=slug,sha256=sha(pack.read_bytes()),bytes=pack.stat().st_size,source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']),host=r.M,emptyBeforeImport=True,handleStopAndX=moves,playedStops=played,openedPause=True,enabled=on,disabled=off,restoredPlay=restored,playerSha256=player['sha256'],playerVersion=player['versionName'],releaseCompatibility='Ordinary candidate player; separate mod imported through Files. Not a publication test.')
+    assert stock_visible,'Unmodified game control did not reach a visible title on this device'
+    result=dict(stockControlTitle=True,titleFocusReturns=title_returns,mod=slug,sha256=sha(pack.read_bytes()),bytes=pack.stat().st_size,source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']),host=r.M,emptyBeforeImport=True,handleStopAndX=moves,playedStops=played,openedPause=True,enabled=on,disabled=off,restoredPlay=restored,playerSha256=player['sha256'],playerVersion=player['versionName'],releaseCompatibility='Ordinary candidate player; separate mod imported through Files. Not a publication test.')
     (r.OUT/'standalone-mod.json').write_text(json.dumps(result,indent=2)+'\n');print('::notice title=Standalone room mod::'+json.dumps(result),flush=True)
 
 if __name__=='__main__':

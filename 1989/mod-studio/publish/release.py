@@ -175,10 +175,10 @@ def main():
     receipt = json.loads((HERE / 'edition.json').read_text())
     run, src, artifact, digest = (receipt[k] for k in ('run', 'source', 'artifact', 'apkSha256'))
     version = (HERE.parent/'version.txt').read_text().strip();check(re.fullmatch(r'[0-9]{2}[.][1-9][0-9]{0,2}',version), 'Invalid version')
-    stable = receipt['channel']=='stable';check(receipt['channel'] in ('stable','preview'),'Unknown channel')
-    tag = ('1989-player-v' if stable else '1989-player-preview-v')+version
+    check(receipt['channel'] == 'stable', 'Only stable player releases can be published')
+    tag = '1989-player-v' + version
     url = f'https://github.com/{REPO}/releases/download/{tag}/{NAME}'
-    package = 'app.buffer.n1989.player' + ('' if stable else '.preview'+version.replace('.',''))
+    package = 'app.buffer.n1989.player'
     check(receipt['tag'] == tag and type(run) is int and type(artifact) is int and
           re.fullmatch('[0-9a-f]{40}', src) and re.fullmatch('[0-9a-f]{64}', digest), 'Invalid release receipt')
     # The tag identifies the commit containing this reviewed receipt. The binary still comes
@@ -225,13 +225,12 @@ def main():
             room,=[json.loads(n['message']) for n in notes if n['title']=='Standalone room mod']
             check_room_proof(room,manager,src,run,(HERE.parents[1]/'mods/Granny-Spawn-Selector.roto').read_bytes())
         file=d/NAME;file.write_bytes(data);assets=[str(file)]
-        if stable:
-            fp,=manager['signerSha256'];check(re.fullmatch(r'[0-9a-f]{64}',fp),'No verified signer')
-            expected=(HERE/'previous-stable.txt').read_text().strip() if (HERE/'previous-stable.txt').is_file() else None
-            check_stable_predecessor(version,fp,d,expected)
-            feed=dict(schema=1,channel='stable',package=package,version=version,versionCode=manager['versionCode'],bytes=len(data),apk='downloads/'+NAME,sha256=digest,signerSha256=fp)
-            latest=d/'latest.json';latest.write_text(json.dumps(feed,indent=2)+'\n');assets.append(str(latest))
-        if stable and tuple(map(int,version.split('.'))) >= (26,16):
+        fp,=manager['signerSha256'];check(re.fullmatch(r'[0-9a-f]{64}',fp),'No verified signer')
+        expected=(HERE/'previous-stable.txt').read_text().strip() if (HERE/'previous-stable.txt').is_file() else None
+        check_stable_predecessor(version,fp,d,expected)
+        feed=dict(schema=1,channel='stable',package=package,version=version,versionCode=manager['versionCode'],bytes=len(data),apk='downloads/'+NAME,sha256=digest,signerSha256=fp)
+        latest=d/'latest.json';latest.write_text(json.dumps(feed,indent=2)+'\n');assets.append(str(latest))
+        if tuple(map(int,version.split('.'))) >= (26,16):
             # Public device evidence for the next automatic handoff. Never distribute a game or a test archive.
             proof=d/'tested-player.json';proof.write_bytes(device_bytes);assets.append(str(proof))
         edition_notes = '''- Import **Granny Spawn Selector** separately. In Play → Options the new four-stop slider is independent of Item Preset. Disable it and sign again to restore stock. The player contains no mod packs.
@@ -254,7 +253,7 @@ To use a mod, download its `.roto` separately from the [mods site](https://1989.
 
 [Community mods](https://1989.ro.to/mods/) · [Compiler, mods and guide releases](https://github.com/{REPO}/releases). Mods are separate downloads. Tap a library entry to move it up/down. On Home, **Advanced settings → Edit** changes the game name and icon. Under **⋯**: Appearance, Updates, game file and links.
 
-Keep any earlier 1989 app and its data; different installations have different game signing keys. {"This is the retained-key update channel." if stable else "This side-by-side preview is not an in-place update to V3 or to the permanent player. Future in-place updates need the owner-signed player edition."}
+Keep any earlier 1989 app and its data; different installations have different game signing keys. This is the retained-key stable update channel.
 
 [Android 14 checks, including a same-key self-update rehearsal](https://github.com/{REPO}/actions/runs/{run}). Tested [APK source](https://github.com/{REPO}/commit/{src}) · manager SHA-256 `{digest}`. The release uses those exact tested bytes; the versioned update record identifies this APK.
 ''')
@@ -267,11 +266,11 @@ Keep any earlier 1989 app and its data; different installations have different g
         check(api('git/ref/heads/'+BRANCH)['object']['sha']==target,
               'Publishing commit is no longer the branch head; no release created')
         require_public_repository()
-        gh('release', 'create', tag, *assets, '--repo', REPO, '--target', target, *([] if stable else ['--prerelease']), '--latest=false',
-           '--title', f'1989 {version} for Android · Sign and install', '--notes-file', str(notes))
+        gh('release', 'create', tag, *assets, '--repo', REPO, '--target', target, '--latest=false',
+           '--title', f'1989 {version} for Android · Stable update', '--notes-file', str(notes))
         hosted = api('releases/tags/' + tag)
         check({a['name'] for a in hosted['assets']} == {Path(path).name for path in assets}, 'Unexpected release members')
-        check(not hosted['draft'] and hosted['prerelease']==(not stable) and api('git/ref/tags/' + tag)['object']['sha'] == target, 'Unexpected published release')
+        check(not hosted['draft'] and hosted['prerelease'] is False and api('git/ref/tags/' + tag)['object']['sha'] == target, 'Unexpected published release')
         # Stable phones read latest.json before deciding whether to fetch an APK. Verify both
         # public paths anonymously, not just that a release asset with that name exists.
         for path in map(Path, assets):

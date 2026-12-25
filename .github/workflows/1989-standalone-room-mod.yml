@@ -39,7 +39,8 @@ jobs:
           ram-size: 4096M
           heap-size: 512M
           disk-size: 9216M
-          disable-animations: true
+          # Exercise the actual installer-to-player window transition, as on a default handset.
+          disable-animations: false
           emulator-options: -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -skin 720x1440
           script: python 1989/spawn-build/import_test.py
       - uses: actions/upload-artifact@v4
@@ -49,5 +50,6 @@ jobs:
           retention-days: 14
           path: |
             ${{ runner.temp }}/studio/out/*.png
+            ${{ runner.temp }}/studio/out/*-startup.json
             ${{ runner.temp }}/studio/out/standalone-mod.json
           if-no-files-found: ignore

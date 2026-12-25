@@ -17,7 +17,7 @@ def main():
     assert (device['run'],device['source'])==(observed['run'],observed['source'])
     m=device['manager'];assert (m['versionName'],m['versionCode'])==(version,edition_code(version)) and m['package']=='app.buffer.n1989.player', 'Stable update requires the permanent player, never a preview'
     evidence={k:observed[k] for k in ('run','source','artifact','clockComparison')}
-    evidence.update(apkSha256=m['sha256'],channel='stable' if m['package']=='app.buffer.n1989.player' else 'preview')
+    evidence.update(apkSha256=m['sha256'],channel='stable')
     if not parser.parse_args().candidate:
         receipt=json.loads((ROOT/'mod-studio/publish/edition.json').read_text())
         assert all(receipt[k]==v for k,v in evidence.items()), 'Release receipt does not select the reviewed player'

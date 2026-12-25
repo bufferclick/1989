@@ -8,11 +8,9 @@ Publish every verified player update on the public stable channel without waitin
 
 For a mod request, test the `.roto` on the existing public player first. If that player already implements the requested behavior, publish the pack separately and update its catalogue entry; do not bump `version.txt` just to distribute it. For a pack revision, keep its bundle ID. The catalogue's `requiresPlayer` is the **minimum supported player**, not the pack version, the compiler release containing the download, or today's player version. Only raise that minimum for an actual dependency, and name the missing behavior in the changelog. If a new player capability really is needed, publish the supporting player before advertising the dependent pack.
 
-## Public opt-in preview for every new edition
+## Stable only
 
-A deliberate `version.txt` bump also starts [the public preview workflow](../../../.github/workflows/1989-public-player-preview.yml). It does **not** upload the stable candidate. It builds the `preview` variant without the owner key, checks its manifest, signer and contents, installs it **beside** the public predecessor on Android 14, and checks both installed APKs and libraries. Only those tested preview bytes go on the public, non-draft `1989-player-preview-vYY.N` prerelease as `1989.apk`. The publisher reads the download back anonymously. There is no `latest.json`, in-place player update or game download on this channel. The stable path below still runs all its original checks independently.
-
-For an edition already bumped but not yet issued as a preview, commit `preview-request.json` here with that `edition` and a positive `attempt` number. Keep the request at the tip until publication. If the device job fails, fix the issue and increment the attempt **only if the preview hasn't been issued**. For a transient publisher error, rerun only the failed job to reuse the tested bytes. Never delete a tag or rebuild and replace an issued APK; use a new edition for a changed download. Ordinary builds and mod-only changes are not release requests.
+Every new player edition goes to the public stable channel or stays unissued until its checks pass. There is no numbered preview build, fallback signer, preview request, or prerelease publisher. Device tests use a non-shipping fixture; neither it nor an old side-by-side APK can be promoted. Keep previously issued downloads immutable. If you previously installed a preview, use the **original stable player** for updates and keep the app/data used to sign your game.
 
 ## Normal stable path
 

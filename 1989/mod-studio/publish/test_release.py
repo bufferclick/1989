@@ -42,6 +42,13 @@ with tempfile.TemporaryDirectory() as temp:
             r['sha256'][name]=sha
         r['signedGameHUD'].update(gearResponded=True,pid='124',secondsEntryToControl=3.,signals=[(1.,'loaded'),(1.4,'day'),(4.,'control')])
         r['resumeKeptClock']=True;r['restartGameHUD']=dict(r['signedGameHUD'],recording='again',afterGear='restartPause');r['sha256'].update(again=sha,restartPause=sha)
+        if not stable:
+            with patch.dict(os.environ,env),patch.object(pub,'HERE',here),patch.object(pub,'gh') as network:
+                try:pub.main()
+                except ValueError as e:assert 'Only stable' in str(e)
+                else:raise AssertionError('A preview receipt reached the publisher')
+                network.assert_not_called()
+            continue
         with zipfile.ZipFile(archive,'w') as z:z.writestr(pub.NAME,blob);z.writestr('record.json',json.dumps(r))
         for state in ('failed','corrupt','spent','superseded','private','internal','invalid-readback','valid'):
             calls=[];assets=[];public_files={}
@@ -69,7 +76,7 @@ with tempfile.TemporaryDirectory() as temp:
                     with contextlib.redirect_stdout(io.StringIO()):pub.main()
                 except ValueError:assert state!='valid' and len(calls)==int(state=='invalid-readback')
                 else:assert state=='valid' and len(calls)==1
-print('Both independent channels refused failed, corrupt and spent fixtures; exact valid asset and stable-only feed verified.')
+print('Stable-only publisher rejected a preview before any network call; valid stable bytes and feed verified.')
 
 # A stable successor must retain the verified signer recorded for the previous stable app.
 with tempfile.TemporaryDirectory() as td:

@@ -82,7 +82,7 @@ def unity_comparison(stock,signed):
     return result
 
 def run():
-    assert r.M=='app.buffer.n1989.player.preview'+r.EDITION.replace('.','');r.install_stock(r.APK);assert 'Success' in r.adb('install',r.MANAGER);r.home()
+    assert r.M=='app.buffer.n1989.player.rehearsal';r.install_stock(r.APK);assert 'Success' in r.adb('install',r.MANAGER);r.home()
     a=playlist(r.APK);assert a==(True,True,[('',2.0),('DVloperskylt3',2.0),('OmGiCredit_GrannyProjects',3.5)])
     stock=capture(r.GAME,r.LAUNCH,'stock');r.home()
     for name in ('No-Start-Credits','Performance-Stats'):
@@ -95,7 +95,7 @@ def run():
     assert all(x['stockMatches']>=2 and x['signedPeak']<.70 for x in scores),scores
     from game_settings import meter
     unity=unity_comparison(stock,modified)
-    samples=meter(r.COPY,'compact-stats.png');result={'scope':'Isolated Android preview; Unity wordmark observed on both cold launches, two optional game slides on stock only; both reached title.', 'stockPlaylist':a[2],'installedPlaylist':copy[2],'installedSplashFlags':copy[:2],'androidSplashEnable':True,'unity':unity,'scores':scores,'displayed':samples};(r.OUT/'boot-check.json').write_text(json.dumps(result,indent=2)+'\n');print('::notice title=Boot comparison::'+json.dumps(result))
+    samples=meter(r.COPY,'compact-stats.png');result={'scope':'Isolated Android fixture; Unity wordmark observed on both cold launches, two optional game slides on stock only; both reached title.', 'stockPlaylist':a[2],'installedPlaylist':copy[2],'installedSplashFlags':copy[:2],'androidSplashEnable':True,'unity':unity,'scores':scores,'displayed':samples};(r.OUT/'boot-check.json').write_text(json.dumps(result,indent=2)+'\n');print('::notice title=Boot comparison::'+json.dumps(result))
 if __name__=='__main__':
     try:run()
     except Exception:

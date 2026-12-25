@@ -20,7 +20,7 @@ if [[ -n "${KEYSTORE_BASE64:-}" ]]; then
 else
   export KS_PASSWORD="$(openssl rand -hex 24)" KEY_ALIAS=buffer; export KEY_PASSWORD="$KS_PASSWORD"
   keytool -genkeypair -noprompt -storetype PKCS12 -keystore "$ks" -storepass:env KS_PASSWORD -alias "$KEY_ALIAS" -keyalg RSA -keysize 3072 -validity 3650 -dname 'CN=1989 by Buffer'
-  channel=preview; signing='Test-only signer. This candidate is not the stable update channel.'
+  channel=device-test; signing='Non-shipping device fixture.'
 fi
 t="$ANDROID_HOME/build-tools/35.0.0"; mkdir -p deliver
 "$t/zipalign" -f 4 1989/android/app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/aligned.apk"
@@ -33,6 +33,7 @@ echo "signer=$signing" >> "$GITHUB_OUTPUT"
 
 echo "version=$version" >> "$GITHUB_OUTPUT"
 
+if [[ "$channel" != stable ]]; then echo "channel=$channel" >> "$GITHUB_OUTPUT"; exit 0; fi
 # The website builder ships this record with the exact APK. Never offer a one-build key as an automatic upgrade.
 python3 - "$version" "$code" "$channel" "$apk" <<'PYFEED'
 import hashlib,json,sys

@@ -5,8 +5,8 @@ require(checkEdition == null || gradle.startParameter.taskNames == listOf(":app:
 val edition = checkEdition ?: rootProject.file("version.txt").readText().trim()
 require(edition.matches(Regex("[0-9]{2}\\.[1-9][0-9]{0,2}")))
 val (year, update) = edition.split('.').map(String::toInt)
-val playerTrack = providers.gradleProperty("playerTrack").orElse("preview").get()
-require(playerTrack in setOf("stable", "preview", "fixture"))
+val playerTrack = providers.gradleProperty("playerTrack").orElse("stable").get()
+require(playerTrack in setOf("stable", "fixture"))
 val playerEdition = rootProject.file("../mod-studio/version.txt").readText().trim()
 require(playerEdition.matches(Regex("[0-9]{2}[.][1-9][0-9]{0,2}")))
 val fixtureEdition = providers.gradleProperty("playerFixtureEdition").orNull
@@ -37,9 +37,7 @@ android {
     val studioFiles = rootProject.file("../mod-studio/app/src/main")
     buildTypes.create("modstudio") {
         initWith(buildTypes.getByName("release"))
-        applicationIdSuffix = when (playerTrack) {
-            "stable" -> ".player"; "fixture" -> ".player.rehearsal"; else -> ".player.preview" + playerEdition.replace(".", "")
-        }
+        applicationIdSuffix = if (playerTrack == "fixture") ".player.rehearsal" else ".player"
         manifestPlaceholders["playerNetwork"] = if (playerTrack == "fixture") "@xml/rehearsal_network" else "@xml/player_network"
         matchingFallbacks += "release"
     }

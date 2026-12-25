@@ -29,11 +29,11 @@ jobs:
         with: {packages: 'platforms;android-35 build-tools;35.0.0'}
       - uses: gradle/actions/setup-gradle@v4
         with: {gradle-version: '8.9'}
-      - name: Assemble a fresh preview with an isolated test signer
+      - name: Assemble a non-shipping device fixture
         run: |
-          SETTINGS_COVERAGE=disposable-preview python 1989/local-game/audit_settings_names.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" 1989/performance-lab/android/src/app/buffer/n1989/game/GlobalSettings.java
-          bash 1989/mod-studio/ci/build.sh --preview-only
-          bash 1989/mod-studio/ci/sign-player.sh
+          SETTINGS_COVERAGE=disposable-fixture python 1989/local-game/audit_settings_names.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" 1989/performance-lab/android/src/app/buffer/n1989/game/GlobalSettings.java
+          bash 1989/mod-studio/ci/build.sh --device-test-only
+          bash 1989/mod-studio/ci/sign-player.sh --device-test-only
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34

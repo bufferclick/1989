@@ -103,8 +103,9 @@ jobs:
             deliver/update-check/*.json
           retention-days: 7
           if-no-files-found: ignore
-      - name: Collect tested manager and update comparison (no keys or fixture APKs)
-        env: {GH_TOKEN: '${{ github.token }}', VERSION: '${{ steps.sign.outputs.version }}', CHANNEL: '${{ steps.sign.outputs.channel }}'}
+      - name: Collect tested stable manager and update comparison (no keys or fixture APKs)
+        if: steps.sign.outputs.channel == 'stable'
+        env: {GH_TOKEN: '${{ github.token }}', VERSION: '${{ steps.sign.outputs.version }}'}
         run: |
           set -euo pipefail
           cp 1989/mods/Legacy-Granny.roto deliver/
@@ -122,8 +123,8 @@ jobs:
             assert oid==subprocess.check_output(['git','hash-object','--stdin'],input=b).decode().strip()
             print('::notice title=Tested manager file::'+name+' '+oid+' '+hashlib.sha256(b).hexdigest())
           PY
-          if [[ "$CHANNEL" != stable ]]; then echo 'Tested installable candidate only: no retained manager key configured. No version tag or stable update published.' >> "$GITHUB_STEP_SUMMARY"; fi
       - uses: actions/upload-artifact@v4
+        if: steps.sign.outputs.channel == 'stable'
         with:
           name: tested-manager-${{ steps.sign.outputs.version }}-${{ steps.sign.outputs.channel }}
           retention-days: 30

@@ -17,7 +17,7 @@ PREFIX = 'PortableCoverage/3 '
 def instrument(apk, source):
     assert os.environ.get('GITHUB_ACTIONS') == 'true'
     assert os.environ.get('RUNNER_ENVIRONMENT') == 'github-hosted'
-    assert os.environ.get('SETTINGS_COVERAGE') == 'disposable-preview'
+    assert os.environ.get('SETTINGS_COVERAGE') == 'disposable-fixture'
     with stock_zip(apk) as z:
         member, = [f for f in z.infolist() if f.filename.endswith('/global-metadata.dat')]
     assert 0 < member.file_size <= 32*1024**2 and re.fullmatch('assets/[A-Za-z0-9_./-]+',member.filename) and '..' not in member.filename

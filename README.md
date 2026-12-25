@@ -4,8 +4,6 @@
 
 [**Download 1989 26.15 for Android (APK)**](https://github.com/bufferclick/1989/releases/download/1989-player-v26.15/1989.apk) · [Stable release and update feed](https://github.com/bufferclick/1989/releases/tag/1989-player-v26.15) · [Optional mods](https://1989.ro.to/mods/)
 
-[**Optional 26.16 preview (APK)**](https://github.com/bufferclick/1989/releases/download/1989-player-preview-v26.16/1989.apk) — installs **beside** stable 26.15 with a separate library. It is not an in-place update. [What changed and why stable is held](1989/checks/results/mod-studio/v26.16/README.md).
-
 **The APK is the player only.** It contains neither the game nor any mod. On a fresh install, the library starts empty. If you already have stable **26.14**, open 1989 online and accept **Update** in the app and then in Android. You can also use **⋯ → Updates → Check now**. **Do not uninstall or clear data:** the update keeps your library, its priority, on/off states and the signing key for your game. [Public Android update test](1989/checks/results/mod-studio/v26.15/public-update.json).
 
 Use your own Granny: Legacy Mobile 1.3.3 installation. Download a mod individually, then choose **Add mod → Choose .roto files → Sign Granny** and confirm **Install** or **Update**. Updating the player or a library entry does not change an installed game until you sign and install it again. Leave **Global settings** on to update the same signed game. [Phone instructions](1989/mod-studio/README.md) · [Device results](1989/checks/results/mod-studio/v26.15/README.md).

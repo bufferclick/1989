@@ -29,10 +29,10 @@ jobs:
         with: {packages: 'platforms;android-35 build-tools;35.0.0'}
       - uses: gradle/actions/setup-gradle@v4
         with: {gradle-version: '8.9'}
-      - name: Assemble a fresh preview with an isolated test signer
+      - name: Assemble a non-shipping device fixture
         run: |
-          bash 1989/mod-studio/ci/build.sh --preview-only
-          bash 1989/mod-studio/ci/sign-player.sh
+          bash 1989/mod-studio/ci/build.sh --device-test-only
+          bash 1989/mod-studio/ci/sign-player.sh --device-test-only
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34

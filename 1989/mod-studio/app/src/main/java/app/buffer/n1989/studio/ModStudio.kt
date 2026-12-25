@@ -79,6 +79,10 @@ class ModStudio : Activity() {
         if(opening){opening=false;if(Updates.automatic(this))checkUpdate(false)}
         checkMods();draw();launchInstalledGame();afterAllow?.let{afterAllow=null;requestInstall(it)}
     }
+    override fun onWindowFocusChanged(hasFocus:Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus && gameToOpen != null) window.decorView.post { launchInstalledGame() }
+    }
     override fun startActivityForResult(intent:Intent, requestCode:Int, options:Bundle?){
         leavingForAction=true
         try{super.startActivityForResult(intent,requestCode,options)}catch(e:RuntimeException){leavingForAction=false;throw e}
@@ -204,7 +208,6 @@ class ModStudio : Activity() {
         }.setNegativeButton("Close",null).show()
     }
     private fun updates(){
-        if(packageName.contains(".preview")){detail("This is a side-by-side preview, not the stable player update channel.");return}
         val auto=Updates.automatic(this);val ready=Updates.pending(this)!=null
         val dlg=AlertDialog.Builder(this).setTitle("1989 updates").setMessage("Installed: $version\n${Updates.message(this)}")
             .setPositiveButton(if(ready)"Update" else "Check now"){_,_->if(ready)requestInstall("update")else checkUpdate(true)}
@@ -214,7 +217,6 @@ class ModStudio : Activity() {
             }.setNegativeButton("Close",null);dlg.show()
     }
     private fun checkUpdate(manual:Boolean){
-        if(packageName.contains(".preview")){if(manual)detail("This is a side-by-side preview. In-place updates are for the owner-signed player edition.");return}
         if(manual){
             manualOffer=true;lastOffered=null
             Updates.enqueue(this,true){runOnUiThread{
@@ -225,7 +227,7 @@ class ModStudio : Activity() {
         offerUpdate()
     }
     private fun offerUpdate(){
-        if(!active || resultPending || live.busy || live.nextGame || afterAllow!=null || gameToOpen!=null || isFinishing || isDestroyed || packageName.contains(".preview"))return
+        if(!active || resultPending || live.busy || live.nextGame || afterAllow!=null || gameToOpen!=null || isFinishing || isDestroyed)return
         val offer=Updates.available(this)
         if(offer==null){updateDialog?.dismiss();return}
         if(!manualOffer && !Updates.automatic(this) && updateDialog==null)return
@@ -267,7 +269,9 @@ class ModStudio : Activity() {
     }
     private fun launchInstalledGame() {
         val id=gameToOpen ?: return
-        if(!active || isFinishing || isDestroyed)return
+        // An installer result and even onPostResume can precede return of window focus.
+        // Hand off to the game once, after both events, rather than racing the installer.
+        if(!active || !hasWindowFocus() || isFinishing || isDestroyed)return
         gameToOpen=null
         runCatching {
             require(studioPackage(id) && !BuildCopy.otherGameSigner(this,id))
