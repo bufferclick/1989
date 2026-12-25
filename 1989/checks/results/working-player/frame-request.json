@@ -1,9 +1,10 @@
 {
-  "profile": "budget",
-  "run": 51840296539,
-  "job": 160278600344,
-  "source": "90e0b2917f94e052ed12a482fadb6d5ff279aecd",
-  "archive": 17871386164,
-  "digest": "sha256:9351c462f2df23a3e2675ee5a9d5ba59ae1bb8bfe8555e3063a3aede7f59cb4a",
-  "stage": "B1 title matched, but did not match both stock Options lettering regions after Play. No complete benchmark."
+  "profile": "skin",
+  "inspection": "whole-body",
+  "run": 51853419065,
+  "job": 160311338635,
+  "source": "e25ea308d073067baf5968c88a59644f926c53ef",
+  "archive": 17874787927,
+  "digest": "sha256:e6c55e1e2e02c7474a5038e3dfa57a9e9d7b242860f1466abe030faaf278c30a",
+  "stage": "Strict empty control failed after two moving selections. Read the actual first and last model frames; do not use this check to pass the installed skin workflow."
 }
