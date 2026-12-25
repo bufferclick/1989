@@ -71,6 +71,25 @@ class Promotion(unittest.TestCase):
                 (d/'edition.json').write_text(json.dumps(edition));(d/'record.json').write_bytes(raw+b' ')
                 with self.assertRaises(ValueError):a.apply(d)
 
+    def test_new_feature_receipts_survive_restore(self):
+        with tempfile.TemporaryDirectory() as folder:
+            base=Path(folder);src=base/'selection';src.mkdir();here=base/'publish';here.mkdir();results=base/'results'
+            sha='a'*40;apk='b'*64;new='26.18';old='26.17';record=dict(source=sha,run=9,manager=dict(versionName=new,sha256=apk))
+            raw=json.dumps(record).encode();(src/'record.json').write_bytes(raw)
+            edition=dict(channel='stable',tag='1989-player-v'+new,source=sha,run=9,artifact=10,clockComparison=11,apkSha256=apk)
+            prov=dict(source=sha,run=9,artifact=10,clockComparison=11,sha256={'record.json':hashlib.sha256(raw).hexdigest()})
+            for n,v in [('edition',edition),('provenance',prov),('clocks',{}),('release-selector',{}),('benchmark',{}),('previous-record',{'manager':{'versionName':old}})]:
+                (src/(n+'.json')).write_text(json.dumps(v))
+            rows={k:dict(run=n,job=20+n,artifact=30+n,digest='sha256:'+f'{n:064x}',observation=dict(source=sha,run=n,edition=new)) for n,k in enumerate(a.CHECKS,1)}
+            path=src/'new-features.json';dest=results/('v'+new)/path.name
+            with patch.object(a,'identity',return_value=sha),patch.object(a,'pair',return_value=(old,new)),patch.object(a,'HERE',here),patch.object(a,'RESULTS',results),patch.object(a,'check_budget_proof'),patch('feature_evidence.observed') as observation:
+                with self.assertRaises(ValueError):a.apply(src)
+                path.write_text(json.dumps(rows|{'skin-device':rows['settings-file']}))
+                with self.assertRaises(ValueError):a.apply(src)
+                self.assertFalse(dest.exists())
+                path.write_text(json.dumps(rows,indent=2)+'\n');a.apply(src)
+                self.assertEqual(dest.read_bytes(),path.read_bytes());self.assertEqual(observation.call_count,len(a.CHECKS))
+
 class Rerun(unittest.TestCase):
     def test_copies_without_annotations_and_retained_failed_artifact(self):
         run={'id':41,'head_sha':'c'*40,'run_attempt':2}

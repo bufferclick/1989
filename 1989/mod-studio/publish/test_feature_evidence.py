@@ -1,5 +1,6 @@
 import unittest
-from feature_evidence import announce,observed
+from unittest.mock import patch
+from feature_evidence import CHECKS,announce,check_selection,observed
 
 class Features(unittest.TestCase):
     def test_skins_need_different_live_silhouettes(self):
@@ -10,6 +11,20 @@ class Features(unittest.TestCase):
         for name,fill in [('views',66),('overview',350)]:
             with self.assertRaises(ValueError):observed('skin-device',e|{name:e[name]|dict(empty=e[name]['empty']|dict(foregroundAreas=[fill]*6))})
         with self.assertRaises(ValueError):observed('skin-device',e|dict(views=e['views']|dict(wide=narrow)))
+        for v in [dict(foregroundAreas=[23040]*4),dict(changedShapePixels=6401),dict(foregroundAreas=[395.5]*4)]:
+            with self.assertRaises(ValueError):observed('skin-device',e|dict(views=e['views']|dict(narrow=narrow|v)))
+
+    def test_same_source_offline_selection(self):
+        source='b'*40;edition='26.18'
+        rows={k:dict(run=n,job=10+n,artifact=20+n,digest='sha256:'+f'{n:064x}',observation=dict(run=n,source=source,edition=edition)) for n,k in enumerate(CHECKS,1)}
+        with patch('feature_evidence.observed') as validate:
+            check_selection(rows,source,edition);self.assertEqual(validate.call_count,len(CHECKS))
+            for wrong in ({k:v for k,v in rows.items() if k!='skin-device'},
+                          rows|{'skin-device':rows['boot-check']},
+                          rows|{'skin-device':rows['skin-device']|dict(digest='')},
+                          rows|{'skin-device':rows['skin-device']|dict(observation=rows['skin-device']['observation']|dict(source='f'*40))}):
+                with self.assertRaises(ValueError):check_selection(wrong,source,edition)
+
     def test_need_real_signed_off_control(self):
         cold=dict(sampleHz=6,stockMatches=9,signedFrames=65,signedMatches=0);e=dict(unity=cold,withoutStats=cold,restored=cold|dict(signedMatches=8),emulatedBatteryC=[31.6,35.7],creditsUpdate=['1.0','1.1']);observed('boot-check',e)
         for key,k,value in [('unity','stockMatches',0),('withoutStats','signedMatches',1),('restored','signedMatches',0)]:

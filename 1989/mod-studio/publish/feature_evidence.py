@@ -24,7 +24,8 @@ def observed(kind,row):
         require(row['isolatedView']=='upperBody' and set(views)==set(overview)==cases and set(apks)=={'original','empty','narrow','wide','restored','disabled'},'Missing installed visual case')
         for v in (views,overview):
             for k in ('narrow','wide','restored'):
-                o=v[k];require(len(o['foregroundAreas'])==o['frames']>=4 and min(o['foregroundAreas'])>100 and o['changedShapePixels']>60,'Missing moving '+k+' silhouette')
+                o=v[k];areas=o['foregroundAreas'];change=o['changedShapePixels']
+                require(len(areas)==o['frames']>=4 and all(type(a) is int and 100<a<160*144*.76 for a in areas) and type(change) is int and 60<change<=80*80,'Missing moving '+k+' silhouette')
             e=v['empty'];areas=e['foregroundAreas'];require(len(areas)==e['frames']>=6 and e['samplePixels']==160*144 and all(type(x) is int and 0<=x<=e['samplePixels'] for x in areas),'Missing paired whole-inset blank control')
             require(median(v['wide']['foregroundAreas'])>1.3*median(v['narrow']['foregroundAreas']),'Not two distinguishable installed meshes')
         require(max(views['empty']['foregroundAreas'])<=65,'Blank geometry did not isolate the upper body')
@@ -40,6 +41,18 @@ def observed(kind,row):
     else:raise ValueError('Unknown fixture')
 
 
+def check_selection(rows, source, edition):
+    """Recheck the fixed set of feature receipts when restoring an offline handoff."""
+    require(set(rows)==set(CHECKS),'Incomplete feature selection')
+    for field in ('run','job','artifact'):
+        ids=[r[field] for r in rows.values()]
+        require(all(type(i) is int and i>0 for i in ids) and len(set(ids))==len(rows),'Ambiguous feature '+field)
+    for kind,r in rows.items():
+        row=r['observation']
+        require(re.fullmatch('sha256:[a-f0-9]{64}',r['digest']) and (row['edition'],row['source'],row['run'])==(edition,source,r['run']),'Foreign feature observation: '+kind)
+        observed(kind,row)
+
+
 def check_runs(get,repo,branch,source,edition):
     items=get(f'actions/runs?head_sha={source}&event=push&per_page=100')['workflow_runs'];result={}
     for kind,(job,archive,title) in CHECKS.items():
@@ -47,8 +60,8 @@ def check_runs(get,repo,branch,source,edition):
         require(len(hits)==1 and hits[0]['conclusion']=='success','Missing exact-source passing '+kind+' workflow');r=hits[0];jobs,arts=outputs(get,'actions/runs/'+str(r['id']),r,{job},{archive:job});j=jobs[job];a=arts[archive]
         require(not a['expired'] and re.fullmatch(r'sha256:[a-f0-9]{64}',a['digest']) and j['head_sha']==source,'Missing observed '+archive)
         rows=[json.loads(x['message']) for x in get(f"check-runs/{j['id']}/annotations?per_page=100") if x['title']==title];require(len(rows)==1,'Missing distinct '+title);row=rows[0]
-        require((row['edition'],row['source'],row['run'])==(edition,source,r['id']),'Foreign feature observation');observed(kind,row)
         result[kind]=dict(run=r['id'],job=j['id'],artifact=a['id'],digest=a['digest'],observation=row)
+    check_selection(result,source,edition)
     return result
 
 

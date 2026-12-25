@@ -237,7 +237,9 @@ def main():
           ('success', src, BRANCH, REPO, '.github/workflows/1989-mod-studio.yml'), 'Wrong Android build')
     if tuple(map(int,version.split('.'))) >= (26,18):
         from feature_evidence import check_runs
-        check_runs(api,REPO,BRANCH,src,version)
+        features=check_runs(api,REPO,BRANCH,src,version)
+        selected=HERE.parents[1]/'checks/results/mod-studio'/('v'+version)/'new-features.json'
+        check(json.loads(selected.read_bytes())==features,'The selected feature recordings differ from the passing jobs')
     from run_evidence import outputs
     rooms = has_library_art(version)
     expected_jobs,writers=build_outputs(version)
@@ -294,8 +296,10 @@ def main():
             edition_notes='- The Granny spawn slider sits lower and names the selected room. Performance Stats is two pixels higher. No Start Credits removes the two game credits. The Unity wordmark remained visible in the recorded cold launch even with a 0.04 s playlist entry; this is not a 50× loading speedup. GrannyOptimized is a separate optional mobile render profile; no mod is preinstalled.\n'
         credits_note='removes the two game credit slides; the Unity splash stays'
         if tuple(map(int,version.split('.'))) >= (26,18):
-            credits_note='covers startup with a dismissible local loading screen until the title; this is not a 50× engine speedup'
+            credits_note='was tested with revision **1.1**: the signed game covered startup with a dismissible local loading screen. This does not disable Unity, speed the engine up 50× or replace the previous 1.0 download'
             edition_notes='- The library keeps a **mods updated** receipt with old → new versions. Global settings retain stock button positions and sensitivity. Better Controls profiles support dragging, scale, opacity and apply-to-all on the next sign.\n- Performance Stats adds battery °C and the reported OS thermal status. Neither is a CPU sensor or proof of cooling. Unbuffered touchscreen dispatch is requested for all signed games, not a maximum-latency guarantee.\n'
+            skin_run=features['skin-device']['run']
+            edition_notes+=f'- **TEXTURES support:** a compatible pack can open Android Files from the title and select a rigged GLB for the living Granny visual. Sign again and confirm the game update after choosing or restoring. This is not hot reload and does not replace the material or hitbox. [Installed visual and restoration check](https://github.com/{REPO}/actions/runs/{skin_run}). The player download contains neither the pack nor a model.\n'
         notes=d/'notes.md'
         notes.write_text(f'''[**Download 1989.apk**]({url}) · Android 9+. **Player only: no game and no mods are included.** A new installation starts with an empty mod library. An in-place update keeps the library you already have.
 

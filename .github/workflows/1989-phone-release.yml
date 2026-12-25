@@ -28,6 +28,7 @@ jobs:
           python3 1989/mod-studio/publish/test_release.py
           python3 1989/mod-studio/publish/test_setup.py
           python3 1989/mod-studio/publish/test_automatic.py
+          python3 1989/mod-studio/publish/test_feature_evidence.py
       - name: Publish the exact Android-tested APK and download it without credentials
         env: {GH_TOKEN: '${{ github.token }}'}
         run: |

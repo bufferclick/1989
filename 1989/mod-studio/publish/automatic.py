@@ -14,7 +14,7 @@ import subprocess
 import tempfile
 import time
 
-from feature_evidence import CHECKS
+from feature_evidence import CHECKS, check_selection
 from release import BRANCH, REPO, api, check, check_player_proof, check_budget_proof
 from select_stable import RESULTS, prep
 from upgrade_pair import HERE, edition_code, pair
@@ -137,6 +137,9 @@ def apply(folder):
     if edition_code(new)>=26017:
         check_budget_proof(json.loads(read('benchmark.json')),record['manager'],sha,record['run'])
         names.append('benchmark.json')
+    if edition_code(new)>=26018:
+        check_selection(json.loads(read('new-features.json')),sha,new)
+        names.append('new-features.json')
     for name in names:
         (dest/name).write_bytes(read(name))
     dest = RESULTS/('v'+old); dest.mkdir(parents=True,exist_ok=True)
