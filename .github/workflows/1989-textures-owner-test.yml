@@ -1,0 +1,44 @@
+name: Animate an imported visual in an isolated Unity test scene (not Granny)
+on:
+  workflow_dispatch:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['1989/host/unity-samples/Textures/**','.github/workflows/1989-textures-owner-test.yml']
+permissions: {contents: read}
+jobs:
+  engine:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false}
+      - name: Prepare a tiny original two-bone project; require an authorized Editor
+        env: {HAS_SEAT: "${{ (secrets.UNITY_LICENSING_SERVER != '' || secrets.UNITY_LICENSE != '' || (secrets.UNITY_EMAIL != '' && secrets.UNITY_PASSWORD != '')) && 'yes' || 'no' }}"}
+        run: |
+          test "$HAS_SEAT" = yes || { echo '::error title=Engine test not run::No configured Unity test seat. No game or engine result.'; exit 1; }
+          p="$GITHUB_WORKSPACE/VisualProject"; mkdir -p "$p"/{Assets,Packages,ProjectSettings}
+          cp -r 1989/host/unity-samples/Textures/{Runtime,Tests} "$p/Assets/"
+          python "$p/Assets/Tests/make_skin.py" "$p/Assets/Resources/RotoTestSkin.bytes"
+          printf 'm_EditorVersion: 2022.3.62f2\n' > "$p/ProjectSettings/ProjectVersion.txt"
+          echo '{"dependencies":{"com.unity.test-framework":"1.1.33","com.unity.ugui":"1.0.0","com.unity.modules.animation":"1.0.0","com.unity.modules.physics":"1.0.0","com.unity.modules.jsonserialize":"1.0.0","com.unity.modules.uielements":"1.0.0","com.unity.modules.imgui":"1.0.0"}}' > "$p/Packages/manifest.json"
+      - uses: game-ci/unity-test-runner@bc6f9fd0366fedf9f18b938c5e7a8e9d9714269a
+        env:
+          UNITY_EMAIL: '${{ secrets.UNITY_EMAIL }}'
+          UNITY_PASSWORD: '${{ secrets.UNITY_PASSWORD }}'
+          UNITY_SERIAL: '${{ secrets.UNITY_SERIAL }}'
+          UNITY_LICENSE: '${{ secrets.UNITY_LICENSE }}'
+        with:
+          unityLicensingServer: '${{ secrets.UNITY_LICENSING_SERVER }}'
+          projectPath: VisualProject
+          unityVersion: 2022.3.62f2
+          cliVersion: v0.1.83
+          testMode: PlayMode
+          githubToken: ''
+      - name: Reject zero tests or a non-animated result
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as E
+          rows=[c for p in Path('artifacts').rglob('*.xml') for c in E.parse(p).iter('test-case') if c.get('name')=='SkinnedVerticesFollowOriginalBoneAndColliderStaysPut'];assert len(rows)==1 and rows[0].get('result')=='Passed',rows
+          print('::notice title=Animated rig test::Unity BakeMesh followed the original moving bone with reordered GLB joints and an unchanged capsule; synthetic actor only.')
+          PY
