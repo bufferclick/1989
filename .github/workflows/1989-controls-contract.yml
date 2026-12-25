@@ -19,4 +19,4 @@ jobs:
           set -euo pipefail
           gh release download v1.3.3 -p granny-legacy-v1.3.3.apk -D "$RUNNER_TEMP"
           python -m pip install -q UnityPy==1.25.4 lz4==4.4.5 Pillow==11.3.0 TypeTreeGeneratorAPI==0.0.10
-          python 1989/control-studio/inspect_hud.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk"
+          python 1989/control-studio/inspect_hud.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" 2> "$RUNNER_TEMP/read.err" || { echo "::error title=HUD inventory::$(tail -6 "$RUNNER_TEMP/read.err" | tr '\n' ' ')"; exit 1; }

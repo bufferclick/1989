@@ -11,14 +11,16 @@ NAMES=('Main','Drop','Crouch','Use','Joystick','Settings')
 def inventory(level):
     obj=level.sf.objects[26978];assert level.script(obj)[1]=='ControlsAndShit';f=level.typed(obj);result={}
     for name in NAMES:
-        ref=f[name.lower()+'UsageUI'];assert ref['m_FileID']==0;o=level.sf.objects[ref['m_PathID']];go=o.path_id if o.type.name=='GameObject' else o.read().m_GameObject.m_PathID
-        path=level.path(go);rows=[]
+        ref=f[name.lower()+'UsageUI'];refs=ref if isinstance(ref,list) else [ref];paths=set()
+        for r in refs:
+            assert r['m_FileID']==0;o=level.sf.objects[r['m_PathID']];go=o.path_id if o.type.name=='GameObject' else o.read().m_GameObject.m_PathID;paths.add(level.path(go))
+        rows=[]
         for g in level.names:
             p=level.path(g)
-            if p!=path and not p.startswith(path+'/'):continue
+            if not any(p==path or p.startswith(path+'/') for path in paths):continue
             tr=level.tr[g].read_typetree();parts=[]
-            for component in level.sf.objects[g].read().m_Component:
-                c=level.sf.objects[component.component.m_PathID];k=level.script(c)[1] if c.type.name=='MonoBehaviour' else c.type.name;extra={}
+            for component in level.sf.objects[g].read_typetree()['m_Component']:
+                c=level.sf.objects[component['component']['m_PathID']];k=level.script(c)[1] if c.type.name=='MonoBehaviour' else c.type.name;extra={}
                 if k in ('UnityEngine.UI.Image','UnityEngine.UI.Text','TMPro.TextMeshProUGUI'):
                     t=level.typed(c);extra={k:t[k] for k in ['m_Color','m_RaycastTarget'] if k in t}
                 parts.append([k,extra])
