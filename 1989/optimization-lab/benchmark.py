@@ -22,7 +22,11 @@ def fields(apk):
 def take(intro,label):
     r.base.start(P,r.STATS_ACTIVITY);r.base.get_frame(P,label+'-title.png',r.base.REFS/'before-play.png',r.base.TITLE)
     time.sleep(2);intro.tap(P,340,390);options=r.base.REFS/'after-play-8s.png';boxes=((1170,628,1393,687),(626,25,827,67))
-    intro.frame(P,label+'-options',options,boxes);time.sleep(1);intro.tap(P,870,240);vis=r.base.REFS/'after-visuals.png';vbox=((60,36,217,82),(621,24,831,72))
+    # Keep BOTH original markers, including the entire Continue button. A visible
+    # heat reading is not allowed to obscure it, even at the smaller render scale.
+    _,scores=r.base.get_frame(P,label+'-options.png',options,boxes)
+    print('::notice title=Stock Options lettering::'+json.dumps({'take':label,'continue':scores[0],'heading':scores[1]}),flush=True)
+    time.sleep(1);intro.tap(P,870,240);vis=r.base.REFS/'after-visuals.png';vbox=((60,36,217,82),(621,24,831,72))
     intro.frame(P,label+'-visuals',vis,vbox);time.sleep(1);intro.tap(P,1126,384);time.sleep(1)
     raw=intro.frame(P,label+'-limit-active',vis,vbox);txt,score=read_limit(Image.open(io.BytesIO(raw)))
     assert txt=='FPS Limit (144)',(txt,score)

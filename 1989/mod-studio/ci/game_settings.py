@@ -70,7 +70,9 @@ def battery_display(pkg):
             while time.monotonic()<end:
                 data=d.snap(pkg);assert data
                 im=Image.open(io.BytesIO(data)).convert('L');assert im.size==(1440,720)
-                tile=im.crop((im.width-420,im.height-40,im.width-6,im.height-8));tile=ImageOps.invert(ImageOps.autocontrast(tile));buf=io.BytesIO();tile.resize((tile.width*4,tile.height*4),Image.Resampling.LANCZOS).save(buf,'PNG')
+                # The API-34 fixture at its default font fits the right-hand
+                # bottom strip. Include the descent of the actual OS reading.
+                tile=im.crop((im.width-420,im.height-34,im.width-6,im.height));tile=ImageOps.invert(ImageOps.autocontrast(tile));buf=io.BytesIO();tile.resize((tile.width*4,tile.height*4),Image.Resampling.LANCZOS).save(buf,'PNG')
                 text=subprocess.run(['tesseract','stdin','stdout','--psm','7'],input=buf.getvalue(),capture_output=True,check=True,timeout=8).stdout.decode().strip();attempts.append(text)
                 if want in text and 'batter' in text.lower() and 'thermal' in text.lower():
                     (d.OUT/('heat-'+str(value)+'.png')).write_bytes(data);break

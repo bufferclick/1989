@@ -31,7 +31,22 @@ final class DeviceHeat {
         label.setTextColor(Color.WHITE);label.setBackgroundColor(0xff141414);label.setAlpha(.70f);
         label.setPadding(pad,pad/2,pad,pad/2);label.setClickable(false);label.setFocusable(false);
         FrameLayout.LayoutParams pos=new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.RIGHT);
-        pos.setMargins(pad*2,pad*2,pad*2+2,pad*2+2);label.setVisibility(View.GONE);parent.addView(label,pos);
+        // Stock Options → Continue ends at y=687 on a 720px canvas. The FPS
+        // inset used to lift this *other* label over the bottom of that button.
+        // Keep the heat reading inside the bottom strip, not on top of a control.
+        pos.setMargins(pad*2,0,pad*2+2,Math.max(1,pad/3));label.setSingleLine(true);
+        label.setVisibility(View.GONE);parent.addView(label,pos);
+        View.OnLayoutChangeListener place=(v,l,t,r,b,ol,ot,or_,ob)->{
+            if(label.getHeight()==0 || parent.getHeight()==0)return;
+            FrameLayout.LayoutParams lp=(FrameLayout.LayoutParams)label.getLayoutParams();
+            // At a large accessibility font or on a short window, do not shrink
+            // the user's font: the centre of this bottom row is clear on Options.
+            int side=label.getHeight()+lp.bottomMargin+2 <= parent.getHeight()*32L/720
+                    ? Gravity.RIGHT : Gravity.CENTER_HORIZONTAL;
+            int gravity=Gravity.BOTTOM|side;
+            if(lp.gravity!=gravity){lp.gravity=gravity;label.setLayoutParams(lp);}
+        };
+        label.addOnLayoutChangeListener(place);parent.addOnLayoutChangeListener(place);
     }
     private void draw(){label.setText("Battery: "+battery+" · Thermal: "+thermal);}
     private void readBattery(Intent i){
