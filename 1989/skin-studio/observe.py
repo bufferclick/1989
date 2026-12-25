@@ -5,6 +5,7 @@ visual comparison is inconclusive, not a pass.
 """
 import math
 from selector import Bank,add,ref,require,rotate
+from viewports import CAMERAS,VIEWS
 
 
 def add_camera(level,visual):
@@ -26,9 +27,22 @@ def add_camera(level,visual):
     span=max((hi[1]-lo[1])*scale[1],(hi[0]-lo[0])*scale[0]);require(.08<span<40,'Unexpected actor size in game units')
     # Look at a short slab containing Granny, excluding distant same-layer geometry.
     depth=max((hi[2]-lo[2])*scale[2],.1);near=.05;pad=.32*span
-    pos=((lo[0]+hi[0])*.5,(lo[1]+hi[1])*.5,lo[2]-(pad+near)/scale[2]);g,_=b.trans('Disposable live visual camera',holder,pos=pos)
-    proto=next(o for o in sf.objects.values() if o.type.name=='Camera' and o.read_typetree()['m_TargetTexture']==ref(0));cam=proto.read_typetree()
-    cam.update(m_GameObject=ref(g),m_Enabled=True,m_ClearFlags=2,m_BackGroundColor={'r':0.,'g':1.,'b':0.,'a':1.},m_projectionMatrixMode=1,m_NormalizedViewPortRect=dict(x=.67,y=.43,width=.30,height=.50),orthographic=True,m_Depth=77.,m_CullingMask={'m_Bits':1<<layer},m_TargetTexture=ref(0),m_TargetDisplay=0,m_HDR=False,m_AllowMSAA=False,m_OcclusionCulling=False)
-    cam.update({'orthographic size':.82*span,'near clip plane':near,'far clip plane':near+2*pad+depth});b.component(g,b.insert(proto,cam))
-    print(f'::notice title=Disposable living actor view::original layer {layer}; {len(bones)} joint positions; span {span:.3f}; depth {depth:.3f}; no existing visual, script or layer edited',flush=True)
+    centre=((lo[0]+hi[0])*.5,(lo[1]+hi[1])*.5)
+    proto=next(o for o in sf.objects.values() if o.type.name=='Camera' and o.read_typetree()['m_TargetTexture']==ref(0))
+    def camera(view,xy,half_height,back,front):
+        pos=(*xy,back-near/scale[2]);g,_=b.trans(CAMERAS[view],holder,pos=pos)
+        x,y,w,h=VIEWS[view];cam=proto.read_typetree()
+        cam.update(m_GameObject=ref(g),m_Enabled=True,m_ClearFlags=2,m_BackGroundColor={'r':0.,'g':1.,'b':0.,'a':1.},m_projectionMatrixMode=1,m_NormalizedViewPortRect=dict(x=x,y=y,width=w,height=h),orthographic=True,m_Depth=77. if view=='overview' else 78.,m_CullingMask={'m_Bits':1<<layer},m_TargetTexture=ref(0),m_TargetDisplay=0,m_HDR=False,m_AllowMSAA=False,m_OcclusionCulling=False)
+        cam.update({'orthographic size':half_height,'near clip plane':near,'far clip plane':near+(front-back)*scale[2]});b.component(g,b.insert(proto,cam))
+    camera('overview',centre,.82*span,lo[2]-pad/scale[2],hi[2]+pad/scale[2])
+    # The whole-body blank retained other geometry near the feet and midline.
+    # Keep that camera, its full images and the motion comparison. Add an
+    # independent view of the upper torso; do not erase pixels, change a layer,
+    # hide a component, move an original Transform, or add a proxy renderer.
+    by_name={level.names[sf.objects[r['m_PathID']].read().m_GameObject.m_PathID]:p for r,p in zip(actor['m_Bones'],bones)}
+    upper=[by_name['Bip01 '+n] for n in ('Spine3','Neck','L Clavicle','R Clavicle')]
+    middle=[sum(p[i] for p in upper)/len(upper) for i in range(3)]
+    half=max(.085*span,.72*(max(p[1] for p in upper)-min(p[1] for p in upper))*scale[1]);require(half<.22*span,'Unexpected upper torso framing')
+    camera('upperBody',tuple(middle[:2]),half,min(p[2] for p in upper)-.19*span/scale[2],max(p[2] for p in upper)+.19*span/scale[2])
+    print(f'::notice title=Disposable living actor views::original layer {layer}; {len(bones)} joint positions; overview span {span:.3f}, depth {depth:.3f}; upper spine/neck/clavicles half-height {half:.3f}; no existing renderer, script or layer edited',flush=True)
     return b.finish()

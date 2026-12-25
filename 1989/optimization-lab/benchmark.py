@@ -36,7 +36,7 @@ def take(intro,label):
     # Fixed-duration, no screen capture, OCR, interaction or recorder during the timing window.
     r.shell('logcat','-c');time.sleep(24)
     log=r.adb('logcat','-d','-v','raw','--pid',pid,'RotoBench:D','*:S');stamps=[int(n) for line in log.splitlines() if re.fullmatch(r'(?:\d{8,}\s*)+',line.strip()) for n in line.split()];result=summarize(stamps)
-    (OUT/(label+'-timestamps.json')).write_text(json.dumps(stamps)+'\n');result['displayed']=meter(P,label+'-meter.png');result.update(limit=mode,limitText=txt,captionIoU=score)
+    (OUT/(label+'-timestamps.json')).write_text(json.dumps(stamps)+'\n');result['displayed']=meter(P,label+'-meter.png');result.update(limit=mode,limitText=txt,captionIoU=score,optionsIoU=dict(heading=scores[1],continueButton=scores[0]))
     # Clock includes adb injection, capture and detection. It is NOT touch-to-photon latency.
     bounds=[]
     for i in range(3):
@@ -60,7 +60,7 @@ def run(rehearsal=False):
         results[label]=take(intro,label)
     assert len({v['limit'] for v in results.values()})==1 and len({tuple(v['signer']) for v in signs.values()})==1
     doc=dict(managerPackage=r.M,player=r.sha256(r.MANAGER),pack=r.sha256(ROOT/'mods'/(GO+'.roto')),stats=r.sha256(ROOT/'mods'/(STAT+'.roto')),source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']),scope='API 34 software-rendered AVD. Same Performance Stats pack and FPS setting; each take starts at Day 1. Thermal and physical touch latency not measured.',conditions=results,signs=signs,restored=True)
-    (OUT/'benchmark.json').write_text(json.dumps(doc,indent=2)+'\n');print('::notice title=GrannyOptimized benchmark::'+json.dumps(doc,separators=(',',':')),flush=True)
+    (OUT/'benchmark.json').write_text(json.dumps(doc,indent=2)+'\n')
 
 if __name__=='__main__':
     try:

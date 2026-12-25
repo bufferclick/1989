@@ -1,0 +1,71 @@
+{
+  "run": 51853419065,
+  "job": 160311338635,
+  "source": "e25ea308d073067baf5968c88a59644f926c53ef",
+  "conclusion": "failure",
+  "artifact": {
+    "id": 17874787927,
+    "size_in_bytes": 13654596,
+    "digest": "sha256:e6c55e1e2e02c7474a5038e3dfa57a9e9d7b242860f1466abe030faaf278c30a"
+  },
+  "observedOriginalAndInputs": [
+    {
+      "choice": "empty",
+      "apk": "faacd4540d8aa1689739b5605d9cc1df4313533354b42defdf393e98a52e5b49",
+      "scope": "Installed bytes and title, not a moving silhouette"
+    },
+    {
+      "choice": "wide",
+      "apk": "1463dfbabcc27e36c1c8a27ee93a8b906f95e9ce646496c7733d1b66407632f6",
+      "scope": "Installed bytes and title, not a moving silhouette"
+    },
+    {
+      "choice": "narrow",
+      "apk": "88f83b82f45dbb1ca580c7f0f65176d5da4f0aee11c0d9af76f67bf81ecaddd7",
+      "scope": "Installed bytes and title, not a moving silhouette"
+    },
+    {
+      "choice": "original",
+      "apk": "4694ab3ff0e908b702e08fe7dd47969dde7b2595ce39a5892328ba47d7a35c2c",
+      "scope": "Installed bytes and title, not a moving silhouette"
+    }
+  ],
+  "wholeBody": {
+    "narrow": {
+      "choice": "narrow",
+      "foregroundAreas": [
+        894,
+        899,
+        884,
+        867,
+        883,
+        885
+      ],
+      "frames": 6,
+      "changedShapePixels": 1509
+    },
+    "wide": {
+      "choice": "wide",
+      "foregroundAreas": [
+        1755,
+        1745,
+        1722,
+        1674,
+        1746,
+        1741
+      ],
+      "frames": 6,
+      "changedShapePixels": 1304
+    },
+    "emptyForegroundRange": [
+      348,
+      410
+    ],
+    "samplePixels": 23040
+  },
+  "screenHashes": {
+    "skin-title-control.png": "ce04658f7ceec750195b0f12fcaf9cbb1a59f851b73d71865f0a80a91bb38fbb",
+    "whole-body-blank.jpg": "1e2f4f532e18913ab63137b09ebf2780e0b881d11d7d6d1459c635bd673542c0"
+  },
+  "scope": "Strict stock title and TEXTURES caption, cancel and successful Android Files selection, actual installed vertex/index/bone data, original objects and moving whole-body frames. The empty mesh still left visible geometry (348\u2013410 pixels, over 65); do not attribute the full area to the chosen mesh. Restore/off were not reached. Not a release or a passed visual workflow."
+}

@@ -20,13 +20,16 @@ def require(ok,why):
 
 def observed(kind,row):
     if kind=='skin-device':
-        views=row['views'];apks=row['apks']
-        require(set(views)=={'empty','narrow','wide','restored'} and set(apks)=={'original','empty','narrow','wide','restored','disabled'},'Missing installed visual case')
-        empty=views['empty'];areas=empty['foregroundAreas']
-        require(len(areas)==empty['frames']>=6 and empty['samplePixels']==160*144 and all(0<=x<=65 for x in areas),'Blank geometry did not isolate the actual actor')
-        for k in ('narrow','wide','restored'):
-            v=views[k];require(len(v['foregroundAreas'])==v['frames']>=4 and min(v['foregroundAreas'])>100 and v['changedShapePixels']>60,'Missing moving '+k+' silhouette')
-        require(median(views['wide']['foregroundAreas'])>1.3*median(views['narrow']['foregroundAreas']) and row['otherOriginalObjectsChecked']>=row['physicsAndAnimationObjects']>10 and len({apks[k] for k in ('narrow','wide','empty')})==3 and all(re.fullmatch(r'[a-f0-9]{64}',h) for h in apks.values()),'Missing installed comparison, original bindings or restoration')
+        views=row['views'];overview=row['overview'];apks=row['apks'];cases={'empty','narrow','wide','restored'}
+        require(row['isolatedView']=='upperBody' and set(views)==set(overview)==cases and set(apks)=={'original','empty','narrow','wide','restored','disabled'},'Missing installed visual case')
+        for v in (views,overview):
+            for k in ('narrow','wide','restored'):
+                o=v[k];require(len(o['foregroundAreas'])==o['frames']>=4 and min(o['foregroundAreas'])>100 and o['changedShapePixels']>60,'Missing moving '+k+' silhouette')
+            e=v['empty'];areas=e['foregroundAreas'];require(len(areas)==e['frames']>=6 and e['samplePixels']==160*144 and all(type(x) is int and 0<=x<=e['samplePixels'] for x in areas),'Missing paired whole-inset blank control')
+            require(median(v['wide']['foregroundAreas'])>1.3*median(v['narrow']['foregroundAreas']),'Not two distinguishable installed meshes')
+        require(max(views['empty']['foregroundAreas'])<=65,'Blank geometry did not isolate the upper body')
+        require(overview['empty']['frames']==views['empty']['frames'] and max(overview['empty']['foregroundAreas'])<.65*min(median(overview[k]['foregroundAreas']) for k in ('narrow','wide')),'Unrelated geometry dominates the whole-body measurement')
+        require(row['otherOriginalObjectsChecked']>=row['physicsAndAnimationObjects']>10 and len({apks[k] for k in ('narrow','wide','empty')})==3 and all(re.fullmatch(r'[a-f0-9]{64}',h) for h in apks.values()),'Missing installed comparison, original bindings or restoration')
     elif kind=='boot-check':
         def cold(r,visible):return r['sampleHz']==6 and r['stockMatches']>=2 and r['signedFrames']>=2 and (r['signedMatches']>=2 if visible else r['signedMatches']==0)
         require(cold(row['unity'],False) and cold(row['withoutStats'],False) and cold(row['restored'],True) and row['emulatedBatteryC']==[31.6,35.7] and row['creditsUpdate']==['1.0','1.1'],'Missing cold-launch on, off, solo, updated mod or visible battery readings')
@@ -47,3 +50,18 @@ def check_runs(get,repo,branch,source,edition):
         require((row['edition'],row['source'],row['run'])==(edition,source,r['id']),'Foreign feature observation');observed(kind,row)
         result[kind]=dict(run=r['id'],job=j['id'],artifact=a['id'],digest=a['digest'],observation=row)
     return result
+
+
+def announce(kind, record, edition, source, run):
+    """Print exactly one gate receipt in a separate, successful workflow step."""
+    require((record['edition'],record['source'],record['run'])==(edition,source,run),'Foreign device report')
+    observed(kind,record)
+    return '::notice title='+CHECKS[kind][2]+'::'+json.dumps(record,separators=(',',':'))
+
+
+if __name__=='__main__':
+    import argparse,os
+    from pathlib import Path
+    parser=argparse.ArgumentParser();parser.add_argument('kind',choices=CHECKS);parser.add_argument('report',type=Path);args=parser.parse_args()
+    require(0<args.report.stat().st_size<64*1024,'Missing or oversized device report')
+    print(announce(args.kind,json.loads(args.report.read_bytes()),(Path(__file__).resolve().parents[1]/'version.txt').read_text().strip(),os.environ['GITHUB_SHA'],int(os.environ['GITHUB_RUN_ID'])),flush=True)

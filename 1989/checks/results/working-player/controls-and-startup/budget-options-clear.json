@@ -1,0 +1,41 @@
+{
+  "source": "65848d5a1305161a57c4940c14d15dfd8c8277f2",
+  "run": 51852328843,
+  "job": 160307850217,
+  "conclusion": "success",
+  "artifact": {
+    "id": 17874258596,
+    "digest": "sha256:b1fdd3747f3cbe3c803c6fd3a9cb265ec9c913a149dee71648e9fe58894c977f",
+    "size_in_bytes": 49720337,
+    "name": "stats-frame-comparison-not-an-apk"
+  },
+  "stockOptions": [
+    {
+      "take": "A1",
+      "continue": 0.999,
+      "heading": 1.0
+    },
+    {
+      "take": "B1",
+      "continue": 0.88,
+      "heading": 0.969
+    },
+    {
+      "take": "B2",
+      "continue": 0.88,
+      "heading": 0.969
+    },
+    {
+      "take": "A2",
+      "continue": 0.999,
+      "heading": 1.0
+    }
+  ],
+  "activeFPSLimitScreens": {
+    "A2": "8af8f9e4f9f2cecdc334218f61d0274dea9f90091712a1fa2b18d3f94f831103",
+    "B2": "19c5f42230082ad4250cc4de07cdf8884fab12691fe2d072d7129170cb630180",
+    "B1": "727da04bcd1012c52d122b566dc08dac971b4c62071c66c5d6d8f3cd4f234913",
+    "A1": "5b5c623184edfad163e723c1ab7b975badc697be486b950d1fdba8c8a519defb"
+  },
+  "scope": "Non-shipping host. The original full Continue and Options heading checks passed at both render scales. Completed four Day 1 takes at the verified finite limit of 144 with Performance Stats. Not an updated public player, physical handset result or recomputation of the four timing series here."
+}

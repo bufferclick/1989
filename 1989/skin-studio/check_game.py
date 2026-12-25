@@ -11,6 +11,7 @@ from local_game import title,enter_hud
 from recipe import ASSET,select,read
 from mobile_rig import LIVE,inspect
 from build_skin import rig,probe,encode
+from viewports import CAMERAS,VIEWS,pixel_box
 
 
 def actor(scene):
@@ -31,10 +32,15 @@ def installed(src,geometry):
     assert visual==src['renderer'] and bank.objects[588].get_raw_data()==src['stockMesh'];assert ptr['m_FileID']==3
     # Byte-compare ALL original run objects (including scripts, layers, bones,
     # physics and animations). Exactly two old objects may differ: the checked
-    # renderer pointer above and its nav parent's extra test-camera child below.
+    # renderer pointer above and its nav parent's two extra test-camera children below.
     assert all(hashlib.sha256(run.objects[i].get_raw_data()).digest()==digest for i,digest in src['unmodified'].items())
-    parent=run.objects[src['holder']].read_typetree();extra=parent['m_Children'].pop();assert parent==src['parent'] and extra['m_FileID']==0
-    child=run.objects[extra['m_PathID']].read();assert run.objects[child.m_GameObject.m_PathID].peek_name()=='Disposable live visual camera'
+    parent=run.objects[src['holder']].read_typetree();extras=parent['m_Children'][-len(CAMERAS):];del parent['m_Children'][-len(CAMERAS):]
+    assert parent==src['parent'];added=set()
+    for ref,name in zip(extras,CAMERAS.values()):
+        assert ref['m_FileID']==0;tid=ref['m_PathID'];child=run.objects[tid].read();go=run.objects[child.m_GameObject.m_PathID];assert go.peek_name()==name
+        parts=[run.objects[c['component']['m_PathID']] for c in go.read_typetree()['m_Component']]
+        assert [p.type.name for p in parts]==['Transform','Camera'];added.update([go.path_id,tid,parts[1].path_id])
+    assert len(added)==6 and set(run.objects)==added|set(src['unmodified'])|{src['actor'],src['holder']}, 'Only two diagnostic cameras may be added to the run scene'
 
     if geometry is None:assert ptr==src['ref']
     else:
@@ -78,40 +84,44 @@ def caption(pkg, label, present):
 
 
 def silhouette(label,blank=False):
-    box=(round(.67*1440)+3,round((1-.43-.50)*720)+3,round(.97*1440)-3,round((1-.43)*720)-3)
-    end=time.monotonic()+38;areas=[];masks=[];moving=0
-    sampled=[];last=None
+    end=time.monotonic()+38;last=None
+    areas={k:[] for k in VIEWS};samples={k:[] for k in VIEWS};masks={k:[] for k in VIEWS};changed={k:0 for k in VIEWS}
+    def shape(m):return m.crop(m.getbbox()).resize((80,80)).point(lambda x:255 if x>128 else 0)
     while time.monotonic()<end:
         b=r.base.snap(r.COPY)
         if not b:continue
-        last=b;crop=Image.open(io.BytesIO(b)).convert('RGB').crop(box).resize((160,144));mask=Image.new('L',crop.size);mask.putdata([0 if g>140 and g>max(rr,bb)+70 else 255 for rr,g,bb in crop.getdata()]);area=mask.histogram()[255];sampled.append(area)
+        last=b
+        with Image.open(io.BytesIO(b)) as src:
+            assert src.size==(1440,720);frame=src.convert('RGB')
+        for view in VIEWS:
+            crop=frame.crop(pixel_box(view,*frame.size)).resize((160,144));mask=Image.new('L',crop.size)
+            mask.putdata([0 if g>140 and g>max(rr,bb)+70 else 255 for rr,g,bb in crop.getdata()]);area=mask.histogram()[255];samples[view].append(area)
+            if blank or not 100<area<160*144*.76:continue
+            seen=masks[view]
+            if seen and ImageChops.difference(seen[-1],mask).histogram()[255]<8:continue
+            if not seen:(r.OUT/(label+'-'+view+'-actor.png')).write_bytes(b)
+            seen.append(mask);areas[view].append(area);changed[view]=max(changed[view],ImageChops.difference(shape(seen[0]),shape(mask)).histogram()[255])
         if blank:
-            # Same rig, camera, layer and material; the installed mesh has only
-            # zero-area triangles. Reject a wall, another actor or a HUD overlay
-            # masquerading as our silhouette, not just a missing/dark frame.
-            if area>65:areas.clear()
-            else:areas.append(area)
-            if len(areas)>=6:
-                (r.OUT/'empty-actor.png').write_bytes(b);return dict(foregroundAreas=areas,frames=len(areas),samplePixels=mask.width*mask.height)
-            time.sleep(.35);continue
-        if not 100<area<160*144*.76:continue
-        if masks and ImageChops.difference(masks[-1],mask).histogram()[255]<8:continue
-        if not masks:(r.OUT/(label+'-actor.png')).write_bytes(b)
-        masks.append(mask);areas.append(area)
-        def shape(m):return m.crop(m.getbbox()).resize((80,80)).point(lambda x:255 if x>128 else 0)
-        moving=max(moving,ImageChops.difference(shape(masks[0]),shape(mask)).histogram()[255]);time.sleep(.35)
-        if len(masks)>=6 and moving>60:break
+            # Entire inset each time, no post-hoc image masks/subtraction. The
+            # paired overview may still contain stock accessory geometry. Its
+            # foreground must independently fall vs BOTH installed models below.
+            if samples['upperBody'][-1]<=65:
+                for k in VIEWS:areas[k].append(samples[k][-1])
+                if len(areas['upperBody'])>=6:
+                    (r.OUT/'empty-actor.png').write_bytes(b)
+                    return {k:dict(foregroundAreas=a,frames=len(a),samplePixels=160*144) for k,a in areas.items()}
+            else:
+                for a in areas.values():a.clear()
+        elif all(len(areas[k])>=6 and changed[k]>60 for k in VIEWS):break
+        time.sleep(.35)
     if last:(r.OUT/(label+'-motion.png')).write_bytes(last)
-    if blank or len(masks)<4 or moving<=60:
+    if blank or not all(len(areas[k])>=4 and changed[k]>60 for k in VIEWS):
         if last:
-            # Actual last camera pixels from this disposable game only, for
-            # diagnosing a hidden actor, clipping, lighting or a missing viewport.
-            view=Image.open(io.BytesIO(last)).convert('RGB').crop(box);view.thumbnail((150,126))
-            f=io.BytesIO();view.save(f,'JPEG',quality=45)
-            if len(f.getvalue())<=3600:print('::notice title=Unmatched actor view::'+label+' '+base64.b64encode(f.getvalue()).decode(),flush=True)
-        raise AssertionError((label,len(masks),moving,'foreground pixel range',min(sampled,default=None),max(sampled,default=None)))
-    return dict(foregroundAreas=areas,frames=len(masks),changedShapePixels=moving)
-
+            for k in VIEWS:
+                view=frame.crop(pixel_box(k,*frame.size));view.thumbnail((150,126));f=io.BytesIO();view.save(f,'JPEG',quality=45)
+                if len(f.getvalue())<=3600:print('::notice title=Unmatched actor view::'+label+'-'+k+' '+base64.b64encode(f.getvalue()).decode(),flush=True)
+        raise AssertionError((label,{k:dict(frames=len(areas[k]),change=changed[k],sampleRange=[min(samples[k],default=None),max(samples[k],default=None)]) for k in VIEWS}))
+    return {k:dict(foregroundAreas=a,frames=len(a),changedShapePixels=changed[k]) for k,a in areas.items()}
 
 
 def check():
@@ -136,10 +146,13 @@ def check():
         assert r.shell('sha256sum','/sdcard/Download/'+name).split()[0]==hashlib.sha256(data).hexdigest(), 'Incomplete fixture '+name
     print('::notice title=Skin documents staged::Verified narrow, wide, empty and invalid picker inputs in Downloads on the unlocked test device.',flush=True)
     pack=r.OUT/'TEXTURES.roto';r.ui.push(pack,pack.name);r.add(pack.name);r.own(r.count(1));pkg=r.COPY;intro=r.intro_tools()
-    signs={};views={}
+    signs={};views={};overview={}
+    def observe(key):
+        both=silhouette(key,blank=key=='empty');views[key]=both['upperBody'];overview[key]=both['overview']
+        print('::notice title=Paired installed actor views::'+json.dumps({'choice':key,**both}),flush=True)
     def sign(n,op,key,geo):
         r.ui.tap(r.tap_sign(n,op));r.opened_game(pkg);title(pkg);caption(pkg,key,key!='disabled');signs[key]=installed(src,geo)
-        print('::notice title=Installed skin asset readback::'+json.dumps({'choice':key,'apk':signs[key]['sha256'],'scope':'Installed bytes and title, not a moving silhouette'}),flush=True)
+        print('Installed skin asset readback: '+json.dumps({'choice':key,'apk':signs[key]['sha256'],'scope':'Installed bytes and title, not a moving silhouette'}),flush=True)
     def open_picker():
         r.click('Choose GLB in Files')
         # The manager has dispatched the intent, but Back sent before DocumentsUI
@@ -155,16 +168,16 @@ def check():
     for k in ('narrow','wide'):
         if k=='wide':
             r.base.start(pkg,r.STATS_ACTIVITY);title(pkg);files();choose('invalid.glb',False);open_picker();choose('wide.glb',True);r.click('Return to 1989');r.own(r.count(1));sign(1,'Update','wide',shapes[k])
-        enter_hud(pkg,intro,'skin-'+k);views[k]=silhouette(k)
-        print('::notice title=Moving installed visual::'+json.dumps({'choice':k,**views[k]}),flush=True)
+        enter_hud(pkg,intro,'skin-'+k);observe(k)
     # Blank is selected through the same Files route and installed through the
     # same confirmation as the real models. Do not change the GameObject's layer.
-    r.base.start(pkg,r.STATS_ACTIVITY);title(pkg);files();choose('empty.glb',True);r.click('Return to 1989');r.own(r.count(1));sign(1,'Update','empty',shapes['empty']);enter_hud(pkg,intro,'skin-empty');views['empty']=silhouette('empty',blank=True)
+    r.base.start(pkg,r.STATS_ACTIVITY);title(pkg);files();choose('empty.glb',True);r.click('Return to 1989');r.own(r.count(1));sign(1,'Update','empty',shapes['empty']);enter_hud(pkg,intro,'skin-empty');observe('empty')
     from statistics import median
-    assert median(views['wide']['foregroundAreas'])>1.30*median(views['narrow']['foregroundAreas']),views
-    r.base.start(pkg,r.STATS_ACTIVITY);title(pkg);intro.tap(pkg,*BUTTON);r.click('Restore original');r.pos('Restore');r.own('Original selected.',how='prefix');r.click('Return to 1989');r.own(r.count(1));sign(1,'Update','restored',None);enter_hud(pkg,intro,'skin-restored');views['restored']=silhouette('original')
+    for v in (views,overview):assert median(v['wide']['foregroundAreas'])>1.30*median(v['narrow']['foregroundAreas']),v
+    assert max(overview['empty']['foregroundAreas']) < .65*min(median(overview[k]['foregroundAreas']) for k in ('narrow','wide')), 'Blank body did not separate in the overview'
+    r.base.start(pkg,r.STATS_ACTIVITY);title(pkg);intro.tap(pkg,*BUTTON);r.click('Restore original');r.pos('Restore');r.own('Original selected.',how='prefix');r.click('Return to 1989');r.own(r.count(1));sign(1,'Update','restored',None);enter_hud(pkg,intro,'skin-restored');observe('restored')
     r.home();r.click('TEXTURES, By bufferclick, In use');r.click('Turn off');sign(0,'Update','disabled','disabled');assert len({tuple(s['signerSha256']) for s in signs.values()})==1
-    report=dict(edition=r.EDITION,scope='Android 14 side-by-side, private camera tracks living renderer; sign/install for each change, not hot reload. Original colliders and animation components byte-identical, not a physical reach trial.',source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']),views=views,physicsAndAnimationObjects=behaviours,otherOriginalObjectsChecked=len(src['unmodified']),apks={n:s['sha256'] for n,s in signs.items()});print('::notice title=Installed Granny visuals::'+json.dumps(report));(r.OUT/'skin-game.json').write_text(json.dumps(report,indent=2)+'\n')
+    report=dict(edition=r.EDITION,scope='Android 14 side-by-side, private camera tracks living renderer; sign/install for each change, not hot reload. Original colliders and animation components byte-identical, not a physical reach trial.',source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']),views=views,isolatedView='upperBody',overview=overview,physicsAndAnimationObjects=behaviours,otherOriginalObjectsChecked=len(src['unmodified']),apks={n:s['sha256'] for n,s in signs.items()});(r.OUT/'skin-game.json').write_text(json.dumps(report,indent=2)+'\n')
 if __name__=='__main__':
     try:check()
     except Exception:

@@ -46,6 +46,8 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -skin 720x1440
           script: python 1989/skin-studio/check_game.py
+      - name: Verify and record the completed on-device swaps
+        run: python 1989/mod-studio/publish/feature_evidence.py skin-device "$RUNNER_TEMP/studio/out/skin-game.json"
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:

@@ -2,7 +2,7 @@ name: Bind a private visual mesh and a TEXTURES button in the stock scene
 on:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['1989/skin-studio/skin_recipe.py','1989/skin-studio/observe.py','1989/spawn-build/positions.py','.github/workflows/1989-skin-recipe.yml']
+    paths: ['1989/skin-studio/skin_recipe.py','1989/skin-studio/observe.py','1989/skin-studio/viewports.py','1989/spawn-build/positions.py','.github/workflows/1989-skin-recipe.yml']
 permissions: {contents: read}
 jobs:
   layout:

@@ -1,11 +1,14 @@
 import unittest
-from feature_evidence import observed
+from feature_evidence import announce,observed
 
 class Features(unittest.TestCase):
     def test_skins_need_different_live_silhouettes(self):
         narrow=dict(foregroundAreas=[380,400,395,401],frames=4,changedShapePixels=67)
         e=dict(physicsAndAnimationObjects=64,otherOriginalObjectsChecked=500,apks={k:f'{i:064x}' for i,k in enumerate(('original','narrow','wide','empty','restored','disabled'))},views=dict(empty=dict(frames=6,foregroundAreas=[0,3,0,0,1,2],samplePixels=160*144),narrow=narrow,restored=narrow,wide=narrow|dict(foregroundAreas=[610,630,627,590])))
+        e['isolatedView']='upperBody';e['overview']=e['views']|dict(empty=e['views']['empty']|dict(foregroundAreas=[120]*6))
         observed('skin-device',e)
+        for name,fill in [('views',66),('overview',350)]:
+            with self.assertRaises(ValueError):observed('skin-device',e|{name:e[name]|dict(empty=e[name]['empty']|dict(foregroundAreas=[fill]*6))})
         with self.assertRaises(ValueError):observed('skin-device',e|dict(views=e['views']|dict(wide=narrow)))
     def test_need_real_signed_off_control(self):
         cold=dict(sampleHz=6,stockMatches=9,signedFrames=65,signedMatches=0);e=dict(unity=cold,withoutStats=cold,restored=cold|dict(signedMatches=8),emulatedBatteryC=[31.6,35.7],creditsUpdate=['1.0','1.1']);observed('boot-check',e)
@@ -15,6 +18,14 @@ class Features(unittest.TestCase):
         e=dict(oldLocationIgnored=True,enlargedPauseResponded=True,stockEditorRestored=True,portableLayoutRestored=True,original=[63,60],coldEditor=[1070,455],moved=[1070,455],scale='Scale: 156%',opacity='Opacity: 70%');observed('better-controls',e)
         for bad in [dict(oldLocationIgnored=False),dict(moved=e['original']),dict(portableLayoutRestored=False),dict(scale='Scale: 100%')]:
             with self.assertRaises(ValueError):observed('better-controls',e|bad)
+    def test_receipt_rechecks_source_and_observation(self):
+        identity=dict(edition='26.18',source='a'*40,run=11)
+        row=identity|dict(sensitivity=dict(group='decimals',differentThumb=466,importedThumb=566),layout=dict(sensitivityChosen=566,movedAt=[411,460]),differentStick=[564,550],restoredStick=[411,461],fullDocumentMatchedAfterColdLaunch=True,unknownKeyRejected=True)
+        note=announce('settings-file',row,**identity)
+        import json
+        self.assertEqual(json.loads(note.removeprefix('::notice title=Portable global settings::')),row)
+        for bad in [dict(source='b'*40),dict(run=12),dict(edition='26.17'),dict(fullDocumentMatchedAfterColdLaunch=False)]:
+            with self.assertRaises(ValueError):announce('settings-file',row|bad,**identity)
     def test_transferred_stick_not_just_a_matching_file(self):
         e=dict(sensitivity=dict(group='decimals',differentThumb=466,importedThumb=566),layout=dict(sensitivityChosen=566,movedAt=[411,460]),differentStick=[564,550],restoredStick=[411,461],fullDocumentMatchedAfterColdLaunch=True,unknownKeyRejected=True);observed('settings-file',e)
         with self.assertRaises(ValueError):observed('settings-file',e|dict(differentStick=e['restoredStick']))

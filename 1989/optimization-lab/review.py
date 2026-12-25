@@ -20,3 +20,12 @@ if sys.argv[1]=='rooms':
     for n in range(1,5):
         with Image.open(out/f'stop-{n}-caption.png') as im:scores.append(match(im,n))
     print('::notice title=Four reviewed caption matches::'+json.dumps(scores),flush=True)
+
+elif sys.argv[1] in ('budget','limit'):
+    # Keep this required receipt out of the emulator step's annotation quota.
+    # Read the actual completed report and independently recompute its timings.
+    from report import compare
+    take=('A1','B1','B2','A2');record=json.loads((out/'benchmark.json').read_bytes())
+    assert record['run']==int(os.environ['GITHUB_RUN_ID']) and record['source']==os.environ['GITHUB_SHA']
+    print(compare(record,{k:json.loads((out/(k+'-timestamps.json')).read_bytes()) for k in take}),flush=True)
+    print('::notice title=GrannyOptimized benchmark::'+json.dumps(record,separators=(',',':')),flush=True)
