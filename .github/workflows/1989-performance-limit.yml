@@ -1,0 +1,36 @@
+name: Read every stock FPS Limit caption before comparing game frames
+on:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['1989/optimization-lab/limit_control.py','.github/workflows/1989-performance-limit.yml']
+permissions: {contents: read}
+jobs:
+  captions:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - uses: android-actions/setup-android@v3
+        with: {packages: 'platforms;android-35 build-tools;35.0.0'}
+      - name: Fetch trusted original only
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          gh release download v1.3.3 -p granny-legacy-v1.3.3.apk -D "$RUNNER_TEMP"
+          python -m pip install -q Pillow==11.3.0 UnityPy==1.25.4 lz4==4.4.5
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm; sudo udevadm settle
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          ram-size: 4096M
+          heap-size: 512M
+          emulator-options: -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -skin 720x1440
+          script: python 1989/optimization-lab/limit_control.py
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with: {name: stock-visuals-frames, path: '${{ runner.temp }}/limits/*.png', if-no-files-found: ignore}
