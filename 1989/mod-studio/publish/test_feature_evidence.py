@@ -1,7 +1,12 @@
-import copy,unittest
+import unittest
 from feature_evidence import observed
 
 class Features(unittest.TestCase):
+    def test_skins_need_different_live_silhouettes(self):
+        narrow=dict(foregroundAreas=[380,400,395,401],frames=4,changedShapePixels=67)
+        e=dict(physicsAndAnimationObjects=64,apks={k:f'{i:064x}' for i,k in enumerate(('original','narrow','wide','restored','disabled'))},views=dict(narrow=narrow,restored=narrow,wide=narrow|dict(foregroundAreas=[610,630,627,590])))
+        observed('skin-device',e)
+        with self.assertRaises(ValueError):observed('skin-device',e|dict(views=e['views']|dict(wide=narrow)))
     def test_need_real_signed_off_control(self):
         cold=dict(sampleHz=6,stockMatches=9,signedFrames=65,signedMatches=0);e=dict(unity=cold,withoutStats=cold,restored=cold|dict(signedMatches=8),emulatedBatteryC=[31.6,35.7],creditsUpdate=['1.0','1.1']);observed('boot-check',e)
         for key,k,value in [('unity','stockMatches',0),('withoutStats','signedMatches',1),('restored','signedMatches',0)]:

@@ -8,7 +8,7 @@ def add_camera(level,visual):
     require(not any(o.read().m_Layer==layer for o in sf.objects.values() if o.type.name=='GameObject'),'Observer layer in use')
     go=visual.read().m_GameObject.m_PathID
     kinds={sf.objects[p['component']['m_PathID']].type.name for p in sf.objects[go].read_typetree()['m_Component']}
-    require(kinds<={'Transform','SkinnedMeshRenderer'},'Never move a collider, script or rigidbody onto an observer layer')
+    require(kinds<={'Transform','SkinnedMeshRenderer'},'Observer needs a render-only object; found '+', '.join(sorted(kinds)))
     b.existing(go)['m_Layer']=layer
     parent=b.named('Entities/Granny-Stuff/GrannyParent');g,_=b.trans('Disposable live visual camera',parent.path_id,pos=(0,1.05,-4.0))
     proto=next(o for o in sf.objects.values() if o.type.name=='Camera' and o.read_typetree()['m_TargetTexture']==ref(0));cam=proto.read_typetree()

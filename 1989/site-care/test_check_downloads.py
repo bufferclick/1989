@@ -30,6 +30,18 @@ class CandidateDownloads(unittest.TestCase):
         with self.assertRaises(ValueError):targets(text.replace('1989-player-v'+edition+'/', '1989-player-preview-v'+edition+'/'))
         with self.assertRaises(ValueError):targets(text.replace("Granny-Spawn-Selector.roto',", "wrong.roto',"))
 
+    def test_published_credits_does_not_follow_the_working_revision(self):
+        import hashlib,json,zipfile
+        from check_downloads import published_pack
+        tag='roto-compiler-26.15'; name='No-Start-Credits.roto'; public=published_pack(tag,name); working=ROOT/'1989/mods'/name
+        release=json.loads((ROOT/'1989/checks/results/compiler/26.15/release.json').read_bytes())['assets'][name]
+        self.assertEqual('sha256:'+hashlib.sha256(public.read_bytes()).hexdigest(),release['digest'])
+        self.assertEqual(public.stat().st_size,release['size'])
+        with zipfile.ZipFile(public) as old,zipfile.ZipFile(working) as new:
+            self.assertEqual(old.comment,new.comment)
+            self.assertEqual(json.loads(old.read('manifest.json'))['version'],'1.0')
+            self.assertNotEqual(old.read('manifest.json'),new.read('manifest.json'))
+
     def test_single_failed_tag_is_not_a_partial_success(self):
         rows=[('player','1989-player-v26.13','1989.apk'),('intro','roto-compiler-26.13','Fast-Intro.roto')]
         ready=subprocess.CompletedProcess([],0,'{"tag_name":"1989-player-v26.13"}','')

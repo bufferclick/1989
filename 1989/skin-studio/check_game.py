@@ -32,7 +32,7 @@ def installed(src,geometry):
     # Every original run object retains its exact body except the live renderer and
     # the explicitly instrumented camera attachment/layer. In particular, include *all*
     # collision, rigidbody, nav agent, animation components and references in this check.
-    assert all(run.objects[i].get_raw_data()==v for i,v in src['behaviour'].items())
+    assert len(src['behaviour'])>10 and all(run.objects[i].get_raw_data()==v for i,v in src['behaviour'].items())
     if geometry is None:assert ptr==src['ref']
     else:
         assert ptr['m_PathID']!=588;m=bank.objects[ptr['m_PathID']].read_typetree();assert m['m_Name']=='1989 chosen visual' and m['m_BindPose']==src['bind'] and m['m_VertexData']['m_VertexCount']==1024
@@ -88,7 +88,7 @@ def check():
     assert median(views['wide']['foregroundAreas'])>1.30*median(views['narrow']['foregroundAreas']),views
     r.base.start(pkg,r.STATS_ACTIVITY);title(pkg);intro.tap(pkg,1130,380);r.click('Restore original');r.pos('Restore');r.own('Original selected.',how='prefix');r.click('Return to 1989');r.own(r.count(1));sign(1,'Update','restored',None);enter_hud(pkg,intro,'skin-restored');views['restored']=silhouette('original')
     r.home();r.click('TEXTURES, By bufferclick, In use');r.click('Turn off');sign(0,'Update','disabled','disabled');assert len({tuple(s['signerSha256']) for s in signs.values()})==1
-    report=dict(scope='Android 14 side-by-side, private camera tracks living renderer; sign/install for each change, not hot reload. Original colliders and animation components byte-identical, not a physical reach trial.',source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']),views=views,physicsAndAnimationObjects=len(src['behaviour']),apks={n:s['sha256'] for n,s in signs.items()});print('::notice title=Installed Granny visuals::'+json.dumps(report));(r.OUT/'skin-game.json').write_text(json.dumps(report,indent=2)+'\n')
+    report=dict(edition=r.EDITION,scope='Android 14 side-by-side, private camera tracks living renderer; sign/install for each change, not hot reload. Original colliders and animation components byte-identical, not a physical reach trial.',source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']),views=views,physicsAndAnimationObjects=len(src['behaviour']),apks={n:s['sha256'] for n,s in signs.items()});print('::notice title=Installed Granny visuals::'+json.dumps(report));(r.OUT/'skin-game.json').write_text(json.dumps(report,indent=2)+'\n')
 if __name__=='__main__':
     try:check()
     except Exception:

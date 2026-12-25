@@ -1,0 +1,116 @@
+{
+  "source": "3f55378b24242f0d2dd059fa4ed311ac837cc40d",
+  "run": 51835823900,
+  "job": 160254933788,
+  "jobConclusion": "failure",
+  "scope": "Boot subtest only. Stock, signed with Stats, off and mod alone were cold-launched. Play from the standalone mod reached the stock options screen. All readings are from an emulator; later settings re-export failed on Preset. Before the separate 1.1 update test.",
+  "observation": {
+    "emulatedBatteryC": [
+      31.6,
+      35.7
+    ],
+    "scope": "Isolated Android fixture; Unity wordmark compared with stock at 6 samples/s. Local loading presentation until Unity draws the coloured scene; no claim of accelerated engine loading. Both reached title.",
+    "secondsToMatchedTitle": {
+      "stock": 19.926,
+      "signed": 12.338,
+      "signedOff": 15.078,
+      "signedWithoutStats": 9.913
+    },
+    "restored": {
+      "stockBox": [
+        166,
+        71,
+        211,
+        90
+      ],
+      "stockMatches": 8,
+      "signedMatches": 10,
+      "signedPeak": 1.0,
+      "signedFrames": 95,
+      "sampleHz": 6,
+      "stockMatchedSeconds": 1.33,
+      "signedMatchedSeconds": 1.67
+    },
+    "withoutStats": {
+      "stockBox": [
+        166,
+        71,
+        211,
+        90
+      ],
+      "stockMatches": 8,
+      "signedMatches": 0,
+      "signedPeak": 0.246,
+      "signedFrames": 65,
+      "sampleHz": 6,
+      "stockMatchedSeconds": 1.33,
+      "signedMatchedSeconds": 0.0
+    },
+    "stockPlaylist": [
+      [
+        "",
+        2.0
+      ],
+      [
+        "DVloperskylt3",
+        2.0
+      ],
+      [
+        "OmGiCredit_GrannyProjects",
+        3.5
+      ]
+    ],
+    "installedPlaylist": [
+      [
+        "",
+        0.03999999910593033
+      ]
+    ],
+    "installedSplashFlags": [
+      true,
+      true
+    ],
+    "androidSplashEnable": true,
+    "unity": {
+      "stockBox": [
+        166,
+        71,
+        211,
+        90
+      ],
+      "stockMatches": 8,
+      "signedMatches": 0,
+      "signedPeak": 0.247,
+      "signedFrames": 79,
+      "sampleHz": 6,
+      "stockMatchedSeconds": 1.33,
+      "signedMatchedSeconds": 0.0
+    },
+    "scores": [
+      {
+        "stockPeak": 0.869,
+        "stockMatches": 8,
+        "signedPeak": 0.353
+      },
+      {
+        "stockPeak": 0.994,
+        "stockMatches": 20,
+        "signedPeak": 0.655
+      }
+    ],
+    "displayed": [
+      [
+        6.0,
+        177.2
+      ],
+      [
+        6.0,
+        176.5
+      ],
+      [
+        10.0,
+        100.5
+      ]
+    ]
+  }
+}

@@ -49,6 +49,15 @@ def release_metadata(rows):
     return tags
 
 
+def published_pack(tag, name):
+    # The development tree now carries No Start Credits 1.1. The site still
+    # advertises the compatible, issued 1.0 on the 26.15 compiler tag. Verify
+    # that exact file as well as the GitHub release and catalogue digests.
+    if (tag,name)==('roto-compiler-26.15','No-Start-Credits.roto'):
+        return ROOT/'1989/mod-studio/ci/fixtures/public-26.17'/name
+    return ROOT/'1989/mods'/name
+
+
 def run():
     rows=targets((ROOT/'1989roto/web/src/downloads.js').read_text());tags=release_metadata(rows);sha=lambda b:hashlib.sha256(b).hexdigest()
     with tempfile.TemporaryDirectory() as tmp:
@@ -70,7 +79,7 @@ def run():
                 if k=='compiler':assert data.startswith(b'MZ')
                 if edition!='26.11':
                     if k in ('intro','stats','menu','saturation','credits','selector'):
-                        assert data==(ROOT/'1989/mods'/name).read_bytes()
+                        assert data==published_pack(tag,name).read_bytes()
                         if tuple(map(int,edition.split('.'))) >= (26,13):
                             row,=[v for v in json.loads((ROOT/'1989roto/web/src/mod-releases.json').read_text()) if v['file']==url];assert (row['bytes'],row['sha256'])==(size,digest)
             print(f'Verified public {k}: {url} · {size} bytes · {digest}',flush=True)

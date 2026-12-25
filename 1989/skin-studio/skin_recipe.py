@@ -33,7 +33,9 @@ def button(level, data):
     root, rect = bank.trans('1989 TEXTURES', parent, rect=True, layer=layer,
                           m_AnchorMin=xy(.66,.42), m_AnchorMax=xy(.91,.54), m_Pivot=xy(.5,.5))
     im = component(play.m_GameObject.m_PathID,'UnityEngine.UI.Image'); image=copy.deepcopy(level.typed(im))
-    image.update(m_GameObject=ref(root), m_Sprite=ref(0), m_Type=0, m_Color=dict(r=.055,g=.050,b=.047,a=.90), m_RaycastTarget=True)
+    # Same title bank: keep Play's own sprite, image type, tint and material.
+    # Only the target object and click listener differ; no substitute artwork.
+    image.update(m_GameObject=ref(root), m_RaycastTarget=True)
     graphic = bank.insert(im,image); bank.component(root,bank.body('CanvasRenderer',m_GameObject=ref(root),m_CullTransparentMesh=True)); bank.component(root,graphic)
     btn = component(play.m_GameObject.m_PathID,'UnityEngine.UI.Button'); value=copy.deepcopy(level.typed(btn)); value.update(m_GameObject=ref(root),m_TargetGraphic=ref(graphic),m_Interactable=True)
     nav=value['m_Navigation'];nav['m_Mode']=0

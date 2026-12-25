@@ -15,7 +15,11 @@ skin_args=()
 if [[ -n "${SKIN_DEVICE:-}" ]]; then
   [[ "$track" == fixture && "$SKIN_DEVICE" == non-shipping-observer ]] || { echo 'Refusing a test camera in an ordinary game'; exit 1; }; skin_args=(--test-camera)
 fi
-python 1989/skin-studio/skin_recipe.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" "$world/world.json" "$world/textures.json" "${skin_args[@]}" || exit 1
+python 1989/skin-studio/skin_recipe.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" "$world/world.json" "$world/textures.json" "${skin_args[@]}" 2>"$d/skin-layout.err" || {
+  tail -12 "$d/skin-layout.err" >&2
+  echo "::error title=Player visual layout::$(tail -5 "$d/skin-layout.err" | tr '\n' ' ' | cut -c1-1800)"
+  exit 1
+}
 python 1989/intro-lab/player_recipe.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" "$world/world.json" "$world/intro.json"
 python 1989/spawn-build/player_recipe.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" "$world/world.json" "$world/intro.json" "$world/room-layouts.json" --hud "$world/controls.json"
 python 1989roto/tools/compiler.py 1989roto/mods-src/fast-intro "$d/out/Fast-Intro.roto"; cmp "$d/out/Fast-Intro.roto" 1989/mods/Fast-Intro.roto

@@ -2,7 +2,7 @@ name: Select two original GLBs in Files and observe the signed living Granny
 on:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['1989/skin-studio/**','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/Skin*.kt','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/TexturesActivity.kt','1989/mods/TEXTURES.roto','.github/workflows/1989-skin-device.yml']
+    paths: ['1989/mod-studio/version.txt','1989/mod-studio/publish/retry.json','1989/mod-studio/ci/candidate-review.txt','1989/android/app/src/testModstudio/**','1989/skin-studio/**','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/Skin*.kt','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/TexturesActivity.kt','1989/mods/TEXTURES.roto','.github/workflows/1989-skin-device.yml']
 permissions: {contents: read}
 jobs:
   skin:
@@ -29,6 +29,8 @@ jobs:
         with: {packages: 'platforms;android-35 build-tools;35.0.0'}
       - uses: gradle/actions/setup-gradle@v4
         with: {gradle-version: '8.9'}
+      - name: Unit-test the actual mobile GLB stream reader
+        run: gradle -p 1989/android :app:testModstudioUnitTest -PplayerTrack=fixture --tests app.buffer.n1989.studio.SkinMeshTest --console plain
       - name: Assemble a non-shipping device fixture
         run: |
           SKIN_DEVICE=non-shipping-observer bash 1989/mod-studio/ci/build.sh --device-test-only

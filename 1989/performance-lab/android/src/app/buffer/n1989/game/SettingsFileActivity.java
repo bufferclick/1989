@@ -32,7 +32,7 @@ public final class SettingsFileActivity extends Activity {
                 }
                 ok=true;
             }catch(Exception ignored){message=save?"Could not save the global game settings. Your game was not changed.":"Not a compatible global.settings file, or the game has no saved settings yet. Nothing was imported.";}
-            final String text=message,profile=imported;final boolean success=ok;runOnUiThread(()->{if(isDestroyed())return;setResult(success?RESULT_OK:RESULT_CANCELED,new Intent().putExtra("message",text).putExtra("betterControls",profile));finish();});
+            final String text=message,profile=imported;final boolean success=ok,withLayout=ok&&save&&getIntent().hasExtra("betterControls");runOnUiThread(()->{if(isDestroyed())return;setResult(success?RESULT_OK:RESULT_CANCELED,new Intent().putExtra("message",text).putExtra("betterControls",profile).putExtra("exportedBetterControls",withLayout));finish();});
         },"1989 settings document").start();
     }
     private boolean owner(){

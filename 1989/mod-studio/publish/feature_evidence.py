@@ -3,10 +3,11 @@ These are exact-source side-by-side device fixtures, not substitutes for the sta
 APK identity, actual signed-game upgrade, or production OTA checks.
 """
 import json,math,re
-from pathlib import Path
+from statistics import median
 from run_evidence import outputs
 
 CHECKS={
+    'skin-device':('skin','installed-skin-observations','Installed Granny visuals'),
     'better-controls':('controls','better-controls-gameplay','Better Controls in game'),
     'settings-file':('settings','observed-settings-file','Portable global settings'),
     'boot-check':('startup','observed-startup','Boot comparison'),
@@ -18,7 +19,10 @@ def require(ok,why):
 
 
 def observed(kind,row):
-    if kind=='boot-check':
+    if kind=='skin-device':
+        views=row['views'];apks=row['apks']
+        require(set(views)=={'narrow','wide','restored'} and all(v['frames']>=4 and v['changedShapePixels']>60 for v in views.values()) and median(views['wide']['foregroundAreas'])>1.3*median(views['narrow']['foregroundAreas']) and row['physicsAndAnimationObjects']>10 and set(apks)=={'original','restored','narrow','wide','disabled'} and len(set(apks.values()))>=3 and all(re.fullmatch(r'[a-f0-9]{64}',h) for h in apks.values()),'Missing installed moving visual comparison, original bindings or restoration')
+    elif kind=='boot-check':
         def cold(r,visible):return r['sampleHz']==6 and r['stockMatches']>=2 and r['signedFrames']>=2 and (r['signedMatches']>=2 if visible else r['signedMatches']==0)
         require(cold(row['unity'],False) and cold(row['withoutStats'],False) and cold(row['restored'],True) and row['emulatedBatteryC']==[31.6,35.7] and row['creditsUpdate']==['1.0','1.1'],'Missing cold-launch on, off, solo, updated mod or visible battery readings')
     elif kind=='settings-file':

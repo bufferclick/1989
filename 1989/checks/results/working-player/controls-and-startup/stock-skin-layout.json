@@ -1,0 +1,17 @@
+{
+  "source": "084c8dcc6ddbb03f6571d87c955c20fc76ba3259",
+  "run": 51837574922,
+  "job": 160260573500,
+  "jobConclusion": "success",
+  "scope": "Non-instrumented pinned asset layout only. No Android gameplay observation. The separate same-source device job stopped assembling its non-shipping fixture, before installation.",
+  "observation": {
+    "mesh": 867,
+    "vertices": 1024,
+    "indices": 3072,
+    "changedBlocks": 6,
+    "originalMeshUntouched": true,
+    "observer": false,
+    "onlyReference": "living Granny, m_Mesh",
+    "scope": "Asset layout, not a device observation"
+  }
+}

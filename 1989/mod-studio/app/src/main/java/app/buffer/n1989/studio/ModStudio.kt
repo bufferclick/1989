@@ -396,6 +396,8 @@ class ModStudio : Activity() {
             if(result==RESULT_OK && profile!=null){
                 val saved=runCatching{require(profile.length<=2048);BetterLayout.read(this,"global",profile).save(this)}.getOrDefault(false)
                 live.say(if(saved) "$message Better Controls restored; sign again to apply the layout." else "$message The Better Controls layout could not be saved.")
+            }else if(result==RESULT_OK && message.startsWith("Saved global.settings.") && data?.getBooleanExtra("exportedBetterControls",false)!=true && BetterLayout.savedGlobal(this)!=null){
+                live.say("Only stock settings were exported. Re-sign and install the global game with this player, then export again to include Better Controls.")
             }else live.say(message)
             return
         }
