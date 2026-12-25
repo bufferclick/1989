@@ -9,19 +9,21 @@ import re
 import time
 
 
-def frame_count(stats, pkg):
-    """SurfaceFlinger tracks cumulative delivered buffers per layer (not CPU/UI-loop ticks)."""
+def active_surface(stats, pkg, live):
+    """TimeStats can retain *destroyed* layers from earlier cold starts. Never take their max."""
     counts = []
     for block in re.split(r'(?m)^\s*layerName\s*=\s*', stats)[1:]:
-        name = block.partition('\n')[0]
-        if pkg+'/' in name and 'SurfaceView' in name:
+        name = block.partition('\n')[0].strip()
+        if name in live and pkg+'/' in name and 'SurfaceView' in name:
             n = re.search(r'(?m)^\s*totalFrames\s*=\s*(\d+)\s*$', block)
-            if n: counts.append(int(n[1]))
-    return max(counts) if counts else None
+            if n: counts.append((name,int(n[1])))
+    return counts[0] if len(counts)==1 else (None,None)
 
 
 def observe(r, pkg, stage, matched):
-    def frames():return frame_count(r.shell('dumpsys','SurfaceFlinger','--timestats','-dump'),pkg)
+    def frames():
+        live=set(r.shell('dumpsys','SurfaceFlinger','--list').splitlines())
+        return active_surface(r.shell('dumpsys','SurfaceFlinger','--timestats','-dump'),pkg,live)
     pid = r.shell('pidof',pkg)
     win = re.search(r'mCurrentFocus=([^\n]+)',r.shell('dumpsys','window','displays'))
     lifecycle = []; unity = {}
@@ -35,7 +37,7 @@ def observe(r, pkg, stage, matched):
     before = frames(); image1 = r.base.snap(pkg); time.sleep(1); image2 = r.base.snap(pkg); after = frames()
     return dict(stage=stage, package=pkg, visibleTitle=matched, pid=pid,
                 windowFocus=(None if not win else pkg+'/' in win[1]), foreground=r.base.foreground(),
-                lifecycle=lifecycle, unity=unity, surfaceFrames=[before,after],
+                lifecycle=lifecycle, unity=unity, surfaceFrames=([before[1],after[1]] if before[0] and before[0]==after[0] else [None,None]),
                 frameContentChanged=(None if not image1 or not image2 else image1!=image2),
                 lastCaptureSha256=hashlib.sha256(image2).hexdigest() if image2 else None)
 

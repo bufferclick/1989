@@ -1,0 +1,111 @@
+{
+  "source": "4614ddd94198ed0528599d04667a8f5c179c4b85",
+  "layouts": {
+    "run": 51794931189,
+    "job": 160124634685,
+    "result": {
+      "scope": "16 stock-relative directory layouts. No APK or mod is published by this job.",
+      "bytes": 391299,
+      "sha256": "265a39c62f85e266bc27515a6e3c9318d5c96c7b854ca484e13238769691f6c5",
+      "editedBlockCounts": {
+        "--": 8,
+        "t-": 8,
+        "-i": 9,
+        "ti": 9
+      }
+    }
+  },
+  "rooms": {
+    "run": 51794931187,
+    "job": 160124634390,
+    "artifact": 17852289407,
+    "digest": "sha256:01077769c4a193042b0432600e9a62b861603f06e6cffc93ae09ddb2f4ef64cf",
+    "measured": [
+      {
+        "stop": 1,
+        "candidateRoom": "Basement",
+        "expected": [
+          0.53,
+          7.314,
+          0.67
+        ],
+        "observed": [
+          [
+            0.6388888888888893,
+            7.194444444444445,
+            0.6944444444444446
+          ],
+          [
+            0.6388888888888893,
+            7.194444444444445,
+            0.6944444444444446
+          ]
+        ]
+      },
+      {
+        "stop": 2,
+        "candidateRoom": "Living room",
+        "expected": [
+          -18.879,
+          13.345,
+          -7.755
+        ],
+        "observed": [
+          [
+            -18.805555555555557,
+            13.416666666666666,
+            -7.861111111111111
+          ],
+          [
+            -18.805555555555557,
+            13.222222222222221,
+            -7.861111111111111
+          ]
+        ]
+      },
+      {
+        "stop": 3,
+        "candidateRoom": "Bedroom",
+        "expected": [
+          -10.249,
+          20.164,
+          0.595
+        ],
+        "observed": [
+          [
+            -10.25,
+            20.02777777777778,
+            0.6944444444444446
+          ],
+          [
+            -10.25,
+            20.02777777777778,
+            0.6944444444444446
+          ]
+        ]
+      },
+      {
+        "stop": 4,
+        "candidateRoom": "Middle floor",
+        "expected": [
+          2.915,
+          12.484,
+          -23.315
+        ],
+        "observed": [
+          [
+            2.9722222222222214,
+            12.444444444444445,
+            -23.416666666666664
+          ],
+          [
+            2.9722222222222214,
+            12.444444444444445,
+            -23.416666666666664
+          ]
+        ]
+      }
+    ]
+  },
+  "scope": "The revised layout keeps the selector dormant until Play. Independent, non-shipping actor observations verify all four positions. This is not the player publication or the required observer-free playthrough."
+}

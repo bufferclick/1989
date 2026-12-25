@@ -174,7 +174,7 @@ for key in ('announcedBeforeApk','installDisabledUntilVerified','knownOfferOnCol
 pub.check_player_proof(entry)
 print('26.16 must announce before download, gate installation, remember the verified offer and respect opt-out.')
 
-room16=dict(room,playerVersion='26.16',titleFocusReturns=[]);manager16=dict(m,versionName='26.16')
+room16=dict(room,playerVersion='26.16',titleFocusReturns=[],stockControlTitle=True);manager16=dict(m,versionName='26.16')
 pub.check_room_proof(room16,manager16,src,12,pack)
 focus=dict(stage='enabled',pid='312',stalled='306f848b06c07a0ab0d69b8537ea6d3f679152e6d0e22638e4cf7dc8d2eda2ac',visibleTitle='2'*64)
 pub.check_room_proof(room16|{'titleFocusReturns':[focus]},manager16,src,12,pack)
@@ -182,3 +182,8 @@ for returns in (None,[focus,focus],[focus|{'visibleTitle':focus['stalled']}],[fo
     try:pub.check_room_proof(room16|{'titleFocusReturns':returns},manager16,src,12,pack)
     except ValueError:pass
     else:raise AssertionError('Repeated, unknown or unresolved title freeze passed')
+
+for missing in ('stockControlTitle','openedPause'):
+    try:pub.check_room_proof(room16|{missing:False},manager16,src,12,pack)
+    except ValueError:pass
+    else:raise AssertionError('Missing '+missing+' was accepted')

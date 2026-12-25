@@ -100,6 +100,8 @@ def check_room_proof(room, manager, source, run, pack):
           all(re.fullmatch('[0-9a-f]{64}',r[k]) for r in room['playedStops']+[room['restoredPlay']] for k in ('hudSha256','pauseSha256')),
           'Selector playthroughs or disabled-game restore missing')
     if tuple(map(int,manager['versionName'].split('.'))) >= (26,16):
+        check(room.get('stockControlTitle') is True and room.get('openedPause') is True,
+              'Missing visible stock control or interactive room proof')
         returns=room.get('titleFocusReturns')
         check(isinstance(returns,list) and len(returns)<=1 and all(
             f['stage'] in ('enabled','disabled','stop-1','stop-2','stop-4') and re.fullmatch(r'[1-9][0-9]*',f['pid']) and

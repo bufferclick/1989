@@ -18,6 +18,7 @@ jobs:
         run: |
           set -euo pipefail
           python 1989/spawn-build/test_splices.py
+          python 1989/spawn-build/test_title_observation.py
           gh release download v1.3.3 -p granny-legacy-v1.3.3.apk -D "$RUNNER_TEMP"
           python -m pip install -q UnityPy==1.25.4 lz4==4.4.5 Pillow==11.3.0 TypeTreeGeneratorAPI==0.0.10
           stock="$RUNNER_TEMP/granny-legacy-v1.3.3.apk"; world="$RUNNER_TEMP/world.json"; intro="$RUNNER_TEMP/intro.json"; spawn="$RUNNER_TEMP/spawn.json"
