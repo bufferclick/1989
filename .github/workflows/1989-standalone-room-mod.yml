@@ -43,6 +43,8 @@ jobs:
           disable-animations: false
           emulator-options: -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -skin 720x1440
           script: python 1989/spawn-build/import_test.py
+      - if: ${{ !cancelled() }}
+        run: python 1989/optimization-lab/review.py rooms
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
@@ -52,4 +54,58 @@ jobs:
             ${{ runner.temp }}/studio/out/*.png
             ${{ runner.temp }}/studio/out/*-startup.json
             ${{ runner.temp }}/studio/out/standalone-mod.json
+          if-no-files-found: ignore
+  budget:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 32
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: android-actions/setup-android@v3
+        with: {packages: 'platforms;android-35 build-tools;35.0.0'}
+      - uses: actions/download-artifact@v4
+        with: {name: mod-studio-output, path: '${{ runner.temp }}/candidate'}
+      - name: Compile GrannyOptimized, check its contract, and verify the tested player
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -euo pipefail
+          gh release download v1.3.3 -p granny-legacy-v1.3.3.apk -D "$RUNNER_TEMP"
+          python -m pip install -q UnityPy==1.25.4 lz4==4.4.5 Pillow==11.3.0 TypeTreeGeneratorAPI==0.0.10 imageio-ffmpeg==0.6.0
+          command -v tesseract || { sudo apt-get update -qq && sudo apt-get install -y tesseract-ocr tesseract-ocr-eng; }
+          python 1989/optimization-lab/test_budget.py
+          python 1989roto/tools/compiler.py --project 1989roto/GrannyOptimized.1989project "$RUNNER_TEMP/GrannyOptimized.roto"
+          cmp "$RUNNER_TEMP/GrannyOptimized.roto" 1989/mods/GrannyOptimized.roto
+          cd "$RUNNER_TEMP/candidate"; d="$RUNNER_TEMP/studio"; mkdir -p "$d/out"
+          jq -er --arg sha "$GITHUB_SHA" 'select(.source==$sha) | .manager.sha256 + "  1989.apk"' record.json | sha256sum --check -
+          cp 1989.apk "$d/out/"; jq -er .manager.package record.json > "$d/manager-package"
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm; sudo udevadm settle
+      - name: Measure the actual game before, twice with the mobile profile, and again after restoration
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          ram-size: 4096M
+          heap-size: 512M
+          disk-size: 9216M
+          # Exercise the actual installer-to-player window transition, as on a default handset.
+          disable-animations: false
+          emulator-options: -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -skin 720x1440
+          script: python 1989/optimization-lab/benchmark.py
+      - if: ${{ !cancelled() }}
+        run: python 1989/optimization-lab/review.py limit
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: render-budget-benchmark
+          retention-days: 14
+          path: |
+            ${{ runner.temp }}/studio/out/*.png
+            ${{ runner.temp }}/studio/out/*-timestamps.json
+            ${{ runner.temp }}/studio/out/benchmark.json
           if-no-files-found: ignore

@@ -15,7 +15,7 @@ def verify(out):
     manager=out/'1989.apk'
     assert settings['installedFixtureSha256']==hashlib.sha256(manager.read_bytes()).hexdigest()
     assert settings['fullDocumentMatchedAfterColdLaunch'] and settings['unknownKeyRejected'] and settings['purchaseRetained']
-    assert boot['installedPlaylist']==[['',2.0]] and boot['installedSplashFlags']==[True,True] and boot['unity']['stockMatches']>=2 and boot['unity']['signedMatches']>=2 and len(boot['scores'])==2 and len(boot['displayed'])>=2
+    assert len(boot['installedPlaylist'])==1 and boot['installedPlaylist'][0][0]=='' and abs(boot['installedPlaylist'][0][1]-.04)<1e-6 and boot['installedSplashFlags']==[True,True] and boot['unity']['stockMatches']>=2 and boot['unity']['signedFrames']>0 and len(boot['scores'])==2 and len(boot['displayed'])>=2
     with zipfile.ZipFile(manager) as apk:
         assert not any(n.lower().endswith(('.roto', '.1989project', '.apk')) for n in apk.namelist())
     print('Verified the isolated device fixture and its observations. No player or mod distributed.')

@@ -108,6 +108,12 @@ def choose(intro,index,label):
             raw,im=frame();current,_=handle_and_end(im,track,x)
             if current is not None and abs(current-x)<8:
                 assert handle_and_end(im,434,1119)[0]==preset,'The stock Item Preset changed'
+                # Isolate the live caption between the stock knob and the new rail, not
+                # the knob itself or a legend below it. Retain lossless text for review.
+                assert track-434>=65, 'Spawn control too close to Item Preset'
+                cap=im.crop((975,448,1420,track-13)).point(lambda p:255 if p>=199 else 0,mode='1')
+                assert cap.histogram()[-1]>=150, 'No visible selected-room caption'
+                cap.save(r.OUT/(label+'-caption.png'))
                 (r.OUT/(label+'-selected.png')).write_bytes(raw)
                 return current
             time.sleep(.3)
@@ -158,13 +164,14 @@ def run():
             android_home();r.base.start(pkg,r.STATS_ACTIVITY);title(label)
         x=choose(intro,index,label);moves.append([index+1,x]);played.append({'stop':index+1,**play(intro,label)})
         print('::notice title=Imported selector stop::'+json.dumps(played[-1]),flush=True)
+    captions=[sha((r.OUT/f'stop-{i}-caption.png').read_bytes()) for i in (1,2,3,4)];assert len(set(captions))==4,'Caption did not change for each room'
     r.home();r.click(row+', In use');r.click('Turn off');r.own(row+', Off')
     open_game(0,'Update','disabled');off=read_installed(False)
     assert on['signer']==off['signer'] and on['apk']!=off['apk']
     raw,*_=options(intro,'disabled',False);(r.OUT/'restored-options.png').write_bytes(raw)
     restored=play(intro,'restored')
     assert stock_visible,'Unmodified game control did not reach a visible title on this device'
-    result=dict(stockControlTitle=True,titleFocusReturns=title_returns,mod=slug,sha256=sha(pack.read_bytes()),bytes=pack.stat().st_size,source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']),host=r.M,emptyBeforeImport=True,handleStopAndX=moves,playedStops=played,openedPause=True,enabled=on,disabled=off,restoredPlay=restored,playerSha256=player['sha256'],playerVersion=player['versionName'],releaseCompatibility='Ordinary candidate player; separate mod imported through Files. Not a publication test.')
+    result=dict(captionSha256=captions,stockControlTitle=True,titleFocusReturns=title_returns,mod=slug,sha256=sha(pack.read_bytes()),bytes=pack.stat().st_size,source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']),host=r.M,emptyBeforeImport=True,handleStopAndX=moves,playedStops=played,openedPause=True,enabled=on,disabled=off,restoredPlay=restored,playerSha256=player['sha256'],playerVersion=player['versionName'],releaseCompatibility='Ordinary candidate player; separate mod imported through Files. Not a publication test.')
     (r.OUT/'standalone-mod.json').write_text(json.dumps(result,indent=2)+'\n');print('::notice title=Standalone room mod::'+json.dumps(result),flush=True)
 
 if __name__=='__main__':

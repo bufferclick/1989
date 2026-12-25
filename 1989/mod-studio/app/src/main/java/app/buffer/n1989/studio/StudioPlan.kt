@@ -28,16 +28,16 @@ internal class StudioPlan(c:Context,private val stack:Stack,private val global:B
     private fun read(c:Context,n:String)=JSONObject(c.assets.open(n).bufferedReader().use{it.readText()})
     private val title=Scene(read(c,"profile.json"));private val spec=read(c,"wake.json").also{require(it.getString("stock")==STOCK_SHA && it.getInt("schema")==1)}
     override val packageId=stack.branding.id.also{require(studioPackage(it))}
-    override val editBundle=stack.title!=null || stack.wake || stack.intro || stack.world.isNotEmpty() || stack.noStartCredits || stack.selectGrannyRoom
-    private val world=if(stack.world.isEmpty() && !stack.noStartCredits) null else read(c,"world.json").also { require(it.getString("stock")==STOCK_SHA && it.getInt("schema")==1) }
+    override val editBundle=stack.title!=null || stack.wake || stack.intro || stack.world.isNotEmpty() || stack.noStartCredits || stack.selectGrannyRoom || stack.optimized
+    private val world=if(stack.world.isEmpty() && !stack.noStartCredits && !stack.optimized) null else read(c,"world.json").also { require(it.getString("stock")==STOCK_SHA && it.getInt("schema")==1) }
     private val rooms=if(!stack.selectGrannyRoom) null else read(c,"room-layouts.json").let { all->
         require(all.getString("stock")==STOCK_SHA && all.getInt("schema")==1)
         all.getJSONObject("variants").getJSONObject((if(stack.title!=null) "t" else "-")+(if(stack.intro) "i" else "-"))
     }
     private val intro=if(!stack.intro || rooms!=null) null else read(c,"intro.json").also { require(it.getString("stock")==STOCK_SHA && it.getInt("schema")==1) }
     override val extraImages=if(stack.icon==null) emptySet() else spec.getJSONObject("icons").keys().asSequence().toSet()
-    private val adapter=global || stack.stats || stack.menu!=null || stack.saturation!=1f
-    override val gameConfig=if(adapter) ("meter=${stack.stats}\nsaturation=${stack.saturation}\nmenu=${stack.menu?.let { android.util.Base64.encodeToString(it.toString().toByteArray(Charsets.UTF_8),android.util.Base64.NO_WRAP) } ?: ""}\n"+
+    private val adapter=global || stack.optimized || stack.stats || stack.menu!=null || stack.saturation!=1f
+    override val gameConfig=if(adapter) ("meter=${stack.stats}\noptimized=${stack.optimized}\nsaturation=${stack.saturation}\nmenu=${stack.menu?.let { android.util.Base64.encodeToString(it.toString().toByteArray(Charsets.UTF_8),android.util.Base64.NO_WRAP) } ?: ""}\n"+
             (if(global) "layoutGeneration=${java.util.UUID.randomUUID()}\nsettingsManager=${c.packageName}\nsettingsSigner=${hash(requireNotNull(c.packageManager.getPackageInfo(c.packageName,android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES).signingInfo).apkContentsSigners.single().toByteArray())}\n" else "")).toByteArray(Charsets.US_ASCII) else null
     override val frameMeter=if(!adapter) null else read(c,"frame-meter.json").let { spec ->
         val data=c.assets.open("frame-meter.bin").use { it.readBytes() };require(data.size==spec.getInt("bytes") && hash(data)==spec.getString("sha256"));spec.getString("member") to data
@@ -88,6 +88,11 @@ internal class StudioPlan(c:Context,private val stack:Stack,private val global:B
         }
         world?.let { bank->blocks(bank){r,data->
             val b=le(data)
+            // PlayerSettings may also be compacted by the credits recipe. Apply fixed-size
+            // graphics edits first so its copy operation carries the new field values along.
+            if(stack.optimized)r.optJSONArray("renderBudget")?.let { ops->for(k in 0 until ops.length()){
+                val op=ops.getJSONArray(k);val at=op.getInt(0);require(b.getInt(at)==op.getInt(1));b.putInt(at,op.getInt(2))
+            } }
             if(stack.noStartCredits)r.optJSONArray("boot")?.let { ops->for(k in 0 until ops.length()){
                 val op=ops.getJSONArray(k);val a=op.getInt(1);val v=op.getInt(2);val n=op.getInt(3)
                 when(op.getString(0)){

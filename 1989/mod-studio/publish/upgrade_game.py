@@ -3,7 +3,7 @@ Use only the stock APK, manager UI, Android installer, game UI and test screensh
 The fixture transport is never used here. Run only on an initially empty release AVD.
 """
 from pathlib import Path
-import hashlib, io, json, os, re, sys, time, subprocess, zipfile
+import struct, hashlib, io, json, os, re, sys, time, subprocess, zipfile
 from PIL import Image,ImageChops,ImageFilter
 from retained_library import PKG, ROOT, TMP, RESULTS, ui, verified, launch, prior_pack
 from upgrade_pair import pair,edition_code,library_label
@@ -80,7 +80,8 @@ def installed(r, player, label):
         assert game.read(member)==host and b'meter=true' in game.read('assets/1989-game.properties').splitlines()
     from check_boot import playlist
     splash,engine,entries=playlist(f)
-    expected=[('',2.)] if label=='after' else [('',2.),('DVloperskylt3',2.),('OmGiCredit_GrannyProjects',3.5)]
+    remaining=2. if edition_code(NEW)<26017 else struct.unpack('<f',struct.pack('<f',.04))[0]
+    expected=[('',remaining)] if label=='after' else [('',2.),('DVloperskylt3',2.),('OmGiCredit_GrannyProjects',3.5)]
     assert splash and engine and entries==expected,('Installed credit playlist',label,entries)
     result={k:ident[k] for k in ('package','sha256','signerSha256','launcher')}
     result.update(hostSha256=hashlib.sha256(host).hexdigest(),playlist=entries)
@@ -170,7 +171,8 @@ def run(public):
     elif edition_code(OLD)>=26015:
         from meter_position import displacement
         obs['position']=displacement(r.OUT/'old-meter.png',r.OUT/'new-meter.png',obs['oldSamples'][-1][0],obs['newSamples'][-1][0])
-        assert (obs['position']['dxPixels'],obs['position']['dyPixels'])==(0,0) and abs(b['glyphRows']-a['glyphRows'])<=1,'Unexpected meter geometry change'
+        expected_dy=-2 if edition_code(OLD)<26017<=edition_code(NEW) else 0
+        assert (obs['position']['dxPixels'],obs['position']['dyPixels'])==(0,expected_dy) and abs(b['glyphRows']-a['glyphRows'])<=1,'Unexpected meter geometry change'
     else:raise ValueError('No meter comparison specified for this pair of editions')
     intro=r.intro_tools();intro.tap(r.COPY,*intro.start_to_tips(r.COPY,'new'));intro.frame(r.COPY,'updated-hud',intro.HUD,intro.STICK)
     obs['gameplaySamples']=meter(r.COPY,'new-gameplay-meter.png');intro.tap(r.COPY,63,60);intro.frame(r.COPY,'updated-pause',intro.PAUSE,intro.OPTIONS)

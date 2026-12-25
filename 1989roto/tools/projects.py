@@ -14,6 +14,7 @@ PACKAGE = re.compile(r'app\.buffer\.n1989\.mods(?:\.[a-z][a-z0-9_]{0,30}){1,4}')
 TITLE, WAKE, EXPORT, ICON = 'overlay/menu/subtitle.txt','overlay/player/wake.json','overlay/app/export.json','overlay/app/icon.png'
 CLOCK, GRAVITY, INTRO = 'overlay/game/clock.json', 'overlay/world/gravity.json', 'overlay/player/intro.json'
 WORLD = {CLOCK: ('scale',(0.5,1,2,4)), GRAVITY: ('multiplier',(0.5,1,1.5,2)), INTRO: ('scale',(20,))}
+OPTIMIZED = 'overlay/graphics/render-budget.json'
 STATS = 'overlay/hud/performance.json'
 SATURATION = 'overlay/visuals/saturation.json'
 MENU = 'overlay/ui/menu.json'
@@ -21,7 +22,7 @@ START_CREDITS = "overlay/start/credits.json"
 ROOM_SELECTOR = 'overlay/options/granny-spawn.json'
 ROOMS = ['basement','living-room','bedroom','middle-floor']
 LIBRARY_ICON = 'overlay/library/icon.png'  # presentation only; never a launcher or a winning game slot
-SLOTS = {ROOM_SELECTOR,LIBRARY_ICON,START_CREDITS,TITLE,WAKE,EXPORT,ICON,STATS,SATURATION,MENU,*WORLD}
+SLOTS = {OPTIMIZED,ROOM_SELECTOR,LIBRARY_ICON,START_CREDITS,TITLE,WAKE,EXPORT,ICON,STATS,SATURATION,MENU,*WORLD}
 
 def new():
     bundle=compiler.new_bundle()
@@ -80,6 +81,8 @@ def check_slots(parts):
             if type(x) not in (float,int) or v.keys()!={'multiplier'} or not 0<=x<=3:raise ValueError('Saturation multiplier must be between 0 and 3 (2 doubles saturation).')
         elif key==MENU:
             menu(json.loads(b.decode()))
+        elif key==OPTIMIZED:
+            if json.loads(b.decode())!={'profile':'mobile'}:raise ValueError('Use the built-in mobile render budget.')
         elif key==ROOM_SELECTOR:
             if json.loads(b.decode()) != {'rooms': ROOMS}:raise ValueError('Use exactly the four supported Granny spawn rooms in stop order.')
         elif key==START_CREDITS:

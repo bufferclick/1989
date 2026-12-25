@@ -106,7 +106,7 @@ def test():
     def order():return [ui.label(n) for n in ui.tree() if ui.label(n) in (title,speed)]
     assert order()==[speed,title];click(title);click('Move up');assert order()==[title,speed];click(title);click('Move down');assert order()==[speed,title]
     theme('Dark');assert brightness()<70;screen('dark.png');theme('Light');assert brightness()>190;theme('System');shell('cmd','uimode','night','yes');home();assert brightness()<70;shell('cmd','uimode','night','no');home();assert brightness()>190
-    more('Links and help');own('AI author readme');own('Website on GitHub');shell('input','keyevent','KEYCODE_BACK')
+    more('Links and help');own('1989 guide');own('Website on GitHub');shell('input','keyevent','KEYCODE_BACK')
     # Cancellation leaves both the original and the verified private installation retry intact.
     ui.push(OUT/'Performance-Stats.roto','Performance-Stats.roto');add('Performance-Stats.roto');own(count(3))
     tap_sign(3,'Install','installer.png');ui.tap(ui.wait(lambda n:installer(n,'Cancel')));own('Install game');assert not shell('pm','list','packages',COPY)

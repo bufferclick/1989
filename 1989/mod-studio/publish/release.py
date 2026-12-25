@@ -99,6 +99,8 @@ def check_room_proof(room, manager, source, run, pack):
           [r['stop'] for r in room['playedStops']]==[3,1,4,2] and
           all(re.fullmatch('[0-9a-f]{64}',r[k]) for r in room['playedStops']+[room['restoredPlay']] for k in ('hudSha256','pauseSha256')),
           'Selector playthroughs or disabled-game restore missing')
+    if tuple(map(int,manager['versionName'].split('.'))) >= (26,17):
+        captions=room.get('captionSha256') or [];check(len(set(captions))==len(captions)==4 and all(re.fullmatch('[0-9a-f]{64}',h) for h in captions),'Four distinct room captions required')
     if tuple(map(int,manager['versionName'].split('.'))) >= (26,16):
         check(room.get('stockControlTitle') is True and room.get('openedPause') is True,
               'Missing visible stock control or interactive room proof')
@@ -108,6 +110,27 @@ def check_room_proof(room, manager, source, run, pack):
             f['stalled']=='306f848b06c07a0ab0d69b8537ea6d3f679152e6d0e22638e4cf7dc8d2eda2ac' and
             re.fullmatch('[0-9a-f]{64}',f['visibleTitle']) and f['visibleTitle']!=f['stalled'] for f in returns),
             'Unknown or unresolved title freeze; no playable room proof')
+
+def build_outputs(version):
+    # Keep the exact artifact contract for old selections. Newer releases include
+    # a matched on/off benchmark on the candidate, independent of the four-room AVD.
+    writers={'mod-studio-output':'build'}
+    if has_library_art(version):writers['separate-mod-observations']='rooms / separate'
+    if tuple(map(int,version.split('.'))) >= (26,17):writers['render-budget-benchmark']='rooms / budget'
+    return set(writers.values())|{'review'},writers
+
+
+def check_budget_proof(b, manager, source, run):
+    mods=HERE.parents[1]/'mods';states=b['conditions'];signs=b['signs']
+    check(b['source']==source and b['run']==run and b['player']==manager['sha256'] and b['restored'] is True and
+          (b['pack'],b['stats'])==tuple(sha((mods/(n+'.roto')).read_bytes()) for n in ('GrannyOptimized','Performance-Stats')),
+          'Benchmark does not match the selected player and packs')
+    check(set(states)=={'A1','B1','B2','A2'} and set(signs)=={'A1','B1','A2'} and
+          all(len(s['signer'])==1 and s['signer']==signs['A1']['signer'] for s in signs.values()) and
+          len({s['apk'] for s in signs.values()})>=2 and len({w['limit'] for w in states.values()})==1 and
+          all(w['seconds']>=10 and w['intervals']>=8 and 0<w['medianMs']<=w['p95Ms']<=w['longestMs'] and
+              abs(w['fps']-w['intervals']/w['seconds'])<.1 and len(w['displayed'])>=2 and len(w['pauseObservedMs'])==3 and min(w['pauseObservedMs'])>0 for w in states.values()),
+          'Incomplete matched Android benchmark')
 
 def check_player_proof(record):
     builds=record['builds'];fresh=record['signedGameHUD'];restart=record['restartGameHUD']
@@ -194,9 +217,7 @@ def main():
           ('success', src, BRANCH, REPO, '.github/workflows/1989-mod-studio.yml'), 'Wrong Android build')
     from run_evidence import outputs
     rooms = has_library_art(version)
-    expected_jobs = {'build','review','rooms / separate'} if rooms else {'build','review'}
-    writers = {'mod-studio-output':'build'}
-    if rooms: writers['separate-mod-observations']='rooms / separate'
+    expected_jobs,writers=build_outputs(version)
     jobs, artifacts = outputs(api,route,r,expected_jobs,writers)
     art = artifacts['mod-studio-output']
     check(art['id'] == artifact and art['name'] == 'mod-studio-output' and not art['expired'] and
@@ -226,6 +247,10 @@ def main():
             notes=api(f"check-runs/{job['id']}/annotations?per_page=100")
             room,=[json.loads(n['message']) for n in notes if n['title']=='Standalone room mod']
             check_room_proof(room,manager,src,run,(HERE.parents[1]/'mods/Granny-Spawn-Selector.roto').read_bytes())
+        if 'rooms / budget' in jobs:
+            rows=api(f"check-runs/{jobs['rooms / budget']['id']}/annotations?per_page=100")
+            budget,=[json.loads(n['message']) for n in rows if n['title']=='GrannyOptimized benchmark']
+            check_budget_proof(budget,manager,src,run)
         file=d/NAME;file.write_bytes(data);assets=[str(file)]
         fp,=manager['signerSha256'];check(re.fullmatch(r'[0-9a-f]{64}',fp),'No verified signer')
         expected=(HERE/'previous-stable.txt').read_text().strip() if (HERE/'previous-stable.txt').is_file() else None
@@ -241,6 +266,8 @@ def main():
 ''' if version=='26.15' else ''
         if version=='26.16':
             edition_notes = '- **New update available** appears on entry as soon as a newer stable release is known. The APK downloads automatically. **Update** becomes available only after verification; Android still asks before installing. **Later** and the auto-check setting are respected.\n'
+        if version=='26.17':
+            edition_notes='- The Granny spawn slider sits lower and names the selected room. Performance Stats is two pixels higher. No Start Credits requests 0.04 s instead of 2 s for the remaining logo; engine loading is not accelerated. GrannyOptimized is a separate optional mobile render profile; no mod is preinstalled.\n'
         notes=d/'notes.md'
         notes.write_text(f'''[**Download 1989.apk**]({url}) · Android 9+. **Player only: no game and no mods are included.** A new installation starts with an empty mod library. An in-place update keeps the library you already have.
 

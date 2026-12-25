@@ -1,4 +1,4 @@
-"""Remove two named custom credits from the pinned boot playlist, not their durations.
+"""Remove two named credits and reduce only the remaining authored display duration by 50×.
 Keep the first entry, Unity's splash flags, all sprites, and every unrelated serialized object.
 Only small integers/copy ranges are emitted; never ship PlayerSettings or a logo image.
 """
@@ -13,10 +13,10 @@ def extend(raw, groups):
     logos=tree['m_SplashScreenLogos'];require([x['logo'] for x in logos]==[{'m_FileID':1,'m_PathID':p} for p in (1726,1727,1728)] and sf.externals[0].path==bank+'.assets','Different startup playlist')
     names=[sprites.objects[v['logo']['m_PathID']].peek_name() for v in logos];require(names==['','DVloperskylt3','OmGiCredit_GrannyProjects'],'Unexpected credit sprites')
     def encoded(rows):return struct.pack('<I',len(rows))+b''.join(struct.pack('<iqf',v['logo']['m_FileID'],v['logo']['m_PathID'],v['duration']) for v in rows)
-    seq=encoded(logos);require(old.count(seq)==1,'Ambiguous boot playlist');at=old.index(seq);next_tree=copy.deepcopy(tree);next_tree['m_SplashScreenLogos']=logos[:1];fresh=o.save_typetree(next_tree);delta=len(old)-len(fresh);require(delta==32 and fresh==old[:at]+encoded(logos[:1])+old[at+len(seq):],'Boot edit would affect another field')
+    seq=encoded(logos);require(old.count(seq)==1,'Ambiguous boot playlist');at=old.index(seq);next_tree=copy.deepcopy(tree);remaining=copy.deepcopy(logos[:1]);require(remaining[0]['duration']==2.,'Unexpected first logo duration');remaining[0]['duration']=struct.unpack('<f',struct.pack('<f',2./50))[0];next_tree['m_SplashScreenLogos']=remaining;fresh=o.save_typetree(next_tree);delta=len(old)-len(fresh);require(delta==32 and fresh==old[:at]+encoded(remaining)+old[at+len(seq):],'Boot edit would affect another field')
     info=struct.pack('<qqIi',o.path_id,o.byte_start-sf.header.data_offset,o.byte_size,o.type_id);meta=body[:sf.header.data_offset];require(sf.header.version==22 and meta.count(info)==1,'Missing object size');size_at=meta.index(info)+16
     end=o.byte_start+len(old);pos=o.byte_start+at
-    ops=[('int',size_at,len(old),len(fresh)),('int',pos,3,1),('copy',pos+len(seq),pos+20,end-pos-len(seq)),('zero',end-delta,delta,0)]
+    ops=[('int',size_at,len(old),len(fresh)),('int',pos,3,1),('int',pos+16,struct.unpack('<I',struct.pack('<f',2.))[0],struct.unpack('<I',struct.pack('<f',remaining[0]['duration']))[0]),('copy',pos+len(seq),pos+20,end-pos-len(seq)),('zero',end-delta,delta,0)]
     def apply(buf,ops):
         for kind,a,b,c in ops:
             if kind=='int':require(struct.unpack_from('<I',buf,a)==(b,),'Different source int');struct.pack_into('<I',buf,a,c)

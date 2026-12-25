@@ -169,7 +169,7 @@ class ModStudio : Activity() {
     }
     private fun open(url:String){runCatching{startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE))}.onFailure{live.say("No browser is available.")}}
     private fun links(){
-        val sites=linkedMapOf("Community mods" to MOD_SITE,"View on GitHub" to PLAYER_REPO, "Website on GitHub" to "https://github.com/bufferclick/1989roto", "Releases" to "https://github.com/bufferclick/1989/releases", "AI author readme" to SITE+"guide/ai/author-prompt.txt", "Original game on Game Jolt" to "https://gamejolt.com/games/grannylegacy/1011593")
+        val sites=linkedMapOf("Community mods" to MOD_SITE,"View on GitHub" to PLAYER_REPO, "Website on GitHub" to "https://github.com/bufferclick/1989roto", "Releases" to "https://github.com/bufferclick/1989/releases", "1989 guide" to SITE+"guide/", "Original game on Game Jolt" to "https://gamejolt.com/games/grannylegacy/1011593")
         AlertDialog.Builder(this).setTitle("Links and help").setItems((sites.keys+"How to use 1989").toTypedArray()){_,i->
             sites.values.elementAtOrNull(i)?.let(::open) ?: detail("Add .roto files, tap a mod to reorder it, then sign. Android asks before installing the separate copy. Keep this 1989 installation and its data: it holds your game update key.")
         }.setNegativeButton("Close",null).show()

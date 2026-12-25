@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 import re
 import subprocess
-from release import BRANCH, REPO, api, check_player_proof, check_room_proof
+from release import BRANCH, REPO, api, check_player_proof, check_room_proof, build_outputs, check_budget_proof
 from upgrade_pair import edition_code, pair
 from run_evidence import outputs
 
@@ -22,13 +22,12 @@ def prep(build, clock, dest, *, prior=None):
         route=f'actions/runs/{run}'; record=api(route)
         assert (record['path'],record['conclusion'],record['head_branch'],record['head_repository']['full_name'])==(f'.github/workflows/1989-{name}.yml','success',BRANCH,REPO)
         player = name == 'mod-studio'
-        names = {'build','review','rooms / separate'} if player else {'compare'}
-        writers = {'mod-studio-output':'build','separate-mod-observations':'rooms / separate'} if player else {'intro-restart-timings-not-an-apk':'compare'}
+        names,writers=build_outputs(edition) if player else ({'compare'},{'intro-restart-timings-not-an-apk':'compare'})
         jobs,artifacts=outputs(api,route,record,names,writers)
         assert all(not a['expired'] and re.fullmatch('sha256:[a-f0-9]{64}',a['digest']) for a in artifacts.values())
         return record['head_sha'],{n:j['id'] for n,j in jobs.items()},artifacts,record['run_attempt']
     source,jobs,arts,attempt=workflow(build,'mod-studio');cs,cj,ca,clock_attempt=workflow(clock,'intro-restart')
-    assert cs==source and jobs.keys()=={'build','review','rooms / separate'} and arts.keys()=={'mod-studio-output','separate-mod-observations'} and cj.keys()=={'compare'}
+    assert cs==source and jobs.keys()==build_outputs(edition)[0] and arts.keys()==build_outputs(edition)[1].keys() and cj.keys()=={'compare'}
     subprocess.run(['git','merge-base','--is-ancestor',source,'HEAD'],check=True)
     notes=lambda job:api(f'check-runs/{job}/annotations?per_page=100')
     def obs(rows, key):
@@ -39,6 +38,9 @@ def prep(build, clock, dest, *, prior=None):
     rec=json.loads(raw);check_player_proof(rec);m=rec['manager'];old=json.loads(prior if prior is not None else (RESULTS/f'v{previous}/record.json').read_bytes())['manager']
     assert (rec['source'],rec['run'],m['versionName'],m['versionCode'],m['package'],m['signerSha256'],m['sha256'])==(source,build,edition,edition_code(edition),'app.buffer.n1989.player',old['signerSha256'],idx['1989.apk'][1])
     room=obs(notes(jobs['rooms / separate']),'Standalone room mod');check_room_proof(room,m,source,build,(ROOT/'1989/mods/Granny-Spawn-Selector.roto').read_bytes())
+    budget=None
+    if 'rooms / budget' in jobs:
+        budget=obs(notes(jobs['rooms / budget']),'GrannyOptimized benchmark');check_budget_proof(budget,m,source,build)
     times=notes(cj['compare']);clocks={}
     for cond in ('stock','scoped'):
         clocks[cond]={}
@@ -55,6 +57,7 @@ def prep(build, clock, dest, *, prior=None):
     dest.mkdir(parents=True,exist_ok=False);(dest/'record.json').write_bytes(raw)
     for name,data in [('provenance',prov),('clocks',dict(run=clock,attempt=clock_attempt,source=cs,jobs=cj,artifacts={n:a['digest'] for n,a in ca.items()},measurements=clocks)),('release-selector',room),('edition',receipt)]:
         (dest/(name+'.json')).write_text(json.dumps(data,indent=2)+'\n')
+    if budget:(dest/'benchmark.json').write_text(json.dumps(budget,indent=2)+'\n')
     print('Ready for the gated stable publisher:',receipt['tag'],m['sha256'])
 
 if __name__=='__main__':

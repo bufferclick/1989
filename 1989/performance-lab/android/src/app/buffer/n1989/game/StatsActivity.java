@@ -31,6 +31,17 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
     private long first, last;
     private int intervals;
     private boolean seenBuffer;
+    // Explicit adb log-tag opt-in on a test device. No frame records on ordinary
+    // installs, no network or file logging. Batch producer timestamps to avoid logging per frame.
+    private final boolean traceFrames=Log.isLoggable("RotoBench",Log.DEBUG);
+    private final StringBuilder stamps=traceFrames?new StringBuilder(1400):null;
+    private long batchStart;
+    private void trace(long stamp){
+        if(!traceFrames)return;
+        if(stamps.length()==0)batchStart=stamp;
+        stamps.append(stamp).append(' ');
+        if(stamp-batchStart>=500_000_000L || stamps.length()>1300){Log.d("RotoBench",stamps.toString());stamps.setLength(0);}
+    }
     private static View findPlayer(View node) {
         if (node.getClass().getName().equals("com.unity3d.player.UnityPlayer")) return node;
         if (node instanceof ViewGroup) {
@@ -38,6 +49,15 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
             for (int i=0;i<g.getChildCount();i++) {View found=findPlayer(g.getChildAt(i)); if(found!=null)return found;}
         }
         return null;
+    }
+    // Ask Android to deliver this touchscreen gesture without waiting for its next
+    // input batch. Do not consume/replay events or start a high-frequency polling loop.
+    @Override public boolean dispatchTouchEvent(android.view.MotionEvent event) {
+        if (game != null && game.optimized && event.getActionMasked()==android.view.MotionEvent.ACTION_DOWN
+                && event.isFromSource(android.view.InputDevice.SOURCE_TOUCHSCREEN)) {
+            getWindow().getDecorView().requestUnbufferedDispatch(event);
+        }
+        return super.dispatchTouchEvent(event);
     }
     @Override protected void onCreate(Bundle state) {
         // Games with a SurfaceView can render fine inside a software-composited Activity.
@@ -51,8 +71,8 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         meter=new TextView(this);meter.setTextColor(Color.WHITE);meter.setBackgroundColor(0xff141414);meter.setAlpha(0.5f);
         meter.setTextSize(10);meter.setIncludeFontPadding(false);meter.setTypeface(android.graphics.Typeface.MONOSPACE);int pad=Math.round(3*getResources().getDisplayMetrics().density);
         meter.setPadding(pad,pad/2,pad,pad/2);meter.setClickable(false);meter.setFocusable(false);meter.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);reset();
-        FrameLayout.LayoutParams pos=new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.LEFT);// Two physical pixels to the right of the 26.14 meter. Preserve its bottom inset, size and opacity.
-        pos.setMargins(pad*2+2,pad*2,pad*2,pad*2);
+        FrameLayout.LayoutParams pos=new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.LEFT);// Preserve the horizontal inset; lift by two physical pixels, independent of density.
+        pos.setMargins(pad*2+2,pad*2,pad*2,pad*2+2);
         try {
             player=findPlayer(content);if(player==null)throw new IllegalStateException();
             displayChanged=player.getClass().getMethod("displayChanged",int.class,Surface.class);
@@ -66,6 +86,7 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         attachMenu(content);
     }
     private void setSaturation(float amount){
+        if (amount==1f) { texture.setLayerPaint(new android.graphics.Paint()); return; }
         android.graphics.ColorMatrix matrix=new android.graphics.ColorMatrix();matrix.setSaturation(amount);
         android.graphics.Paint paint=new android.graphics.Paint();paint.setColorFilter(new android.graphics.ColorMatrixColorFilter(matrix));texture.setLayerPaint(paint);
     }
@@ -84,7 +105,7 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         try {return !Boolean.FALSE.equals(displayChanged.invoke(player,0,to));}
         catch (ReflectiveOperationException|RuntimeException unavailable) {return false;}
     }
-    private void reset(){first=last=0;intervals=0;if(meter!=null)meter.setText("— FPS · — ms");}
+    private void reset(){if(traceFrames)stamps.setLength(0);first=last=0;intervals=0;if(meter!=null)meter.setText("— FPS · — ms");}
     @Override protected void onResume(){super.onResume();foreground=true;reset();}
     @Override protected void onPause(){foreground=false;reset();super.onPause();}
     @Override public void onSurfaceTextureAvailable(SurfaceTexture s,int w,int h){
@@ -98,6 +119,7 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         long stamp=s.getTimestamp(); // producer's unscaled monotonic ns; redraws of our text never count
         if(!seenBuffer){Log.i("RotoFrameStats", "Received first game image; positive timestamp="+(stamp>0));seenBuffer=true;}
         if(stamp<=0||stamp==last)return;
+        trace(stamp);
         if(last==0||stamp<last||stamp-last>3_000_000_000L){first=last=stamp;intervals=0;return;}
         last=stamp;intervals++;
         if(stamp-first<700_000_000L)return;

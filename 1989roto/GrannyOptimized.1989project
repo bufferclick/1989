@@ -1,0 +1,13 @@
+{
+  "schema": 2,
+  "bundleUuid": "86bf0f8c-f696-418f-9223-5fd033a7d70b",
+  "modId": "buffer.granny-optimized",
+  "creator": "bufferclick",
+  "version": "1.0",
+  "apkName": "MyCoolMod.apk",
+  "appName": "",
+  "bundleId": "app.buffer.n1989.grannylegacy.modded",
+  "iconFile": "",
+  "modFolder": "mods-src/granny-optimized",
+  "modTitle": "GrannyOptimized"
+}
