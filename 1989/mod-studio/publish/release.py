@@ -122,12 +122,12 @@ def build_outputs(version):
 
 def check_budget_proof(b, manager, source, run):
     mods=HERE.parents[1]/'mods';states=b['conditions'];signs=b['signs']
-    check(b['source']==source and b['run']==run and b['player']==manager['sha256'] and b['restored'] is True and
+    check(b['managerPackage']==manager['package']=='app.buffer.n1989.player' and b['source']==source and b['run']==run and b['player']==manager['sha256'] and b['restored'] is True and
           (b['pack'],b['stats'])==tuple(sha((mods/(n+'.roto')).read_bytes()) for n in ('GrannyOptimized','Performance-Stats')),
           'Benchmark does not match the selected player and packs')
     check(set(states)=={'A1','B1','B2','A2'} and set(signs)=={'A1','B1','A2'} and
           all(len(s['signer'])==1 and s['signer']==signs['A1']['signer'] for s in signs.values()) and
-          len({s['apk'] for s in signs.values()})>=2 and len({w['limit'] for w in states.values()})==1 and
+          len({s['apk'] for s in signs.values()})>=2 and all((w['limit'],w['limitText'])==('finite 144','FPS Limit (144)') and .58<=w['captionIoU']<=1 for w in states.values()) and
           all(w['seconds']>=10 and w['intervals']>=8 and 0<w['medianMs']<=w['p95Ms']<=w['longestMs'] and
               abs(w['fps']-w['intervals']/w['seconds'])<.1 and len(w['displayed'])>=2 and len(w['pauseObservedMs'])==3 and min(w['pauseObservedMs'])>0 for w in states.values()),
           'Incomplete matched Android benchmark')

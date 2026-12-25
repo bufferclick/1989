@@ -5,7 +5,7 @@ from PIL import Image
 actor=sys.argv[1]=='actor'
 rooms=actor or sys.argv[1]=='rooms'
 out=Path(os.environ['RUNNER_TEMP'])/('spawn-observations' if actor else 'studio/out')
-for name in ([f'stop-{n}-caption' for n in (1,2,3,4)] if rooms else ['A1-limit-right','A1-limit-left','B1-limit-right','B1-limit-left']):
+for name in ([f'stop-{n}-caption' for n in (1,2,3,4)] if rooms else [name+'-limit-active' for name in ('A1','B1','B2','A2')]):
     p=out/(name+'.png')
     if not p.is_file():continue
     raw=p.read_bytes();im=Image.open(io.BytesIO(raw));box=None

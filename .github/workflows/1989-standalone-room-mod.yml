@@ -76,6 +76,7 @@ jobs:
           gh release download v1.3.3 -p granny-legacy-v1.3.3.apk -D "$RUNNER_TEMP"
           python -m pip install -q UnityPy==1.25.4 lz4==4.4.5 Pillow==11.3.0 TypeTreeGeneratorAPI==0.0.10 imageio-ffmpeg==0.6.0
           command -v tesseract || { sudo apt-get update -qq && sudo apt-get install -y tesseract-ocr tesseract-ocr-eng; }
+          python 1989/optimization-lab/test_limits.py
           python 1989/optimization-lab/test_budget.py
           python 1989roto/tools/compiler.py --project 1989roto/GrannyOptimized.1989project "$RUNNER_TEMP/GrannyOptimized.roto"
           cmp "$RUNNER_TEMP/GrannyOptimized.roto" 1989/mods/GrannyOptimized.roto

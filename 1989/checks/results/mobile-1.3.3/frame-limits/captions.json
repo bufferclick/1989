@@ -1,0 +1,68 @@
+{
+  "stockSha256": "1ae4c210feedbbb12aab7341bc8b3f5a5ad73f887d2d60e97409346c4160844c",
+  "source": "61b6e4b0c772ce4e79a5a035b2d928ce28ff03f0",
+  "run": 51810586409,
+  "job": 160174443983,
+  "frame": [
+    1440,
+    720
+  ],
+  "box": [
+    885,
+    317,
+    1162,
+    365
+  ],
+  "threshold": 182,
+  "stops": [
+    {
+      "stop": 0,
+      "caption": "FPS Limit (V-Sync)",
+      "x": 922,
+      "mask": "0-V-Sync.png",
+      "maskSha256": "6b57ad88c42ce5caca4752f6fcf49b2d5383e708cd119002a2c43e9d3e0ce392",
+      "fullFrameSha256": "f93ddffaf184e8e89b693deea34b8ae8f025e7f88ab425f7a034dd1c85d87551"
+    },
+    {
+      "stop": 1,
+      "caption": "FPS Limit (30)",
+      "x": 964,
+      "mask": "1-30.png",
+      "maskSha256": "b401b34d2d36af20ef827b923f4d218e98beb28d0a1ff19ec640586eb919abe4",
+      "fullFrameSha256": "2ebf306c5c85390083ceef5e00a780d65d48f396daea5b08b2ff65df5d247465"
+    },
+    {
+      "stop": 2,
+      "caption": "FPS Limit (60)",
+      "x": 1005,
+      "mask": "2-60.png",
+      "maskSha256": "19ef9131439eeca29d9b084a13e3f74a5ce4a94d4170dacf1c34ff1aaf5fd3a5",
+      "fullFrameSha256": "f5f1a0f5319dc4d2b7747da051c2539028d020682a1bed52ad2bd94481ea4d26"
+    },
+    {
+      "stop": 3,
+      "caption": "FPS Limit (90)",
+      "x": 1045,
+      "mask": "3-90.png",
+      "maskSha256": "d005a86150d8651ed92c289c81d3db9e523fc003f4fe67c2f67fc1d498843ec1",
+      "fullFrameSha256": "3e1a27befba9fff7f2148b52c4237898eabc339817a461b11068640d2571170b"
+    },
+    {
+      "stop": 4,
+      "caption": "FPS Limit (120)",
+      "x": 1085,
+      "mask": "4-120.png",
+      "maskSha256": "7ce965f405be45bf136715352c637dd71cd9947fa2ecf43ddced90ec7c555e61",
+      "fullFrameSha256": "955b61296e55b3737ee3fd91eaa7aa31936c4b79226a9064047f63592b70fe65"
+    },
+    {
+      "stop": 5,
+      "caption": "FPS Limit (144)",
+      "x": 1126,
+      "mask": "5-144.png",
+      "maskSha256": "549cae66ed871afe890d426cebeb7ca278ae04ab6f849cc695bebaff0587c9ca",
+      "fullFrameSha256": "f43782ff8edea96dd6908f2def2a310e07974950b29ee3cb1bb29feb557f6213"
+    }
+  ],
+  "scope": "Every whole-number slider stop tapped on the pinned Android game. Values transcribed from the cropped lossless text. V-Sync and 144 are NOT uncapped."
+}
