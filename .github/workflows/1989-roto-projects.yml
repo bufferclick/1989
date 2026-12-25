@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['1989roto/tools/**','1989roto/desktop/**','.github/workflows/1989-roto-projects.yml']
+    paths: ['1989roto/tools/**','1989roto/desktop/**','1989roto/GrannyOptimized.1989project','1989roto/mods-src/granny-optimized/**','1989/mods/GrannyOptimized.roto','.github/workflows/1989-roto-projects.yml']
 permissions: {contents: read}
 jobs:
   windows:
@@ -41,13 +41,17 @@ jobs:
           if ($p.ExitCode -ne 0 -or (Get-FileHash "$form/From-EXE.roto").Hash -ne (Get-FileHash "$form/Moon room.roto").Hash) { throw 'Portable output differs from the editor build.' }
           python -c "import sys,zipfile,json;z=zipfile.ZipFile(sys.argv[1]);assert z.namelist()==['manifest.json','overlay/world/gravity.json'] and json.loads(z.read('manifest.json'))['title']=='Moon room'" "$form/From-EXE.roto"
           if ($LASTEXITCODE) { exit 1 }
-          $selector = (Resolve-Path ../Granny-Spawn-Selector.1989project).Path
-          $rooms = Join-Path $form 'Granny-Spawn-Selector.roto'
-          $p = Start-Process (Resolve-Path dist/roto-mod-compiler.exe) -ArgumentList @('--project',('"'+$selector+'"'),('"'+$rooms+'"')) -Wait -PassThru
-          if ($p.ExitCode) { throw "Selector project failed in the portable EXE: $($p.ExitCode)" }
-          python -c "import sys,zipfile as z;a=z.ZipFile(sys.argv[1]);b=z.ZipFile('../../1989/mods/Granny-Spawn-Selector.roto');assert a.comment==b.comment and a.namelist()==b.namelist() and all(a.read(n)==b.read(n) for n in b.namelist())" "$rooms"
-          if ($LASTEXITCODE) { throw 'Portable EXE changed selector data, artwork, or identity' }
+          foreach ($name in @('Granny-Spawn-Selector','GrannyOptimized')) {
+            $project = (Resolve-Path "../$name.1989project").Path
+            $pack = Join-Path $form "$name.roto"
+            $reference = (Resolve-Path "../../1989/mods/$name.roto").Path
+            $p = Start-Process (Resolve-Path dist/roto-mod-compiler.exe) -ArgumentList @('--project',('"'+$project+'"'),('"'+$pack+'"')) -Wait -PassThru
+            if ($p.ExitCode) { throw "$name failed in the portable EXE: $($p.ExitCode)" }
+            python -c "import sys,zipfile as z;a,b=map(z.ZipFile,sys.argv[1:]);assert a.comment==b.comment and a.namelist()==b.namelist() and all(a.read(n)==b.read(n) for n in b.namelist())" "$pack" "$reference"
+            if ($LASTEXITCODE) { throw "${name}: portable EXE changed the payload, artwork or identity" }
+          }
           Write-Output '::notice title=Portable selector build::The EXE built the separate project with the same room data, library artwork, manifest and bundle UUID.'
+          Write-Output '::notice title=Portable GrannyOptimized build::The EXE built the separate mobile profile and GO artwork with the reviewed manifest and bundle UUID. Not an Android performance benchmark.'
           mkdir review; Copy-Item dist/roto-mod-compiler.exe,"$form/compiler.png","$form/From-EXE.roto" review/
       - uses: actions/upload-artifact@v4
         with: {name: electron-roto-windows-x64, path: 1989roto/desktop/review/, if-no-files-found: error, retention-days: 30}
