@@ -1,0 +1,95 @@
+"""Route the signed title's TEXTURES control to Android Files. Re-sign three times,
+check the actual installed asset banks and observe the live renderer in the disposable
+camera. Do not pass from the recipe, editor, hash or APK alone."""
+import hashlib,io,json,math,os,re,struct,sys,time,traceback,zipfile
+from pathlib import Path
+from PIL import Image,ImageChops
+HERE=Path(__file__).resolve().parents[1]
+sys.path[:0]=[str(HERE/'mod-studio/ci'),str(HERE/'host/unity-samples/Textures/Authoring')]
+import device_studio as r
+from local_game import title,enter_hud
+from recipe import ASSET,select,read
+from mobile_rig import LIVE,inspect
+from build_skin import rig,probe,encode
+
+
+def actor(scene):
+    objs=scene.objects;trs={v.m_GameObject.m_PathID:(o.path_id,v.m_Father.m_PathID) for o in objs.values() if o.type.name in ('Transform','RectTransform') for v in [o.read()]};ids={i:g for g,(i,_) in trs.items()}
+    def names(g):
+        p=[]
+        while g is not None:
+            p.append(objs[g].peek_name());g=ids.get(trs[g][1]);assert len(p)<80
+        return '/'.join(p[::-1])
+    return next(o for o in objs.values() if o.type.name=='SkinnedMeshRenderer' and names(o.read().m_GameObject.m_PathID)==LIVE)
+
+
+def installed(src,geometry):
+    f=r.installed_copy(r.COPY);ident=r.identity(f);assert ident['package']==r.COPY and ident['signerSha256']!=[r.CERT]
+    with zipfile.ZipFile(f) as z: raw=z.read(ASSET)
+    if geometry=='disabled':assert hashlib.sha256(raw).hexdigest()==src['bundle'];return ident
+    data,_=select(raw,re.compile(r'level1|sharedassets0\.assets'));run=read(data['level1']);bank=read(data['sharedassets0.assets']);o=run.objects[src['actor']];visual=o.read_typetree();ptr=visual['m_Mesh'].copy();visual['m_Mesh']=src['ref']
+    assert visual==src['renderer'] and bank.objects[588].get_raw_data()==src['stockMesh'];assert ptr['m_FileID']==3
+    # Every original run object retains its exact body except the live renderer and
+    # the explicitly instrumented camera attachment/layer. In particular, include *all*
+    # collision, rigidbody, nav agent, animation components and references in this check.
+    assert all(run.objects[i].get_raw_data()==v for i,v in src['behaviour'].items())
+    if geometry is None:assert ptr==src['ref']
+    else:
+        assert ptr['m_PathID']!=588;m=bank.objects[ptr['m_PathID']].read_typetree();assert m['m_Name']=='1989 chosen visual' and m['m_BindPose']==src['bind'] and m['m_VertexData']['m_VertexCount']==1024
+        verts=m['m_VertexData']['m_DataSize'];ix=bytes(m['m_IndexBuffer']);assert len(verts)==1024*72 and len(ix)==3072*2
+        for i,v in enumerate(geometry['vertices']):
+            x,y,z=v['position'];actual=struct.unpack_from('<3f',verts,24*i);assert math.dist(actual,(x,y,-z))<1e-4
+            name,= [w[0] for w in v['weights']];assert struct.unpack_from('<4f4i',verts,40*1024+32*i)==(1.,0.,0.,0.,src['names'].index(name),0,0,0)
+        ind=[i for a,b,c in geometry['triangles'] for i in (a,c,b)];assert struct.unpack('<3072H',ix)==tuple(ind+[0]*(3072-len(ind)))
+    return ident
+
+
+def silhouette(label):
+    box=(round(.67*1440)+3,round((1-.43-.50)*720)+3,round(.97*1440)-3,round((1-.43)*720)-3)
+    end=time.monotonic()+38;areas=[];masks=[];moving=0
+    while time.monotonic()<end:
+        b=r.base.snap(r.COPY)
+        if not b:continue
+        crop=Image.open(io.BytesIO(b)).convert('RGB').crop(box).resize((160,144));mask=Image.new('L',crop.size);mask.putdata([0 if g>140 and g>max(rr,bb)+70 else 255 for rr,g,bb in crop.getdata()]);area=mask.histogram()[255]
+        if not 100<area<160*144*.76:continue
+        if masks and ImageChops.difference(masks[-1],mask).histogram()[255]<8:continue
+        if not masks:(r.OUT/(label+'-actor.png')).write_bytes(b)
+        masks.append(mask);areas.append(area)
+        # A camera attached to the nav root follows its translation and rotation. Check
+        # changes after cropping and normalizing the silhouette, not just a moving dot.
+        def shape(m):return m.crop(m.getbbox()).resize((80,80)).point(lambda x:255 if x>128 else 0)
+        moving=max(moving,ImageChops.difference(shape(masks[0]),shape(mask)).histogram()[255]);time.sleep(.35)
+        if len(masks)>=6 and moving>60:break
+    assert len(masks)>=4 and moving>60,(label,len(masks),moving,areas)
+    (r.OUT/(label+'-motion.png')).write_bytes(b);return dict(foregroundAreas=areas,frames=len(masks),changedShapePixels=moving)
+
+
+def check():
+    assert r.M=='app.buffer.n1989.player.rehearsal';d=r.D;doc,_=inspect(r.APK);bones,world=rig(doc)
+    shapes={n:probe(bones,world,n) for n in ('narrow','wide')}
+    for k,geo in shapes.items():
+        f=d/(k+'.glb');f.write_bytes(encode(bones,geo));r.ui.push(f,f.name)
+    bad=d/'invalid.glb';bad.write_bytes(b'glTF'+bytes(40));r.ui.push(bad,bad.name)
+    with zipfile.ZipFile(r.APK) as z:stock=z.read(ASSET)
+    data,_=select(stock,re.compile(r'level1|sharedassets0\.assets'));scene=read(data['level1']);mesh=read(data['sharedassets0.assets']).objects[588];a=actor(scene);v=a.read_typetree()
+    src=dict(actor=a.path_id,ref=v['m_Mesh'],renderer=v,stockMesh=mesh.get_raw_data(),bind=mesh.read_typetree()['m_BindPose'],names=[b['name'] for b in bones],bundle=hashlib.sha256(stock).hexdigest(),behaviour={o.path_id:o.get_raw_data() for o in scene.objects.values() if o.type.name.endswith('Collider') or o.type.name in ('Animation','Animator','NavMeshAgent','Rigidbody','CharacterController')})
+    del stock,data,scene,mesh,a
+    r.install_stock(r.APK);assert 'Success' in r.adb('install',r.MANAGER);r.home();pack=r.OUT/'TEXTURES.roto';r.ui.push(pack,pack.name);r.add(pack.name);r.own(r.count(1));pkg=r.COPY;intro=r.intro_tools()
+    signs={};views={}
+    def sign(n,op,key,geo):r.ui.tap(r.tap_sign(n,op));r.opened_game(pkg);title(pkg);signs[key]=installed(src,geo)
+    def files():intro.tap(pkg,1130,380);r.own('Choose GLB in Files');r.click('Choose GLB in Files')
+    def choose(name,ok):r.ui.file_row(name);r.own(('Selected ' if ok else 'File not accepted.'),how='prefix')
+    sign(1,'Install','original',None);files();r.shell('input','keyevent','KEYCODE_BACK');r.own('Cancelled.',how='prefix');r.click('Choose GLB in Files');choose('narrow.glb',True);r.screen('skin-files-selection.png');r.click('Return to 1989');r.own(r.count(1));sign(1,'Update','narrow',shapes['narrow'])
+    for k in ('narrow','wide'):
+        if k=='wide':
+            r.base.start(pkg,r.STATS_ACTIVITY);title(pkg);files();choose('invalid.glb',False);r.click('Choose GLB in Files');choose('wide.glb',True);r.click('Return to 1989');r.own(r.count(1));sign(1,'Update','wide',shapes[k])
+        enter_hud(pkg,intro,'skin-'+k);views[k]=silhouette(k)
+    from statistics import median
+    assert median(views['wide']['foregroundAreas'])>1.30*median(views['narrow']['foregroundAreas']),views
+    r.base.start(pkg,r.STATS_ACTIVITY);title(pkg);intro.tap(pkg,1130,380);r.click('Restore original');r.pos('Restore');r.own('Original selected.',how='prefix');r.click('Return to 1989');r.own(r.count(1));sign(1,'Update','restored',None);enter_hud(pkg,intro,'skin-restored');views['restored']=silhouette('original')
+    r.home();r.click('TEXTURES, By bufferclick, In use');r.click('Turn off');sign(0,'Update','disabled','disabled');assert len({tuple(s['signerSha256']) for s in signs.values()})==1
+    report=dict(scope='Android 14 side-by-side, private camera tracks living renderer; sign/install for each change, not hot reload. Original colliders and animation components byte-identical, not a physical reach trial.',source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']),views=views,physicsAndAnimationObjects=len(src['behaviour']),apks={n:s['sha256'] for n,s in signs.items()});print('::notice title=Installed Granny visuals::'+json.dumps(report));(r.OUT/'skin-game.json').write_text(json.dumps(report,indent=2)+'\n')
+if __name__=='__main__':
+    try:check()
+    except Exception:
+        print('::error title=Installed skin check::'+' | '.join(traceback.format_exc(limit=5).splitlines())[-2000:],flush=True);r.screen('skin-failure.png');raise

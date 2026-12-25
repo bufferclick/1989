@@ -46,6 +46,14 @@ class ProjectTests(unittest.TestCase):
         for bad in (b'{"editor":"other"}',b'{"editor":"better-controls","class":"alternate"}'):
             with self.assertRaises(ValueError):p.check_slots({p.BETTER:bad})
 
+    def test_textures_selects_only_the_living_visual_adapter(self):
+        p.build(p.load(ROOT/'TEXTURES.1989project'),self.out)
+        with zipfile.ZipFile(self.out) as z, zipfile.ZipFile(ROOT.parent/'1989/mods/TEXTURES.roto') as checked:
+            self.assertEqual(z.namelist(),['manifest.json',p.TEXTURES]);self.assertEqual(z.comment,checked.comment)
+            self.assertEqual(json.loads(z.read(p.TEXTURES)),{'profile':'living-granny'})
+            for n in z.namelist():self.assertEqual(z.read(n),checked.read(n))
+        with self.assertRaises(ValueError):p.check_slots({p.TEXTURES:b'{"profile":"living-granny","file":"a.glb"}'})
+
     def test_composable_menu_and_runtime_colour_limits(self):
         good={'title':'Game tools','buttons':[{'label':'+25','action':'addGold','value':25},{'label':'Normal','action':'setSaturation','value':1},{'label':'Meter','action':'toggleStats'}]}
         p.check_slots({p.MENU:json.dumps(good).encode(),p.SATURATION:b'{"multiplier":2}'})

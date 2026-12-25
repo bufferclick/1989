@@ -2,7 +2,7 @@
 Append a private low-poly Mesh, never replace the shared stock mesh. Only the living
 renderer can be redirected to it. No downloaded script, component, URL or file offset.
 """
-import argparse, copy, json, re, struct, sys
+import argparse, copy, json, os, re, struct, sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parents[1]
@@ -12,8 +12,9 @@ from markers import empty, child, element, encode
 from recipe import ASSET, STOCK, directory, stock_zip, select, read, b64, one, require
 from scene import ref, apply_edits
 from bundle import plan, header
-from player_recipe import starts, param, bank_start
+from positions import starts, param, bank_start
 from mobile_rig import LIVE, inspect
+from splices import compose, retained_interval
 
 # This compact sign-time profile is deliberately smaller than the editable runtime.
 VERTICES, INDICES = 1024, 3072
@@ -69,7 +70,7 @@ def buffers(common, data, mesh_id):
     return ops,idx,clone.byte_start+ii,clone.byte_start+vi
 
 
-def build(apk, world, dest):
+def build(apk, world, dest, observe=False):
     require(world['stock']==STOCK,'Wrong world settings')
     rig,_=inspect(apk)
     with stock_zip(apk) as z:
@@ -79,16 +80,21 @@ def build(apk, world, dest):
         common=Bank(read(data[COMMON]),level,scene=False);edits,new,i_at,v_at=buffers(common,data[COMMON],588)
         body=o.get_raw_data();node=common.node(o);require(encode(node,v,level.sf)==body,'Renderer readback differs');p=v['m_Mesh'];p['m_PathID']=new;changed=encode(node,v,level.sf);old=struct.pack('<q',588);fresh=struct.pack('<q',new)
         at=one((m.start() for m in re.finditer(re.escape(old),body) if body[:m.start()]+fresh+body[m.end():]==changed),'Only mesh path may change');at+=o.byte_start
-        require(level1[at:at+8]==old,'Wrong renderer address');ops={'level0':title,COMMON:edits,'level1':[(at,8,old)]};blocks,growth=plan(raw,ops);_,_,rows,banks=directory(raw);pos=starts(rows,blocks)
-        for name,bank,off,n in [('skinUri','level0',link,len(URI)),('meshAt','level1',at,8),('indicesAt',COMMON,i_at,2*INDICES),('verticesAt',COMMON,v_at,72*VERTICES)]:
+        require(level1[at:at+8]==old,'Wrong renderer address');run=[]
+        if observe:
+            require(os.environ.get('SKIN_DEVICE')=='non-shipping-observer','Test-only camera is not available to a normal build')
+            from observe import add_camera
+            run=add_camera(level,o)
+        mapped=retained_interval(at,8,run);ops={'level0':title,COMMON:edits,'level1':compose(len(level1),run,[(mapped,8,old)])};blocks,growth=plan(raw,ops);_,_,rows,banks=directory(raw);pos=starts(rows,blocks)
+        for name,bank,off,n in [('skinUri','level0',link,len(URI)),('meshAt','level1',mapped,8),('indicesAt',COMMON,i_at,2*INDICES),('verticesAt',COMMON,v_at,72*VERTICES)]:
             row,a=param(blocks,pos,bank_start(banks,bank,growth)+off,n);row[name]=a
         wake=json.loads((HERE/'mod-studio/app/src/main/recipes/wake.json').read_bytes());headers={}
         for w,g in ((False,False),(True,False),(False,True),(True,True)):
             other=[dict(r,size=r['layout'][0]) for r in ((wake['blocks'] if w else [])+(world['blocks'] if g else []))];full=blocks+other
             require(len(full)==len({b['sourceAt'] for b in full}),'Cannot compose skin with world or wake');headers[('w' if w else '-')+('g' if g else '-')]=b64(header(raw,full,growth))
-        out=dict(schema=1,stock=STOCK,meshId=new,bones=[dict(name=b['name'],inverseBind=b['inverseBind']) for b in rig['bones']],blocks=blocks,headers=headers)
+        out=dict(schema=1,stock=STOCK,observer=observe,meshId=new,bones=[dict(name=b['name'],inverseBind=b['inverseBind']) for b in rig['bones']],blocks=blocks,headers=headers)
         dest.write_text(json.dumps(out,separators=(',',':'),allow_nan=False)+'\n')
-        print('::notice title=Stock skin slot::'+json.dumps(dict(mesh=new,vertices=VERTICES,indices=INDICES,changedBlocks=len(blocks),originalMeshUntouched=True,onlyReference='living Granny, m_Mesh',scope='Asset layout, not a device observation')))
+        print('::notice title=Stock skin slot::'+json.dumps(dict(mesh=new,vertices=VERTICES,indices=INDICES,changedBlocks=len(blocks),originalMeshUntouched=True,observer=observe,onlyReference='living Granny, m_Mesh',scope='Asset layout, not a device observation')))
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('stock',type=Path);p.add_argument('world',type=Path);p.add_argument('out',type=Path);a=p.parse_args();build(a.stock,json.loads(a.world.read_bytes()),a.out)
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('stock',type=Path);p.add_argument('world',type=Path);p.add_argument('out',type=Path);p.add_argument('--test-camera',action='store_true');a=p.parse_args();build(a.stock,json.loads(a.world.read_bytes()),a.out,a.test_camera)

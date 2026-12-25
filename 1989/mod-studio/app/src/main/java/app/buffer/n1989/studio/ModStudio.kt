@@ -146,6 +146,7 @@ class ModStudio : Activity() {
     private fun controlScope(s:Stack)=if(global) "global" else s.branding.id
     private fun stamp(s: Stack) = hash(buildString {
         append("$version/global:$global\n");append(uriString ?: "installed"); append("\n"); append(target(s))
+        if(s.textures)append("\nvisual:").append(SkinProfile.current(this@ModStudio,controlScope(s))?:"original")
         if(s.better)append(BetterLayout.read(this@ModStudio,controlScope(s)).encode())
         append("\nlabel:").append(s.branding.name);append("\nicon:").append(s.icon?.let(::hash))
         for ((path, id) in s.winners) {
@@ -312,6 +313,7 @@ class ModStudio : Activity() {
         val options = mutableListOf(if (row.on) "Turn off" else "Turn on")
         if (s.rows.first().id != row.id) options.add("Move up")
         if (s.rows.last().id != row.id) options.add("Move down")
+        if(s.winners[TEXTURES]==row.id)options.add("Choose Granny visual")
         if(s.winners[BETTER]==row.id)options.add("Edit controls")
         options.add("Mod details"); options.add("Remove mod")
         AlertDialog.Builder(this).setTitle(row.manifest.getString("title")).setItems(options.toTypedArray()) { _, i ->
@@ -319,6 +321,7 @@ class ModStudio : Activity() {
                 "Remove mod" -> AlertDialog.Builder(this).setMessage("Remove this mod from 1989? Your .roto file stays in Files.")
                     .setPositiveButton("Remove") { _, _ -> lib.edit(row.id, "remove"); live.say() }.setNegativeButton("Cancel", null).show()
                 "Move up", "Move down" -> { lib.edit(row.id,if(options[i]=="Move up")"up" else "down");live.say() }
+                "Choose Granny visual" ->startActivity(Intent(this,TexturesActivity::class.java).putExtra("profile",controlScope(s)))
                 "Edit controls" ->startActivity(Intent(this,ControlsActivity::class.java).putExtra("profile",controlScope(s)))
                 "Mod details" -> {
                     val files = row.manifest.getJSONArray("files")

@@ -24,15 +24,20 @@ private fun poolString(src:ByteArray,old:String,fresh:String,utf8:Boolean):ByteA
     if(utf8){dst[end]=fresh.length.toByte();dst[end+1]=text.size.toByte()} else out.putShort(end,fresh.length.toShort())
     text.copyInto(dst,end+2);out.putInt(4,dst.size);out.putInt(pool+4,end-pool+extra);out.putInt(pool+16,flags and 1.inv());out.putInt(pool+h+idx*4,end-first);return dst
 }
-internal class StudioPlan(c:Context,private val stack:Stack,private val global:Boolean,scope:String):GameCopyPlan {
+internal class StudioPlan(c:Context,private val stack:Stack,private val global:Boolean,private val scope:String):GameCopyPlan {
     private fun read(c:Context,n:String)=JSONObject(c.assets.open(n).bufferedReader().use{it.readText()})
     private val title=Scene(read(c,"profile.json"));private val spec=read(c,"wake.json").also{require(it.getString("stock")==STOCK_SHA && it.getInt("schema")==1)}
     override val packageId=stack.branding.id.also{require(studioPackage(it))}
-    override val editBundle=stack.better || stack.title!=null || stack.wake || stack.intro || stack.world.isNotEmpty() || stack.noStartCredits || stack.selectGrannyRoom || stack.optimized
+    override val editBundle=stack.textures || stack.better || stack.title!=null || stack.wake || stack.intro || stack.world.isNotEmpty() || stack.noStartCredits || stack.selectGrannyRoom || stack.optimized
     private val world=if(stack.world.isEmpty() && !stack.noStartCredits && !stack.optimized) null else read(c,"world.json").also { require(it.getString("stock")==STOCK_SHA && it.getInt("schema")==1) }
     private val manager=c.packageName
     private val controls=if(stack.better)BetterLayout.read(c,scope) else null
-    private val rooms=if(!stack.selectGrannyRoom && !stack.better) null else read(c,if(stack.better)"controls.json" else "room-layouts.json").let { all->
+    private val skin=if(stack.textures){
+        require(stack.title==null && !stack.intro && !stack.selectGrannyRoom && !stack.better){"For this TEXTURES profile, turn off the menu subtitle, scoped intro, room selector and Better Controls before signing. Your other mods were not changed."}
+        SkinProfile.spec(c)
+    }else null
+    private val visual=skin?.let{SkinProfile.selected(c,scope,it)}
+    private val rooms=skin ?: if(!stack.selectGrannyRoom && !stack.better) null else read(c,if(stack.better)"controls.json" else "room-layouts.json").let { all->
         require(all.getString("stock")==STOCK_SHA && all.getInt("schema")==1)
         all.getJSONObject("variants").getJSONObject((if(stack.title!=null) "t" else "-")+(if(stack.intro) "i" else "-")+(if(!stack.better) "" else if(stack.selectGrannyRoom) "r" else "-"))
     }
@@ -109,7 +114,7 @@ internal class StudioPlan(c:Context,private val stack:Stack,private val global:B
             };data
         } }
         val label=if(rooms!=null) stack.title?.let(title::label) else null
-        (rooms ?: intro)?.let { bank->blocks(bank){r,data->sceneBlock(r,data,stack.world["scale"] ?: 1f,label).also { controls?.apply(r,it,manager) }} }
+        (rooms ?: intro)?.let { bank->blocks(bank){r,data->sceneBlock(r,data,stack.world["scale"] ?: 1f,label).also { controls?.apply(r,it,manager);if(skin!=null)SkinProfile.apply(r,it,visual,skin.getLong("meshId"),manager,scope) }} }
         for((start,write) in steps){transfer(src,output,start-pos);pos=start+write()}
         transfer(src,output,title.sourceBytes-pos);require(src.read()==-1)
     }
