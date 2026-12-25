@@ -17,7 +17,7 @@ jobs:
         run: |
           test "$HAS_SEAT" = yes || { echo '::error title=Engine test not run::No configured Unity test seat. No game or engine result.'; exit 1; }
           p="$GITHUB_WORKSPACE/VisualProject"; mkdir -p "$p"/{Assets,Packages,ProjectSettings}
-          cp -r 1989/host/unity-samples/Textures/{Runtime,Tests} "$p/Assets/"
+          cp -r 1989/host/unity-samples/Textures/{Runtime,Tests,Editor} "$p/Assets/"
           python "$p/Assets/Tests/make_skin.py" "$p/Assets/Resources/RotoTestSkin.bytes"
           printf 'm_EditorVersion: 2022.3.62f2\n' > "$p/ProjectSettings/ProjectVersion.txt"
           echo '{"dependencies":{"com.unity.test-framework":"1.1.33","com.unity.ugui":"1.0.0","com.unity.modules.animation":"1.0.0","com.unity.modules.physics":"1.0.0","com.unity.modules.jsonserialize":"1.0.0","com.unity.modules.uielements":"1.0.0","com.unity.modules.imgui":"1.0.0"}}' > "$p/Packages/manifest.json"
@@ -34,11 +34,17 @@ jobs:
           cliVersion: v0.1.83
           testMode: PlayMode
           githubToken: ''
-      - name: Reject zero tests or a non-animated result
+      - name: Diagnose only scoped compiler errors and require a positive animated result
+        if: always()
         run: |
-          python - <<'PY'
+          PYTHONPATH=original-port/build-report python - <<'PY'
+          from summarize import safe_text, ERROR
           from pathlib import Path
           import xml.etree.ElementTree as E
-          rows=[c for p in Path('artifacts').rglob('*.xml') for c in E.parse(p).iter('test-case') if c.get('name')=='SkinnedVerticesFollowOriginalBoneAndColliderStaysPut'];assert len(rows)==1 and rows[0].get('result')=='Passed',rows
+          for p in Path('artifacts').rglob('*.log'):
+              msgs=[m for line in p.open(errors='replace') if (m:=safe_text(line)) and ERROR.search(m)];print('::notice title=Scoped engine diagnostics::'+(' | '.join(dict.fromkeys(msgs))[:1300] or 'No compiler errors extracted'))
+          rows=[c for p in Path('artifacts').rglob('*.xml') for c in E.parse(p).iter('test-case') if c.get('name')=='SkinnedVerticesFollowOriginalBoneAndColliderStaysPut']
+          if rows and rows[0].get('result')!='Passed':print('::error title=Skin animation test::'+' | '.join(m for line in (rows[0].findtext('failure/message') or 'Failed').splitlines() if (m:=safe_text(line)))[:900])
+          assert len(rows)==1 and rows[0].get('result')=='Passed',rows
           print('::notice title=Animated rig test::Unity BakeMesh followed the original moving bone with reordered GLB joints and an unchanged capsule; synthetic actor only.')
           PY

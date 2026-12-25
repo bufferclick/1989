@@ -37,7 +37,7 @@ namespace Buffer.Roto.Textures {
         }
         static Column Read(Doc d,byte[] b,int bin,int id,string shape,int width,int limit,params int[] formats){
             Need(id>=0&&id<d.accessors.Length,"Missing mesh accessor");var a=d.accessors[id];
-            Need(a!=null&&a.type==shape&&a.count>=1&&a.count<=limit&&!a.normalized&&a.sparse==null&&Array.IndexOf(formats,a.componentType)>=0,"Unsupported accessor: "+shape);
+            Need(a!=null&&a.type==shape&&a.count>=1&&a.count<=limit&&!a.normalized&&(a.sparse==null||a.sparse.count==0)&&Array.IndexOf(formats,a.componentType)>=0,"Unsupported accessor: "+shape);
             Need(a.bufferView>=0&&a.bufferView<d.bufferViews.Length,"Missing buffer view");var v=d.bufferViews[a.bufferView];
             int unit=a.componentType==5126?4:a.componentType==5121?1:2;
             Need(v!=null&&v.buffer==0&&v.byteOffset>=0&&v.byteLength>0&&(long)v.byteOffset+v.byteLength<=d.buffers[0].byteLength,"Buffer view outside GLB");
@@ -54,7 +54,7 @@ namespace Buffer.Roto.Textures {
             var d=JsonUtility.FromJson<Doc>(new UTF8Encoding(false,true).GetString(bytes,20,j));
             Need(d!=null&&d.asset!=null&&d.asset.version=="2.0"&&(d.extensionsRequired==null||d.extensionsRequired.Length==0)&&d.meshes!=null&&d.meshes.Length==1&&d.meshes[0]!=null&&
                  d.meshes[0].primitives!=null&&d.meshes[0].primitives.Length==1&&d.skins!=null&&d.skins.Length==1&&d.buffers!=null&&d.buffers.Length==1&&d.buffers[0]!=null&&
-                 d.buffers[0].uri==null&&d.buffers[0].byteLength<=bl&&d.buffers[0].byteLength>=bl-3&&d.nodes!=null&&d.nodes.Length<=4096&&d.accessors!=null&&d.accessors.Length<=256&&d.bufferViews!=null&&d.bufferViews.Length<=256,"Use one embedded, uncompressed skinned triangle primitive");
+                 string.IsNullOrEmpty(d.buffers[0].uri)&&d.buffers[0].byteLength<=bl&&d.buffers[0].byteLength>=bl-3&&d.nodes!=null&&d.nodes.Length<=4096&&d.accessors!=null&&d.accessors.Length<=256&&d.bufferViews!=null&&d.bufferViews.Length<=256,"Use one embedded, uncompressed skinned triangle primitive");
             var prim=d.meshes[0].primitives[0];var skin=d.skins[0];
             // Require an explicit TRIANGLES mode. JsonUtility maps an omitted mode to 0;
             // the example writer explicitly emits 4. Never interpret POINTS as triangles.
