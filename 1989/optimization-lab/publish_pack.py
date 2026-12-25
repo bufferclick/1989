@@ -12,7 +12,8 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT/'1989/mod-studio/publish'), str(ROOT/'1989roto/tools')]
 from catalogue import release as catalogue_row
-from release import BRANCH, REPO, api, check_budget_proof, require_public_repository
+from release import BRANCH, REPO, api, build_outputs, check_budget_proof, require_public_repository
+from run_evidence import outputs
 
 VERSION, PREVIOUS = '26.17', '26.16'
 TAG = 'roto-mods-' + VERSION
@@ -55,6 +56,14 @@ def publish():
     read = lambda path: json.loads(path.read_bytes())
     record = read(folder/'record.json'); manager = record['manager']; benchmark = read(folder/'benchmark.json')
     check_budget_proof(benchmark, manager, record['source'], record['run'])
+    # A local JSON with the correct APK digest is not proof that these particular mod bytes ran.
+    device_route = f"actions/runs/{record['run']}"; device = api(device_route)
+    require((device['conclusion'], device['head_sha'], device['head_branch'], device['head_repository']['full_name'], device['path']) ==
+            ('success', record['source'], BRANCH, REPO, '.github/workflows/1989-mod-studio.yml'), 'Wrong player test')
+    tested, _ = outputs(api, device_route, device, *build_outputs(VERSION))
+    measured = api(f"check-runs/{tested['rooms / budget']['id']}/annotations?per_page=100")
+    require([json.loads(n['message']) for n in measured if n['title'] == 'GrannyOptimized benchmark'] == [benchmark],
+            'Pack was not measured by the actual stable-player job')
     receipt = read(folder/'public-update.json'); route = f"actions/runs/{receipt['run']}"; workflow = api(route)
     require(workflow['path'] in ('.github/workflows/1989-auto-player-release.yml', '.github/workflows/1989-phone-release.yml') and
             workflow['head_repository']['full_name'] == REPO and workflow['head_branch'] == BRANCH and
