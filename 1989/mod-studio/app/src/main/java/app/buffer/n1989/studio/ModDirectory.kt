@@ -9,6 +9,8 @@ import org.json.JSONObject
  * leave incompatible packs, previews and community listings without a file visible but disabled. */
 internal object ModDirectory {
     const val RETIRED="buffer.pocket-menu"
+    fun retired(row:Library.Item)=row.id==RETIRED && (row.bundle=="02a9315c-1379-44e4-ae65-7ab3e0a45705" ||
+        row.bundle==null && Library.legacyKey(row.manifest)=="1c6aa6e8327c55aff3345925544c468e9ec6e5905353d67cb105ec6b573f4441")
     val categories=listOf("Gameplay","Visuals","Utilities","Other")
     data class Card(val key:String,val title:String,val author:String,val category:String,val description:String,
                     val version:String?,val release:ModUpdates.Release?,val unavailable:String?)

@@ -53,7 +53,8 @@ export async function checkModEdition(page, edition, pr) {
     assert.equal(await card(title).count(),0);
     const bookmark=await page.context().newPage();
     try {
-      await bookmark.goto(origin+`/mods/${slug}/`,{waitUntil:'domcontentloaded'});
+      const response=await bookmark.goto(origin+`/mods/${slug}/`,{waitUntil:'domcontentloaded'});
+      if(slug==='pocket-menu' && edition==='26.18'){assert.equal(response.status(),404);continue;}
       await bookmark.getByText('No longer listed',{exact:true}).waitFor();
       assert.equal(await bookmark.getByRole('link',{name:'Download .roto',exact:true}).count(),0);
     } finally { await bookmark.close(); }

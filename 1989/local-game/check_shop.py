@@ -15,8 +15,9 @@ def run():
     assert info['versionName']==runner.EDITION and info['package']==runner.M
     assert info['package']=='app.buffer.n1989.player.rehearsal' and len(info['signerSha256'])==1
     runner.install_stock(runner.APK);assert 'Success' in adb('install',runner.MANAGER);runner.home()
-    for pack in ['Pocket-Menu','Double-Saturation']:
-        f=ROOT/'1989/mods'/(pack+'.roto');ui.push(f,f.name);runner.add(f.name)
+    import shop_probe
+    for f in [shop_probe.build(runner.D),ROOT/'1989/mods/Double-Saturation.roto']:
+        ui.push(f,f.name);runner.add(f.name)
     def toggle(label,enabled):
         runner.click(label+', By bufferclick'+(', Off' if enabled else ', In use'));runner.click('Turn on' if enabled else 'Turn off')
     def sign(n,kind):ui.tap(runner.tap_sign(n,kind));runner.opened_game(runner.COPY)
@@ -27,7 +28,7 @@ def run():
     runner.home();toggle('Double Saturation',True);sign(2,'Update');on=shop(pkg,'shop-saturated',995,unlocked=True)
     retained_layout(pkg,intro,layout)
     print('::notice title=Retained controls on re-sign::'+json.dumps(layout),flush=True)
-    runner.home();toggle('Double Saturation',False);toggle('Pocket Menu',False);sign(0,'Update');after=shop(pkg,'shop-restored',995,unlocked=True)
+    runner.home();toggle('Double Saturation',False);runner.click(shop_probe.TITLE);runner.click('Turn off');sign(0,'Update');after=shop(pkg,'shop-restored',995,unlocked=True)
     color=colours(before,on,after);result={'player':info['sha256'],'balance':[0,1000,995,995,995],'handle':moved,'saturation':color,'controlPosition':layout}
     print('::notice title=Rendered game and save::'+json.dumps(result),flush=True)
     (runner.OUT/'shop-check.json').write_text(json.dumps(result,indent=2)+'\n')

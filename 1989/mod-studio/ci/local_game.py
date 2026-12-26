@@ -83,7 +83,8 @@ def award(pkg):
         x,y,u,v=map(int,re.findall(r'-?\d+',n.get('bounds')));assert u>x and v>y;return ((x+u)//2,(y+v)//2)
     first=center(node('Mod menu'));target=(890,369);d.shell('input','swipe',*map(str,(*first,*target,500)));time.sleep(.25)
     after=center(node('Mod menu'));assert abs(after[0]-first[0])+abs(after[1]-first[1])>80
-    ui.tap(node('Mod menu'));ui.tap(node('+1000 gold'));ui.tap(node('Mod menu'));time.sleep(.6)
+    from shop_probe import LABEL
+    ui.tap(node('Mod menu'));ui.tap(node(LABEL));ui.tap(node('Mod menu'));time.sleep(.6)
     return {'from':first,'to':after,'amount':1000}
 
 def colours(before,on,after):

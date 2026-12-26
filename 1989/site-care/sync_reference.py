@@ -90,7 +90,7 @@ def reference():
         data=at(ref,path);listing.append(dict(key=key,title=title,intro=intro,path=path,revision=ref,edition='Tested Windows project worker (not a new public EXE)' if desktop else '26.17 stable source',sha256=hashlib.sha256(data).hexdigest(),code=data.decode('utf-8')))
     code=lambda p:json.loads(at(STABLE,p));r='1989/checks/results/mobile-1.3.3/'
     widgets=code(r+'title-map/contracts.json');input_contract=code(r+'player-input-contract/ingress.json');examples={}
-    for folder in ('fast-intro','performance-stats','granny-spawn-selector','no-start-credits','granny-optimized','pocket-menu','double-saturation'):
+    for folder in ('fast-intro','performance-stats','granny-spawn-selector','no-start-credits','granny-optimized','double-saturation'):
         base='1989roto/mods-src/'+folder+'/';paths=subprocess.check_output(['git','ls-tree','-r','--name-only',STABLE,'--',base],cwd=ROOT,text=True).splitlines()
         examples[folder]={p[len(base):]:at(STABLE,p).decode().strip() for p in paths if p.endswith(('.json','.txt'))};assert 'roto.json' in examples[folder],folder
     return {'sources':listing,'development':development_projects(),'collections':collections(),'skinBinding':json.loads((ROOT/'1989/checks/results/mobile-1.3.3/granny-skin/bindings.json').read_bytes()),'examples':examples,'game':{'version':'1.3.3','stockSha256':widgets['stockSha256'],'engine':widgets['archive']['revision'],'sceneCounts':{k:v['counts'] for k,v in widgets['scenes'].items()},'widgets':widgets['widgetMap'],'namedChoices':input_contract['stockManagedLiterals']['chaseLabels'],'observedTitle':input_contract['titleBindings']['nodes']}}

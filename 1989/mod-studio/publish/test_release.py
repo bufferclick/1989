@@ -53,7 +53,8 @@ with tempfile.TemporaryDirectory() as temp:
                                   sameSignCold=[414,462],afterSign=[210,522]))
     r['update'].update(modOrderAfterUpdate=['Performance Stats, In use','Fast Intro mod, Off','Legacy: Granny, In use'],
                        updatedBundles=['5eb9fc42-0407-4de4-9599-000000000001','5eb9fc42-0407-4de4-9599-000000000002'])
-    for name in ('Pocket-Menu.roto','Double-Saturation.roto','shop-off.png','shop-saturated.png','shop-awarded.png',
+    r['shopProbeSha256']='1103d0b308abc75d432b2ccd3d200e8c8cc174851ae5b7ac7c1f6bb665a64360'
+    for name in ('Double-Saturation.roto','shop-off.png','shop-saturated.png','shop-awarded.png',
                  'shop-restored.png','shop-purchased.png','layout-original.png','layout-moved.png','layout-saved.png',
                  'layout-restored.png','shop-global-again.png','shop-isolated.png'):
         r['sha256'][name]=sha

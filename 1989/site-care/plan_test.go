@@ -36,8 +36,8 @@ func TestConservativePlan(t *testing.T) {
 		}
 	}
 	for _, n := range k.manifest.Retire {
-		if _, ok := after.Files[n]; ok || !(strings.HasPrefix(n, "assets/") || n == "downloads/Legacy-Granny.roto" || (n == "mods-src/legacy-granny/roto.json" || n == "mods-src/legacy-granny/overlay/menu/subtitle.txt")) {
-			t.Fatal("expected only retired site chunks and the three audited Legacy example files", n)
+		if _, ok := after.Files[n]; ok || !(strings.HasPrefix(n, "assets/") || n == "downloads/Legacy-Granny.roto" || n == "art/pocket-menu.svg" || n == "web/public/art/pocket-menu.svg" || n == "mods/pocket-menu/index.html" || (n == "mods-src/legacy-granny/roto.json" || n == "mods-src/legacy-granny/overlay/menu/subtitle.txt")) {
+			t.Fatal("expected only retired site chunks and the audited catalogue retirements", n)
 		}
 	}
 	for _, n := range []string{"public-config.js", "web/public/public-config.js", "functions/grant-buffer.js", "database.rules.json"} {

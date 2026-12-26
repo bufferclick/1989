@@ -73,7 +73,10 @@ class ModStudio : Activity() {
             uiMode=(uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or night
         }))
     }
-    override fun onCreate(saved: Bundle?) { super.onCreate(saved);lastOffered=saved?.getString("dismissedOffer");gameToOpen=saved?.getString("openAfterInstall");installKind=saved?.getString("installation");resultPending=saved?.getBoolean("awaiting")==true;live.render=renderer;draw() }
+    override fun onCreate(saved: Bundle?) { super.onCreate(saved);lastOffered=saved?.getString("dismissedOffer");gameToOpen=saved?.getString("openAfterInstall");installKind=saved?.getString("installation");resultPending=saved?.getBoolean("awaiting")==true
+        // Retire only the exact project-owned family, including pre-UUID installs.
+        synchronized(Library.lock){lib.items().filter(ModDirectory::retired).forEach { lib.edit(it.id,"remove") }}
+        live.render=renderer;draw() }
     override fun onSaveInstanceState(out:Bundle){super.onSaveInstanceState(out);if(updateDialog?.isShowing!=true)out.putString("dismissedOffer",lastOffered);out.putString("openAfterInstall",gameToOpen);out.putString("installation",installKind);out.putBoolean("awaiting",resultPending)}
     override fun onStart(){super.onStart();opening=true;updatePrefs.registerOnSharedPreferenceChangeListener(updateListener)}
     override fun onPostResume(){

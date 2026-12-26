@@ -142,11 +142,13 @@ def test():
     ui.tap(own('Edit game name and icon'));screen('advanced.png');option_prefix('App name:');edit=ui.wait(lambda n:n.get('package')==M and n.get('class')=='android.widget.EditText');ui.tap(edit);shell('input','text','NightRun');pos('Apply')
     img=D/'Red-icon.png';Image.new('RGB',(81,90),(188,32,44)).save(img);ui.push(img,img.name);ui.tap(own('Edit game name and icon'));option_prefix('App icon:');click('Choose image');ui.file_row(img.name);own('Game icon changed.',how='prefix')
     click(speed);click('Turn off');own(count(1));ui.push(OUT/'Low-gravity.roto','Low-gravity.roto');add('Low-gravity.roto');own(count(2))
-    for f in ('Pocket-Menu.roto','Double-Saturation.roto'):ui.push(OUT/f,f);add(f)
+    import shop_probe
+    probe=shop_probe.build(D)
+    for f in (probe,OUT/'Double-Saturation.roto'):ui.push(f,f.name);add(f.name)
     own(count(4));ui.tap(tap_sign(4,'Update'));opened_game(COPY)
     saturated=shop(COPY,'shop-saturated',0);moved=award(COPY);shop(COPY,'shop-awarded',1000,buy=True)
     saved=visual(COPY,'after-sign-fov',False,STATS_ACTIVITY);assert abs(saved['after']-fov['after'])<=2;home();own('NightRun');second=verify_game(COPY,'Legacy: Granny',1,'NightRun','red',gravity=.5)
-    for label in ('Pocket Menu, By bufferclick, In use','Double Saturation, By bufferclick, In use'):click(label);click('Turn off')
+    for label in (shop_probe.TITLE,'Double Saturation, By bufferclick, In use'):click(label);click('Turn off')
     ui.tap(own('Edit game name and icon'));option_prefix('App icon:');click('Use original game icon');ui.tap(own('Edit game name and icon'));option_prefix('App name:');ui.tap(ui.wait(lambda n:n.get('package')==M and ui.label(n).casefold()=='original game'));click('Low gravity, By Buffer, In use');click('Turn off');click(title);click('Turn off');own(count(0));ui.tap(tap_sign(0,'Update'));opened_game(COPY);restored=shop(COPY,'shop-restored',995,unlocked=True);colour=colours(normal,saturated,restored);retained_layout(COPY,intro,layout) if layout else None;home();own('Granny: Legacy');third=verify_game(COPY,None,1,'Granny: Legacy','stock')
     assert len({tuple(b['apk']['signerSha256']) for b in (first,second,third)})==1
     assert sha256(installed_copy(GAME))==stock['sha256'];assert not any(n.lower().endswith('.apk') for n in shell('ls','/sdcard/Download').splitlines())
@@ -161,7 +163,7 @@ def test():
     assert isolated and isolated!=COPY; assert STATS_ACTIVITY in shell('cmd','package','resolve-activity','--brief',isolated);shop(isolated,'shop-isolated',0);home();ui.tap(ui.control('Global settings',down=False));more('Game file');own('Using the installed Granny: Legacy.',how='prefix');assert any(('Game copy ID: '+COPY+'.') in n.get('text','') for n in ui.tree());shell('input','keyevent','KEYCODE_BACK')
     base.start(COPY,STATS_ACTIVITY);shop(COPY,'shop-global-again',995,unlocked=True)
     assert layout and not layout_issue,layout_issue or 'Missing moved control'
-    r={'controlPosition':layout,'isolatedPackage':isolated,'saturation':colour,'goldMenu':moved,'shopBalances':[0,1000,995,995],'purchase':{'item':'Grandpa Option','cost':5,'restoredBalance':995},'statsSamples':readings,'menuStatsSamples':menu_readings,'savedFov':{'chosen':fov,'afterUpdate':saved},'resumeKeptClock':resume,'signedGameHUD':played,'restartGameHUD':replay,'api':34,'run':int(os.environ['GITHUB_RUN_ID']),'source':os.environ['GITHUB_SHA'],'manager':identity(MANAGER),'stockStillExact':True,'noPublicGameApk':True,'themeModes':['Dark','Light','System'],'systemFollowsNight':True,'priorityMoves':['up','down'],'builds':[first,second,third],'update':update};r['sha256']={p.name:sha256(p) for p in OUT.iterdir() if p.is_file()};(OUT/'record.json').write_text(json.dumps(r,indent=2)+'\n')
+    r={'shopProbeSha256':sha256(probe),'controlPosition':layout,'isolatedPackage':isolated,'saturation':colour,'goldMenu':moved,'shopBalances':[0,1000,995,995],'purchase':{'item':'Grandpa Option','cost':5,'restoredBalance':995},'statsSamples':readings,'menuStatsSamples':menu_readings,'savedFov':{'chosen':fov,'afterUpdate':saved},'resumeKeptClock':resume,'signedGameHUD':played,'restartGameHUD':replay,'api':34,'run':int(os.environ['GITHUB_RUN_ID']),'source':os.environ['GITHUB_SHA'],'manager':identity(MANAGER),'stockStillExact':True,'noPublicGameApk':True,'themeModes':['Dark','Light','System'],'systemFollowsNight':True,'priorityMoves':['up','down'],'builds':[first,second,third],'update':update};r['sha256']={p.name:sha256(p) for p in OUT.iterdir() if p.is_file()};(OUT/'record.json').write_text(json.dumps(r,indent=2)+'\n')
 
 if __name__=='__main__':
     try:test()

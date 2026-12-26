@@ -70,6 +70,7 @@ private fun branding(b:ByteArray):Branding {
 }
 internal object Packs {
     fun validate(dir:File,manifest:JSONObject){
+        require(manifest.getString("id")!=ModDirectory.RETIRED){"This mod has been retired."}
         val a=manifest.getJSONArray("files")
         require((0 until a.length()).any { a.getJSONObject(it).getString("path") != LIBRARY_ICON }) { "Library artwork alone is not a game mod." }
         for(i in 0 until a.length()){

@@ -191,7 +191,8 @@ def check_player_proof(record):
           menu['from']!=menu['to'] and menu['amount']==1000 and record['shopBalances']==[0,1000,995,995] and record['purchase']=={'item':'Grandpa Option','cost':5,'restoredBalance':995} and
           order==expected and
           len(set(record['update']['updatedBundles']))==2 and all(f==int(f) for f,_ in record['statsSamples']+record['menuStatsSamples']) and
-          all(name in record['sha256'] for name in ['Pocket-Menu.roto','Double-Saturation.roto','shop-off.png','shop-saturated.png','shop-awarded.png','shop-restored.png','shop-purchased.png','layout-moved.png','layout-restored.png','shop-global-again.png','shop-isolated.png']),
+          (record.get('shopProbeSha256')=='1103d0b308abc75d432b2ccd3d200e8c8cc174851ae5b7ac7c1f6bb665a64360' or '0decdf2d830583ffccc9f16ea926b28d1e335bf09ded6cb80b0c2a1ef68b932b' in record['sha256'].values()) and
+          all(name in record['sha256'] for name in ['Double-Saturation.roto','shop-off.png','shop-saturated.png','shop-awarded.png','shop-restored.png','shop-purchased.png','layout-moved.png','layout-restored.png','shop-global-again.png','shop-isolated.png']),
           'Missing observed gold, rendered colour, whole FPS or in-place library verification')
     if record['manager']['versionName']=='26.14' or art:
         update=record['update']

@@ -14,7 +14,7 @@ CONTENTS
 10  Build a mod / Predict the winning effect before signing
 11  Build a mod / Combining effects without making up actions
 12  Build a mod / Workshop: build a working Practice menu offline
-13  Build a mod / Seven real mod projects, file by file
+13  Build a mod / Example mod projects, file by file
 14  Observe the game / Separate Granny spawn selection from Item Preset
 15  Observe the game / Credits, the Unity wordmark and real loading time
 16  Observe the game / Delivered frames, heating and touch response
@@ -130,7 +130,7 @@ Before giving an AI a mod brief, identify the build it may change. “Granny” 
 
 Find the shortest route to a test
 
-• Existing .roto effect: start with the seven complete projects and the stable slot reader. Match the exact path, value type, minimum edition, priority and disable behavior. Build the smallest changed pack and sign the game before adding art or a website listing.
+• Existing .roto effect: start with the complete example projects and the stable slot reader. Match the exact path, value type, minimum edition, priority and disable behavior. Build the smallest changed pack and sign the game before adding art or a website listing.
 
 • New stock UI: read the stock widget inventory, the title author and the room author. Identify the exact scene, GameObject, component type, listener and target that will do the work. A serialized Button is not code that can open Files, decode a mesh or persist a setting. Prove navigation and the receiving side separately.
 
@@ -634,10 +634,10 @@ The first run initializes a missing family ID. Subsequent runs retain it. Use a 
 
 
 13 / Build a mod
-Seven real mod projects, file by file
-=====================================
+Example mod projects, file by file
+==================================
 
-These are the exact text payloads and identities from published or historical source families. Inspect them to understand the contract; do not copy another family’s UUID into a new release. Binary artwork is not text. Download the original package or provide your own valid PNG as appropriate. The archived menu and saturation examples still illustrate supported slots but are not active catalogue listings.
+These are the exact text payloads and identities from published or historical source families. Inspect them to understand the contract; do not copy another family’s UUID into a new release. Binary artwork is not text. Download the original package or provide your own valid PNG as appropriate. Double Saturation is a historical example, not an active catalogue listing.
 
 Fast Intro mod
 1989roto/mods-src/fast-intro/
@@ -727,23 +727,6 @@ roto.json
 overlay/graphics/render-budget.json
 
 {"profile":"mobile"}
-
-Pocket Menu
-1989roto/mods-src/pocket-menu/
-roto.json
-
-{
-  "id": "buffer.pocket-menu",
-  "title": "Pocket Menu",
-  "creator": "bufferclick",
-  "version": "1.0",
-  "target": "granny-legacy-android",
-  "bundleUuid": "02a9315c-1379-44e4-ae65-7ab3e0a45705"
-}
-
-overlay/ui/menu.json
-
-{"title":"Mods","buttons":[{"label":"+1000 gold","action":"addGold","value":1000}]}
 
 Double Saturation
 1989roto/mods-src/double-saturation/

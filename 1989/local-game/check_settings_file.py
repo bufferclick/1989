@@ -66,7 +66,7 @@ def run(after_boot=False):
         proofs['installedFixtureSha256']=installed_fixture()
         r.home();r.own('2 mods loaded')
         # The first half has already read the live meter. Stop its continuous text
-        # updates before UIAutomator waits for the accessibility tree of Pocket Menu.
+        # updates before UIAutomator waits for the accessibility tree of the test wallet.
         r.click('Performance Stats, By bufferclick, In use');r.click('Turn off');r.own(r.count(1))
     else:
         r.install_stock(r.APK);assert 'Success' in r.adb('install',r.MANAGER);r.home()
@@ -83,7 +83,8 @@ def run(after_boot=False):
         result['intentionallyNotPortable']=sorted(observed)
         proofs[label]=result
 
-    pack=r.OUT/'Pocket-Menu.roto';r.ui.push(pack,pack.name);r.add(pack.name)
+    from shop_probe import build
+    pack=build(r.D);r.ui.push(pack,pack.name);r.add(pack.name)
     r.ui.tap(r.tap_sign(2,'Update') if after_boot else r.tap_sign(1,'Install'))
     r.opened_game(r.COPY);shop(r.COPY,'before',0);award(r.COPY);shop(r.COPY,'buy',1000,buy=True)
     initial=visual(r.COPY,'chosen',True,r.STATS_ACTIVITY,True)

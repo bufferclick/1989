@@ -42,13 +42,14 @@ try {
   await assertFails(author.ref('submissionRestrictions/author').remove());await assertFails(send(staff,await accept()));
   await assertSucceeds(send(staff,reviewRevision(await row(),false,'Please revise.',null,null,ts)));
   assert.equal((await read(author,path)).status,'rejected');assert.equal((await read(guest,'catalog/'+id)).revision,1);
-  for(const mod of [id,'fast-intro','performance-stats','pocket-menu','double-saturation','no-start-credits','granny-spawn-selector']) {
+  for(const mod of [id,'fast-intro','performance-stats','granny-optimized','better-controls','textures','double-saturation','no-start-credits','granny-spawn-selector']) {
     const p='likes/'+mod;await assertFails(guest.ref(p+'/123').set(ts));await assertFails(idle.ref(p+'/123').set(ts));
     await assertSucceeds(author.ref(p+'/123').set(ts));await assertSucceeds(idle.ref(p+'/456').set(ts));
     assert.deepEqual(likeRows(await read(guest,p)),['123','456']);await assertFails(author.ref(p+'/123').set(ts));
     await assertFails(idle.ref(p+'/123').remove());await assertSucceeds(author.ref(p+'/123').remove());
     assert.deepEqual(likeRows(await read(guest,p)),['456']);
   }
+  await assertFails(read(guest,'likes/pocket-menu'));await assertFails(author.ref('likes/pocket-menu/123').set(ts));
   await assertFails(author.ref('likes/not-a-published-mod/123').set(ts));await assertFails(read(guest,'likes'));
   await assertSucceeds(staff.ref('submissionRestrictions/author').remove());await assertSucceeds(send(author,make(3,edit,await read(author,'submissionBudget/author'))));
   await assertSucceeds(send(staff,await accept()));assert.equal((await read(guest,'catalog/'+id)).usesAI,true);

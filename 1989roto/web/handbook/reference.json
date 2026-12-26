@@ -674,10 +674,6 @@
    "overlay/graphics/render-budget.json": "{\"profile\":\"mobile\"}",
    "roto.json": "{\n  \"id\": \"buffer.granny-optimized\",\n  \"title\": \"GrannyOptimized\",\n  \"creator\": \"bufferclick\",\n  \"version\": \"1.0\",\n  \"target\": \"granny-legacy-android\",\n  \"bundleUuid\": \"86bf0f8c-f696-418f-9223-5fd033a7d70b\"\n}"
   },
-  "pocket-menu": {
-   "overlay/ui/menu.json": "{\"title\":\"Mods\",\"buttons\":[{\"label\":\"+1000 gold\",\"action\":\"addGold\",\"value\":1000}]}",
-   "roto.json": "{\n  \"id\": \"buffer.pocket-menu\",\n  \"title\": \"Pocket Menu\",\n  \"creator\": \"bufferclick\",\n  \"version\": \"1.0\",\n  \"target\": \"granny-legacy-android\",\n  \"bundleUuid\": \"02a9315c-1379-44e4-ae65-7ab3e0a45705\"\n}"
-  },
   "double-saturation": {
    "overlay/visuals/saturation.json": "{\"multiplier\":2}",
    "roto.json": "{\n  \"id\": \"buffer.double-saturation\",\n  \"title\": \"Double Saturation\",\n  \"creator\": \"bufferclick\",\n  \"version\": \"1.0\",\n  \"target\": \"granny-legacy-android\",\n  \"bundleUuid\": \"c92504d8-b1c5-4b35-aec2-6f8bd419963b\"\n}"
