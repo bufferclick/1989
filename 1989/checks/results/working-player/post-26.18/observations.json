@@ -72,12 +72,14 @@
     }
   },
   "catalogue": {
-    "run": 51978983692,
-    "job": 160710844469,
-    "source": "e243d3e23109dca800defdfe8c2c54ad53a46c1a",
-    "link": "https://github.com/bufferclick/1989/actions/runs/51978983692/job/160710844469",
+    "run": 51979822714,
+    "job": 160713466151,
+    "source": "38dd5373952766a639692174fc7cd188097ea842",
+    "link": "https://github.com/bufferclick/1989/actions/runs/51979822714/job/160713466151",
     "observation": {
-      "source": "e243d3e23109dca800defdfe8c2c54ad53a46c1a",
+      "source": "38dd5373952766a639692174fc7cd188097ea842",
+      "edition": "26.18",
+      "run": 51979822714,
       "siteCards": 7,
       "retiredRowRemoved": true,
       "retiredImportRefused": true,
@@ -90,6 +92,7 @@
       "privateInstall": true,
       "corruptFileRejected": true,
       "websiteOlderReported": true,
+      "verifiedDowngradeDisabled": true,
       "sharedDownloadsUnchanged": true,
       "verifiedPaths": [
         "/packs/a591e4d2f693fae20abd77349a2e8d9ec7fb8c381c6655383c43bd67c4e7cbb9/No-Start-Credits.roto",
