@@ -33,6 +33,7 @@ object PackageFormat {
         ZipFile(archive).use { z ->
             require(z.size() in 2..65) { "Expected 1–64 overlay files." }
             val all=z.entries().asSequence().toList(); val names=all.map { it.name }.toSet()
+            require("manifest.json" in names || names.none { it.endsWith(".roto",ignoreCase=true) }) { "Extract the download ZIP first, then choose the .roto files inside it." }
             require(names.size==all.size && all.none { it.isDirectory } && names.all { it=="manifest.json" || path.matches(it) }) { "Unknown, duplicate or unsafe entry." }
             fun read(name:String,max:Long):ByteArray { val e=z.getEntry(name) ?: error("Missing $name"); require(e.size in 1..max) { "Invalid length for $name" }; return z.getInputStream(e).use { src -> ByteArrayOutputStream().use { b -> transfer(src,b,max);b.toByteArray() } } }
             val m=JSONObject(utf8(read("manifest.json",65536))); keys(m,"schema","id","title","creator","version","target","files")

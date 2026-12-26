@@ -60,11 +60,12 @@ internal object ManagerIndex {
             .filter { it.startsWith(prefix) }.map { it.removePrefix(prefix) }.filter(ManagerOffer.edition::matches)
     }
     const val REF_LIMIT = 256 * 1024
-    private val tagLine = Regex("(?:[0-9a-f]{40}|[0-9a-f]{64}) refs/tags/${Regex.escape(ReleaseTrack.prefix)}(${ManagerOffer.edition.pattern})")
+
 
     // Git smart HTTP v0's read-only ref advertisement. Read names only, not packs, trees or objects.
     // Require the terminating flush before selecting the newest edition. Ignore branches and peeled tag refs.
-    fun advertisedVersions(bytes: ByteArray): List<String> {
+    fun advertisedVersions(bytes: ByteArray, tagPrefix: String = ReleaseTrack.prefix): List<String> {
+        val tagLine = Regex("(?:[0-9a-f]{40}|[0-9a-f]{64}) refs/tags/${Regex.escape(tagPrefix)}(${ManagerOffer.edition.pattern})")
         require(bytes.size in 1..REF_LIMIT) { "Invalid manager tag list." }
         var at = 0
         fun packet(): String? {
@@ -169,7 +170,7 @@ internal object GitHubManager : ManagerSource {
     private fun body(c: HttpsURLConnection, limit: Int) = c.inputStream.use { input ->
         ByteArrayOutputStream().use { out -> PackageFormat.transfer(input, out, limit.toLong()); out.toByteArray() }
     }
-    private fun publicTags(): List<String> {
+    private fun publicTags(prefix: String = ReleaseTrack.prefix): List<String> {
         val c = connection(URL("$REPO.git/info/refs?service=git-upload-pack"))
         try {
             c.setRequestProperty("Git-Protocol", "version=0")
@@ -180,7 +181,7 @@ internal object GitHubManager : ManagerSource {
                 else -> throw IOException("Tag service unavailable.")
             }
             if (c.contentType?.substringBefore(';') != "application/x-git-upload-pack-advertisement") throw IOException("Tag service unavailable.")
-            return ManagerIndex.advertisedVersions(body(c, ManagerIndex.REF_LIMIT))
+            return ManagerIndex.advertisedVersions(body(c, ManagerIndex.REF_LIMIT), prefix)
         } finally { c.disconnect() }
     }
     override fun channel(installedCode: Int): ManagerChannel {
@@ -212,6 +213,21 @@ internal object GitHubManager : ManagerSource {
             } finally { c.disconnect() }
         }
         error("Too many release redirects.")
+    }
+    /** Immutable first-party mod catalogues. A working branch, a draft ZIP, and the
+     * repository-wide "latest" release are never sources of installable offers. */
+    fun officialMods(): Pair<String,String>? {
+        val prefix = "roto-mods-"
+        val versions = publicTags(prefix).distinct().sortedByDescending(ManagerOffer::editionCode)
+        for ((index, version) in versions.filter { ManagerOffer.editionCode(it) >= 26018 }.withIndex()) {
+            require(index < 8) { "Too many unpublished mod catalogues." }
+            val tag = prefix + version
+            val text = releaseFile(URL("$REPO/releases/download/$tag/official-mods.json"), missing = { null }) {
+                String(body(it, 256 * 1024), Charsets.UTF_8)
+            }
+            if (text != null) return tag to text
+        }
+        return null
     }
     /** Same bounded HTTPS redirect policy as the manager, but never an APK endpoint. */
     fun <T> modFile(url:String,read:(InputStream)->T):T {

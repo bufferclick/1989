@@ -13,7 +13,8 @@ def rehearse():
     releases=[];files={};fixtures=root/'1989/mod-studio/ci/fixtures'
     for name in ('Fast-Intro','Performance-Stats'):
         file=root/'1989/mods'/(name+'.roto');row=release(file,[fixtures/(name+'-26.12.roto')],'roto-compiler-'+EDITION);releases.append(row);files['/'+file.name]=file.read_bytes()
-        if name=='Performance-Stats':row['requiresPlayer']=EDITION
+        if name=='Performance-Stats':
+            row['requiresPlayer']=EDITION;row['file']=row['file'].replace('roto-compiler-'+EDITION, 'roto-mods-26.18')
     state['modOffers']=0
     send_apk=threading.Event(); send_refs=threading.Event(); send_refs.set()
     ref_requested=threading.Event(); apk_requested=threading.Event(); catalogue_requested=threading.Event()
@@ -23,7 +24,9 @@ def rehearse():
             v=EDITION if state['offer'] else '26.13';tag='1989-player-v'+v
             if self.path=='/catalogue.json':
                 catalogue_requested.set()
-                b=json.dumps({'schema':1,'updates':[],'playerUpdates':releases[:state['modOffers']]}).encode()
+                b=json.dumps({'schema':1,'updates':[],'playerUpdates':releases[:min(1,state['modOffers'])]}).encode()
+            elif self.path=='/official-mods.json':
+                b=json.dumps({'schema':1,'tag':'roto-mods-26.18','channel':'stable','playerUpdates':releases[1:state['modOffers']]}).encode()
             elif self.path in files:b=files[self.path]
             elif self.path=='/refs':
                 ref_requested.set()

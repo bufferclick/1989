@@ -28,6 +28,8 @@ jobs:
         with: {gradle-version: '8.9', cache-read-only: false}
       - name: Build player and isolated upgrade fixtures (no private signing material)
         run: bash 1989/mod-studio/ci/build.sh
+      - name: Check compatible, deduplicated mod offers and off-row replacement rights
+        run: gradle -p 1989/android :app:testModstudioUnitTest --tests app.buffer.n1989.studio.ModCatalogueTest --console plain
       - name: Sign the permanent player with its retained release identity (no fallback)
         env: {PLAYER_SIGNING: '${{ secrets.ANDROID_PLAYER_SIGNING }}'}
         run: bash 1989/mod-studio/ci/sign-player.sh

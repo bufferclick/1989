@@ -11,6 +11,7 @@ jobs:
   select:
     if: github.repository == 'bufferclick/1989' && github.ref == 'refs/heads/arena/8537d727-captest'
     runs-on: ubuntu-24.04
+    outputs: {publish_mods: '${{ steps.batch.outputs.publish }}'}
     timeout-minutes: 92
     permissions: {actions: read, checks: read, contents: read}
     steps:
@@ -19,6 +20,12 @@ jobs:
       - name: Select passing Android, room and clock observations from this commit
         env: {GH_TOKEN: '${{ github.token }}'}
         run: python3 1989/mod-studio/publish/automatic.py select "$RUNNER_TEMP/selection"
+      - name: Check whether this edition has a separate mod batch
+        id: batch
+        run: |
+          edition=$(cat 1989/mod-studio/version.txt)
+          file=1989/mod-studio/publish/official-batch.json
+          if [[ -f "$file" ]] && [[ "$(jq -er .player "$file")" == "$edition" ]]; then echo 'publish=true' >> "$GITHUB_OUTPUT"; fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with: {name: stable-player-selection, path: '${{ runner.temp }}/selection/*.json', if-no-files-found: error, retention-days: 30}
   release:
@@ -30,4 +37,10 @@ jobs:
     needs: release
     permissions: {actions: read, contents: read}
     uses: ./.github/workflows/1989-public-player-update.yml
+    with: {automatic: true}
+  mods:
+    needs: [select, public-update]
+    if: needs.select.outputs.publish_mods == 'true'
+    permissions: {actions: read, contents: write}
+    uses: ./.github/workflows/1989-publish-mods.yml
     with: {automatic: true}

@@ -1,0 +1,111 @@
+"""Test a real Files multi-selection and the real public update offer, on separate clean AVDs.
+No staged game, injected catalogue or change to a user's device. Only read the library via its UI.
+"""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import sys
+import time
+import traceback
+import zipfile
+
+from release_mods import ROOT, spec
+from upgrade_pair import CREDITS_NAME, CREDITS_FAMILY, credits_input, edition_code
+sys.path.insert(0,str(ROOT/'1989/apk-check/ci'))
+import device as ui
+
+PKG=ui.PKG='app.buffer.n1989.player';HOME=PKG+'/app.buffer.n1989.studio.ModStudio'
+D=Path(os.environ['RUNNER_TEMP'])/'mod-batch';OUT=D/'proof';OLD=ROOT/'1989/mod-studio/ci/fixtures/public-26.17'/CREDITS_NAME
+
+def photo(name):
+    b=ui.adb('exec-out','screencap','-p');assert b.startswith(b'\x89PNG\r\n\x1a\n');(OUT/name).write_bytes(b)
+
+def open_files():
+    ui.tap(ui.control('Add mod',down=False));ui.tap(ui.control('Choose .roto files'))
+
+def in_files(test):return ui.wait(lambda n:ui.files(n) and n.get('enabled')=='true' and test(n))
+
+def select_together(names):
+    # A dedicated Downloads subdirectory avoids stale/identically named Recents files.
+    folder='1989-published-mods';ui.shell('mkdir','-p','/sdcard/Download/'+folder)
+    for n in names:ui.push(D/n,folder+'/'+n)
+    open_files()
+    in_files(lambda n:True)
+    if not any(ui.files(n) and n.get('text')==folder for n in ui.tree()):
+        ui.tap(in_files(lambda n:ui.label(n) in ('Show roots','Open navigation drawer','Show locations')))
+        ui.tap(in_files(lambda n:n.get('text')=='Downloads' and n.get('resource-id','').endswith('/title')))
+    ui.tap(in_files(lambda n:n.get('text')==folder));in_files(lambda n:n.get('text')==names[0])
+    grid=next((n for n in ui.tree() if ui.files(n) and ui.label(n)=='List view'),None)
+    if grid is not None:ui.tap(grid)
+    item=lambda name:in_files(lambda n:n.get('text')==name)
+    if len(names)==1:ui.file_row(names[0]);return
+    x,y,r,b=map(int,re.findall(r'-?\d+',item(names[0]).get('bounds')));cx=(x+r)//2;cy=(y+b)//2
+    ui.shell('input','swipe',cx,cy,cx,cy,850)
+    for n in names[1:]:ui.tap(item(n))
+    ui.tap(in_files(lambda n:ui.label(n).lower() in ('open','select','done') or n.get('resource-id','').split('/')[-1] in ('action_menu_select','button_select')))
+
+def details(title,creator,state,row):
+    label=f'{title}, By {creator}, {state}';ui.control('Add mod',down=False);ui.tap(ui.control(label));ui.tap(ui.control('Mod details'))
+    node=ui.wait(lambda n:n.get('package')==PKG and 'Mod ID: ' in ui.label(n));text=ui.label(node)
+    match=re.search(r'Mod ID: ([^ ]+) · v([^\n]+)\nBundle ID: ([^\n]+)',text);assert match,text
+    actual=[match[1],match[3],match[2]];assert actual==[row['id'],row['bundleId'],row['version']],actual
+    ui.tap(ui.control('OK'));return actual
+
+def go_home():
+    ui.shell('am','force-stop',PKG);ui.shell('am','start','-W','-n',HOME)
+
+def run(mode):
+    assert os.environ['RUNNER_ENVIRONMENT']=='github-hosted' and ui.shell('getprop','ro.kernel.qemu').strip()==b'1'
+    sel=json.loads((D/'selection.json').read_bytes());cfg=spec();names=list(cfg['packs']);rows=sel['rows'];OUT.mkdir(exist_ok=True)
+    assert not ui.shell('pm','list','packages',PKG).strip() and hashlib.sha256((D/'1989.apk').read_bytes()).hexdigest()==sel['apk']
+    assert b'Success' in ui.adb('install',D/'1989.apk');assert re.search(rb'\bversionCode='+str(edition_code(sel['player'])).encode()+rb'\b',ui.shell('dumpsys','package',PKG))
+    # Import the issued 1.0 offline. No auto-offer, prior permission or cleared app data is assumed.
+    for network in ('wifi','data'):ui.shell('svc',network,'disable')
+    ui.shell('wm','size','840x1680');ui.shell('wm','density','240');go_home();ui.own(sel['player']);ui.own('0 mods loaded')
+    has_credits=CREDITS_NAME in names
+    if has_credits:
+        assert credits_input(OLD,issued=True)['version']=='1.0';ui.push(OLD,'Issued-Credits-1.0.roto');open_files();ui.file_row('Issued-Credits-1.0.roto');ui.own('1 mod loaded')
+        ui.tap(ui.control('No Start Credits, By bufferclick, In use'));ui.tap(ui.control('Turn off'))
+        details('No Start Credits','bufferclick','Off',dict(id='buffer.no-start-credits',bundleId=CREDITS_FAMILY,version='1.0'))
+    if mode=='files':
+        select_together(names)
+        if has_credits:ui.own('1 mod updated');ui.tap(ui.control('Dismiss'))
+    else:
+        for network in ('wifi','data'):ui.shell('svc',network,'enable')
+        deadline = time.monotonic()+35
+        while b'Active default network: none' in ui.shell('dumpsys','connectivity'):
+            assert time.monotonic()<deadline, 'Android did not regain a default network'
+            time.sleep(.4)
+        go_home();ui.own(sel['player'])
+        if has_credits:
+            # Enable neither the mod nor a manual catalogue override. The production app must discover 1.1 itself.
+            ui.wait(lambda n:n.get('package')==PKG and ui.label(n)=='1 mod can be updated',timeout=100)
+            ui.control('No Start Credits, By bufferclick, Off, update available');photo('public-offer.png')
+            ui.tap(ui.control('1 mod can be updated',down=False));ui.own('1 mod updated');ui.tap(ui.control('Details'))
+            new=rows[names.index(CREDITS_NAME)]['version'];ui.wait(lambda n:n.get('package')==PKG and f'No Start Credits: v1.0 → v{new}' in ui.label(n));ui.tap(ui.control('OK'));ui.tap(ui.control('Dismiss'))
+        else:
+            ui.tap(ui.control('More options'));ui.tap(ui.control('Check mod updates'))
+            ui.wait(lambda n:n.get('package')==PKG and ui.label(n)=='No newer catalogue versions for your mods.',timeout=80)
+        # Also find each actual compatible public download in Add mod, including packs not installed yet.
+        ui.tap(ui.control('Add mod',down=False));ui.tap(ui.control('Download published mods'))
+        for n,r in zip(names,rows,strict=True):ui.control(Path(n).stem.replace('-',' ')+' · v'+r['version'])
+        photo('published-downloads.png');ui.tap(ui.control('Close'))
+        new_names=[n for n in names if n!=CREDITS_NAME]
+        if new_names:select_together(new_names)
+    ui.own('1 mod loaded' if len(names)==1 else f'{len(names)} mods loaded')
+    actual=[]
+    for name,row in zip(names,rows,strict=True):
+        assert hashlib.sha256((D/name).read_bytes()).hexdigest()==row['sha256']
+        with zipfile.ZipFile(D/name) as z:m=json.loads(z.read('manifest.json'))
+        actual.append(details(m['title'],m['creator'],'Off' if name==CREDITS_NAME else 'In use',row))
+    photo('imported-library.png');result=dict(mode=mode,selection=sel,observed=actual,retainedOff=has_credits,selectedTogether=len(names) if mode=='files' else len(new_names))
+    (OUT/'imports.json').write_text(json.dumps(result,indent=2)+'\n');print('::notice title=Verified mod imports '+mode+'::'+json.dumps(result,separators=(',',':')),flush=True)
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser();p.add_argument('mode',choices=('files','live'));args=p.parse_args()
+    try:run(args.mode)
+    except Exception:
+        OUT.mkdir(exist_ok=True);photo('last-screen.png');print('::error title=Mod library check::'+' | '.join(traceback.format_exc(limit=6).splitlines())[-1600:],flush=True);raise

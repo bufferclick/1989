@@ -27,3 +27,16 @@ internal fun <T> readModRelease(url:String,read:(InputStream)->T):T {
 }
 
 internal const val publicModListings="http://127.0.0.1:18789/catalog.json"
+
+/** This endpoint exists only on the runner device. A missing batch is normal. */
+internal fun readOfficialMods(): Pair<String,String>? {
+    val c=URL(modCatalogueOrigin+"official-mods.json").openConnection() as HttpURLConnection
+    try {
+        c.instanceFollowRedirects=false;c.connectTimeout=3000;c.readTimeout=8000
+        if(c.responseCode==404)return null
+        require(c.responseCode==200)
+        return c.inputStream.use { src -> java.io.ByteArrayOutputStream().use { out ->
+            PackageFormat.transfer(src,out,256*1024L);"roto-mods-26.18" to out.toString("UTF-8")
+        } }
+    } finally { c.disconnect() }
+}
