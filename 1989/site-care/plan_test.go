@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -139,6 +140,16 @@ func (g *fakeHub) api(m, p string, in, out any) error {
 	}
 	g.writes++
 	switch p {
+	case "/git/blobs":
+		data := in.(map[string]string)
+		if data["encoding"] != "base64" {
+			return errors.New("expected exact pack bytes")
+		}
+		raw, e := base64.StdEncoding.DecodeString(data["content"])
+		if e != nil {
+			return e
+		}
+		return json.Unmarshal([]byte(`{"sha":"`+object(string(raw))+`"}`), out)
 	case "/git/trees", "/git/commits":
 		return json.Unmarshal([]byte(`{"sha":"1234567890123456789012345678901234567890"}`), out)
 	case "/git/refs":
@@ -158,13 +169,19 @@ func TestReviewOnlyAndRace(t *testing.T) {
 	k.files["app.js"] += "\n// test fixture\n"
 	p := k.compare(s, "")
 	g := fakeHub{base: s.Head}
+	blobs := 0
+	for _, c := range p.Changes {
+		if packPath.MatchString(c.Path) && c.Kind != "remove" {
+			blobs++
+		}
+	}
 	u, e := propose(&g, s, p)
-	if e != nil || !prURL.MatchString(u) || g.writes != 3 || g.prs != 1 {
+	if e != nil || !prURL.MatchString(u) || g.writes != 3+blobs || g.prs != 1 {
 		t.Fatal(u, e, g)
 	}
 	g = fakeHub{base: s.Head, raced: true}
 	_, e = propose(&g, s, p)
-	if e == nil || g.writes != 2 || g.prs != 0 {
+	if e == nil || g.writes != 2+blobs || g.prs != 0 {
 		t.Fatal("stale plan reached ref creation")
 	}
 	g = fakeHub{base: strings.Repeat("1", 40)}

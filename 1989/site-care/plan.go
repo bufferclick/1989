@@ -7,6 +7,7 @@ import (
 	"crypto/sha1" // Git object identifiers, not a trust decision
 	"crypto/sha256"
 	_ "embed"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -60,6 +61,24 @@ type plan struct {
 func object(text string) string {
 	return fmt.Sprintf("%x", sha1.Sum([]byte(fmt.Sprintf("blob %d\x00%s", len(text), text))))
 }
+
+var packPath = regexp.MustCompile(`^packs/([0-9a-f]{64})/[A-Za-z0-9-]{1,80}\.roto$`)
+
+// Transport remains UTF-8 text; ONLY digest-addressed release packs are decoded.
+func contentID(name, data string) string {
+	if !strings.HasPrefix(name, "packs/") {
+		return object(data)
+	}
+	parts := packPath.FindStringSubmatch(name)
+	if parts == nil {
+		return ""
+	}
+	raw, err := base64.StdEncoding.Strict().DecodeString(data)
+	if err != nil || len(raw) > 400000 || !bytes.HasPrefix(raw, []byte("PK\x03\x04")) || fmt.Sprintf("%x", sha256.Sum256(raw)) != parts[1] || base64.StdEncoding.EncodeToString(raw) != data {
+		return ""
+	}
+	return object(string(raw))
+}
 func safePath(s string) bool {
 	return safeName.MatchString(s) && len(s) <= 220 && path.Clean(s) == s && !strings.HasPrefix(s, "/") && s != "." && s != ".." && !strings.HasPrefix(s, "../") && !strings.Contains("/"+strings.ToLower(s)+"/", "/.git/") && !strings.HasPrefix(strings.ToLower(s), ".github/")
 }
@@ -99,7 +118,7 @@ func loadKit() (*kit, error) {
 		return nil, errors.New("Incomplete embedded update")
 	}
 	for n, b := range k.files {
-		if fmt.Sprintf("%x", sha256.Sum256([]byte(b))) != k.manifest.Files[n] {
+		if fmt.Sprintf("%x", sha256.Sum256([]byte(b))) != k.manifest.Files[n] || contentID(n, b) == "" {
 			return nil, fmt.Errorf("Payload mismatch for %s", n)
 		}
 	}
@@ -171,7 +190,7 @@ func (k *kit) compare(s snapshot, configJS string) plan {
 				continue
 			}
 			mode = e.Mode
-			if e.SHA == object(data) {
+			if e.SHA == contentID(n, data) {
 				continue
 			}
 			if e.SHA != base {

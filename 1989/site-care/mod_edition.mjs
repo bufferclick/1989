@@ -31,7 +31,9 @@ export async function checkModEdition(page, edition, pr) {
     assert((await page.locator('#page-intro').innerText()).includes(`v${version}`));
     const file=page.getByRole('link',{name:'Download .roto',exact:true});
     if (download) {
-      await file.waitFor();assert.equal(await file.getAttribute('href'),download);
+      await file.waitFor();if(edition==='26.18'){
+        assert.match(await file.getAttribute('href'),/^\/packs\/[a-f0-9]{64}\/[A-Za-z0-9-]+\.roto$/);assert.equal(await page.getByRole('link',{name:'GitHub mirror'}).getAttribute('href'),download);
+      }else assert.equal(await file.getAttribute('href'),download);
       if(edition==='26.15' && slug==='granny-spawn-selector') assert.match(await page.locator('.mod-description').innerText(),/1 Basement, 2 Living room, 3 Bedroom, and 4 Middle floor/);
       if(edition==='26.15' && slug==='performance-stats') assert.match(await page.locator('.mod-description').innerText(),/2 pixels right with no vertical change/);
       if(slug==='performance-stats') assert.match(await page.locator('.mod-description').innerText(),/sign and install the game again/i);

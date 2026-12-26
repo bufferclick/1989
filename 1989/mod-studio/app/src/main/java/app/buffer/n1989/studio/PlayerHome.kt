@@ -18,7 +18,7 @@ internal class PlayerHome(private val activity: Activity, private val artwork: M
 
     fun show(stack: Stack, source: String, next: Next, message: String,
              receipt:String?, receiptDetails:()->Unit, dismissReceipt:()->Unit,
-             global:Boolean, toggleGlobal:(Boolean)->Unit, updatableIds:Set<String>, applyUpdates:()->Unit,
+             global:Boolean, toggleGlobal:(Boolean)->Unit, updatableIds:Set<String>, differences:Map<String,String>, applyUpdates:()->Unit,
              add: () -> Unit, manage: (Library.Item) -> Unit, more: (View) -> Unit,
              version: String, preview: android.graphics.drawable.Drawable?, editBrand: () -> Unit, browse: () -> Unit, viewRepo: () -> Unit, details: (String) -> Unit, proceed: () -> Unit) {
         val previousY = activity.findViewById<ScrollView>(android.R.id.list)?.scrollY ?: 0
@@ -81,8 +81,9 @@ internal class PlayerHome(private val activity: Activity, private val artwork: M
                 .accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
             ui.gap(body, 8)
         }
+        if(differences.isNotEmpty())ui.body(body,"Website version differs for ${differences.size} installed ${if(differences.size==1) "mod" else "mods"}. No automatic replacement.").accessibilityLiveRegion=View.ACCESSIBILITY_LIVE_REGION_POLITE
         if (count == 0) {
-            ui.body(body, "Choose a .roto file to get started.")
+            ui.body(body, "Browse the catalogue or choose a .roto file to get started.")
         } else {
             for (row in stack.rows) {
                 val used = row.id in stack.winners.values
@@ -90,7 +91,7 @@ internal class PlayerHome(private val activity: Activity, private val artwork: M
                 val title = row.manifest.getString("title")
                 val byline = "By ${row.manifest.getString("creator")}"
                 val duplicate = stack.rows.count { it.manifest.getString("title") == title } > 1
-                val notice = if (row.id in updatableIds) activity.getString(R.string.mod_update_available) else null
+                val notice = if (row.id in updatableIds) activity.getString(R.string.mod_update_available) else differences[row.id]
                 ui.rule(body)
                 val item = ui.row().apply {
                     minimumHeight = ui.dp(62); background = ui.face(ui.white); ui.pad(this, 1, 8)

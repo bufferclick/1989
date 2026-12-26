@@ -43,8 +43,19 @@ class ModCatalogueTest {
         off.manifest.put("version","2.0");assertFalse(ModDirectory.action(listed(),listOf(off)).enabled)
         assertEquals("Different mod family",ModDirectory.action(listed(),listOf(off.copy(bundle="other"))).label)
         assertEquals(listOf(listed()),ModDirectory.filter(listOf(listed())," BUFFER ","Utilities"));assertTrue(ModDirectory.filter(listOf(listed()),"credits","Visuals").isEmpty())
+        val unavailable=off.copy(id="local.unknown",bundle=null)
+        val ahead=ModDirectory.compare(listOf(listed()),listOf(off,unavailable));assertTrue(ahead[0].different);assertFalse(ahead[0].canUpdate);assertNull(ahead[1].website)
+        off.manifest.put("version","1.0");assertTrue(ModDirectory.compare(listOf(listed()),listOf(off)).single().canUpdate)
+        val tooOld=ModDirectory.compare(listOf(listed("26.17")),listOf(off)).single();assertTrue(tooOld.different);assertFalse(tooOld.canUpdate)
         card.put("version","1.0");assertNull(listed().release);card.put("version","1.1").put("download","https://example.org/page");assertNull(listed().release)
         card.put("id",ModDirectory.RETIRED);assertTrue(ModDirectory.cards(site,rows,JSONObject(),"26.18").isEmpty())
+    }
+    @Test fun siteMirrorMustBeAnExactSameOriginDigestAndBasename(){
+        val j=row();val path="/packs/$digest/No-Start-Credits.roto";val sites=JSONObject().put(j.getString("id"),path);val f=feed(j).put("siteFiles",sites)
+        assertEquals(path,ModUpdates.parse(f,"26.18").single().sitePath)
+        for(unsafe in listOf("https://example.org"+path,"/packs/../"+path,path+"?track=1",path.replace(digest,"c".repeat(64)))){
+            sites.put(j.getString("id"),unsafe);assertThrows(Exception::class.java){ModUpdates.parse(f,"26.18")}
+        }
     }
     @Test fun modTagDiscoveryDoesNotSelectPlayerOrCompilerTags() {
         fun packet(s:String)="%04x".format(s.length+4)+s

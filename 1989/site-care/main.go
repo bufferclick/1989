@@ -21,7 +21,7 @@ func simulate(s snapshot, p plan) snapshot {
 		if c.Kind == "remove" {
 			delete(out.Files, c.Path)
 		} else {
-			out.Files[c.Path] = entry{c.Path, "blob", c.Mode, object(c.Content)}
+			out.Files[c.Path] = entry{c.Path, "blob", c.Mode, contentID(c.Path, c.Content)}
 		}
 	}
 	return out

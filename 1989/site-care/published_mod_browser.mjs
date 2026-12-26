@@ -1,6 +1,7 @@
 // Local CI reads only the served build. After deployment --live checks the real static
 // links without JavaScript; actual file transfers and digests belong to check_downloads.py.
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {checkModEdition} from './mod_edition.mjs';
 import {pixelBrowser} from '../../1989roto/web/check/monochrome.mjs';
@@ -23,7 +24,11 @@ try {
       for(const m of cards){
         await p.goto(origin+'/mods/');await p.getByRole('article').filter({has:p.getByRole('heading',{name:m.title,exact:true})}).getByRole('link').click();
         await p.waitForURL(origin+`/mods/${m.slug}/`);await p.getByRole('heading',{name:m.title,exact:true}).waitFor();
-        assert.equal(await p.getByRole('link',{name:'Download .roto',exact:true}).getAttribute('href'),m.download);
+        const path=await p.getByRole('link',{name:'Download .roto',exact:true}).getAttribute('href');
+        const url=new URL(path,origin);assert.equal(url.origin,origin);assert.equal(url.pathname.split('/').pop(),m.filename);
+        const response=await ctx.request.get(url.href);assert.equal(response.status(),200);const data=await response.body();
+        assert.equal(url.pathname,`/packs/${createHash('sha256').update(data).digest('hex')}/${m.filename}`);
+        assert.equal(await p.getByRole('link',{name:'GitHub mirror',exact:true}).getAttribute('href'),m.download);
         assert.match(await p.locator('.mod-description').innerText(),/Requires 1989 player 26\.18/);
         const older=p.getByRole('link',{name:'Download Credits 1.0',exact:true});
         if(m.id==='buffer.no-start-credits')assert.equal(await older.getAttribute('href'),downloads.legacyCredits);else assert.equal(await older.count(),0);

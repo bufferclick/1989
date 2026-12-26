@@ -210,6 +210,19 @@ func propose(g service, s snapshot, p plan) (string, error) {
 		row := map[string]any{"path": c.Path, "mode": c.Mode, "type": "blob"}
 		if c.Kind == "remove" {
 			row["sha"] = nil
+		} else if strings.HasPrefix(c.Path, "packs/") {
+			want := contentID(c.Path, c.Content)
+			if want == "" {
+				return "", errors.New("Invalid reviewed pack")
+			}
+			var b struct{ SHA string }
+			if err := g.api("POST", "/git/blobs", map[string]string{"encoding": "base64", "content": c.Content}, &b); err != nil {
+				return "", err
+			}
+			if b.SHA != want {
+				return "", errors.New("GitHub stored different release bytes")
+			}
+			row["sha"] = want
 		} else {
 			row["content"] = c.Content
 		}

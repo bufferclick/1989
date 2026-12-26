@@ -52,7 +52,8 @@ class ModStudio : Activity() {
     private class Session {
         val worker = Executors.newSingleThreadExecutor()
         val catalogueWorker=Executors.newSingleThreadExecutor()
-        var catalogueBusy=false;var catalogue=emptyList<ModUpdates.Release>()
+        var catalogueBusy=false;var cards=emptyList<ModDirectory.Card>()
+        val catalogue get()=cards.mapNotNull { it.release }
         var manualCatalogueResult = false
         var catalogueHint: String? = null
         var nextGame = false; var busy = false; var note = ""; var render: (() -> Unit)? = null
@@ -116,7 +117,8 @@ class ModStudio : Activity() {
             val result = runCatching { ModUpdates.check(version) }
             Handler(Looper.getMainLooper()).post {
                 live.catalogueBusy = false
-                val feed = result.getOrNull()?.releases.orEmpty()
+                val cards = result.getOrNull()?.cards.orEmpty()
+                val audit = ModDirectory.compare(cards,lib.items())
                 val report = live.manualCatalogueResult
                 live.manualCatalogueResult = false
                 // Positive results have exactly one count, on the library action. Don't
@@ -124,12 +126,14 @@ class ModStudio : Activity() {
                 val hint = when {
                     !report -> null
                     result.isFailure -> "Mod catalogue unavailable. Your library hasn't changed."
-                    ModUpdates.match(feed, lib.items()).isNotEmpty() -> null
+                    audit.any { it.canUpdate } -> null
                     result.getOrNull()?.complete != true -> "Could not check all website listings. Try again online."
+                    audit.any { it.different } -> "Website versions differ. See the marked library entries."
+                    audit.any { it.website==null } -> "Checked ${audit.size} installed mods. No website version for: "+audit.filter { it.website==null }.joinToString { it.row.manifest.getString("title") }
                     else -> "No newer catalogue versions for your mods."
                 }
-                val redraw = report || feed != live.catalogue || hint != live.catalogueHint
-                live.catalogue = feed
+                val redraw = report || cards != live.cards || hint != live.catalogueHint
+                live.cards = cards
                 live.catalogueHint = hint
                 if (redraw) live.render?.invoke()
             }
@@ -186,9 +190,11 @@ class ModStudio : Activity() {
             ready(s) -> Next.INSTALL
             else -> Next.SIGN
         }
+        val audit=ModDirectory.compare(live.cards,s.rows)
+        val differences=audit.filter { it.different && !it.canUpdate }.associate { it.row.id to "Website v${it.website} · ${it.reason}" }
         home.show(s, source, next, live.catalogueHint ?: live.note, prefs.getString("modReceipt",null),
             { detail(prefs.getString("modReceiptDetails",null).orEmpty()) },
-            { prefs.edit().remove("modReceipt").remove("modReceiptDetails").apply(); draw() },global,{ on->prefs.edit().putBoolean("globalSettings",on).remove("builtFor").apply();live.say() },ModUpdates.match(live.catalogue,s.rows).map { it.first.id }.toSet(),::updateMods, ::addMod, { manage(it, s) }, { menu(it, s) }, version, originalIcon.drawable(s.icon,uriString!=null), ::advanced, { open(MOD_SITE) }, { open(PLAYER_REPO) }, ::detail) {
+            { prefs.edit().remove("modReceipt").remove("modReceiptDetails").apply(); draw() },global,{ on->prefs.edit().putBoolean("globalSettings",on).remove("builtFor").apply();live.say() },audit.filter { it.canUpdate }.map { it.row.id }.toSet(),differences,::updateMods, ::addMod, { manage(it, s) }, { menu(it, s) }, version, originalIcon.drawable(s.icon,uriString!=null), ::advanced, ::browseMods, { open(PLAYER_REPO) }, ::detail) {
             when (next) { Next.CHOOSE_GAME -> pick(SOURCE); Next.SIGN -> sign(s); Next.INSTALL -> requestInstall("game"); Next.WORKING -> Unit }
         }
         if(active && !live.busy && !resultPending) window.decorView.post {
@@ -325,9 +331,10 @@ class ModStudio : Activity() {
         dialog.show()
     }
 
+    private fun browseMods()=startActivity(Intent(this,ModBrowserActivity::class.java))
     private fun addMod() {
-        AlertDialog.Builder(this).setTitle("Add mod").setItems(arrayOf("Choose .roto files", "Browse and download mods", "Browse Community Mods")){_,i->
-            when(i){0->pick(MODS);1->startActivity(Intent(this,ModBrowserActivity::class.java));else->open(MOD_SITE)}
+        AlertDialog.Builder(this).setTitle("Add mod").setItems(arrayOf("Choose .roto files", "Browse and download mods")){_,i->
+            when(i){0->pick(MODS);1->browseMods()}
         }.setNegativeButton("Cancel",null).show()
     }
     private fun manage(row: Library.Item, s: Stack) {
@@ -339,7 +346,7 @@ class ModStudio : Activity() {
         options.add("Mod details"); options.add("Remove mod")
         AlertDialog.Builder(this).setTitle(row.manifest.getString("title")).setItems(options.toTypedArray()) { _, i ->
             when (options[i]) {
-                "Remove mod" -> AlertDialog.Builder(this).setMessage("Remove this mod from 1989? Your .roto file stays in Files.")
+                "Remove mod" -> AlertDialog.Builder(this).setMessage("Remove this mod from 1989? Any original file you selected stays untouched.")
                     .setPositiveButton("Remove") { _, _ -> lib.edit(row.id, "remove"); live.say() }.setNegativeButton("Cancel", null).show()
                 "Move up", "Move down" -> { lib.edit(row.id,if(options[i]=="Move up")"up" else "down");live.say() }
                 "Choose Granny visual" ->startActivity(Intent(this,TexturesActivity::class.java).putExtra("profile",controlScope(s)))

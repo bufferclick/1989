@@ -99,7 +99,7 @@ def test():
     from self_update import rehearse
     ui.push(OUT/'Legacy-Granny.roto','Legacy-Granny.roto');update=rehearse()
     home();own(count(0));own('Advanced settings');own('Granny: Legacy');own("Don't have any ROTO mods? Browse: 1989 mods")
-    click('Add mod');own('Choose .roto files');own('Browse Community Mods');assert not any(ui.label(n) in ('Legacy: Granny',"Fast Intro mod") for n in ui.tree());screen('add.png');shell('input','keyevent','KEYCODE_BACK')
+    click('Add mod');own('Choose .roto files');own('Browse and download mods');assert not any(ui.label(n) in ('Legacy: Granny',"Fast Intro mod") for n in ui.tree());screen('add.png');shell('input','keyevent','KEYCODE_BACK')
     for f in ('Legacy-Granny.roto','Fast-Intro.roto'):ui.push(OUT/f,f);add(f)
     own('2 mods loaded');own(count(2));own('Fast Intro');screen('loaded.png')
     title='Legacy: Granny, By Buffer, In use';speed="Fast Intro mod, By bufferclick, In use"

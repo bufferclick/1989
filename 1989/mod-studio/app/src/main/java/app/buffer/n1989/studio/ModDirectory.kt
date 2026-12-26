@@ -13,7 +13,7 @@ internal object ModDirectory {
         row.bundle==null && Library.legacyKey(row.manifest)=="1c6aa6e8327c55aff3345925544c468e9ec6e5905353d67cb105ec6b573f4441")
     val categories=listOf("Gameplay","Visuals","Utilities","Other")
     data class Card(val key:String,val title:String,val author:String,val category:String,val description:String,
-                    val version:String?,val release:ModUpdates.Release?,val unavailable:String?)
+                    val version:String?,val release:ModUpdates.Release?,val unavailable:String?,val family:ModUpdates.Release?=release)
     data class Action(val label:String,val enabled:Boolean=false,val current:Library.Item?=null)
     fun action(card:Card,rows:List<Library.Item>):Action {
         val r=card.release ?: return Action(card.unavailable ?: "No verified file")
@@ -21,6 +21,18 @@ internal object ModDirectory {
         if(ModUpdates.match(listOf(r),listOf(old)).isNotEmpty())return Action("Update",true,old)
         val same=old.id==r.id && (old.bundle==r.bundle || old.bundle==null && Library.legacyKey(old.manifest) in r.legacy)
         return Action(if(!same) "Different mod family" else if(PackageFormat.versionCode(old.manifest.getString("version"))>PackageFormat.versionCode(r.version)) "Newer version installed" else "In library")
+    }
+    /** Compare display versions even when replacement is NOT allowed. No network call ever
+     * includes a private library ID, title, fingerprint or on/off state. */
+    data class Audit(val row:Library.Item,val website:String?,val different:Boolean,val canUpdate:Boolean,val reason:String?)
+    fun compare(cards:List<Card>,rows:List<Library.Item>):List<Audit> = rows.map { old ->
+        val card=cards.singleOrNull { it.family?.let { r-> ModUpdates.sameFamily(r,old) }==true }
+        val local=old.manifest.getString("version");val site=card?.version
+        val different=site!=null && site!=local
+        val update=different && card?.release?.let { r->PackageFormat.versionCode(r.version)>PackageFormat.versionCode(local) }==true
+        val why=when {site==null->"No verified website match";!different || update->null;card.unavailable!=null->card.unavailable
+            else->"Installed version kept"}
+        Audit(old,site,different,update,why)
     }
     fun filter(cards:List<Card>,query:String,category:String):List<Card> {
         val q=query.trim();return cards.filter { c -> (category=="All" || c.category==category) &&
@@ -30,11 +42,11 @@ internal object ModDirectory {
     fun cards(feed:JSONObject,rows:List<ModUpdates.Release>,community:JSONObject,player:String):List<Card> {
         val build=ManagerOffer.editionCode(player);val official=rows.filter { it.listing==null }.associateBy { it.id }
         val result=mutableListOf<Card>();val seen=mutableSetOf<String>()
-        fun add(key:String,j:JSONObject,author:String,v:String?,r:ModUpdates.Release?,missing:String){
+        fun add(key:String,j:JSONObject,author:String,v:String?,r:ModUpdates.Release?,missing:String,family:ModUpdates.Release?=r){
             val name=text(j,"title",72) ?: return; val desc=text(j,"description",900) ?: return
             val cat=text(j,"category",24)?.takeIf { it in categories } ?: return
             val reason=when {r==null->missing;ManagerOffer.editionCode(r.minimum)>build->"Needs player ${r.minimum}";else->null}
-            require(seen.add(key)){"Duplicate mod listing."};result+=Card(key,name,author,cat,desc,v,r.takeIf { reason==null },reason)
+            require(seen.add(key)){"Duplicate mod listing."};result+=Card(key,name,author,cat,desc,v,r.takeIf { reason==null },reason,family)
         }
         var total=0
         for(group in listOf("mods","standalone","preview")){
@@ -44,7 +56,7 @@ internal object ModDirectory {
                 require(PackageFormat.id.matches(id));val by=text(j,"github",40) ?: continue;val v=text(j,"version",32) ?: continue
                 // Strict binding prevents a changed title card from borrowing a file's authority.
                 val r=official[id]?.takeIf { group!="preview" && it.version==v && it.url==j.optString("download") }
-                add(id,j,by,v,r,if(group=="preview") "Not released" else "No verified file")
+                add(id,j,by,v,r,if(group=="preview") "Not released" else "No verified file",official[id])
             }
         }
         require(community.length()<=2048){"Community catalogue too large."}

@@ -24,9 +24,10 @@ internal object ModUpdates {
             return row.opt("githubId")==author && row.opt("revision")==revision && row.opt("download")==landing
         }
     }
-    data class Release(val id:String,val bundle:String,val version:String,val bytes:Int,val hash:String,val legacy:Set<String>,val url:String,val listing:Listing?,val minimum:String="26.13")
+    data class Release(val id:String,val bundle:String,val version:String,val bytes:Int,val hash:String,val legacy:Set<String>,val url:String,val listing:Listing?,val minimum:String="26.13",val sitePath:String?=null)
+    fun sameFamily(r:Release,row:Library.Item)=r.id==row.id && (if(row.bundle!=null)r.bundle==row.bundle else Library.legacyKey(row.manifest) in r.legacy)
     fun match(feed:List<Release>,rows:List<Library.Item>)=rows.mapNotNull { row ->
-        feed.singleOrNull { it.id==row.id && (if(row.bundle!=null) it.bundle==row.bundle else Library.legacyKey(row.manifest) in it.legacy) && PackageFormat.versionCode(it.version)>PackageFormat.versionCode(row.manifest.getString("version")) }?.let { row to it }
+        feed.singleOrNull { sameFamily(it,row) && PackageFormat.versionCode(it.version)>PackageFormat.versionCode(row.manifest.getString("version")) }?.let { row to it }
     }
     private fun <T> get(address:String,read:(InputStream)->T):T {
         val conn=URL(address).openConnection() as HttpURLConnection
@@ -54,27 +55,31 @@ internal object ModUpdates {
                 }
             }else null
             val minimum=if(j.has("requiresPlayer")) j.getString("requiresPlayer") else "26.13"
+            val path=feed.optJSONObject("siteFiles")?.let { files -> files.getString(id).also {
+                require(it=="/packs/$h/"+j.getString("file").substringAfterLast('/')){"Invalid website pack address."}
+            } }
             val compatible=ManagerOffer.editionCode(playerEdition)>=ManagerOffer.editionCode(minimum)
-            if(id==ModDirectory.RETIRED || (!compatible && !includingNewerPlayers)) null else Release(id,bundle,v,n,h,legacy,j.getString("file"),listing,minimum)
+            if(id==ModDirectory.RETIRED || (!compatible && !includingNewerPlayers)) null else Release(id,bundle,v,n,h,legacy,j.getString("file"),listing,minimum,path)
         }
     }
 
     data class CheckResult(val cards:List<ModDirectory.Card>, val complete:Boolean) {
         val releases get()=cards.mapNotNull { it.release }
     }
-    fun check(playerEdition:String, browse:Boolean=false):CheckResult {
+    fun check(playerEdition:String):CheckResult {
         val feed=get(modCatalogueOrigin+"catalogue.json") { stream ->
             val out=ByteArrayOutputStream();PackageFormat.transfer(stream,out,256*1024L);JSONObject(out.toString("UTF-8"))
         }
         val rows=parse(feed,playerEdition,includingNewerPlayers=true)
-        val community=if(browse || rows.any { it.listing!=null }) runCatching { published() } else Result.success(JSONObject())
+        val community=runCatching { published() }
         return CheckResult(ModDirectory.cards(feed,rows,community.getOrNull() ?: JSONObject(),playerEdition),community.isSuccess)
     }
     private fun <T> verified(c:Context,r:Release,save:(File)->T):T {
         val file=File.createTempFile("catalogue-",".roto",c.cacheDir)
         try {
             r.listing?.let { require(it.approved(published())){"Approved catalogue listing changed."} }
-            readModRelease(r.url){src->file.outputStream().use { require(PackageFormat.transfer(src,it,r.bytes.toLong())==r.bytes.toLong()) {"Incomplete download."} }}
+            val receive:(InputStream)->Unit={ src->file.outputStream().use { require(PackageFormat.transfer(src,it,r.bytes.toLong())==r.bytes.toLong()) {"Incomplete download."} } }
+            if(r.sitePath==null)readModRelease(r.url,receive) else get(modCatalogueOrigin+r.sitePath.removePrefix("/"),receive)
             require(PackageFormat.digest(file.readBytes())==r.hash){"Mod download did not match the catalogue."}
             return save(file)
         } finally {file.delete()}

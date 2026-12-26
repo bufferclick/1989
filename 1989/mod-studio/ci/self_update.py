@@ -22,7 +22,9 @@ def rehearse():
         for r in active:
             name=r['file'].rsplit('/',1)[1][:-5].replace('-',' ')
             cards.append(dict(id=r['id'],github='bufferclick',title=name,description='A verified test of '+name,category='Gameplay' if r==with_browser else 'Utilities',download=r['file'],version=r['version']))
-        return dict(schema=1,mods=cards,updates=[],playerUpdates=active)
+        mirrors={r['id']:'/packs/'+r['sha256']+'/'+r['file'].rsplit('/',1)[1] for r in active}
+        for path in mirrors.values():files[path]=files['/'+path.rsplit('/',1)[1]]
+        return dict(schema=1,mods=cards,updates=[],playerUpdates=active,siteFiles=mirrors)
     state['modOffers']=0
     send_apk=threading.Event(); send_refs=threading.Event(); send_refs.set()
     ref_requested=threading.Event(); apk_requested=threading.Event(); catalogue_requested=threading.Event()
@@ -103,7 +105,7 @@ def rehearse():
         for index,row in enumerate(reversed(releases)):
             ui.tap(ui.control(want[index]));ui.tap(ui.control('Mod details'));ui.wait(lambda n:row['bundleId'] in ui.label(n) and ('v'+row['version']) in ui.label(n));ui.tap(ui.control('OK'))
         final_order=order();assert final_order==want
-        check_mods();base.own('No newer catalogue versions for your mods.');no_offers()
+        check_mods();base.own('Checked 3 installed mods. No website version for: Legacy: Granny');no_offers()
         print('::notice title=Installed mod update notices::'+json.dumps(dict(counts=counts,marked=marked,clearedAfterUpdate=True)),flush=True)
         # A first install from the native browser never starts a browser/Files or writes to Downloads.
         ui.tap(ui.control('Add mod'));ui.tap(ui.control('Browse and download mods'));base.own('Mod library')

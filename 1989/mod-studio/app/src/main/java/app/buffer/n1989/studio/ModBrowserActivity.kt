@@ -50,7 +50,7 @@ class ModBrowserActivity : Activity() {
     private fun load(){
         if(busy)return;busy=true;notice="Checking the website…";showRows();val edition=version
         io.execute {
-            val result=runCatching { ModUpdates.check(edition,browse=true) }
+            val result=runCatching { ModUpdates.check(edition) }
             runOnUiThread { if(!isDestroyed && !isFinishing){busy=false;cards=result.getOrNull()?.cards.orEmpty();notice=when {result.isFailure->"Couldn't load the catalogue. Check your connection, then refresh.";result.getOrNull()?.complete!=true->"Community listings unavailable. Showing verified website mods.";else->""};rows=library.items();showRows()} }
         }
     }

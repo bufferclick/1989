@@ -2,7 +2,7 @@
 No APK, other executable, Firebase secrets, arbitrary checkout, user profiles or remote code.
 """
 from pathlib import Path
-import argparse,hashlib,json,re,subprocess,zipfile
+import argparse,base64,hashlib,json,re,subprocess,zipfile
 
 HERE=Path(__file__).resolve().parent
 SRC=HERE.parents[1]/'1989roto'
@@ -44,11 +44,22 @@ def prepare(dist=SRC/'web/dist', *, layout_only=False, player_only=False):
             if n in tracked:add(n,p)
     for n in sorted(BOOK):add(n,SRC/n)
     add('roto-mod-instructions.readme',dist/'guide/1989-guide.txt')
+    # Binary exception: only released .roto entries named and hashed by the source
+    # register. Transport them as canonical base64 in the text-only review kit.
+    packs={}
+    for row in json.loads((SRC/'web/src/mod-releases.json').read_bytes()):
+        name=row['file'].rsplit('/',1)[-1]; h=row['sha256']
+        assert re.fullmatch(r'[A-Za-z0-9-]{1,80}\.roto',name) and re.fullmatch('[a-f0-9]{64}',h)
+        path=f'packs/{h}/{name}'; p=dist/path
+        assert not p.is_symlink() and p.stat().st_size==row['bytes']<=400000
+        raw=p.read_bytes();assert hashlib.sha256(raw).hexdigest()==h
+        packs[path]=base64.b64encode(raw)
     chunks=set()
     for p in sorted(dist.rglob('*')):
         assert not p.is_symlink(), 'No symlinks in the public build'
         if not p.is_file():continue
         n=p.relative_to(dist).as_posix()
+        if n in packs:files[n]=packs[n];continue
         if n in guards or n=='.nojekyll':continue
         assert n in {k+'/index.html' for k in EXTRA_ROUTES}|{'404.html','guide/1989-guide.txt','guide/ai/author-prompt.txt','guide/authoring/offline-guide.txt'} or re.fullmatch(r'(?:account/|admin/|mods/)?index\.html|catalogue\.json|archive\.css|app\.js|public-config\.js|art/[a-zA-Z0-9-]+\.svg|assets/(?:account|chunk)-[A-Z0-9]+\.js',n),n
         add(n,p)
@@ -72,7 +83,7 @@ def prepare(dist=SRC/'web/dist', *, layout_only=False, player_only=False):
         delete=set()
     if player_only:
         assert PLAYER <= files.keys()
-        files={n:files[n] for n in PLAYER|chunks};delete=set()  # Keep old chunks for already-open tabs.
+        files={n:files[n] for n in PLAYER|chunks|packs.keys()};delete=set()  # Keep old chunks for already-open tabs.
     if not layout_only:delete.update((RETIRED_LEGACY | RETIRED_PAGES) & before)  # only the exact audited public legacy example; never touch a user library
     info={'retire':sorted(delete),'guard':guards,'files':{n:hashlib.sha256(files[n]).hexdigest() for n in sorted(files)}}
     with zipfile.ZipFile(HERE/'payload.zip','w') as z:

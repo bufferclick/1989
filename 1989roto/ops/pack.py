@@ -18,6 +18,13 @@ def pack(out):
     files = set('index.html mods/index.html account/index.html admin/index.html app.js catalogue.json archive.css public-config.js CNAME .nojekyll art/1989-transparent.svg art/load-order.svg art/sigil.svg downloads/roto-mod-compiler.exe updates/latest.json'.split()) | {meta['apk']}
     from_site = ['downloads','downloads/android','downloads/windows','downloads/compiler','guide','guide/install','guide/authoring','guide/format','guide/testing','guide/publishing','guide/ai','guide/mobile-signing','mods/fast-intro','mods/performance-stats','mods/no-start-credits','mods/granny-spawn-selector','mods/granny-optimized','mods/better-controls','mods/textures','mods/double-saturation','creators/bufferclick','announcements','account/submissions','submit','moderation','moderation/submissions','admin/announcements/new','read']
     files |= {n+'/index.html' for n in from_site}|{'404.html','guide/1989-guide.txt','guide/ai/author-prompt.txt','guide/authoring/offline-guide.txt','art/fast-intro.svg','art/performance-stats.svg','art/no-start-credits.svg','art/granny-spawn-selector.svg','art/granny-optimized.svg','art/better-controls.svg','art/textures.svg','art/double-saturation.svg'}
+    feed=json.loads((site/'catalogue.json').read_bytes());mirrors=feed['siteFiles']
+    assert set(mirrors)=={r['id'] for r in feed['playerUpdates']}
+    for row in feed['playerUpdates']:
+        name=row['file'].rsplit('/',1)[-1]; h=row['sha256']
+        if not re.fullmatch('[a-f0-9]{64}',h) or not re.fullmatch(r'[A-Za-z0-9-]{1,80}\.roto',name): raise ValueError('Invalid pack path')
+        path=f'packs/{h}/{name}';assert mirrors[row['id']]=='/'+path
+        data=(site/path).read_bytes();assert len(data)==row['bytes'] and hashlib.sha256(data).hexdigest()==h;files.add(path)
     # Include only JS chunks actually reachable from this build's entrypoint.
     todo = ['app.js']; visited = set()
     while todo:
