@@ -20,14 +20,8 @@ def public_player():
     assert record['state']=='uploaded' and all(record[k]==v for k,v in receipt['assets']['latest.json'].items())
     return device
 
-def main():
-    assert (os.environ['GITHUB_REPOSITORY'],os.environ['GITHUB_REF'],os.environ['RUNNER_ENVIRONMENT'])==(REPO,'refs/heads/'+BRANCH,'github-hosted')
+def player_batch(exe,checked):
     device=public_player()
-    edition=json.loads((ROOT/'1989/desktop-release/edition.json').read_text())
-    checked=stage_windows(edition,DIST);exe=DIST/EXE
-    # A tested Windows job is not enough: select the exact portable EXE checked before publication.
-    reviewed=json.loads((ROOT/f'1989/checks/results/compiler/{VERSION}/readback.json').read_bytes())
-    assert all(reviewed[k]==v for k,v in checked.items()), 'Portable editor differs from the reviewed archive'
     guide=DIST/'AI-Guide.txt';guide.write_bytes((ROOT/'1989roto/Ai knowledge.readme').read_bytes());assert ('Edition '+VERSION).encode() in guide.read_bytes()
     sys_path=ROOT/'1989roto/tools';import sys;sys.path.insert(0,str(sys_path));from catalogue import release
     import shutil
@@ -41,9 +35,24 @@ def main():
             assert review['playerSha256']==device['manager']['sha256'] and review['run']==device['run'] and review['sha256']==row['sha256']
         else:assert device['sha256'][pack.name]==row['sha256']
         assert row in rows and row['bundleId'] not in ids;ids.add(row['bundleId']);files.append(pack)
+    notes=f"""The Windows x64 EXE is the standalone offline project editor. No mods are bundled with it. The [mods site](https://1989.ro.to/mods/) links each optional `.roto` as a separate download for stable player {VERSION}. Fast Intro 3.2 retains scoped intro/restart playback. Granny Spawn Selector 1.1 adds four rooms in Options and the 1-4 library icon. Performance Stats remains v1.2: re-sign with player 26.15+ to move the meter two pixels right, keeping its size and opacity. No Start Credits 1.0 skips the two game credit slides, not the Unity splash. No game APK or keys included. [Device checks](https://github.com/{REPO}/actions/runs/{device['run']}) · [Windows compiler checks](https://github.com/{REPO}/actions/runs/{checked['windowsRun']})."""
+    return files,notes
+
+def main():
+    assert (os.environ['GITHUB_REPOSITORY'],os.environ['GITHUB_REF'],os.environ['RUNNER_ENVIRONMENT'])==(REPO,'refs/heads/'+BRANCH,'github-hosted')
+    edition=json.loads((ROOT/'1989/desktop-release/edition.json').read_text())
+    checked=stage_windows(edition,DIST);exe=DIST/EXE
+    # A tested Windows job is not enough: select the exact portable EXE checked before publication.
+    reviewed=json.loads((ROOT/f'1989/checks/results/compiler/{VERSION}/readback.json').read_bytes())
+    assert all(reviewed[k]==v for k,v in checked.items()), 'Portable editor differs from the reviewed archive'
+    # An editor-only maintenance release must not reissue mod families or change the player.
+    if VERSION=='26.16':
+        files=[exe]
+        notes=f"The Windows x64 project editor no longer displays an edition badge in its header. The mod's editable Version field is unchanged. No mods or game files are included. [Packaged editor test](https://github.com/{REPO}/actions/runs/{checked['windowsRun']})."
+    else:
+        files,notes=player_batch(exe,checked)
     sums=DIST/'SHA256SUMS.txt';sums.write_text(''.join(f'{digest(f)}  {f.name}\n' for f in files));files.append(sums)
     assert not any(v['ref']=='refs/tags/'+TAG for v in get('git/matching-refs/tags/'+TAG)),'Already released; refusing replacement'
-    notes=f"""The Windows x64 EXE is the standalone offline project editor. No mods are bundled with it. The [mods site](https://1989.ro.to/mods/) links each optional `.roto` as a separate download for stable player {VERSION}. Fast Intro 3.2 retains scoped intro/restart playback. Granny Spawn Selector 1.1 adds four rooms in Options and the 1-4 library icon. Performance Stats remains v1.2: re-sign with player 26.15+ to move the meter two pixels right, keeping its size and opacity. No Start Credits 1.0 skips the two game credit slides, not the Unity splash. No game APK or keys included. [Device checks](https://github.com/{REPO}/actions/runs/{device['run']}) · [Windows compiler checks](https://github.com/{REPO}/actions/runs/{checked['windowsRun']})."""
     assert get('git/ref/heads/'+BRANCH)['object']['sha']==os.environ['GITHUB_SHA'], 'Superseded publishing commit; no release created'
     gh('release','create',TAG,*map(str,files),'--repo',REPO,'--target',os.environ['GITHUB_SHA'],'--latest=false','--title',f'ROTO Compiler {VERSION} · Electron for Windows x64','--notes',notes)
     rel=get('releases/tags/'+TAG);assert not rel['draft'] and len(rel['assets'])==len(files)
