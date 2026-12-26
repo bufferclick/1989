@@ -22,6 +22,8 @@ def check(guide, output=None):
     owner_handoff(text)
     from check_development_examples import check as development
     development(text)
+    from check_handbook_collection import check as authored
+    authored(text)
     rows = re.findall(r'^BEGIN FILE: ([^\n]+)\n(.*?)^END FILE$', text, re.M | re.S)
     names = ['Practice/roto.json','Practice/overlay/ui/menu.json','author.py']
     assert [n for n,_ in rows] == names

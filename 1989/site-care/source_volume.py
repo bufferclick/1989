@@ -1,9 +1,9 @@
 """Build the offline source volume from immutable, allowlisted Git blobs, never from a phone or an APK."""
-import argparse, hashlib, json, subprocess
+import argparse, base64, hashlib, json, subprocess
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[2]
-REV='1ba242f21a46d88cb3603ee616cd6ee7c2f272a2'
+REV='41596b4234dfe443c91f16c402dbfb541b634d52'
 BOOK=ROOT/'1989roto/web/handbook'
 
 # Production source sets, not cache/build outputs or credentials. Do not package a
@@ -24,25 +24,38 @@ SETS=[('player','1989 Android: manager, player, library and game builder',[
     {'.py','.cs','.cjs','.js','.css','.html'}),
     ('game-editor','Live HUD integration for the editable Unity game (source, not the stock APK)',
     ['1989/host/unity-samples/BetterControls'],{'.cs','.asmdef','.md'}),
+    ('pc-overlay','Historical PC v1.0.3: complete maintained Unity source overlay, installer and contract fixtures (not the Mobile game)',
+    ['original-port/unity','original-port/android/OriginalPortDiagnostics.cs','original-port/ci/OriginalPortCIBuild.cs'],{'.cs','.inc','.py'}),
+    ('host-integrations','Game-owner integration: UI, skin authoring, runtime and host tests',
+    ['1989/host/unity-samples/Textures','1989/host/unity-samples/PauseRewards','1989/host/unity/Assets/Plugins/Android'],{'.cs','.java','.py','.asmdef','.md'}),
+    ('authored-projects','Every authored pack: project metadata and data-only payloads',
+    ['1989roto/mods-src', '1989roto/Better-Controls.1989project', '1989roto/Fast-Intro.1989project',
+     '1989roto/Granny-Spawn-Selector.1989project','1989roto/GrannyOptimized.1989project','1989roto/No-Start-Credits.1989project','1989roto/TEXTURES.1989project'],{'.1989project','.json','.txt'}),
     ('native-prototype','Separate Rust gameplay prototype (NOT stock Mobile or recovered Unity code)',
     ['native/src','native/Cargo.toml'],{'.rs','.wgsl','.toml'})]
 
 
 def volume():
-    result=[];seen=set()
+    result=[];seen=set();art=[]
     for key,title,paths,suffixes in SETS:
         raw=subprocess.check_output(['git','ls-tree','-rz','--full-tree',REV,'--',*paths],cwd=ROOT)
         files=[]
         for entry in raw.split(b'\0'):
             if not entry:continue
             head,name=entry.split(b'\t');path=name.decode();mode,kind,oid=head.decode().split()
+            if key=='authored-projects' and path.endswith('.png'):
+                assert mode=='100644' and path.startswith('1989roto/mods-src/')
+                raw=subprocess.check_output(['git','cat-file','blob',oid],cwd=ROOT)
+                assert raw.startswith(b'\x89PNG\r\n\x1a\n') and 0<len(raw)<=320*1024
+                art.append(dict(path=path,bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),base64=base64.b64encode(raw).decode('ascii')))
+                continue
             if Path(path).suffix not in suffixes:continue
             assert mode in ('100644','100755') and kind=='blob' and path not in seen
             data=subprocess.check_output(['git','cat-file','blob',oid],cwd=ROOT);body=data.decode('utf-8')
             assert b'\0' not in data and len(data)<180000 and '-----BEGIN PRIVATE KEY-----' not in body
             seen.add(path);files.append(dict(path=path,bytes=len(data),sha256=hashlib.sha256(data).hexdigest(),body=body))
         assert files;result.append(dict(key=key,title=title,files=files))
-    return dict(schema=1,revision=REV,groups=result)
+    return dict(schema=1,revision=REV,groups=result,art=art)
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--check',action='store_true');a=p.parse_args()

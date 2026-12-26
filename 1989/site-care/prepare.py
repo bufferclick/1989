@@ -22,7 +22,7 @@ EXTRA_ROUTES.extend('mods/'+r['slug'] for r in COLLECTION)
 PLAYER.add('web/src/collection.json')
 for r in COLLECTION:
     icon='art/'+r['slug']+'.svg';PLAYER.update({icon,'web/public/'+icon})
-BOOK={'web/handbook/export.mjs','web/handbook/book.mjs','web/handbook/author.py','web/handbook/field-notes.md','web/handbook/reference.json','web/handbook/source-volume.json'}
+BOOK={'web/handbook/restore_project.py','web/handbook/export.mjs','web/handbook/book.mjs','web/handbook/author.py','web/handbook/field-notes.md','web/handbook/reference.json','web/handbook/source-volume.json'}
 PLAYER.update(BOOK | {'web/src/appearance.js','web/src/guide-reader.js','web/check/reader-theme.mjs','guide/1989-guide.txt','guide/ai/author-prompt.txt','guide/authoring/offline-guide.txt','roto-mod-instructions.readme','web/check/submission.mjs','web/check/complete-guide.mjs','web/src/dom.js','web/src/account.js','functions/index.js','web/check/account-browser.mjs','web/check/account-emulators.mjs','ops/FIREBASE.md'})
 PLAYER.update({n+'/index.html' for n in EXTRA_ROUTES} | {'404.html','archive.css','web/public/archive.css','art/fast-intro.svg','art/performance-stats.svg','web/public/art/fast-intro.svg','web/public/art/performance-stats.svg','web/src/catalog.js','web/src/disclosure.js','web/src/routes.js','web/serve.mjs','web/guide.mjs','functions/policy.js','functions/test/policy.test.js','functions/test/handlers-emulators.mjs'})
 SUBMISSION_FILES = {'ops/SUBMISSIONS.md','ops/submission-status.py','ops/submissions.sh','functions/test/callable-http.mjs'}

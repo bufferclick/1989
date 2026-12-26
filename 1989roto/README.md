@@ -4,6 +4,12 @@
 
 1989 for Android arranges `.roto` data files and signs a separate game that applies them. **Stock Granny: Legacy Mobile 1.3.3 does not display the example subtitle.** See the [recorded stock test](https://github.com/bufferclick/1989/tree/arena/8537d727-captest/1989/checks). The Windows download on the site is the mod **compiler**, not a desktop mod manager. Neither it nor the Android APK includes mods. Download each optional `.roto` individually from its catalogue page.
 
+## The mod catalogue
+
+The catalogue serves **17 individual `.roto` files** under `/packs/<sha256>/<filename>`. Thirteen are for Granny; four are labelled reference packs for separate readers. The original Speedrun effect has its own Classic Wake family alongside Fast Intro. The previous Pocket Menu listing is removed. Older clients still receive their compatible release feed.
+
+In the new player, open **Add mod → Mod catalogue**, search or choose a category and tap **Install**. Files go directly into 1989’s private library; signing the game is a separate action. On the public 26.18 player use the existing Files import for game mods. The other-host references are not 26.18 signing profiles. The complete TXT restores all 17 author projects and the compiler offline, including the source pack artwork. It contains maintained PC-port code and 1989 source, not the original Mobile Unity project.
+
 ## What belongs here
 
 | Location | Purpose |
