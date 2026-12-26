@@ -50,3 +50,5 @@ firebase emulators:exec --project demo-1989 --only auth,database 'node web/check
 ```
 
 Only the `demo-1989` emulators and their simulated identities are used for writes. The new browser flow serves **no** submission callable. Neither a green emulator run nor an anonymous public-likes response proves a signed-in production submission or a deployed blocking hook.
+
+The previous site's exact policy has a separate `--upgrade-catalogue-likes` transition. Inspect the diff to `ops/rule-history/pr18.snapshot.json` first. The old `--upgrade-site-rules` never installs these new like targets. No account or vote data is removed; publishing Pages does not deploy database rules.

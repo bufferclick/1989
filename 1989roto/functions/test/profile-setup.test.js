@@ -6,15 +6,15 @@ import { BUFFER_GITHUB_ID, PROVIDER } from '../policy.js';
 
 const load = async path => JSON.parse(await readFile(new URL(path,import.meta.url)));
 const expected = await load('../../database.rules.json');
-const history = {password:await load('../../ops/rule-history/password-read-only.snapshot.json'),
+const history = {pr18:await load('../../ops/rule-history/pr18.snapshot.json'), password:await load('../../ops/rule-history/password-read-only.snapshot.json'),
   pr13:await load('../../ops/rule-history/pr13.snapshot.json'),pr12:await load('../../ops/rule-history/pr12.snapshot.json'),pr11:await load('../../ops/rule-history/pr11.snapshot.json'), pr4:await load('../../ops/rule-history/pr4.snapshot.json')};
 const locked = {rules:{'.read':false,'.write':false}};
 const custom = {rules:{...history.password.rules, other:{'.read':'auth != null'}}};
 const check='--check', install='--install-if-empty', upgrade='--upgrade-site-rules';
-function fixture(states, empty = true) {
+function fixture(states, empty = true, target = expected) {
   const calls = [];
   const db = {async getRulesJSON() { calls.push('read rules'); assert(states.length); return states.shift(); },
-    async setRules(rules) { assert.deepEqual(rules,expected); calls.push('install'); }};
+    async setRules(rules) { assert.deepEqual(rules,target); calls.push('install'); }};
   const isEmpty = async path => { assert.equal(path,''); calls.push('check empty'); return empty; };
   return {calls, run:(action,desired=expected) => checkRules(db,desired,isEmpty,action,history)};
 }
@@ -39,11 +39,20 @@ test('upgrade recognizes the whole site policy and verifies the write, even on a
     for (const action of [check,install]) {
       const f=fixture([live]); assert.equal(await f.run(action),name); assert.deepEqual(f.calls,['read rules']);
     }
-    const f=fixture([live,live,expected],false); assert.equal(await f.run(upgrade),'upgraded-'+name);
+    if (name==='pr18') {const f=fixture([live]);assert.equal(await f.run(upgrade),name);assert.deepEqual(f.calls,['read rules']);continue;}
+    const f=fixture([live,live,history.pr18],false,history.pr18); assert.equal(await f.run(upgrade),'upgraded-'+name);
     assert.deepEqual(f.calls,['read rules','read rules','install','read rules']);
     const g=fixture([live,custom]); assert.equal(await g.run(upgrade),'changed'); assert(!g.calls.includes('install'));
-    const h=fixture([live,live,custom]); assert.equal(await h.run(upgrade),'unconfirmed');
+    const h=fixture([live,live,custom],true,history.pr18); assert.equal(await h.run(upgrade),'unconfirmed');
   }
+});
+test('catalogue-only approval changes just first-party like targets', async () => {
+  const action='--upgrade-catalogue-likes'; const prior=history.pr18;
+  assert.deepEqual({...expected.rules,likes:null},{...prior.rules,likes:null});assert.notDeepEqual(expected.rules.likes,prior.rules.likes);
+  const f=fixture([prior,prior,expected],false); assert.equal(await f.run(action),'upgraded-pr18');
+  for(const [live,want] of [[custom,'custom'],[history.pr11,'scope'],[expected,'current']]){
+    const g=fixture([live]);assert.equal(await g.run(action),want);assert.deepEqual(g.calls,['read rules']);}
+  const g=fixture([prior]);assert.equal(await g.run(action,{rules:{...expected.rules,'.read':true}}),'scope');
 });
 test('refuse a future migration with public access changes even from a recognized policy',async () => {
   const prior=fixture([history.pr11]);assert.equal(await prior.run('--upgrade-profile-rules'),'scope');

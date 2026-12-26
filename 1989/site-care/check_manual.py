@@ -45,6 +45,13 @@ def check():
     manual = (GUIDES / '1989-guide.txt').read_text()
     for alias in ('authoring/offline-guide.txt','ai/author-prompt.txt'):
         assert (GUIDES/alias).read_bytes()==manual.encode()
+    volume=json.loads((ROOT/'1989roto/web/handbook/source-volume.json').read_bytes());data=(GUIDES/'1989-guide.txt').read_bytes()
+    at=data.index(('\nSOURCE VOLUME — '+volume['revision']+'\n').encode());count=0
+    for group in volume['groups']:
+        for f in group['files']:
+            path=f['path'];header=f"BEGIN SOURCE: {path} ({f['bytes']} UTF-8 bytes; sha256 {f['sha256']})\n".encode();start=data.index(header,at)+len(header);end=start+f['bytes']
+            assert data[start:end]==f['body'].encode() and sha256(data[start:end]).hexdigest()==f['sha256'];tail=f'\nEND SOURCE: {path}\n'.encode();assert data.startswith(tail,end);at=end+len(tail);count+=1
+    assert count>=100 and data[at:].strip()==b'';print(f'Read back {count} pinned source files from the downloadable TXT.')
     for page in (html,manual):
         assert '/ops/SUBMISSIONS.md' not in page
         assert 'Custom Theme Songs' in page and 'Unity maintainer integration sample' in page

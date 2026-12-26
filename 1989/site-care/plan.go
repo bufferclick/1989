@@ -82,6 +82,13 @@ func contentID(name, data string) string {
 func safePath(s string) bool {
 	return safeName.MatchString(s) && len(s) <= 220 && path.Clean(s) == s && !strings.HasPrefix(s, "/") && s != "." && s != ".." && !strings.HasPrefix(s, "../") && !strings.Contains("/"+strings.ToLower(s)+"/", "/.git/") && !strings.HasPrefix(strings.ToLower(s), ".github/")
 }
+func entryLimit(name string) int64 {
+	switch name {
+	case "web/handbook/source-volume.json", "guide/1989-guide.txt", "guide/authoring/offline-guide.txt", "guide/ai/author-prompt.txt", "roto-mod-instructions.readme":
+		return 2500000
+	}
+	return 600000
+}
 func loadKit() (*kit, error) {
 	k := &kit{files: map[string]string{}}
 	if json.Unmarshal(audited, &k.audit) != nil || k.audit.Repository != repo || k.audit.Branch != "main" || !oidRE.MatchString(k.audit.Commit) {
@@ -93,7 +100,7 @@ func loadKit() (*kit, error) {
 	}
 	seen := map[string]bool{}
 	for _, f := range z.File {
-		if seen[f.Name] || !safePath(f.Name) || f.UncompressedSize64 > 600000 {
+		if seen[f.Name] || !safePath(f.Name) || f.UncompressedSize64 > uint64(entryLimit(f.Name)) {
 			return nil, errors.New("Invalid embedded path")
 		}
 		seen[f.Name] = true
@@ -101,7 +108,7 @@ func loadKit() (*kit, error) {
 		if e != nil {
 			return nil, e
 		}
-		b, e := io.ReadAll(io.LimitReader(r, 600001))
+		b, e := io.ReadAll(io.LimitReader(r, entryLimit(f.Name)+1))
 		r.Close()
 		if e != nil || !utf8.Valid(b) || bytes.IndexByte(b, 0) >= 0 {
 			return nil, errors.New("Invalid embedded text")
