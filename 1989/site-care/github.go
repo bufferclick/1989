@@ -206,21 +206,31 @@ func propose(g service, s snapshot, p plan) (string, error) {
 		return "", e
 	}
 	rows := make([]map[string]any, 0, len(p.Changes))
+	stored := map[string]bool{}
 	for _, c := range p.Changes {
 		row := map[string]any{"path": c.Path, "mode": c.Mode, "type": "blob"}
 		if c.Kind == "remove" {
 			row["sha"] = nil
-		} else if strings.HasPrefix(c.Path, "packs/") {
+		} else if strings.HasPrefix(c.Path, "packs/") || len(c.Content) > 400000 {
+			// The TXT and its compatibility URLs are byte-identical. Avoid repeating
+			// megabytes of text in one Git trees request. All blob IDs are read back.
 			want := contentID(c.Path, c.Content)
 			if want == "" {
-				return "", errors.New("Invalid reviewed pack")
+				return "", errors.New("Invalid reviewed blob")
 			}
-			var b struct{ SHA string }
-			if err := g.api("POST", "/git/blobs", map[string]string{"encoding": "base64", "content": c.Content}, &b); err != nil {
-				return "", err
-			}
-			if b.SHA != want {
-				return "", errors.New("GitHub stored different release bytes")
+			if !stored[want] {
+				encoding := "utf-8"
+				if strings.HasPrefix(c.Path, "packs/") {
+					encoding = "base64"
+				}
+				var b struct{ SHA string }
+				if err := g.api("POST", "/git/blobs", map[string]string{"encoding": encoding, "content": c.Content}, &b); err != nil {
+					return "", err
+				}
+				if b.SHA != want {
+					return "", errors.New("GitHub stored different bytes")
+				}
+				stored[want] = true
 			}
 			row["sha"] = want
 		} else {

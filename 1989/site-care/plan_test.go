@@ -142,6 +142,9 @@ func (g *fakeHub) api(m, p string, in, out any) error {
 	switch p {
 	case "/git/blobs":
 		data := in.(map[string]string)
+		if data["encoding"] == "utf-8" {
+			return json.Unmarshal([]byte(`{"sha":"`+object(data["content"])+`"}`), out)
+		}
 		if data["encoding"] != "base64" {
 			return errors.New("expected exact pack bytes")
 		}
@@ -169,19 +172,19 @@ func TestReviewOnlyAndRace(t *testing.T) {
 	k.files["app.js"] += "\n// test fixture\n"
 	p := k.compare(s, "")
 	g := fakeHub{base: s.Head}
-	blobs := 0
+	stored := map[string]bool{}
 	for _, c := range p.Changes {
-		if packPath.MatchString(c.Path) && c.Kind != "remove" {
-			blobs++
+		if (packPath.MatchString(c.Path) || len(c.Content) > 400000) && c.Kind != "remove" {
+			stored[contentID(c.Path, c.Content)] = true
 		}
 	}
 	u, e := propose(&g, s, p)
-	if e != nil || !prURL.MatchString(u) || g.writes != 3+blobs || g.prs != 1 {
+	if e != nil || !prURL.MatchString(u) || g.writes != 3+len(stored) || g.prs != 1 {
 		t.Fatal(u, e, g)
 	}
 	g = fakeHub{base: s.Head, raced: true}
 	_, e = propose(&g, s, p)
-	if e == nil || g.writes != 2+blobs || g.prs != 0 {
+	if e == nil || g.writes != 2+len(stored) || g.prs != 0 {
 		t.Fatal("stale plan reached ref creation")
 	}
 	g = fakeHub{base: strings.Repeat("1", 40)}

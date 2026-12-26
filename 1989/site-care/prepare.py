@@ -1,4 +1,4 @@
-"""Build a small embedded, text-only overlay from explicitly maintained sources and the public build.
+"""Build a bounded review kit from maintained text and digest-addressed public pack bytes.
 No APK, other executable, Firebase secrets, arbitrary checkout, user profiles or remote code.
 """
 from pathlib import Path

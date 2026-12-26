@@ -3,7 +3,7 @@ import argparse, hashlib, json, subprocess
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[2]
-REV='ebe1de3d29191da5a5811662c605b21927aa49a6'
+REV='1ba242f21a46d88cb3603ee616cd6ee7c2f272a2'
 BOOK=ROOT/'1989roto/web/handbook'
 
 # Production source sets, not cache/build outputs or credentials. Do not package a
@@ -22,6 +22,8 @@ SETS=[('player','1989 Android: manager, player, library and game builder',[
     '1989/spawn-lab/selector.py','1989/spawn-build/player_recipe.py','1989/spawn-build/splices.py','1989/spawn-build/positions.py',
     '1989/local-game/portable_keys.py','1989/skin-studio/skin_recipe.py','1989/control-studio/hud_recipe.py','1989/host/unity/Assets/1989'],
     {'.py','.cs','.cjs','.js','.css','.html'}),
+    ('game-editor','Live HUD integration for the editable Unity game (source, not the stock APK)',
+    ['1989/host/unity-samples/BetterControls'],{'.cs','.asmdef','.md'}),
     ('native-prototype','Separate Rust gameplay prototype (NOT stock Mobile or recovered Unity code)',
     ['native/src','native/Cargo.toml'],{'.rs','.wgsl','.toml'})]
 

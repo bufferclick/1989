@@ -1,6 +1,6 @@
 # 1989 mod downloads
 
-## Three mods for player 26.18 or later
+## Using the released player 26.18
 
 **Update the 1989 app you already use before importing these files.** Player 26.17 cannot read the new controls, visual or startup settings. In **⋯ → Updates → Check now**, confirm the Android **Update**. Do not uninstall 1989, clear storage or delete a library entry. [Stable player APK](https://github.com/bufferclick/1989/releases/download/1989-player-v26.18/1989.apk) · [Verified Files and online updates](../checks/results/mod-studio/v26.18/README.md).
 
@@ -19,3 +19,9 @@ You can keep both TEXTURES and Better Controls in the library, but **enable only
 ## Still on player 26.17?
 
 [No Start Credits 1.0](https://github.com/bufferclick/1989/releases/download/roto-compiler-26.15/No-Start-Credits.roto) is unchanged for players 26.14–26.17. It skips the two game-credit slides, not the Unity wordmark. [GrannyOptimized 1.0](https://github.com/bufferclick/1989/releases/download/roto-mods-26.17/GrannyOptimized.roto) works on 26.17+. See the [public catalogue](https://1989.ro.to/mods/) for other released packs.
+
+## Development changes (not an OTA)
+
+The new player’s **Browse and download mods** screen imports verified files directly, without Files. The new site build serves the seven current first-party packs under `/packs/<digest>/`; the GitHub release links above still support older clients. **Legacy: Granny** was withdrawn from the public site, **Double Saturation** is archived, **Buffers Speedrun** preceded Fast Intro in the same line, and low-gravity, picker, Android test and stock-layout inputs are exercises, not new player releases. Do not republish those as current mods.
+
+The [mixed Android check](../checks/results/working-player/controls-and-startup/mixed-layout.json) exercised TEXTURES alongside five other mods and restored stock with the same signer. [Control positions in the game vs. build presets](../control-studio/README.md) explains the change to Pause → Controls Positioning. Neither changing a website listing nor installing a mod into the library updates an already installed 26.18 game.

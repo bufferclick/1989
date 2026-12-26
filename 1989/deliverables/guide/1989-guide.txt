@@ -6349,8 +6349,12 @@ Example: a control editor you can actually use
 Start from the six gameplay families, not the mock screen: Joystick, Settings (Pause), Crouch, Main, Drop and Use. Main and Use have mutually exclusive objects. Move each family root once; multiplying the scale again on its descendants changes text and hit bounds twice. Preserve the joystick handle's local transform. Treat opacity as visual: unless the design explicitly says otherwise, a transparent control remains touchable. Keep an outline in the editor so it can be recovered. Normalize centers to the play area, not the phone's full portrait screen. Test safe-area changes, different aspect ratios, overlapping controls, two held pointers, pointer cancellation, reset, cancel and changes to all controls.
 A visible new gear is not a moved Pause button. Save a baseline with the stock HUD. Move the control far enough that old and new regions don't overlap. Enlarge it. Resume on the same installed APK. Press the old center (Pause must not open); press outside the old radius but inside the enlarged control (the actual Pause menu must open). Repeat after a cold launch. Record the installed base APK digest before editing and again after both tests. Do not re-sign, install, clear data, inject controls on behalf of the application or accept a screenshot of the draft. A re-sign test answers a different question. Separately observe what disabling the mod restores and whether a global-settings export/import preserves the intended fields.
 
+Where is the implementation, and which version uses it?
+The released 26.18 editor redirects the Pause action to the Android manager. It never wrote into the live Unity scene: it saved a build preset and the next game installation carried those baked values. In the newer stock adapter in the source volume, hud_recipe.py preserves the original Positioning button and its enabled writer. Moving a control with that native menu is a gameplay setting. Editing an advanced manager build preset is still a different operation; resizing the stock Mobile HUD from this preset is not a live save.
+For an authorized editable Unity build, copy the game-editor source group verbatim. Bind LiveHudLayout.playArea and its six families to the real run-scene root RectTransforms after the stock preference reader sets their positions. Set the pause action to LiveHudPanel.OpenEditor. The temporary handle moves the bound transform; graphics and the real Button raycast rect travel together. The service scales each original root once and modulates its CanvasGroup, so original partial opacity and nonuniform scale are retained. Save commits in the game's private PlayerPrefs. Cancel, reset, close, disable and fresh scene binding have separate code paths. The README in the volume includes the scene lifecycle and Play Mode test instructions. These are real C# implementations, not a claim that the original Mobile APK compiles new source on import.
+
 Example: composing a visual with scene mods
-Use the exact stock digest and the resolved feature set. Produce the final subtitle/intro/room/HUD scene layout first. Resolve the new mesh object ID against the resulting shared asset bank; never assume the first unused stock ID is still free. Re-locate persistent title, clock and geometry parameters after every splice. Write a directory from actual final bank sizes. Check the bytes at each expected parameter, reject overlaps and budget overflow, keep unrelated original blocks compressed, and keep observation cameras out of shipping builds. Test the standalone key and all nonempty composition keys. On Android choose a model, install, open the actual TEXTURES picker on the modified title, use the room selector, reach gameplay, then disable and compare the restored bundle. A subtitle in a screenshot crop is not part of the TEXTURES button. Use independent witnesses for the two features.
+Use the exact stock digest and the resolved feature set. Produce the final subtitle/intro/room/HUD scene layout first. Resolve the new mesh object ID against the resulting shared asset bank; never assume the first unused stock ID is still free. Re-locate persistent title, clock and geometry parameters after every splice. Write a directory from actual final bank sizes. Check the bytes at each expected parameter, reject overlaps and budget overflow, keep unrelated original blocks compressed, and keep observation cameras out of shipping builds. Test the standalone key and all nonempty composition keys. On Android choose a model, install, open the actual TEXTURES picker on the modified title, use the room selector, reach gameplay, then disable and compare the restored bundle. A subtitle in a screenshot crop is not part of the TEXTURES button. Use independent witnesses for the two features. On Android rehearsal run 51976181252 at c1d49e1, all six enabled mods signed together. The complete button mask matched the reference at IoU 0.9991, the picker opened, the installed copy used private mesh 881, the third room stop and gameplay Pause worked, and turning everything off restored the exact stock bundle with the same signer. This test did not change the bytes of the released 26.18 player.
 
 Example: adding a mod to the website and the phone catalogue
 1989roto/tools/catalogue.py reads the exact issued archive. Keep the immutable release URL for existing clients and record ID, bundle UUID, version, bytes, digest and required player. Add the human card (author, title, category, description and icon). The candidate site generates /packs/<sha256>/<filename> and publishes a separate copy of the actual bytes. The native catalogue joins metadata to the reviewed release, lists disabled or not-yet-downloadable items honestly, and downloads to private temporary storage. Never treat a moderated landing page or an editorial revision number as an archive or a mod version. A release with no website card is not a website publication.
@@ -6364,310 +6368,326 @@ State the targeted game/build, the installed player edition, the APK owner, the 
 Source index: which implementation should I change?
 ===================================================
 
-The complete TXT includes the files below verbatim, with original paths, byte counts and SHA-256. All come from one pinned development checkout (https://github.com/bufferclick/1989/tree/ebe1de3d29191da5a5811662c605b21927aa49a6), not an APK extraction. These are source files, not a prebuilt game or a self-contained Android toolchain. The historical chapters above describe specific releases; a newer source file is not proof its feature shipped.
+The complete TXT includes the files below verbatim, with original paths, byte counts and SHA-256. All come from one pinned development checkout (https://github.com/bufferclick/1989/tree/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2), not an APK extraction. These are source files, not a prebuilt game or a self-contained Android toolchain. The historical chapters above describe specific releases; a newer source file is not proof its feature shipped.
 
 Which Granny?
 The historical PC 1.0.3 chapters contain the maintained C# overlay and its fragments. The Rust gameplay prototype is a separate implementation. Neither is the original Mobile 1.3.3 Unity project. The public Mobile release supplies an installable APK, not the original C#, project settings, art or a license to republish them. For a new Mobile gameplay script, ask the maintainer for the authorized project and the matching scene; do not substitute PC code.
 
 1989 Android: manager, player, library and game builder
 
-• 1989/android/app/build.gradle.kts (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/android/app/build.gradle.kts) · 5040 bytes
+• 1989/android/app/build.gradle.kts (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/android/app/build.gradle.kts) · 5040 bytes
 
-• 1989/android/app/src/distribution/java/app/buffer/n1989/UpdateSource.kt (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/android/app/src/distribution/java/app/buffer/n1989/UpdateSource.kt) · 437 bytes
+• 1989/android/app/src/distribution/java/app/buffer/n1989/UpdateSource.kt (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/android/app/src/distribution/java/app/buffer/n1989/UpdateSource.kt) · 437 bytes
 
-• 1989/android/app/src/main/AndroidManifest.xml (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/android/app/src/main/AndroidManifest.xml) · 1734 bytes
+• 1989/android/app/src/main/AndroidManifest.xml (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/android/app/src/main/AndroidManifest.xml) · 1734 bytes
 
-• 1989/android/app/src/main/aidl/app/buffer/n1989/IStager.aidl (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/android/app/src/main/aidl/app/buffer/n1989/IStager.aidl) · 208 bytes
+• 1989/android/app/src/main/aidl/app/buffer/n1989/IStager.aidl (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/android/app/src/main/aidl/app/buffer/n1989/IStager.aidl) · 208 bytes
 
-• 1989/android/app/src/main/java/app/buffer/n1989/ActionWindow.kt (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/android/app/src/main/java/app/buffer/n1989/ActionWindow.kt) · 2322 bytes
+• 1989/android/app/src/main/java/app/buffer/n1989/ActionWindow.kt (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/android/app/src/main/java/app/buffer/n1989/ActionWindow.kt) · 2322 bytes
 
-• 1989/android/app/src/main/java/app/buffer/n1989/Bridge.kt (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/android/app/src/main/java/app/buffer/n1989/Bridge.kt) · 2380 bytes
+• 1989/android/app/src/main/java/app/buffer/n1989/Bridge.kt (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/android/app/src/main/java/app/buffer/n1989/Bridge.kt) · 2380 bytes
 
-• 1989/android/app/src/main/java/app/buffer/n1989/CompatibilityReport.kt (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/android/app/src/main/java/app/buffer/n1989/CompatibilityReport.kt) · 5206 bytes
+• 1989/android/app/src/main/java/app/buffer/n1989/CompatibilityReport.kt (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/android/app/src/main/java/app/buffer/n1989/CompatibilityReport.kt) · 5206 bytes
 
-• 1989/android/app/src/main/java/app/buffer/n1989/Desk.kt (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/android/app/src/main/java/app/buffer/n1989/Desk.kt) · 26000 bytes
+• 1989/android/app/src/main/java/app/buffer/n1989/Desk.kt (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/android/app/src/main/java/app/buffer/n1989/Desk.kt) · 26000 bytes
 
-• 1989/android/app/src/main/java/app/buffer/n1989/DeskUi.kt (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/android/app/src/main/java/app/buffer/n1989/DeskUi.kt) · 6315 bytes
+• 1989/android/app/src/main/java/app/buffer/n1989/DeskUi.kt (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/android/app/src/main/java/app/buffer/n1989/DeskUi.kt) · 6315 bytes
 
-• 1989/android/app/src/main/java/app/buffer/n1989/Game.kt (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/android/app/src/main/java/app/buffer/n1989/Game.kt) · 2651 bytes
+• 1989/android/app/src/main/java/app/buffer/n1989/Game.kt (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/android/app/src/main/java/app/buffer/n1989/Game.kt) · 2651 bytes
 
-• 1989/android/app/src/main/java/app/buffer/n1989/LaunchReceipt.kt (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/android/app/src/main/java/app/buffer/n1989/LaunchReceipt.kt) · 4909 bytes
+• 1989/android/app/src/main/java/app/buffer/n1989/LaunchReceipt.kt (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/android/app/src/main/java/app/buffer/n1989/LaunchReceipt.kt) · 4909 bytes
 
-• 1989/android/app/src/main/java/app/buffer/n1989/Library.kt (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/android/app/src/main/java/app/buffer/n1989/Library.kt) · 7690 bytes
+• 1989/android/app/src/main/java/app/buffer/n1989/Library.kt (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/android/app/src/main/java/app/buffer/n1989/Library.kt) · 7690 bytes
 
-• 1989/android/app/src/main/java/app/buffer/n1989/ManagerReleases.kt (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/android/app/src/main/java/app/buffer/n1989/ManagerReleases.kt) · 14316 bytes
+• 1989/android/app/src/main/java/app/buffer/n1989/ManagerReleases.kt (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/android/app/src/main/java/app/buffer/n1989/ManagerReleases.kt) · 14316 bytes
 
-• 1989/android/app/src/main/java/app/buffer/n1989/Motion.kt (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/android/app/src/main/java/app/buffer/n1989/Motion.kt) · 2833 bytes
+• 1989/android/app/src/main/java/app/buffer/n1989/Motion.kt (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/android/app/src/main/java/app/buffer/n1989/Motion.kt) · 2833 bytes
 
-• 1989/android/app/src/main/java/app/buffer/n1989/OverlayProvider.kt (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/android/app/src/main/java/app/buffer/n1989/OverlayProvider.kt) · 2560 bytes
+• 1989/android/app/src/main/java/app/buffer/n1989/OverlayProvider.kt (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/android/app/src/main/java/app/buffer/n1989/OverlayProvider.kt) · 2560 bytes
 
-• 1989/android/app/src/main/java/app/buffer/n1989/PackageFormat.kt (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/android/app/src/main/java/app/buffer/n1989/PackageFormat.kt) · 4381 bytes
+• 1989/android/app/src/main/java/app/buffer/n1989/PackageFormat.kt (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/android/app/src/main/java/app/buffer/n1989/PackageFormat.kt) · 4381 bytes
 
-• 1989/android/app/src/main/java/app/buffer/n1989/SectionTabs.kt (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/android/app/src/main/java/app/buffer/n1989/SectionTabs.kt) · 2862 bytes
+• 1989/android/app/src/main/java/app/buffer/n1989/SectionTabs.kt (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/android/app/src/main/java/app/buffer/n1989/SectionTabs.kt) · 2862 bytes
 
-• 1989/android/app/src/main/java/app/buffer/n1989/StackPage.kt (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/android/app/src/main/java/app/buffer/n1989/StackPage.kt) · 7904 bytes
+• 1989/android/app/src/main/java/app/buffer/n1989/StackPage.kt (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/android/app/src/main/java/app/buffer/n1989/StackPage.kt) · 7904 bytes
 
-• 1989/android/app/src/main/java/app/buffer/n1989/Updates.kt (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/android/app/src/main/java/app/buffer/n1989/Updates.kt) · 12189 bytes
+• 1989/android/app/src/main/java/app/buffer/n1989/Updates.kt (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/android/app/src/main/java/app/buffer/n1989/Updates.kt) · 12189 bytes
 
-• 1989/android/app/src/main/res/anim/edition_sheet_in.xml (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/android/app/src/main/res/anim/edition_sheet_in.xml) · 386 bytes
+• 1989/android/app/src/main/res/anim/edition_sheet_in.xml (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/android/app/src/main/res/anim/edition_sheet_in.xml) · 386 bytes
 
-• 1989/android/app/src/main/res/anim/edition_sheet_out.xml (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/android/app/src/main/res/anim/edition_sheet_out.xml) · 134 bytes
+• 1989/android/app/src/main/res/anim/edition_sheet_out.xml (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/android/app/src/main/res/anim/edition_sheet_out.xml) · 134 bytes
 
-• 1989/android/app/src/main/res/drawable/ic_add.xml (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/android/app/src/main/res/drawable/ic_add.xml) · 339 bytes
+• 1989/android/app/src/main/res/drawable/ic_add.xml (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/android/app/src/main/res/drawable/ic_add.xml) · 339 bytes
 
-• 1989/android/app/src/main/res/drawable/ic_arrow_forward.xml (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/android/app/src/main/res/drawable/ic_arrow_forward.xml) · 364 bytes
+• 1989/android/app/src/main/res/drawable/ic_arrow_forward.xml (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/android/app/src/main/res/drawable/ic_arrow_forward.xml) · 364 bytes
 
-• 1989/android/app/src/main/res/drawable/ic_check.xml (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/android/app/src/main/res/drawable/ic_check.xml) · 361 bytes
+• 1989/android/app/src/main/res/drawable/ic_check.xml (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/android/app/src/main/res/drawable/ic_check.xml) · 361 bytes
 
-• 1989/android/app/src/main/res/drawable/ic_code.xml (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/android/app/src/main/res/drawable/ic_code.xml) · 394 bytes
+• 1989/android/app/src/main/res/drawable/ic_code.xml (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/android/app/src/main/res/drawable/ic_code.xml) · 394 bytes
 
-• 1989/android/app/src/main/res/drawable/ic_delete_outline.xml (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/android/app/src/main/res/drawable/ic_delete_outline.xml) · 395 bytes
+• 1989/android/app/src/main/res/drawable/ic_delete_outline.xml (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/android/app/src/main/res/drawable/ic_delete_outline.xml) · 395 bytes
 
-• 1989/android/app/src/main/res/drawable/ic_file_download.xml (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/android/app/src/main/res/drawable/ic_file_download.xml) · 418 bytes
+• 1989/android/app/src/main/res/drawable/ic_file_download.xml (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/android/app/src/main/res/drawable/ic_file_download.xml) · 418 bytes
 
-• 1989/android/app/src/main/res/drawable/ic_folder_open.xml (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/android/app/src/main/res/drawable/ic_folder_open.xml) · 411 bytes
+• 1989/android/app/src/main/res/drawable/ic_folder_open.xml (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/android/app/src/main/res/drawable/ic_folder_open.xml) · 411 bytes
 
-• 1989/android/app/src/main/res/drawable/ic_keyboard_arrow_down.xml (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/android/app/src/main/res/drawable/ic_keyboard_arrow_down.xml) · 359 bytes
+• 1989/android/app/src/main/res/drawable/ic_keyboard_arrow_down.xml (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/android/app/src/main/res/drawable/ic_keyboard_arrow_down.xml) · 359 bytes
 
-• 1989/android/app/src/main/res/drawable/ic_keyboard_arrow_up.xml (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/android/app/src/main/res/drawable/ic_keyboard_arrow_up.xml) · 360 bytes
+• 1989/android/app/src/main/res/drawable/ic_keyboard_arrow_up.xml (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/android/app/src/main/res/drawable/ic_keyboard_arrow_up.xml) · 360 bytes
 
-• 1989/android/app/src/main/res/drawable/ic_layers.xml (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/android/app/src/main/res/drawable/ic_layers.xml) · 441 bytes
+• 1989/android/app/src/main/res/drawable/ic_layers.xml (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/android/app/src/main/res/drawable/ic_layers.xml) · 441 bytes
 
-• 1989/android/app/src/main/res/drawable/ic_link.xml (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/android/app/src/main/res/drawable/ic_link.xml) · 475 bytes
+• 1989/android/app/src/main/res/drawable/ic_link.xml (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/android/app/src/main/res/drawable/ic_link.xml) · 475 bytes
 
-• 1989/android/app/src/main/res/drawable/ic_more_horiz.xml (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/android/app/src/main/res/drawable/ic_more_horiz.xml) · 451 bytes
+• 1989/android/app/src/main/res/drawable/ic_more_horiz.xml (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/android/app/src/main/res/drawable/ic_more_horiz.xml) · 451 bytes
 
-• 1989/android/app/src/main/res/drawable/ic_north_east.xml (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/android/app/src/main/res/drawable/ic_north_east.xml) · 349 bytes
+• 1989/android/app/src/main/res/drawable/ic_north_east.xml (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/android/app/src/main/res/drawable/ic_north_east.xml) · 349 bytes
 
-• 1989/android/app/src/main/res/drawable/ic_public.xml (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/android/app/src/main/res/drawable/ic_public.xml) · 605 bytes
+• 1989/android/app/src/main/res/drawable/ic_public.xml (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/android/app/src/main/res/drawable/ic_public.xml) · 605 bytes
 
-• 1989/android/app/src/main/res/drawable/ic_sports_esports.xml (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/android/app/src/main/res/drawable/ic_sports_esports.xml) · 813 bytes
+• 1989/android/app/src/main/res/drawable/ic_sports_esports.xml (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/android/app/src/main/res/drawable/ic_sports_esports.xml) · 813 bytes
 
-• 1989/android/app/src/main/res/drawable/ic_tune.xml (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/android/app/src/main/res/drawable/ic_tune.xml) · 423 bytes
+• 1989/android/app/src/main/res/drawable/ic_tune.xml (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/android/app/src/main/res/drawable/ic_tune.xml) · 423 bytes
 
-• 1989/android/app/src/main/res/drawable/ligature.xml (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/android/app/src/main/res/drawable/ligature.xml) · 708 bytes
+• 1989/android/app/src/main/res/drawable/ligature.xml (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/android/app/src/main/res/drawable/ligature.xml) · 708 bytes
 
-• 1989/android/app/src/main/res/drawable/wordmark.xml (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/android/app/src/main/res/drawable/wordmark.xml) · 845 bytes
+• 1989/android/app/src/main/res/drawable/wordmark.xml (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/android/app/src/main/res/drawable/wordmark.xml) · 845 bytes
 
-• 1989/android/app/src/main/res/mipmap-anydpi-v26/sigil.xml (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/android/app/src/main/res/mipmap-anydpi-v26/sigil.xml) · 195 bytes
+• 1989/android/app/src/main/res/mipmap-anydpi-v26/sigil.xml (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/android/app/src/main/res/mipmap-anydpi-v26/sigil.xml) · 195 bytes
 
-• 1989/android/app/src/main/res/values/colors.xml (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/android/app/src/main/res/values/colors.xml) · 602 bytes
+• 1989/android/app/src/main/res/values/colors.xml (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/android/app/src/main/res/values/colors.xml) · 602 bytes
 
-• 1989/android/app/src/main/res/values/ids.xml (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/android/app/src/main/res/values/ids.xml) · 112 bytes
+• 1989/android/app/src/main/res/values/ids.xml (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/android/app/src/main/res/values/ids.xml) · 112 bytes
 
-• 1989/android/app/src/main/res/values/theme.xml (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/android/app/src/main/res/values/theme.xml) · 1148 bytes
+• 1989/android/app/src/main/res/values/theme.xml (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/android/app/src/main/res/values/theme.xml) · 1148 bytes
 
-• 1989/android/app/src/main/res/xml/update_files.xml (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/android/app/src/main/res/xml/update_files.xml) · 70 bytes
+• 1989/android/app/src/main/res/xml/update_files.xml (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/android/app/src/main/res/xml/update_files.xml) · 70 bytes
 
-• 1989/android/build.gradle.kts (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/android/build.gradle.kts) · 142 bytes
+• 1989/android/build.gradle.kts (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/android/build.gradle.kts) · 142 bytes
 
-• 1989/android/settings.gradle.kts (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/android/settings.gradle.kts) · 796 bytes
+• 1989/android/settings.gradle.kts (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/android/settings.gradle.kts) · 796 bytes
 
-• 1989/mod-studio/app/src/main/AndroidManifest.xml (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/mod-studio/app/src/main/AndroidManifest.xml) · 2460 bytes
+• 1989/mod-studio/app/src/main/AndroidManifest.xml (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/mod-studio/app/src/main/AndroidManifest.xml) · 2460 bytes
 
-• 1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/BetterLayout.kt (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/BetterLayout.kt) · 3751 bytes
+• 1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/BetterLayout.kt (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/BetterLayout.kt) · 3106 bytes
 
-• 1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/BrandChoices.kt (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/BrandChoices.kt) · 3456 bytes
+• 1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/BrandChoices.kt (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/BrandChoices.kt) · 3456 bytes
 
-• 1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/ControlsActivity.kt (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/ControlsActivity.kt) · 8505 bytes
+• 1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/ControlsActivity.kt (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/ControlsActivity.kt) · 8558 bytes
 
-• 1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/ControlsPreview.kt (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/ControlsPreview.kt) · 3733 bytes
+• 1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/ControlsPreview.kt (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/ControlsPreview.kt) · 2022 bytes
 
-• 1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/ModArtwork.kt (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/ModArtwork.kt) · 3214 bytes
+• 1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/ModArtwork.kt (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/ModArtwork.kt) · 3214 bytes
 
-• 1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/ModBrowserActivity.kt (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/ModBrowserActivity.kt) · 7129 bytes
+• 1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/ModBrowserActivity.kt (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/ModBrowserActivity.kt) · 7129 bytes
 
-• 1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/ModDirectory.kt (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/ModDirectory.kt) · 5542 bytes
+• 1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/ModDirectory.kt (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/ModDirectory.kt) · 5542 bytes
 
-• 1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/ModStudio.kt (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/ModStudio.kt) · 34153 bytes
+• 1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/ModStudio.kt (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/ModStudio.kt) · 34161 bytes
 
-• 1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/ModUpdates.kt (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/ModUpdates.kt) · 6942 bytes
+• 1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/ModUpdates.kt (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/ModUpdates.kt) · 6942 bytes
 
-• 1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/OriginalIcon.kt (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/OriginalIcon.kt) · 2551 bytes
+• 1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/OriginalIcon.kt (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/OriginalIcon.kt) · 2551 bytes
 
-• 1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/PlayerHome.kt (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/PlayerHome.kt) · 10788 bytes
+• 1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/PlayerHome.kt (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/PlayerHome.kt) · 10788 bytes
 
-• 1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/SettingsComponent.kt (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/SettingsComponent.kt) · 2795 bytes
+• 1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/SettingsComponent.kt (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/SettingsComponent.kt) · 2795 bytes
 
-• 1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/SkinMesh.kt (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/SkinMesh.kt) · 7657 bytes
+• 1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/SkinMesh.kt (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/SkinMesh.kt) · 7657 bytes
 
-• 1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/SkinProfile.kt (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/SkinProfile.kt) · 3377 bytes
+• 1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/SkinProfile.kt (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/SkinProfile.kt) · 3377 bytes
 
-• 1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/Slots.kt (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/Slots.kt) · 9104 bytes
+• 1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/Slots.kt (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/Slots.kt) · 9104 bytes
 
-• 1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/StudioPlan.kt (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/StudioPlan.kt) · 11579 bytes
+• 1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/StudioPlan.kt (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/StudioPlan.kt) · 11571 bytes
 
-• 1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/TexturesActivity.kt (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/TexturesActivity.kt) · 3334 bytes
+• 1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/TexturesActivity.kt (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/TexturesActivity.kt) · 3334 bytes
 
-• 1989/mod-studio/app/src/main/res/values-night/player.xml (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/mod-studio/app/src/main/res/values-night/player.xml) · 872 bytes
+• 1989/mod-studio/app/src/main/res/values-night/player.xml (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/mod-studio/app/src/main/res/values-night/player.xml) · 872 bytes
 
-• 1989/mod-studio/app/src/main/res/values/player.xml (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/mod-studio/app/src/main/res/values/player.xml) · 426 bytes
+• 1989/mod-studio/app/src/main/res/values/player.xml (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/mod-studio/app/src/main/res/values/player.xml) · 426 bytes
 
-• 1989/mod-studio/app/src/main/res/xml/player_network.xml (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/mod-studio/app/src/main/res/xml/player_network.xml) · 100 bytes
+• 1989/mod-studio/app/src/main/res/xml/player_network.xml (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/mod-studio/app/src/main/res/xml/player_network.xml) · 100 bytes
 
-• 1989/mod-studio/app/src/main/res/xml/signed_game_files.xml (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/mod-studio/app/src/main/res/xml/signed_game_files.xml) · 64 bytes
+• 1989/mod-studio/app/src/main/res/xml/signed_game_files.xml (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/mod-studio/app/src/main/res/xml/signed_game_files.xml) · 64 bytes
 
-• 1989/performance-lab/android/compile-only/com/unity3d/player/UnityPlayerActivity.java (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/performance-lab/android/compile-only/com/unity3d/player/UnityPlayerActivity.java) · 196 bytes
+• 1989/performance-lab/android/compile-only/com/unity3d/player/UnityPlayerActivity.java (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/performance-lab/android/compile-only/com/unity3d/player/UnityPlayerActivity.java) · 196 bytes
 
-• 1989/performance-lab/android/src/app/buffer/n1989/game/ControlProfile.java (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/performance-lab/android/src/app/buffer/n1989/game/ControlProfile.java) · 2322 bytes
+• 1989/performance-lab/android/src/app/buffer/n1989/game/ControlProfile.java (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/performance-lab/android/src/app/buffer/n1989/game/ControlProfile.java) · 2322 bytes
 
-• 1989/performance-lab/android/src/app/buffer/n1989/game/DeviceHeat.java (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/performance-lab/android/src/app/buffer/n1989/game/DeviceHeat.java) · 4669 bytes
+• 1989/performance-lab/android/src/app/buffer/n1989/game/DeviceHeat.java (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/performance-lab/android/src/app/buffer/n1989/game/DeviceHeat.java) · 4669 bytes
 
-• 1989/performance-lab/android/src/app/buffer/n1989/game/GameSession.java (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/performance-lab/android/src/app/buffer/n1989/game/GameSession.java) · 4346 bytes
+• 1989/performance-lab/android/src/app/buffer/n1989/game/GameSession.java (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/performance-lab/android/src/app/buffer/n1989/game/GameSession.java) · 4346 bytes
 
-• 1989/performance-lab/android/src/app/buffer/n1989/game/GlobalSettings.java (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/performance-lab/android/src/app/buffer/n1989/game/GlobalSettings.java) · 8285 bytes
+• 1989/performance-lab/android/src/app/buffer/n1989/game/GlobalSettings.java (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/performance-lab/android/src/app/buffer/n1989/game/GlobalSettings.java) · 8285 bytes
 
-• 1989/performance-lab/android/src/app/buffer/n1989/game/RewardMenu.java (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/performance-lab/android/src/app/buffer/n1989/game/RewardMenu.java) · 3645 bytes
+• 1989/performance-lab/android/src/app/buffer/n1989/game/RewardMenu.java (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/performance-lab/android/src/app/buffer/n1989/game/RewardMenu.java) · 3645 bytes
 
-• 1989/performance-lab/android/src/app/buffer/n1989/game/SettingsFileActivity.java (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/performance-lab/android/src/app/buffer/n1989/game/SettingsFileActivity.java) · 3582 bytes
+• 1989/performance-lab/android/src/app/buffer/n1989/game/SettingsFileActivity.java (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/performance-lab/android/src/app/buffer/n1989/game/SettingsFileActivity.java) · 3582 bytes
 
-• 1989/performance-lab/android/src/app/buffer/n1989/game/StartupScreen.java (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/performance-lab/android/src/app/buffer/n1989/game/StartupScreen.java) · 3485 bytes
+• 1989/performance-lab/android/src/app/buffer/n1989/game/StartupScreen.java (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/performance-lab/android/src/app/buffer/n1989/game/StartupScreen.java) · 3485 bytes
 
-• 1989/performance-lab/android/src/app/buffer/n1989/game/StatsActivity.java (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/performance-lab/android/src/app/buffer/n1989/game/StatsActivity.java) · 8849 bytes
+• 1989/performance-lab/android/src/app/buffer/n1989/game/StatsActivity.java (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/performance-lab/android/src/app/buffer/n1989/game/StatsActivity.java) · 8849 bytes
 
-• 1989/title-build/app/src/main/AndroidManifest.xml (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/title-build/app/src/main/AndroidManifest.xml) · 405 bytes
+• 1989/title-build/app/src/main/AndroidManifest.xml (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/title-build/app/src/main/AndroidManifest.xml) · 405 bytes
 
-• 1989/title-build/app/src/main/java/app/buffer/n1989/title/BuildCopy.kt (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/title-build/app/src/main/java/app/buffer/n1989/title/BuildCopy.kt) · 10419 bytes
+• 1989/title-build/app/src/main/java/app/buffer/n1989/title/BuildCopy.kt (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/title-build/app/src/main/java/app/buffer/n1989/title/BuildCopy.kt) · 10419 bytes
 
-• 1989/title-build/app/src/main/java/app/buffer/n1989/title/Scene.kt (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/title-build/app/src/main/java/app/buffer/n1989/title/Scene.kt) · 5592 bytes
+• 1989/title-build/app/src/main/java/app/buffer/n1989/title/Scene.kt (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/title-build/app/src/main/java/app/buffer/n1989/title/Scene.kt) · 5592 bytes
 
-• 1989/title-build/app/src/main/java/app/buffer/n1989/title/TitleBuild.kt (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/title-build/app/src/main/java/app/buffer/n1989/title/TitleBuild.kt) · 9319 bytes
+• 1989/title-build/app/src/main/java/app/buffer/n1989/title/TitleBuild.kt (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/title-build/app/src/main/java/app/buffer/n1989/title/TitleBuild.kt) · 9319 bytes
 
 1989 authoring, assembly and release-format tools
 
-• 1989/control-studio/hud_recipe.py (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/control-studio/hud_recipe.py) · 5373 bytes
+• 1989/control-studio/hud_recipe.py (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/control-studio/hud_recipe.py) · 4160 bytes
 
-• 1989/host/unity/Assets/1989/RotoMenuSubtitle.cs (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/host/unity/Assets/1989/RotoMenuSubtitle.cs) · 3375 bytes
+• 1989/host/unity/Assets/1989/RotoMenuSubtitle.cs (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/host/unity/Assets/1989/RotoMenuSubtitle.cs) · 3375 bytes
 
-• 1989/intro-lab/bundle.py (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/intro-lab/bundle.py) · 3350 bytes
+• 1989/intro-lab/bundle.py (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/intro-lab/bundle.py) · 3350 bytes
 
-• 1989/intro-lab/markers.py (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/intro-lab/markers.py) · 10410 bytes
+• 1989/intro-lab/markers.py (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/intro-lab/markers.py) · 10410 bytes
 
-• 1989/intro-lab/player_recipe.py (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/intro-lab/player_recipe.py) · 3067 bytes
+• 1989/intro-lab/player_recipe.py (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/intro-lab/player_recipe.py) · 3067 bytes
 
-• 1989/intro-lab/survey.py (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/intro-lab/survey.py) · 4215 bytes
+• 1989/intro-lab/survey.py (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/intro-lab/survey.py) · 4215 bytes
 
-• 1989/local-game/portable_keys.py (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/local-game/portable_keys.py) · 2991 bytes
+• 1989/local-game/portable_keys.py (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/local-game/portable_keys.py) · 2991 bytes
 
-• 1989/skin-studio/skin_recipe.py (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/skin-studio/skin_recipe.py) · 12294 bytes
+• 1989/skin-studio/skin_recipe.py (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/skin-studio/skin_recipe.py) · 12294 bytes
 
-• 1989/spawn-build/player_recipe.py (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/spawn-build/player_recipe.py) · 7579 bytes
+• 1989/spawn-build/player_recipe.py (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/spawn-build/player_recipe.py) · 7381 bytes
 
-• 1989/spawn-build/positions.py (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/spawn-build/positions.py) · 630 bytes
+• 1989/spawn-build/positions.py (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/spawn-build/positions.py) · 630 bytes
 
-• 1989/spawn-build/splices.py (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/spawn-build/splices.py) · 2083 bytes
+• 1989/spawn-build/splices.py (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/spawn-build/splices.py) · 2083 bytes
 
-• 1989/spawn-lab/selector.py (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/spawn-lab/selector.py) · 15008 bytes
+• 1989/spawn-lab/selector.py (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/spawn-lab/selector.py) · 15008 bytes
 
-• 1989/title-build/tools/scene.py (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/title-build/tools/scene.py) · 6451 bytes
+• 1989/title-build/tools/scene.py (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/title-build/tools/scene.py) · 6451 bytes
 
-• 1989/wake-lab/recipe.py (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/wake-lab/recipe.py) · 7595 bytes
+• 1989/wake-lab/recipe.py (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/wake-lab/recipe.py) · 7595 bytes
 
-• 1989/world-settings/boot_logos.py (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/world-settings/boot_logos.py) · 3840 bytes
+• 1989/world-settings/boot_logos.py (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/world-settings/boot_logos.py) · 3840 bytes
 
-• 1989/world-settings/fields.py (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/world-settings/fields.py) · 4331 bytes
+• 1989/world-settings/fields.py (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/world-settings/fields.py) · 4331 bytes
 
-• 1989/world-settings/render_budget.py (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989/world-settings/render_budget.py) · 3017 bytes
+• 1989/world-settings/render_budget.py (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/world-settings/render_budget.py) · 3017 bytes
 
-• 1989roto/desktop/main.cjs (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989roto/desktop/main.cjs) · 6195 bytes
+• 1989roto/desktop/main.cjs (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989roto/desktop/main.cjs) · 6195 bytes
 
-• 1989roto/desktop/preload.cjs (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989roto/desktop/preload.cjs) · 199 bytes
+• 1989roto/desktop/preload.cjs (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989roto/desktop/preload.cjs) · 199 bytes
 
-• 1989roto/desktop/ui/index.html (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989roto/desktop/ui/index.html) · 3504 bytes
+• 1989roto/desktop/ui/index.html (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989roto/desktop/ui/index.html) · 3504 bytes
 
-• 1989roto/desktop/ui/studio.css (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989roto/desktop/ui/studio.css) · 3941 bytes
+• 1989roto/desktop/ui/studio.css (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989roto/desktop/ui/studio.css) · 3941 bytes
 
-• 1989roto/desktop/ui/studio.js (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989roto/desktop/ui/studio.js) · 1981 bytes
+• 1989roto/desktop/ui/studio.js (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989roto/desktop/ui/studio.js) · 1981 bytes
 
-• 1989roto/tools/catalogue.py (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989roto/tools/catalogue.py) · 3283 bytes
+• 1989roto/tools/catalogue.py (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989roto/tools/catalogue.py) · 3283 bytes
 
-• 1989roto/tools/compiler.py (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989roto/tools/compiler.py) · 6576 bytes
+• 1989roto/tools/compiler.py (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989roto/tools/compiler.py) · 6576 bytes
 
-• 1989roto/tools/projects.py (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/1989roto/tools/projects.py) · 12808 bytes
+• 1989roto/tools/projects.py (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989roto/tools/projects.py) · 12808 bytes
+
+Live HUD integration for the editable Unity game (source, not the stock APK)
+
+• 1989/host/unity-samples/BetterControls/README.md (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/host/unity-samples/BetterControls/README.md) · 3686 bytes
+
+• 1989/host/unity-samples/BetterControls/Runtime/Buffer.Roto.BetterControls.asmdef (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/host/unity-samples/BetterControls/Runtime/Buffer.Roto.BetterControls.asmdef) · 66 bytes
+
+• 1989/host/unity-samples/BetterControls/Runtime/HudHandle.cs (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/host/unity-samples/BetterControls/Runtime/HudHandle.cs) · 1191 bytes
+
+• 1989/host/unity-samples/BetterControls/Runtime/LiveHudLayout.cs (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/host/unity-samples/BetterControls/Runtime/LiveHudLayout.cs) · 7970 bytes
+
+• 1989/host/unity-samples/BetterControls/Runtime/LiveHudPanel.cs (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/host/unity-samples/BetterControls/Runtime/LiveHudPanel.cs) · 7827 bytes
+
+• 1989/host/unity-samples/BetterControls/Tests/Buffer.Roto.BetterControls.Tests.asmdef (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/host/unity-samples/BetterControls/Tests/Buffer.Roto.BetterControls.Tests.asmdef) · 146 bytes
+
+• 1989/host/unity-samples/BetterControls/Tests/LiveHudTests.cs (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/1989/host/unity-samples/BetterControls/Tests/LiveHudTests.cs) · 5586 bytes
 
 Separate Rust gameplay prototype (NOT stock Mobile or recovered Unity code)
 
-• native/Cargo.toml (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/native/Cargo.toml) · 785 bytes
+• native/Cargo.toml (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/native/Cargo.toml) · 785 bytes
 
-• native/src/android/gpu.rs (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/native/src/android/gpu.rs) · 21317 bytes
+• native/src/android/gpu.rs (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/native/src/android/gpu.rs) · 21317 bytes
 
-• native/src/android/house.wgsl (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/native/src/android/house.wgsl) · 1630 bytes
+• native/src/android/house.wgsl (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/native/src/android/house.wgsl) · 1630 bytes
 
-• native/src/android/house_vk.rs (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/native/src/android/house_vk.rs) · 6738 bytes
+• native/src/android/house_vk.rs (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/native/src/android/house_vk.rs) · 6738 bytes
 
-• native/src/android/mod.rs (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/native/src/android/mod.rs) · 31887 bytes
+• native/src/android/mod.rs (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/native/src/android/mod.rs) · 31887 bytes
 
-• native/src/android/platform.rs (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/native/src/android/platform.rs) · 19305 bytes
+• native/src/android/platform.rs (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/native/src/android/platform.rs) · 19305 bytes
 
-• native/src/android/preload.rs (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/native/src/android/preload.rs) · 4229 bytes
+• native/src/android/preload.rs (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/native/src/android/preload.rs) · 4229 bytes
 
-• native/src/android/quads.wgsl (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/native/src/android/quads.wgsl) · 1498 bytes
+• native/src/android/quads.wgsl (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/native/src/android/quads.wgsl) · 1498 bytes
 
-• native/src/android/renderer.rs (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/native/src/android/renderer.rs) · 1887 bytes
+• native/src/android/renderer.rs (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/native/src/android/renderer.rs) · 1887 bytes
 
-• native/src/android/texture.rs (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/native/src/android/texture.rs) · 3834 bytes
+• native/src/android/texture.rs (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/native/src/android/texture.rs) · 3834 bytes
 
-• native/src/android/vulkan.rs (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/native/src/android/vulkan.rs) · 19402 bytes
+• native/src/android/vulkan.rs (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/native/src/android/vulkan.rs) · 19402 bytes
 
-• native/src/board.rs (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/native/src/board.rs) · 5252 bytes
+• native/src/board.rs (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/native/src/board.rs) · 5252 bytes
 
-• native/src/controls.rs (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/native/src/controls.rs) · 12327 bytes
+• native/src/controls.rs (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/native/src/controls.rs) · 12327 bytes
 
-• native/src/controls_view.rs (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/native/src/controls_view.rs) · 22342 bytes
+• native/src/controls_view.rs (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/native/src/controls_view.rs) · 22342 bytes
 
-• native/src/draw.rs (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/native/src/draw.rs) · 3627 bytes
+• native/src/draw.rs (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/native/src/draw.rs) · 3627 bytes
 
-• native/src/house.rs (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/native/src/house.rs) · 38296 bytes
+• native/src/house.rs (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/native/src/house.rs) · 38296 bytes
 
-• native/src/house/broadphase.rs (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/native/src/house/broadphase.rs) · 3898 bytes
+• native/src/house/broadphase.rs (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/native/src/house/broadphase.rs) · 3898 bytes
 
-• native/src/house/cabinet.rs (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/native/src/house/cabinet.rs) · 10653 bytes
+• native/src/house/cabinet.rs (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/native/src/house/cabinet.rs) · 10653 bytes
 
-• native/src/house/loose.rs (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/native/src/house/loose.rs) · 8769 bytes
+• native/src/house/loose.rs (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/native/src/house/loose.rs) · 8769 bytes
 
-• native/src/house/mechanisms.rs (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/native/src/house/mechanisms.rs) · 11628 bytes
+• native/src/house/mechanisms.rs (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/native/src/house/mechanisms.rs) · 11628 bytes
 
-• native/src/house/navigation.rs (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/native/src/house/navigation.rs) · 4031 bytes
+• native/src/house/navigation.rs (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/native/src/house/navigation.rs) · 4031 bytes
 
-• native/src/house/run.rs (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/native/src/house/run.rs) · 23303 bytes
+• native/src/house/run.rs (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/native/src/house/run.rs) · 23303 bytes
 
-• native/src/house/traversal.rs (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/native/src/house/traversal.rs) · 5615 bytes
+• native/src/house/traversal.rs (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/native/src/house/traversal.rs) · 5615 bytes
 
-• native/src/house/view.rs (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/native/src/house/view.rs) · 7624 bytes
+• native/src/house/view.rs (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/native/src/house/view.rs) · 7624 bytes
 
-• native/src/house/walkthrough.rs (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/native/src/house/walkthrough.rs) · 36009 bytes
+• native/src/house/walkthrough.rs (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/native/src/house/walkthrough.rs) · 36009 bytes
 
-• native/src/house/walkthrough/handset.rs (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/native/src/house/walkthrough/handset.rs) · 6585 bytes
+• native/src/house/walkthrough/handset.rs (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/native/src/house/walkthrough/handset.rs) · 6585 bytes
 
-• native/src/house/walkthrough/record.rs (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/native/src/house/walkthrough/record.rs) · 6107 bytes
+• native/src/house/walkthrough/record.rs (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/native/src/house/walkthrough/record.rs) · 6107 bytes
 
-• native/src/idle.rs (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/native/src/idle.rs) · 2078 bytes
+• native/src/idle.rs (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/native/src/idle.rs) · 2078 bytes
 
-• native/src/layout.rs (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/native/src/layout.rs) · 2391 bytes
+• native/src/layout.rs (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/native/src/layout.rs) · 2391 bytes
 
-• native/src/lib.rs (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/native/src/lib.rs) · 394 bytes
+• native/src/lib.rs (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/native/src/lib.rs) · 394 bytes
 
-• native/src/locale.rs (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/native/src/locale.rs) · 2648 bytes
+• native/src/locale.rs (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/native/src/locale.rs) · 2648 bytes
 
-• native/src/menu.rs (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/native/src/menu.rs) · 29645 bytes
+• native/src/menu.rs (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/native/src/menu.rs) · 29645 bytes
 
-• native/src/pacing.rs (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/native/src/pacing.rs) · 1976 bytes
+• native/src/pacing.rs (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/native/src/pacing.rs) · 1976 bytes
 
-• native/src/paint.rs (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/native/src/paint.rs) · 11863 bytes
+• native/src/paint.rs (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/native/src/paint.rs) · 11863 bytes
 
-• native/src/pc_rules.rs (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/native/src/pc_rules.rs) · 6353 bytes
+• native/src/pc_rules.rs (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/native/src/pc_rules.rs) · 6353 bytes
 
-• native/src/profile.rs (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/native/src/profile.rs) · 10203 bytes
+• native/src/profile.rs (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/native/src/profile.rs) · 10203 bytes
 
-• native/src/scene.rs (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/native/src/scene.rs) · 3670 bytes
+• native/src/scene.rs (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/native/src/scene.rs) · 3670 bytes
 
-• native/src/tests.rs (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/native/src/tests.rs) · 20205 bytes
+• native/src/tests.rs (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/native/src/tests.rs) · 20205 bytes
 
-• native/src/touch.rs (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/native/src/touch.rs) · 1191 bytes
+• native/src/touch.rs (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/native/src/touch.rs) · 1191 bytes
 
-• native/src/ui.rs (https://github.com/bufferclick/1989/blob/ebe1de3d29191da5a5811662c605b21927aa49a6/native/src/ui.rs) · 26042 bytes
+• native/src/ui.rs (https://github.com/bufferclick/1989/blob/1ba242f21a46d88cb3603ee616cd6ee7c2f272a2/native/src/ui.rs) · 26042 bytes
 
-SOURCE VOLUME — ebe1de3d29191da5a5811662c605b21927aa49a6
+SOURCE VOLUME — 1ba242f21a46d88cb3603ee616cd6ee7c2f272a2
 
 SOURCE VOLUME / 1989 Android: manager, player, library and game builder
 BEGIN SOURCE: 1989/android/app/build.gradle.kts (5040 UTF-8 bytes; sha256 4a4a21d2b7acc9e7b0aff1c31ebfb96abd50d354bd6ab81a7e2603e2fe1b2a82)
@@ -8683,7 +8703,7 @@ BEGIN SOURCE: 1989/mod-studio/app/src/main/AndroidManifest.xml (2460 UTF-8 bytes
 
 END SOURCE: 1989/mod-studio/app/src/main/AndroidManifest.xml
 
-BEGIN SOURCE: 1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/BetterLayout.kt (3751 UTF-8 bytes; sha256 d91c0ce642f95660080e2c00a317555605150c600ac71945e4ab75ba26f462da)
+BEGIN SOURCE: 1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/BetterLayout.kt (3106 UTF-8 bytes; sha256 c5bdeafbef8cc14635fa750b86a92f16f0fc55e1620e79e672ea0f3ca0c81fc3)
 package app.buffer.n1989.studio
 
 import android.content.Context
@@ -8700,7 +8720,7 @@ internal data class Pad(val key:String,val title:String,val glyph:String,val x:F
 internal class BetterLayout(val pads:MutableList<Pad>,val scope:String) {
     fun encode()=JSONArray().apply{pads.forEach { put(JSONArray(listOf(it.x.toDouble(),it.y.toDouble(),it.size,it.alpha,it.moved))) }}.toString()
     fun save(c:Context)=c.getSharedPreferences(STORE,0).edit().putString(scope,encode()).commit()
-    fun apply(block:JSONObject,data:ByteArray,manager:String){
+    fun apply(block:JSONObject,data:ByteArray){
         val buf=ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN)
         block.optJSONArray("hud")?.let { fields-> for(i in 0 until fields.length()){
             val f=fields.getJSONArray(i);val at=f.getInt(0);val pad=pads.single{it.key==f.getString(1)};val base=f.getDouble(3).toFloat();require(buf.getFloat(at)==base)
@@ -8711,21 +8731,13 @@ internal class BetterLayout(val pads:MutableList<Pad>,val scope:String) {
                 else -> error("Unsupported layout field.")
             };buf.putFloat(at,value)
         } }
-        if(block.has("layoutAt")){val at=block.getInt("layoutAt");require(data[at].toInt()==1);if(pads.any{it.moved})data[at]=0}
-        if(block.has("linkAt")){
-            val at=block.getInt("linkAt");val placeholder=uri("app.buffer.n1989.player","global");val src=placeholder.toByteArray(Charsets.US_ASCII)
-            require(data.copyOfRange(at,at+src.size).contentEquals(src));uri(manager,scope).toByteArray(Charsets.US_ASCII).copyInto(data,at)
-        }
+        require(!block.has("layoutAt") && !block.has("linkAt")){"Use a recipe that preserves the game's own editor."}
     }
     companion object {
         private const val STORE="1989.control-profiles"
         val defaults=listOf(Pad("Joystick","Move","✥",.146f,.725f),Pad("Settings","Pause","Ⅱ",.044f,.083f),Pad("Crouch","Crouch","↓",.115f,.230f),Pad("Main","Interact","✋",.890f,.338f),Pad("Drop","Drop","▽",.500f,.863f),Pad("Use","Use","◎",.882f,.665f))
         fun savedGlobal(c:Context):String?=if(c.getSharedPreferences(STORE,0).contains("global"))read(c,"global").encode() else null
         fun validScope(key:String)=key=="global" || studioPackage(key)
-        private fun uri(manager:String,profile:String):String {
-            require(manager in setOf("app.buffer.n1989.player","app.buffer.n1989.player.rehearsal") && validScope(profile))
-            return "roto1989://$manager/controls?profile=$profile&pad=".padEnd(190,'0')
-        }
         fun read(c:Context,scope:String,saved:String?=null):BetterLayout {
             require(validScope(scope));val vals=defaults.toMutableList();val text=saved ?: c.getSharedPreferences(STORE,0).getString(scope,null)
             if(text!=null){val a=JSONArray(text);require(a.length()==vals.size);for(i in vals.indices){val row=a.getJSONArray(i);val x=row.getDouble(0).toFloat();val y=row.getDouble(1).toFloat();val size=row.getInt(2);val alpha=row.getInt(3);require(row.length()==5 && x in 0f..1f && y in 0f..1f && size in 50..200 && alpha in 0..100);vals[i]=vals[i].copy(x=x,y=y,size=size,alpha=alpha,moved=row.getBoolean(4))}}
@@ -8791,7 +8803,7 @@ internal class BrandChoices(private val c:Context) {
 
 END SOURCE: 1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/BrandChoices.kt
 
-BEGIN SOURCE: 1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/ControlsActivity.kt (8505 UTF-8 bytes; sha256 a0f58566f588dd3c5e929833d9eb988694192ff45ae8f6d94be80f041b3bc3b3)
+BEGIN SOURCE: 1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/ControlsActivity.kt (8558 UTF-8 bytes; sha256 5f869eb80c0592f7aade9d2bcc2427e3ddc147dedbd2302f83b74e733515b2e5)
 package app.buffer.n1989.studio
 
 import android.app.Activity
@@ -8833,7 +8845,7 @@ class ControlsActivity : Activity() {
         val scope=(if(external)url?.getQueryParameter("profile") else intent.getStringExtra("profile")) ?: ""
         if(!BetterLayout.validScope(scope)){finish();return};model=BetterLayout.read(this,scope,saved?.getString("draft"));selected=(saved?.getInt("selected") ?: 0).coerceIn(model.pads.indices);opacity=saved?.getBoolean("opacity")==true;bottom=saved?.getBoolean("bottom")==true
         @Suppress("DEPRECATION") window.decorView.systemUiVisibility=View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-        field=FrameLayout(this);field.background=PracticeField();setContentView(field)
+        field=FrameLayout(this);field.setBackgroundColor(0xff20242a.toInt());setContentView(field)
         for(i in model.pads.indices){val tile=label("");tiles+=tile;field.addView(tile);tile.isFocusable=true;tile.setOnClickListener{select(i)}
             var pointer=-1;var dx=0f;var dy=0f;var downX=0f;var downY=0f
             fun follow(e:MotionEvent){
@@ -8859,9 +8871,9 @@ class ControlsActivity : Activity() {
         val heading=LinearLayout(this);tray.addView(heading);cycle=action(""){select((selected+1)%tiles.size)};cycle.contentDescription="Select next control";heading.addView(cycle,LinearLayout.LayoutParams(0,-2,1f));heading.addView(action("Move panel"){bottom=!bottom;place()})
         val row=LinearLayout(this);tray.addView(row);mode=action(""){opacity=!opacity;refresh()};row.addView(mode,LinearLayout.LayoutParams(0,-2,1f));row.addView(action("↶"){setAmount(100);refresh()}.apply{contentDescription="Reset selected setting"});slider=SeekBar(this).apply{progressTintList=ColorStateList.valueOf(green);thumbTintList=ColorStateList.valueOf(green)};tray.addView(slider,-1,dp(28));slider.setOnSeekBarChangeListener(object:SeekBar.OnSeekBarChangeListener{override fun onStartTrackingTouch(s:SeekBar){};override fun onStopTrackingTouch(s:SeekBar){};override fun onProgressChanged(s:SeekBar,n:Int,user:Boolean){if(user && !syncing){setAmount(n+if(opacity)0 else 50);refresh()}}})
         all=CheckBox(this).apply{text="Apply to all buttons";setTextColor(Color.WHITE);isChecked=saved?.getBoolean("all")==true};tray.addView(all);all.setOnCheckedChangeListener{_,checked->if(checked){val p=model.pads[selected];setAmount(if(opacity)p.alpha else p.size);refresh()}}
-        val footer=LinearLayout(this);field.addView(footer,pin(-2,-2,Gravity.BOTTOM or Gravity.LEFT));footer.addView(action("Cancel"){finish()});footer.addView(action("Reset layout"){AlertDialog.Builder(this).setMessage("Reset all six controls? Changes are only kept if you save.").setNegativeButton("Cancel",null).setPositiveButton("Reset"){_,_->model.pads.clear();model.pads.addAll(BetterLayout.defaults);refresh()}.show()});footer.addView(action("Save for next sign"){
+        val footer=LinearLayout(this);field.addView(footer,pin(-2,-2,Gravity.BOTTOM or Gravity.LEFT));footer.addView(action("Cancel"){finish()});footer.addView(action("Reset layout"){AlertDialog.Builder(this).setMessage("Reset all six controls? Changes are only kept if you save.").setNegativeButton("Cancel",null).setPositiveButton("Reset"){_,_->model.pads.clear();model.pads.addAll(BetterLayout.defaults);refresh()}.show()});footer.addView(action("Save build preset"){
             if(!model.save(this)){Toast.makeText(this,"Layout was not saved",Toast.LENGTH_LONG).show();return@action}
-            Toast.makeText(this,"Layout saved. Sign and install to apply it.",Toast.LENGTH_LONG).show();if(external)startActivity(Intent(this,ModStudio::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP));finish()
+            Toast.makeText(this,"Build preset saved. To move controls during play, use Pause → Controls Positioning.",Toast.LENGTH_LONG).show();if(external)startActivity(Intent(this,ModStudio::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP));finish()
         })
         field.addOnLayoutChangeListener{_,l,t,r,b,ol,ot,orr,ob->if(r-l!=orr-ol || b-t!=ob-ot)field.post{place()}};refresh()
     }
@@ -8877,7 +8889,7 @@ class ControlsActivity : Activity() {
 
 END SOURCE: 1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/ControlsActivity.kt
 
-BEGIN SOURCE: 1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/ControlsPreview.kt (3733 UTF-8 bytes; sha256 898e61482d77fea620963bab3667b97a8c80d30a3d92f54aa6c4ee5b18b46c46)
+BEGIN SOURCE: 1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/ControlsPreview.kt (2022 UTF-8 bytes; sha256 74e97cd2230773fd81c2da542ba1339329ba2f33532217ab523013245aa73597)
 package app.buffer.n1989.studio
 
 import android.graphics.*
@@ -8901,19 +8913,6 @@ internal class ControlTile(private val pad:Pad,private val selected:Boolean):Dra
         if(selected || pad.alpha<15){val ink=if(selected)0xffa5eb7a.toInt() else 0xff8d9a8d.toInt();box(0,0,32,1,ink,false);box(0,31,32,32,ink,false);box(0,1,1,31,ink,false);box(31,1,32,31,ink,false)};c.restore()
     }
     override fun setAlpha(alpha:Int){};override fun setColorFilter(filter:ColorFilter?){};@Deprecated("Deprecated in Java")override fun getOpacity()=PixelFormat.TRANSLUCENT
-}
-
-internal class PracticeField:Drawable(){
-    private val p=Paint();private val path=Path()
-    override fun draw(c:Canvas){val b=bounds;if(b.isEmpty)return;c.save();c.translate(b.left.toFloat(),b.top.toFloat());c.scale(b.width()/320f,b.height()/160f)
-        fun poly(col:Int,vararg xy:Int){p.color=col;path.rewind();path.moveTo(xy[0].toFloat(),xy[1].toFloat());for(i in 2 until xy.size step 2)path.lineTo(xy[i].toFloat(),xy[i+1].toFloat());path.close();c.drawPath(path,p)}
-        fun rect(x:Int,y:Int,r:Int,d:Int,col:Int){p.color=col;c.drawRect(x.toFloat(),y.toFloat(),r.toFloat(),d.toFloat(),p)}
-        rect(0,0,320,160,0xff829798.toInt());rect(0,60,320,88,0xff94a6a2.toInt());poly(0xff677d72.toInt(),0,82,24,70,54,79,93,61,125,77,161,70,188,78,235,60,260,73,292,62,320,70,320,93,0,93);rect(0,86,320,160,0xff7a865f.toInt());
-        poly(0xff616951.toInt(),136,86,151,86,233,160,61,160);for(k in 0 until 3)rect(214+16*k,72,216+16*k,91,0xff495444.toInt());rect(212,77,252,79,0xff59624b.toInt());rect(212,82,252,84,0xff59624b.toInt());
-        rect(101,61,146,87,0xff686d62.toInt());rect(111,55,135,65,0xff686d62.toInt());poly(0xff444f4b.toInt(),96,64,121,44,151,64);rect(129,71,138,87,0xff3b4540.toInt());rect(107,69,116,76,0xffafafa0.toInt());rect(111,69,112,76,0xff626c65.toInt());
-        for(i in 0 until 62){val x=(47*i+7)%320;val y=89+(29*i)%71;val w=1+(y-89)/20;rect(x,y,x+w,y+1,if(i%2==0)0xff75805b.toInt() else 0xff827f65.toInt())};rect(158,80,163,81,0xff51574f.toInt());rect(160,78,161,83,0xff51574f.toInt());c.restore()
-    }
-    override fun setAlpha(alpha:Int){};override fun setColorFilter(filter:ColorFilter?){};@Deprecated("Deprecated in Java")override fun getOpacity()=PixelFormat.OPAQUE
 }
 
 END SOURCE: 1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/ControlsPreview.kt
@@ -9133,7 +9132,7 @@ internal object ModDirectory {
 
 END SOURCE: 1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/ModDirectory.kt
 
-BEGIN SOURCE: 1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/ModStudio.kt (34153 UTF-8 bytes; sha256 81981a56bef5465b70b85d7ac835a7e95865cf4fd97eeb509200b31d22af6087)
+BEGIN SOURCE: 1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/ModStudio.kt (34161 UTF-8 bytes; sha256 5ce8f5c1a713cce2e0a11258c00624d886fa19f999ddddd31fab401bb1d89757)
 package app.buffer.n1989.studio
 
 import android.app.Activity
@@ -9478,7 +9477,7 @@ class ModStudio : Activity() {
         if (s.rows.first().id != row.id) options.add("Move up")
         if (s.rows.last().id != row.id) options.add("Move down")
         if(s.winners[TEXTURES]==row.id)options.add("Choose Granny visual")
-        if(s.winners[BETTER]==row.id)options.add("Edit controls")
+        if(s.winners[BETTER]==row.id)options.add("Edit build preset")
         options.add("Mod details"); options.add("Remove mod")
         AlertDialog.Builder(this).setTitle(row.manifest.getString("title")).setItems(options.toTypedArray()) { _, i ->
             when (options[i]) {
@@ -9486,7 +9485,7 @@ class ModStudio : Activity() {
                     .setPositiveButton("Remove") { _, _ -> lib.edit(row.id, "remove"); live.say() }.setNegativeButton("Cancel", null).show()
                 "Move up", "Move down" -> { lib.edit(row.id,if(options[i]=="Move up")"up" else "down");live.say() }
                 "Choose Granny visual" ->startActivity(Intent(this,TexturesActivity::class.java).putExtra("profile",controlScope(s)))
-                "Edit controls" ->startActivity(Intent(this,ControlsActivity::class.java).putExtra("profile",controlScope(s)))
+                "Edit build preset" ->startActivity(Intent(this,ControlsActivity::class.java).putExtra("profile",controlScope(s)))
                 "Mod details" -> {
                     val files = row.manifest.getJSONArray("files")
                     val lines = (0 until files.length()).map { files.getJSONObject(it).getString("path") }.map { path ->
@@ -10200,7 +10199,7 @@ internal object Packs {
 
 END SOURCE: 1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/Slots.kt
 
-BEGIN SOURCE: 1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/StudioPlan.kt (11579 UTF-8 bytes; sha256 ecc71a1f57e67052b9b749b802da108b9cd868e338151d810ea1006779b78505)
+BEGIN SOURCE: 1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/StudioPlan.kt (11571 UTF-8 bytes; sha256 db439c6fe59276dc61e3d7ac0363d16ffe159dfb6af4f60ff24eda32e95176de)
 package app.buffer.n1989.studio
 
 import android.content.Context
@@ -10322,7 +10321,7 @@ internal class StudioPlan(c:Context,private val stack:Stack,private val global:B
             };data
         } }
         val label=if(rooms!=null) stack.title?.let(title::label) else null
-        (rooms ?: intro)?.let { bank->blocks(bank){r,data->sceneBlock(r,data,stack.world["scale"] ?: 1f,label).also { controls?.apply(r,it,manager);if(skin!=null)SkinProfile.apply(r,it,visual,bank.getLong("meshId"),manager,scope) }} }
+        (rooms ?: intro)?.let { bank->blocks(bank){r,data->sceneBlock(r,data,stack.world["scale"] ?: 1f,label).also { controls?.apply(r,it);if(skin!=null)SkinProfile.apply(r,it,visual,bank.getLong("meshId"),manager,scope) }} }
         for((start,write) in steps){transfer(src,output,start-pos);pos=start+write()}
         transfer(src,output,title.sourceBytes-pos);require(src.read()==-1)
     }
@@ -11417,41 +11416,37 @@ class TitleBuild : Activity() {
 END SOURCE: 1989/title-build/app/src/main/java/app/buffer/n1989/title/TitleBuild.kt
 
 SOURCE VOLUME / 1989 authoring, assembly and release-format tools
-BEGIN SOURCE: 1989/control-studio/hud_recipe.py (5373 UTF-8 bytes; sha256 c774bb4a0eedb209ba41ddad773271eb30013dfcc445203a29bd88034419d2e5)
+BEGIN SOURCE: 1989/control-studio/hud_recipe.py (4160 UTF-8 bytes; sha256 7639dafc9638f45360adfc1a853d31d9bf2f5f97f076188464c5177a9aa05879)
 """Bind the six real level1 control families, not six Android hit-box overlays.
 Only the first-party recipe knows these fields. Imported packs select the editor;
 they cannot provide offsets, callback names, intent targets or executable members.
 """
-import copy, struct
+import struct
 from selector import Bank
-from markers import child,element,empty,encode
+from markers import encode
 from recipe import one,require,read
-from scene import ref,apply_edits
-from splices import compose
+from scene import ref
 
 NAMES=('Main','Drop','Crouch','Use','Joystick','Settings')
-URI='roto1989://app.buffer.n1989.player/controls?profile=global&pad='.ljust(190,'0')
 
 def author(level,body):
     bank=Bank(read(body),level);sf=bank.sf;control=sf.objects[26978]
     require(level.script(control)[1]=='ControlsAndShit','Different positioning component')
     controls=level.typed(control);records=[]
-    # Replace only the navigation that previously opened Controls Management. Every
-    # gameplay Button, HeldUI, raycast target and joystick listener is left alone.
+    # Preserve the real Pause -> Controls Positioning button, ALL its listeners and
+    # the game-owned preference writer. Appearance presets are separate build defaults.
     panel=bank.named('UI_Elements/ControlsManagement').read().m_GameObject.m_PathID
     def opens(o):
         if o.type.name!='MonoBehaviour' or level.script(o)[1]!='UnityEngine.UI.Button':return False
         return any(c['m_MethodName']=='SetActive' and c['m_Target']==ref(panel) and c['m_Arguments']['m_BoolArgument'] for c in level.typed(o)['m_OnClick']['m_PersistentCalls']['m_Calls'])
     button=one((o for o in sf.objects.values() if opens(o)),'Controls Positioning button')
-    v=bank.existing(button.path_id);calls=v['m_OnClick']['m_PersistentCalls']['m_Calls'];bindings=element(child(child(child(bank.node(button),'m_OnClick'),'m_PersistentCalls'),'m_Calls'))
-    call=empty(bindings);call.update(m_TargetAssemblyTypeName='UnityEngine.Application, UnityEngine.CoreModule',m_MethodName='OpenURL',m_Mode=5,m_CallState=2);call['m_Arguments']['m_StringArgument']=URI;calls[:]=[call]
-    nav_edits=bank.finish();written=read(bytes(apply_edits(body,nav_edits)));obj=written.objects[button.path_id];raw=obj.get_raw_data();require(raw.count(URI.encode())==1,'No unique editor link');link=obj.byte_start+raw.index(URI.encode())
+    require(controls['m_Enabled']==1,'Stock position writer is unavailable')
     probe=struct.pack('<f',-9876.125)
     def field(obj,path,who,op):
         node=bank.node(obj);t=obj.read_typetree(nodes=node,check_read=True);raw=obj.get_raw_data();require(encode(node,t,sf)==raw,'Cannot round-trip HUD component');d=t
         for k in path[:-1]:d=d[k]
         stock=d[path[-1]];require(type(stock)==float,'Expected a scalar HUD field');d[path[-1]]=struct.unpack('<f',probe)[0];modified=encode(node,t,sf);require(len(modified)==len(raw),'HUD field changed size')
-        at=one((i for i in range(0,len(raw)-3,4) if modified[i:i+4]==probe and raw[:i]==modified[:i] and raw[i+4:]==modified[i+4:]),'No exact HUD field: '+str(path));o=written.objects[obj.path_id];require(o.get_raw_data()==raw,'Moved HUD body changed');records.append((o.byte_start+at,who,op,stock))
+        at=one((i for i in range(0,len(raw)-3,4) if modified[i:i+4]==probe and raw[:i]==modified[:i] and raw[i+4:]==modified[i+4:]),'No exact HUD field: '+str(path));records.append((obj.byte_start+at,who,op,stock))
     seen=set()
     for name in NAMES:
         refs=controls[name.lower()+'UsageUI'];refs=refs if isinstance(refs,list) else [refs];roots=set()
@@ -11473,10 +11468,10 @@ def author(level,body):
                 if k not in ('UnityEngine.UI.Image','UnityEngine.UI.Text','TMPro.TextMeshProUGUI'):continue
                 require(obj.path_id not in seen,'Overlapping control families');seen.add(obj.path_id);field(obj,['m_Color','a'],name,'alpha')
                 if k=='TMPro.TextMeshProUGUI':field(obj,['m_fontColor','a'],name,'alpha')
-    # Disable only the stock position writer for explicitly placed layouts, never delete
-    # the user's saved stock coordinates. Re-signing with the mod off restores its reader.
-    t=level.typed(control);raw=control.get_raw_data();node=level.node(control);require(t['m_Enabled']==1 and encode(node,t,sf)==raw,'Unexpected controls writer');t['m_Enabled']=0;other=encode(node,t,sf);idx=one((i for i,(a,b) in enumerate(zip(raw,other)) if a!=b),'Controls enable flag');require(raw[idx]==1 and other[idx]==0,'Unexpected control enable flag');flag=written.objects[control.path_id].byte_start+idx
-    ops=[(a,4,struct.pack('<f',v)) for a,_,_,v in records]+[(flag,1,b'\x01')];edits=compose(len(body),nav_edits,sorted(ops));return edits,records,link,flag
+    ops=sorted((at,4,struct.pack('<f',base)) for at,_,_,base in records)
+    # These reserved scalars must NOT land in the navigation or persistence components.
+    for o in (button,control):require(not any(at<o.byte_start+o.byte_size and at+4>o.byte_start for at,_,_ in ops),'Stock control path is not editable')
+    return ops,records
 
 END SOURCE: 1989/control-studio/hud_recipe.py
 
@@ -12099,7 +12094,7 @@ if __name__=='__main__':
 
 END SOURCE: 1989/skin-studio/skin_recipe.py
 
-BEGIN SOURCE: 1989/spawn-build/player_recipe.py (7579 UTF-8 bytes; sha256 d744884923fcbe131abfc549f67396c0fe23799ca3778f6f848e1dc2de18330b)
+BEGIN SOURCE: 1989/spawn-build/player_recipe.py (7381 UTF-8 bytes; sha256 0cc984c737d44143d1bdf330e5f7b9d206255afc41da122c8e7a8fb40c2e77a1)
 """Build sparse app-owned spawn edits for all existing title/intro/wake/world combinations.
 Use the same exact stock scene author and native UI as the device trial, WITHOUT cameras,
 markers or any executable member. The archive directory comes from each actual layout;
@@ -12148,11 +12143,9 @@ def build(apk,world,existing_intro,hud_out=None,skin_dir=None):
             if i:
                 p=bank_start(banks,'level1',growth)+retained_interval(restore_offset,4,added['level1']);r,at=param(blocks,pos,p,4);r['restoreAt']=at
             if hud:
-                fields,link,flag=hud;start=bank_start(banks,'level1',growth)
+                fields=hud;start=bank_start(banks,'level1',growth)
                 for a,name,op,stock in fields:
                     r,at=param(blocks,pos,start+a,4);r.setdefault('hud',[]).append([at,name,op,stock])
-                r,at=param(blocks,pos,start+link,len(hud_recipe.URI));r['linkAt']=at
-                r,at=param(blocks,pos,start+flag,1);r['layoutAt']=at
             for field,bank,offset,expected in skin:
                 r,at=param(blocks,pos,bank_start(banks,bank,growth)+offset,len(expected));r[field]=at
             for row in blocks:
@@ -12185,12 +12178,12 @@ def build(apk,world,existing_intro,hud_out=None,skin_dir=None):
                     additions={n:(added[n] if rooms else []) for n in old}
                     prefix=key+('r' if rooms else '-')
                     write_skin(prefix+'-',prev,additions,t,i)
-                    more,fields,link,flag=hud_recipe.author(level,section)
+                    more,fields=hud_recipe.author(level,section)
                     combined=dict(prev,level1=compose(len(data['level1']),prev['level1'],more))
                     additions={n:(added[n] if rooms else []) for n in old}
                     additions['level1']=compose(len(base['level1']),additions['level1'],more)
-                    controls[prefix]=package(combined,additions,t,i,(fields,link,flag))
-                    write_skin(prefix+'b',combined,additions,t,i,(fields,link,flag))
+                    controls[prefix]=package(combined,additions,t,i,fields)
+                    write_skin(prefix+'b',combined,additions,t,i,fields)
         if skin_dir:require(len(written)==15,'Missing mixed visual layout')
         if hud_out:hud_out.write_text(json.dumps(dict(schema=1,stock=STOCK,variants=controls),separators=(',',':'))+'\n')
     return {'schema':1,'stock':STOCK,'variants':variants}
@@ -13359,6 +13352,315 @@ def save(p,filename):
     finally:tmp.unlink(missing_ok=True)
 
 END SOURCE: 1989roto/tools/projects.py
+
+SOURCE VOLUME / Live HUD integration for the editable Unity game (source, not the stock APK)
+BEGIN SOURCE: 1989/host/unity-samples/BetterControls/README.md (3686 UTF-8 bytes; sha256 255377ade3b8cef0eb62d5883db83a26ed4e90337d3e335f87efcf17856e8e53)
+# Live HUD editor for a game-owner Unity build
+
+This is the Unity 2022.3/uGUI implementation for the **editable game project**. It is not an overlay activity, a replacement gameplay HUD, or a script a `.roto` can inject into an already-compiled Mobile player. The 1989 player and Granny’s Mobile project are different applications. Do not promise live scale/opacity on Mobile 1.3.3 from this sample alone.
+
+1. Copy `Runtime/` into Assets in the authorized project; include uGUI. Put `LiveHudLayout` and `LiveHudPanel` on the **play area**, a RectTransform in the run's Canvas with a GraphicRaycaster and EventSystem. The play area should be aligned to the game's usable screen (including its safe area, if any). Assign `panel.layout`, `layout.playArea` and all six families. Bind the real gameplay roots, including mutually exclusive Main/Use variants; bind the joystick ring, **not** its ring and child handle separately. Do not bind a decorative preview or the Pause-menu navigation button. The adapter rejects duplicates, nested roots and out-of-area targets before changing any family.
+2. After the game's own stock settings have loaded and its normal HUD has been laid out, call `layout.BindAfterStockLayout()` if Better Controls is enabled. This captures the *player's stock layout*, not an assumed screen size. For a full stock HUD rebind: call `layout.RestoreStockLayout()` first, let the stock writer run, then bind again. Do not install another system that writes the same transform every frame. With the mod off, leave stock pause navigation alone.
+3. From the game's Pause → Controls Positioning action, keep the play area active and call `panel.OpenEditor()` instead of opening the stock chooser or launching the manager. Suspend gameplay input/look in the normal pause state. Connect `panel.closed` to that game's existing return-to-Pause or resume action; no scene reload is required. The editor may be above a paused scene; it doesn't wait on scaled time. Keep the stock controls and their click/hold/joystick listeners. There are **no editor raycast handles after Save or Cancel**.
+4. Drag a labelled handle. Use the control name to cycle when handles overlap; use Move panel for covered areas. Tap Scale/Opacity to select the slider, and Apply to all to copy only that value. Reset this/all leaves a draft until Save. A transparent button still receives input; its editor outline remains visible. Save writes the bounded six-row profile to `PlayerPrefs` in the **game's own sandbox**. Cancel restores the previous profile without writing. Local position, original nonuniform scale and existing alpha can all be restored on disable. A fresh scene binds and loads the saved profile; rotation uses normalized centers. No identifier, path or executable from a mod is used by these scripts.
+5. Copy `Tests/` and run `LiveHudTests` in Play Mode in a disposable project with the Unity Test Framework. Tests check a real uGUI raycast at the old center and at an enlarged edge, restore, a fresh adapter loading saved preferences, cancellation, invisible controls and removal of editor widgets. Then build the actual authorized game and repeat on the device: off/enable, both hit locations, drag with a second finger down, save/cancel/reset, cold relaunch with the **same APK digest**, and off/restore. An Editor test or a manager preview isn't evidence of integration in the shipped game.
+
+For the currently playable stock binary route and its limits see `1989/control-studio/README.md`. Do not replace that game's built-in working position writer with an external preview. Original Granny artwork, gameplay scripts and the proprietary Unity project are not included here.
+
+END SOURCE: 1989/host/unity-samples/BetterControls/README.md
+
+BEGIN SOURCE: 1989/host/unity-samples/BetterControls/Runtime/Buffer.Roto.BetterControls.asmdef (66 UTF-8 bytes; sha256 86dab39383a9a5669e41ff6daa5f88880912285ba7a9814c43451067f6bdcde0)
+{"name":"Buffer.Roto.BetterControls","references":["Unity.ugui"]}
+
+END SOURCE: 1989/host/unity-samples/BetterControls/Runtime/Buffer.Roto.BetterControls.asmdef
+
+BEGIN SOURCE: 1989/host/unity-samples/BetterControls/Runtime/HudHandle.cs (1191 UTF-8 bytes; sha256 b103a4e338e3ea09a488253a0b821a0a5f51b8c05d08af1abfe1569b358060a7)
+using UnityEngine;
+using UnityEngine.EventSystems;
+
+namespace Buffer.Roto.BetterControls {
+    /// Exists only on temporary editor widgets, never on a gameplay raycast surface.
+    public sealed class HudHandle : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointerUpHandler, IInitializePotentialDragHandler, ICancelHandler {
+        internal LiveHudPanel owner; internal LiveHudLayout.Control control;
+        int? pointer; Vector2 grab;
+        public void OnInitializePotentialDrag(PointerEventData e){e.useDragThreshold=false;}
+        public void OnPointerDown(PointerEventData e){
+            if(pointer.HasValue || !owner.layout.Editing || !owner.Point(e,out var p))return;
+            owner.Select(control);grab=owner.layout.Bounds(control).center-p;pointer=e.pointerId;
+        }
+        public void OnDrag(PointerEventData e){if(pointer==e.pointerId && owner.layout.Editing && owner.Point(e,out var p))owner.layout.MoveCenter(control,p+grab);}
+        public void OnPointerUp(PointerEventData e){if(pointer!=e.pointerId)return;if(e.dragging)OnDrag(e);pointer=null;}
+        public void OnCancel(BaseEventData e){pointer=null;}
+        void OnDisable(){pointer=null;}
+    }
+}
+
+END SOURCE: 1989/host/unity-samples/BetterControls/Runtime/HudHandle.cs
+
+BEGIN SOURCE: 1989/host/unity-samples/BetterControls/Runtime/LiveHudLayout.cs (7970 UTF-8 bytes; sha256 e0d28b4e6681df751672e5f5a6b66f125122a8061e765b75db7b30e0373a41d1)
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Buffer.Roto.BetterControls {
+    /// Bind the actual gameplay RectTransforms after the game's normal position loader has run.
+    /// Nothing in this component signs an APK, sends a touch, or talks to the Android manager.
+    [DisallowMultipleComponent]
+    public sealed class LiveHudLayout : MonoBehaviour {
+        public enum Control { Joystick, Settings, Crouch, Main, Drop, Use }
+        [Serializable] public sealed class Family { public Control control; public RectTransform[] roots; }
+        [Serializable] struct Pad { public bool placed; public float x, y; public int size, opacity; }
+        [Serializable] sealed class Profile { public int schema; public Pad[] pads; }
+        sealed class Target {
+            public RectTransform rect; public Vector3 position, scale; public CanvasGroup group; public float alpha;
+        }
+        public RectTransform playArea;
+        public Family[] families;
+        public const string StorageKey = "1989.better-controls.layout/1";
+        static readonly Pad Default = new Pad { size=100, opacity=100, x=.5f, y=.5f };
+        List<Target>[] targets;
+        Pad[] saved, draft;
+        bool reflow;
+        public bool Bound => targets != null;
+        public bool Editing => draft != null;
+        public event Action Changed;
+
+        static bool Unit(float v) => v>=0f && v<=1f;
+        static Pad[] Load() {
+            var p = PlayerPrefs.GetString(StorageKey, "");
+            if (p.Length>0 && p.Length<=2048) try {
+                var doc=JsonUtility.FromJson<Profile>(p);
+                if(doc!=null && doc.schema==1 && doc.pads!=null && doc.pads.Length==6 &&
+                    Array.TrueForAll(doc.pads,v=>Unit(v.x)&&Unit(v.y)&&v.size>=50&&v.size<=200&&v.opacity>=0&&v.opacity<=100)) return doc.pads;
+            } catch (ArgumentException) { /* Recover from a partial or incompatible local preference. */ }
+            var defaults=new Pad[6]; for(int i=0;i<6;++i) defaults[i]=Default; return defaults;
+        }
+        public void BindAfterStockLayout() {
+            if (Bound) throw new InvalidOperationException("RestoreStockLayout before rebinding after a stock HUD change.");
+            if (!isActiveAndEnabled || !playArea || playArea.rect.width<=0 || playArea.rect.height<=0 || families==null || families.Length!=6)
+                throw new InvalidOperationException("Bind the six live control families and their laid-out play area first.");
+            var unique = new HashSet<RectTransform>(); var keys=new HashSet<Control>();
+            foreach(var f in families) {
+                if(f==null || (uint)f.control>=6 || !keys.Add(f.control) || f.roots==null || f.roots.Length==0) throw new ArgumentException("Missing or duplicate control family.");
+                foreach(var r in f.roots) if(!r || r==playArea || !r.IsChildOf(playArea) || !unique.Add(r)) throw new ArgumentException("Expected distinct gameplay control roots inside the play area.");
+            }
+            foreach(var r in unique) for(var p=r.parent;p && p!=playArea;p=p.parent)
+                if(p is RectTransform ancestor && unique.Contains(ancestor)) throw new ArgumentException("Bind the joystick ring, not its handle as another root.");
+            targets=new List<Target>[6];
+            foreach(var f in families) {
+                var group=targets[(int)f.control]=new List<Target>();
+                foreach(var r in f.roots) {
+                    var canvas=r.GetComponent<CanvasGroup>();
+                    if(!canvas) canvas=r.gameObject.AddComponent<CanvasGroup>();
+                    group.Add(new Target { rect=r, position=r.anchoredPosition3D, scale=r.localScale, group=canvas, alpha=canvas.alpha });
+                }
+            }
+            saved=Load(); Apply();
+        }
+        public void BeginEdit() { if(!Bound) throw new InvalidOperationException("The live HUD has not been bound."); if(!Editing) draft=(Pad[])saved.Clone(); }
+        Pad[] Current => draft ?? saved;
+        public int Size(Control c) => Current[(int)c].size;
+        public int Opacity(Control c) => Current[(int)c].opacity;
+        public Rect Bounds(Control c) {
+            var group=targets[(int)c]; var r=group.Find(t=>t.rect.gameObject.activeInHierarchy) ?? group[0];
+            return InArea(r.rect);
+        }
+        Rect InArea(RectTransform r) {
+            var corners=new Vector3[4]; r.GetWorldCorners(corners);
+            Vector2 lo=playArea.InverseTransformPoint(corners[0]),hi=lo;
+            for(int i=1;i<4;++i) { Vector2 p=playArea.InverseTransformPoint(corners[i]); lo=Vector2.Min(lo,p);hi=Vector2.Max(hi,p); }
+            return Rect.MinMaxRect(lo.x,lo.y,hi.x,hi.y);
+        }
+        // Normalize within THIS play area's rect. Rect origins, pivots, scaled parents, screen
+        // camera, safe-area offsets and variant-specific bounds need not be the same.
+        public void MoveCenter(Control c, Vector2 pointInPlayArea) {
+            NeedDraft(); var uv=Rect.PointToNormalized(playArea.rect,pointInPlayArea);
+            if(!Unit(uv.x) || !Unit(uv.y)) throw new ArgumentException("Invalid play-area position.");
+            ref var v=ref draft[(int)c];v.x=uv.x;v.y=uv.y;v.placed=true;Apply();
+        }
+        public void SetAppearance(Control c,bool opacity,int percent,bool all) {
+            NeedDraft();if(percent<(opacity?0:50)||percent>(opacity?100:200))throw new ArgumentOutOfRangeException(nameof(percent));
+            for(int i=0;i<6;i++) if(all||i==(int)c){if(opacity)draft[i].opacity=percent;else draft[i].size=percent;}Apply();
+        }
+        public void Reset(Control c,bool all) { NeedDraft();for(int i=0;i<6;i++)if(all||i==(int)c)draft[i]=Default;Apply(); }
+        public void Cancel() { if(!Editing)return;draft=null;Apply(); }
+        public void Save() {
+            NeedDraft();var json=JsonUtility.ToJson(new Profile{schema=1,pads=draft});
+            PlayerPrefs.SetString(StorageKey,json);PlayerPrefs.Save();saved=draft;draft=null;Apply();
+        }
+        void NeedDraft(){if(!Editing)throw new InvalidOperationException("Open the live editor first.");}
+        static float ClampCenter(float x,float low,float high,float half) => high-low<=2f*half ? (low+high)*.5f : Mathf.Clamp(x,low+half,high-half);
+        void Apply() {
+            for(int i=0;i<6;i++)foreach(var t in targets[i]) {
+                var p=Current[i];var r=t.rect;var s=p.size*.01f;
+                r.localScale=new Vector3(t.scale.x*s,t.scale.y*s,t.scale.z); t.group.alpha=t.alpha*p.opacity*.01f;
+                r.anchoredPosition3D=t.position;
+                if(!p.placed && p.size==100)continue;
+                var b=InArea(r);var screen=playArea.rect;var center=p.placed?Rect.NormalizedToPoint(screen,new Vector2(p.x,p.y)):b.center;
+                center.x=ClampCenter(center.x,screen.xMin,screen.xMax,b.width/2);center.y=ClampCenter(center.y,screen.yMin,screen.yMax,b.height/2);
+                r.position+=playArea.TransformVector((Vector3)(center-b.center));
+            }
+            Changed?.Invoke();
+        }
+        void OnRectTransformDimensionsChange(){ if(!Bound || reflow)return; reflow=true;Canvas.willRenderCanvases+=Reflow; }
+        void Reflow(){Canvas.willRenderCanvases-=Reflow;reflow=false;if(Bound)Apply();}
+        public void RestoreStockLayout() {
+            Canvas.willRenderCanvases-=Reflow;reflow=false;if(!Bound)return;
+            var old=targets;targets=null;draft=null;saved=null;
+            foreach(var group in old)foreach(var t in group)if(t.rect){t.rect.localScale=t.scale;t.rect.anchoredPosition3D=t.position;if(t.group)t.group.alpha=t.alpha;}
+            // A group we introduced has default alpha 1, interactability and raycast settings;
+            // keep the neutral group across rebinds so Destroy's end-of-frame delay can't remove a rebound component.
+            Changed?.Invoke();
+        }
+        void OnDisable()=>RestoreStockLayout();
+    }
+}
+
+END SOURCE: 1989/host/unity-samples/BetterControls/Runtime/LiveHudLayout.cs
+
+BEGIN SOURCE: 1989/host/unity-samples/BetterControls/Runtime/LiveHudPanel.cs (7827 UTF-8 bytes; sha256 1f0639eac5f58f774241c3736f89f2dde485449625210f942c36075fcaec70cc)
+using System;
+using UnityEngine;
+using UnityEngine.Events;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+using static Buffer.Roto.BetterControls.LiveHudLayout;
+
+namespace Buffer.Roto.BetterControls {
+    /// Temporary editor widgets in the game's own Canvas. No frame capture, fake gameplay
+    /// view, accessibility service, pointer replay or replacement gameplay buttons.
+    [DisallowMultipleComponent] public sealed class LiveHudPanel : MonoBehaviour {
+        public LiveHudLayout layout;
+        public UnityEvent closed=new UnityEvent(); // owner restores the pause panel or resumes play
+        RectTransform field, toolbar; readonly RectTransform[] handles=new RectTransform[6];
+        Text heading,property,allLabel,status; Slider slider; Control selected;bool opacity,all,bottom;
+        static readonly string[] Names={"Move","Pause","Crouch","Interact","Drop","Use"};
+        static readonly Color Dark=new Color(.08f,.09f,.10f,.98f), Ink=new Color(.18f,.22f,.25f), Accent=new Color(.23f,.67f,.52f);
+        static RectTransform RectNode(string name,Transform parent) {
+            var r=(RectTransform)new GameObject(name,typeof(RectTransform)).transform;r.SetParent(parent,false);return r;
+        }
+        static void Stretch(RectTransform r){r.anchorMin=Vector2.zero;r.anchorMax=Vector2.one;r.offsetMin=r.offsetMax=Vector2.zero;}
+        static Image Paint(RectTransform r,Color c,bool hit=true){var i=r.gameObject.AddComponent<Image>();i.color=c;i.raycastTarget=hit;return i;}
+        static Text Label(RectTransform parent,string s,int size=18){var r=RectNode("Label",parent);Stretch(r);var t=r.gameObject.AddComponent<Text>();t.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");t.fontSize=size;t.color=Color.white;t.alignment=TextAnchor.MiddleCenter;t.resizeTextForBestFit=true;t.resizeTextMinSize=9;t.resizeTextMaxSize=size;t.raycastTarget=false;t.text=s;return t;}
+        static Text ButtonRow(Transform parent,string text,UnityAction action) {
+            var r=RectNode(text,parent); var image=Paint(r,Ink);var button=r.gameObject.AddComponent<Button>();button.targetGraphic=image;button.onClick.AddListener(action);return Label(r,text);
+        }
+        static RectTransform Row(RectTransform parent,float y,float h){var r=RectNode("Actions",parent);r.anchorMin=new Vector2(0,1);r.anchorMax=Vector2.one;r.pivot=new Vector2(.5f,1);r.sizeDelta=new Vector2(-12,h);r.anchoredPosition=new Vector2(0,-y);var hgroup=r.gameObject.AddComponent<HorizontalLayoutGroup>();hgroup.spacing=4;hgroup.childControlWidth=hgroup.childControlHeight=hgroup.childForceExpandWidth=hgroup.childForceExpandHeight=true;return r;}
+        public void OpenEditor(){
+            if(field)return;
+            if(!layout || !layout.Bound)throw new InvalidOperationException("BindAfterStockLayout from the scene's HUD-ready callback first.");
+            if(!EventSystem.current || !layout.playArea.GetComponentInParent<GraphicRaycaster>())throw new InvalidOperationException("The gameplay Canvas needs a GraphicRaycaster and an EventSystem.");
+            layout.BeginEdit();field=RectNode("1989 live HUD editor",layout.playArea);Stretch(field);Paint(field,new Color(0,0,0,.24f));
+            for(int i=0;i<6;i++){
+                Control id=(Control)i;var r=handles[i]=RectNode(Names[i],field);Paint(r,new Color(.1f,.16f,.20f,.45f));var outline=r.gameObject.AddComponent<Outline>();outline.effectColor=Color.white;outline.effectDistance=new Vector2(2,-2);Label(r,Names[i]);
+                var drag=r.gameObject.AddComponent<HudHandle>();drag.owner=this;drag.control=id;
+            }
+            toolbar=RectNode("Edit settings",field);Paint(toolbar,Dark);var row=Row(toolbar,5,36);
+            heading=ButtonRow(row,"Next control",()=>Select((Control)(((int)selected+1)%6)));ButtonRow(row,"Move panel",()=>{bottom=!bottom;Refresh();});
+            var knobs=Row(toolbar,46,34);property=ButtonRow(knobs,"Scale / opacity",()=>{opacity=!opacity;Refresh();});
+            allLabel=ButtonRow(knobs,"Apply to all",()=>{all=!all;if(all)Amount(slider.value);Refresh();});
+            slider=Range(Row(toolbar,85,30));slider.onValueChanged.AddListener(Amount);
+            var resets=Row(toolbar,120,32);ButtonRow(resets,"Reset this",()=>layout.Reset(selected,false));ButtonRow(resets,"Reset all",()=>layout.Reset(selected,true));
+            var done=Row(toolbar,157,37);ButtonRow(done,"Cancel",Cancel);ButtonRow(done,"Save",Save);status=Label(Row(toolbar,196,20),"Drag a control. Save applies in this game.",14);
+            layout.Changed+=Refresh;Refresh();
+        }
+        static Slider Range(RectTransform row){
+            var r=RectNode("Amount",row);var bg=Paint(r,Ink);var slide=r.gameObject.AddComponent<Slider>();slide.wholeNumbers=true;
+            var track=RectNode("Track",r);track.anchorMin=new Vector2(0,.5f);track.anchorMax=new Vector2(1,.5f);track.sizeDelta=new Vector2(-22,4);Paint(track,Color.gray,false);
+            var container=RectNode("Handle area",r);Stretch(container);container.offsetMin=new Vector2(12,0);container.offsetMax=new Vector2(-12,0);
+            var thumb=RectNode("Thumb",container);thumb.anchorMin=Vector2.zero;thumb.anchorMax=Vector2.up;thumb.sizeDelta=new Vector2(22,0);var img=Paint(thumb,Accent,false);slide.targetGraphic=img;slide.handleRect=thumb;bg.raycastTarget=true;return slide;
+        }
+        void Amount(float value){if(layout.Editing)layout.SetAppearance(selected,opacity,Mathf.RoundToInt(value),all);}
+        public void Select(Control id){selected=id;Refresh();}
+        internal bool Point(PointerEventData e,out Vector2 local)=>RectTransformUtility.ScreenPointToLocalPointInRectangle(layout.playArea,e.position,e.pressEventCamera,out local);
+        void Refresh(){
+            if(!field)return;if(!layout || !layout.Editing){Dismiss();return;}
+            // Handle geometry mirrors the ACTUAL mutated controls, including context variants.
+            // An alpha-zero graphic is still selectable; no handle survives the edit session.
+            var area=layout.playArea.rect;
+            for(int i=0;i<handles.Length;i++){var b=layout.Bounds((Control)i);var r=handles[i];r.anchorMin=r.anchorMax=Rect.PointToNormalized(area,b.center);r.anchoredPosition=Vector2.zero;r.sizeDelta=b.size;
+                r.GetComponent<Image>().color=(int)selected==i?new Color(.1f,.44f,.31f,.65f):new Color(.1f,.16f,.20f,.45f);}
+            var dock=bottom?0f:1f;toolbar.pivot=toolbar.anchorMin=toolbar.anchorMax=new Vector2(.5f,dock);
+            float zoom=Mathf.Min(1f,(area.width-8)/408f,(area.height-6)/220f);toolbar.localScale=new Vector3(zoom,zoom,1);toolbar.sizeDelta=new Vector2(408,220);toolbar.anchoredPosition=new Vector2(0,bottom?3:-3);
+            var value=opacity?layout.Opacity(selected):layout.Size(selected);heading.text=Names[(int)selected]+"  ›";property.text=(opacity?"Opacity: ":"Scale: ")+value+"%";allLabel.text="Apply to all: "+(all?"on":"off");
+            // Slider limits fire valueChanged when clamping an old mode. Never write a
+            // temporary value to the selected control while refreshing the toolbar.
+            slider.onValueChanged.RemoveListener(Amount);slider.minValue=opacity?0:50;slider.maxValue=opacity?100:200;slider.SetValueWithoutNotify(value);slider.onValueChanged.AddListener(Amount);
+        }
+        public void Save(){if(!layout.Editing)return;try{layout.Save();}catch(PlayerPrefsException){status.text="Couldn't save. The editor is still open.";return;}closed.Invoke();}
+        public void Cancel(){if(!layout.Editing)return;layout.Cancel();closed.Invoke();}
+        void Dismiss(){if(layout)layout.Changed-=Refresh;if(field){field.gameObject.SetActive(false);Destroy(field.gameObject);field=null;}}
+        void OnDisable(){if(field && layout && layout.Editing)layout.Cancel();Dismiss();}
+    }
+}
+
+END SOURCE: 1989/host/unity-samples/BetterControls/Runtime/LiveHudPanel.cs
+
+BEGIN SOURCE: 1989/host/unity-samples/BetterControls/Tests/Buffer.Roto.BetterControls.Tests.asmdef (146 UTF-8 bytes; sha256 bc42d8fdc5937caa8ce5960c35fec6305399c2b4551d0fd20d16a19e5e458f0b)
+{"name":"Buffer.Roto.BetterControls.Tests","references":["Unity.ugui","Buffer.Roto.BetterControls"],"optionalUnityReferences":["TestAssemblies"]}
+
+END SOURCE: 1989/host/unity-samples/BetterControls/Tests/Buffer.Roto.BetterControls.Tests.asmdef
+
+BEGIN SOURCE: 1989/host/unity-samples/BetterControls/Tests/LiveHudTests.cs (5586 UTF-8 bytes; sha256 9bc3650c7daeef9dc813d6982ed15751ab9b6f8866a6acecaeb71a20f370feab)
+using System.Collections;
+using System.Collections.Generic;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.TestTools;
+using UnityEngine.UI;
+using static Buffer.Roto.BetterControls.LiveHudLayout;
+
+namespace Buffer.Roto.BetterControls.Tests {
+    // Run in a disposable owner project. Exercise uGUI raycasting, not just saved field values.
+    public class LiveHudTests {
+        GameObject scene; RectTransform area; LiveHudLayout layout; GraphicRaycaster ray; EventSystem events;
+        bool had; string before;
+        [SetUp] public void SetUp(){
+            had=PlayerPrefs.HasKey(LiveHudLayout.StorageKey);before=PlayerPrefs.GetString(LiveHudLayout.StorageKey);PlayerPrefs.DeleteKey(LiveHudLayout.StorageKey);
+            scene=new GameObject("Layout test");events=new GameObject("UI events",typeof(EventSystem)).GetComponent<EventSystem>();events.transform.SetParent(scene.transform);
+            var hud=new GameObject("Canvas",typeof(RectTransform),typeof(Canvas),typeof(GraphicRaycaster));hud.transform.SetParent(scene.transform);area=(RectTransform)hud.transform;
+            hud.GetComponent<Canvas>().renderMode=RenderMode.ScreenSpaceOverlay;ray=hud.GetComponent<GraphicRaycaster>();layout=hud.AddComponent<LiveHudLayout>();layout.playArea=area;layout.families=new Family[6];
+            for(int i=0;i<6;i++){
+                var r=(RectTransform)new GameObject(((Control)i).ToString(),typeof(RectTransform),typeof(Image),typeof(Button)).transform;r.SetParent(area,false);
+                r.anchorMin=r.anchorMax=new Vector2(.06f+.08f*i,.82f);r.pivot=new Vector2(.3f,.7f);r.sizeDelta=new Vector2(28,28);
+                layout.families[i]=new Family{control=(Control)i,roots=new[]{r}};
+            }
+            Canvas.ForceUpdateCanvases();layout.BindAfterStockLayout();
+        }
+        [TearDown] public void TearDown(){Object.DestroyImmediate(scene);if(had)PlayerPrefs.SetString(LiveHudLayout.StorageKey,before);else PlayerPrefs.DeleteKey(LiveHudLayout.StorageKey);PlayerPrefs.Save();}
+        bool Hit(Vector2 local,Control key){
+            Canvas.ForceUpdateCanvases();var hits=new List<RaycastResult>();var pixel=RectTransformUtility.WorldToScreenPoint(null,area.TransformPoint(local));
+            ray.Raycast(new PointerEventData(events){position=pixel},hits);return hits.Count>0 && hits[0].gameObject==layout.families[(int)key].roots[0].gameObject;
+        }
+        [UnityTest] public IEnumerator SaveChangesRealButtonAndReloadsFromGamePreferences(){
+            yield return null;var key=Control.Settings;var stock=layout.Bounds(key);var stockOther=layout.Bounds(Control.Crouch);Assert.IsTrue(Hit(stock.center,key));
+            var dest=Rect.NormalizedToPoint(area.rect,new Vector2(.75f,.30f));layout.BeginEdit();layout.SetAppearance(key,false,180,false);layout.SetAppearance(key,true,70,false);layout.MoveCenter(key,dest);
+            var root=layout.families[(int)key].roots[0];var group=root.GetComponent<CanvasGroup>();Assert.AreEqual(.7f,group.alpha,.001f);layout.Save();
+            var newEdge=dest+Vector2.right*(stock.width*.75f);Assert.IsFalse(Hit(stock.center,key));Assert.IsTrue(Hit(newEdge,key));Assert.AreEqual(stockOther,layout.Bounds(Control.Crouch));
+            // No rebuilt assets and no retained object profile: destroy the adapter and create a new one.
+            var refs=layout.families;layout.RestoreStockLayout();Object.DestroyImmediate(layout);Assert.IsTrue(HitStock(root,stock.center));
+            layout=area.gameObject.AddComponent<LiveHudLayout>();layout.playArea=area;layout.families=refs;layout.BindAfterStockLayout();
+            Assert.IsTrue(Hit(newEdge,key));Assert.IsFalse(Hit(stock.center,key));Assert.AreEqual(180,layout.Size(key));Assert.AreEqual(70,layout.Opacity(key));
+            layout.BeginEdit();layout.Reset(key,true);layout.Cancel();Assert.IsTrue(Hit(newEdge,key));
+            layout.BeginEdit();layout.Reset(key,true);layout.Save();Assert.IsTrue(Hit(stock.center,key));Assert.IsFalse(Hit(newEdge,key));
+        }
+        bool HitStock(RectTransform root,Vector2 point){Canvas.ForceUpdateCanvases();var results=new List<RaycastResult>();ray.Raycast(new PointerEventData(events){position=RectTransformUtility.WorldToScreenPoint(null,area.TransformPoint(point))},results);return results.Count>0 && results[0].gameObject==root.gameObject;}
+        [Test] public void ApplyAllNeverCopiesPositionAndDisableRestoresBaselines(){
+            var stock=layout.Bounds(Control.Crouch);layout.BeginEdit();layout.MoveCenter(Control.Settings,area.rect.center);layout.SetAppearance(Control.Settings,true,0,true);
+            foreach(var f in layout.families){Assert.AreEqual(0,layout.Opacity(f.control));Assert.AreEqual(100,layout.Size(f.control));}
+            Assert.AreEqual(stock,layout.Bounds(Control.Crouch));Assert.IsTrue(Hit(stock.center,Control.Crouch));layout.enabled=false;
+            foreach(var f in layout.families)Assert.AreEqual(1,f.roots[0].GetComponent<CanvasGroup>().alpha);
+            Assert.IsFalse(PlayerPrefs.HasKey(LiveHudLayout.StorageKey));
+        }
+        [Test] public void EditorClosesWithoutLeavingARaycastLayer(){
+            var panel=area.gameObject.AddComponent<LiveHudPanel>();panel.layout=layout;panel.OpenEditor();Assert.AreEqual(6,area.GetComponentsInChildren<HudHandle>().Length);
+            layout.SetAppearance(Control.Settings,true,50,false);panel.Cancel();Assert.IsFalse(layout.Editing);Assert.AreEqual(100,layout.Opacity(Control.Settings));Assert.AreEqual(0,area.GetComponentsInChildren<HudHandle>().Length);
+        }
+    }
+}
+
+END SOURCE: 1989/host/unity-samples/BetterControls/Tests/LiveHudTests.cs
 
 SOURCE VOLUME / Separate Rust gameplay prototype (NOT stock Mobile or recovered Unity code)
 BEGIN SOURCE: native/Cargo.toml (785 UTF-8 bytes; sha256 f390a34513b81969de556d229f682e597b5f639f66c675f851cb4700faf910f2)
