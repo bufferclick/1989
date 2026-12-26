@@ -49,7 +49,11 @@ class Library(private val c:Context) {
      * installed row under lock; a stale offer can never insert, reorder or enable a mod. */
     fun update(file:File, current:Item, bundle:String, version:String, validate:(File,JSONObject)->Unit):String =
         put(file,current,bundle to version,validate).title
-    private fun put(file:File, old:Item?, expected:Pair<String,String>?, validate:(File,JSONObject)->Unit, selected:Boolean=false):Imported = synchronized(lock) {
+    /** First install from the website: an archive must actually declare the reviewed identity.
+     * Never replace a row that appeared while a download was in flight. */
+    fun installReviewed(file:File,id:String,bundle:String,version:String,validate:(File,JSONObject)->Unit):Imported =
+        put(file,null,bundle to version,validate,expectedId=id)
+    private fun put(file:File, old:Item?, expected:Pair<String,String>?, validate:(File,JSONObject)->Unit, selected:Boolean=false, expectedId:String?=null):Imported = synchronized(lock) {
         val rows=items()
         val bundle=ZipFile(file).use { z -> z.comment?.takeIf(String::isNotEmpty)?.let { comment ->
             require(comment.startsWith(PREFIX) && uuid.matches(comment.removePrefix(PREFIX))){"Invalid mod bundle ID."};comment.removePrefix(PREFIX)
@@ -60,6 +64,7 @@ class Library(private val c:Context) {
         try {
             val m=PackageFormat.unpack(file,stage);validate(stage,m);val id=m.getString("id")
             val version=m.getString("version")
+            if(expected!=null)require(bundle==expected.first && version==expected.second && id==(old?.id ?: expectedId)){"Not the selected catalogue release."}
             val i=when {
                 old!=null -> rows.indexOfFirst { it.id==old.id && it.dir==old.dir }.also { require(it>=0){"The installed mod changed. Check again."} }
                 selected && bundle!=null -> rows.indexOfFirst { it.id==id && it.bundle==bundle }
@@ -70,7 +75,7 @@ class Library(private val c:Context) {
             else if(selected)require(PackageFormat.versionCode(version)>PackageFormat.versionCode(previous.manifest.getString("version"))){"$id is already installed at this or a newer version."}
             require(rows.withIndex().none { (n,r)-> n!=i && (r.id==id || (bundle!=null && r.bundle==bundle)) }){"This mod ID or bundle ID is already in your library."}
             if(i>=0){
-                if(old!=null)require(id==old.id && bundle!=null && bundle==expected!!.first && version==expected.second && (old.bundle==null || old.bundle==bundle)){"Not the selected mod release."}
+                if(old!=null)require(PackageFormat.versionCode(version)>PackageFormat.versionCode(old.manifest.getString("version")) && (old.bundle==null || old.bundle==bundle)){"Not the selected mod release."}
                 rows[i]=Item(id,rows[i].on,m,bundle,stage.name)
             } else rows.add(0,Item(id,true,m,bundle,stage.name))
             save(rows);committed=true

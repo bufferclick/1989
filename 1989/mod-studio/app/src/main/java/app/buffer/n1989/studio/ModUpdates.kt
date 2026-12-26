@@ -3,7 +3,6 @@ package app.buffer.n1989.studio
 import android.content.Context
 import app.buffer.n1989.GitHubManager
 import app.buffer.n1989.publicModListings
-import app.buffer.n1989.readOfficialMods
 import app.buffer.n1989.readModRelease
 import app.buffer.n1989.ManagerOffer
 import app.buffer.n1989.Library
@@ -16,8 +15,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import org.json.JSONObject
 
-/** Released official batches plus the existing /mods/ catalogue. Only records produced by the
- * publisher are actionable. A community landing page is never an APK/ROTO feed. */
+/** The website is the source of displayed revisions. A release tag or a community landing page alone is not a downloadable mod. */
 internal object ModUpdates {
     private val sha=Regex("[0-9a-f]{64}")
     data class Listing(val key:String,val author:String,val revision:Int,val landing:String){
@@ -26,7 +24,7 @@ internal object ModUpdates {
             return row.opt("githubId")==author && row.opt("revision")==revision && row.opt("download")==landing
         }
     }
-    data class Release(val id:String,val bundle:String,val version:String,val bytes:Int,val hash:String,val legacy:Set<String>,val url:String,val listing:Listing?)
+    data class Release(val id:String,val bundle:String,val version:String,val bytes:Int,val hash:String,val legacy:Set<String>,val url:String,val listing:Listing?,val minimum:String="26.13")
     fun match(feed:List<Release>,rows:List<Library.Item>)=rows.mapNotNull { row ->
         feed.singleOrNull { it.id==row.id && (if(row.bundle!=null) it.bundle==row.bundle else Library.legacyKey(row.manifest) in it.legacy) && PackageFormat.versionCode(it.version)>PackageFormat.versionCode(row.manifest.getString("version")) }?.let { row to it }
     }
@@ -37,9 +35,9 @@ internal object ModUpdates {
         } finally {conn.disconnect()}
     }
     private fun published()=get(publicModListings){src->
-        val out=ByteArrayOutputStream();PackageFormat.transfer(src,out,2*1024*1024L);JSONObject(out.toString("UTF-8"))
+        val out=ByteArrayOutputStream();PackageFormat.transfer(src,out,2*1024*1024L);out.toString("UTF-8").trim().let { if(it=="null") JSONObject() else JSONObject(it) }
     }
-    internal fun parse(feed:JSONObject, playerEdition:String, tag:String?=null):List<Release> {
+    internal fun parse(feed:JSONObject, playerEdition:String, tag:String?=null, includingNewerPlayers:Boolean=false):List<Release> {
         require(feed.get("schema")==1)
         if(tag!=null)require(tag.matches(Regex("roto-mods-[0-9]{2}[.][1-9][0-9]{0,2}")) &&
             feed.getString("tag")==tag && feed.getString("channel")=="stable" && feed.has("playerUpdates"))
@@ -56,48 +54,39 @@ internal object ModUpdates {
                 }
             }else null
             val minimum=if(j.has("requiresPlayer")) j.getString("requiresPlayer") else "26.13"
-            if (ManagerOffer.editionCode(playerEdition)<ManagerOffer.editionCode(minimum)) null else Release(id,bundle,v,n,h,legacy,j.getString("file"),listing)
+            val compatible=ManagerOffer.editionCode(playerEdition)>=ManagerOffer.editionCode(minimum)
+            if(id==ModDirectory.RETIRED || (!compatible && !includingNewerPlayers)) null else Release(id,bundle,v,n,h,legacy,j.getString("file"),listing,minimum)
         }
     }
 
-    /** One offer per installed family, not one per catalogue. An id collision
-     * must not grant replacement rights or turn a community row into an official one. */
-    internal fun merge(site:List<Release>, official:List<Release>):List<Release> {
-        val byId=site.associateBy { it.id }.toMutableMap()
-        for (r in official) {
-            val old=byId[r.id]
-            require(byId.values.none { it.bundle==r.bundle && it.id!=r.id }) { "Conflicting mod families." }
-            if (old!=null) {
-                require(old.bundle==r.bundle && old.listing==null) { "Conflicting catalogue identities." }
-                val cmp=PackageFormat.versionCode(r.version).compareTo(PackageFormat.versionCode(old.version))
-                if(cmp==0)require(old.hash==r.hash && old.bytes==r.bytes) { "Published mod version changed." }
-                if(cmp<=0)continue
-            }
-            byId[r.id]=if(old==null) r else r.copy(legacy=old.legacy+r.legacy)
+    data class CheckResult(val cards:List<ModDirectory.Card>, val complete:Boolean) {
+        val releases get()=cards.mapNotNull { it.release }
+    }
+    fun check(playerEdition:String, browse:Boolean=false):CheckResult {
+        val feed=get(modCatalogueOrigin+"catalogue.json") { stream ->
+            val out=ByteArrayOutputStream();PackageFormat.transfer(stream,out,256*1024L);JSONObject(out.toString("UTF-8"))
         }
-        return byId.values.toList()
+        val rows=parse(feed,playerEdition,includingNewerPlayers=true)
+        val community=if(browse || rows.any { it.listing!=null }) runCatching { published() } else Result.success(JSONObject())
+        return CheckResult(ModDirectory.cards(feed,rows,community.getOrNull() ?: JSONObject(),playerEdition),community.isSuccess)
     }
-    data class CheckResult(val releases:List<Release>, val complete:Boolean)
-    fun check(playerEdition:String):CheckResult {
-        val site=runCatching { get(modCatalogueOrigin+"catalogue.json") { stream ->
-            val out=ByteArrayOutputStream();PackageFormat.transfer(stream,out,256*1024L)
-            parse(JSONObject(out.toString("UTF-8")),playerEdition)
-        }.let { releases ->
-            val catalog=if(releases.any { it.listing!=null })runCatching { published() }.getOrNull() else null
-            releases.filter { r->r.listing==null || (catalog!=null && r.listing.approved(catalog)) }
-        } }
-        val official=runCatching { readOfficialMods()?.let { (tag,raw) -> parse(JSONObject(raw),playerEdition,tag) } }
-        val verified=official.getOrNull()
-        if (site.isFailure && verified==null) throw requireNotNull(site.exceptionOrNull())
-        return CheckResult(merge(site.getOrDefault(emptyList()),verified.orEmpty()),site.isSuccess && official.isSuccess)
-    }
-    fun apply(c:Context, lib:Library, offer:Pair<Library.Item,Release>) {
-        val (row,r)=offer;val file=File.createTempFile("mod-update-",".roto",c.cacheDir)
+    private fun <T> verified(c:Context,r:Release,save:(File)->T):T {
+        val file=File.createTempFile("catalogue-",".roto",c.cacheDir)
         try {
             r.listing?.let { require(it.approved(published())){"Approved catalogue listing changed."} }
-            readModRelease(r.url){src->file.outputStream().use { require(PackageFormat.transfer(src,it,r.bytes.toLong())==r.bytes.toLong()) }}
+            readModRelease(r.url){src->file.outputStream().use { require(PackageFormat.transfer(src,it,r.bytes.toLong())==r.bytes.toLong()) {"Incomplete download."} }}
             require(PackageFormat.digest(file.readBytes())==r.hash){"Mod download did not match the catalogue."}
-            lib.update(file,row,r.bundle,r.version,Packs::validate)
+            return save(file)
         } finally {file.delete()}
+    }
+    fun apply(c:Context, lib:Library, offer:Pair<Library.Item,Release>) {
+        val (row,r)=offer
+        require(match(listOf(r),listOf(row)).isNotEmpty()) {"Not an update for this mod."}
+        verified(c,r){lib.update(it,row,r.bundle,r.version,Packs::validate)}
+    }
+    fun download(c:Context, lib:Library, r:Release, installed:Library.Item?):String {
+        if(installed!=null){apply(c,lib,installed to r);return "Updated to v${r.version}"}
+        verified(c,r){lib.installReviewed(it,r.id,r.bundle,r.version,Packs::validate)}
+        return "Added to your library"
     }
 }

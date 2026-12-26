@@ -15,6 +15,14 @@ def rehearse():
         file=root/'1989/mods'/(name+'.roto');row=release(file,[fixtures/(name+'-26.12.roto')],'roto-compiler-'+EDITION);releases.append(row);files['/'+file.name]=file.read_bytes()
         if name=='Performance-Stats':
             row['requiresPlayer']=EDITION;row['file']=row['file'].replace('roto-compiler-'+EDITION, 'roto-mods-26.18')
+    with_browser=release(root/'1989/mods/Better-Controls.roto',[], 'roto-mods-26.18')|{'requiresPlayer':'26.18'}
+    files['/Better-Controls.roto']=(root/'1989/mods/Better-Controls.roto').read_bytes()
+    def page():
+        active=releases[:state['modOffers']]+[with_browser];cards=[]
+        for r in active:
+            name=r['file'].rsplit('/',1)[1][:-5].replace('-',' ')
+            cards.append(dict(id=r['id'],github='bufferclick',title=name,description='A verified test of '+name,category='Gameplay' if r==with_browser else 'Utilities',download=r['file'],version=r['version']))
+        return dict(schema=1,mods=cards,updates=[],playerUpdates=active)
     state['modOffers']=0
     send_apk=threading.Event(); send_refs=threading.Event(); send_refs.set()
     ref_requested=threading.Event(); apk_requested=threading.Event(); catalogue_requested=threading.Event()
@@ -24,7 +32,8 @@ def rehearse():
             v=EDITION if state['offer'] else '26.13';tag='1989-player-v'+v
             if self.path=='/catalogue.json':
                 catalogue_requested.set()
-                b=json.dumps({'schema':1,'updates':[],'playerUpdates':releases[:min(1,state['modOffers'])]}).encode()
+                b=json.dumps(page()).encode()
+            elif self.path=='/catalog.json':b=b'null'
             elif self.path=='/official-mods.json':
                 b=json.dumps({'schema':1,'tag':'roto-mods-26.18','channel':'stable','playerUpdates':releases[1:state['modOffers']]}).encode()
             elif self.path in files:b=files[self.path]
@@ -96,6 +105,12 @@ def rehearse():
         final_order=order();assert final_order==want
         check_mods();base.own('No newer catalogue versions for your mods.');no_offers()
         print('::notice title=Installed mod update notices::'+json.dumps(dict(counts=counts,marked=marked,clearedAfterUpdate=True)),flush=True)
+        # A first install from the native browser never starts a browser/Files or writes to Downloads.
+        ui.tap(ui.control('Add mod'));ui.tap(ui.control('Browse and download mods'));base.own('Mod library')
+        ui.tap(ui.wait(lambda n:n.get('package')==pkg and n.get('class')=='android.widget.EditText'));shell('input','text','Better');shell('input','keyevent','KEYCODE_ENTER')
+        base.own('1 of 3 mods');ui.tap(base.own('Filter by category'));ui.tap(ui.control('Gameplay'));base.own('Better Controls');base.own('A verified test of Better Controls');screen('native-catalogue.png')
+        ui.tap(base.own('Download: Better Controls'));base.own('Better Controls: Added to your library.');ui.wait(lambda n:n.get('package')==pkg and n.get('content-desc')=='In library: Better Controls' and n.get('enabled')=='false');assert not shell('ls','/sdcard/Download').splitlines().count('Better-Controls.roto')
+        ui.tap(ui.control('Back'));base.own('4 mods loaded');ui.tap(ui.control('Better Controls, By bufferclick, In use'));ui.tap(ui.control('Remove mod'));ui.tap(ui.wait(lambda n:n.get('package')==pkg and n.get('resource-id','').endswith('/button1') and ui.label(n).casefold()=='remove'));assert order()==want
         def open_settings():
             ui.tap(ui.control('More options'));ui.tap(ui.control('Updates'))
         def setting(label):return ui.wait(lambda n:n.get('package')==pkg and ui.label(n).lower()==label and n.get('enabled')=='true')

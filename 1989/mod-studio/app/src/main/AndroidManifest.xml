@@ -17,6 +17,7 @@
         <activity android:name=".studio.ControlsActivity" android:exported="true" android:screenOrientation="sensorLandscape">
             <intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="roto1989" android:host="${applicationId}" android:path="/controls"/></intent-filter>
         </activity>
+        <activity android:name=".studio.ModBrowserActivity" android:exported="false"/>
         <activity android:name=".studio.ModStudio" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
     </application>
 </manifest>

@@ -19,9 +19,6 @@ class ModCatalogueTest {
     @Test fun newerCompatibleRevisionOnlyEvenForAnOffRow() {
         val index=feed(row());assertTrue(ModUpdates.parse(index,"26.17",tag).isEmpty())
         val official=ModUpdates.parse(index,"26.18",tag);val r=official.single()
-        val old=r.copy(version="1.0",bytes=524,hash="b".repeat(64))
-        assertEquals(official,ModUpdates.merge(listOf(old),official))
-        assertEquals(official,ModUpdates.merge(official,official))
         val installed=Library.Item(r.id,false,JSONObject().put("version","1.0"),family)
         assertEquals(listOf(installed to r),ModUpdates.match(official,listOf(installed)))
         assertTrue(ModUpdates.match(official,listOf(installed.copy(bundle="other"))).isEmpty())
@@ -33,11 +30,21 @@ class ModCatalogueTest {
                 feed(row().put("requiresPlayer","0.1.2")),feed(row().put("community",JSONObject())))) {
             assertThrows(Exception::class.java) { ModUpdates.parse(bad,"26.18",tag) }
         }
-        val r=ModUpdates.parse(feed(row()),"26.18",tag).single()
-        for (bad in listOf(r.copy(hash="b".repeat(64)),r.copy(bundle="other"),r.copy(id="buffer.other"),
-                r.copy(listing=ModUpdates.Listing("key","1",1,"https://example.org")))) {
-            assertThrows(Exception::class.java) { ModUpdates.merge(listOf(bad),listOf(r)) }
-        }
+        assertThrows(Exception::class.java){ModUpdates.parse(feed(row()).append("playerUpdates",row()),"26.18")}
+    }
+    @Test fun browserAndHomeUseOnlyTheRevisionDisplayedOnTheWebsite(){
+        val j=row();val card=JSONObject().put("id",j.getString("id")).put("title","No Start Credits").put("github","bufferclick").put("category","Utilities").put("description","Skip credits").put("version","1.1").put("download",j.getString("file"))
+        val site=feed(j).append("standalone",card);val rows=ModUpdates.parse(site,"26.18")
+        fun listed(player:String="26.18")=ModDirectory.cards(site,rows,JSONObject(),player).single()
+        assertEquals(rows.single(),listed().release);assertEquals("Download",ModDirectory.action(listed(),emptyList()).label)
+        assertEquals("Needs player 26.18",listed("26.17").unavailable)
+        val off=Library.Item(j.getString("id"),false,JSONObject().put("version","1.0"),family)
+        assertEquals("Update",ModDirectory.action(listed(),listOf(off)).label)
+        off.manifest.put("version","2.0");assertFalse(ModDirectory.action(listed(),listOf(off)).enabled)
+        assertEquals("Different mod family",ModDirectory.action(listed(),listOf(off.copy(bundle="other"))).label)
+        assertEquals(listOf(listed()),ModDirectory.filter(listOf(listed())," BUFFER ","Utilities"));assertTrue(ModDirectory.filter(listOf(listed()),"credits","Visuals").isEmpty())
+        card.put("version","1.0");assertNull(listed().release);card.put("version","1.1").put("download","https://example.org/page");assertNull(listed().release)
+        card.put("id",ModDirectory.RETIRED);assertTrue(ModDirectory.cards(site,rows,JSONObject(),"26.18").isEmpty())
     }
     @Test fun modTagDiscoveryDoesNotSelectPlayerOrCompilerTags() {
         fun packet(s:String)="%04x".format(s.length+4)+s

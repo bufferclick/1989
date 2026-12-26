@@ -122,7 +122,7 @@ class ModStudio : Activity() {
                     !report -> null
                     result.isFailure -> "Mod catalogue unavailable. Your library hasn't changed."
                     ModUpdates.match(feed, lib.items()).isNotEmpty() -> null
-                    result.getOrNull()?.complete != true -> "Could not check all mod catalogues. Try again online."
+                    result.getOrNull()?.complete != true -> "Could not check all website listings. Try again online."
                     else -> "No newer catalogue versions for your mods."
                 }
                 val redraw = report || feed != live.catalogue || hint != live.catalogueHint
@@ -323,15 +323,9 @@ class ModStudio : Activity() {
     }
 
     private fun addMod() {
-        AlertDialog.Builder(this).setTitle("Add mod").setItems(arrayOf("Choose .roto files", "Download published mods", "Browse Community Mods")){_,i->
-            when(i){0->pick(MODS);1->publishedMods();else->open(MOD_SITE)}
+        AlertDialog.Builder(this).setTitle("Add mod").setItems(arrayOf("Choose .roto files", "Browse and download mods", "Browse Community Mods")){_,i->
+            when(i){0->pick(MODS);1->startActivity(Intent(this,ModBrowserActivity::class.java));else->open(MOD_SITE)}
         }.setNegativeButton("Cancel",null).show()
-    }
-    private fun publishedMods(){
-        val packs=live.catalogue.filter { it.listing==null }.sortedBy { it.url.substringAfterLast('/') }
-        if(packs.isEmpty()){detail("No compatible published downloads loaded. Go online and use More options → Check mod updates, then try again.");checkMods();return}
-        val names=packs.map { it.url.substringAfterLast('/').removeSuffix(".roto").replace('-', ' ')+" · v"+it.version }
-        AlertDialog.Builder(this).setTitle("Download a .roto for this player").setItems(names.toTypedArray()){_,i->open(packs[i].url)}.setNegativeButton("Close",null).show()
     }
     private fun manage(row: Library.Item, s: Stack) {
         val options = mutableListOf(if (row.on) "Turn off" else "Turn on")

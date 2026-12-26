@@ -1,0 +1,58 @@
+package app.buffer.n1989.studio
+
+import app.buffer.n1989.Library
+import app.buffer.n1989.ManagerOffer
+import app.buffer.n1989.PackageFormat
+import org.json.JSONObject
+
+/** Presentation fields do not authorize an install. Join a website card to one reviewed file;
+ * leave incompatible packs, previews and community listings without a file visible but disabled. */
+internal object ModDirectory {
+    const val RETIRED="buffer.pocket-menu"
+    val categories=listOf("Gameplay","Visuals","Utilities","Other")
+    data class Card(val key:String,val title:String,val author:String,val category:String,val description:String,
+                    val version:String?,val release:ModUpdates.Release?,val unavailable:String?)
+    data class Action(val label:String,val enabled:Boolean=false,val current:Library.Item?=null)
+    fun action(card:Card,rows:List<Library.Item>):Action {
+        val r=card.release ?: return Action(card.unavailable ?: "No verified file")
+        val old=rows.firstOrNull { it.id==r.id || it.bundle==r.bundle } ?: return Action("Download",true)
+        if(ModUpdates.match(listOf(r),listOf(old)).isNotEmpty())return Action("Update",true,old)
+        val same=old.id==r.id && (old.bundle==r.bundle || old.bundle==null && Library.legacyKey(old.manifest) in r.legacy)
+        return Action(if(!same) "Different mod family" else if(PackageFormat.versionCode(old.manifest.getString("version"))>PackageFormat.versionCode(r.version)) "Newer version installed" else "In library")
+    }
+    fun filter(cards:List<Card>,query:String,category:String):List<Card> {
+        val q=query.trim();return cards.filter { c -> (category=="All" || c.category==category) &&
+            listOf(c.title,c.author,c.description,c.category).any { it.contains(q,ignoreCase=true) } }
+    }
+    private fun text(j:JSONObject,k:String,max:Int):String?=(j.opt(k) as? String)?.trim()?.takeIf { it.isNotEmpty() && it.length<=max && it.none { ch->ch.code<32 && ch!='\n' && ch!='\t' } }
+    fun cards(feed:JSONObject,rows:List<ModUpdates.Release>,community:JSONObject,player:String):List<Card> {
+        val build=ManagerOffer.editionCode(player);val official=rows.filter { it.listing==null }.associateBy { it.id }
+        val result=mutableListOf<Card>();val seen=mutableSetOf<String>()
+        fun add(key:String,j:JSONObject,author:String,v:String?,r:ModUpdates.Release?,missing:String){
+            val name=text(j,"title",72) ?: return; val desc=text(j,"description",900) ?: return
+            val cat=text(j,"category",24)?.takeIf { it in categories } ?: return
+            val reason=when {r==null->missing;ManagerOffer.editionCode(r.minimum)>build->"Needs player ${r.minimum}";else->null}
+            require(seen.add(key)){"Duplicate mod listing."};result+=Card(key,name,author,cat,desc,v,r.takeIf { reason==null },reason)
+        }
+        var total=0
+        for(group in listOf("mods","standalone","preview")){
+            val array=feed.optJSONArray(group) ?: continue;total+=array.length();require(total<=256)
+            for(i in 0 until array.length()){
+                val j=array.getJSONObject(i);val id=j.getString("id");if(id==RETIRED)continue
+                require(PackageFormat.id.matches(id));val by=text(j,"github",40) ?: continue;val v=text(j,"version",32) ?: continue
+                // Strict binding prevents a changed title card from borrowing a file's authority.
+                val r=official[id]?.takeIf { group!="preview" && it.version==v && it.url==j.optString("download") }
+                add(id,j,by,v,r,if(group=="preview") "Not released" else "No verified file")
+            }
+        }
+        require(community.length()<=2048){"Community catalogue too large."}
+        val links=rows.filter { it.listing!=null }.groupBy { requireNotNull(it.listing).key }
+        for(key in community.keys()){
+            if(!key.matches(Regex("[-_A-Za-z0-9]{20}")))continue
+            val j=community.optJSONObject(key) ?: continue;val by=text(j,"github",40) ?: continue
+            val r=links[key]?.singleOrNull()?.takeIf { it.listing!!.approved(community) }
+            add("community/$key",j,by,r?.version,r,"No reviewed .roto yet")
+        }
+        return result.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER){ it.title })
+    }
+}
