@@ -1,0 +1,55 @@
+name: Build the documented Android player from source
+on:
+  push:
+    branches: [main, arena/8537d727-captest]
+    paths: ['1989/README.md', '1989/mod-studio/ci/build.sh', '1989/mod-studio/requirements-build.txt', '.github/workflows/1989-player-source.yml']
+permissions: {contents: read}
+jobs:
+  unsigned-player:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: android-actions/setup-android@v3
+        with: {packages: 'platforms;android-35 build-tools;35.0.0'}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {gradle-version: '8.9'}
+      - name: Get the supported game input (outside the checkout)
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: gh release download v1.3.3 --repo bufferclick/1989 -p granny-legacy-v1.3.3.apk -D "$RUNNER_TEMP"
+      - name: Follow the source build without publishing credentials
+        run: |
+          set -euo pipefail
+          python -m pip install -r 1989/mod-studio/requirements-build.txt
+          bash 1989/mod-studio/ci/build.sh --unsigned-only
+          gradle -p 1989/android :app:testModstudioUnitTest --console plain
+      - name: Check the actual APK, not just the Gradle result
+        run: |
+          set -euo pipefail
+          apk="$RUNNER_TEMP/studio/player-unsigned.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" > "$RUNNER_TEMP/package.txt"
+          grep -F "package: name='app.buffer.n1989.player'" "$RUNNER_TEMP/package.txt" | grep -F "versionName='$(cat 1989/mod-studio/version.txt)'"
+          python - "$apk" <<'PY'
+          from hashlib import sha256
+          from itertools import product
+          import json, sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as apk:
+              names = set(apk.namelist())
+              assert not any(n.lower().endswith(('.roto','.apk','.p12','.jks','.keystore')) for n in names)
+              def asset(n): return apk.read('assets/'+n)
+              stock = json.loads(asset('profile.json'))['stock']
+              for n in ('wake','world','intro','room-layouts','controls','textures'):
+                  assert json.loads(asset(n+'.json'))['stock'] == stock
+              assert not json.loads(asset('textures.json'))['observer']
+              keys = {''.join(s) for s in product('-t','-i','-r','-b')} - {'----'}
+              for key in keys:
+                  assert json.loads(asset('visual-'+key+'.json'))['key'] == key
+              host = asset('frame-meter.bin'); meta = json.loads(asset('frame-meter.json'))
+              assert host.startswith(b'dex\n') and (len(host), sha256(host).hexdigest()) == (meta['bytes'], meta['sha256'])
+          print('::notice title=Unsigned player from source::Verified the normal package, compiled Java adapter, stock profiles and all 15 mixed layouts. No game, mods or signing keys packaged.')
+          PY

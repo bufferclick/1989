@@ -1,0 +1,6 @@
+# Player recipe generators; Android and Gradle dependencies are declared in android/.
+UnityPy==1.25.4
+lz4==4.4.5
+Pillow==11.3.0
+imageio-ffmpeg==0.6.0
+TypeTreeGeneratorAPI==0.0.10

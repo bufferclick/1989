@@ -1,9 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 track=stable
+unsigned_only=false
 if (( $# )); then
-  [[ $# == 1 && $1 == --device-test-only ]] || { echo 'Unknown player build mode' >&2; exit 2; }
-  track=fixture
+  [[ $# == 1 ]] || { echo 'Choose one player build mode' >&2; exit 2; }
+  case "$1" in
+    --unsigned-only) unsigned_only=true ;; # Normal player, without CI upgrade fixtures or keys.
+    --device-test-only) track=fixture ;;
+    *) echo 'Unknown player build mode' >&2; exit 2 ;;
+  esac
 fi
 s=1989/mod-studio; d="$RUNNER_TEMP/studio"; t="$ANDROID_HOME/build-tools/35.0.0"; mkdir -p "$d/out"
 python 1989/wake-lab/recipe.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" 1989/title-build/app/src/main/assets/profile.json "$t" "$d/wake.json"
@@ -43,7 +48,7 @@ build() {
 }
 unsigned=1989/android/app/build/outputs/apk/modstudio/app-modstudio-unsigned.apk
 build -PplayerTrack="$track"; cp "$unsigned" "$d/player-unsigned.apk"
-if [[ "$track" == fixture ]]; then exit 0; fi
+if [[ "$track" == fixture || "$unsigned_only" == true ]]; then exit 0; fi
 # Exercise the real updater with TWO isolated, non-shipping versions. The retained signer never signs fixtures.
 umask 077; key="$d/fixture-signing.p12"; trap 'rm -f -- "$key"' EXIT
 export TEST_PASS="$(openssl rand -hex 24)"; keytool -genkeypair -noprompt -keystore "$key" -storepass:env TEST_PASS -storetype PKCS12 -alias fixture -keyalg RSA -keysize 2048 -validity 30 -dname 'CN=Non-shipping update fixture'

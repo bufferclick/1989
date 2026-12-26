@@ -75,17 +75,7 @@ The [mods catalogue](https://1989.ro.to/mods/) lists optional `.roto` files indi
 
 ## Rebuilding the Android player from source
 
-The release [build script](ci/build.sh) derives `world.json`, `intro.json` and `room-layouts.json` from the exact supported APK **before** Gradle packages the assets. To assemble the same variant outside CI, with JDK 17, Android SDK build-tools 35.0.0, and the pinned UnityPy/lz4/Pillow and TypeTreeGeneratorAPI dependencies from the workflow installed, run the following from the repository root before `gradle -p 1989/android :app:assembleModstudio`. The generated recipes contain verified fields, scene structure, app-authored signals and block metadata, not the game. Never put the game APK in the repository.
-
-```sh
-export RUNNER_TEMP=/absolute/path/to/private/input-directory  # contains granny-legacy-v1.3.3.apk
-apk="$RUNNER_TEMP/granny-legacy-v1.3.3.apk"; test -f "$apk"
-mkdir -p 1989/android/app/build/generated/player-world
-bash 1989/performance-lab/android/build.sh 1989/android/app/build/generated/player-world
-python 1989/world-settings/fields.py "$apk" 1989/android/app/build/generated/player-world/world.json
-python 1989/intro-lab/player_recipe.py "$apk" 1989/android/app/build/generated/player-world/world.json 1989/android/app/build/generated/player-world/intro.json
-python 1989/spawn-build/player_recipe.py "$apk" 1989/android/app/build/generated/player-world/{world.json,intro.json,room-layouts.json}
-```
+Use the [source map and clean build instructions](../README.md). The [build script](ci/build.sh) compiles the in-game adapter and prepares **all** profiles, including controls, TEXTURES and mixed layouts, before assembling the Android player. No game, signing key or prebuilt player APK is checked in as a substitute for source.
 
 ### Portable settings and boot credits (26.14)
 
