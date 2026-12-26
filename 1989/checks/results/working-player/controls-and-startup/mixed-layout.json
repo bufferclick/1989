@@ -1,0 +1,26 @@
+{
+  "run": 51976181252,
+  "job": 160701955178,
+  "link": "https://github.com/bufferclick/1989/actions/runs/51976181252/job/160701955178",
+  "scope": "Non-shipping Android rehearsal: the six named mods on one signed game and the disabled stock bundle. Not an update of the released player.",
+  "observation": {
+    "source": "c1d49e1ae94bff8145c899d3ce79e10f0d3b80b0",
+    "enabled": [
+      "Legacy-Granny",
+      "Fast-Intro",
+      "Granny-Spawn-Selector",
+      "Better-Controls",
+      "No-Start-Credits",
+      "TEXTURES"
+    ],
+    "game": "225417e5e8a48795bee4b95481b4430cb03d5c4878e9bf58e680fb49b84d2510",
+    "selectedMesh": 881,
+    "roomStop": 3,
+    "x": 1232.5,
+    "titleMaskIoU": 0.9990962494351558,
+    "restoredBundle": true,
+    "sameSigner": true,
+    "hudSha256": "a7b2dd3622a2573c80d39fc8dc40a6d46c11693a301fc45822ae392f9ae3ac72",
+    "pauseSha256": "f77b2eacd92fd612f5416f9107b3bdd02d25a8c0c62c9b26f96f3973f2c7740b"
+  }
+}
