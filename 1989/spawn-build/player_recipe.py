@@ -46,11 +46,9 @@ def build(apk,world,existing_intro,hud_out=None,skin_dir=None):
             if i:
                 p=bank_start(banks,'level1',growth)+retained_interval(restore_offset,4,added['level1']);r,at=param(blocks,pos,p,4);r['restoreAt']=at
             if hud:
-                fields,link,flag=hud;start=bank_start(banks,'level1',growth)
+                fields=hud;start=bank_start(banks,'level1',growth)
                 for a,name,op,stock in fields:
                     r,at=param(blocks,pos,start+a,4);r.setdefault('hud',[]).append([at,name,op,stock])
-                r,at=param(blocks,pos,start+link,len(hud_recipe.URI));r['linkAt']=at
-                r,at=param(blocks,pos,start+flag,1);r['layoutAt']=at
             for field,bank,offset,expected in skin:
                 r,at=param(blocks,pos,bank_start(banks,bank,growth)+offset,len(expected));r[field]=at
             for row in blocks:
@@ -83,12 +81,12 @@ def build(apk,world,existing_intro,hud_out=None,skin_dir=None):
                     additions={n:(added[n] if rooms else []) for n in old}
                     prefix=key+('r' if rooms else '-')
                     write_skin(prefix+'-',prev,additions,t,i)
-                    more,fields,link,flag=hud_recipe.author(level,section)
+                    more,fields=hud_recipe.author(level,section)
                     combined=dict(prev,level1=compose(len(data['level1']),prev['level1'],more))
                     additions={n:(added[n] if rooms else []) for n in old}
                     additions['level1']=compose(len(base['level1']),additions['level1'],more)
-                    controls[prefix]=package(combined,additions,t,i,(fields,link,flag))
-                    write_skin(prefix+'b',combined,additions,t,i,(fields,link,flag))
+                    controls[prefix]=package(combined,additions,t,i,fields)
+                    write_skin(prefix+'b',combined,additions,t,i,fields)
         if skin_dir:require(len(written)==15,'Missing mixed visual layout')
         if hud_out:hud_out.write_text(json.dumps(dict(schema=1,stock=STOCK,variants=controls),separators=(',',':'))+'\n')
     return {'schema':1,'stock':STOCK,'variants':variants}

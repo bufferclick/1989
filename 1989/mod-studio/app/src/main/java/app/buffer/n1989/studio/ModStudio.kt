@@ -342,7 +342,7 @@ class ModStudio : Activity() {
         if (s.rows.first().id != row.id) options.add("Move up")
         if (s.rows.last().id != row.id) options.add("Move down")
         if(s.winners[TEXTURES]==row.id)options.add("Choose Granny visual")
-        if(s.winners[BETTER]==row.id)options.add("Edit controls")
+        if(s.winners[BETTER]==row.id)options.add("Edit build preset")
         options.add("Mod details"); options.add("Remove mod")
         AlertDialog.Builder(this).setTitle(row.manifest.getString("title")).setItems(options.toTypedArray()) { _, i ->
             when (options[i]) {
@@ -350,7 +350,7 @@ class ModStudio : Activity() {
                     .setPositiveButton("Remove") { _, _ -> lib.edit(row.id, "remove"); live.say() }.setNegativeButton("Cancel", null).show()
                 "Move up", "Move down" -> { lib.edit(row.id,if(options[i]=="Move up")"up" else "down");live.say() }
                 "Choose Granny visual" ->startActivity(Intent(this,TexturesActivity::class.java).putExtra("profile",controlScope(s)))
-                "Edit controls" ->startActivity(Intent(this,ControlsActivity::class.java).putExtra("profile",controlScope(s)))
+                "Edit build preset" ->startActivity(Intent(this,ControlsActivity::class.java).putExtra("profile",controlScope(s)))
                 "Mod details" -> {
                     val files = row.manifest.getJSONArray("files")
                     val lines = (0 until files.length()).map { files.getJSONObject(it).getString("path") }.map { path ->

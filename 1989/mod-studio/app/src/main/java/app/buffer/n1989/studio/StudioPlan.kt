@@ -119,7 +119,7 @@ internal class StudioPlan(c:Context,private val stack:Stack,private val global:B
             };data
         } }
         val label=if(rooms!=null) stack.title?.let(title::label) else null
-        (rooms ?: intro)?.let { bank->blocks(bank){r,data->sceneBlock(r,data,stack.world["scale"] ?: 1f,label).also { controls?.apply(r,it,manager);if(skin!=null)SkinProfile.apply(r,it,visual,bank.getLong("meshId"),manager,scope) }} }
+        (rooms ?: intro)?.let { bank->blocks(bank){r,data->sceneBlock(r,data,stack.world["scale"] ?: 1f,label).also { controls?.apply(r,it);if(skin!=null)SkinProfile.apply(r,it,visual,bank.getLong("meshId"),manager,scope) }} }
         for((start,write) in steps){transfer(src,output,start-pos);pos=start+write()}
         transfer(src,output,title.sourceBytes-pos);require(src.read()==-1)
     }

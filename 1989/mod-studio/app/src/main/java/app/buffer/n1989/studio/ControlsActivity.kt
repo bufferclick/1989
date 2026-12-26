@@ -39,7 +39,7 @@ class ControlsActivity : Activity() {
         val scope=(if(external)url?.getQueryParameter("profile") else intent.getStringExtra("profile")) ?: ""
         if(!BetterLayout.validScope(scope)){finish();return};model=BetterLayout.read(this,scope,saved?.getString("draft"));selected=(saved?.getInt("selected") ?: 0).coerceIn(model.pads.indices);opacity=saved?.getBoolean("opacity")==true;bottom=saved?.getBoolean("bottom")==true
         @Suppress("DEPRECATION") window.decorView.systemUiVisibility=View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-        field=FrameLayout(this);field.background=PracticeField();setContentView(field)
+        field=FrameLayout(this);field.setBackgroundColor(0xff20242a.toInt());setContentView(field)
         for(i in model.pads.indices){val tile=label("");tiles+=tile;field.addView(tile);tile.isFocusable=true;tile.setOnClickListener{select(i)}
             var pointer=-1;var dx=0f;var dy=0f;var downX=0f;var downY=0f
             fun follow(e:MotionEvent){
@@ -65,9 +65,9 @@ class ControlsActivity : Activity() {
         val heading=LinearLayout(this);tray.addView(heading);cycle=action(""){select((selected+1)%tiles.size)};cycle.contentDescription="Select next control";heading.addView(cycle,LinearLayout.LayoutParams(0,-2,1f));heading.addView(action("Move panel"){bottom=!bottom;place()})
         val row=LinearLayout(this);tray.addView(row);mode=action(""){opacity=!opacity;refresh()};row.addView(mode,LinearLayout.LayoutParams(0,-2,1f));row.addView(action("↶"){setAmount(100);refresh()}.apply{contentDescription="Reset selected setting"});slider=SeekBar(this).apply{progressTintList=ColorStateList.valueOf(green);thumbTintList=ColorStateList.valueOf(green)};tray.addView(slider,-1,dp(28));slider.setOnSeekBarChangeListener(object:SeekBar.OnSeekBarChangeListener{override fun onStartTrackingTouch(s:SeekBar){};override fun onStopTrackingTouch(s:SeekBar){};override fun onProgressChanged(s:SeekBar,n:Int,user:Boolean){if(user && !syncing){setAmount(n+if(opacity)0 else 50);refresh()}}})
         all=CheckBox(this).apply{text="Apply to all buttons";setTextColor(Color.WHITE);isChecked=saved?.getBoolean("all")==true};tray.addView(all);all.setOnCheckedChangeListener{_,checked->if(checked){val p=model.pads[selected];setAmount(if(opacity)p.alpha else p.size);refresh()}}
-        val footer=LinearLayout(this);field.addView(footer,pin(-2,-2,Gravity.BOTTOM or Gravity.LEFT));footer.addView(action("Cancel"){finish()});footer.addView(action("Reset layout"){AlertDialog.Builder(this).setMessage("Reset all six controls? Changes are only kept if you save.").setNegativeButton("Cancel",null).setPositiveButton("Reset"){_,_->model.pads.clear();model.pads.addAll(BetterLayout.defaults);refresh()}.show()});footer.addView(action("Save for next sign"){
+        val footer=LinearLayout(this);field.addView(footer,pin(-2,-2,Gravity.BOTTOM or Gravity.LEFT));footer.addView(action("Cancel"){finish()});footer.addView(action("Reset layout"){AlertDialog.Builder(this).setMessage("Reset all six controls? Changes are only kept if you save.").setNegativeButton("Cancel",null).setPositiveButton("Reset"){_,_->model.pads.clear();model.pads.addAll(BetterLayout.defaults);refresh()}.show()});footer.addView(action("Save build preset"){
             if(!model.save(this)){Toast.makeText(this,"Layout was not saved",Toast.LENGTH_LONG).show();return@action}
-            Toast.makeText(this,"Layout saved. Sign and install to apply it.",Toast.LENGTH_LONG).show();if(external)startActivity(Intent(this,ModStudio::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP));finish()
+            Toast.makeText(this,"Build preset saved. To move controls during play, use Pause → Controls Positioning.",Toast.LENGTH_LONG).show();if(external)startActivity(Intent(this,ModStudio::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP));finish()
         })
         field.addOnLayoutChangeListener{_,l,t,r,b,ol,ot,orr,ob->if(r-l!=orr-ol || b-t!=ob-ot)field.post{place()}};refresh()
     }
