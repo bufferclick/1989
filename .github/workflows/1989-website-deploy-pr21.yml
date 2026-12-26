@@ -1,0 +1,74 @@
+name: Publish eight curated mods and the updated editor (PR 21)
+on:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['.github/website-deploy-pr21.txt']
+permissions: {}
+concurrency: {group: website-deploy-reviewed-pr-21, cancel-in-progress: false}
+jobs:
+  review:
+    if: github.repository == 'bufferclick/1989' && github.ref == 'refs/heads/arena/8537d727-captest' && github.actor_id == '266074872' && github.run_attempt == '1' && !contains(github.event.head_commit.removed, '.github/website-deploy-pr21.txt')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions: {contents: read}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {ref: '${{ github.sha }}', fetch-depth: 2, persist-credentials: false}
+      - name: Check the one-file approval, exact PR/source tree, base, and the verified player, compiler and separate mod downloads
+        env: {BEFORE: '${{ github.event.before }}', GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -euo pipefail
+          python3 1989/site-care/reviewed_pages.py ticket 21
+          python3 1989/site-care/check_downloads.py
+      - name: Warm a real anonymous mobile browser against the pre-merge site
+        run: |
+          set -eu
+          npm ci --ignore-scripts --prefix 1989roto/web
+          CHROME_BIN="$(command -v google-chrome)" node 1989/site-care/pages_browser.mjs before "$RUNNER_TEMP/pages-http-cache" 26.18-curated
+          test "$(du -sm "$RUNNER_TEMP/pages-http-cache" | cut -f1)" -lt 30
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with: {name: 'anonymous-public-http-cache', path: '${{ runner.temp }}/pages-http-cache/', retention-days: 1, if-no-files-found: error}
+  merge:
+    needs: review
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions: {contents: read}
+    steps:
+      - name: Stop if the approved source or target changed
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/bufferclick/1989/git/ref/heads/arena/8537d727-captest --jq .object.sha)" = "$GITHUB_SHA"
+          test "$(gh api repos/bufferclick/1989roto/git/ref/heads/main --jq .object.sha)" = '2f660f9b771e507f2ebdd8d2b617601c6d1e2bad'
+      # Dedicated clean runner: no checkout, downloaded artifact, or PR-controlled code. The
+      # owner's existing credential is scoped to this one command with a literal PR and locked head.
+      - name: Merge the reviewed companion PR
+        env: {GH_TOKEN: '${{ secrets.NTENROTO_PAT }}'}
+        run: gh pr merge 21 --repo bufferclick/1989roto --merge --match-head-commit 6001dbae46f78d4f200248ed39eafa9dcd2e341e
+  live:
+    needs: merge
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions: {contents: read}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {ref: '${{ github.sha }}', persist-credentials: false}
+      - name: Verify Pages built the merged revision and 1989.ro.to serves the new files
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: python3 1989/site-care/reviewed_pages.py live 21
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with: {name: 'anonymous-public-http-cache', path: '${{ runner.temp }}/pages-http-cache'}
+      - name: Revisit with the pre-merge cache, no sign-in and no cache clearing
+        run: |
+          npm ci --ignore-scripts --prefix 1989roto/web
+          CHROME_BIN="$(command -v google-chrome)" node 1989/site-care/pages_browser.mjs after "$RUNNER_TEMP/pages-http-cache" 26.18-curated
+      - name: Read the complete field guide and both logos on public Pages without JavaScript
+        run: |
+          set -euo pipefail
+          CHROME_BIN="$(command -v google-chrome)" node 1989roto/web/check/complete-guide.mjs --live
+          echo '::notice title=Published manual::Public mobile and desktop browsers without JavaScript read all 65 chapters of the one field guide. The canonical TXT and both old TXT URLs matched the complete text.'
+          CHROME_BIN="$(command -v google-chrome)" node 1989roto/web/check/reader-theme.mjs --live
+          echo '::notice title=Published reader::Chapter navigation, Back and Forward, the mobile drawer and site-wide System/Light/Dark verified on public Pages at 320, 800 and 1360 pixels.'
+          CHROME_BIN="$(command -v google-chrome)" node 1989/site-care/published_mod_browser.mjs --live
+          note=$(python3 1989roto/ops/community-status.py)
+          echo "::notice title=Public community database::$note"
