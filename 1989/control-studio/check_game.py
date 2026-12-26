@@ -29,7 +29,7 @@ def check():
     ref=r.base.REFS.parent/'layout-menu/layout-after-7s.png';chooser=(CHOOSER_BOXES[0],(28,622,165,667))
     def options(label):intro.tap(pkg,719,383);intro.frame(pkg,label,ref,chooser);assert r.base.foreground()==pkg
     pause(63,60,'original');options('enabled-game-owned-editor');intro.tap(pkg,959,130);intro.frame(pkg,'enabled-game-reset',ref,chooser);intro.tap(pkg,99,655);intro.frame(pkg,'after-reset-options',intro.PAUSE,intro.OPTIONS);intro.tap(pkg,945,493)
-    assert math.dist(original,_stick(intro.frame(pkg,'after-reset-hud',intro.HUD,intro.STICK)))<=8
+    reset=_stick(intro.frame(pkg,'after-reset-hud',intro.HUD,intro.STICK));assert math.dist(original,reset)<=8
     r.home();r.click('Better Controls, By bufferclick, In use');r.click('Edit build preset')
     def node(text):return r.ui.wait(lambda n:n.get('package')==r.M and text in (n.get('text'),n.get('content-desc')),timeout=25)
     def bounds(n):return tuple(map(int,re.findall(r'-?\d+',n.get('bounds'))))
@@ -75,7 +75,7 @@ def check():
     r.ui.tap(node('Pause control'));node(scale);r.ui.tap(node('Switch scale or opacity'));node(alpha);r.ui.tap(node('Cancel'))
     r.shell('mv','/sdcard/Download/global.settings','/sdcard/Download/first-control-export.settings')
     assert export(custom=True)['betterControls']==rows,'Not all six draft rows survived the round trip'
-    out=dict(portableLayoutRestored=True,sameApkPosition=dict(apk=on['sha256'],stock=original,moved=shifted,cold=cold),scope='Game-owned position on the same installed APK, separately tested build preset and disable',original=before,moved=moved,coldEditor=again,scale=scale,opacity=alpha,oldLocationIgnored=True,enlargedPauseResponded=True,stockEditorRestored=True)
+    out=dict(portableLayoutRestored=True,sameApkPosition=dict(apk=on['sha256'],coldApk=same['sha256'],stock=original,moved=shifted,cold=cold,reset=reset),scope='Game-owned position on the same installed APK, separately tested build preset and disable',original=before,moved=moved,coldEditor=again,scale=scale,opacity=alpha,oldLocationIgnored=True,enlargedPauseResponded=True,stockEditorRestored=True)
     out.update(edition=r.EDITION,source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']))
     print('::notice title=Better Controls in game::'+json.dumps(out));(r.OUT/'better-controls.json').write_text(json.dumps(out,indent=2)+'\n')
 if __name__=='__main__':

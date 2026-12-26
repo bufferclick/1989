@@ -36,7 +36,7 @@ def run():
         r.click(f'{title_}, By {author}, In use');r.click('Turn off')
     r.ui.tap(r.tap_sign(0,'Update'));r.opened_game(r.COPY);title(r.COPY);caption(r.COPY,'mixed-off',False);off=r.installed_copy(r.COPY)
     with zipfile.ZipFile(off) as z,zipfile.ZipFile(r.APK) as stock:assert z.read(ASSET)==stock.read(ASSET)
-    assert r.identity(off)['signerSha256']==on['signerSha256'];result=dict(source=os.environ['GITHUB_SHA'],enabled=packs,game=on['sha256'],selectedMesh=mesh['m_PathID'],roomStop=3,x=x,titleMaskIoU=overlap,restoredBundle=True,sameSigner=True,**played)
+    assert r.identity(off)['signerSha256']==on['signerSha256'];result=dict(source=os.environ['GITHUB_SHA'],edition=r.EDITION,run=int(os.environ['GITHUB_RUN_ID']),enabled=packs,game=on['sha256'],selectedMesh=mesh['m_PathID'],roomStop=3,x=x,titleMaskIoU=overlap,restoredBundle=True,sameSigner=True,**played)
     (r.OUT/'mixed.json').write_text(json.dumps(result,indent=2)+'\n');print('::notice title=Mixed visual and controls game::'+json.dumps(result),flush=True)
 
 

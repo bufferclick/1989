@@ -1,8 +1,10 @@
 # Offline handbook: 62-chapter edition
 
-[Download the tested TXT](../../../../deliverables/guide/1989-guide.txt) · [Exact check results](checks.json) · [Source at the time of the recording](https://github.com/bufferclick/1989/tree/046769d36054dae25c3e519581a2b70bb0d74108)
+[Download the tested 62-chapter TXT](https://github.com/bufferclick/1989/blob/046769d36054dae25c3e519581a2b70bb0d74108/1989/deliverables/guide/1989-guide.txt) · [Exact check results](checks.json) · [Source at the time of the recording](https://github.com/bufferclick/1989/tree/046769d36054dae25c3e519581a2b70bb0d74108)
 
-The single file is 413,940 bytes, with 62 chapters and 58 pinned source listings. Its SHA-256 is `87ea394d2ccdfb6091afad04e08f6171798d1c79fbe1a1c769492f3e794c180f`. The released player contract, editable Unity project and sign-time Android development sources are separate sections; copying a listing does not add an effect to a released player.
+For the later 64-chapter edition, including the 153-file source volume and its separate Android run, see [post-26.18 checks](../../working-player/post-26.18/README.md).
+
+This historical file is 413,940 bytes, with 62 chapters and 58 pinned source listings. Its SHA-256 is `87ea394d2ccdfb6091afad04e08f6171798d1c79fbe1a1c769492f3e794c180f`. The released player contract, editable Unity project and sign-time Android development sources are separate sections; copying a listing does not add an effect to a released player.
 
 - **Player test:** [run 51839239238](https://github.com/bufferclick/1989/actions/runs/51839239238) generated the TXT, compared it to the download above, and used only the TXT as author input. Its `Practice.roto` was imported into the unmodified public **26.14** player on Android 14. The game showed the custom menu, its `+25 gold` button changed the local Shop from 0 to 25, and the frame meter displayed changing readings. Disabling and signing again removed the menu while keeping the same game package, signer and balance. Each *new* Practice project gets its own family UUID; a rebuild of the same project retains it.
 - **Offline author checks:** the same reader input recreated the Better Controls, No Start Credits 1.1 and TEXTURES packs byte-for-byte against their working examples. It also recreated 12 owner-side files and two distinct weighted GLBs. These rebuilds are not three in-game playthroughs. For working-player device results, see [the separate checks](../../working-player/controls-and-startup/).

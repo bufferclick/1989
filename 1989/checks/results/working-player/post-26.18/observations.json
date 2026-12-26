@@ -1,0 +1,146 @@
+{
+  "scope": "Development Android rehearsals and a guide-only exercise on a previously released player. Not a public player update or deployment.",
+  "controls": {
+    "run": 51977973021,
+    "job": 160707630153,
+    "source": "457ce5012010a32a28e3f6d1f8c263de2beae04e",
+    "link": "https://github.com/bufferclick/1989/actions/runs/51977973021/job/160707630153",
+    "observation": {
+      "portableLayoutRestored": true,
+      "sameApkPosition": {
+        "apk": "7630fc6d98463161057b16231ebc681a2d1ba4ed7f470852918bdccb671724cd",
+        "stock": [
+          210,
+          522
+        ],
+        "moved": [
+          414,
+          462
+        ],
+        "cold": [
+          414,
+          462
+        ]
+      },
+      "scope": "Game-owned position on the same installed APK, separately tested build preset and disable",
+      "original": [
+        63,
+        60
+      ],
+      "moved": [
+        1070,
+        455
+      ],
+      "coldEditor": [
+        1070,
+        454
+      ],
+      "scale": "Scale: 163%",
+      "opacity": "Opacity: 70%",
+      "oldLocationIgnored": true,
+      "enlargedPauseResponded": true,
+      "stockEditorRestored": true,
+      "edition": "26.18",
+      "source": "457ce5012010a32a28e3f6d1f8c263de2beae04e",
+      "run": 51977973021
+    }
+  },
+  "mixed": {
+    "run": 51977973037,
+    "job": 160707630516,
+    "source": "457ce5012010a32a28e3f6d1f8c263de2beae04e",
+    "link": "https://github.com/bufferclick/1989/actions/runs/51977973037/job/160707630516",
+    "observation": {
+      "source": "457ce5012010a32a28e3f6d1f8c263de2beae04e",
+      "enabled": [
+        "Legacy-Granny",
+        "Fast-Intro",
+        "Granny-Spawn-Selector",
+        "Better-Controls",
+        "No-Start-Credits",
+        "TEXTURES"
+      ],
+      "game": "3284daa5c93844a8d3fa98caca13b6839424744248d049bb1afbe3d512ce9444",
+      "selectedMesh": 881,
+      "roomStop": 3,
+      "x": 1232.5,
+      "titleMaskIoU": 1.0,
+      "restoredBundle": true,
+      "sameSigner": true,
+      "hudSha256": "61a05ee037e297d52d534dd2429ac11f5ad007953bdbc75f9f129f45283f664c",
+      "pauseSha256": "33e5fd3790b2e4f72f4762190c3d6a6c30445358f7d06faf652fdbefe24c7b50"
+    }
+  },
+  "catalogue": {
+    "run": 51978983692,
+    "job": 160710844469,
+    "source": "e243d3e23109dca800defdfe8c2c54ad53a46c1a",
+    "link": "https://github.com/bufferclick/1989/actions/runs/51978983692/job/160710844469",
+    "observation": {
+      "source": "e243d3e23109dca800defdfe8c2c54ad53a46c1a",
+      "siteCards": 7,
+      "retiredRowRemoved": true,
+      "retiredImportRefused": true,
+      "retainedOrder": [
+        "Better Controls, By bufferclick, In use",
+        "No Start Credits, By bufferclick, Off",
+        "Legacy: Granny, By Buffer, In use"
+      ],
+      "retainedOff": true,
+      "privateInstall": true,
+      "corruptFileRejected": true,
+      "websiteOlderReported": true,
+      "sharedDownloadsUnchanged": true,
+      "verifiedPaths": [
+        "/packs/a591e4d2f693fae20abd77349a2e8d9ec7fb8c381c6655383c43bd67c4e7cbb9/No-Start-Credits.roto",
+        "/packs/cd1d68e378d250ae8b3362ee564aa5da0d66228b8ddea65988a94ee4d6a7a7e0/Better-Controls.roto",
+        "/packs/cd1d68e378d250ae8b3362ee564aa5da0d66228b8ddea65988a94ee4d6a7a7e0/Better-Controls.roto"
+      ]
+    }
+  },
+  "guide": {
+    "run": 51978680795,
+    "job": 160709869184,
+    "source": "a9ec8731340e16fd820ffb8dd851bd220110af5a",
+    "link": "https://github.com/bufferclick/1989/actions/runs/51978680795/job/160709869184",
+    "observation": {
+      "player": "4449f7ed5a32781efc82d9d7e738dde1edaf0ee94f7d9733670387bce0591ad4",
+      "edition": "26.14",
+      "pack": "b1c16627745d0d9430d931a4250ae219c68eed9cefe4696f32620603ae36b3cf",
+      "guide": "61ddfed6a6aef9f65d43ee915bdc4a42723efe4e2f38dc16ea31de69285b9cc8",
+      "shop": [
+        0,
+        25,
+        25
+      ],
+      "gameplaySamples": [
+        [
+          1.0,
+          1083.3
+        ],
+        [
+          1.0,
+          726.1
+        ],
+        [
+          1.0,
+          712.5
+        ]
+      ],
+      "removedMenu": true,
+      "gamePackage": "app.buffer.n1989.grannylegacy.modded",
+      "signer": [
+        "ad23fb2d631555b407a35cfd14b9c5b064818df77abd62279989d0f7476a4b90"
+      ],
+      "run": 51978680795
+    }
+  },
+  "sitePlan": {
+    "run": 51978680837,
+    "job": 160710611790,
+    "source": "a9ec8731340e16fd820ffb8dd851bd220110af5a",
+    "link": "https://github.com/bufferclick/1989/actions/runs/51978680837/job/160710611790",
+    "observation": "OPEN WEBSITE PR 384642a2468a46b36eb6b5a99bd81069b2250ccc0f9f8086c5f9f92be45c4675",
+    "openPrStep": "skipped"
+  }
+}

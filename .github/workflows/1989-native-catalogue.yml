@@ -5,6 +5,9 @@ on:
     paths:
       - '.github/workflows/1989-native-catalogue.yml'
       - '1989/mod-studio/ci/catalogue_device.py'
+      - '1989/mod-studio/version.txt'
+      - '1989/mod-studio/publish/retry.json'
+      - '1989/mod-studio/ci/candidate-review.txt'
       - '1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/Mod*.kt'
       - '1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/PlayerHome.kt'
       - '1989/android/app/src/main/java/app/buffer/n1989/Library.kt'

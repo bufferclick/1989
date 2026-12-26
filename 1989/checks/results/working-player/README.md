@@ -2,6 +2,8 @@
 
 These are historical development checks, not downloadable APKs. For the issued player, the three separate `.roto` files and the actual public Android update, use the [26.18 release and import checks](../mod-studio/v26.18/README.md). Keep your existing installation and its data.
 
+[Post-26.18 device and guide checks](post-26.18/README.md) distinguish the live game-owned position, the separate build preset, mixed TEXTURES sign, private catalogue rehearsal and the Pages review plan.
+
 ## Same-source integration check
 
 [All four device observations](feature-review.json) were gathered on development commit [`606e89e`](https://github.com/bufferclick/1989/commit/606e89e7c4242b6a44d184815506e8ded3146f2d). Each check signed and installed an actual game; none of the disposable player APKs is a download for users.

@@ -90,7 +90,7 @@ class Promotion(unittest.TestCase):
             prov=dict(source=sha,run=9,artifact=10,clockComparison=11,sha256={'record.json':hashlib.sha256(raw).hexdigest()})
             for n,v in [('edition',edition),('provenance',prov),('clocks',{}),('release-selector',{}),('benchmark',{}),('previous-record',{'manager':{'versionName':old}})]:
                 (src/(n+'.json')).write_text(json.dumps(v))
-            rows={k:dict(run=n,job=20+n,artifact=30+n,digest='sha256:'+f'{n:064x}',observation=dict(source=sha,run=n,edition=new)) for n,k in enumerate(a.CHECKS,1)}
+            rows={k:dict(run=n,job=20+n,artifact=30+n,digest='sha256:'+f'{n:064x}',observation=dict(source=sha,run=n,edition=new)) for n,k in enumerate(a.checks_for(new),1)}
             path=src/'new-features.json';dest=results/('v'+new)/path.name
             with patch.object(a,'identity',return_value=sha),patch.object(a,'pair',return_value=(old,new)),patch.object(a,'HERE',here),patch.object(a,'RESULTS',results),patch.object(a,'check_budget_proof'),patch('feature_evidence.observed') as observation:
                 with self.assertRaises(ValueError):a.apply(src)
@@ -98,7 +98,7 @@ class Promotion(unittest.TestCase):
                 with self.assertRaises(ValueError):a.apply(src)
                 self.assertFalse(dest.exists())
                 path.write_text(json.dumps(rows,indent=2)+'\n');a.apply(src)
-                self.assertEqual(dest.read_bytes(),path.read_bytes());self.assertEqual(observation.call_count,len(a.CHECKS))
+                self.assertEqual(dest.read_bytes(),path.read_bytes());self.assertEqual(observation.call_count,len(a.checks_for(new)))
 
 class Rerun(unittest.TestCase):
     def test_copies_without_annotations_and_retained_failed_artifact(self):

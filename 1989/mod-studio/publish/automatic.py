@@ -14,7 +14,7 @@ import subprocess
 import tempfile
 import time
 
-from feature_evidence import CHECKS, check_selection
+from feature_evidence import checks_for, check_selection
 from release import BRANCH, REPO, api, check, check_player_proof, check_budget_proof
 from select_stable import RESULTS, prep
 from upgrade_pair import HERE, edition_code, pair
@@ -93,7 +93,7 @@ def select(folder):
     request(json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_bytes())['before'],sha,edition)
     prior = previous_record(previous)
     required=dict(WORKFLOWS)
-    if edition_code(edition)>=26018:required.update({k:f'.github/workflows/1989-{k}.yml' for k in CHECKS})
+    if edition_code(edition)>=26018:required.update({k:f'.github/workflows/1989-{k}.yml' for k in checks_for(edition)})
     deadline = time.monotonic() + 180
     while True:
         runs = runs_for(api(f'actions/runs?head_sha={sha}&event=push&per_page=100')['workflow_runs'], sha,required)
