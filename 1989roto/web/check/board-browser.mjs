@@ -9,9 +9,9 @@ const b=await pixelBrowser();try{for(const width of [320,390,768,1280]){
    assert(box.actual<=box.limit,`Horizontal overflow: ${width}px at ${new URL(p.url()).pathname}: ${JSON.stringify(box)}`);return true;
  };const card=t=>p.getByRole('article').filter({has:p.getByRole('heading',{name:t,exact:true})});
  await p.goto(base+'/');await p.locator('#entry-screen').waitFor({state:'hidden'});await p.getByRole('navigation').waitFor();assert.equal(await p.getByRole('link',{name:'View on GitHub',exact:true}).getAttribute('href'),'https://github.com/bufferclick/1989');assert.deepEqual(await p.locator('.releases h3').allTextContents(),['1989 for Android','1989 for Windows','ROTO Mod Compiler']);assert(await fits());await checkFrame(p,'Downloads');await p.getByRole('link',{name:/1989 for Android/}).click();await p.waitForURL('**/downloads/android/');await p.getByRole('link',{name:'Download APK'}).waitFor();
- await p.getByRole('link',{name:'Mods',exact:true}).click();await p.getByText(/Community listings couldn’t load/).waitFor();await card('Legacy: Granny').waitFor();await checkFrame(p,'Mod index');
- assert.equal(await card('Pocket Menu').count(),0);
- // Every card, including a below-the-fold reference, must have real art, author and
+ await p.getByRole('link',{name:'Mods',exact:true}).click();await p.getByText(/Community listings couldn’t load/).waitFor();await card('Double Saturation').waitFor();await checkFrame(p,'Mod index');
+ assert.equal(await p.locator('article.card').count(),catalogue.length); assert.equal(await card('Pocket Menu').count(),0);
+ // Every card, including those below the fold, must have real art, author and
  // one canonical detail route at every width. Exercise one detail of each transport
  // interactively here; mod_edition/published_mod_browser open and fetch every file.
  for(const {title:name,slug,download:release,icon} of catalogue){
@@ -19,7 +19,7 @@ const b=await pixelBrowser();try{for(const width of [320,390,768,1280]){
    assert.equal(new URL(await link.getAttribute('href'),p.url()).pathname,'/mods/'+slug+'/');
    assert(await c.locator('.mod-icon').isVisible());assert((await c.locator('.mod-icon').getAttribute('src')).endsWith(icon));
    assert.equal(await c.locator('.pfp img').getAttribute('src'),'https://github.com/bufferclick.png?size=48');assert((await c.innerText()).includes('@bufferclick'));
-   if(!['fast-intro','better-controls','legacy-granny'].includes(slug))continue;
+   if(!['fast-intro','better-controls','double-saturation'].includes(slug))continue;
    await c.getByRole('button',{name:'Likes',exact:true}).click();await p.getByRole('dialog',{name:'Likes',exact:true}).waitFor();await p.mouse.click(2,2);assert.equal(await p.getByRole('dialog').count(),0);
    await link.focus();await p.keyboard.press('Enter');await p.waitForURL('**/mods/'+slug+'/');await p.reload();await p.getByRole('button',{name:'Like '+name,exact:true}).waitFor();
    assert.match(await p.getByRole('link',{name:'Download .roto'}).getAttribute('href'),/^\/packs\/[a-f0-9]{64}\//);

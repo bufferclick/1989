@@ -54,9 +54,9 @@ class Features(unittest.TestCase):
         register=json.loads((root/'1989roto/web/src/mod-releases.json').read_bytes());paths={r['id']:'/packs/'+r['sha256']+'/'+r['file'].split('/')[-1] for r in register}
         rows=['Better Controls, By bufferclick, In use','No Start Credits, By bufferclick, Off','Legacy: Granny, By Buffer, In use']
         extra=json.loads((root/'1989roto/web/src/collection.json').read_bytes());paths.update({r['id']:f"/packs/{r['sha256']}/{r['filename']}" for r in extra})
-        good=dict(edition='26.19',referenceStored=True,migratedPreUuidSubtitle=True,siteCards=len(paths),verifiedPaths=[paths[k] for k in ['buffer.no-start-credits','buffer.legacy-granny','buffer.better-controls','buffer.better-controls','buffer.double-saturation','buffer.lantern-shift']],retainedOrder=rows,retiredRowRemoved=True,retiredImportRefused=True,retainedOff=True,privateInstall=True,corruptFileRejected=True,websiteOlderReported=True,verifiedDowngradeDisabled=True,sharedDownloadsUnchanged=True)
+        good=dict(edition='26.19',unlistedLegacyKept=True,publishedModDetails=True,siteCards=len(paths),verifiedPaths=[paths[k] for k in ['buffer.no-start-credits','buffer.better-controls','buffer.better-controls','buffer.double-saturation']],retainedOrder=rows,retiredRowRemoved=True,retiredImportRefused=True,retainedOff=True,privateInstall=True,corruptFileRejected=True,websiteOlderReported=True,verifiedDowngradeDisabled=True,sharedDownloadsUnchanged=True)
         observed('native-catalogue',good)
-        for patch in (dict(verifiedPaths=good['verifiedPaths'][:1]),dict(retainedOrder=rows[::-1]),dict(retiredRowRemoved=False),dict(sharedDownloadsUnchanged=False),dict(websiteOlderReported=False),dict(verifiedDowngradeDisabled=False),dict(corruptFileRejected=False)):
+        for patch in (dict(publishedModDetails=False),dict(unlistedLegacyKept=False),dict(verifiedPaths=good['verifiedPaths'][:1]),dict(retainedOrder=rows[::-1]),dict(retiredRowRemoved=False),dict(sharedDownloadsUnchanged=False),dict(websiteOlderReported=False),dict(verifiedDowngradeDisabled=False),dict(corruptFileRejected=False)):
             with self.assertRaises(ValueError):observed('native-catalogue',good|patch)
 
     def test_receipt_rechecks_source_and_observation(self):

@@ -108,7 +108,7 @@ def rehearse():
         check_mods();base.own('Checked 3 installed mods. No website version for: Legacy: Granny');no_offers()
         print('::notice title=Installed mod update notices::'+json.dumps(dict(counts=counts,marked=marked,clearedAfterUpdate=True)),flush=True)
         # A first install from the native browser never starts a browser/Files or writes to Downloads.
-        ui.tap(ui.control('Add mod'));ui.tap(ui.control('Mod catalogue'));base.own('Mod library')
+        ui.tap(ui.control('Add mod'));ui.tap(ui.control('Published mods'));base.own('Published mods')
         ui.tap(ui.wait(lambda n:n.get('package')==pkg and n.get('class')=='android.widget.EditText'));shell('input','text','Better');shell('input','keyevent','KEYCODE_ENTER')
         base.own('1 of 3 mods');ui.tap(base.own('Filter by category'));ui.tap(ui.control('Gameplay'));base.own('Better Controls');base.own('A verified test of Better Controls');screen('native-catalogue.png')
         ui.tap(base.own('Install: Better Controls'));base.own('Better Controls: Added to your library.');ui.wait(lambda n:n.get('package')==pkg and n.get('content-desc')=='In library: Better Controls' and n.get('enabled')=='false');assert not shell('ls','/sdcard/Download').splitlines().count('Better-Controls.roto')

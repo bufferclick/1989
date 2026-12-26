@@ -1,0 +1,56 @@
+[
+  {
+    "id": "buffer.legacy-granny",
+    "slug": "legacy-granny",
+    "sha256": "8e470cf0191c4b8fb921f18d2d3ccda62b309dbad2deab646324f47bf1f214ca",
+    "filename": "Legacy-Subtitle.roto"
+  },
+  {
+    "id": "example.low-gravity",
+    "slug": "low-gravity",
+    "sha256": "b5e772a110464c97faea747244ca35fbf56e44cc9ec5a2c6d4e52ebcd2bc22b0",
+    "filename": "Low-gravity.roto"
+  },
+  {
+    "id": "buffer.classic-wake",
+    "slug": "classic-wake",
+    "sha256": "5ffb6cd4c30c08bed64f0439b84c28aa3614b2aa088598c39841d9b86f372578",
+    "filename": "Classic-Wake.roto"
+  },
+  {
+    "id": "buffer.practice-menu",
+    "slug": "practice-menu",
+    "sha256": "1bfe8e8d9bcc5b52d827100eb8ab107df89ddcde5fa6ea276c8169d1de2b0614",
+    "filename": "Practice.roto"
+  },
+  {
+    "id": "buffer.soft-fall",
+    "slug": "soft-fall",
+    "sha256": "24e3399f1e6c36267da01b3d9c167055eb8a6580d4158c756ac9003640c5fc1e",
+    "filename": "Soft-Fall.roto"
+  },
+  {
+    "id": "buffer.field-clock",
+    "slug": "field-clock",
+    "sha256": "587cd4dc4032be52729a514cb8f6cd645bc7f46df017bd683203218ebc2072ba",
+    "filename": "Field-Clock.roto"
+  },
+  {
+    "id": "buffer.lantern-shift",
+    "slug": "lantern-shift",
+    "sha256": "5d372f58a82b691cee486b0045787f7ee2aefa58a44201b665459549c50fa6fb",
+    "filename": "Lantern-Shift.roto"
+  },
+  {
+    "id": "buffer.stick-left",
+    "slug": "left-middle",
+    "sha256": "20d6ff2da1de59961888320770a241dde71364c24125b76c0f65de76ab6a5148",
+    "filename": "Left-Middle.roto"
+  },
+  {
+    "id": "buffer.stick-low",
+    "slug": "low-middle",
+    "sha256": "7f01720dad4274baf163f5f7dbf10c457508b685dea5e842daa4362ceae1da6e",
+    "filename": "Low-Middle.roto"
+  }
+]

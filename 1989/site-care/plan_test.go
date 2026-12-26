@@ -36,8 +36,18 @@ func TestConservativePlan(t *testing.T) {
 			t.Fatal(n)
 		}
 	}
+	allowed := map[string]bool{}
+	var unlisted []struct{ Slug, Sha256, Filename string }
+	if err := json.Unmarshal([]byte(k.files["web/src/unlisted.json"]), &unlisted); err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range unlisted {
+		for _, n := range []string{"art/" + row.Slug + ".svg", "web/public/art/" + row.Slug + ".svg", "mods/" + row.Slug + "/index.html", "packs/" + row.Sha256 + "/" + row.Filename} {
+			allowed[n] = true
+		}
+	}
 	for _, n := range k.manifest.Retire {
-		if _, ok := after.Files[n]; ok || !(strings.HasPrefix(n, "assets/") || n == "downloads/Legacy-Granny.roto" || n == "art/pocket-menu.svg" || n == "web/public/art/pocket-menu.svg" || n == "mods/pocket-menu/index.html" || (n == "mods-src/legacy-granny/roto.json" || n == "mods-src/legacy-granny/overlay/menu/subtitle.txt")) {
+		if _, ok := after.Files[n]; ok || !(allowed[n] || strings.HasPrefix(n, "assets/") || n == "downloads/Legacy-Granny.roto" || n == "art/pocket-menu.svg" || n == "web/public/art/pocket-menu.svg" || n == "mods/pocket-menu/index.html" || (n == "mods-src/legacy-granny/roto.json" || n == "mods-src/legacy-granny/overlay/menu/subtitle.txt")) {
 			t.Fatal("expected only retired site chunks and the audited catalogue retirements", n)
 		}
 	}

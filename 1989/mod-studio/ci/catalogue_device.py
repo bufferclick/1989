@@ -21,9 +21,7 @@ STACK = ROOT / '1989/mods'
 OLD = ROOT / '1989/mod-studio/ci/fixtures/public-26.17/No-Start-Credits.roto'
 CREDITS = 'buffer.no-start-credits'
 BETTER = 'buffer.better-controls'
-LEGACY = 'buffer.legacy-granny'
 DOUBLE = 'buffer.double-saturation'
-LANTERN = 'buffer.lantern-shift'
 LEGACY_ROW = 'Legacy: Granny, By Buffer, In use'
 POCKET_ROW = 'Pocket Menu, By bufferclick, In use'
 OFF_ROW = 'No Start Credits, By bufferclick, Off'
@@ -141,7 +139,8 @@ def downloads():
 
 def browse(count):
     tap('Add mod')
-    tap('Mod catalogue')
+    tap('Published mods')
+    node('Published mods')
     node(f'{count} of {count} mods')
 
 
@@ -178,12 +177,12 @@ def check():
         start()
         edition = (ROOT / '1989/mod-studio/version.txt').read_text().strip()
         node(edition)
-        node('2 mods can be updated')
+        node('1 mod can be updated')
         node('2 mods loaded')
-        check_order([OFF_ROW + ', update available', LEGACY_ROW + ', update available'])
+        check_order([OFF_ROW + ', update available', LEGACY_ROW])
         assert all('Pocket Menu' not in ui.label(n) for n in ui.tree())
-        tap('2 mods can be updated')
-        node('2 mods updated')
+        tap('1 mod can be updated')
+        node('1 mod updated')
         check_order([OFF_ROW, LEGACY_ROW])
         tap('Dismiss')
         imported(D / 'old-family.roto', 'Before-upgrade.roto')
@@ -200,6 +199,9 @@ def check():
         node('By bufferclick · Gameplay · v1.0')
         node('Better Controls icon')
         (D / 'catalogue.png').write_bytes(ui.adb('exec-out', 'screencap', '-p'))
+        tap('Details: Better Controls')
+        node('Back to published mods');node('Requires player 26.18 or later')
+        (D / 'published-mod-details.png').write_bytes(ui.adb('exec-out', 'screencap', '-p'))
         site.damage = True
         tap('Install: Better Controls')
         node('Not changed: Mod download did not match the catalogue.')
@@ -207,6 +209,7 @@ def check():
         tap('Install: Better Controls')
         node('Better Controls: Added to your library.')
         assert node('In library: Better Controls').get('enabled') == 'false'
+        tap('Back to published mods');node('In library: Better Controls')
         tap('Back')
         node('3 mods loaded')
         retained = [BETTER_ROW, OFF_ROW, LEGACY_ROW]
@@ -232,18 +235,14 @@ def check():
         tap('Back')
         node('4 mods loaded')
         browse(total)
-        search('Lantern', total)
-        reference_installed = tuple(map(int,edition.split('.'))) >= (26,19)
-        if reference_installed:
-            tap('Install: Lantern Shift');node('Lantern Shift: Added to your library.')
-            tap('Back');node('Lantern Shift, By Buffer, Reference only')
-        else:
-            assert node('Needs player 26.19: Lantern Shift').get('enabled') == 'false'
-        expected = [CREDITS, LEGACY, BETTER, BETTER, DOUBLE] + ([LANTERN] if reference_installed else [])
+        assert total==8
+        ui.tap(ui.wait(lambda n:n.get('class')=='android.widget.EditText' and n.get('package')==PKG))
+        ui.shell('input','text','Lantern');node('0 of 8 mods');node('No matching mods')
+        expected = [CREDITS, BETTER, BETTER, DOUBLE]
         assert site.gets == [site.paths[k] for k in expected], site.gets
         assert downloads() == before
         result = dict(source=os.environ['GITHUB_SHA'], edition=edition, run=int(os.environ['GITHUB_RUN_ID']),
-                      siteCards=total, migratedPreUuidSubtitle=True, referenceStored=reference_installed, retiredRowRemoved=True, retiredImportRefused=True, retainedOrder=retained,
+                      siteCards=total, unlistedLegacyKept=True, publishedModDetails=True, retiredRowRemoved=True, retiredImportRefused=True, retainedOrder=retained,
                       retainedOff=True, privateInstall=True, corruptFileRejected=True, websiteOlderReported=True,
                       verifiedDowngradeDisabled=True, sharedDownloadsUnchanged=True, verifiedPaths=site.gets)
         (D / 'catalogue-device.json').write_text(json.dumps(result, indent=2) + '\n')

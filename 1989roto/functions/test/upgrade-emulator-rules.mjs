@@ -13,7 +13,7 @@ export async function upgradeEmulatorRules() {
     const {expected,history} = await loadPolicies();
     const run = action => checkRules(getDatabase(app), expected, () => assert.fail('Upgrade should only touch rules'), action, history);
     assert.equal(await run('--upgrade-site-rules'), 'upgraded-password');
-    assert.equal(await run('--upgrade-authored-pack-likes'), 'upgraded-pr18');
-    assert.equal(await run('--upgrade-authored-pack-likes'), 'current'); // exact read-back, no second write
+    assert.equal(await run('--update-curated-likes'), 'upgraded-pr18');
+    assert.equal(await run('--update-curated-likes'), 'current'); // exact read-back, no second write
   } finally { await deleteApp(app); }
 }

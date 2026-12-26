@@ -76,7 +76,7 @@ export async function checkModEdition(page, edition, pr) {
     const issued=[['buffer.no-start-credits','1.1',downloads.credits],['buffer.better-controls','1.0',downloads.controls],['buffer.granny-textures','1.0',downloads.textures]];
     assert.equal(feed.mods.length,3);assert.deepEqual(feed.preview,[]);
     assert.equal(feed.standalone.length,4);assert.equal(feed.playerUpdates.length,7);
-    assert.equal(feed.siteUpdates.length,10);assert.equal(feed.siteMods.length,10);
+    assert.equal(feed.siteUpdates.length,1);assert.equal(feed.siteMods.length,1);
     assert.equal(Object.keys(feed.siteFiles).length,catalogue.length);
     for(const [id,version,file] of issued){
       const [row]=feed.playerUpdates.filter(r=>r.id===id);
