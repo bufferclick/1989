@@ -5,7 +5,7 @@ from deploy_pr6 import REPO,SOURCE,BRANCH,SITE,api,git,require,site_settings,liv
 
 
 def run(mode,number):
-    editions={7:'26.10',8:'26.11',9:'26.12',10:'26.12',11:'26.12',12:'26.12',13:'26.13',14:'26.13',15:'26.14',16:'26.15',17:'26.16',18:'26.17'};edition=editions[number];ticket=f'.github/website-deploy-pr{number}.txt'
+    editions={7:'26.10',8:'26.11',9:'26.12',10:'26.12',11:'26.12',12:'26.12',13:'26.13',14:'26.13',15:'26.14',16:'26.15',17:'26.16',18:'26.17',19:'26.18'};edition=editions[number];ticket=f'.github/website-deploy-pr{number}.txt'
     spec=json.loads(Path(__file__).with_name(f'pr{number}.json').read_text());base,head,tree=(spec[k] for k in ('base','head','tree'))
     require(spec['pr']==number and all(re.fullmatch('[a-f0-9]{40}',v) for v in (base,head,tree)), 'Unexpected review spec')
     if mode=='ticket':
@@ -13,15 +13,23 @@ def run(mode,number):
         require((os.environ['GITHUB_REPOSITORY'],os.environ['GITHUB_REF'],os.environ['GITHUB_EVENT_NAME'],os.environ['GITHUB_ACTOR_ID'],os.environ['GITHUB_RUN_ATTEMPT'])==(SOURCE,'refs/heads/'+BRANCH,'push','266074872','1'), 'Expected a fresh owner approval')
         require(all(re.fullmatch('[a-f0-9]{40}',v) for v in (sha,before)) and git('rev-list','-1','--parents','HEAD').split()==[sha.encode(),before.encode()] and git('diff','--name-only','--no-renames','-z',before,sha)==ticket.encode()+b'\0' and git('ls-tree',sha,'--',ticket).startswith(b'100644 blob ') and git('show',sha+':'+ticket)==expected,'Expected only this exact deployment ticket')
         require(api('git/ref/heads/'+BRANCH,SOURCE)['object']['sha']==sha,'Superseded owner ticket')
-    pr=api(f'pulls/{number}');c=api('git/commits/'+head);files=api(f'pulls/{number}/files?per_page=100');site_settings()
+    pr=api(f'pulls/{number}');c=api('git/commits/'+head);site_settings()
     require(pr['head']['sha']==head and pr['head']['ref']==BRANCH and pr['head']['repo']['full_name']==REPO and pr['base']['ref']=='main' and pr['base']['repo']['full_name']==REPO and c['tree']['sha']==tree and [x['sha'] for x in c['parents']]==[base],'Unexpected PR head/base/tree')
-    retired={'downloads/Legacy-Granny.roto','mods-src/legacy-granny/roto.json','mods-src/legacy-granny/overlay/menu/subtitle.txt'} if number==9 else set()
-    require(spec['files']=={f['filename']:f['sha'] for f in files} and all(f['status'] in ('modified','added','removed') for f in files) and {f['filename'] for f in files if f['status']=='removed'}==retired,'Reviewed path/digest mismatch')
+    if number == 19:
+        from collection_pages import review
+        review(base,head,tree)
+    else:
+        files=api(f'pulls/{number}/files?per_page=100')
+        retired={'downloads/Legacy-Granny.roto','mods-src/legacy-granny/roto.json','mods-src/legacy-granny/overlay/menu/subtitle.txt'} if number==9 else set()
+        require(spec['files']=={f['filename']:f['sha'] for f in files} and all(f['status'] in ('modified','added','removed') for f in files) and {f['filename'] for f in files if f['status']=='removed'}==retired,'Reviewed path/digest mismatch')
     if mode!='live':
         require(pr['state']=='open' and not pr['draft'] and not pr['merged'] and pr['base']['sha']==base and api('git/ref/heads/main')['object']['sha']==base,'Companion review/base changed')
-        print(f'Reviewed {len(files)} exact files, PR {number} {head}, Pages main:/.');return
+        print(f'Reviewed PR {number} {head}, Pages main:/.');return
     merge=pr['merge_commit_sha'];require(pr['merged'] and re.fullmatch('[a-f0-9]{40}',merge or ''),'Not merged');c=api('git/commits/'+merge)
     require(c['tree']['sha']==tree and [x['sha'] for x in c['parents']]==[base,head],'Wrong merged commit')
+    if number == 19:
+        from collection_pages import live
+        return live(merge, tree)
     def blob(n):return base64.b64decode(api('contents/'+n+'?ref='+merge)['content'])
     index=blob('mods/index.html');entry,=re.findall(rb'src="\.\./(app\.js\?v=[a-f0-9]{16})"',index)
     routes={'':blob('index.html'),'mods/':index,'mods/?edition='+edition:index,'account/':blob('account/index.html'),'admin/':blob('admin/index.html'),entry.decode():blob('app.js'),'catalogue.json':blob('catalogue.json')}
@@ -124,4 +132,4 @@ def run(mode,number):
         time.sleep(8)
     raise RuntimeError('Pages did not serve the exact reviewed edition in time')
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('mode',choices=['ticket','preview','live']);p.add_argument('number',type=int,choices=[7,8,9,10,11,12,13,14,15,16,17,18]);args=p.parse_args();run(args.mode,args.number)
+    p=argparse.ArgumentParser();p.add_argument('mode',choices=['ticket','preview','live']);p.add_argument('number',type=int,choices=[7,8,9,10,11,12,13,14,15,16,17,18,19]);args=p.parse_args();run(args.mode,args.number)

@@ -5,6 +5,7 @@ import {createHash} from 'node:crypto';import {catalogue} from '../../1989roto/w
 const require=createRequire(new URL('../../1989roto/web/package.json',import.meta.url));const {chromium}=require('playwright-core');
 const [phase,cache,revision='26.10']=process.argv.slice(2),manualUpdate=['26.12-manual','26.12-creators','26.12-community'].includes(revision),edition=manualUpdate?'26.12':revision.split('-')[0],site='https://1989.ro.to';assert(['before','after'].includes(phase)&&path.isAbsolute(cache));
 const releases={
+ '26.18-collection':{previousPR:18,oldRoute:'/mods/?edition=26.17',oldTitle:'Pocket Menu',oldScript:'/app.js?v=8a6d1b225f0bf961',oldAsset:'assets/account-SHLBGPBQ.js'},
  '26.17-docs':{previousPR:17,oldRoute:'/mods/?edition=26.16',oldTitle:'Granny Spawn Selector',oldScript:'/app.js?v=090b9cb9323adf1e',oldAsset:'assets/account-SHLBGPBQ.js'},
  '26.16-guide':{previousPR:16,oldRoute:'/mods/?edition=26.15',oldTitle:'Granny Spawn Selector',oldScript:'/app.js?v=a0f2e049b93d2fec',oldAsset:'assets/account-4EFUFLVH.js'},
  '26.15':{previousPR:15,oldRoute:'/mods/?edition=26.14',oldTitle:'Granny Spawn Selector',oldScript:'/app.js?v=aec7260f004448ef',oldAsset:'assets/account-4EFUFLVH.js'},
@@ -28,8 +29,12 @@ try{
    await p.goto(site+old.oldRoute,{waitUntil:'domcontentloaded'});await card(old.oldTitle).waitFor();assert((await p.locator('script[type=module]').getAttribute('src')).endsWith(old.oldScript));assert(await stillCached());
    console.log('Warmed the actual previous catalogue and its own JavaScript in an anonymous mobile browser.');
  }else{
-   await p.goto(['26.13-navigation','26.14','26.15','26.16-guide','26.17-docs'].includes(revision)?site+'/':site+'/?edition='+edition,{waitUntil:'domcontentloaded'});assert(await stillCached(),'The previous module must still be readable from disk.');
-   if(revision==='26.17-docs'){
+   await p.goto(['26.13-navigation','26.14','26.15','26.16-guide','26.17-docs','26.18-collection'].includes(revision)?site+'/':site+'/?edition='+edition,{waitUntil:'domcontentloaded'});assert(await stillCached(),'The previous module must still be readable from disk.');
+   if(revision==='26.18-collection'){
+     assert(!(await p.locator('script[type=module]').getAttribute('src')).endsWith(old.oldScript));
+     await checkModEdition(p,edition,19);
+     console.log('::notice title=Returning mobile browser::Cached PR 18 module retained; PR 19 served the current player, all 17 catalogue detail pages and compatible downloads.');
+   }else if(revision==='26.17-docs'){
      assert(!(await p.locator('script[type=module]').getAttribute('src')).endsWith(old.oldScript));await p.locator('#entry-screen').waitFor({state:'hidden'});
      await p.getByRole('link',{name:'Guide',exact:true}).click();await p.locator('[data-docs][data-enhanced]').waitFor();assert.equal(await p.locator('main a').first().getAttribute('href'),'/guide/1989-guide.txt');
      await p.getByRole('combobox',{name:'Color theme'}).selectOption('dark');await p.locator('#book-contents > summary').click();await p.getByRole('searchbox',{name:'Filter chapters'}).fill('Custom Theme');await p.locator('.chapter-tree').getByRole('link',{name:/Case study: Custom Theme Songs/}).click();await p.waitForURL('**/guide/#ch-music');
