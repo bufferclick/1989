@@ -164,6 +164,10 @@ def check_budget_proof(b, manager, source, run):
                   all(type(x) in (float,int) and .76<x<=1 for x in scores.values()),
                   'Missing stock Options lettering in '+take)
 
+    if tuple(map(int,manager['versionName'].split('.'))) >= (26,19):
+        check(all(w.get('grannyEnabled') is False for w in states.values()),
+              'Missing matched stock opponent setting')
+
 def check_player_proof(record):
     builds=record['builds'];fresh=record['signedGameHUD'];restart=record['restartGameHUD']
     phases={'GameManager/Days':20.,'UI_Elements/DaysUITexts/Day1Text':20.,'UI_Elements/MainUIElements':1.}

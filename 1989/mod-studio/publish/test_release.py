@@ -251,3 +251,12 @@ for bad in (None,{},dict(heading=1),dict(continueButton=.76,heading=.99),dict(he
     except ValueError as e:assert 'B1' in str(e)
     else:raise AssertionError('A covered/missing Options control passed')
 print('26.18 additionally requires separate readable Continue and Options regions on all four takes.')
+
+record['conditions']['B1']['optionsIoU']=dict(heading=.95,continueButton=.91)
+for w in record['conditions'].values():w['grannyEnabled']=False
+candidate=future|dict(versionName='26.19');pub.check_budget_proof(record,candidate,record['source'],record['run'])
+for val in (True,None,0):
+    record['conditions']['B2']['grannyEnabled']=val
+    try:pub.check_budget_proof(record,candidate,record['source'],record['run'])
+    except ValueError as e:assert 'opponent' in str(e)
+    else:raise AssertionError('Unequal or unknown opponent setting passed')
