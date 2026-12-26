@@ -2,6 +2,16 @@
 
 The [public 26.18 APK and mod files](../../mod-studio/v26.18/README.md) have not been replaced. These checks use disposable Android 14 installations unless noted. [Source commits, job links and actual observations](observations.json).
 
+## Expanded collection: 17 files and the 65-chapter guide
+
+[Source revisions, device results and reviewed website tree](expanded-collection.json).
+
+- **[Android catalogue](https://github.com/bufferclick/1989/actions/runs/51984274205/job/160727629403):** On Android 14 the development player showed 17 entries. Disabled Credits and the pre-UUID Legacy subtitle updated in place. Pocket Menu disappeared and could not be reimported. Better Controls rejected a corrupt transfer, then installed from verified bytes; Double Saturation installed from the site-only collection. An older Credits download stayed disabled. Shared Downloads names and bytes did not change. The website was a runner fixture. Lantern Shift was disabled on edition 26.18; this was **not** a test of reference storage on 26.19.
+- **[Offline guide](https://github.com/bufferclick/1989/actions/runs/51984111160/job/160727110488):** The [65-chapter TXT](../../../../deliverables/guide/1989-guide.txt) reproduced all 17 registered archives. The separate Practice tutorial, built from that same TXT, ran in an actual game signed by public player 26.14. Its Shop changed from 0 to 25, the frame meter ran, and the off sign removed the menu without losing the 25. This is a gameplay check for **Practice**, not all 17 packs.
+- **[Website PR #19](https://github.com/bufferclick/1989roto/pull/19):** The [review workflow](https://github.com/bufferclick/1989/actions/runs/51984296787) tested the returning cache, mobile downloads with and without JavaScript, all cards at four widths, and the complete guide. The proposed tree matched all **54 adds, 64 updates and three Pocket Menu removals**; 106 blobs were unchanged. At the time of this check Pages still served the PR #18 merge. A PR is not a live-site or player release.
+
+## Earlier development checks
+
 | Feature | What was observed | Boundary |
 | --- | --- | --- |
 | [Pause → Controls Positioning](https://github.com/bufferclick/1989/actions/runs/51977973021/job/160707630153) | With Better Controls on, the game moved the stick from (210, 522) to (414, 462). A cold launch kept (414, 462) without changing the installed APK. The native Reset returned the stick within 8 pixels of its original center. | A game signed with the issued 26.18 player still needs one game update to restore that native action. |
