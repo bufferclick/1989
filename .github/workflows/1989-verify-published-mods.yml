@@ -1,0 +1,35 @@
+name: Recheck the published mod updates on a fresh Android player
+on:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['1989/mod-studio/publish/verify-published-mods.json']
+permissions: {contents: read, actions: read, checks: read}
+jobs:
+  live:
+    if: github.repository == 'bufferclick/1989' && github.ref == 'refs/heads/arena/8537d727-captest'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with: {python-version: '3.11'}
+      - name: Bind the prior Files receipt to the immutable public downloads (no publishing credential)
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          python 1989/mod-studio/publish/test_public_mod_check.py
+          python 1989/mod-studio/publish/verify_public_mods.py
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm; sudo udevadm settle
+      - name: Discover the off mod’s real update, accept it, then import the other released files and read back all revisions
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -skin 840x1680
+          script: python3 1989/mod-studio/publish/check_mod_imports.py live
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: ${{ !cancelled() }}
+        with: {name: public-mod-update, path: '${{ runner.temp }}/mod-batch/proof/', if-no-files-found: warn, retention-days: 30}

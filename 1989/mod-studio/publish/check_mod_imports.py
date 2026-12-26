@@ -54,6 +54,11 @@ def details(title,creator,state,row):
     actual=[match[1],match[3],match[2]];assert actual==[row['id'],row['bundleId'],row['version']],actual
     ui.tap(ui.control('OK'));return actual
 
+def closes_download_list(n):
+    # Android's AlertDialog can capitalize its negative button as CLOSE.
+    return (n.get('package')==PKG and n.get('enabled')=='true' and
+            n.get('resource-id','').rsplit('/',1)[-1]=='button2' and ui.label(n).casefold()=='close')
+
 def go_home():
     ui.shell('am','force-stop',PKG);ui.shell('am','start','-W','-n',HOME)
 
@@ -92,7 +97,7 @@ def run(mode):
         # Also find each actual compatible public download in Add mod, including packs not installed yet.
         ui.tap(ui.control('Add mod',down=False));ui.tap(ui.control('Download published mods'))
         for n,r in zip(names,rows,strict=True):ui.control(Path(n).stem.replace('-',' ')+' · v'+r['version'])
-        photo('published-downloads.png');ui.tap(ui.control('Close'))
+        photo('published-downloads.png');ui.tap(ui.wait(closes_download_list))
         new_names=[n for n in names if n!=CREDITS_NAME]
         if new_names:select_together(new_names)
     ui.own('1 mod loaded' if len(names)==1 else f'{len(names)} mods loaded')
