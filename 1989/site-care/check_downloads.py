@@ -61,6 +61,8 @@ def published_pack(tag, name):
 
 
 def run():
+    from check_collection import check
+    check()  # These assets are published on Pages, not in an invented GitHub release.
     rows=targets((ROOT/'1989roto/web/src/downloads.js').read_text());tags=release_metadata(rows);sha=lambda b:hashlib.sha256(b).hexdigest()
     with tempfile.TemporaryDirectory() as tmp:
         packs={}

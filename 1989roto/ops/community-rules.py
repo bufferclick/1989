@@ -86,7 +86,8 @@ def build():
     for field in ['ownerUid','githubId','revision','publishedAt','github','creator']:
         pub[field] = validate(True)
     pub['$other'] = validate(False)
-    visible = f"($mod === 'fast-intro' || $mod === 'performance-stats' || $mod === 'granny-optimized' || $mod === 'better-controls' || $mod === 'textures' || $mod === 'double-saturation' || $mod === 'no-start-credits' || $mod === 'granny-spawn-selector' || ($mod.matches({ID}) && root.child('catalog').child($mod).exists()))"
+    slugs = ['fast-intro', 'performance-stats', 'granny-optimized', 'better-controls', 'textures', 'no-start-credits', 'granny-spawn-selector', 'double-saturation', 'legacy-granny', 'low-gravity', 'classic-wake', 'practice-menu', 'soft-fall', 'field-clock', 'lantern-shift', 'left-middle', 'low-middle']
+    visible = "(" + " || ".join(f"$mod === '{slug}'" for slug in slugs) + f" || ($mod.matches({ID}) && root.child('catalog').child($mod).exists()))"
     # No UID, IP address, private profile or client-selected name in public likes.
     rules['likes'] = {'$mod':{'.read':visible, '$github':{
         '.write': f'{MEMBER} && {visible} && $github === {GITHUB} && (!newData.exists() || !data.exists())', '.validate':'newData.isNumber() && newData.val() === now'}}}

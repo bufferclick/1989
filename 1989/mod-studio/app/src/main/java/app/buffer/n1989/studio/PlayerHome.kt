@@ -87,7 +87,7 @@ internal class PlayerHome(private val activity: Activity, private val artwork: M
         } else {
             for (row in stack.rows) {
                 val used = row.id in stack.winners.values
-                val state = when { !row.on -> "Off"; used -> "In use"; else -> "Skipped" }
+                val state = when { ReferencePacks.contains(row.manifest) -> "Reference only"; !row.on -> "Off"; used -> "In use"; else -> "Skipped" }
                 val title = row.manifest.getString("title")
                 val byline = "By ${row.manifest.getString("creator")}"
                 val duplicate = stack.rows.count { it.manifest.getString("title") == title } > 1

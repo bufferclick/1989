@@ -36,7 +36,7 @@ class ModCatalogueTest {
         val j=row();val card=JSONObject().put("id",j.getString("id")).put("title","No Start Credits").put("github","bufferclick").put("category","Utilities").put("description","Skip credits").put("version","1.1").put("download",j.getString("file"))
         val site=feed(j).append("standalone",card);val rows=ModUpdates.parse(site,"26.18")
         fun listed(player:String="26.18")=ModDirectory.cards(site,rows,JSONObject(),player).single()
-        assertEquals(rows.single(),listed().release);assertEquals("Download",ModDirectory.action(listed(),emptyList()).label)
+        assertEquals(rows.single(),listed().release);assertEquals("Install",ModDirectory.action(listed(),emptyList()).label)
         assertEquals("Needs player 26.18",listed("26.17").unavailable)
         val off=Library.Item(j.getString("id"),false,JSONObject().put("version","1.0"),family)
         assertEquals("Update",ModDirectory.action(listed(),listOf(off)).label)
@@ -56,6 +56,17 @@ class ModCatalogueTest {
         for(unsafe in listOf("https://example.org"+path,"/packs/../"+path,path+"?track=1",path.replace(digest,"c".repeat(64)))){
             sites.put(j.getString("id"),unsafe);assertThrows(Exception::class.java){ModUpdates.parse(f,"26.18")}
         }
+    }
+    @Test fun siteOnlyFilesAreBoundToOneOriginOneFamilyAndNeverLeakIntoTheOldRegister() {
+        val j=row();val path="/packs/$digest/No-Start-Credits.roto"
+        val f=feed(row()).put("playerUpdates", JSONArray()).append("siteUpdates",j.put("file",path))
+            .put("siteFiles",JSONObject().put(j.getString("id"),path))
+        assertEquals(path,ModUpdates.parse(f,"26.18").single().sitePath)
+        assertThrows(Exception::class.java){ModUpdates.parse(f,"26.18",tag)}
+        for (bad in listOf("//example.org"+path,path+"?x",path.replace("/packs/","/else/"),path.replace(digest,"b".repeat(64)),path.replace("No-Start-Credits","../other"))) {
+            j.put("file",bad);assertThrows(Exception::class.java){ModUpdates.parse(f,"26.18")}
+        }
+        j.put("file",path);f.append("playerUpdates",row());assertThrows(Exception::class.java){ModUpdates.parse(f,"26.18")}
     }
     @Test fun modTagDiscoveryDoesNotSelectPlayerOrCompilerTags() {
         fun packet(s:String)="%04x".format(s.length+4)+s

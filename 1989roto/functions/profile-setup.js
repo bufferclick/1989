@@ -31,13 +31,13 @@ export async function checkRules(db, expected, isEmpty, action, history) {
   const prior = Object.keys(history).find(k => same(live,history[k]));
   if (prior) {
     if (action === '--upgrade-profile-rules') return 'scope'; // Never broaden the old approval.
-    if (action === '--upgrade-catalogue-likes') {
-      if (prior !== 'pr18' || digest(expected) !== 'c3b86bc880b6ef7df169c3c9d14cc1c9e48e2b3412d3dd367d68729871d00540') return 'scope';
+    if (action === '--upgrade-authored-pack-likes') {
+      if (prior !== 'pr18' || digest(expected) !== '6633836d9ff829a56a8bb11e7e5a3103e396591890fb3d0d6f4c3915ae5edb1c') return 'scope';
     } else if (action === '--upgrade-site-rules') {
       // This option retains its ORIGINAL target. Never run a newer rules migration
       // as a side effect of the older approval, and never downgrade a current policy.
       if (prior === 'pr18') return prior;
-      if (digest(expected) === 'c3b86bc880b6ef7df169c3c9d14cc1c9e48e2b3412d3dd367d68729871d00540') expected = history.pr18;
+      if (digest(expected) === '6633836d9ff829a56a8bb11e7e5a3103e396591890fb3d0d6f4c3915ae5edb1c') expected = history.pr18;
       if (digest(expected) !== '1d1c9549b09f78207a2abdff82cb193eaa7794235bee348c8a6c9e56579e8b35') return 'scope';
     } else return prior;
   } else {
@@ -69,7 +69,7 @@ export async function ownerProfileStatus(auth, db, isEmpty) {
 
 async function main(args) {
   const [action] = args;
-  if (args.length !== 1 || !['--check','--install-if-empty','--upgrade-profile-rules','--upgrade-site-rules','--upgrade-catalogue-likes'].includes(action)) throw Error('usage');
+  if (args.length !== 1 || !['--check','--install-if-empty','--upgrade-profile-rules','--upgrade-site-rules','--upgrade-authored-pack-likes'].includes(action)) throw Error('usage');
   if (process.env.FIREBASE_DATABASE_EMULATOR_HOST || process.env.FIREBASE_AUTH_EMULATOR_HOST ||
       process.env.GOOGLE_CLOUD_PROJECT !== projectId) throw Error('project');
   const {expected,history} = await loadPolicies();
@@ -89,7 +89,7 @@ async function main(args) {
       current: 'The community database rules are already published and verified.',
       installed: 'Installed and verified the reviewed rules on the empty, locked database. Click Retry profile.',
       password: 'Earlier read-only policy. Use --upgrade-site-rules for the reviewed community policy.',
-      pr18: 'Existing site rules. Review the first-party like targets and use --upgrade-catalogue-likes to change them.',
+      pr18: 'Existing site rules. Review the first-party like targets and use --upgrade-authored-pack-likes to change them.',
       'upgraded-pr18': 'Verified the change to first-party Like targets. No data was changed.',
       pr13: 'Prior catalogue policy. Review the new first-party mod IDs before running --upgrade-site-rules.',
       'upgraded-pr13': 'Verified the new catalogue Like targets. No profile, vote or submission data was edited.',

@@ -47,7 +47,7 @@ test('upgrade recognizes the whole site policy and verifies the write, even on a
   }
 });
 test('catalogue-only approval changes just first-party like targets', async () => {
-  const action='--upgrade-catalogue-likes'; const prior=history.pr18;
+  const action='--upgrade-authored-pack-likes'; const prior=history.pr18;
   assert.deepEqual({...expected.rules,likes:null},{...prior.rules,likes:null});assert.notDeepEqual(expected.rules.likes,prior.rules.likes);
   const f=fixture([prior,prior,expected],false); assert.equal(await f.run(action),'upgraded-pr18');
   for(const [live,want] of [[custom,'custom'],[history.pr11,'scope'],[expected,'current']]){

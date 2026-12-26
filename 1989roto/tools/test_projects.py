@@ -94,7 +94,8 @@ class ProjectTests(unittest.TestCase):
         compiler.make(ROOT/'mods-src/legacy-granny',self.out)
         # Deflate bitstreams can differ across bundled zlib implementations. Authors need
         # identical entries/metadata and reproducibility with the same toolchain.
-        with zipfile.ZipFile(ROOT.parent/'1989/mods/Legacy-Granny.roto') as ref,zipfile.ZipFile(self.out) as z:
+        with zipfile.ZipFile(ROOT.parent/'1989/mods/Legacy-Subtitle.roto') as ref,zipfile.ZipFile(self.out) as z:
+            self.assertEqual(z.comment,ref.comment)
             self.assertEqual(z.namelist(),ref.namelist());self.assertEqual([(v,z.read(v)) for v in z.namelist()],[(v,ref.read(v)) for v in ref.namelist()])
         other=self.root/'again.roto';compiler.make(ROOT/'mods-src/legacy-granny',other);self.assertEqual(other.read_bytes(),self.out.read_bytes())
     def test_form_changes_real_payloads_only(self):

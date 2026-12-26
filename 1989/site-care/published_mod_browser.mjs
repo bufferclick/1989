@@ -21,15 +21,15 @@ try {
     if (!live) await ctx.route('https://**/*',r=>r.abort());
     if(javaScriptEnabled){await p.goto(origin);await checkModEdition(p,playerEdition,sitePullRequest);}
     else {
-      for(const m of cards){
+      for(const m of catalogue){
         await p.goto(origin+'/mods/');await p.getByRole('article').filter({has:p.getByRole('heading',{name:m.title,exact:true})}).getByRole('link').click();
         await p.waitForURL(origin+`/mods/${m.slug}/`);await p.getByRole('heading',{name:m.title,exact:true}).waitFor();
         const path=await p.getByRole('link',{name:'Download .roto',exact:true}).getAttribute('href');
         const url=new URL(path,origin);assert.equal(url.origin,origin);assert.equal(url.pathname.split('/').pop(),m.filename);
         const response=await ctx.request.get(url.href);assert.equal(response.status(),200);const data=await response.body();
         assert.equal(url.pathname,`/packs/${createHash('sha256').update(data).digest('hex')}/${m.filename}`);
-        assert.equal(await p.getByRole('link',{name:'GitHub mirror',exact:true}).getAttribute('href'),m.download);
-        assert.match(await p.locator('.mod-description').innerText(),/Requires 1989 player 26\.18/);
+        if(m.download.startsWith('https://'))assert.equal(await p.getByRole('link',{name:'GitHub mirror',exact:true}).getAttribute('href'),m.download);else assert.equal(await p.getByRole('link',{name:'GitHub mirror',exact:true}).count(),0);
+        if(cards.includes(m))assert.match(await p.locator('.mod-description').innerText(),/Requires 1989 player 26\.18/);
         const older=p.getByRole('link',{name:'Download Credits 1.0',exact:true});
         if(m.id==='buffer.no-start-credits')assert.equal(await older.getAttribute('href'),downloads.legacyCredits);else assert.equal(await older.count(),0);
       }

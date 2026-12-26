@@ -1,0 +1,162 @@
+[
+  {
+    "id": "buffer.double-saturation",
+    "version": "1.0",
+    "bundleId": "c92504d8-b1c5-4b35-aec2-6f8bd419963b",
+    "bytes": 539,
+    "sha256": "262fda7c2120c6fd92881aae387d1511366ce7d639c1fba822d61964caaf4963",
+    "legacy": [],
+    "requiresPlayer": "26.13",
+    "filename": "Double-Saturation.roto",
+    "slug": "double-saturation",
+    "title": "Double Saturation",
+    "category": "Visuals",
+    "description": "Doubles colour saturation in the signed game. Disable it and sign again to return to the stock colours.",
+    "badge": "Art"
+  },
+  {
+    "id": "buffer.legacy-granny",
+    "version": "1.1",
+    "bundleId": "88a37447-0413-4db0-9ad2-aba1c6130174",
+    "bytes": 517,
+    "sha256": "8e470cf0191c4b8fb921f18d2d3ccda62b309dbad2deab646324f47bf1f214ca",
+    "legacy": [
+      "87dfaf94c35cef2c6692010c92bec84d0435f9891ab5974ebe6a8ecab129d4a9"
+    ],
+    "requiresPlayer": "26.9",
+    "filename": "Legacy-Subtitle.roto",
+    "slug": "legacy-granny",
+    "title": "Legacy: Granny",
+    "category": "Visuals",
+    "description": "Adds the Legacy: Granny subtitle to the title screen. Version 1.1 adopts the original 1.0 subtitle in place without changing its effect.",
+    "badge": "Art"
+  },
+  {
+    "id": "example.low-gravity",
+    "version": "1.0",
+    "bundleId": "6c085f86-f578-45fb-b484-1f6d916f7b75",
+    "bytes": 527,
+    "sha256": "b5e772a110464c97faea747244ca35fbf56e44cc9ec5a2c6d4e52ebcd2bc22b0",
+    "legacy": [],
+    "requiresPlayer": "26.10",
+    "filename": "Low-gravity.roto",
+    "slug": "low-gravity",
+    "title": "Low gravity",
+    "category": "Gameplay",
+    "description": "Runs the signed world at half its normal gravity. The highest enabled gravity setting wins.",
+    "badge": "Play"
+  },
+  {
+    "id": "buffer.classic-wake",
+    "version": "1.0",
+    "bundleId": "aa2dc696-59d2-4daa-aeea-c43ee3391ee2",
+    "bytes": 3266,
+    "sha256": "5ffb6cd4c30c08bed64f0439b84c28aa3614b2aa088598c39841d9b86f372578",
+    "legacy": [],
+    "requiresPlayer": "26.9",
+    "filename": "Classic-Wake.roto",
+    "slug": "classic-wake",
+    "title": "Buffer’s Speedrun (classic wake)",
+    "category": "Gameplay",
+    "description": "The original 10× wake-up animation and speedrun branding from Buffer’s Speedrun. This classic edition has its own identity so it can sit beside Fast Intro, its successor, without downgrading it. If Fast Intro is enabled, choose which pack supplies the game name and icon using the library order.",
+    "badge": "Play"
+  },
+  {
+    "id": "buffer.practice-menu",
+    "version": "1.0",
+    "bundleId": "16ee76b2-8ac7-4325-999b-5397fa5054a3",
+    "bytes": 591,
+    "sha256": "1bfe8e8d9bcc5b52d827100eb8ab107df89ddcde5fa6ea276c8169d1de2b0614",
+    "legacy": [],
+    "requiresPlayer": "26.14",
+    "filename": "Practice.roto",
+    "slug": "practice-menu",
+    "title": "Practice menu",
+    "category": "Utilities",
+    "description": "Adds a Practice menu with +25 local gold and a Frame meter switch. The same two actions are built step by step in the offline handbook.",
+    "badge": "Tool"
+  },
+  {
+    "id": "buffer.soft-fall",
+    "version": "1.0",
+    "bundleId": "dba634a3-d18a-4244-81ff-e6ad4dacce56",
+    "bytes": 528,
+    "sha256": "24e3399f1e6c36267da01b3d9c167055eb8a6580d4158c756ac9003640c5fc1e",
+    "legacy": [],
+    "requiresPlayer": "26.10",
+    "filename": "Soft-Fall.roto",
+    "slug": "soft-fall",
+    "title": "Soft Fall",
+    "category": "Gameplay",
+    "description": "The handbook’s half-gravity example, ready to install. It edits the same gravity setting as Low gravity; the higher enabled pack wins.",
+    "badge": "Play"
+  },
+  {
+    "id": "buffer.field-clock",
+    "version": "1.1",
+    "bundleId": "db0cc516-bee4-47a2-ad59-222ce720fb8d",
+    "bytes": 545,
+    "sha256": "587cd4dc4032be52729a514cb8f6cd645bc7f46df017bd683203218ebc2072ba",
+    "legacy": [
+      "165e2a6ef3b9e6fa5682d4c3374ed6022265cf5e5ab4442a2fac05dad2baec68"
+    ],
+    "requiresPlayer": "26.19",
+    "filename": "Field-Clock.roto",
+    "slug": "field-clock",
+    "title": "Field Clock",
+    "category": "Other",
+    "description": "Stopwatch style and ivory digits for a cooperating Field Clock reader. Install to keep this pack in the library; it does not add a timer to stock Granny. In 1989 this is a reference pack, not a signed-game effect.",
+    "badge": "Lab"
+  },
+  {
+    "id": "buffer.lantern-shift",
+    "version": "1.1",
+    "bundleId": "3f4a7c53-5611-4cf9-a7d5-5bcbe6eff98c",
+    "bytes": 778,
+    "sha256": "5d372f58a82b691cee486b0045787f7ee2aefa58a44201b665459549c50fa6fb",
+    "legacy": [
+      "916e63dcaa36150fad1588c2855968af6b7fb614a82bfe25e005b3c91b76bed4"
+    ],
+    "requiresPlayer": "26.19",
+    "filename": "Lantern-Shift.roto",
+    "slug": "lantern-shift",
+    "title": "Lantern Shift",
+    "category": "Other",
+    "description": "A Lantern Room card with the Loft → Hall → Cellar combination. For the separate File Desk / Lantern Room project, not a Granny signing effect. In 1989 this is a reference pack, not a signed-game effect.",
+    "badge": "Lab"
+  },
+  {
+    "id": "buffer.stick-left",
+    "version": "1.1",
+    "bundleId": "c46976f2-0daa-46fc-9790-7c99ce7d9c66",
+    "bytes": 598,
+    "sha256": "20d6ff2da1de59961888320770a241dde71364c24125b76c0f65de76ab6a5148",
+    "legacy": [
+      "9ccad1bc230c3db4cf4295f01281ac18e7c6bc94e52f5d3df923692695df6a71"
+    ],
+    "requiresPlayer": "26.19",
+    "filename": "Left-Middle.roto",
+    "slug": "left-middle",
+    "title": "Left Middle · Stock HUD Lab",
+    "category": "Other",
+    "description": "Placement profile for the stock HUD lab driver: left-middle position on the 1440 × 720 reference display. Not a signing effect or an automatic touch action in 1989. In 1989 this is a reference pack, not a signed-game effect.",
+    "badge": "Lab"
+  },
+  {
+    "id": "buffer.stick-low",
+    "version": "1.1",
+    "bundleId": "a83fee52-f9e4-4830-8214-d23d592b433c",
+    "bytes": 597,
+    "sha256": "7f01720dad4274baf163f5f7dbf10c457508b685dea5e842daa4362ceae1da6e",
+    "legacy": [
+      "74afe216f6dc26044379f47e85a971de6d709f48dc1eb50137c2d85565e91537"
+    ],
+    "requiresPlayer": "26.19",
+    "filename": "Low-Middle.roto",
+    "slug": "low-middle",
+    "title": "Low Middle · Stock HUD Lab",
+    "category": "Other",
+    "description": "Placement profile for the stock HUD lab driver: lower-middle position on the 1440 × 720 reference display. Not a signing effect or an automatic touch action in 1989. In 1989 this is a reference pack, not a signed-game effect.",
+    "badge": "Lab"
+  }
+]

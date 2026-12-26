@@ -2,7 +2,7 @@ import {test} from 'node:test';import assert from 'node:assert/strict';import {t
 const feed=curatedFeed(catalogue);
 test('each curated pack has its own page, author and immutable download',()=>{
   const rows=trustedRows(feed,'/');
-  assert.deepEqual(rows.map(pathForMod).sort(),['fast-intro','performance-stats','granny-spawn-selector','granny-optimized','no-start-credits','better-controls','textures'].map(s=>`/mods/${s}/`).sort());
+  assert.deepEqual(rows.map(pathForMod).sort(),['fast-intro','performance-stats','granny-spawn-selector','granny-optimized','no-start-credits','better-controls','textures','double-saturation','legacy-granny','low-gravity','classic-wake','practice-menu','soft-fall','field-clock','lantern-shift','left-middle','low-middle'].map(s=>`/mods/${s}/`).sort());
   assert.deepEqual(feed.standalone.map(m=>m.slug).sort(),['better-controls','granny-optimized','no-start-credits','textures']);
   assert(rows.every(r=>r.github==='bufferclick'&&r.usesAI&&r.icon.endsWith('.svg')&&r.download.endsWith('/'+r.filename)));
   for(const [slug,version] of [['no-start-credits','1.1'],['better-controls','1.0'],['textures','1.0']]){
@@ -30,4 +30,12 @@ test('standalone pack releases do not break clients that only read compiler-era 
  for(const download of [old[0].download,sample.download+'?x',sample.download.replace('bufferclick','other')])assert.throws(()=>trustedRows({...f,standalone:[{...sample,download}]}));
  for(const download of [undefined,''])assert.throws(()=>trustedRows(curatedFeed([...old,{...sample,download}])));
  assert.throws(()=>trustedRows({...f,standalone:[sample,sample]}));assert.throws(()=>trustedRows({...f,mods:[...old,sample],standalone:[]}));
+});
+
+test('site-only files never expand a compiler-era or community download grant',()=>{
+ const [local]=feed.siteMods;assert.equal(feed.siteMods.length,10);
+ const clean=structuredClone(feed);delete clean.siteMods;assert.equal(trustedRows(clean).length,7);
+ for(const download of ['//example.org/Foo.roto',local.download+'?v=1',local.download.replace('/packs/','/other/'),local.download.replace(local.filename,'../'+local.filename)])
+   assert.throws(()=>trustedRows({...feed,siteMods:[{...local,download}]}));
+ assert.throws(()=>trustedRows({...feed,siteMods:[{...local,id:'buffer.pocket-menu'}]}));
 });

@@ -64,9 +64,13 @@ def observed(kind,row):
         ids=[row[k] for k in ('game','hudSha256','pauseSha256')]
         require(len(set(ids))==3 and all(re.fullmatch(r'[a-f0-9]{64}',v) for v in ids),'Missing distinct installed game, HUD and Pause observations')
     elif kind=='native-catalogue':
-        register=json.loads((Path(__file__).resolve().parents[3]/'1989roto/web/src/mod-releases.json').read_bytes())
-        urls={r['id']:'/packs/'+r['sha256']+'/'+r['file'].rsplit('/',1)[1] for r in register}
-        require(row['siteCards']==len(urls) and row['verifiedPaths']==[urls[k] for k in ('buffer.no-start-credits','buffer.better-controls','buffer.better-controls')], 'Unexpected private install or replacement download')
+        folder=Path(__file__).resolve().parents[3]/'1989roto/web/src'
+        issued=json.loads((folder/'mod-releases.json').read_bytes());extras=json.loads((folder/'collection.json').read_bytes())
+        urls={r['id']:'/packs/'+r['sha256']+'/'+(r['filename'] if 'filename' in r else r['file'].rsplit('/',1)[1]) for r in issued+extras}
+        keys=['buffer.no-start-credits','buffer.legacy-granny','buffer.better-controls','buffer.better-controls','buffer.double-saturation']
+        reference=edition_code(row.get('edition','26.18'))>=26019
+        if reference:keys.append('buffer.lantern-shift')
+        require(row.get('referenceStored') is reference and row.get('migratedPreUuidSubtitle') is True and row['siteCards']==len(urls) and row['verifiedPaths']==[urls[k] for k in keys], 'Unexpected private install or replacement download')
         require(all(row[k] is True for k in ('retiredRowRemoved','retiredImportRefused','retainedOff','privateInstall','corruptFileRejected','websiteOlderReported','verifiedDowngradeDisabled','sharedDownloadsUnchanged')) and
                 row['retainedOrder']==['Better Controls, By bufferclick, In use','No Start Credits, By bufferclick, Off','Legacy: Granny, By Buffer, In use'], 'Missing native library migration, private install or downgrade refusal')
     else:raise ValueError('Unknown fixture')

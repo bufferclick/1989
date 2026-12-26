@@ -15,7 +15,7 @@ export function publications({load=readPublic,storage,now=Date.now,curated=async
   if(!r.ok)throw Error('Catalogue unavailable');return r.json();
 }}={}) {
   const pending=new Map(), saved=new Map(), ttl=45000;
-  const prefix='1989.public.v13.';
+  const prefix='1989.public.v14.';
   const codecs={
     catalog:data=>publicFields(catalogRows(data)),
     announcements:data=>Object.fromEntries(notices(data).map(({id,...row})=>[id,row])),

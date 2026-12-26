@@ -71,6 +71,7 @@ private fun branding(b:ByteArray):Branding {
 internal object Packs {
     fun validate(dir:File,manifest:JSONObject){
         require(manifest.getString("id")!=ModDirectory.RETIRED){"This mod has been retired."}
+        if(ReferencePacks.contains(manifest))return // Validated archive; kept privately for its own reader only.
         val a=manifest.getJSONArray("files")
         require((0 until a.length()).any { a.getJSONObject(it).getString("path") != LIBRARY_ICON }) { "Library artwork alone is not a game mod." }
         for(i in 0 until a.length()){
@@ -106,8 +107,8 @@ internal object Packs {
     }
     fun stack(lib:Library):Stack=synchronized(Library.lock){
         val rows=lib.items();val win=linkedMapOf<String,String>()
-        for(r in rows.filter{it.on}){val files=r.manifest.getJSONArray("files");for(i in 0 until files.length()){val p=files.getJSONObject(i).getString("path");if(p in slots)win.putIfAbsent(p,r.id)}}
-        fun bytes(path:String):ByteArray? {if(path !in win)return null;val (id,fd)=lib.openWithOwner(path);check(id==win[path]);return ParcelFileDescriptor.AutoCloseInputStream(fd).use{it.readBytes()}}
+        for(r in rows.filter{it.on && !ReferencePacks.contains(it.manifest)}){val files=r.manifest.getJSONArray("files");for(i in 0 until files.length()){val p=files.getJSONObject(i).getString("path");if(p in slots)win.putIfAbsent(p,r.id)}}
+        fun bytes(path:String):ByteArray? {if(path !in win)return null;val (id,fd)=lib.openWithOwner(path){it.id==win[path]};check(id==win[path]);return ParcelFileDescriptor.AutoCloseInputStream(fd).use{it.readBytes()}}
         Stack(rows,win,bytes(TITLE)?.let{subtitle(utf(it))},WAKE in win,INTRO in win,STATS in win,bytes(SATURATION)?.let(::saturation)?:1f,bytes(MENU)?.let(::menu),bytes(EXPORT)?.let(::branding)?:Branding(),bytes(ICON),buildMap {
             bytes(CLOCK)?.let { put("scale",clock(it)) };bytes(GRAVITY)?.let { put("gravity",gravity(it)) }
         })

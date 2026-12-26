@@ -13,11 +13,11 @@ internal object ModDirectory {
         row.bundle==null && Library.legacyKey(row.manifest)=="1c6aa6e8327c55aff3345925544c468e9ec6e5905353d67cb105ec6b573f4441")
     val categories=listOf("Gameplay","Visuals","Utilities","Other")
     data class Card(val key:String,val title:String,val author:String,val category:String,val description:String,
-                    val version:String?,val release:ModUpdates.Release?,val unavailable:String?,val family:ModUpdates.Release?=release)
+                    val version:String?,val release:ModUpdates.Release?,val unavailable:String?,val family:ModUpdates.Release?=release,val thumbnail:String?=null)
     data class Action(val label:String,val enabled:Boolean=false,val current:Library.Item?=null)
     fun action(card:Card,rows:List<Library.Item>):Action {
         val r=card.release ?: return Action(card.unavailable ?: "No verified file")
-        val old=rows.firstOrNull { it.id==r.id || it.bundle==r.bundle } ?: return Action("Download",true)
+        val old=rows.firstOrNull { it.id==r.id || it.bundle==r.bundle } ?: return Action("Install",true)
         if(ModUpdates.match(listOf(r),listOf(old)).isNotEmpty())return Action("Update",true,old)
         val same=old.id==r.id && (old.bundle==r.bundle || old.bundle==null && Library.legacyKey(old.manifest) in r.legacy)
         return Action(if(!same) "Different mod family" else if(PackageFormat.versionCode(old.manifest.getString("version"))>PackageFormat.versionCode(r.version)) "Newer version installed" else "In library")
@@ -46,10 +46,11 @@ internal object ModDirectory {
             val name=text(j,"title",72) ?: return; val desc=text(j,"description",900) ?: return
             val cat=text(j,"category",24)?.takeIf { it in categories } ?: return
             val reason=when {r==null->missing;ManagerOffer.editionCode(r.minimum)>build->"Needs player ${r.minimum}";else->null}
-            require(seen.add(key)){"Duplicate mod listing."};result+=Card(key,name,author,cat,desc,v,r.takeIf { reason==null },reason,family)
+            require(seen.add(key)){"Duplicate mod listing."};result+=Card(key,name,author,cat,desc,v,r.takeIf { reason==null },reason,family,
+                if(key.startsWith("community/")) CatalogueThumbnails.address(text(j,"icon",2048) ?: text(j,"thumbnail",2048)) else null)
         }
         var total=0
-        for(group in listOf("mods","standalone","preview")){
+        for(group in listOf("mods","standalone","siteMods","preview")){
             val array=feed.optJSONArray(group) ?: continue;total+=array.length();require(total<=256)
             for(i in 0 until array.length()){
                 val j=array.getJSONObject(i);val id=j.getString("id");if(id==RETIRED)continue

@@ -93,8 +93,8 @@ class Library(private val c:Context) {
     internal fun winningId(path: String): String? = synchronized(lock) {
         require(PackageFormat.path.matches(path));items().firstOrNull { it.on && File(root, "${it.dir}/$path").isFile }?.id
     }
-    fun openWithOwner(path: String): Pair<String, ParcelFileDescriptor> = synchronized(lock) {
-        require(PackageFormat.path.matches(path));val item=items().firstOrNull { it.on && File(root,"${it.dir}/$path").isFile } ?: throw java.io.FileNotFoundException(path)
+    fun openWithOwner(path: String, accepts:(Item)->Boolean={true}): Pair<String, ParcelFileDescriptor> = synchronized(lock) {
+        require(PackageFormat.path.matches(path));val item=items().firstOrNull { it.on && accepts(it) && File(root,"${it.dir}/$path").isFile } ?: throw java.io.FileNotFoundException(path)
         item.id to ParcelFileDescriptor.open(File(root,"${item.dir}/$path"),ParcelFileDescriptor.MODE_READ_ONLY)
     }
 }

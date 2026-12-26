@@ -333,16 +333,18 @@ class ModStudio : Activity() {
 
     private fun browseMods()=startActivity(Intent(this,ModBrowserActivity::class.java))
     private fun addMod() {
-        AlertDialog.Builder(this).setTitle("Add mod").setItems(arrayOf("Choose .roto files", "Browse and download mods")){_,i->
+        AlertDialog.Builder(this).setTitle("Add mod").setItems(arrayOf("Choose .roto files", "Mod catalogue")){_,i->
             when(i){0->pick(MODS);1->browseMods()}
         }.setNegativeButton("Cancel",null).show()
     }
     private fun manage(row: Library.Item, s: Stack) {
-        val options = mutableListOf(if (row.on) "Turn off" else "Turn on")
+        val reference=ReferencePacks.contains(row.manifest)
+        val options = mutableListOf<String>()
+        if(!reference) options.add(if (row.on) "Turn off" else "Turn on")
         if (s.rows.first().id != row.id) options.add("Move up")
         if (s.rows.last().id != row.id) options.add("Move down")
         if(s.winners[TEXTURES]==row.id)options.add("Choose Granny visual")
-        if(s.winners[BETTER]==row.id)options.add("Edit build preset")
+        if(s.winners[BETTER]==row.id)options.addAll(listOf("Move controls in game", "Edit build preset"))
         options.add("Mod details"); options.add("Remove mod")
         AlertDialog.Builder(this).setTitle(row.manifest.getString("title")).setItems(options.toTypedArray()) { _, i ->
             when (options[i]) {
@@ -350,10 +352,12 @@ class ModStudio : Activity() {
                     .setPositiveButton("Remove") { _, _ -> lib.edit(row.id, "remove"); live.say() }.setNegativeButton("Cancel", null).show()
                 "Move up", "Move down" -> { lib.edit(row.id,if(options[i]=="Move up")"up" else "down");live.say() }
                 "Choose Granny visual" ->startActivity(Intent(this,TexturesActivity::class.java).putExtra("profile",controlScope(s)))
+                "Move controls in game" ->detail("In the updated game, open Pause → Controls Positioning. Select a control, place it and confirm. The game saves the position immediately; there is no need to sign again for later moves. If this game was built with 26.18, update the game copy once to restore its built-in editor. Size and opacity are separate build presets.")
                 "Edit build preset" ->startActivity(Intent(this,ControlsActivity::class.java).putExtra("profile",controlScope(s)))
                 "Mod details" -> {
                     val files = row.manifest.getJSONArray("files")
                     val lines = (0 until files.length()).map { files.getJSONObject(it).getString("path") }.map { path ->
+                        if (reference) return@map "$path: for the separate reader, not applied to Granny"
                         if (path == LIBRARY_ICON) return@map "Library icon (display only)"
                         val state = when { !row.on -> "Off"; s.winners[path] == row.id -> "In use"; else -> "Skipped — a higher mod sets this" }
                         "${slots.getValue(path)}: $state"

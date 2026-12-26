@@ -32,7 +32,7 @@ export async function checkModEdition(page, edition, pr) {
     const file=page.getByRole('link',{name:'Download .roto',exact:true});
     if (download) {
       await file.waitFor();if(edition==='26.18'){
-        assert.match(await file.getAttribute('href'),/^\/packs\/[a-f0-9]{64}\/[A-Za-z0-9-]+\.roto$/);assert.equal(await page.getByRole('link',{name:'GitHub mirror'}).getAttribute('href'),download);
+        assert.match(await file.getAttribute('href'),/^\/packs\/[a-f0-9]{64}\/[A-Za-z0-9-]+\.roto$/);if(download.startsWith('https://'))assert.equal(await page.getByRole('link',{name:'GitHub mirror'}).getAttribute('href'),download);else assert.equal(await page.getByRole('link',{name:'GitHub mirror'}).count(),0);
       }else assert.equal(await file.getAttribute('href'),download);
       if(edition==='26.15' && slug==='granny-spawn-selector') assert.match(await page.locator('.mod-description').innerText(),/1 Basement, 2 Living room, 3 Bedroom, and 4 Middle floor/);
       if(edition==='26.15' && slug==='performance-stats') assert.match(await page.locator('.mod-description').innerText(),/2 pixels right with no vertical change/);
@@ -51,6 +51,7 @@ export async function checkModEdition(page, edition, pr) {
   }
   await card('No Start Credits').waitFor();assert.equal(await page.evaluate(()=>window.__editionVisit),true);
   for (const [slug,title] of [['pocket-menu','Pocket Menu'],['double-saturation','Double Saturation']]) {
+    if (edition==='26.18' && slug==='double-saturation') continue;
     // Both list removal and a useful, non-downloadable old bookmark matter.
     assert.equal(await card(title).count(),0);
     const bookmark=await page.context().newPage();
@@ -75,6 +76,8 @@ export async function checkModEdition(page, edition, pr) {
     const issued=[['buffer.no-start-credits','1.1',downloads.credits],['buffer.better-controls','1.0',downloads.controls],['buffer.granny-textures','1.0',downloads.textures]];
     assert.equal(feed.mods.length,3);assert.deepEqual(feed.preview,[]);
     assert.equal(feed.standalone.length,4);assert.equal(feed.playerUpdates.length,7);
+    assert.equal(feed.siteUpdates.length,10);assert.equal(feed.siteMods.length,10);
+    assert.equal(Object.keys(feed.siteFiles).length,catalogue.length);
     for(const [id,version,file] of issued){
       const [row]=feed.playerUpdates.filter(r=>r.id===id);
       assert.equal(feed.playerUpdates.filter(r=>r.id===id).length,1);

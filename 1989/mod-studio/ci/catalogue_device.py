@@ -21,6 +21,9 @@ STACK = ROOT / '1989/mods'
 OLD = ROOT / '1989/mod-studio/ci/fixtures/public-26.17/No-Start-Credits.roto'
 CREDITS = 'buffer.no-start-credits'
 BETTER = 'buffer.better-controls'
+LEGACY = 'buffer.legacy-granny'
+DOUBLE = 'buffer.double-saturation'
+LANTERN = 'buffer.lantern-shift'
 LEGACY_ROW = 'Legacy: Granny, By Buffer, In use'
 POCKET_ROW = 'Pocket Menu, By bufferclick, In use'
 OFF_ROW = 'No Start Credits, By bufferclick, Off'
@@ -35,6 +38,8 @@ class Website:
     """Serve public-format cards and actual reviewed bytes to the emulator over adb reverse."""
     def __init__(self):
         self.rows = json.loads((ROOT / '1989roto/web/src/mod-releases.json').read_bytes())
+        self.extra = json.loads((D / 'site-updates.json').read_bytes())
+        self.rows += self.extra
         self.cards = json.loads((D / 'cards.json').read_bytes())
         assert {m['id'] for m in self.cards} == {r['id'] for r in self.rows}
         self.paths = {r['id']: pack_path(r) for r in self.rows}
@@ -62,7 +67,10 @@ class Website:
                 cards = [m | {'version': '1.0', 'download': self.older['file']} if m['id'] == CREDITS else m for m in cards]
                 rows = [self.older if r['id'] == CREDITS else r for r in rows]
                 paths = paths | {CREDITS: pack_path(self.older)}
-            return json.dumps(dict(schema=1, mods=cards, updates=[], playerUpdates=rows, siteFiles=paths)).encode()
+            local = {r['id'] for r in self.extra}
+            return json.dumps(dict(schema=1, mods=[m for m in cards if m['id'] not in local],
+                                   siteMods=[m for m in cards if m['id'] in local], updates=[], siteUpdates=self.extra,
+                                   playerUpdates=[r for r in rows if r['id'] not in local], siteFiles=paths)).encode()
         if path in self.assets:
             self.gets.append(path)
             data = self.assets[path]
@@ -133,7 +141,7 @@ def downloads():
 
 def browse(count):
     tap('Add mod')
-    tap('Browse and download mods')
+    tap('Mod catalogue')
     node(f'{count} of {count} mods')
 
 
@@ -170,12 +178,12 @@ def check():
         start()
         edition = (ROOT / '1989/mod-studio/version.txt').read_text().strip()
         node(edition)
-        node('1 mod can be updated')
+        node('2 mods can be updated')
         node('2 mods loaded')
-        check_order([OFF_ROW + ', update available', LEGACY_ROW])
+        check_order([OFF_ROW + ', update available', LEGACY_ROW + ', update available'])
         assert all('Pocket Menu' not in ui.label(n) for n in ui.tree())
-        tap('1 mod can be updated')
-        node('1 mod updated')
+        tap('2 mods can be updated')
+        node('2 mods updated')
         check_order([OFF_ROW, LEGACY_ROW])
         tap('Dismiss')
         imported(D / 'old-family.roto', 'Before-upgrade.roto')
@@ -193,10 +201,10 @@ def check():
         node('Better Controls icon')
         (D / 'catalogue.png').write_bytes(ui.adb('exec-out', 'screencap', '-p'))
         site.damage = True
-        tap('Download: Better Controls')
+        tap('Install: Better Controls')
         node('Not changed: Mod download did not match the catalogue.')
         site.damage = False
-        tap('Download: Better Controls')
+        tap('Install: Better Controls')
         node('Better Controls: Added to your library.')
         assert node('In library: Better Controls').get('enabled') == 'false'
         tap('Back')
@@ -214,10 +222,28 @@ def check():
         browse(total)
         search('Credits', total)
         assert node('Newer version installed: No Start Credits').get('enabled') == 'false'
-        assert Counter(site.gets) == {site.paths[CREDITS]: 1, site.paths[BETTER]: 2}, site.gets
+        site.mode = 'current'
+        start()
+        browse(total)
+        search('Double', total)
+        tap('Install: Double Saturation')
+        node('Double Saturation: Added to your library.')
+        assert node('In library: Double Saturation').get('enabled') == 'false'
+        tap('Back')
+        node('4 mods loaded')
+        browse(total)
+        search('Lantern', total)
+        reference_installed = tuple(map(int,edition.split('.'))) >= (26,19)
+        if reference_installed:
+            tap('Install: Lantern Shift');node('Lantern Shift: Added to your library.')
+            tap('Back');node('Lantern Shift, By Buffer, Reference only')
+        else:
+            assert node('Needs player 26.19: Lantern Shift').get('enabled') == 'false'
+        expected = [CREDITS, LEGACY, BETTER, BETTER, DOUBLE] + ([LANTERN] if reference_installed else [])
+        assert site.gets == [site.paths[k] for k in expected], site.gets
         assert downloads() == before
         result = dict(source=os.environ['GITHUB_SHA'], edition=edition, run=int(os.environ['GITHUB_RUN_ID']),
-                      siteCards=total, retiredRowRemoved=True, retiredImportRefused=True, retainedOrder=retained,
+                      siteCards=total, migratedPreUuidSubtitle=True, referenceStored=reference_installed, retiredRowRemoved=True, retiredImportRefused=True, retainedOrder=retained,
                       retainedOff=True, privateInstall=True, corruptFileRejected=True, websiteOlderReported=True,
                       verifiedDowngradeDisabled=True, sharedDownloadsUnchanged=True, verifiedPaths=site.gets)
         (D / 'catalogue-device.json').write_text(json.dumps(result, indent=2) + '\n')

@@ -17,6 +17,7 @@ import java.util.concurrent.Executors
 
 /** Native catalogue, not a WebView or a file chooser. All network/ZIP work is off the UI thread. */
 class ModBrowserActivity : Activity() {
+    private val thumbnails=CatalogueThumbnails()
     private val io=Executors.newSingleThreadExecutor(); private val ui by lazy { DeskUi(this) }
     private val library by lazy { Library(applicationContext) }
     private val version by lazy { packageManager.getPackageInfo(packageName,0).versionName.orEmpty() }
@@ -35,7 +36,7 @@ class ModBrowserActivity : Activity() {
         val header=ui.row();ui.pad(header,12,8);root.addView(header)
         ui.button(header,"Back",compact=true){finish()};ui.gap(header,12);header.addView(ui.text("Mod library",22,ui.ink,ui.bold),ui.stretch())
         refresh=ui.button(header,"Refresh",compact=true){load()}
-        val tools=ui.col();ui.pad(tools,16,4,8);root.addView(tools);ui.body(tools,"Browse mods from 1989.ro.to. Download adds a verified file directly to your library.")
+        val tools=ui.col();ui.pad(tools,16,4,8);root.addView(tools);ui.body(tools,"Install a mod from 1989.ro.to directly into your 1989 library. No file picker needed.")
         search=EditText(this).apply { setSingleLine();hint="Search title, author or description";setText(saved?.getString("search").orEmpty()) };tools.addView(search,-1,-2)
         val filters=ui.row();tools.addView(filters);filters.addView(ui.text("Category",14,ui.ink,ui.bold));ui.gap(filters,8)
         val categories=listOf("All")+ModDirectory.categories;val spinner=Spinner(this);filters.addView(spinner,ui.stretch());spinner.contentDescription="Filter by category"
@@ -56,7 +57,7 @@ class ModBrowserActivity : Activity() {
     }
     private fun install(card:ModDirectory.Card,action:ModDirectory.Action){
         val release=card.release ?: return;if(busy || !action.enabled)return
-        busy=true;pendingKey=card.key;notice="Downloading ${card.title}…";showRows();val ctx=applicationContext
+        busy=true;pendingKey=card.key;notice="Installing ${card.title}…";showRows();val ctx=applicationContext
         io.execute {
             val result=runCatching { ModUpdates.download(ctx,library,release,action.current) };runOnUiThread { if(!isDestroyed && !isFinishing){busy=false;pendingKey=null;rows=library.items();notice=result.fold({"${card.title}: $it."},{"Not changed: ${it.localizedMessage ?: "Download failed"}"});showRows()} }
         }
@@ -67,14 +68,17 @@ class ModBrowserActivity : Activity() {
         override fun getView(i:Int,old:View?,parent:ViewGroup):View {
             val card=getItem(i);val row=old as? LinearLayout ?: ui.col();row.removeAllViews();row.setBackgroundColor(ui.white);ui.pad(row,16,14)
             val top=ui.row();row.addView(top);val art=ModArtwork.catalogueArt(card.key)
-            val badge=if(art!=null)ImageView(this@ModBrowserActivity).apply { setImageResource(art);scaleType=ImageView.ScaleType.FIT_CENTER } else ui.text(card.title.take(1),20,ui.white,ui.bold).apply {gravity=Gravity.CENTER;background=ui.shape(ui.ink,8)}
+            val badge=FrameLayout(this@ModBrowserActivity)
+            if(art==null)badge.addView(ui.text(String(Character.toChars(card.title.codePointAt(0))),20,ui.white,ui.bold).apply {gravity=Gravity.CENTER;background=ui.shape(ui.ink,8)},-1,-1)
+            if(art!=null || card.thumbnail!=null){val image=ImageView(this@ModBrowserActivity).apply{scaleType=ImageView.ScaleType.FIT_CENTER}
+                badge.addView(image,-1,-1);if(art!=null)image.setImageResource(art) else thumbnails.show(image,requireNotNull(card.thumbnail))}
             badge.contentDescription="${card.title} icon";top.addView(badge,ui.dp(46),ui.dp(46));ui.gap(top,12)
             val title=ui.col();top.addView(title,ui.stretch());title.addView(ui.text(card.title,18,ui.ink,ui.bold));ui.body(title,"By ${card.author} · ${card.category}"+(card.version?.let { " · v$it" } ?: ""),13)
             ui.gap(row,8);ui.body(row,card.description);ui.gap(row,8);val action=ModDirectory.action(card,rows)
-            ui.button(row,if(pendingKey==card.key)"Downloading…" else action.label,primary=action.enabled,enabled=action.enabled&&!busy){install(card,action)}.contentDescription="${action.label}: ${card.title}"
+            ui.button(row,if(pendingKey==card.key)"Installing…" else action.label,primary=action.enabled,enabled=action.enabled&&!busy){install(card,action)}.contentDescription="${action.label}: ${card.title}"
             return row
         }
     }
     override fun onSaveInstanceState(out:Bundle){super.onSaveInstanceState(out);out.putString("search",search.text.toString());out.putString("category",category)}
-    override fun onDestroy(){io.shutdown();super.onDestroy()}
+    override fun onDestroy(){thumbnails.close();io.shutdown();super.onDestroy()}
 }

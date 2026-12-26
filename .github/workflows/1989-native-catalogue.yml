@@ -12,6 +12,9 @@ on:
       - '1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/PlayerHome.kt'
       - '1989/android/app/src/main/java/app/buffer/n1989/Library.kt'
       - '1989roto/web/src/mod-releases.json'
+      - '1989roto/web/src/collection.json'
+      - '1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/ReferencePacks.kt'
+      - '1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/Slots.kt'
       - '1989roto/web/src/downloads.js'
       - '1989/android/app/src/test/java/app/buffer/n1989/ManagerIndexTest.kt'
 permissions: {contents: read}
@@ -35,6 +38,7 @@ jobs:
           git archive "$old" -- 1989/android 1989/title-build/app 1989/mod-studio/app 1989/mod-studio/version.txt 1989/performance-lab/android/host-max-bytes.txt | tar -x -C "$d/before"
           git show "$old:1989/mods/Pocket-Menu.roto" > "$d/old-family.roto"
           echo "$(git rev-parse "$old:1989/mods/Pocket-Menu.roto")" | grep -Fx "$(git hash-object "$d/old-family.roto")"
+          node --input-type=module -e 'import {siteUpdates} from "./1989roto/web/src/downloads.js";console.log(JSON.stringify(siteUpdates))' > "$d/site-updates.json"
           node --input-type=module -e 'import {catalogue} from "./1989roto/web/src/downloads.js";console.log(JSON.stringify(catalogue))' > "$d/cards.json"
       - name: Assemble the pre-retirement library installer
         run: gradle -p "$RUNNER_TEMP/catalogue-test/before/1989/android" :app:assembleModstudio -PplayerTrack=fixture -PplayerFixtureEdition=26.13 --console plain

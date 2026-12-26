@@ -16,6 +16,12 @@ PLAYER = {'index.html','mods/index.html','account/index.html','admin/index.html'
           'README.md','catalogue.json','ops/pack.py','web/page.html','web/check/root.mjs','web/src/first-party.js','web/check/returning.mjs','web/test/first-party.test.mjs','web/home.html','web/build.mjs','web/package.json','web/src/app.js','web/src/downloads.js','web/check/board-browser.mjs'}
 
 EXTRA_ROUTES = 'downloads downloads/android downloads/windows downloads/compiler guide guide/install guide/authoring guide/format guide/testing guide/publishing guide/ai guide/mobile-signing mods/fast-intro mods/performance-stats mods/no-start-credits mods/granny-spawn-selector mods/granny-optimized mods/better-controls mods/textures mods/double-saturation creators/bufferclick announcements account/submissions submit moderation moderation/submissions admin/announcements/new read'.split()
+COLLECTION=json.loads((SRC/'web/src/collection.json').read_bytes())
+assert all(re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', r['slug']) for r in COLLECTION)
+EXTRA_ROUTES.extend('mods/'+r['slug'] for r in COLLECTION)
+PLAYER.add('web/src/collection.json')
+for r in COLLECTION:
+    icon='art/'+r['slug']+'.svg';PLAYER.update({icon,'web/public/'+icon})
 BOOK={'web/handbook/export.mjs','web/handbook/book.mjs','web/handbook/author.py','web/handbook/field-notes.md','web/handbook/reference.json','web/handbook/source-volume.json'}
 PLAYER.update(BOOK | {'web/src/appearance.js','web/src/guide-reader.js','web/check/reader-theme.mjs','guide/1989-guide.txt','guide/ai/author-prompt.txt','guide/authoring/offline-guide.txt','roto-mod-instructions.readme','web/check/submission.mjs','web/check/complete-guide.mjs','web/src/dom.js','web/src/account.js','functions/index.js','web/check/account-browser.mjs','web/check/account-emulators.mjs','ops/FIREBASE.md'})
 PLAYER.update({n+'/index.html' for n in EXTRA_ROUTES} | {'404.html','archive.css','web/public/archive.css','art/fast-intro.svg','art/performance-stats.svg','web/public/art/fast-intro.svg','web/public/art/performance-stats.svg','web/src/catalog.js','web/src/disclosure.js','web/src/routes.js','web/serve.mjs','web/guide.mjs','functions/policy.js','functions/test/policy.test.js','functions/test/handlers-emulators.mjs'})
@@ -25,7 +31,6 @@ PLAYER.update(COMMUNITY_FILES | {'database.rules.json','ops/profile-setup.sh','f
 PLAYER.update({'web/src/navigation.js','web/src/like-cache.js','web/src/stable-player.js','web/test/entry.test.mjs','web/src/publication.js','web/test/publication.test.mjs','web/check/prepared.mjs','web/src/mod-releases.json','web/src/legacy-stats.json','art/better-controls.svg','web/public/art/better-controls.svg','art/textures.svg','web/public/art/textures.svg','art/granny-optimized.svg','web/public/art/granny-optimized.svg','art/no-start-credits.svg','art/granny-spawn-selector.svg','web/public/art/no-start-credits.svg','web/public/art/granny-spawn-selector.svg','art/double-saturation.svg','web/public/art/double-saturation.svg'})
 PLAYER.update(SUBMISSION_FILES | {'functions/package.json','functions/package-lock.json'})
 RETIRED_PAGES={'art/pocket-menu.svg','web/public/art/pocket-menu.svg','mods/pocket-menu/index.html'}
-RETIRED_LEGACY={'downloads/Legacy-Granny.roto','mods-src/legacy-granny/roto.json','mods-src/legacy-granny/overlay/menu/subtitle.txt'}
 def prepare(dist=SRC/'web/dist', *, layout_only=False, player_only=False):
     inventory=json.loads((HERE/'inventory.json').read_text())['files']
     before=set(inventory)
@@ -38,7 +43,7 @@ def prepare(dist=SRC/'web/dist', *, layout_only=False, player_only=False):
         add(n,SRC/n)
     for n in sorted(SUBMISSION_FILES | COMMUNITY_FILES):add(n,SRC/n)
     tracked=set(subprocess.check_output(['git','ls-files','-z','--','web'],cwd=SRC).decode().split('\0'))
-    for pattern in ('web/build.mjs','web/guide.mjs','web/serve.mjs','web/package*.json','web/home.html','web/page.html','web/src/*.js','web/src/mod-releases.json','web/src/legacy-stats.json','web/public/*.css','web/public/public-config.js','web/public/art/*.svg','web/test/*.mjs','web/check/*.mjs'):
+    for pattern in ('web/build.mjs','web/guide.mjs','web/serve.mjs','web/package*.json','web/home.html','web/page.html','web/src/*.js','web/src/mod-releases.json','web/src/legacy-stats.json','web/src/collection.json','web/public/*.css','web/public/public-config.js','web/public/art/*.svg','web/test/*.mjs','web/check/*.mjs'):
         for p in sorted(SRC.glob(pattern)):
             n=p.relative_to(SRC).as_posix()
             if n in tracked:add(n,p)
@@ -47,8 +52,8 @@ def prepare(dist=SRC/'web/dist', *, layout_only=False, player_only=False):
     # Binary exception: only released .roto entries named and hashed by the source
     # register. Transport them as canonical base64 in the text-only review kit.
     packs={}
-    for row in json.loads((SRC/'web/src/mod-releases.json').read_bytes()):
-        name=row['file'].rsplit('/',1)[-1]; h=row['sha256']
+    for row in json.loads((SRC/'web/src/mod-releases.json').read_bytes())+COLLECTION:
+        name=row['filename'] if 'filename' in row else row['file'].rsplit('/',1)[-1]; h=row['sha256']
         assert re.fullmatch(r'[A-Za-z0-9-]{1,80}\.roto',name) and re.fullmatch('[a-f0-9]{64}',h)
         path=f'packs/{h}/{name}'; p=dist/path
         assert not p.is_symlink() and p.stat().st_size==row['bytes']<=400000
@@ -84,7 +89,7 @@ def prepare(dist=SRC/'web/dist', *, layout_only=False, player_only=False):
     if player_only:
         assert PLAYER <= files.keys()
         files={n:files[n] for n in PLAYER|chunks|packs.keys()};delete=set()  # Keep old chunks for already-open tabs.
-    if not layout_only:delete.update((RETIRED_LEGACY | RETIRED_PAGES) & before)  # only the exact audited public legacy example; never touch a user library
+    if not layout_only:delete.update(RETIRED_PAGES & before)  # only the retired site listing/art, never a user library
     info={'retire':sorted(delete),'guard':guards,'files':{n:hashlib.sha256(files[n]).hexdigest() for n in sorted(files)}}
     with zipfile.ZipFile(HERE/'payload.zip','w') as z:
         for n,b in sorted(dict(files,**{'manifest.json':json.dumps(info,sort_keys=True).encode()}).items()):

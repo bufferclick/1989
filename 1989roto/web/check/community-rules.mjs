@@ -42,7 +42,7 @@ try {
   await assertFails(author.ref('submissionRestrictions/author').remove());await assertFails(send(staff,await accept()));
   await assertSucceeds(send(staff,reviewRevision(await row(),false,'Please revise.',null,null,ts)));
   assert.equal((await read(author,path)).status,'rejected');assert.equal((await read(guest,'catalog/'+id)).revision,1);
-  for(const mod of [id,'fast-intro','performance-stats','granny-optimized','better-controls','textures','double-saturation','no-start-credits','granny-spawn-selector']) {
+  for(const mod of [id,'fast-intro','performance-stats','granny-optimized','better-controls','textures','double-saturation','legacy-granny','low-gravity','classic-wake','practice-menu','soft-fall','field-clock','lantern-shift','left-middle','low-middle','no-start-credits','granny-spawn-selector']) {
     const p='likes/'+mod;await assertFails(guest.ref(p+'/123').set(ts));await assertFails(idle.ref(p+'/123').set(ts));
     await assertSucceeds(author.ref(p+'/123').set(ts));await assertSucceeds(idle.ref(p+'/456').set(ts));
     assert.deepEqual(likeRows(await read(guest,p)),['123','456']);await assertFails(author.ref(p+'/123').set(ts));

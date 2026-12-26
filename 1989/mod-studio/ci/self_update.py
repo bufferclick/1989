@@ -108,10 +108,10 @@ def rehearse():
         check_mods();base.own('Checked 3 installed mods. No website version for: Legacy: Granny');no_offers()
         print('::notice title=Installed mod update notices::'+json.dumps(dict(counts=counts,marked=marked,clearedAfterUpdate=True)),flush=True)
         # A first install from the native browser never starts a browser/Files or writes to Downloads.
-        ui.tap(ui.control('Add mod'));ui.tap(ui.control('Browse and download mods'));base.own('Mod library')
+        ui.tap(ui.control('Add mod'));ui.tap(ui.control('Mod catalogue'));base.own('Mod library')
         ui.tap(ui.wait(lambda n:n.get('package')==pkg and n.get('class')=='android.widget.EditText'));shell('input','text','Better');shell('input','keyevent','KEYCODE_ENTER')
         base.own('1 of 3 mods');ui.tap(base.own('Filter by category'));ui.tap(ui.control('Gameplay'));base.own('Better Controls');base.own('A verified test of Better Controls');screen('native-catalogue.png')
-        ui.tap(base.own('Download: Better Controls'));base.own('Better Controls: Added to your library.');ui.wait(lambda n:n.get('package')==pkg and n.get('content-desc')=='In library: Better Controls' and n.get('enabled')=='false');assert not shell('ls','/sdcard/Download').splitlines().count('Better-Controls.roto')
+        ui.tap(base.own('Install: Better Controls'));base.own('Better Controls: Added to your library.');ui.wait(lambda n:n.get('package')==pkg and n.get('content-desc')=='In library: Better Controls' and n.get('enabled')=='false');assert not shell('ls','/sdcard/Download').splitlines().count('Better-Controls.roto')
         ui.tap(ui.control('Back'));base.own('4 mods loaded');ui.tap(ui.control('Better Controls, By bufferclick, In use'));ui.tap(ui.control('Remove mod'));ui.tap(ui.wait(lambda n:n.get('package')==pkg and n.get('resource-id','').endswith('/button1') and ui.label(n).casefold()=='remove'));assert order()==want
         def open_settings():
             ui.tap(ui.control('More options'));ui.tap(ui.control('Updates'))

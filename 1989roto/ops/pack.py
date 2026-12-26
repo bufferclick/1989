@@ -19,8 +19,12 @@ def pack(out):
     from_site = ['downloads','downloads/android','downloads/windows','downloads/compiler','guide','guide/install','guide/authoring','guide/format','guide/testing','guide/publishing','guide/ai','guide/mobile-signing','mods/fast-intro','mods/performance-stats','mods/no-start-credits','mods/granny-spawn-selector','mods/granny-optimized','mods/better-controls','mods/textures','mods/double-saturation','creators/bufferclick','announcements','account/submissions','submit','moderation','moderation/submissions','admin/announcements/new','read']
     files |= {n+'/index.html' for n in from_site}|{'404.html','guide/1989-guide.txt','guide/ai/author-prompt.txt','guide/authoring/offline-guide.txt','art/fast-intro.svg','art/performance-stats.svg','art/no-start-credits.svg','art/granny-spawn-selector.svg','art/granny-optimized.svg','art/better-controls.svg','art/textures.svg','art/double-saturation.svg'}
     feed=json.loads((site/'catalogue.json').read_bytes());mirrors=feed['siteFiles']
-    assert set(mirrors)=={r['id'] for r in feed['playerUpdates']}
-    for row in feed['playerUpdates']:
+    updates=feed['playerUpdates']+feed['siteUpdates']
+    assert set(mirrors)=={r['id'] for r in updates}
+    for card in feed['siteMods']:
+        slug=card['slug'];assert re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*',slug) and card['icon']==f'art/{slug}.svg'
+        files.update({f'mods/{slug}/index.html',card['icon']})
+    for row in updates:
         name=row['file'].rsplit('/',1)[-1]; h=row['sha256']
         if not re.fullmatch('[a-f0-9]{64}',h) or not re.fullmatch(r'[A-Za-z0-9-]{1,80}\.roto',name): raise ValueError('Invalid pack path')
         path=f'packs/{h}/{name}';assert mirrors[row['id']]=='/'+path

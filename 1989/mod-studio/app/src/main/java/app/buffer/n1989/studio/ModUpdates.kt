@@ -13,6 +13,7 @@ import java.io.File
 import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import org.json.JSONArray
 import org.json.JSONObject
 
 /** The website is the source of displayed revisions. A release tag or a community landing page alone is not a downloadable mod. */
@@ -43,10 +44,21 @@ internal object ModUpdates {
         if(tag!=null)require(tag.matches(Regex("roto-mods-[0-9]{2}[.][1-9][0-9]{0,2}")) &&
             feed.getString("tag")==tag && feed.getString("channel")=="stable" && feed.has("playerUpdates"))
         // Old players read only updates. The newer list may use player-owned slots or renderers they lack.
-        val list=feed.getJSONArray(if (feed.has("playerUpdates")) "playerUpdates" else "updates");require(list.length()<=256);val ids=mutableSetOf<String>();val bundles=mutableSetOf<String>()
-        return (0 until list.length()).mapNotNull { i->val j=list.getJSONObject(i);val id=j.getString("id");val bundle=j.getString("bundleId");val h=j.getString("sha256");val v=j.getString("version");val n=j.get("bytes")
+        val issued=feed.getJSONArray(if (feed.has("playerUpdates")) "playerUpdates" else "updates")
+        // The issued player parser only accepts GitHub release URLs. Website-only
+        // files use a separate, digest-addressed register, never a redirect or landing page.
+        val site=if(feed.has("siteUpdates")) feed.getJSONArray("siteUpdates") else JSONArray()
+        require((tag==null || site.length()==0) && issued.length()+site.length()<=256)
+        val ids=mutableSetOf<String>();val bundles=mutableSetOf<String>()
+        return (0 until issued.length()+site.length()).mapNotNull { i->
+            val local=i>=issued.length();val j=if(local)site.getJSONObject(i-issued.length()) else issued.getJSONObject(i);val id=j.getString("id");val bundle=j.getString("bundleId");val h=j.getString("sha256");val v=j.getString("version");val n=j.get("bytes")
             require(PackageFormat.id.matches(id) && id.length<=64 && Library.uuid.matches(bundle) && sha.matches(h) && PackageFormat.versionCode(v)>=0 && n is Int && n.toLong() in 1..PackageFormat.MAX_ARCHIVE)
-            require(ids.add(id) && bundles.add(bundle) && GitHubManager.modAsset.matches(j.getString("file")))
+            require(ids.add(id) && bundles.add(bundle))
+            val address=j.getString("file");val name=address.substringAfterLast('/')
+            require(name.matches(Regex("[A-Za-z0-9-]{1,80}[.]roto")))
+            val exactPath="/packs/$h/$name"
+            if(local) require(tag==null && !j.has("community") && address==exactPath && feed.getJSONObject("siteFiles").getString(id)==exactPath)
+            else require(GitHubManager.modAsset.matches(address))
             if(tag!=null)require(!j.has("community") && j.has("requiresPlayer") && j.getString("file").startsWith("https://github.com/bufferclick/1989/releases/download/roto-mods-"))
             val a=j.getJSONArray("legacy");require(a.length()<=64);val legacy=(0 until a.length()).map(a::getString).toSet();require(legacy.all(sha::matches))
             val listing=if(j.has("community"))j.getJSONObject("community").let { src ->
@@ -56,7 +68,7 @@ internal object ModUpdates {
             }else null
             val minimum=if(j.has("requiresPlayer")) j.getString("requiresPlayer") else "26.13"
             val path=feed.optJSONObject("siteFiles")?.let { files -> files.getString(id).also {
-                require(it=="/packs/$h/"+j.getString("file").substringAfterLast('/')){"Invalid website pack address."}
+                require(it==exactPath){"Invalid website pack address."}
             } }
             val compatible=ManagerOffer.editionCode(playerEdition)>=ManagerOffer.editionCode(minimum)
             if(id==ModDirectory.RETIRED || (!compatible && !includingNewerPlayers)) null else Release(id,bundle,v,n,h,legacy,j.getString("file"),listing,minimum,path)
