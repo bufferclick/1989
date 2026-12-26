@@ -44,6 +44,41 @@ def review_curated(base, tree):
         require(before[name]['sha']==after[name]['sha'], 'Changed a protected historical input')
 
 
+def review_download(base, tree):
+    """No new content: reverse ONLY the edition/PR strings and verify every previous blob."""
+    import base64
+    before, after = blobs(base), blobs(tree)
+    require(before.keys() == after.keys() and not (after.keys() & (RETIRED | withdrawn())), 'Unexpected path in download-only update')
+    changed = {n for n in after if before[n]['sha'] != after[n]['sha']}
+    html = {n for n in after if n == '404.html' or n == 'index.html' or n.endswith('/index.html')}
+    require(changed == html | {'app.js','web/src/downloads.js','web/package.json'} and len(html) == 33,
+            'Expected only the shell revision, APK link and their two build inputs')
+    require(all(before[n]['mode'] == after[n]['mode'] for n in after), 'File mode changed')
+    def oid(b):return hashlib.sha1(f'blob {len(b)}\0'.encode() + b).hexdigest()
+    def read(n):
+        entry = after[n]
+        require(0 < entry['size'] < 2500000, 'Unexpected Pages blob size: ' + n)
+        obj = api('git/blobs/' + entry['sha'])
+        require(obj['sha'] == entry['sha'] and obj['encoding'] == 'base64' and obj['size'] == entry['size'], 'Wrong Pages blob')
+        data = base64.b64decode(''.join(obj['content'].split()), validate=True)
+        require(len(data) == obj['size'] and oid(data) == entry['sha'], 'Unexpected Pages response')
+        return data
+    app = read('app.js'); previous = app.replace(b'26.19',b'26.18')
+    bundle = lambda data:hashlib.sha256(data).hexdigest()[:16].encode()
+    for n in sorted(changed):
+        data = app if n == 'app.js' else read(n)
+        if n in html:
+            old = data.replace(bundle(app),bundle(previous)).replace(b'PR #22',b'PR #21')
+            old = old.replace(b'data-player-edition>26.19',b'data-player-edition>26.18').replace(b'1989-player-v26.19/',b'1989-player-v26.18/')
+        elif n == 'web/package.json':
+            old = data.replace(b'"sitePullRequest": 22',b'"sitePullRequest": 21')
+        else:
+            require(data.count(b'26.19') == 2, 'Unexpected player source')
+            old = data.replace(b'26.19',b'26.18')
+        require((before[n]['sha'],after[n]['sha']) == (oid(old),oid(data)), 'Unexpected download update: ' + n)
+    require(b'1989-player-v26.19/1989.apk' in read('downloads/android/index.html'), 'Missing stable APK in the static page')
+
+
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, *args):
         return None

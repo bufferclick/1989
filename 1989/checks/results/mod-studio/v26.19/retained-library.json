@@ -1,0 +1,31 @@
+{
+  "run": 52010365200,
+  "job": 160825451058,
+  "old": "6b14bbbf0d2567073e45d8a983db8e2acae8ba317a90a6e1e22d4f53e7a738a0",
+  "new": "cb56167efbc3d5ce6a5ce4259fb1b06f9c62645e6698c94b0aee689947c60041",
+  "ordered": [
+    "Performance Stats, By bufferclick, In use",
+    "Fast Intro mod, By bufferclick, Off",
+    "Legacy: Granny, By Buffer, In use"
+  ],
+  "from": "26.18",
+  "to": "26.19",
+  "retainedFamilies": [
+    [
+      "buffer.legacy-granny",
+      "1.0",
+      "legacy-87dfaf94c35cef2c6692010c92bec84d0435f9891ab5974ebe6a8ecab129d4a9"
+    ],
+    [
+      "buffer.speedrun",
+      "3.2",
+      "ab106454-62d5-439d-a57a-405263128337"
+    ],
+    [
+      "buffer.performance-stats",
+      "1.2",
+      "16978da8-36a3-4a52-a854-3304743086b3"
+    ]
+  ],
+  "scope": "Exact stable APKs. Android install -r with no data clear; Files imports, order, switches, versions and family IDs read back offline. Not the public OTA test."
+}

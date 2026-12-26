@@ -5,6 +5,7 @@ import {createHash} from 'node:crypto';import {catalogue} from '../../1989roto/w
 const require=createRequire(new URL('../../1989roto/web/package.json',import.meta.url));const {chromium}=require('playwright-core');
 const [phase,cache,revision='26.10']=process.argv.slice(2),manualUpdate=['26.12-manual','26.12-creators','26.12-community'].includes(revision),edition=manualUpdate?'26.12':revision.split('-')[0],site='https://1989.ro.to';assert(['before','after'].includes(phase)&&path.isAbsolute(cache));
 const releases={
+ '26.19-player':{previousPR:21,oldRoute:'/mods/',oldTitle:'Double Saturation',oldScript:'/app.js?v=d5ecf3d5079fb0cc',oldAsset:'assets/account-SHLBGPBQ.js'},
  '26.18-curated':{previousPR:19,oldRoute:'/mods/',oldTitle:'Legacy: Granny',oldScript:'/app.js?v=6307d1e5053653a9',oldAsset:'assets/account-SHLBGPBQ.js'},
  '26.18-collection':{previousPR:18,oldRoute:'/mods/?edition=26.17',oldTitle:'GrannyOptimized',oldScript:'/app.js?v=8a6d1b225f0bf961',oldAsset:'assets/account-SHLBGPBQ.js'},
  '26.17-docs':{previousPR:17,oldRoute:'/mods/?edition=26.16',oldTitle:'Granny Spawn Selector',oldScript:'/app.js?v=090b9cb9323adf1e',oldAsset:'assets/account-SHLBGPBQ.js'},
@@ -30,8 +31,12 @@ try{
    await p.goto(site+old.oldRoute,{waitUntil:'domcontentloaded'});await card(old.oldTitle).waitFor();assert((await p.locator('script[type=module]').getAttribute('src')).endsWith(old.oldScript));assert(await stillCached());
    console.log('Warmed the actual previous catalogue and its own JavaScript in an anonymous mobile browser.');
  }else{
-   await p.goto(['26.13-navigation','26.14','26.15','26.16-guide','26.17-docs','26.18-collection','26.18-curated'].includes(revision)?site+'/':site+'/?edition='+edition,{waitUntil:'domcontentloaded'});assert(await stillCached(),'The previous module must still be readable from disk.');
-   if(revision==='26.18-curated'){
+   await p.goto(['26.13-navigation','26.14','26.15','26.16-guide','26.17-docs','26.18-collection','26.18-curated','26.19-player'].includes(revision)?site+'/':site+'/?edition='+edition,{waitUntil:'domcontentloaded'});assert(await stillCached(),'The previous module must still be readable from disk.');
+   if(revision==='26.19-player'){
+     assert(!(await p.locator('script[type=module]').getAttribute('src')).endsWith(old.oldScript));
+     await checkModEdition(p,edition,22);assert.equal(await card('Legacy: Granny').count(),0);
+     console.log('::notice title=Returning phone browser::PR 21 assets stayed cached; PR 22 served the 26.19 APK and the same eight mods.');
+   }else if(revision==='26.18-curated'){
      assert(!(await p.locator('script[type=module]').getAttribute('src')).endsWith(old.oldScript));
      await checkModEdition(p,edition,21);assert.equal(await card('Legacy: Granny').count(),0);
      console.log('::notice title=Returning phone browser::PR 19 assets stayed cached; the new catalogue showed the eight current mods.');

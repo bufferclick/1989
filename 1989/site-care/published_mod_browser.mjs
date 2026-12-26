@@ -12,7 +12,7 @@ const origin=live?'https://1989.ro.to':(process.env.ROTO_TEST_ORIGIN||'http://12
 if (!live) assert(['127.0.0.1','localhost'].includes(new URL(origin).hostname));
 const {sitePullRequest}=JSON.parse(await readFile(new URL('../../1989roto/web/package.json',import.meta.url),'utf8'));
 const cards=catalogue.filter(m=>[downloads.controls,downloads.credits,downloads.textures].includes(m.download));
-assert.equal(cards.length,3);assert.equal(playerEdition,'26.18');
+assert.equal(cards.length,3);assert.equal(playerEdition,'26.19');
 const browser=await pixelBrowser();
 try {
   // The warmed-cache live check uses checkModEdition separately, after a real deployment.
@@ -22,6 +22,9 @@ try {
     if(javaScriptEnabled){await p.goto(origin);await checkModEdition(p,playerEdition,sitePullRequest);}
     else {
       const old=JSON.parse(await readFile(new URL('../../1989roto/web/src/unlisted.json',import.meta.url),'utf8'));
+      await p.goto(origin+'/downloads/android/');
+      assert.equal(await p.getByRole('link',{name:'Download APK',exact:true}).getAttribute('href'),downloads.player);
+      assert.equal(await p.locator('[data-player-edition]').innerText(),playerEdition);
       await p.goto(origin+'/mods/');assert.equal(await p.getByRole('article').count(),catalogue.length);
       for(const {slug,sha256,filename} of old){
         for(const path of [`/mods/${slug}/`,`/art/${slug}.svg`,`/packs/${sha256}/${filename}`]){

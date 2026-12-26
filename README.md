@@ -5,7 +5,7 @@
 
 ## Play
 
-Use Android 9 or later and your own copy of Granny: Legacy Mobile 1.3.3. In the new player, **Add mod → Published mods** opens the in-app catalogue. You can also choose your own `.roto` files. Arrange your library, then **Sign Granny**. Confirm **Install** or **Update** in Android. The player includes neither the game nor any mods.
+Use Android 9 or later and your own copy of Granny: Legacy Mobile 1.3.3. In [26.19](1989/checks/results/mod-studio/v26.19/README.md), **Add mod → Published mods** opens the in-app catalogue. You can also choose your own `.roto` files. Arrange your library, then **Sign Granny**. Confirm **Install** or **Update** in Android. The player includes neither the game nor any mods.
 
 Already using 1989? Update the existing app; don’t uninstall it or clear its data. [Phone instructions](1989/mod-studio/README.md)
 
