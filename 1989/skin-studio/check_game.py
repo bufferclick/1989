@@ -59,11 +59,11 @@ def installed(src,geometry):
 BUTTON=(1440-340,390)
 CONTROL=(940,317,1332,458)
 
-def caption(pkg, label, present):
+def caption(pkg, label, present, region=CONTROL):
     raw=r.base.snap(pkg);assert raw, 'Game left title before the TEXTURES observation'
     with Image.open(io.BytesIO(raw)) as im:
         assert im.size==(1440,720)
-        mask=im.crop(CONTROL).convert('L').point(lambda p:255 if p>=178 else 0,'1')
+        mask=im.crop(region).convert('L').point(lambda p:255 if p>=178 else 0,'1')
     box=mask.getbbox();pixels=mask.histogram()[-1]
     (r.OUT/('skin-'+label+'-title.png')).write_bytes(raw)
     if present:
@@ -79,7 +79,7 @@ def caption(pkg, label, present):
             print('::notice title=Signed TEXTURES control::'+base64.b64encode(f.getvalue()).decode(),flush=True)
     else:
         with Image.open(r.base.REFS/'before-play.png') as stock:
-            expected=stock.crop(CONTROL).convert('L').point(lambda p:255 if p>=178 else 0,'1')
+            expected=stock.crop(region).convert('L').point(lambda p:255 if p>=178 else 0,'1')
         assert expected.histogram()[-1]<100 and pixels<100, ('Title did not restore',pixels)
 
 
