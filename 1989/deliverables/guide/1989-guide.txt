@@ -36,16 +36,16 @@ CONTENTS
 32  Historical PC gameplay code / Touch, movement and view
 33  Historical PC gameplay code / Doors, aim and interaction
 34  Historical PC gameplay code / Inventory, item seeds and spawning
-35  Working player (not public 26.17) / Choose a Granny model on the development player
-36  Working player (not public 26.17) / Rebuild three working-player packs from the TXT
-37  Working player (not public 26.17) / Worker for the three development projects
-38  Working player (not public 26.17) / How the title and living mesh are bound
-39  Working player (not public 26.17) / What happens to the chosen GLB
-40  Working player (not public 26.17) / How to tell a moving skin from a successful import
-41  Working player (not public 26.17) / Bind the six gameplay control families
-42  Working player (not public 26.17) / Build and persist a control profile
-43  Working player (not public 26.17) / Portable control drafts and the loading screen
-44  Working player (not public 26.17) / Read battery temperature and thermal status
+35  Player 26.18 packs and their development sources / Choose a Granny model on player 26.18
+36  Player 26.18 packs and their development sources / Rebuild the three player 26.18 packs from the TXT
+37  Player 26.18 packs and their development sources / Worker for the three development projects
+38  Player 26.18 packs and their development sources / How the title and living mesh are bound
+39  Player 26.18 packs and their development sources / What happens to the chosen GLB
+40  Player 26.18 packs and their development sources / How to tell a moving skin from a successful import
+41  Player 26.18 packs and their development sources / Bind the six gameplay control families
+42  Player 26.18 packs and their development sources / Build and persist a control profile
+43  Player 26.18 packs and their development sources / Portable control drafts and the loading screen
+44  Player 26.18 packs and their development sources / Read battery temperature and thermal status
 45  Stable source reader / Package writer
 46  Stable source reader / Project and effect validation
 47  Stable source reader / Android archive reader
@@ -94,6 +94,7 @@ Which file do I need?
 
 Versions in this book
 The game version is 1.3.3. A player edition such as 26.16 describes 1989 for Android, not Granny. A compiler edition describes the Windows authoring program. A version such as Performance Stats 1.2 identifies an independent mod family. They do not advance together. In particular, 26.16 can change what a previously downloaded .roto does after re-signing without changing a byte of that .roto.
+Player 26.18 supports Better Controls 1.0, TEXTURES 1.0 and No Start Credits 1.1. These are separate downloads: updating 1989 does not add mods or change the already-installed game. For an existing Credits 1.0, keep the library row. Tap the update count on Home; only eligible rows say “update available”, even when off. Sign Granny and confirm Android’s game Update to apply the replacement. For the two new mods use Add mod → Download published mods, then Choose .roto files. Select the files themselves, not a download ZIP.
 The player source reader is pinned to the build that became public 26.17. Android 14 updated the installed public 26.16 app through its normal release channel and read back the exact 26.17 APK. Check the player edition on your own device. The public Windows compiler is still 26.15; the separately labelled project-worker listings describe the tested authoring source, not a newly released EXE. The offline writer in the Practice workshop checks the selected player contract.
 
 What “works” means
@@ -110,9 +111,9 @@ Find your starting point
 
 • Add TEXTURES in an editable project (https://1989.ro.to/guide/#ch-textures)
 
-• Choose a GLB with the development player (https://1989.ro.to/guide/#ch-mobile-textures)
+• Choose a GLB with player 26.18 (https://1989.ro.to/guide/#ch-mobile-textures)
 
-• Rebuild the three development packs from text (https://1989.ro.to/guide/#ch-lab-packs)
+• Rebuild the three published packs from text (https://1989.ro.to/guide/#ch-lab-packs)
 
 • Identify which code can change your game (https://1989.ro.to/guide/#ch-target)
 
@@ -135,7 +136,7 @@ Find the shortest route to a test
 
 • New runtime behavior: decide where it runs. The manager can choose files and prepare a sign. The local Android game host can respond to Android lifecycle or battery events. Unity owns bones, animation, collisions, raycasts and the active scene. Putting C# into the pack does not move the work into Unity.
 
-• Development Android player: the sign-time TEXTURES chapter and Lab files describe a separate stock-game adapter. Do not mix it up with the owner Unity importer or the stable 26.17 player.
+• Android player 26.18+: the sign-time TEXTURES chapter and Lab files describe a separate stock-game adapter. Do not mix it up with the owner Unity importer or the stable 26.17 player.
 
 • Game owner with the editable project: start with TEXTURES, then the four owner-source chapters. These contain the picker, mesh builder, rest-rig exporter, visual author, component wiring and engine test. They are intentionally separate from the public player contract.
 
@@ -387,6 +388,12 @@ overlay/hud/performance.json
 overlay/options/granny-spawn.json
 Player 26.15+: {"rooms":["basement","living-room","bedroom","middle-floor"]}. Adds a separate four-stop Options slider, not an Item Preset or arbitrary coordinate. On 26.17 its caption shows the selected room.
 
+overlay/controls/editor.json
+Player 26.18+: {"editor":"better-controls"}. Save a layout, then sign and install again to change the game’s touch targets.
+
+overlay/actors/granny-visual.json
+Player 26.18+: {"profile":"living-granny"}. Enables the TEXTURES picker for a compatible rigged GLB; no model travels in the mod. For this sign turn off Better Controls, menu subtitle, scoped intro and room selector.
+
 overlay/graphics/render-budget.json
 Player 26.17+: {"profile":"mobile"} selects the reversible, lower-detail render profile. This does not remove the stock FPS limit. See Delivered frames, heating and touch response (https://1989.ro.to/guide/#ch-performance) for the measured tradeoff.
 
@@ -394,7 +401,7 @@ overlay/library/icon.png
 Player 26.15+: optional 256 × 256 still PNG for this library row. Not the signed game icon. The byline uses the creator field.
 
 overlay/start/credits.json
-{"skip":true} — player 26.14+. Omit the DVloper and OmGi startup presentations; keep the Unity splash. No timing or scene name may be supplied.
+{"skip":true} — player 26.14+. Omit the DVloper and OmGi startup presentations; keep the Unity splash. No Start Credits 1.1 adds "presentation":"loading-until-title" on player 26.18+ to show a local loading screen. Use the 1.0 file on older players. No timing or scene name may be supplied.
 
 overlay/visuals/saturation.json
 {"multiplier":2} doubles saturation of the rendered game. Range 0 (greyscale) to 3; 1 is neutral. Player 26.13+.
@@ -780,7 +787,7 @@ At every stop capture the entire Options surface, not just the new text. Check t
 Credits, the Unity wordmark and real loading time
 =================================================
 
-Stock Mobile 1.3.3 contains an authored three-entry startup playlist. The first sprite has an empty recorded name and a 2 s duration. The other entries are DVloperskylt3 at 2 s and OmGiCredit_GrannyProjects at 3.5 s. The optional No Start Credits pack in the released player omits the latter two; it does not make the stock engine wordmark disappear.
+Stock Mobile 1.3.3 contains an authored three-entry startup playlist. The first sprite has an empty recorded name and a 2 s duration. The other entries are DVloperskylt3 at 2 s and OmGiCredit_GrannyProjects at 3.5 s. No Start Credits 1.0 omits the latter two; it does not make the stock engine wordmark disappear. In 26.18, pack 1.1 adds a local loading screen during startup. In the 6 Hz cold-launch comparison the wordmark matched 9 stock frames, 0 with Credits alone, 0 with Credits and Stats, and 10 with Credits turned back off. That is a presentation change, not faster engine initialization.
 
 Why a shorter playlist is not fifty times faster loading
 Several things can overlap: Android creating the process, Unity starting, texture or shader work, a minimum splash display and the first menu frame. A 2.00 s authored interval divided by 50 is 0.04 s. It may not control the engine's own minimum display or total title-ready time. The 26.17 recipe requests the shorter surviving entry without accelerating the global game clock. The 0.04 s entry was read back in the signed game. At six samples per second, the Unity mark matched eight stock frames and ten modified frames; neither a skip nor a visible fifty-fold reduction was observed.
@@ -825,7 +832,7 @@ For perceived input delay, film a repeatable gesture and the first visible resul
 Better Controls: from a screen coordinate to the real button
 ============================================================
 
-Public 26.17 uses the stock positioning experience and resets its six position flags and axes on a new sign. The working player adds a separate Better Controls family, not a hidden setting in GrannyOptimized. Its declarative slot is overlay/controls/editor.json with the single value {"editor":"better-controls"}. Older players do not gain an editor by importing that file. Do not advertise an unissued APK or use the stable offline writer to claim this is a released contract.
+Public 26.17 uses the stock positioning experience and resets its six position flags and axes on a new sign. Player 26.18 adds a separate Better Controls family, not a hidden setting in GrannyOptimized. Its declarative slot is overlay/controls/editor.json with the single value {"editor":"better-controls"}. Older players do not gain an editor by importing that file. Use the three-pack authoring files for this slot; the older Practice writer only knows its documented editions.
 
 Trace one move end to end
 1. Pause → Controls Positioning is UI_Elements/SettingsOpened/RebindB, not one of the buttons inside the old chooser. The first-party author follows the listener that opens the positioning panel. The working game routes that entry to a named editor in the manager. A library entry can open the same draft.
@@ -836,7 +843,7 @@ Trace one move end to end
 Don't confuse the profile and the player's save
 The stock game writes CustomizedJoystick, JoystickX, JoystickY and corresponding names for the five other control families. Its sensitivity slider writes sensitivity. Those are Unity preferences; Better Controls drafts are manager data. A global in-place game update should retain the game ID, signing identity and these values. On one 1440 × 720 Android re-sign run the stick moved from (210,522) to (414,462), remained there through a cold launch and was found at (413,462) after re-sign; the chosen sensitivity thumb remained at x=566. These are observations in a disposable signed game, not pixel coordinates to hard-code on another screen. A cold launch alone tests the wrong thing. A matching document alone also tests the wrong thing: move the slider away, import the older document and read the real thumb again.
 An editor preview is not a hit test. In working-run 51836175459 the Pause centre moved from (63,60) to (1070,455) at 163% size and 70% opacity. A tap at the former location stayed in gameplay; a tap 50 pixels right of the new centre opened Pause. Re-entering the editor retained the position. The check then stopped while returning to the player; that run does not establish the later off/restore or document-import steps.
-In the development player a saved global editor draft adds a named betterControls object to 1989.global.settings/2. Each of Joystick, Settings, Crouch, Main, Drop and Use has normalized X/Y, size, opacity and a moved flag. A v1 document does not contain that section and should leave the draft alone. Export through Global settings file, change the draft, import, then sign and install to apply a restored layout. Re-sign an older global game with a supporting player before transferring v2. The stock-position and sensitivity test is separate: a full cold export comparison includes Preset, not just the sliders you can see.
+In player 26.18 a saved global editor draft adds a named betterControls object to 1989.global.settings/2. Each of Joystick, Settings, Crouch, Main, Drop and Use has normalized X/Y, size, opacity and a moved flag. A v1 document does not contain that section and should leave the draft alone. Export through Global settings file, change the draft, import, then sign and install to apply a restored layout. Re-sign an older global game with a supporting player before transferring v2. The stock-position and sensitivity test is separate: a full cold export comparison includes Preset, not just the sliders you can see.
 
 Measure latency without promising a fake number
 The working Android host requests unbuffered touchscreen dispatch for every signed game on touch-down. This does not introduce another timer and is not a GO, Better Controls or user opt-out setting. The OS, sensor, Unity input/update cycle, GPU, compositor and display still exist. A 120 Hz display has an 8.33 ms frame period; a 60 Hz display has 16.67 ms. A pointer can arrive just after a frame deadline. A universal maximum of 1 ms from touch to visible response is not achievable here. Record the hardware, refresh rate, sample size, measured stage and tail, not just the fastest tap.
@@ -856,7 +863,8 @@ Is a mod update installed?
 “Update available” is discovery. “2 mods updated” with old → new revisions is a completed library replacement, not an APK offer. A fresh mod, a stale file and a failed download must not be counted as updated. A previous persistent receipt may remain visible until dismissed; Details identifies its revisions. Sign and install the game again to use the updated winning mods. Updating the player itself is a separate operation. Working-run 51836175459 used Files to replace an installed, disabled Better Controls 0.9 with 1.0. Re-entry still showed the receipt; dismissing it did not turn the mod on.
 
 Did Made with Unity disappear?
-Shortening the first playlist entry and removing two authored credits did not remove the Unity wordmark on public 26.17. The working No Start Credits path puts a dismissible local loading screen over startup until the colored game scene is ready (with a timeout). It is not a 50× engine clock. For a visible claim, record a cold launch from before the first frame to a matched, interactive title. Identify the wordmark in the stock recording, then search the signed recording at the same cadence and location. Require both a positive stock control and no signed matches, plus the restored off path. A faster time to title or an empty playlist is not this test. In boot subtest 51833811268, the wordmark matched 9 stock frames and 0 of 78 signed frames at 6 samples/s, with Stats enabled. Both reached the title. The later global.settings observer in that workflow failed; this subtest did not publish an update. A later cold comparison in 51835823900 found 8 stock matches, 0 of 79 with the mod and Stats, 10 of 95 after switching the mod off, and 0 of 65 with the mod alone. Play from the solo title opened Options. This was a working-host subtest before the separate 1.0 → 1.1 pack replacement, not a passing settings check or a 50× speed measurement.
+Shortening the first playlist entry and removing two authored credits did not remove the Unity wordmark on public 26.17. The 1.1 No Start Credits path on player 26.18 puts a dismissible local loading screen over startup until the colored game scene is ready (with a timeout). It is not a 50× engine clock. For a visible claim, record a cold launch from before the first frame to a matched, interactive title. Identify the wordmark in the stock recording, then search the signed recording at the same cadence and location. Require both a positive stock control and no signed matches, plus the restored off path. A faster time to title or an empty playlist is not this test. In boot subtest 51833811268, the wordmark matched 9 stock frames and 0 of 78 signed frames at 6 samples/s, with Stats enabled. Both reached the title. The later global.settings observer in that workflow failed; this subtest did not publish an update. A later cold comparison in 51835823900 found 8 stock matches, 0 of 79 with the mod and Stats, 10 of 95 after switching the mod off, and 0 of 65 with the mod alone. Play from the solo title opened Options. This was a working-host subtest before the separate 1.0 → 1.1 pack replacement, not a passing settings check or a 50× speed measurement.
+The 26.18 source device check (51953310687, second attempt) identified the wordmark in 9 stock samples, 0 with Credits 1.1 and Stats, 0 with Credits alone, and 10 after turning Credits off. The first attempt never matched the unmodified stock title. These recordings compare visibility at 6 samples/s; they do not measure a phone’s engine loading speed.
 
 
 19 / Observe the game
@@ -3119,15 +3127,15 @@ private void Update()
 }
 
 
-35 / Working player (not public 26.17)
-Choose a Granny model on the development player
-===============================================
+35 / Player 26.18 packs and their development sources
+Choose a Granny model on player 26.18
+=====================================
 
-If you have the public 26.17 Android player, stop here: it does not implement this slot. If you control an editable Unity project and want an immediate visual change, use the owner chapters. The Android prototype here has a different contract: choose in Files, then sign and install a new game copy. The GLB is not an APK, a texture PNG, a .roto payload, or a new AI for the enemy.
+If you have player 26.17, update the same 1989 installation first: 26.17 does not implement this slot. If you control an editable Unity project and want an immediate visual change, use the owner chapters. The Android 26.18 slot has a different contract: choose in Files, then sign and install a new game copy. The GLB is not an APK, a texture PNG, a .roto payload, or a new AI for the enemy.
 
 Which files go where?
-1. Rebuild the separate TEXTURES.roto using the three-development-packs chapter. Its entire effect is overlay/actors/granny-visual.json containing {"profile":"living-granny"}. It selects code already in the development player. It does not contain a model or a script.
-2. Export the Mobile 1.3.3 rest rig with Authoring/mobile_rig.py and make narrow.glb and wide.glb using Authoring/build_skin.py in the owner source reader. Or supply your own geometry on this rig. Use the existing material’s UV atlas. For this particular Android prototype the limits are 1 MiB, 1,024 vertices and 3,072 indices (1,024 triangles), not the larger owner-importer limits. No external textures, additional meshes, animation clips or replacement bones are loaded.
+1. Download the separate TEXTURES.roto from the mods page or rebuild its exact inputs in the three-pack chapter. Its entire effect is overlay/actors/granny-visual.json containing {"profile":"living-granny"}. It selects code already in player 26.18. It does not contain a model or a script.
+2. Export the Mobile 1.3.3 rest rig with Authoring/mobile_rig.py and make narrow.glb and wide.glb using Authoring/build_skin.py in the owner source reader. Or supply your own geometry on this rig. Use the existing material’s UV atlas. For this Android slot the limits are 1 MiB, 1,024 vertices and 3,072 indices (1,024 triangles), not the larger owner-importer limits. No external textures, additional meshes, animation clips or replacement bones are loaded.
 3. Import the .roto in the manager; leave it enabled. For this layout turn off Better Controls, menu subtitle, scoped intro and room selector first. The manager should refuse an unsupported combination rather than silently switching another mod off. Sign and accept Android’s install prompt. Keep the original installation.
 4. From the signed title, press TEXTURES and choose a .glb in Android Files. Cancel first; the current choice must stay selected. Try narrow.glb. A selection receipt records a private draft for this global or isolated game. It does not mean the visible Granny changed. Return to 1989, sign and accept the game update. Start a run and find the living actor. Repeat with wide.glb; try an incompatible file between good selections. A rejected file must leave the previous selection intact.
 5. For the stock appearance with the button still available, choose Restore original, then sign and install. To remove the button as well, disable TEXTURES and sign again. There is no need to clear saves. This experiment does not target the separate ending or ragdoll renderer.
@@ -3139,12 +3147,12 @@ What evidence do I need?
 Stock check 51838789490 at aee7a0d allocated mesh 867, kept mesh 588 unchanged and identified only the living renderer for redirection. The ordinary layout edits six archive blocks; the disposable camera layout edits ten. The camera was framed from 39 joints on original layer 10; no existing script or layer had to move. That is an asset check, not a sighting of a skin in gameplay. The accompanying device test reads the installed game, checks original components, and uses a camera attached only in a disposable test fixture. Its blank-geometry control must show background rather than another character or wall. Narrow and wide must each animate and cover measurably different areas. Look for the completed Android run, restore and off observations before calling this an installed-game result. Identical collision components still do not measure attack reach: compare contact at the same poses in controlled play before making a reach claim.
 
 
-36 / Working player (not public 26.17)
-Rebuild three working-player packs from the TXT
-===============================================
+36 / Player 26.18 packs and their development sources
+Rebuild the three player 26.18 packs from the TXT
+=================================================
 
-These are development inputs at aee7a0d (https://github.com/bufferclick/1989/tree/aee7a0dde8f63c37bbfab86c2f0681c483550815), not three published downloads. To reproduce the exact bytes, use Python 3.11+. Save all eleven LAB FILE blocks under one new directory, including worker/compiler.py in the stable source reader and worker/projects.py in the working reader. Online, Save file keeps the exact bytes; place each file under the path shown. In the TXT save the content through its final newline, without the marker lines. No checkout, pip install, game data, network access or account is needed to build these three packs. A compatible development player and the original game are separately required to exercise them.
-Use these family IDs only to reproduce these exact examples locally. Create a new identity for an unrelated mod. Do not publish an experiment as an update to somebody else’s family. No Start Credits 1.1 is a replacement for 1.0 in a compatible player, not a second family. The public site still offers 1.0.
+These are the author inputs pinned at aee7a0d (https://github.com/bufferclick/1989/tree/aee7a0dde8f63c37bbfab86c2f0681c483550815), not the files to select in Android Files. For installation use the individual .roto downloads on the mods page (https://1989.ro.to/mods/). To reproduce the exact bytes, use Python 3.11+. Save all eleven LAB FILE blocks under one new directory, including worker/compiler.py in the stable source reader and worker/projects.py in the working reader. Online, Save file keeps the exact bytes; place each file under the path shown. In the TXT save the content through its final newline, without the marker lines. No checkout, pip install, game data, network access or account is needed to build these three packs. Player 26.18 or later and the original game are separately required to exercise them.
+Use these family IDs only to reproduce these exact examples locally. Create a new identity for an unrelated mod. Do not publish an experiment as an update to somebody else’s family. No Start Credits 1.1 is a replacement for 1.0 in a compatible player, not a second family. The Credits page also keeps the 1.0 download for older players.
 
 TEXTURES
 
@@ -3258,7 +3266,7 @@ python worker/compiler.py --project No-Start-Credits.1989project No-Start-Credit
 Expected 562 bytes · SHA-256 a591e4d2f693fae20abd77349a2e8d9ec7fb8c381c6655383c43bd67c4e7cbb9. A matching pack tests the authoring contract, not Android gameplay.
 
 
-37 / Working player (not public 26.17)
+37 / Player 26.18 packs and their development sources
 Worker for the three development projects
 =========================================
 
@@ -3465,7 +3473,7 @@ def save(p,filename):
 END LAB FILE
 
 
-38 / Working player (not public 26.17)
+38 / Player 26.18 packs and their development sources
 How the title and living mesh are bound
 =======================================
 
@@ -3578,7 +3586,7 @@ if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('stock',type=Path);p.add_argument('world',type=Path);p.add_argument('out',type=Path);p.add_argument('--test-camera',action='store_true');a=p.parse_args();build(a.stock,json.loads(a.world.read_bytes()),a.out,a.test_camera)
 
 
-39 / Working player (not public 26.17)
+39 / Player 26.18 packs and their development sources
 What happens to the chosen GLB
 ==============================
 
@@ -3734,7 +3742,7 @@ internal class SkinMesh(val vertices:ByteArray, val indices:ByteArray, val count
 }
 
 
-40 / Working player (not public 26.17)
+40 / Player 26.18 packs and their development sources
 How to tell a moving skin from a successful import
 ==================================================
 
@@ -3898,7 +3906,7 @@ if __name__=='__main__':
         print('::error title=Installed skin check::'+' | '.join(traceback.format_exc(limit=5).splitlines())[-2000:],flush=True);r.screen('skin-failure.png');raise
 
 
-41 / Working player (not public 26.17)
+41 / Player 26.18 packs and their development sources
 Bind the six gameplay control families
 ======================================
 
@@ -3968,7 +3976,7 @@ def author(level,body):
     ops=[(a,4,struct.pack('<f',v)) for a,_,_,v in records]+[(flag,1,b'\x01')];edits=compose(len(body),nav_edits,sorted(ops));return edits,records,link,flag
 
 
-42 / Working player (not public 26.17)
+42 / Player 26.18 packs and their development sources
 Build and persist a control profile
 ===================================
 
@@ -4155,7 +4163,7 @@ internal class PracticeField:Drawable(){
 }
 
 
-43 / Working player (not public 26.17)
+43 / Player 26.18 packs and their development sources
 Portable control drafts and the loading screen
 ==============================================
 
@@ -4275,7 +4283,7 @@ final class StartupScreen {
 }
 
 
-44 / Working player (not public 26.17)
+44 / Player 26.18 packs and their development sources
 Read battery temperature and thermal status
 ===========================================
 

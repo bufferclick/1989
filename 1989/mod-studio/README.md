@@ -1,31 +1,33 @@
 # 1989 on Android
 
-[**Download stable 1989 26.17 (APK, player only)**](https://github.com/bufferclick/1989/releases/download/1989-player-v26.17/1989.apk) · [Website](https://1989.ro.to/) · [Community mods](https://1989.ro.to/mods/)
+[**Download stable 1989 26.18 (APK, player only)**](https://github.com/bufferclick/1989/releases/download/1989-player-v26.18/1989.apk) · [Website](https://1989.ro.to/) · [Community mods](https://1989.ro.to/mods/)
 
 1. Install and open **1989**. Use your own Granny: Legacy Mobile 1.3.3 installation, or select its original APK through Android Files. The game is not included. Allow at least 1.4 GB of internal staging space plus room to install the separate game.
-2. **Add mod → Choose .roto files**, or **Browse Community Mods** to download a mod. No examples are preinstalled. Tap a mod to turn it off or move it **up or down one place**. At each setting the highest enabled mod wins. The signing button counts only contributors.
+2. **Add mod → Choose .roto files**, or **Download published mods** for compatible downloads. **Browse Community Mods** opens the website. No examples are preinstalled. Tap a mod to turn it off or move it **up or down one place**. At each setting the highest enabled mod wins. The signing button counts only contributors.
 3. **Sign Granny**. The game APK is built, signed, verified and staged privately. If Android asks, allow this app as an install source. Confirm **Install** or **Update** in the Android package installer. No broad storage access or trip to Downloads is needed. Cancel to return without installing; **Install game** retries. After successful installation, 1989 removes the temporary game APK and opens that signed game.
 
 **Advanced settings on Home** shows the separate game's name and icon. Tap **Edit**. Blank name / **Use mod icon** follow the stack; **Original game** restores Granny’s branding even when a pack supplies its own. Choose your own image through Files. **Appearance** supports System (default), Light, and Dark. **Links and help** includes both GitHub projects, Releases, Game Jolt, the author guide, and the mod catalogue.
 
 **Keep your earlier 1989 apps and their data.** Each installation holds the private key for the game copies it signs. Existing games and their saves aren't migrated or overwritten by another signer. If necessary, choose **Make separate copy** for a different game ID and new saves; to keep updating the old copy use the manager that signed it.
 
-## What changes when signing with 26.17
+## Mods that need player 26.18
+
+[Download Better Controls 1.0, TEXTURES 1.0 and No Start Credits 1.1 separately](../mods/README.md). If you already have Credits 1.0, keep it and tap the mod update count on Home. Its enabled state and position stay unchanged. You can import all three files together. When signing, choose between TEXTURES and Better Controls; for TEXTURES also turn off menu subtitle, scoped intro and room selector. Neither updating a mod nor installing the player update changes the installed game until you sign and confirm Android's game update.
+
+[Release, player update and separate mod import checks](../checks/results/mod-studio/v26.18/README.md) · [Skin picker and model requirements](../skin-studio/README.md) · [Control editor](../control-studio/README.md).
+
+## Earlier: signing with 26.17
 
 - **Granny Spawn Selector:** [actual Options screenshot](../checks/results/mobile-1.3.3/room-captions/options.jpg) · [all four rendered captions and observed spawn positions](../checks/results/mobile-1.3.3/room-captions/observations.json). The new independent rail was at y=513 vs y=434 for Item Preset on the 1440×720 test screen. The [released player also played all four stops and restored stock](../checks/results/mod-studio/v26.17/release-selector.json).
 - **No Start Credits:** [cold-launch recording measurements](../checks/results/mobile-settings/26.17/boot.json). The signed game skipped the two credit sprites and reached a matched title in 11.69 s versus 19.43 s stock in this comparison. The Unity wordmark was still visible (10 vs 8 positive samples at 6 Hz). Requesting 0.04 s for its playlist entry **did not** make Unity or the loader 50× faster.
 - **[GrannyOptimized .roto](https://github.com/bufferclick/1989/releases/download/roto-mods-26.17/GrannyOptimized.roto):** [separate GO project, tradeoffs and test protocol](../optimization-lab/README.md). The stock FPS slider has [six actual labels](../checks/results/mobile-1.3.3/frame-limits/captions.json); its highest is 144, not uncapped. The graphics profile does not change the FPS cap. It requires player 26.17+. [Off/on measurements on the issued player](../checks/results/mod-studio/v26.17/frames.md).
 - **Performance Stats:** the released player keeps the horizontal margin and increases the bottom inset by **two physical pixels**. [Matched gameplay glyphs](../checks/results/mobile-settings/26.17/corrected-meter.json) moved dx=0, dy=−2 on the API 34 test screen. Signing the game again is required for renderer changes; the separately downloaded Stats 1.2 pack itself has not changed.
 
-**[Download the development mod files](../mods/README.md#three-mods-for-the-development-player)**: Better Controls 1.0, TEXTURES 1.0, and No Start Credits 1.1. Public 26.17 cannot apply these revisions.
-
-**Development checks, not 26.17 downloads:** [TEXTURES in the installed game: narrow, wide, empty and restored](../checks/results/working-player/skin-models.md) · [Better Controls, settings transfer, No Start Credits 1.1 and frame timings](../checks/results/working-player/README.md). The skin picker changes the living visual on the next sign and Android game update. The test cameras are not a player feature. The issued No Start Credits 1.0 file has not been replaced.
-
 ## Update a stable player
 
-If you have stable **26.16**, open that same player online with automatic checks on. It announces **New update available** and downloads the signed **26.17** APK itself. Tap **Update** after verification, then confirm Android’s **Update**. For a manual check, use **⋯ → Updates → Check now**. Installing the versioned APK above over the existing player also works. **Do not uninstall 1989 or clear its data.** A fresh installation starts empty; an update keeps the library, its order, enabled states and local game signer. The player update does not change the game already installed. To apply a new mod or renderer, **Sign Granny** and confirm Android’s game **Update**. Previously issued numbered previews are not on this channel. New player editions are [stable only](publish/STABLE.md).
+If you have stable **26.17**, open that same player online with automatic checks on. It announces **New update available** and downloads the signed **26.18** APK itself. Tap **Update** after verification, then confirm Android’s **Update**. For a manual check, use **⋯ → Updates → Check now**. Installing the versioned APK above over the existing player also works. **Do not uninstall 1989 or clear its data.** A fresh installation starts empty; an update keeps the library, its order, enabled states and local game signer. The player update does not change the game already installed. To apply a new mod or renderer, **Sign Granny** and confirm Android’s game **Update**. Previously issued numbered previews are not on this channel. New player editions are [stable only](publish/STABLE.md).
 
-[26.17 public APK and update-feed verification](../checks/results/mod-studio/v26.17/publication.json) · [Real 26.16 → 26.17 Android update](../checks/results/mod-studio/v26.17/public-update.json) · [owner key backup](publish/PLAYER-KEY.md).
+Earlier checks: [26.17 public APK and update-feed verification](../checks/results/mod-studio/v26.17/publication.json) · [Real 26.16 → 26.17 Android update](../checks/results/mod-studio/v26.17/public-update.json) · [owner key backup](publish/PLAYER-KEY.md).
 
 **When does the notice appear?** 26.15 offers **Update 1989?** after a newer APK has downloaded and verified. Starting in 26.16, **New update available** appears as soon as a newer stable version is discovered. Downloading is automatic, but **Update** stays disabled until verification and Android still asks for confirmation. [Updater check](../checks/results/mod-studio/v26.16/README.md).
 
@@ -34,16 +36,16 @@ If you have stable **26.16**, open that same player online with automatic checks
 Open **⋯ → Updates** in each app. Both icons can say **1989**, but the screens tell them apart:
 
 - **“This is a side-by-side preview”** identifies the numbered preview. It has its own library and does not receive player updates. Installing its APK again will not update the stable app.
-- **“Installed: 26.16”** in your original app: open it online with auto-check on, or tap **Check now**. 26.17 is an in-place **Update**; cancel if Android offers to **Install** a second app instead.
-- **“Installed: 26.17”** in the original app means this update is installed. If it is the newest stable release, **Up to date · v26.17** is the expected result.
+- **“Installed: 26.17”** in your original app: open it online with auto-check on, or tap **Check now**. 26.18 is an in-place **Update**; cancel if Android offers to **Install** a second app instead.
+- **“Installed: 26.18”** in the original app means this update is installed. If it is the newest stable release, **Up to date · v26.18** is the expected result.
 
 Keep the app that holds your mods and signs your game. **Do not uninstall it or clear its data** to try to get an update. A stable update must use the existing Android package ID and signing key; there is no setting that converts a preview into one.
 
 ## Global settings and mod updates
 
-Leave **Global settings** on to keep using the same signed game. Settings and progress are saved by the game during play. In the working player, global re-signs preserve control positions and sensitivity. Public 26.17 still resets the six positions between signs. Turn the switch off to make an isolated game without touching the global one. The [Android 14 test](../checks/results/mod-studio/v26.13/README.md) observed that the FOV stayed at **85f**, a **995** balance and purchase survived, and the isolated game started at **0**. It did not earn an achievement.
+Leave **Global settings** on to keep using the same signed game. Settings and progress are saved by the game during play. In 26.18, global re-signs preserve control positions and sensitivity. Public 26.17 resets the six positions between signs. Turn the switch off to make an isolated game without touching the global one. The [Android 14 test](../checks/results/mod-studio/v26.13/README.md) observed that the FOV stayed at **85f**, a **995** balance and purchase survived, and the isolated game started at **0**. It did not earn an achievement.
 
-1989 checks its library against the [public mod catalogue](https://1989.ro.to/mods/). On Home, the working player shows **1 mod can be updated** or, for example, **2 mods can be updated**. Only the affected rows have **update available** under the name and author (uppercase on issued 26.17). With no matching newer versions, neither the count nor the badges appear. Tap the count to update. This updates the library entries in place and keeps their priority and on/off switches. **Sign Granny** again and confirm **Update** in Android to change the installed game. In the [public Android 14 test](../checks/results/mod-studio/v26.14/public-game.json), neither updating the player nor replacing Stats 1.1 with 1.2 changed a byte of the installed game before that last step. Community updates require a reviewed release, not just a matching title or a landing page.
+1989 checks its library against the [public mod catalogue](https://1989.ro.to/mods/). On Home, 26.18 shows **1 mod can be updated** or, for example, **2 mods can be updated**. Only the affected rows have **update available** under the name and author (uppercase on issued 26.17). With no matching newer versions, neither the count nor the badges appear. Tap the count to update. This updates the library entries in place and keeps their priority and on/off switches. **Sign Granny** again and confirm **Update** in Android to change the installed game. In the [public Android 14 test](../checks/results/mod-studio/v26.14/public-game.json), neither updating the player nor replacing Stats 1.1 with 1.2 changed a byte of the installed game before that last step. Community updates require a reviewed release, not just a matching title or a landing page.
 
 ## Does each new mod need a player update?
 
@@ -57,7 +59,7 @@ The [mods catalogue](https://1989.ro.to/mods/) lists optional `.roto` files indi
 
 - [**Fast Intro 3.2**](https://1989.ro.to/mods/fast-intro/): speeds up the loaded introduction, including **Pause → Restart Run**, then returns to the normal clock. It does not raise the FPS cap.
 - [**Performance Stats 1.2**](https://1989.ro.to/mods/performance-stats/): FPS and decimal milliseconds per delivered game frame, not network latency. Pack v1.2 works with 26.14+. Re-sign with 26.15 to move the same meter two pixels right without changing its size or opacity. Turn the mod off and sign again to hide it.
-- [**No Start Credits 1.0**](https://1989.ro.to/mods/no-start-credits/): skips the two game-credit slides, not the Unity splash or the Day 1 intro. Requires 26.14.
+- [**No Start Credits 1.1**](https://github.com/bufferclick/1989/releases/download/roto-mods-26.18/No-Start-Credits.roto): skips the two game credits and presents a local loading screen during startup. Requires 26.18+. For players 26.14–26.17, [the original 1.0 file](https://github.com/bufferclick/1989/releases/download/roto-compiler-26.15/No-Start-Credits.roto) skips the game credits but leaves the Unity wordmark visible.
 - [**Granny Spawn Selector 1.1**](https://1989.ro.to/mods/granny-spawn-selector/): download the standalone `.roto` for **26.15+**. Update the player first if you have 26.14.
 
 [Windows project editor](https://1989.ro.to/downloads/compiler/) · [Complete field guide](https://1989.ro.to/guide/). The compiler creates `.roto` data files, not game APKs. Keep the editable project and its bundle UUID so later versions update the same mod.

@@ -1,0 +1,30 @@
+{
+  "run": 51953310809,
+  "job": 160653193837,
+  "attempt": 4,
+  "target": "351c41154675e41808ef69083816b6d1d6fd5482",
+  "artifact": 17916653020,
+  "archiveDigest": "sha256:4121ddbedd3d2d3c1a8a69d5bbb29fb4c1c69e1acb9b33d6e0ce434a76b3bfba",
+  "result": {
+    "previous": "04269f0351e5aeb4eed6d966efbb1848f71bcfe9ab25a4d4c93dab5fda92360e",
+    "installed": "6b14bbbf0d2567073e45d8a983db8e2acae8ba317a90a6e1e22d4f53e7a738a0",
+    "package": "app.buffer.n1989.player",
+    "previousVersion": "26.17",
+    "version": "26.18",
+    "versionCode": 26018,
+    "source": "Production stable channel on entry; no account, manual check, loopback server or injected APK.",
+    "automaticDownload": true,
+    "offerUi": "Automatic New update available dialog on entry.",
+    "androidConsent": true,
+    "sha256": {
+      "public-discovery.png": "084dc8f0c5014a84a81a67ed468d931209e076567ead3e12052f7c970249235c",
+      "public-offer.png": "084dc8f0c5014a84a81a67ed468d931209e076567ead3e12052f7c970249235c",
+      "android-confirm.png": "8dc9c8642ac66608c498d0988c72063eca65d957f54c615082f9669ad5f5e20d",
+      "updated-player.png": "0d96d313ac6cb7e39f83880694cc0811fa205530e81278be1e6ee8afd33650c8"
+    }
+  },
+  "previousObservation": {
+    "job": 160651542143,
+    "stage": "Discovered 26.18 but the release service could not be reached for the APK. Same public APK on the successful fresh Android run; no reinstall or injected update."
+  }
+}

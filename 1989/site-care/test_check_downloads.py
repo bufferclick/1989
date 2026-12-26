@@ -23,6 +23,11 @@ class CandidateDownloads(unittest.TestCase):
         rows=targets(text)
         self.assertIn(('selector','roto-compiler-26.15','Granny-Spawn-Selector.roto'),rows)
         self.assertIn(('player','1989-player-v'+edition,'1989.apk'),rows)
+        if any(k=='textures' for k,_,_ in rows):
+            self.assertIn(('legacyCredits','roto-compiler-26.15','No-Start-Credits.roto'),rows)
+            for key,file in [('credits','No-Start-Credits'),('controls','Better-Controls'),('textures','TEXTURES')]:
+                self.assertIn((key,'roto-mods-26.18',file+'.roto'),rows)
+            with self.assertRaises(ValueError):targets(text.replace("  credits: releases + 'roto-mods-26.18/", "  credits: releases + 'roto-compiler-26.15/"))
         if any(k=='optimized' for k,_,_ in rows):
             self.assertIn(('optimized','roto-mods-26.17','GrannyOptimized.roto'),rows)
             with self.assertRaises(ValueError):targets(text.replace("  optimized: releases + 'roto-mods-", "  optimized: releases + 'roto-compiler-"))

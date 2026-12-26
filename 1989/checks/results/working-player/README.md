@@ -1,6 +1,6 @@
 # Working Android player checks — not a release
 
-The stable download is still [26.17](../mod-studio/v26.17/README.md). Test APKs on this branch are not an update to that download. Do not reinstall or clear a player's data to try these results.
+These are historical development checks, not downloadable APKs. For the issued player, the three separate `.roto` files and the actual public Android update, use the [26.18 release and import checks](../mod-studio/v26.18/README.md). Keep your existing installation and its data.
 
 ## Same-source integration check
 

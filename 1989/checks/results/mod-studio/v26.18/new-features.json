@@ -1,0 +1,416 @@
+{
+  "skin-device": {
+    "run": 51953310660,
+    "job": 160629834244,
+    "artifact": 17913838859,
+    "digest": "sha256:4a5d3fdbf6ba633af35d4d07b7aca1f95c65aa0f282f487abf544cb1394e278d",
+    "observation": {
+      "edition": "26.18",
+      "scope": "Android 14 side-by-side, private camera tracks living renderer; sign/install for each change, not hot reload. Original colliders and animation components byte-identical, not a physical reach trial.",
+      "source": "351c41154675e41808ef69083816b6d1d6fd5482",
+      "run": 51953310660,
+      "views": {
+        "narrow": {
+          "foregroundAreas": [
+            2419,
+            2656,
+            2409,
+            2426,
+            2591,
+            2486
+          ],
+          "frames": 6,
+          "changedShapePixels": 742
+        },
+        "wide": {
+          "foregroundAreas": [
+            7047,
+            6009,
+            5172,
+            6909,
+            5705,
+            5187
+          ],
+          "frames": 6,
+          "changedShapePixels": 1314
+        },
+        "empty": {
+          "foregroundAreas": [
+            0,
+            24,
+            0,
+            0,
+            34,
+            0
+          ],
+          "frames": 6,
+          "samplePixels": 23040
+        },
+        "restored": {
+          "foregroundAreas": [
+            12832,
+            12668,
+            12654,
+            12389,
+            12314,
+            12665
+          ],
+          "frames": 6,
+          "changedShapePixels": 326
+        }
+      },
+      "isolatedView": "upperBody",
+      "overview": {
+        "narrow": {
+          "foregroundAreas": [
+            869,
+            864,
+            871,
+            869,
+            878,
+            881
+          ],
+          "frames": 6,
+          "changedShapePixels": 1064
+        },
+        "wide": {
+          "foregroundAreas": [
+            1741,
+            1658,
+            1659,
+            1757,
+            1717,
+            1664
+          ],
+          "frames": 6,
+          "changedShapePixels": 1453
+        },
+        "empty": {
+          "foregroundAreas": [
+            365,
+            405,
+            352,
+            363,
+            410,
+            356
+          ],
+          "frames": 6,
+          "samplePixels": 23040
+        },
+        "restored": {
+          "foregroundAreas": [
+            3368,
+            3389,
+            3374,
+            3357,
+            3357,
+            3367
+          ],
+          "frames": 6,
+          "changedShapePixels": 570
+        }
+      },
+      "physicsAndAnimationObjects": 2765,
+      "otherOriginalObjectsChecked": 27934,
+      "apks": {
+        "original": "215f5e1c075e4605c9da7f3420822ddcac1d7bd3d184cfb763e96e1f47165172",
+        "narrow": "15ef3b567e8db84ca6f7cf6f89cc5e08f30c04f7535d94cdf78e2211e29d6fe4",
+        "wide": "7c05a06895b7e093542cf8f0ca41cbc16bda2827c21910deae060159e9b123cf",
+        "empty": "df9336442f8ac943873b3c0f6793b594e7546fa08c8f38fc67169bf3d0e5ce53",
+        "restored": "8c41fd1d637f717e5af400bbc92e32dee957d7b7e43414afabbd404cb910c3d5",
+        "disabled": "baee50ed8a0981a048746a0f4f9e73b73a8f2db850bc0332ce5cdae98922959c"
+      }
+    }
+  },
+  "better-controls": {
+    "run": 51953310637,
+    "job": 160629834626,
+    "artifact": 17913469810,
+    "digest": "sha256:cad882419e6756c4c4417c8e980e9c848b4e4f433abbc361488c7b859c83c9a5",
+    "observation": {
+      "portableLayoutRestored": true,
+      "scope": "Android 14 disposable player, in-game entry, explicit game re-sign and restore",
+      "original": [
+        63,
+        60
+      ],
+      "moved": [
+        1070,
+        455
+      ],
+      "coldEditor": [
+        1070,
+        454
+      ],
+      "scale": "Scale: 163%",
+      "opacity": "Opacity: 70%",
+      "oldLocationIgnored": true,
+      "enlargedPauseResponded": true,
+      "stockEditorRestored": true,
+      "edition": "26.18",
+      "source": "351c41154675e41808ef69083816b6d1d6fd5482",
+      "run": 51953310637
+    }
+  },
+  "settings-file": {
+    "run": 51953310816,
+    "job": 160629834917,
+    "artifact": 17914722747,
+    "digest": "sha256:a5c1a6be7a13df49f4adc2eeb8b182b550b5b7bad4deaa7548330d75f1d49a19",
+    "observation": {
+      "scope": "Android Files and signed-out game UI on an isolated test fixture; only settings initialized on this device.",
+      "exported": "global.settings",
+      "backupKeys": [
+        "Arachno",
+        "CURVERSION",
+        "Chase",
+        "CustomizedJoystick",
+        "Dark",
+        "Diff",
+        "EFFECT_CC",
+        "EL",
+        "Extras",
+        "FlashL",
+        "Grandpa",
+        "Granny",
+        "GrannyWP",
+        "Holiday",
+        "JoystickX",
+        "JoystickY",
+        "LightsHouse",
+        "Limping",
+        "MoreTraps",
+        "Music",
+        "NewPlayerJoin",
+        "NewPlayerJoinMobileUpdate",
+        "OcclusionCullingOP",
+        "Outlines",
+        "PoisonTrap",
+        "Preset",
+        "PresetChoosin",
+        "Quality",
+        "RandomSeed",
+        "RoboDesigns",
+        "SPE",
+        "SlendrinaEnemy",
+        "SmoothM",
+        "Textures",
+        "V",
+        "cameraSmoothness",
+        "fieldOfViewDegrees",
+        "fpsLimitSetting",
+        "glitchesSetting",
+        "goldCoins",
+        "grandpaOptionPurchased",
+        "sensitivity"
+      ],
+      "balance": [
+        995,
+        937
+      ],
+      "FOV": [
+        85,
+        65
+      ],
+      "knobs": [
+        765,
+        648
+      ],
+      "layout": {
+        "control": "movement stick",
+        "stockAt": [
+          209,
+          522
+        ],
+        "movedAt": [
+          414,
+          462
+        ],
+        "sameSignCold": [
+          414,
+          462
+        ],
+        "sensitivityChosen": 566,
+        "sensitivityCold": 566
+      },
+      "differentStick": [
+        553,
+        549
+      ],
+      "restoredStick": [
+        414,
+        462
+      ],
+      "sensitivity": {
+        "group": "decimals",
+        "value": 6.2789288,
+        "differentThumb": 464,
+        "importedThumb": 566
+      },
+      "purchaseRetained": true,
+      "unknownKeyRejected": true,
+      "fullDocumentMatchedAfterColdLaunch": true,
+      "firstCoverage": {
+        "exportedCount": 42,
+        "excludedCount": 12,
+        "engineNamespaceCount": 4,
+        "otherTextCount": 0,
+        "otherNonTextCount": 8,
+        "unmappedStockNumericNames": [
+          "GameTimer",
+          "LavaFrance",
+          "Teddied"
+        ],
+        "unmappedStockTextNames": [],
+        "intentionallyNotPortable": [
+          "GameTimer",
+          "LavaFrance",
+          "Teddied"
+        ]
+      },
+      "secondCoverage": {
+        "exportedCount": 42,
+        "excludedCount": 12,
+        "engineNamespaceCount": 4,
+        "otherTextCount": 0,
+        "otherNonTextCount": 8,
+        "unmappedStockNumericNames": [
+          "GameTimer",
+          "LavaFrance",
+          "Teddied"
+        ],
+        "unmappedStockTextNames": [],
+        "intentionallyNotPortable": [
+          "GameTimer",
+          "LavaFrance",
+          "Teddied"
+        ]
+      },
+      "edition": "26.18",
+      "source": "351c41154675e41808ef69083816b6d1d6fd5482",
+      "run": 51953310816
+    }
+  },
+  "boot-check": {
+    "run": 51953310687,
+    "job": 160632757584,
+    "artifact": 17915251851,
+    "digest": "sha256:b2bb337c4e25f9a4012d0077a2f06cb3d4642d3d4d80837aadc1902afd7dac76",
+    "observation": {
+      "creditsUpdate": [
+        "1.0",
+        "1.1"
+      ],
+      "emulatedBatteryC": [
+        31.6,
+        35.7
+      ],
+      "scope": "Isolated Android fixture; Unity wordmark compared with stock at 6 samples/s. Local loading presentation until Unity draws the coloured scene; no claim of accelerated engine loading. Both reached title.",
+      "secondsToMatchedTitle": {
+        "stock": 20.029,
+        "signed": 12.113,
+        "signedOff": 17.019,
+        "signedWithoutStats": 12.321
+      },
+      "restored": {
+        "stockBox": [
+          166,
+          71,
+          211,
+          90
+        ],
+        "stockMatches": 9,
+        "signedMatches": 10,
+        "signedPeak": 0.998,
+        "signedFrames": 106,
+        "sampleHz": 6,
+        "stockMatchedSeconds": 1.5,
+        "signedMatchedSeconds": 1.67
+      },
+      "withoutStats": {
+        "stockBox": [
+          166,
+          71,
+          211,
+          90
+        ],
+        "stockMatches": 9,
+        "signedMatches": 0,
+        "signedPeak": 0.253,
+        "signedFrames": 79,
+        "sampleHz": 6,
+        "stockMatchedSeconds": 1.5,
+        "signedMatchedSeconds": 0.0
+      },
+      "stockPlaylist": [
+        [
+          "",
+          2.0
+        ],
+        [
+          "DVloperskylt3",
+          2.0
+        ],
+        [
+          "OmGiCredit_GrannyProjects",
+          3.5
+        ]
+      ],
+      "installedPlaylist": [
+        [
+          "",
+          0.03999999910593033
+        ]
+      ],
+      "installedSplashFlags": [
+        true,
+        true
+      ],
+      "androidSplashEnable": true,
+      "unity": {
+        "stockBox": [
+          166,
+          71,
+          211,
+          90
+        ],
+        "stockMatches": 9,
+        "signedMatches": 0,
+        "signedPeak": 0.254,
+        "signedFrames": 78,
+        "sampleHz": 6,
+        "stockMatchedSeconds": 1.5,
+        "signedMatchedSeconds": 0.0
+      },
+      "scores": [
+        {
+          "stockPeak": 0.874,
+          "stockMatches": 9,
+          "signedPeak": 0.353
+        },
+        {
+          "stockPeak": 0.994,
+          "stockMatches": 21,
+          "signedPeak": 0.652
+        }
+      ],
+      "displayed": [
+        [
+          5.0,
+          213.5
+        ],
+        [
+          5.0,
+          193.3
+        ],
+        [
+          6.0,
+          159.2
+        ]
+      ],
+      "edition": "26.18",
+      "source": "351c41154675e41808ef69083816b6d1d6fd5482",
+      "run": 51953310687
+    }
+  }
+}

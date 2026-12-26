@@ -9,7 +9,7 @@ FILES={'player':'1989.apk','compiler':'roto-mod-compiler.exe','intro':'Fast-Intr
 
 def targets(text):
     if f"const releases = '{BASE}';" not in text:raise ValueError('Wrong first-party release origin')
-    rows=re.findall(r"^  ([a-z]+): releases \+ '([a-zA-Z0-9.-]+)/([a-zA-Z0-9.-]+)',$",text,re.M)
+    rows=re.findall(r"^  ([a-z][A-Za-z]*): releases \+ '([a-zA-Z0-9.-]+)/([a-zA-Z0-9.-]+)',$",text,re.M)
     match=re.search(r"^export const playerEdition = '(\d{2}\.\d{1,3})';$",text,re.M)
     if not match:raise ValueError('Missing player edition')
     if text.count("  guide: '/guide/1989-guide.txt',\n")!=1:
@@ -23,11 +23,13 @@ def targets(text):
     if compiler=='26.11':del files['stats']  # No public compatible meter yet; never invent its release URL.
     if tuple(map(int,edition.split('.'))) >= (26,17):  # Issued independently of the compiler, never offer on the legacy player feed.
         files['optimized']='GrannyOptimized.roto'
+    new=tuple(map(int,edition.split('.'))) >= (26,18)
+    if new:files.update(controls='Better-Controls.roto',textures='TEXTURES.roto',legacyCredits='No-Start-Credits.roto')
     if len(rows)!=len(files) or {k:n for k,_,n in rows}!=files:raise ValueError('Mismatch between edition and published downloads')
     players={'1989-player-v'+edition}
     if tuple(map(int,edition.split('.'))) < (26,12):players.add('1989-player-preview-v'+edition)
     for k,t,n in rows:
-        if t not in (players if k=='player' else {'roto-mods-26.17'} if k=='optimized' else {'roto-compiler-'+compiler}):raise ValueError('Unexpected release tag: '+t)
+        if t not in (players if k=='player' else {'roto-mods-26.18'} if new and k in ('controls','textures','credits') else {'roto-mods-26.17'} if k=='optimized' else {'roto-compiler-'+compiler}):raise ValueError('Unexpected release tag: '+t)
     return rows
 
 class UnverifiedReleases(ValueError):
@@ -61,14 +63,30 @@ def published_pack(tag, name):
 def run():
     rows=targets((ROOT/'1989roto/web/src/downloads.js').read_text());tags=release_metadata(rows);sha=lambda b:hashlib.sha256(b).hexdigest()
     with tempfile.TemporaryDirectory() as tmp:
+        packs={}
+        for tag in {t for _,t,_ in rows if t.startswith('roto-mods-') and t!='roto-mods-26.17'}:
+            import sys
+            sys.path.insert(0,str(ROOT/'1989/mod-studio/publish'))
+            from release_mods import public_file, MANIFEST
+            raw=public_file(tags[tag],tag,MANIFEST,Path(tmp)/MANIFEST,256<<10);feed=json.loads(raw)
+            assert (feed['schema'],feed['channel'],feed['tag'])==(1,'stable',tag)
+            packs[tag]=feed['playerUpdates']
         for k,tag,name in rows:
             rel=tags[tag];assert rel['tag_name']==tag and rel['draft'] is False;asset,=[v for v in rel['assets'] if v['name']==name]
             url=BASE+tag+'/'+name;size=asset['size'];assert 0<size<=(220 if k=='compiler' else 32)*1024**2 and asset['browser_download_url']==url and asset['state']=='uploaded'
             f=Path(tmp)/name;subprocess.run(['curl','--fail','--silent','--show-error','--location','--proto','=https','--proto-redir','=https','--retry','2','--max-time','120','--max-filesize',str(size),'--output',f,url],check=True);data=f.read_bytes();digest=sha(data);assert len(data)==size and asset['digest']=='sha256:'+digest
             if k=='player':
-                edition=tag.split('-v')[-1];record=json.loads((ROOT/f'1989/checks/results/mod-studio/v{edition}/record.json').read_text())['manager']
+                edition=tag.split('-v')[-1];local=ROOT/f'1989/checks/results/mod-studio/v{edition}/record.json'
+                if local.is_file():record=json.loads(local.read_bytes())['manager']
+                else:
+                    from release_mods import check_player_proof, public_file
+                    proof=json.loads(public_file(rel,tag,'tested-player.json',Path(tmp)/'tested-player.json',128<<10));check_player_proof(proof);record=proof['manager']
                 preview='-preview-v' in tag;pkg='app.buffer.n1989.player'+('.preview'+edition.replace('.','') if preview else '')
                 assert rel['prerelease']==preview and (record['versionName'],record['package'],record['bytes'],record['sha256'])==(edition,pkg,size,digest)
+            elif tag in packs:
+                row,=[r for r in packs[tag] if r['file']==url];listing=json.loads((ROOT/'1989roto/web/src/mod-releases.json').read_bytes())
+                assert not rel['prerelease'] and [r for r in listing if r['id']==row['id']]==[row]
+                assert (row['bytes'],row['sha256'],row['requiresPlayer'])==(size,digest,'26.18') and data==published_pack(tag,name).read_bytes()
             elif k=='optimized':
                 receipt=json.loads((ROOT/'1989/checks/results/mod-studio/v26.17/granny-optimized-release.json').read_bytes())
                 row=receipt['catalogue'];assert row in json.loads((ROOT/'1989roto/web/src/mod-releases.json').read_bytes()) and not rel['prerelease']
@@ -77,6 +95,7 @@ def run():
                 edition=tag.removeprefix('roto-compiler-');checked=json.loads((ROOT/f'1989/checks/results/compiler/{edition}/release.json').read_text())['assets'][name]
                 assert not rel['prerelease'] and (checked['size'],checked['digest'],checked['browser_download_url'])==(size,'sha256:'+digest,url)
                 if k=='compiler':assert data.startswith(b'MZ')
+                if k=='legacyCredits':assert data==published_pack(tag,name).read_bytes()
                 if edition!='26.11':
                     if k in ('intro','stats','menu','saturation','credits','selector'):
                         assert data==published_pack(tag,name).read_bytes()

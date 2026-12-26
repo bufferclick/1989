@@ -2,21 +2,23 @@
 
 **By Buffer · Android 9 or later**
 
-[**Download 1989 26.17 for Android (APK)**](https://github.com/bufferclick/1989/releases/download/1989-player-v26.17/1989.apk) · [Stable release and update feed](https://github.com/bufferclick/1989/releases/tag/1989-player-v26.17) · [Optional mods](https://1989.ro.to/mods/)
+[**Download 1989 26.18 for Android (APK)**](https://github.com/bufferclick/1989/releases/download/1989-player-v26.18/1989.apk) · [Stable release and update feed](https://github.com/bufferclick/1989/releases/tag/1989-player-v26.18) · [Optional mods](https://1989.ro.to/mods/)
 
-**The APK is the player only.** It contains neither the game nor any mod. On a fresh install, the library starts empty. If you have stable **26.16**, open the same app online. With automatic checks on, it shows **New update available**, downloads 26.17 and enables **Update** after verification. Confirm **Update** in Android. You can also use **⋯ → Updates → Check now**. **Do not uninstall or clear data:** the update keeps your library, its priority, on/off states and the signing key for your game. [Public Android update test](1989/checks/results/mod-studio/v26.17/public-update.json).
+**The APK is the player only.** It contains neither the game nor any mod. On a fresh install, the library starts empty. If you have stable **26.17**, open the same app online. With automatic checks on, it shows **New update available**, downloads 26.18 and enables **Update** after verification. Confirm **Update** in Android. You can also use **⋯ → Updates → Check now**. **Do not uninstall or clear data:** the update keeps your library, its priority, on/off states and the signing key for your game. [Public 26.17 → 26.18 Android update](1989/checks/results/mod-studio/v26.18/public-update.json).
 
-Use your own Granny: Legacy Mobile 1.3.3 installation. Download a mod individually, then choose **Add mod → Choose .roto files → Sign Granny** and confirm **Install** or **Update**. Updating the player or a library entry does not change an installed game until you sign and install it again. Leave **Global settings** on to update the same signed game. [Phone instructions](1989/mod-studio/README.md) · [26.17 release checks](1989/checks/results/mod-studio/v26.17/README.md).
+Use your own Granny: Legacy Mobile 1.3.3 installation. Download a mod individually, then choose **Add mod → Choose .roto files → Sign Granny** and confirm **Install** or **Update**. Updating the player or a library entry does not change an installed game until you sign and install it again. Leave **Global settings** on to update the same signed game. [Phone instructions](1989/mod-studio/README.md) · [26.18 release and mod checks](1989/checks/results/mod-studio/v26.18/README.md).
 
 | Optional download | What changes after signing |
 |---|---|
 | [Fast Intro 3.2](https://1989.ro.to/mods/fast-intro/) | Shortens the loaded intro on first play and Restart Run, then restores the normal game clock. |
 | [Performance Stats 1.2](https://1989.ro.to/mods/performance-stats/) | Displays FPS and frame time in a 10sp, 50%-opaque bottom-left meter. In 26.17 the meter is two pixels higher than in 26.16, with no horizontal change. Keep pack 1.2 and re-sign the game. The milliseconds measure delivered game frames, not network ping. |
-| [No Start Credits 1.0](https://1989.ro.to/mods/no-start-credits/) | Skips the two game-credit slides. The Unity splash and Day 1 intro remain. |
+| [No Start Credits 1.1](https://github.com/bufferclick/1989/releases/download/roto-mods-26.18/No-Start-Credits.roto) | Player 26.18+. Replaces 1.0 without a second row. Skips the two game credits and shows a local loading screen during startup. |
+| [Better Controls 1.0](https://github.com/bufferclick/1989/releases/download/roto-mods-26.18/Better-Controls.roto) | Player 26.18+. Move, scale and fade game controls; save the layout and sign again. |
+| [TEXTURES 1.0](https://github.com/bufferclick/1989/releases/download/roto-mods-26.18/TEXTURES.roto) | Player 26.18+. Choose a compatible model for the living Granny and sign again. Use separately from Better Controls when signing. |
 | [Granny Spawn Selector 1.1](https://1989.ro.to/mods/granny-spawn-selector/) | Adds **Play → Options → Granny spawn** with four stops. In 26.17, the lower control names just the selected room. Requires player 26.15 or later; download the mod separately. |
 | [GrannyOptimized 1.0](https://github.com/bufferclick/1989/releases/download/roto-mods-26.17/GrannyOptimized.roto) | Separate optional graphics profile for player **26.17+**. Trade some texture and geometry detail for lower render cost. [Measured frames and limits](1989/checks/results/mod-studio/v26.17/frames.md). |
 
-**Looking for Better Controls, TEXTURES or No Start Credits 1.1?** [Download the three development `.roto` files](1989/mods/README.md#three-mods-for-the-development-player). They are separate files for the development player, not part of public 26.17 or its mod catalogue.
+**Already have Credits 1.0?** Update the same 1989 app, keep the mod and tap the mod update count. Updating the library does not change its order or turn on an off mod. [Individual downloads, instructions and older-player compatibility](1989/mods/README.md).
 
 [Standalone Windows compiler](https://1989.ro.to/downloads/compiler/) · [1989 field guide](https://1989.ro.to/guide/) · [Download the entire guide as .txt](https://1989.ro.to/guide/1989-guide.txt) · [Four-stop Android check](1989/checks/results/mod-studio/v26.17/release-selector.json) · [Verified live guide and mod pages](1989/checks/results/website/docs-reader/pages.json).
 

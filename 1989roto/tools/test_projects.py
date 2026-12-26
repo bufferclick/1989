@@ -29,7 +29,15 @@ class ProjectTests(unittest.TestCase):
             if name!='Fast-Intro':row['requiresPlayer']='26.15' if name=='Granny-Spawn-Selector' else '26.14'
             actual.append(row)
         optimized=release(official/'GrannyOptimized.roto',[],'roto-mods-26.17');actual.append(optimized|{'requiresPlayer':'26.17'})
-        self.assertEqual(actual,expected)
+        by_id={r['id']:r for r in actual}
+        previous_credits=by_id['buffer.no-start-credits']
+        for name in ('Better-Controls','No-Start-Credits','TEXTURES'):
+            row=release(official/(name+'.roto'),[],'roto-mods-26.18')|{'requiresPlayer':'26.18'}
+            by_id[row['id']]=row
+        credits=by_id['buffer.no-start-credits']
+        self.assertEqual(previous_credits['bundleId'],credits['bundleId'])
+        self.assertEqual((previous_credits['version'],credits['version']),('1.0','1.1'))
+        self.assertEqual(list(by_id.values()),expected)
         old=json.loads((ROOT/'web/src/legacy-stats.json').read_bytes())
         self.assertEqual(old['bundleId'],actual[1]['bundleId']);self.assertEqual(old['version'],'1.1')
         self.assertEqual(old['sha256'],hashlib.sha256((fixtures/'Performance-Stats-26.13.roto').read_bytes()).hexdigest())

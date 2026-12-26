@@ -1,0 +1,34 @@
+// Local CI reads only the served build. After deployment --live checks the real static
+// links without JavaScript; actual file transfers and digests belong to check_downloads.py.
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {checkModEdition} from './mod_edition.mjs';
+import {pixelBrowser} from '../../1989roto/web/check/monochrome.mjs';
+import {catalogue,downloads,playerEdition} from '../../1989roto/web/src/downloads.js';
+
+const live=process.argv.includes('--live');
+const origin=live?'https://1989.ro.to':(process.env.ROTO_TEST_ORIGIN||'http://127.0.0.1:4182');
+if (!live) assert(['127.0.0.1','localhost'].includes(new URL(origin).hostname));
+const {sitePullRequest}=JSON.parse(await readFile(new URL('../../1989roto/web/package.json',import.meta.url),'utf8'));
+const cards=catalogue.filter(m=>[downloads.controls,downloads.credits,downloads.textures].includes(m.download));
+assert.equal(cards.length,3);assert.equal(playerEdition,'26.18');
+const browser=await pixelBrowser();
+try {
+  // The warmed-cache live check uses checkModEdition separately, after a real deployment.
+  for (const javaScriptEnabled of live?[false]:[true,false]) {
+    const ctx=await browser.newContext({javaScriptEnabled,viewport:{width:390,height:844}}),p=await ctx.newPage();
+    if (!live) await ctx.route('https://**/*',r=>r.abort());
+    if(javaScriptEnabled){await p.goto(origin);await checkModEdition(p,playerEdition,sitePullRequest);}
+    else {
+      for(const m of cards){
+        await p.goto(origin+'/mods/');await p.getByRole('article').filter({has:p.getByRole('heading',{name:m.title,exact:true})}).getByRole('link').click();
+        await p.waitForURL(origin+`/mods/${m.slug}/`);await p.getByRole('heading',{name:m.title,exact:true}).waitFor();
+        assert.equal(await p.getByRole('link',{name:'Download .roto',exact:true}).getAttribute('href'),m.download);
+        assert.match(await p.locator('.mod-description').innerText(),/Requires 1989 player 26\.18/);
+        const older=p.getByRole('link',{name:'Download Credits 1.0',exact:true});
+        if(m.id==='buffer.no-start-credits')assert.equal(await older.getAttribute('href'),downloads.legacyCredits);else assert.equal(await older.count(),0);
+      }
+    }
+    await ctx.close();console.log(`PR ${sitePullRequest}, mobile JS ${javaScriptEnabled}: verified the distinct compatible pack links and old Credits download.`);
+  }
+} finally {await browser.close();}

@@ -38,7 +38,13 @@ export async function checkModEdition(page, edition, pr) {
     } else {
       assert.equal(slug,'granny-spawn-selector');await page.getByText('Download not available yet.',{exact:true}).waitFor();assert.equal(await file.count(),0);
     }
-    assert.equal(await page.getByText('Made with Generative Ai',{exact:true}).isVisible(),showAIBadge!==false);
+    assert.equal(await page.getByText('Made with Generative Ai',{exact:true}).isVisible(),edition!=='26.18' && showAIBadge!==false);
+    if (edition==='26.18' && ['better-controls','textures','no-start-credits'].includes(slug)) {
+      assert.match(await page.locator('.mod-description').innerText(),/Requires 1989 player 26\.18/);
+      const legacy=page.getByRole('link',{name:'Download Credits 1.0',exact:true});
+      if(slug==='no-start-credits') assert.equal(await legacy.getAttribute('href'),downloads.legacyCredits);
+      else assert.equal(await legacy.count(),0);
+    }
     await page.goBack();await expectPath('/mods/');
   }
   await card('No Start Credits').waitFor();assert.equal(await page.evaluate(()=>window.__editionVisit),true);
@@ -62,7 +68,18 @@ export async function checkModEdition(page, edition, pr) {
   assert.deepEqual([prior.version,next.version,next.requiresPlayer],['1.1','1.2','26.14']);
   assert.equal(prior.bundleId,next.bundleId);assert.notEqual(prior.sha256,next.sha256);
   assert.equal(next.file,downloads.stats);assert(!feed.updates.some(r=>r.id==='buffer.no-start-credits'));
-  assert(feed.playerUpdates.some(r=>r.id==='buffer.no-start-credits'&&r.requiresPlayer==='26.14'&&r.file===downloads.credits));
+  if(edition==='26.18') {
+    const issued=[['buffer.no-start-credits','1.1',downloads.credits],['buffer.better-controls','1.0',downloads.controls],['buffer.granny-textures','1.0',downloads.textures]];
+    assert.equal(feed.mods.length,3);assert.deepEqual(feed.preview,[]);
+    assert.equal(feed.standalone.length,4);assert.equal(feed.playerUpdates.length,7);
+    for(const [id,version,file] of issued){
+      const [row]=feed.playerUpdates.filter(r=>r.id===id);
+      assert.equal(feed.playerUpdates.filter(r=>r.id===id).length,1);
+      assert.deepEqual([row.requiresPlayer,row.version,row.file],['26.18',version,file]);
+      assert(feed.standalone.some(m=>m.id===id && m.download===file));assert(!feed.updates.some(r=>r.id===id));
+    }
+    assert(feed.playerUpdates.some(r=>r.id==='buffer.granny-optimized' && r.file===downloads.optimized && r.requiresPlayer==='26.17'));
+  }else assert(feed.playerUpdates.some(r=>r.id==='buffer.no-start-credits'&&r.requiresPlayer==='26.14'&&r.file===downloads.credits));
   if(edition==='26.15') {
     assert.equal(feed.mods.length,4);assert.deepEqual(feed.preview,[]);
     assert(!feed.updates.some(r=>r.id==='buffer.granny-spawn-selector'));

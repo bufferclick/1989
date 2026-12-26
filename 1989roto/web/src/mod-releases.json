@@ -24,13 +24,13 @@
   },
   {
     "id": "buffer.no-start-credits",
-    "version": "1.0",
+    "version": "1.1",
     "bundleId": "9a541bb9-3688-46f3-9add-12e3051acc94",
-    "bytes": 524,
-    "sha256": "3e515f18156274bef00397d955af06b2a466f3d6a980b5fc5a356d3e7c07e689",
-    "file": "https://github.com/bufferclick/1989/releases/download/roto-compiler-26.15/No-Start-Credits.roto",
+    "bytes": 562,
+    "sha256": "a591e4d2f693fae20abd77349a2e8d9ec7fb8c381c6655383c43bd67c4e7cbb9",
+    "file": "https://github.com/bufferclick/1989/releases/download/roto-mods-26.18/No-Start-Credits.roto",
     "legacy": [],
-    "requiresPlayer": "26.14"
+    "requiresPlayer": "26.18"
   },
   {
     "id": "buffer.granny-spawn-selector",
@@ -51,5 +51,25 @@
     "file": "https://github.com/bufferclick/1989/releases/download/roto-mods-26.17/GrannyOptimized.roto",
     "legacy": [],
     "requiresPlayer": "26.17"
+  },
+  {
+    "id": "buffer.better-controls",
+    "version": "1.0",
+    "bundleId": "bb038577-0a46-4b75-baa8-6a6459fca4dd",
+    "bytes": 541,
+    "sha256": "cd1d68e378d250ae8b3362ee564aa5da0d66228b8ddea65988a94ee4d6a7a7e0",
+    "file": "https://github.com/bufferclick/1989/releases/download/roto-mods-26.18/Better-Controls.roto",
+    "legacy": [],
+    "requiresPlayer": "26.18"
+  },
+  {
+    "id": "buffer.granny-textures",
+    "version": "1.0",
+    "bundleId": "3f3e4fe0-aedb-4f38-abaa-56c411b30e18",
+    "bytes": 557,
+    "sha256": "312bedb6f7cd252be3972104c92d3b0d0e916731e2f024e356c7bb0dd9b6095f",
+    "file": "https://github.com/bufferclick/1989/releases/download/roto-mods-26.18/TEXTURES.roto",
+    "legacy": [],
+    "requiresPlayer": "26.18"
   }
 ]

@@ -16,7 +16,15 @@ class OfficialBatch(unittest.TestCase):
         self.assertEqual([r['requiresPlayer'] for r in rows],list(cfg['packs'].values()))
         self.assertEqual(len({r['id'] for r in rows}),len(rows))
         prior=json.loads((pub.ROOT/'1989roto/web/src/mod-releases.json').read_bytes())
-        pub.cumulative(prior,rows)
+        # On the release-request commit Pages still has the old rows; after the
+        # website ships, a row at this exact immutable URL must already match.
+        by_file={r['file']:r for r in prior}
+        for r in rows:
+            if r['file'] in by_file:
+                mirrored=by_file[r['file']]
+                self.assertTrue(set(r['legacy']).issubset(mirrored['legacy']))
+                self.assertEqual(mirrored,r|{'legacy':mirrored['legacy']})
+        pub.cumulative(prior,[r for r in rows if r['file'] not in by_file])
         old=credits_input(pub.HERE.parent/'ci/fixtures/public-26.17'/pub.CREDITS_NAME,issued=True)
         if pub.CREDITS_NAME in cfg['packs']:
             new=rows[list(cfg['packs']).index(pub.CREDITS_NAME)]
