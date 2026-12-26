@@ -21,7 +21,7 @@ python 1989/skin-studio/skin_recipe.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" "
   exit 1
 }
 python 1989/intro-lab/player_recipe.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" "$world/world.json" "$world/intro.json"
-python 1989/spawn-build/player_recipe.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" "$world/world.json" "$world/intro.json" "$world/room-layouts.json" --hud "$world/controls.json"
+python 1989/spawn-build/player_recipe.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" "$world/world.json" "$world/intro.json" "$world/room-layouts.json" --hud "$world/controls.json" --visuals "$world"
 python 1989roto/tools/compiler.py 1989roto/mods-src/fast-intro "$d/out/Fast-Intro.roto"; cmp "$d/out/Fast-Intro.roto" 1989/mods/Fast-Intro.roto
 python 1989roto/tools/compiler.py 1989roto/mods-src/low-gravity "$d/out/Low-gravity.roto"
 python 1989roto/tools/compiler.py 1989roto/mods-src/performance-stats "$d/out/Performance-Stats.roto"; cmp "$d/out/Performance-Stats.roto" 1989/mods/Performance-Stats.roto

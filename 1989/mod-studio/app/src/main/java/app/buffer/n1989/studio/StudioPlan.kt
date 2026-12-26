@@ -32,14 +32,19 @@ internal class StudioPlan(c:Context,private val stack:Stack,private val global:B
     private val world=if(stack.world.isEmpty() && !stack.noStartCredits && !stack.optimized) null else read(c,"world.json").also { require(it.getString("stock")==STOCK_SHA && it.getInt("schema")==1) }
     private val manager=c.packageName
     private val controls=if(stack.better)BetterLayout.read(c,scope) else null
-    private val skin=if(stack.textures){
-        require(stack.title==null && !stack.intro && !stack.selectGrannyRoom && !stack.better){"For this TEXTURES profile, turn off the menu subtitle, scoped intro, room selector and Better Controls before signing. Your other mods were not changed."}
-        SkinProfile.spec(c)
-    }else null
+    private val skin=if(stack.textures)SkinProfile.spec(c) else null
     private val visual=skin?.let{SkinProfile.selected(c,scope,it)}
-    private val rooms=skin ?: if(!stack.selectGrannyRoom && !stack.better) null else read(c,if(stack.better)"controls.json" else "room-layouts.json").let { all->
-        require(all.getString("stock")==STOCK_SHA && all.getInt("schema")==1)
-        all.getJSONObject("variants").getJSONObject((if(stack.title!=null) "t" else "-")+(if(stack.intro) "i" else "-")+(if(!stack.better) "" else if(stack.selectGrannyRoom) "r" else "-"))
+    private val sceneKey=(if(stack.title!=null) "t" else "-")+(if(stack.intro) "i" else "-")
+    private val roomKey=sceneKey+(if(stack.selectGrannyRoom) "r" else "-")
+    private val mixedKey=roomKey+(if(stack.better) "b" else "-")
+    private val rooms=when {
+        skin!=null && mixedKey!="----" -> read(c,"visual-$mixedKey.json").also { require(it.getString("stock")==STOCK_SHA && it.getString("key")==mixedKey) }
+        skin!=null -> skin
+        !stack.selectGrannyRoom && !stack.better -> null
+        else -> read(c,if(stack.better) "controls.json" else "room-layouts.json").let { all->
+            require(all.getString("stock")==STOCK_SHA && all.getInt("schema")==1)
+            all.getJSONObject("variants").getJSONObject(if(stack.better) roomKey else sceneKey)
+        }
     }
     private val intro=if(!stack.intro || rooms!=null) null else read(c,"intro.json").also { require(it.getString("stock")==STOCK_SHA && it.getInt("schema")==1) }
     override val extraImages=if(stack.icon==null) emptySet() else spec.getJSONObject("icons").keys().asSequence().toSet()
@@ -114,7 +119,7 @@ internal class StudioPlan(c:Context,private val stack:Stack,private val global:B
             };data
         } }
         val label=if(rooms!=null) stack.title?.let(title::label) else null
-        (rooms ?: intro)?.let { bank->blocks(bank){r,data->sceneBlock(r,data,stack.world["scale"] ?: 1f,label).also { controls?.apply(r,it,manager);if(skin!=null)SkinProfile.apply(r,it,visual,skin.getLong("meshId"),manager,scope) }} }
+        (rooms ?: intro)?.let { bank->blocks(bank){r,data->sceneBlock(r,data,stack.world["scale"] ?: 1f,label).also { controls?.apply(r,it,manager);if(skin!=null)SkinProfile.apply(r,it,visual,bank.getLong("meshId"),manager,scope) }} }
         for((start,write) in steps){transfer(src,output,start-pos);pos=start+write()}
         transfer(src,output,title.sourceBytes-pos);require(src.read()==-1)
     }

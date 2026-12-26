@@ -17,7 +17,7 @@ from positions import starts,bank_start,param
 from splices import compose,retained_interval
 
 
-def build(apk,world,existing_intro,hud_out=None):
+def build(apk,world,existing_intro,hud_out=None,skin_dir=None):
     if hud_out:
         sys.path.append(str(HERE/'control-studio'));import hud_recipe
     with stock_zip(apk) as z:
@@ -27,7 +27,12 @@ def build(apk,world,existing_intro,hud_out=None):
         rows,banks=directory(raw)[2:];te,slot,_=title_edits(data['level0']);ie=make_markers(z,raw)['level1']
         ib=existing_intro['blocks'];restore=one((r for r in ib if 'restoreAt'in r),'Missing restore parameter');restore_offset=starts(rows,ib)[restore['sourceAt']]+restore['restoreAt']-banks['level1'][0]
         variants={};controls={}
-        def package(merged,added,t,i,hud=None):
+        if skin_dir:
+            require(hud_out is not None,'Mixed visual layouts require the HUD author')
+            sys.path.insert(0,str(HERE/'skin-studio'));from skin_recipe import ComposedSkin
+            visual=ComposedSkin(level,data)
+        written=set()
+        def package(merged,added,t,i,hud=None,skin=()):
             blocks,growth=plan(raw,merged);pos=starts(rows,blocks);headers={}
             # Time/physics/credits and wake clips have independent settings blocks.
             for w,g in ((False,False),(True,False),(False,True),(True,True)):
@@ -46,13 +51,24 @@ def build(apk,world,existing_intro,hud_out=None):
                     r,at=param(blocks,pos,start+a,4);r.setdefault('hud',[]).append([at,name,op,stock])
                 r,at=param(blocks,pos,start+link,len(hud_recipe.URI));r['linkAt']=at
                 r,at=param(blocks,pos,start+flag,1);r['layoutAt']=at
+            for field,bank,offset,expected in skin:
+                r,at=param(blocks,pos,bank_start(banks,bank,growth)+offset,len(expected));r[field]=at
             for row in blocks:
                 n,c,f=row['layout'];at=row['sourceAt'];b=apply_edits(expand(raw[at:at+c],f&63,n),[(p,k,base64.b64decode(v)) for p,k,v in row['edits']]);require(sha(b)==row['after'],'Output block changed')
+                for field,_,_,expected in skin:
+                    if field in row:require(b[row[field]:row[field]+len(expected)]==expected,'Wrong composed '+field)
                 for off,_,_,stock in row.get('hud',[]):require(struct.unpack_from('<f',b,off)==(stock,),'Wrong HUD parameter')
                 if 'restoreAt' in row:require(struct.unpack_from('<f',b,row['restoreAt'])==(1.,),'Not a base clock')
                 if 'titleLengthAt' in row:
                     p=row['titleLengthAt'];wanted=(slot['prefix']+'X'*slot['max']+slot['suffix']).encode();require(b[p:p+4]==struct.pack('<I',len(wanted)) and b[p+4:p+4+len(wanted)]==wanted,'Not the reserved subtitle')
             return {'headers':headers,'blocks':blocks}
+        def write_skin(key,previous,additions,t,i,hud=None):
+            if not skin_dir or key=='----':return # standalone visual recipe also supports the two test cameras
+            merged,last,mesh,params=visual.append(previous)
+            added={n:compose(len(base[n]),additions[n],last[n]) for n in previous}
+            result=package(merged,added,t,i,hud,params)|{'stock':STOCK,'key':key,'meshId':mesh}
+            (skin_dir/('visual-'+key+'.json')).write_text(json.dumps(result,separators=(',',':'),allow_nan=False)+'\n')
+            written.add(key)
         for t,i in ((False,False),(True,False),(False,True),(True,True)):
             key=('t' if t else '-')+('i' if i else '-');old={'level0':te if t else [],'level1':ie if i else [],COMMON:[]}
             base={n:bytes(apply_edits(data[n],edits)) if edits else data[n] for n,edits in old.items()};added,points=author_banks(level,base['level0'],read(base['level1']),base[COMMON]);merged={}
@@ -64,13 +80,18 @@ def build(apk,world,existing_intro,hud_out=None):
                 for rooms in (False,True):
                     prev=merged if rooms else old
                     section=bytes(apply_edits(data['level1'],prev['level1']))
+                    additions={n:(added[n] if rooms else []) for n in old}
+                    prefix=key+('r' if rooms else '-')
+                    write_skin(prefix+'-',prev,additions,t,i)
                     more,fields,link,flag=hud_recipe.author(level,section)
                     combined=dict(prev,level1=compose(len(data['level1']),prev['level1'],more))
                     additions={n:(added[n] if rooms else []) for n in old}
                     additions['level1']=compose(len(base['level1']),additions['level1'],more)
-                    controls[key+('r' if rooms else '-')]=package(combined,additions,t,i,(fields,link,flag))
+                    controls[prefix]=package(combined,additions,t,i,(fields,link,flag))
+                    write_skin(prefix+'b',combined,additions,t,i,(fields,link,flag))
+        if skin_dir:require(len(written)==15,'Missing mixed visual layout')
         if hud_out:hud_out.write_text(json.dumps(dict(schema=1,stock=STOCK,variants=controls),separators=(',',':'))+'\n')
     return {'schema':1,'stock':STOCK,'variants':variants}
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('stock',type=Path);p.add_argument('world',type=Path);p.add_argument('intro',type=Path);p.add_argument('out',type=Path);p.add_argument('--hud',type=Path);a=p.parse_args();a.out.write_text(json.dumps(build(a.stock,json.loads(a.world.read_bytes()),json.loads(a.intro.read_bytes()),a.hud),separators=(',',':'))+'\n')
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('stock',type=Path);p.add_argument('world',type=Path);p.add_argument('intro',type=Path);p.add_argument('out',type=Path);p.add_argument('--hud',type=Path);p.add_argument('--visuals',type=Path);a=p.parse_args();a.out.write_text(json.dumps(build(a.stock,json.loads(a.world.read_bytes()),json.loads(a.intro.read_bytes()),a.hud,a.visuals),separators=(',',':'))+'\n')

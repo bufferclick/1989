@@ -82,17 +82,50 @@ def buffers(common, data, mesh_id):
     return ops,idx,clone.byte_start+ii,clone.byte_start+vi
 
 
+def mesh_reference(level,o,body):
+    v=o.read_typetree();require(v['m_Mesh']=={'m_FileID':3,'m_PathID':588} and len(v['m_Bones'])==39 and len(v['m_Materials'])==1,'Wrong live mesh reference')
+    src=o.get_raw_data()
+    from selector import normal
+    node=normal(o);require(encode(node,v,level.sf)==src,'Renderer readback differs')
+    v['m_Mesh']['m_PathID']=589;changed=encode(node,v,level.sf);old=struct.pack('<q',588);probe=struct.pack('<q',589)
+    at=one((m.start() for m in re.finditer(re.escape(old),src) if src[:m.start()]+probe+src[m.end():]==changed),'Only mesh path may change')+o.byte_start
+    require(body[at:at+8]==old,'Wrong renderer address');return at,old
+
+
+class ComposedSkin:
+    """Append to the *result* of the other scene authors. Re-resolve each ID and
+    relocate retained parameters; never merge independently serialized headers.
+    Cache the upstream title/common layouts shared by multiple combinations.
+    Diagnostic cameras are exclusive to the standalone observer recipe.
+    """
+    def __init__(self,level,data):
+        self.level,self.data,self.titles,self.meshes=level,data,{},{}
+        obj=one((o for o in level.sf.objects.values() if o.type.name=='SkinnedMeshRenderer' and level.path(o.read().m_GameObject.m_PathID)==LIVE),'Living renderer')
+        self.ref,self.old=mesh_reference(level,obj,data['level1'])
+
+    def append(self,previous):
+        from recipe import sha
+        title=bytes(apply_edits(self.data['level0'],previous['level0']));key=sha(title)
+        if key not in self.titles:self.titles[key]=button(self.level,title)
+        add_title,link=self.titles[key]
+        common=bytes(apply_edits(self.data[COMMON],previous[COMMON]));key=sha(common)
+        if key not in self.meshes:self.meshes[key]=buffers(Bank(read(common),self.level,scene=False),common,588)
+        add_mesh,new,ix,verts=self.meshes[key]
+        at=retained_interval(self.ref,len(self.old),previous['level1'])
+        extra={'level0':add_title,COMMON:add_mesh,'level1':[(at,len(self.old),self.old)]}
+        ops={n:compose(len(self.data[n]),previous[n],extra[n]) for n in previous}
+        params=[('skinUri','level0',link,URI.encode()),('meshAt','level1',at,self.old),('indicesAt',COMMON,ix,bytes(INDICES*2)),('verticesAt',COMMON,verts,bytes(VERTICES*72))]
+        return ops,extra,new,params
+
+
 def build(apk, world, dest, observe=False):
     require(world['stock']==STOCK,'Wrong world settings')
     rig,_=inspect(apk)
     with stock_zip(apk) as z:
         raw=z.read(ASSET);level=Level(z,raw);data,_=select(raw,re.compile(r'level0|sharedassets0\.assets'));level1=level.sf.reader.bytes
         title,link=button(level,data['level0']);o=one((o for o in level.sf.objects.values() if o.type.name=='SkinnedMeshRenderer' and level.path(o.read().m_GameObject.m_PathID)==LIVE),'Live Granny renderer')
-        v=o.read_typetree();require(v['m_Mesh']=={'m_FileID':3,'m_PathID':588} and len(v['m_Bones'])==39 and len(v['m_Materials'])==1,'Wrong live mesh reference')
-        common=Bank(read(data[COMMON]),level,scene=False);edits,new,i_at,v_at=buffers(common,data[COMMON],588)
-        body=o.get_raw_data();node=common.node(o);require(encode(node,v,level.sf)==body,'Renderer readback differs');p=v['m_Mesh'];p['m_PathID']=new;changed=encode(node,v,level.sf);old=struct.pack('<q',588);fresh=struct.pack('<q',new)
-        at=one((m.start() for m in re.finditer(re.escape(old),body) if body[:m.start()]+fresh+body[m.end():]==changed),'Only mesh path may change');at+=o.byte_start
-        require(level1[at:at+8]==old,'Wrong renderer address');run=[]
+        at,old=mesh_reference(level,o,level1)
+        common=Bank(read(data[COMMON]),level,scene=False);edits,new,i_at,v_at=buffers(common,data[COMMON],588);run=[]
         if observe:
             require(os.environ.get('SKIN_DEVICE')=='non-shipping-observer','Test-only camera is not available to a normal build')
             from observe import add_camera
