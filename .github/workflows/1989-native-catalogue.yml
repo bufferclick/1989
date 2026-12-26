@@ -9,6 +9,8 @@ on:
       - '1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/PlayerHome.kt'
       - '1989/android/app/src/main/java/app/buffer/n1989/Library.kt'
       - '1989roto/web/src/mod-releases.json'
+      - '1989roto/web/src/downloads.js'
+      - '1989/android/app/src/test/java/app/buffer/n1989/ManagerIndexTest.kt'
 permissions: {contents: read}
 jobs:
   catalogue:
@@ -23,7 +25,7 @@ jobs:
         with: {packages: 'platforms;android-35 build-tools;35.0.0'}
       - uses: gradle/actions/setup-gradle@v4
         with: {gradle-version: '8.9'}
-      - name: Assemble two library-only fixtures, with the same disposable identity
+      - name: Prepare a genuine pre-retirement source tree and its Pocket archive
         run: |
           set -euo pipefail
           d="$RUNNER_TEMP/catalogue-test"; mkdir -p "$d/before"; old=351c41154675e41808ef69083816b6d1d6fd5482
@@ -31,13 +33,32 @@ jobs:
           git show "$old:1989/mods/Pocket-Menu.roto" > "$d/old-family.roto"
           echo "$(git rev-parse "$old:1989/mods/Pocket-Menu.roto")" | grep -Fx "$(git hash-object "$d/old-family.roto")"
           node --input-type=module -e 'import {catalogue} from "./1989roto/web/src/downloads.js";console.log(JSON.stringify(catalogue))' > "$d/cards.json"
-          gradle -p "$d/before/1989/android" :app:assembleModstudio -PplayerTrack=fixture -PplayerFixtureEdition=26.13
-          gradle -p 1989/android :app:assembleModstudio :app:testModstudioUnitTest -PplayerTrack=fixture
+      - name: Assemble the pre-retirement library installer
+        run: gradle -p "$RUNNER_TEMP/catalogue-test/before/1989/android" :app:assembleModstudio -PplayerTrack=fixture -PplayerFixtureEdition=26.13 --console plain
+      - name: Assemble and test the current library installer
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/catalogue-test/current-build.log"
+          if ! gradle -p 1989/android :app:assembleModstudio :app:testModstudioUnitTest -PplayerTrack=fixture --console plain >"$log" 2>&1; then
+            tail -60 "$log"
+            echo "::error title=Current library fixture::$(grep -iE 'FAILED|^e:|error:|Caused by' "$log" | tail -10 | tr '\n' ' ' | cut -c1-1800)"
+            exit 1
+          fi
+      - name: Verify both fixtures and sign them with the same disposable key
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/catalogue-test"; tools="$ANDROID_HOME/build-tools/35.0.0"
           umask 077; export FIXTURE_PASS="$(openssl rand -hex 24)"; key="$d/device.p12"; trap 'rm -f "$key"' EXIT
           keytool -genkeypair -noprompt -keystore "$key" -storepass:env FIXTURE_PASS -storetype PKCS12 -alias fixture -keyalg RSA -keysize 2048 -validity 2 -dname 'CN=Disposable catalogue test'
-          for which in previous current; do root=.; if [[ "$which" == previous ]]; then root="$d/before"; fi
-            "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks "$key" --ks-pass env:FIXTURE_PASS --out "$d/$which.apk" "$root/1989/android/app/build/outputs/apk/modstudio/app-modstudio-unsigned.apk"
+          for which in previous current; do
+            root=.; v=$(cat 1989/mod-studio/version.txt)
+            if [[ "$which" == previous ]]; then root="$d/before"; v=26.13; fi
+            "$tools/apksigner" sign --ks "$key" --ks-pass env:FIXTURE_PASS --out "$d/$which.apk" "$root/1989/android/app/build/outputs/apk/modstudio/app-modstudio-unsigned.apk"
+            "$tools/apksigner" verify --print-certs "$d/$which.apk" > "$d/$which.cert"
+            "$tools/aapt" dump badging "$d/$which.apk" > "$d/$which.info"
+            grep -F "package: name='app.buffer.n1989.player.rehearsal'" "$d/$which.info" | grep -F "versionName='$v'"
           done
+          cmp "$d/previous.cert" "$d/current.cert"
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules;sudo udevadm trigger --name-match=kvm;sudo udevadm settle
       - uses: reactivecircus/android-emulator-runner@v2
