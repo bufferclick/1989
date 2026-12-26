@@ -6,7 +6,7 @@ from pathlib import Path
 import struct, hashlib, io, json, os, re, sys, time, subprocess, zipfile
 from PIL import Image,ImageChops,ImageFilter
 from retained_library import PKG, ROOT, TMP, RESULTS, ui, verified, launch, prior_pack
-from upgrade_pair import pair,edition_code,library_label,credits_input
+from upgrade_pair import pair,edition_code,library_label,credits_input,mod_update_badge
 
 OLD, NEW=pair()
 VIEW='app.buffer.n1989.studio.ModStudio'
@@ -142,7 +142,7 @@ def run(public):
     offered=public and obs['statsFrom']!=target
     row=stats(NEW)
     if offered:
-        r.own('1 mod can be updated',timeout=90,direction='down');row+=', UPDATE AVAILABLE'
+        r.own('1 mod can be updated',timeout=90,direction='down');row+=', '+mod_update_badge(NEW)
     check_details(r,row,obs['statsFrom']);ui.control(fast(NEW,'Off'))
     if offered:
         r.screen('public-mod-offer.png');ui.tap(ui.control('1 mod can be updated',down=False))

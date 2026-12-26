@@ -1,5 +1,10 @@
 <resources>
     <color name="player_update_ink">#1D4F6C</color>
     <color name="player_update_paper">#D5EDFC</color>
+    <plurals name="mods_can_be_updated">
+        <item quantity="one">%d mod can be updated</item>
+        <item quantity="other">%d mods can be updated</item>
+    </plurals>
+    <string name="mod_update_available">update available</string>
     <style name="PlayerTheme" parent="ArchiveTheme"/>
 </resources>

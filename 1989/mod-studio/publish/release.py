@@ -13,6 +13,8 @@ import subprocess
 import tempfile
 import zipfile
 
+from upgrade_pair import mod_update_badge
+
 REPO = 'bufferclick/1989'
 BRANCH = 'arena/8537d727-captest'
 NAME = '1989.apk'
@@ -194,7 +196,7 @@ def check_player_proof(record):
     if record['manager']['versionName']=='26.14' or art:
         update=record['update']
         check(update.get('from')=='26.13' and update.get('to')==record['manager']['versionName'] and update.get('statsFrom')=='1.1' and
-              update.get('markedBeforeUpdate')==[label+', UPDATE AVAILABLE' for label in order[:2]] and
+              update.get('markedBeforeUpdate')==[label+', '+mod_update_badge(record['manager']['versionName']) for label in order[:2]] and
               update['updatedBundles'][-1]=='16978da8-36a3-4a52-a854-3304743086b3' and
               'mod-update-badges.png' in record['sha256'] and 'No-Start-Credits.roto' in record['sha256'],
               'Missing the 26.13 library, distinct update notices or retained meter family')
@@ -206,6 +208,8 @@ def check_player_proof(record):
     retained=tuple(map(int,record['manager']['versionName'].split('.'))) >= (26,18)
     layout=record['controlPosition']
     if retained:
+        check(record['update'].get('modOfferCounts')==['1 mod can be updated','2 mods can be updated'],
+              'Missing singular and plural mod update offers')
         check(all(abs(layout['sensitivityChosen']-layout[k])<=2 for k in ('sensitivityCold','sensitivityAfterSign')) and 'mods-updated.png' in record['sha256'],'Missing retained sensitivity or mod update receipt')
     check(layout['control']=='movement stick' and dist(layout['stockAt'],layout['movedAt'])>120 and
         dist(layout['movedAt'],layout['sameSignCold'])<=6 and dist(layout['movedAt' if retained else 'stockAt'],layout['afterSign'])<=6 and
@@ -321,7 +325,7 @@ To use a mod, download its `.roto` separately from the [mods site](https://1989.
 
 **What changed in {version}**
 
-{edition_notes}- Each eligible mod shows **UPDATE AVAILABLE**. Use the update button to replace those versions in place, then **Sign Granny** and confirm Android's game **Update**. The player update alone does not rebuild an already installed game.
+{edition_notes}- Each eligible mod shows **{mod_update_badge(version)}**. Tap **1 mod can be updated** (or the plural count) to replace those versions in place, then **Sign Granny** and confirm Android's game **Update**. The player update alone does not rebuild an already installed game.
 - If you use the separately downloaded **Performance Stats**, its display is 10sp at **50% opacity**, bottom left. It displays FPS and milliseconds per delivered game frame, not network latency. Keep your existing pack family and library order.
 - The optional, separately downloaded **No Start Credits** mod {credits_note}. **More options → Global settings file** exports/imports the supported local preferences as readable `global.settings`. It is not a complete save backup.
 - Leave **Global settings** on to keep using the same signed game. Do not uninstall the game or 1989 to update.

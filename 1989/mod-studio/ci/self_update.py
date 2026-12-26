@@ -14,7 +14,7 @@ def rehearse():
     for name in ('Fast-Intro','Performance-Stats'):
         file=root/'1989/mods'/(name+'.roto');row=release(file,[fixtures/(name+'-26.12.roto')],'roto-compiler-'+EDITION);releases.append(row);files['/'+file.name]=file.read_bytes()
         if name=='Performance-Stats':row['requiresPlayer']=EDITION
-    state['modOffer']=False
+    state['modOffers']=0
     send_apk=threading.Event(); send_refs=threading.Event(); send_refs.set()
     ref_requested=threading.Event(); apk_requested=threading.Event(); catalogue_requested=threading.Event()
     class Handler(BaseHTTPRequestHandler):
@@ -23,7 +23,7 @@ def rehearse():
             v=EDITION if state['offer'] else '26.13';tag='1989-player-v'+v
             if self.path=='/catalogue.json':
                 catalogue_requested.set()
-                b=json.dumps({'schema':1,'updates':[],'playerUpdates':releases if state['modOffer'] else []}).encode()
+                b=json.dumps({'schema':1,'updates':[],'playerUpdates':releases[:state['modOffers']]}).encode()
             elif self.path in files:b=files[self.path]
             elif self.path=='/refs':
                 ref_requested.set()
@@ -65,19 +65,34 @@ def rehearse():
         ui.tap(ui.control('Fast Intro mod, By bufferclick, In use'));ui.tap(ui.control('Turn off'))
         want=['Performance Stats, By bufferclick, In use','Fast Intro mod, By bufferclick, Off','Legacy: Granny, By Buffer, In use']
         def order():return [ui.label(n) for n in ui.tree() if ui.label(n) in want]
-        assert order()==want;state['modOffer']=True;base.start(pkg,'app.buffer.n1989.studio.ModStudio')
-        ui.control('2 mods can be updated');marked=[s+', UPDATE AVAILABLE' for s in want[:2]]
+        def no_offers():
+            ui.control('Add mod',down=False)  # Count action belongs immediately below the library heading.
+            labels=[ui.label(n).lower() for n in ui.tree() if n.get('package')==pkg]
+            assert not any(s.endswith((' can be updated',', update available')) or s=='update available' for s in labels),labels
+        def check_mods():
+            ui.tap(ui.control('More options'));ui.tap(ui.control('Check mod updates'))
+        assert order()==want;no_offers()
+        # Auto-discover only Fast Intro (even though it is off). Stats and Legacy are unmarked.
+        state['modOffers']=1;base.start(pkg,activity)
+        counts=[ui.label(ui.control('1 mod can be updated'))]
+        marked=[s+', update available' for s in want[:2]]
+        for label in (want[0],marked[1],want[2]):ui.control(label)
+        # Manual discovery adds Stats without replacing either mod yet.
+        state['modOffers']=2;check_mods()
+        counts.append(ui.label(ui.control('2 mods can be updated',down=False)))
         for label in marked:ui.control(label)
         ui.control(want[-1]);screen('mod-update-badges.png')
-        assert not any(ui.label(n)=='UPDATE AVAILABLE' and n.get('clickable')=='true' for n in ui.tree())
+        assert not any(ui.label(n)=='update available' and n.get('clickable')=='true' for n in ui.tree())
         ui.tap(ui.control('2 mods can be updated',down=False));base.own('2 mods updated');assert order()==want
         base.start(pkg,activity);base.own('2 mods updated');ui.tap(ui.control('Details'))
         ui.wait(lambda n:n.get('package')==pkg and all(v in ui.label(n) for v in ['Performance Stats: v1.1 → v','Fast Intro mod: v','Sign and install']))
         ui.tap(ui.control('OK'));screen('mods-updated.png');ui.tap(ui.control('Dismiss'));assert order()==want
-        assert not any('UPDATE AVAILABLE' in ui.label(n) for n in ui.tree())
+        no_offers()
         for index,row in enumerate(reversed(releases)):
             ui.tap(ui.control(want[index]));ui.tap(ui.control('Mod details'));ui.wait(lambda n:row['bundleId'] in ui.label(n) and ('v'+row['version']) in ui.label(n));ui.tap(ui.control('OK'))
         final_order=order();assert final_order==want
+        check_mods();base.own('No newer catalogue versions for your mods.');no_offers()
+        print('::notice title=Installed mod update notices::'+json.dumps(dict(counts=counts,marked=marked,clearedAfterUpdate=True)),flush=True)
         def open_settings():
             ui.tap(ui.control('More options'));ui.tap(ui.control('Updates'))
         def setting(label):return ui.wait(lambda n:n.get('package')==pkg and ui.label(n).lower()==label and n.get('enabled')=='true')
@@ -92,6 +107,6 @@ def rehearse():
         ui.tap(setting('check now'));base.own('Up to date · v'+EDITION);assert ref_requested.is_set()
         ui.tap(ui.wait(lambda n:n.get('package')==pkg and ui.label(n).lower()=='ok'))
         print('::notice title=Early player update::New update available preceded APK bytes with Update disabled; the verified offer survived a cold launch with discovery blocked. Opt-out and manual check observed.')
-        return {'optOutAndManual':True,'announcedBeforeApk':True,'installDisabledUntilVerified':True,'knownOfferOnColdEntry':True,'modOrderAfterUpdate':final_order,'updatedBundles':[r['bundleId'] for r in releases],'markedBeforeUpdate':marked,'statsFrom':'1.1','from':'26.13','to':EDITION,'downloads':1,'userConfirmed':True,'libraryPreserved':True,'source':'runner-owned HTTP fixture; real package verifier and Android installer'}
+        return {'optOutAndManual':True,'announcedBeforeApk':True,'installDisabledUntilVerified':True,'knownOfferOnColdEntry':True,'modOrderAfterUpdate':final_order,'updatedBundles':[r['bundleId'] for r in releases],'markedBeforeUpdate':marked,'modOfferCounts':counts,'statsFrom':'1.1','from':'26.13','to':EDITION,'downloads':1,'userConfirmed':True,'libraryPreserved':True,'source':'runner-owned HTTP fixture; real package verifier and Android installer'}
     finally:
         send_apk.set();send_refs.set();ui.PKG=base.M=player;adb('reverse','--remove','tcp:18789');server.shutdown();server.server_close()

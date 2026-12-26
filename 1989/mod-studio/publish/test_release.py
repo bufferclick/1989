@@ -182,6 +182,19 @@ for key in ('announcedBeforeApk','installDisabledUntilVerified','knownOfferOnCol
 pub.check_player_proof(entry)
 print('26.16 must announce before download, gate installation, remember the verified offer and respect opt-out.')
 
+# Keep the issued uppercase receipts valid; require the new exact copy on newer players.
+notice=copy.deepcopy(entry);notice['manager'].update(versionName='26.18',versionCode=26018)
+notice['controlPosition'].update(afterSign=notice['controlPosition']['movedAt'],sensitivityChosen=566,sensitivityCold=566,sensitivityAfterSign=566)
+notice['sha256']['mods-updated.png']=sha
+marked=[s+', update available' for s in order[:2]];counts=['1 mod can be updated','2 mods can be updated']
+notice['update'].update(to='26.18',markedBeforeUpdate=marked,modOfferCounts=counts)
+pub.check_player_proof(notice)
+for mismatch in (dict(modOfferCounts=[]),dict(modOfferCounts=['1 mods can be updated',counts[1]]),
+                 dict(markedBeforeUpdate=entry['update']['markedBeforeUpdate']),dict(markedBeforeUpdate=marked+[order[-1]+', update available'])):
+    try:pub.check_player_proof(notice|{'update':notice['update']|mismatch})
+    except ValueError:pass
+    else:raise AssertionError('Accepted the wrong count or a badge on the wrong library row')
+
 room16=dict(room,playerVersion='26.16',titleFocusReturns=[],stockControlTitle=True);manager16=dict(m,versionName='26.16')
 pub.check_room_proof(room16,manager16,src,12,pack)
 focus=dict(stage='enabled',pid='312',stalled='306f848b06c07a0ab0d69b8537ea6d3f679152e6d0e22638e4cf7dc8d2eda2ac',visibleTitle='2'*64)

@@ -24,6 +24,11 @@ def library_label(edition, title, creator, state):
     return ', '.join(parts)
 
 
+def mod_update_badge(edition):
+    # Previously issued players and their device receipts used uppercase.
+    return 'update available' if edition_code(edition) >= 26018 else 'UPDATE AVAILABLE'
+
+
 CREDITS_NAME = 'No-Start-Credits.roto'
 CREDITS_FAMILY = '9a541bb9-3688-46f3-9add-12e3051acc94'
 

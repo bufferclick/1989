@@ -16,6 +16,8 @@ Use your own Granny: Legacy Mobile 1.3.3 installation. Download a mod individual
 | [Granny Spawn Selector 1.1](https://1989.ro.to/mods/granny-spawn-selector/) | Adds **Play → Options → Granny spawn** with four stops. In 26.17, the lower control names just the selected room. Requires player 26.15 or later; download the mod separately. |
 | [GrannyOptimized 1.0](https://github.com/bufferclick/1989/releases/download/roto-mods-26.17/GrannyOptimized.roto) | Separate optional graphics profile for player **26.17+**. Trade some texture and geometry detail for lower render cost. [Measured frames and limits](1989/checks/results/mod-studio/v26.17/frames.md). |
 
+**Looking for Better Controls, TEXTURES or No Start Credits 1.1?** [Download the three development `.roto` files](1989/mods/README.md#three-mods-for-the-development-player). They are separate files for the development player, not part of public 26.17 or its mod catalogue.
+
 [Standalone Windows compiler](https://1989.ro.to/downloads/compiler/) · [1989 field guide](https://1989.ro.to/guide/) · [Download the entire guide as .txt](https://1989.ro.to/guide/1989-guide.txt) · [Four-stop Android check](1989/checks/results/mod-studio/v26.17/release-selector.json) · [Verified live guide and mod pages](1989/checks/results/website/docs-reader/pages.json).
 
 ## Earlier regular manager: 26.8 tested candidate

@@ -53,8 +53,10 @@ class ModStudio : Activity() {
         val worker = Executors.newSingleThreadExecutor()
         val catalogueWorker=Executors.newSingleThreadExecutor()
         var catalogueBusy=false;var catalogue=emptyList<ModUpdates.Release>()
+        var manualCatalogueResult = false
+        var catalogueHint: String? = null
         var nextGame = false; var busy = false; var note = ""; var render: (() -> Unit)? = null
-        fun say(message: String = "") { note = message; render?.invoke() }
+        fun say(message: String = "") { catalogueHint = null; note = message; render?.invoke() }
     }
     companion object {
         private val live = Session()
@@ -104,15 +106,28 @@ class ModStudio : Activity() {
         return prefs.getString("isolatedTarget",null) ?: freshId().also { prefs.edit().putString("isolatedTarget",it).apply() }
     }
     private fun checkMods(manual:Boolean=false){
-        if(live.catalogueBusy)return
-        live.catalogueBusy=true
+        if (manual) live.manualCatalogueResult = true // A check on entry may already be in flight.
+        if (live.catalogueBusy) return
+        live.catalogueBusy = true
         live.catalogueWorker.execute {
-            val result=runCatching { ModUpdates.check(version) }
+            val result = runCatching { ModUpdates.check(version) }
             Handler(Looper.getMainLooper()).post {
-                live.catalogueBusy=false
-                val feed=result.getOrDefault(emptyList());val changed=feed!=live.catalogue;live.catalogue=feed
-                if(manual)live.say(if(result.isFailure) "Mod catalogue unavailable. Your library hasn't changed." else if(ModUpdates.match(live.catalogue,lib.items()).isEmpty()) "No newer catalogue versions for your mods." else "Updates available in your library.")
-                else if(changed)live.render?.invoke()
+                live.catalogueBusy = false
+                val feed = result.getOrDefault(emptyList())
+                val report = live.manualCatalogueResult
+                live.manualCatalogueResult = false
+                // Positive results have exactly one count, on the library action. Don't
+                // cache another count in the footer: imports and removals can change it.
+                val hint = when {
+                    !report -> null
+                    result.isFailure -> "Mod catalogue unavailable. Your library hasn't changed."
+                    ModUpdates.match(feed, lib.items()).isEmpty() -> "No newer catalogue versions for your mods."
+                    else -> null
+                }
+                val redraw = report || feed != live.catalogue || hint != live.catalogueHint
+                live.catalogue = feed
+                live.catalogueHint = hint
+                if (redraw) live.render?.invoke()
             }
         }
     }
@@ -167,7 +182,7 @@ class ModStudio : Activity() {
             ready(s) -> Next.INSTALL
             else -> Next.SIGN
         }
-        home.show(s, source, next, live.note, prefs.getString("modReceipt",null),
+        home.show(s, source, next, live.catalogueHint ?: live.note, prefs.getString("modReceipt",null),
             { detail(prefs.getString("modReceiptDetails",null).orEmpty()) },
             { prefs.edit().remove("modReceipt").remove("modReceiptDetails").apply(); draw() },global,{ on->prefs.edit().putBoolean("globalSettings",on).remove("builtFor").apply();live.say() },ModUpdates.match(live.catalogue,s.rows).map { it.first.id }.toSet(),::updateMods, ::addMod, { manage(it, s) }, { menu(it, s) }, version, originalIcon.drawable(s.icon,uriString!=null), ::advanced, { open(MOD_SITE) }, { open(PLAYER_REPO) }, ::detail) {
             when (next) { Next.CHOOSE_GAME -> pick(SOURCE); Next.SIGN -> sign(s); Next.INSTALL -> requestInstall("game"); Next.WORKING -> Unit }

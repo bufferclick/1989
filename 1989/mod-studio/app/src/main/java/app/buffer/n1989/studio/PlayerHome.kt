@@ -15,7 +15,6 @@ internal enum class Next { CHOOSE_GAME, SIGN, WORKING, INSTALL }
 /** The player sees a library and one next step. Pickers and advanced actions live off this screen. */
 internal class PlayerHome(private val activity: Activity, private val artwork: ModArtwork) {
     private val ui = DeskUi(activity)
-    private val updateLabel = "UPDATE AVAILABLE"
 
     fun show(stack: Stack, source: String, next: Next, message: String,
              receipt:String?, receiptDetails:()->Unit, dismissReceipt:()->Unit,
@@ -76,7 +75,12 @@ internal class PlayerHome(private val activity: Activity, private val artwork: M
         ui.button(heading, "Add mod", compact = true, iconRes = R.drawable.ic_add, enabled = !busy, onClick = add)
         ui.gap(body, 10)
         val updates = updatableIds.size
-        if(updates>0){ui.button(body,if(updates==1) "1 mod can be updated" else "$updates mods can be updated",enabled=!busy,onClick=applyUpdates);ui.gap(body,8)}
+        if (updates > 0) {
+            val label = activity.resources.getQuantityString(R.plurals.mods_can_be_updated, updates, updates)
+            ui.button(body, label, enabled = !busy, onClick = applyUpdates)
+                .accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+            ui.gap(body, 8)
+        }
         if (count == 0) {
             ui.body(body, "Choose a .roto file to get started.")
         } else {
@@ -86,7 +90,7 @@ internal class PlayerHome(private val activity: Activity, private val artwork: M
                 val title = row.manifest.getString("title")
                 val byline = "By ${row.manifest.getString("creator")}"
                 val duplicate = stack.rows.count { it.manifest.getString("title") == title } > 1
-                val notice = updateLabel.takeIf { row.id in updatableIds }
+                val notice = if (row.id in updatableIds) activity.getString(R.string.mod_update_available) else null
                 ui.rule(body)
                 val item = ui.row().apply {
                     minimumHeight = ui.dp(62); background = ui.face(ui.white); ui.pad(this, 1, 8)
