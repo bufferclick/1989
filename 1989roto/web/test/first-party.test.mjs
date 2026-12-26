@@ -2,7 +2,7 @@ import {test} from 'node:test';import assert from 'node:assert/strict';import {t
 const feed=curatedFeed(catalogue);
 test('each curated pack has its own page, author and immutable download',()=>{
   const rows=trustedRows(feed,'/');
-  assert.deepEqual(rows.map(pathForMod).sort(),['fast-intro','performance-stats','granny-spawn-selector','granny-optimized','no-start-credits','better-controls','textures','double-saturation','legacy-granny','low-gravity','classic-wake','practice-menu','soft-fall','field-clock','lantern-shift','left-middle','low-middle'].map(s=>`/mods/${s}/`).sort());
+  assert.deepEqual(rows.map(pathForMod).sort(),['fast-intro','performance-stats','granny-spawn-selector','granny-optimized','no-start-credits','better-controls','textures','double-saturation'].map(s=>`/mods/${s}/`).sort());
   assert.deepEqual(feed.standalone.map(m=>m.slug).sort(),['better-controls','granny-optimized','no-start-credits','textures']);
   assert(rows.every(r=>r.github==='bufferclick'&&r.usesAI&&r.icon.endsWith('.svg')&&r.download.endsWith('/'+r.filename)));
   for(const [slug,version] of [['no-start-credits','1.1'],['better-controls','1.0'],['textures','1.0']]){
@@ -33,9 +33,15 @@ test('standalone pack releases do not break clients that only read compiler-era 
 });
 
 test('site-only files never expand a compiler-era or community download grant',()=>{
- const [local]=feed.siteMods;assert.equal(feed.siteMods.length,10);
+ const [local]=feed.siteMods;assert.equal(feed.siteMods.length,1);
  const clean=structuredClone(feed);delete clean.siteMods;assert.equal(trustedRows(clean).length,7);
  for(const download of ['//example.org/Foo.roto',local.download+'?v=1',local.download.replace('/packs/','/other/'),local.download.replace(local.filename,'../'+local.filename)])
    assert.throws(()=>trustedRows({...feed,siteMods:[{...local,download}]}));
  assert.throws(()=>trustedRows({...feed,siteMods:[{...local,id:'buffer.pocket-menu'}]}));
+});
+
+test('an older cached feed cannot restore withdrawn cards',async()=>{
+ const {default:old}=await import('../src/unlisted.json',{with:{type:'json'}});
+ const stale=structuredClone(feed);stale.siteMods.push(...old.map(r=>({...stale.siteMods[0],...r})));
+ assert.deepEqual(trustedRows(stale),trustedRows(feed));
 });

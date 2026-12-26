@@ -17,10 +17,13 @@ def targets(text):
     edition=match[1];files=dict(FILES)
     compiler=re.search(r"^export const compilerEdition = '(\d{2}\.\d{1,3})';$",text,re.M)
     compiler=compiler[1] if compiler else edition
-    if tuple(map(int,compiler.split('.'))) >= (26,15):files.update(selector='Granny-Spawn-Selector.roto')
-    if tuple(map(int,compiler.split('.'))) >= (26,14):files.update(credits='No-Start-Credits.roto')
-    if compiler=='26.13':files.update(menu='Pocket-Menu.roto',saturation='Double-Saturation.roto')
-    if compiler=='26.11':del files['stats']  # No public compatible meter yet; never invent its release URL.
+    # Desktop maintenance does not reissue the compiler-era .roto files.
+    packs=re.search(r"^export const packEdition = '(\d{2}\.\d{1,3})';$",text,re.M)
+    packs=packs[1] if packs else compiler
+    if tuple(map(int,packs.split('.'))) >= (26,15):files.update(selector='Granny-Spawn-Selector.roto')
+    if tuple(map(int,packs.split('.'))) >= (26,14):files.update(credits='No-Start-Credits.roto')
+    if packs=='26.13':files.update(menu='Pocket-Menu.roto',saturation='Double-Saturation.roto')
+    if packs=='26.11':del files['stats']  # No public compatible meter yet; never invent its release URL.
     if tuple(map(int,edition.split('.'))) >= (26,17):  # Issued independently of the compiler, never offer on the legacy player feed.
         files['optimized']='GrannyOptimized.roto'
     new=tuple(map(int,edition.split('.'))) >= (26,18)
@@ -29,7 +32,7 @@ def targets(text):
     players={'1989-player-v'+edition}
     if tuple(map(int,edition.split('.'))) < (26,12):players.add('1989-player-preview-v'+edition)
     for k,t,n in rows:
-        if t not in (players if k=='player' else {'roto-mods-26.18'} if new and k in ('controls','textures','credits') else {'roto-mods-26.17'} if k=='optimized' else {'roto-compiler-'+compiler}):raise ValueError('Unexpected release tag: '+t)
+        if t not in (players if k=='player' else {'roto-mods-26.18'} if new and k in ('controls','textures','credits') else {'roto-mods-26.17'} if k=='optimized' else {'roto-compiler-'+(compiler if k=='compiler' else packs)}):raise ValueError('Unexpected release tag: '+t)
     return rows
 
 class UnverifiedReleases(ValueError):

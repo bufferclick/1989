@@ -1,0 +1,17 @@
+{
+  "archiveDigest": "sha256:4101e1c8d4c9de8f0f3ee0a0a8d48851d6ec17169ddec259e0962d4db736a966",
+  "artifact": 17933516089,
+  "exeBytes": 125629730,
+  "exeSha256": "b8440f8f88dc3578f116750adf58fd1df9f18b464e13a65e1a18591d7c30a708",
+  "formPngSha256": "b8f8abc77be4abb3a9a1d71c8d40b1b6d8e5fb377ebca892089ea5390e1768c9",
+  "formSize": [
+    1008,
+    681
+  ],
+  "job": 160786455019,
+  "readbackJob": 160788770623,
+  "readbackRun": 52003426567,
+  "smokePackSha256": "26556dd88ff47c28615477cb11886571a457a560c7c7fcdc90f3c504c3712d7e",
+  "source": "864fba9d7fbad5e7c46bab7b26d0b8d858689557",
+  "windowsRun": 52002703370
+}

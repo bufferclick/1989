@@ -196,6 +196,12 @@ for mismatch in (dict(modOfferCounts=[]),dict(modOfferCounts=['1 mods can be upd
     except ValueError:pass
     else:raise AssertionError('Accepted the wrong count or a badge on the wrong library row')
 
+native=copy.deepcopy(notice);native['manager'].update(versionName='26.19',versionCode=26019);native['update']['to']='26.19'
+try:pub.check_player_proof(native)
+except ValueError:pass
+else:raise AssertionError('Release requires evidence from the shipping app, not just the fixture')
+native['sha256']['published-mod-details.png']=sha;pub.check_player_proof(native)
+
 room16=dict(room,playerVersion='26.16',titleFocusReturns=[],stockControlTitle=True);manager16=dict(m,versionName='26.16')
 pub.check_room_proof(room16,manager16,src,12,pack)
 focus=dict(stage='enabled',pid='312',stalled='306f848b06c07a0ab0d69b8537ea6d3f679152e6d0e22638e4cf7dc8d2eda2ac',visibleTitle='2'*64)
@@ -245,3 +251,12 @@ for bad in (None,{},dict(heading=1),dict(continueButton=.76,heading=.99),dict(he
     except ValueError as e:assert 'B1' in str(e)
     else:raise AssertionError('A covered/missing Options control passed')
 print('26.18 additionally requires separate readable Continue and Options regions on all four takes.')
+
+record['conditions']['B1']['optionsIoU']=dict(heading=.95,continueButton=.91)
+for w in record['conditions'].values():w['grannyEnabled']=False
+candidate=future|dict(versionName='26.19');pub.check_budget_proof(record,candidate,record['source'],record['run'])
+for val in (True,None,0):
+    record['conditions']['B2']['grannyEnabled']=val
+    try:pub.check_budget_proof(record,candidate,record['source'],record['run'])
+    except ValueError as e:assert 'opponent' in str(e)
+    else:raise AssertionError('Unequal or unknown opponent setting passed')

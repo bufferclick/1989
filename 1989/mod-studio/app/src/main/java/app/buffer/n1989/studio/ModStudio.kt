@@ -333,7 +333,7 @@ class ModStudio : Activity() {
 
     private fun browseMods()=startActivity(Intent(this,ModBrowserActivity::class.java))
     private fun addMod() {
-        AlertDialog.Builder(this).setTitle("Add mod").setItems(arrayOf("Choose .roto files", "Mod catalogue")){_,i->
+        AlertDialog.Builder(this).setTitle("Add mod").setItems(arrayOf("Choose .roto files", "Published mods")){_,i->
             when(i){0->pick(MODS);1->browseMods()}
         }.setNegativeButton("Cancel",null).show()
     }

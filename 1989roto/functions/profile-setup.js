@@ -19,7 +19,7 @@ const json = async path => JSON.parse(await readFile(new URL(path, import.meta.u
 
 export async function loadPolicies() {
   const expected = await json('../database.rules.json');
-  const history = {pr18:await json('../ops/rule-history/pr18.snapshot.json'),pr13:await json('../ops/rule-history/pr13.snapshot.json'),pr12:await json('../ops/rule-history/pr12.snapshot.json'),pr11:await json('../ops/rule-history/pr11.snapshot.json'), password:await json('../ops/rule-history/password-read-only.snapshot.json'),
+  const history = {pr19:await json('../ops/rule-history/pr19.snapshot.json'),pr18:await json('../ops/rule-history/pr18.snapshot.json'),pr13:await json('../ops/rule-history/pr13.snapshot.json'),pr12:await json('../ops/rule-history/pr12.snapshot.json'),pr11:await json('../ops/rule-history/pr11.snapshot.json'), password:await json('../ops/rule-history/password-read-only.snapshot.json'),
     pr4:await json('../ops/rule-history/pr4.snapshot.json')};
   return {expected,history};
 }
@@ -31,13 +31,15 @@ export async function checkRules(db, expected, isEmpty, action, history) {
   const prior = Object.keys(history).find(k => same(live,history[k]));
   if (prior) {
     if (action === '--upgrade-profile-rules') return 'scope'; // Never broaden the old approval.
-    if (action === '--upgrade-authored-pack-likes') {
+    if (action === '--update-curated-likes') {
+      if (!['pr18','pr19'].includes(prior) || digest(expected) !== 'faedba4dfcb4d7553fa62c88f475d2024b73a8506fd804878fa91943cd222c13') return 'scope';
+    } else if (action === '--upgrade-authored-pack-likes') {
       if (prior !== 'pr18' || digest(expected) !== '6633836d9ff829a56a8bb11e7e5a3103e396591890fb3d0d6f4c3915ae5edb1c') return 'scope';
     } else if (action === '--upgrade-site-rules') {
       // This option retains its ORIGINAL target. Never run a newer rules migration
       // as a side effect of the older approval, and never downgrade a current policy.
-      if (prior === 'pr18') return prior;
-      if (digest(expected) === '6633836d9ff829a56a8bb11e7e5a3103e396591890fb3d0d6f4c3915ae5edb1c') expected = history.pr18;
+      if (['pr18','pr19'].includes(prior)) return prior;
+      if (['6633836d9ff829a56a8bb11e7e5a3103e396591890fb3d0d6f4c3915ae5edb1c','faedba4dfcb4d7553fa62c88f475d2024b73a8506fd804878fa91943cd222c13'].includes(digest(expected))) expected = history.pr18;
       if (digest(expected) !== '1d1c9549b09f78207a2abdff82cb193eaa7794235bee348c8a6c9e56579e8b35') return 'scope';
     } else return prior;
   } else {
@@ -69,7 +71,7 @@ export async function ownerProfileStatus(auth, db, isEmpty) {
 
 async function main(args) {
   const [action] = args;
-  if (args.length !== 1 || !['--check','--install-if-empty','--upgrade-profile-rules','--upgrade-site-rules','--upgrade-authored-pack-likes'].includes(action)) throw Error('usage');
+  if (args.length !== 1 || !['--check','--install-if-empty','--upgrade-profile-rules','--upgrade-site-rules','--upgrade-authored-pack-likes','--update-curated-likes'].includes(action)) throw Error('usage');
   if (process.env.FIREBASE_DATABASE_EMULATOR_HOST || process.env.FIREBASE_AUTH_EMULATOR_HOST ||
       process.env.GOOGLE_CLOUD_PROJECT !== projectId) throw Error('project');
   const {expected,history} = await loadPolicies();
@@ -89,7 +91,9 @@ async function main(args) {
       current: 'The community database rules are already published and verified.',
       installed: 'Installed and verified the reviewed rules on the empty, locked database. Click Retry profile.',
       password: 'Earlier read-only policy. Use --upgrade-site-rules for the reviewed community policy.',
-      pr18: 'Existing site rules. Review the first-party like targets and use --upgrade-authored-pack-likes to change them.',
+      pr18: 'Existing site rules. Review the current first-party Like targets and use --update-curated-likes.',
+      pr19: 'Expanded collection rules. Review the eight current Like targets and use --update-curated-likes.',
+      'upgraded-pr19': 'Verified the eight first-party Like targets. No vote data was deleted.',
       'upgraded-pr18': 'Verified the change to first-party Like targets. No data was changed.',
       pr13: 'Prior catalogue policy. Review the new first-party mod IDs before running --upgrade-site-rules.',
       'upgraded-pr13': 'Verified the new catalogue Like targets. No profile, vote or submission data was edited.',

@@ -164,6 +164,10 @@ def check_budget_proof(b, manager, source, run):
                   all(type(x) in (float,int) and .76<x<=1 for x in scores.values()),
                   'Missing stock Options lettering in '+take)
 
+    if tuple(map(int,manager['versionName'].split('.'))) >= (26,19):
+        check(all(w.get('grannyEnabled') is False for w in states.values()),
+              'Missing matched stock opponent setting')
+
 def check_player_proof(record):
     builds=record['builds'];fresh=record['signedGameHUD'];restart=record['restartGameHUD']
     phases={'GameManager/Days':20.,'UI_Elements/DaysUITexts/Day1Text':20.,'UI_Elements/MainUIElements':1.}
@@ -208,6 +212,8 @@ def check_player_proof(record):
     from math import dist
     retained=tuple(map(int,record['manager']['versionName'].split('.'))) >= (26,18)
     layout=record['controlPosition']
+    if tuple(map(int,record['manager']['versionName'].split('.'))) >= (26,19):
+        check(re.fullmatch('[a-f0-9]{64}',record['sha256'].get('published-mod-details.png','')), 'Missing Published mods page in the signed shipping-package player')
     if retained:
         check(record['update'].get('modOfferCounts')==['1 mod can be updated','2 mods can be updated'],
               'Missing singular and plural mod update offers')
@@ -317,7 +323,8 @@ def main():
         if tuple(map(int,version.split('.'))) >= (26,18):
             credits_note='was tested with revision **1.1**: the signed game covered startup with a dismissible local loading screen. This does not disable Unity, speed the engine up 50× or replace the previous 1.0 download'
             edition_notes='- The library keeps a **mods updated** receipt with old → new versions. Global settings retain stock button positions and sensitivity. Better Controls profiles support dragging, scale, opacity and apply-to-all on the next sign.\n- Performance Stats adds battery °C and the reported OS thermal status. Neither is a CPU sensor or proof of cooling. Unbuffered touchscreen dispatch is requested for all signed games, not a maximum-latency guarantee.\n'
-            edition_notes+='- A compatible library update shows **1 mod can be updated** or **X mods can be updated**. Look for **update available** under each eligible mod, including mods that are off. Tap the count to replace those versions; this alone does not update your installed game. Use **Add mod → Download published mods** for first installs, then choose the individual `.roto` files in Android Files.\n'
+            edition_notes+='- A compatible library update shows **1 mod can be updated** or **X mods can be updated**. Look for **update available** under each eligible mod, including mods that are off. Tap the count to replace those versions; this alone does not update your installed game. '
+            edition_notes+=('Use **Add mod → Published mods** to browse, see details, and install directly in your private library. Previous imports stay in place when a listing is withdrawn.\n' if tuple(map(int,version.split('.'))) > (26,18) else 'Use **Add mod → Download published mods** for first installs, then choose the individual `.roto` files in Android Files.\n')
             skin_run=features['skin-device']['run']
             edition_notes+=f'- **TEXTURES support:** a compatible pack can open Android Files from the title and select a rigged GLB for the living Granny visual. Sign again and confirm the game update after choosing or restoring. This is not hot reload and does not replace the material or hitbox. [Installed visual and restoration check](https://github.com/{REPO}/actions/runs/{skin_run}). The player download contains neither the pack nor a model.\n'
         notes=d/'notes.md'

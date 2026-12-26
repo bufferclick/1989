@@ -35,6 +35,12 @@ class CandidateDownloads(unittest.TestCase):
         with self.assertRaises(ValueError):targets(text.replace('1989-player-v'+edition+'/', '1989-player-preview-v'+edition+'/'))
         with self.assertRaises(ValueError):targets(text.replace("Granny-Spawn-Selector.roto',", "wrong.roto',"))
 
+    def test_editor_maintenance_does_not_reissue_old_mods(self):
+        text=(ROOT/'1989roto/web/src/downloads.js').read_text()
+        rows=targets(text)
+        self.assertIn(('compiler','roto-compiler-26.16','roto-mod-compiler.exe'),rows)
+        with self.assertRaises(ValueError):targets(text.replace('26.15/Fast-Intro.roto','26.16/Fast-Intro.roto'))
+
     def test_published_credits_does_not_follow_the_working_revision(self):
         import hashlib,json,zipfile
         from check_downloads import published_pack

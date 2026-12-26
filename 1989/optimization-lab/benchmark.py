@@ -7,6 +7,7 @@ from pathlib import Path
 from PIL import Image
 from metrics import summarize
 from limit_label import read_limit
+from opponent import GRANNY, granny_on
 ROOT=Path(__file__).resolve().parents[1];sys.path[:0]=[str(ROOT/'mod-studio/ci'),str(ROOT/'world-settings')]
 import device_studio as r
 from game_settings import meter
@@ -31,15 +32,23 @@ def take(intro,label):
     raw=intro.frame(P,label+'-limit-active',vis,vbox);txt,score=read_limit(Image.open(io.BytesIO(raw)))
     assert txt=='FPS Limit (144)',(txt,score)
     mode='finite 144';print('::notice title=Visuals FPS limit::'+json.dumps([label,txt,score]),flush=True)
-    intro.tap(P,130,65);intro.frame(P,label+'-back',options,boxes);intro.tap(P,1280,657);ref,regions,point=intro.SPECS['tips'];intro.frame(P,label+'-tips',ref,regions);time.sleep(1);intro.tap(P,*point)
+    intro.tap(P,130,65);back=intro.frame(P,label+'-back',options,boxes)
+    # Normal difficulty otherwise lets the opponent end the idle run during Stats OCR.
+    # Set the same stock checkbox on every take, even after an in-place rebuild.
+    if granny_on(Image.open(io.BytesIO(back))):
+        intro.tap(P,*GRANNY);time.sleep(1)
+    ready=intro.frame(P,label+'-opponent-off',options,boxes)
+    assert not granny_on(Image.open(io.BytesIO(ready))), 'Granny is still on before Continue'
+    intro.tap(P,1280,657);ref,regions,point=intro.SPECS['tips'];intro.frame(P,label+'-tips',ref,regions);time.sleep(1);intro.tap(P,*point)
     intro.frame(P,label+'-hud',intro.HUD,intro.STICK);pid=r.shell('pidof',P);assert re.fullmatch(r'\d+',pid);time.sleep(4)
     # Fixed-duration, no screen capture, OCR, interaction or recorder during the timing window.
     r.shell('logcat','-c');time.sleep(24)
     log=r.adb('logcat','-d','-v','raw','--pid',pid,'RotoBench:D','*:S');stamps=[int(n) for line in log.splitlines() if re.fullmatch(r'(?:\d{8,}\s*)+',line.strip()) for n in line.split()];result=summarize(stamps)
-    (OUT/(label+'-timestamps.json')).write_text(json.dumps(stamps)+'\n');result['displayed']=meter(P,label+'-meter.png');result.update(limit=mode,limitText=txt,captionIoU=score,optionsIoU=dict(heading=scores[1],continueButton=scores[0]))
+    (OUT/(label+'-timestamps.json')).write_text(json.dumps(stamps)+'\n');result['displayed']=meter(P,label+'-meter.png');result.update(grannyEnabled=False,limit=mode,limitText=txt,captionIoU=score,optionsIoU=dict(heading=scores[1],continueButton=scores[0]))
     # Clock includes adb injection, capture and detection. It is NOT touch-to-photon latency.
     bounds=[]
     for i in range(3):
+        intro.frame(P,f'{label}-{i}-before-pause',intro.HUD,intro.STICK)
         assert r.base.foreground()==P;t=time.monotonic();r.shell('input','tap','63','60');intro.frame(P,f'{label}-{i}-pause',intro.PAUSE,intro.OPTIONS);bounds.append(round((time.monotonic()-t)*1000,1));intro.tap(P,945,493);intro.frame(P,f'{label}-{i}-resume',intro.HUD,intro.STICK)
     assert r.shell('pidof',P)==pid;result['pauseObservedMs']=bounds;print('::notice title=Stats '+label+'::'+json.dumps(result),flush=True);return result
 
@@ -59,7 +68,7 @@ def run(rehearsal=False):
             signs[label]=dict(apk=ident['sha256'],signer=ident['signerSha256'])
         results[label]=take(intro,label)
     assert len({v['limit'] for v in results.values()})==1 and len({tuple(v['signer']) for v in signs.values()})==1
-    doc=dict(managerPackage=r.M,player=r.sha256(r.MANAGER),pack=r.sha256(ROOT/'mods'/(GO+'.roto')),stats=r.sha256(ROOT/'mods'/(STAT+'.roto')),source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']),scope='API 34 software-rendered AVD. Same Performance Stats pack and FPS setting; each take starts at Day 1. Thermal and physical touch latency not measured.',conditions=results,signs=signs,restored=True)
+    doc=dict(managerPackage=r.M,player=r.sha256(r.MANAGER),pack=r.sha256(ROOT/'mods'/(GO+'.roto')),stats=r.sha256(ROOT/'mods'/(STAT+'.roto')),source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']),scope='API 34 software-rendered AVD. Same Performance Stats pack and FPS setting; each take starts at Day 1 with the stock Granny checkbox off. Thermal and physical touch latency not measured.',conditions=results,signs=signs,restored=True)
     (OUT/'benchmark.json').write_text(json.dumps(doc,indent=2)+'\n')
 
 if __name__=='__main__':

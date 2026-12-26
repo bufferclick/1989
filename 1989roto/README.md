@@ -3,7 +3,7 @@
 <p align="center">Find a mod for your player, or use the field guide to make one of your own.</p>
 <p align="center"><a href="https://1989.ro.to/mods/">Browse the catalogue</a> · <a href="https://1989.ro.to/guide/">Read the guide</a> · <a href="https://1989.ro.to/guide/1989-guide.txt">Download the offline edition</a></p>
 
-Each mod page lists the supported player, what the mod changes and its individual `.roto` download. The collection includes 13 Granny mods and four reference packs for other hosts. Looking for the app itself? See [1989 for Android](https://github.com/bufferclick/1989).
+Each mod page lists the supported player, what the mod changes and its individual `.roto` download. The collection includes eight Granny mods. Looking for the app itself? See [1989 for Android](https://github.com/bufferclick/1989).
 
 ## Run the site locally
 

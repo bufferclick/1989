@@ -18,6 +18,11 @@ def check(text):
     for f in next(g['files'] for g in volume['groups'] if g['key']=='authored-projects'):
         if not f['path'].endswith('/roto.json'): continue
         m=json.loads(f['body']);folders[m['id'],m['version']]=f['path'].split('/')[2]
+    # Delisting affects discovery, not the offline source-volume contract.
+    current=len(rows)
+    for old in json.loads((source/'unlisted.json').read_bytes()):
+        version,=[v for (family,v),slug in folders.items() if family==old['id'] and slug==old['slug']]
+        rows.append(dict(old,version=version))
     with tempfile.TemporaryDirectory() as t:
         d=Path(t);(d/'book.txt').write_bytes(text.encode());(d/'restore_project.py').write_text(tool);exact=0
         def run(*args,ok=True):
@@ -35,7 +40,7 @@ def check(text):
         # A stale/mangled image must not leave a partial project on disk.
         image=next(a['base64'] for a in volume['art'] if '/classic-wake/' in a['path'])
         (d/'bad.txt').write_text(text.replace(image,'A'+image[1:]));run('restore_project.py','bad.txt','classic-wake','no',ok=False);assert not (d/'no').exists()
-    print(f'TXT alone restored all {len(rows)} current families (including binary icons); {exact} byte-identical ZIPs on this toolchain, all entries and bundle IDs matched.')
+    print(f'TXT alone restored {current} published and {len(rows)-current} historical projects (including binary icons); {exact} byte-identical ZIPs on this toolchain, all entries and bundle IDs matched.')
 
 
 if __name__=='__main__':check(Path(sys.argv[1]).read_text())

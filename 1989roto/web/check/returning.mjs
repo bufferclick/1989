@@ -16,8 +16,11 @@ const server=http.createServer(async(req,res)=>{try {const u=new URL(req.url,'ht
  }catch{res.writeHead(500).end();}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port,browser=await pixelBrowser();try {
  const p=await browser.newPage();await p.goto(origin+'/mods/'+previousEdition);await p.getByText('Previously cached catalogue').waitFor();await p.goto('about:blank');await p.goto(origin+'/mods/'+previousEdition);await p.getByText('Previously cached catalogue').waitFor();assert.equal(legacyGETs,1,'old script must actually be cached');edition=1;
+ // Leave a PR 19 tab's warm 17-card session cache in place across navigation.
+ await p.evaluate(feed=>sessionStorage.setItem('1989.public.v14.curated',JSON.stringify({at:Date.now(),data:feed})),{...current,siteMods:[...current.siteMods,{...current.siteMods[0],id:'buffer.legacy-granny',slug:'legacy-granny',title:'Legacy: Granny',icon:'art/legacy-granny.svg'}]});
  // Even if BOTH the old HTML and its JS are fresh, a link from the updated player/home requests a new document.
  await p.goto('about:blank');await p.goto(origin+'/mods/');await p.getByRole('article').filter({hasText:'Fast Intro mod'}).waitFor();assert.equal(versionedGETs,1);assert.equal(legacyGETs,1);await p.waitForFunction(()=>performance.getEntriesByType('resource').some(x=>x.name.endsWith('catalogue.json')));
  assert.equal(await p.getByRole('article').filter({hasText:'Performance Stats'}).getByRole('link').getAttribute('href'),'/mods/performance-stats/');const first=feedGETs;mode='updated';await p.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));await p.getByRole('heading',{name:'Fast Intro mod · update fixture'}).waitFor();assert(feedGETs>first,'returning tab must bypass fresh catalogue cache');
+ assert.equal(await p.getByRole('heading',{name:'Legacy: Granny',exact:true}).count(),0);
  mode='offline';await p.goto('about:blank');await p.goto(origin+'/mods/');await p.getByRole('article').filter({hasText:'Fast Intro mod'}).waitFor();console.log('Verified the previous versioned module in a real HTTP cache, refreshed entry, retained-tab feed revalidation and offline first-party fallback.');
 }finally{await browser.close();server.close();}

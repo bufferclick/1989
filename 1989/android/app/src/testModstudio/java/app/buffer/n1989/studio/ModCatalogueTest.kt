@@ -50,6 +50,14 @@ class ModCatalogueTest {
         card.put("version","1.0");assertNull(listed().release);card.put("version","1.1").put("download","https://example.org/page");assertNull(listed().release)
         card.put("id",ModDirectory.RETIRED);assertTrue(ModDirectory.cards(site,rows,JSONObject(),"26.18").isEmpty())
     }
+    @Test fun withdrawnSiteFamiliesStayOutOfOldFeedsWithoutErasingImportedFiles(){
+        for(id in listOf("buffer.legacy-granny", "example.low-gravity", "buffer.classic-wake", "buffer.practice-menu", "buffer.soft-fall", "buffer.field-clock", "buffer.lantern-shift", "buffer.stick-left", "buffer.stick-low")){
+            val r=row().put("id",id);val site=feed(r).append("siteMods",JSONObject().put("id",id))
+            val rows=ModUpdates.parse(site,"26.19");assertTrue(rows.isEmpty())
+            assertTrue(ModDirectory.cards(site,rows,JSONObject(),"26.19").isEmpty())
+            assertFalse(ModDirectory.retired(Library.Item(id,false,JSONObject(),family)))
+        }
+    }
     @Test fun siteMirrorMustBeAnExactSameOriginDigestAndBasename(){
         val j=row();val path="/packs/$digest/No-Start-Credits.roto";val sites=JSONObject().put(j.getString("id"),path);val f=feed(j).put("siteFiles",sites)
         assertEquals(path,ModUpdates.parse(f,"26.18").single().sitePath)

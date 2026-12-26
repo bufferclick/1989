@@ -9,6 +9,11 @@ import org.json.JSONObject
  * leave incompatible packs, previews and community listings without a file visible but disabled. */
 internal object ModDirectory {
     const val RETIRED="buffer.pocket-menu"
+    // Delisting only affects discovery, not Files imports or a player’s existing library.
+    private val delisted = setOf(RETIRED,
+        "buffer.legacy-granny", "example.low-gravity", "buffer.classic-wake", "buffer.practice-menu",
+        "buffer.soft-fall", "buffer.field-clock", "buffer.lantern-shift", "buffer.stick-left", "buffer.stick-low")
+    fun isUnlisted(id:String) = id in delisted
     fun retired(row:Library.Item)=row.id==RETIRED && (row.bundle=="02a9315c-1379-44e4-ae65-7ab3e0a45705" ||
         row.bundle==null && Library.legacyKey(row.manifest)=="1c6aa6e8327c55aff3345925544c468e9ec6e5905353d67cb105ec6b573f4441")
     val categories=listOf("Gameplay","Visuals","Utilities","Other")
@@ -53,7 +58,7 @@ internal object ModDirectory {
         for(group in listOf("mods","standalone","siteMods","preview")){
             val array=feed.optJSONArray(group) ?: continue;total+=array.length();require(total<=256)
             for(i in 0 until array.length()){
-                val j=array.getJSONObject(i);val id=j.getString("id");if(id==RETIRED)continue
+                val j=array.getJSONObject(i);val id=j.getString("id");if(isUnlisted(id))continue
                 require(PackageFormat.id.matches(id));val by=text(j,"github",40) ?: continue;val v=text(j,"version",32) ?: continue
                 // Strict binding prevents a changed title card from borrowing a file's authority.
                 val r=official[id]?.takeIf { group!="preview" && it.version==v && it.url==j.optString("download") }

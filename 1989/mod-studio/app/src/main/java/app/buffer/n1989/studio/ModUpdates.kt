@@ -71,7 +71,7 @@ internal object ModUpdates {
                 require(it==exactPath){"Invalid website pack address."}
             } }
             val compatible=ManagerOffer.editionCode(playerEdition)>=ManagerOffer.editionCode(minimum)
-            if(id==ModDirectory.RETIRED || (!compatible && !includingNewerPlayers)) null else Release(id,bundle,v,n,h,legacy,j.getString("file"),listing,minimum,path)
+            if(ModDirectory.isUnlisted(id) || (!compatible && !includingNewerPlayers)) null else Release(id,bundle,v,n,h,legacy,j.getString("file"),listing,minimum,path)
         }
     }
 

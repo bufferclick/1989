@@ -98,6 +98,12 @@ def check(after_previous_install=None):
     else: raise AssertionError('Android installer did not return to the player or launcher')
     ui.own(EDITION)
     frames['updated-player.png'] = capture('updated-player.png')
+    if CODE >= 26019 and after_previous_install is None:
+        # This is the actual updated release APK, using Pages, not the rehearsal APK or feed.
+        sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'ci'))
+        import published_mods
+        def remember(name):frames[name]=capture(name)
+        published_mods.check(ui,remember,install=True)
     report = dict(previous=before['sha256'], installed=after['sha256'], package=PKG, previousVersion=PREVIOUS,
                   version=EDITION, versionCode=CODE, source='Production stable channel on entry; no account, manual check, loopback server or injected APK.',
                   automaticDownload=True, offerUi=offer_ui, androidConsent=True, sha256=frames)
