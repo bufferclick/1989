@@ -1,0 +1,57 @@
+name: Test the private mod catalogue and retired-family migration on Android
+on:
+  push:
+    branches: [arena/8537d727-captest]
+    paths:
+      - '.github/workflows/1989-native-catalogue.yml'
+      - '1989/mod-studio/ci/catalogue_device.py'
+      - '1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/Mod*.kt'
+      - '1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/PlayerHome.kt'
+      - '1989/android/app/src/main/java/app/buffer/n1989/Library.kt'
+      - '1989roto/web/src/mod-releases.json'
+permissions: {contents: read}
+jobs:
+  catalogue:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0, persist-credentials: false}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: android-actions/setup-android@v3
+        with: {packages: 'platforms;android-35 build-tools;35.0.0'}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {gradle-version: '8.9'}
+      - name: Assemble two library-only fixtures, with the same disposable identity
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/catalogue-test"; mkdir -p "$d/before"; old=351c41154675e41808ef69083816b6d1d6fd5482
+          git archive "$old" -- 1989/android 1989/title-build/app 1989/mod-studio/app 1989/mod-studio/version.txt 1989/performance-lab/android/host-max-bytes.txt | tar -x -C "$d/before"
+          git show "$old:1989/mods/Pocket-Menu.roto" > "$d/old-family.roto"
+          echo "$(git rev-parse "$old:1989/mods/Pocket-Menu.roto")" | grep -Fx "$(git hash-object "$d/old-family.roto")"
+          node --input-type=module -e 'import {catalogue} from "./1989roto/web/src/downloads.js";console.log(JSON.stringify(catalogue))' > "$d/cards.json"
+          gradle -p "$d/before/1989/android" :app:assembleModstudio -PplayerTrack=fixture -PplayerFixtureEdition=26.13
+          gradle -p 1989/android :app:assembleModstudio :app:testModstudioUnitTest -PplayerTrack=fixture
+          umask 077; export FIXTURE_PASS="$(openssl rand -hex 24)"; key="$d/device.p12"; trap 'rm -f "$key"' EXIT
+          keytool -genkeypair -noprompt -keystore "$key" -storepass:env FIXTURE_PASS -storetype PKCS12 -alias fixture -keyalg RSA -keysize 2048 -validity 2 -dname 'CN=Disposable catalogue test'
+          for which in previous current; do root=.; if [[ "$which" == previous ]]; then root="$d/before"; fi
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks "$key" --ks-pass env:FIXTURE_PASS --out "$d/$which.apk" "$root/1989/android/app/build/outputs/apk/modstudio/app-modstudio-unsigned.apk"
+          done
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules;sudo udevadm trigger --name-match=kvm;sudo udevadm settle
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -skin 720x1440
+          script: python 1989/mod-studio/ci/catalogue_device.py
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: native-catalogue-observation
+          path: |
+            ${{ runner.temp }}/catalogue-test/*.png
+            ${{ runner.temp }}/catalogue-test/catalogue-device.json
