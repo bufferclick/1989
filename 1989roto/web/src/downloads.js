@@ -7,10 +7,11 @@ export const siteUpdates=collection.map(({id,bundleId,version,requiresPlayer,leg
 // Published, immutable assets (never user-supplied links).
 const releases = 'https://github.com/bufferclick/1989/releases/download/';
 export const playerEdition = '26.18';
-export const compilerEdition = '26.15';
+export const compilerEdition = '26.16';
+export const packEdition = '26.15';
 export const downloads = Object.freeze({
   player: releases + '1989-player-v26.18/1989.apk',
-  compiler: releases + 'roto-compiler-26.15/roto-mod-compiler.exe',
+  compiler: releases + 'roto-compiler-26.16/roto-mod-compiler.exe',
   guide: '/guide/1989-guide.txt',
   intro: releases + 'roto-compiler-26.15/Fast-Intro.roto',
   stats: releases + 'roto-compiler-26.15/Performance-Stats.roto',

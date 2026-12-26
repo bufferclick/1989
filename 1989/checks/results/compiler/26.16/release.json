@@ -1,0 +1,21 @@
+{
+  "release": "https://github.com/bufferclick/1989/releases/tag/roto-compiler-26.16",
+  "target": "d049d416ff507afd5df759c9288da2a07d8e2a05",
+  "publisher": 52003507371,
+  "jobs": {
+    "publish": 160789034630
+  },
+  "windowsTest": 52002703370,
+  "assets": {
+    "roto-mod-compiler.exe": {
+      "size": 125629730,
+      "digest": "sha256:b8440f8f88dc3578f116750adf58fd1df9f18b464e13a65e1a18591d7c30a708",
+      "browser_download_url": "https://github.com/bufferclick/1989/releases/download/roto-compiler-26.16/roto-mod-compiler.exe"
+    },
+    "SHA256SUMS.txt": {
+      "size": 88,
+      "digest": "sha256:277bef2082489df7be1b1065007b2c18239c200c574b922716132ecd06c89d09",
+      "browser_download_url": "https://github.com/bufferclick/1989/releases/download/roto-compiler-26.16/SHA256SUMS.txt"
+    }
+  }
+}

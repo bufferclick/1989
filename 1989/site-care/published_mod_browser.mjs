@@ -21,6 +21,13 @@ try {
     if (!live) await ctx.route('https://**/*',r=>r.abort());
     if(javaScriptEnabled){await p.goto(origin);await checkModEdition(p,playerEdition,sitePullRequest);}
     else {
+      const old=JSON.parse(await readFile(new URL('../../1989roto/web/src/unlisted.json',import.meta.url),'utf8'));
+      await p.goto(origin+'/mods/');assert.equal(await p.getByRole('article').count(),catalogue.length);
+      for(const {slug,sha256,filename} of old){
+        for(const path of [`/mods/${slug}/`,`/art/${slug}.svg`,`/packs/${sha256}/${filename}`]){
+          const r=await ctx.request.get(origin+path);assert.equal(r.status(),404,path);await r.dispose();
+        }
+      }
       for(const m of catalogue){
         await p.goto(origin+'/mods/');await p.getByRole('article').filter({has:p.getByRole('heading',{name:m.title,exact:true})}).getByRole('link').click();
         await p.waitForURL(origin+`/mods/${m.slug}/`);await p.getByRole('heading',{name:m.title,exact:true}).waitFor();
