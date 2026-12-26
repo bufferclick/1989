@@ -1,0 +1,17 @@
+{
+  "repository": "bufferclick/1989roto",
+  "pr": "https://github.com/bufferclick/1989roto/pull/22",
+  "head": "2d77d694b0e4cf451f416494cd305acb9944f3a9",
+  "tree": "d5e7bb4e48faff48df18062151449dafc87c27d0",
+  "pages": "5fdbb12c9166d11f40c8bb84e2c9567ca97a5e76",
+  "deployment": 52017951632,
+  "jobs": {
+    "review": 160835318091,
+    "merge": 160835623752,
+    "live": 160835676724
+  },
+  "apk": "https://github.com/bufferclick/1989/releases/download/1989-player-v26.19/1989.apk",
+  "apkSha256": "cb56167efbc3d5ce6a5ce4259fb1b06f9c62645e6698c94b0aee689947c60041",
+  "publicReadback": "5fdbb12c9166d11f40c8bb84e2c9567ca97a5e76: 37 live paths matched the reviewed Git tree, including all 8 pack digests and three complete guide downloads; all 39 withdrawn URLs returned 404.",
+  "returningBrowser": "PR 21 assets stayed cached; PR 22 served the 26.19 APK and the same eight mods."
+}
