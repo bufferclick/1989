@@ -100,16 +100,10 @@ def check(after_previous_install=None):
     frames['updated-player.png'] = capture('updated-player.png')
     if CODE >= 26019 and after_previous_install is None:
         # This is the actual updated release APK, using Pages, not the rehearsal APK or feed.
-        def in_player(label):
-            return ui.wait(lambda n:n.get('package')==PKG and label in (n.get('text'),n.get('content-desc')),timeout=65)
-        ui.tap(ui.control('Add mod'));ui.tap(ui.control('Published mods'));in_player('Published mods')
-        ui.tap(ui.wait(lambda n:n.get('package')==PKG and n.get('class')=='android.widget.EditText'))
-        ui.shell('input','text','Double');ui.shell('input','keyevent','KEYCODE_ENTER')
-        ui.tap(in_player('Details: Double Saturation'));in_player('Back to published mods')
-        frames['published-mod-details.png']=capture('published-mod-details.png')
-        ui.tap(in_player('Install: Double Saturation'));in_player('Double Saturation: Added to your library.')
-        assert in_player('In library: Double Saturation').get('enabled')=='false'
-        ui.tap(in_player('Back to published mods'));ui.tap(in_player('Back'));in_player('1 mod loaded')
+        sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'ci'))
+        import published_mods
+        def remember(name):frames[name]=capture(name)
+        published_mods.check(ui,remember,install=True)
     report = dict(previous=before['sha256'], installed=after['sha256'], package=PKG, previousVersion=PREVIOUS,
                   version=EDITION, versionCode=CODE, source='Production stable channel on entry; no account, manual check, loopback server or injected APK.',
                   automaticDownload=True, offerUi=offer_ui, androidConsent=True, sha256=frames)

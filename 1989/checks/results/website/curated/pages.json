@@ -1,0 +1,16 @@
+{
+  "repository": "bufferclick/1989roto",
+  "pr": "https://github.com/bufferclick/1989roto/pull/21",
+  "head": "6001dbae46f78d4f200248ed39eafa9dcd2e341e",
+  "tree": "cf28e01945d3e5eea0e4d51e019f66125ba3399d",
+  "pages": "505d69d169b3026bce10a937d270e61432822d59",
+  "deployment": 52004102051,
+  "jobs": {
+    "review": 160790952708,
+    "merge": 160791275689,
+    "live": 160791331551
+  },
+  "publicReadback": "505d69d169b3026bce10a937d270e61432822d59: 37 live paths matched the reviewed Git tree, including all 8 pack digests and three complete guide downloads; all 39 withdrawn URLs returned 404.",
+  "returningBrowser": "PR 19 assets stayed cached; the new catalogue showed the eight current mods.",
+  "guideSha256": "ff5425ce55459b87f0dda6d83b846b849e8a360a457e6c638ec9d7124b5b70f1"
+}

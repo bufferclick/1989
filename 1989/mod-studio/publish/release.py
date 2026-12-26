@@ -208,6 +208,8 @@ def check_player_proof(record):
     from math import dist
     retained=tuple(map(int,record['manager']['versionName'].split('.'))) >= (26,18)
     layout=record['controlPosition']
+    if tuple(map(int,record['manager']['versionName'].split('.'))) >= (26,19):
+        check(re.fullmatch('[a-f0-9]{64}',record['sha256'].get('published-mod-details.png','')), 'Missing Published mods page in the signed shipping-package player')
     if retained:
         check(record['update'].get('modOfferCounts')==['1 mod can be updated','2 mods can be updated'],
               'Missing singular and plural mod update offers')

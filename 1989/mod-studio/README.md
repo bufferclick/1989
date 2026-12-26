@@ -1,9 +1,9 @@
 # 1989 on Android
 
-[**Download stable 1989 26.18 (APK, player only)**](https://github.com/bufferclick/1989/releases/download/1989-player-v26.18/1989.apk) · [Website](https://1989.ro.to/) · [Community mods](https://1989.ro.to/mods/)
+[**Download the stable Android player**](https://1989.ro.to/downloads/android/) · [Website](https://1989.ro.to/) · [Community mods](https://1989.ro.to/mods/)
 
 1. Install and open **1989**. Use your own Granny: Legacy Mobile 1.3.3 installation, or select its original APK through Android Files. The game is not included. Allow at least 1.4 GB of internal staging space plus room to install the separate game.
-2. **Add mod → Choose .roto files**, or **Download published mods** for compatible downloads. **Browse Community Mods** opens the website. No examples are preinstalled. Tap a mod to turn it off or move it **up or down one place**. At each setting the highest enabled mod wins. The signing button counts only contributors.
+2. **Add mod → Published mods** in the new player opens its own catalogue. Search or choose a category, tap **Details**, then **Install**. The mod goes straight into the private library. **Choose .roto files** still imports your own files. On the older 26.18 APK, **Download published mods** opens a browser download instead. No examples are preinstalled. Tap a mod to turn it off or move it **up or down one place**. At each setting the highest enabled mod wins. The signing button counts only contributors.
 3. **Sign Granny**. The game APK is built, signed, verified and staged privately. If Android asks, allow this app as an install source. Confirm **Install** or **Update** in the Android package installer. No broad storage access or trip to Downloads is needed. Cancel to return without installing; **Install game** retries. After successful installation, 1989 removes the temporary game APK and opens that signed game.
 
 **Advanced settings on Home** shows the separate game's name and icon. Tap **Edit**. Blank name / **Use mod icon** follow the stack; **Original game** restores Granny’s branding even when a pack supplies its own. Choose your own image through Files. **Appearance** supports System (default), Light, and Dark. **Links and help** includes both GitHub projects, Releases, Game Jolt, the author guide, and the mod catalogue.
@@ -25,7 +25,7 @@
 
 ## Update a stable player
 
-If you have stable **26.17**, open that same player online with automatic checks on. It announces **New update available** and downloads the signed **26.18** APK itself. Tap **Update** after verification, then confirm Android’s **Update**. For a manual check, use **⋯ → Updates → Check now**. Installing the versioned APK above over the existing player also works. **Do not uninstall 1989 or clear its data.** A fresh installation starts empty; an update keeps the library, its order, enabled states and local game signer. The player update does not change the game already installed. To apply a new mod or renderer, **Sign Granny** and confirm Android’s game **Update**. Previously issued numbered previews are not on this channel. New player editions are [stable only](publish/STABLE.md).
+Open your existing stable player online with automatic checks on. When a newer stable APK is available, the player announces **New update available** and downloads it. Tap **Update** after verification, then confirm Android’s **Update**. For a manual check, use **⋯ → Updates → Check now**. Installing the current signed APK over the existing player also works. **Do not uninstall 1989 or clear its data.** A fresh installation starts empty; an update keeps the library, its order, enabled states and local game signer. The player update does not change the game already installed. To apply a new mod or renderer, **Sign Granny** and confirm Android’s game **Update**. Previously issued numbered previews are not on this channel. New player editions are [stable only](publish/STABLE.md).
 
 Earlier checks: [26.17 public APK and update-feed verification](../checks/results/mod-studio/v26.17/publication.json) · [Real 26.16 → 26.17 Android update](../checks/results/mod-studio/v26.17/public-update.json) · [owner key backup](publish/PLAYER-KEY.md).
 
@@ -36,7 +36,7 @@ Earlier checks: [26.17 public APK and update-feed verification](../checks/result
 Open **⋯ → Updates** in each app. Both icons can say **1989**, but the screens tell them apart:
 
 - **“This is a side-by-side preview”** identifies the numbered preview. It has its own library and does not receive player updates. Installing its APK again will not update the stable app.
-- **“Installed: 26.17”** in your original app: open it online with auto-check on, or tap **Check now**. 26.18 is an in-place **Update**; cancel if Android offers to **Install** a second app instead.
+- **“Installed: 26.17”** in your original app: open it online with auto-check on, or tap **Check now**. a newer stable player is an in-place **Update**; cancel if Android offers to **Install** a second app instead.
 - **“Installed: 26.18”** in the original app means this update is installed. If it is the newest stable release, **Up to date · v26.18** is the expected result.
 
 Keep the app that holds your mods and signs your game. **Do not uninstall it or clear its data** to try to get an update. A stable update must use the existing Android package ID and signing key; there is no setting that converts a preview into one.

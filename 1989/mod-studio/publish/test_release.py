@@ -196,6 +196,12 @@ for mismatch in (dict(modOfferCounts=[]),dict(modOfferCounts=['1 mods can be upd
     except ValueError:pass
     else:raise AssertionError('Accepted the wrong count or a badge on the wrong library row')
 
+native=copy.deepcopy(notice);native['manager'].update(versionName='26.19',versionCode=26019);native['update']['to']='26.19'
+try:pub.check_player_proof(native)
+except ValueError:pass
+else:raise AssertionError('Release requires evidence from the shipping app, not just the fixture')
+native['sha256']['published-mod-details.png']=sha;pub.check_player_proof(native)
+
 room16=dict(room,playerVersion='26.16',titleFocusReturns=[],stockControlTitle=True);manager16=dict(m,versionName='26.16')
 pub.check_room_proof(room16,manager16,src,12,pack)
 focus=dict(stage='enabled',pid='312',stalled='306f848b06c07a0ab0d69b8537ea6d3f679152e6d0e22638e4cf7dc8d2eda2ac',visibleTitle='2'*64)

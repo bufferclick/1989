@@ -95,6 +95,10 @@ def intro_tools():
 def test():
     def missing():
         assert 'Success' in adb('install',MANAGER,timeout=150);home();own('0 mods loaded');own('Choose original APK');own('View on GitHub',direction='down');screen('no-game.png')
+        if tuple(map(int,EDITION.split('.'))) >= (26,19):
+            import published_mods
+            published_mods.check(ui,screen,install=False)
+            print('::notice title=Shipping player navigation::Add mod → Published mods → Details opened Double Saturation inside the permanent signed player; Back returned to the unchanged private library.',flush=True)
     stock=install_stock(APK,before_install=missing)
     from self_update import rehearse
     ui.push(OUT/'Legacy-Granny.roto','Legacy-Granny.roto');update=rehearse()
