@@ -7,6 +7,7 @@
     "sha256": "a49d0baefc9163d6e74e226874b1041f51ad6ff05be932a6bce0e4344789ec37",
     "file": "https://github.com/bufferclick/1989/releases/download/roto-compiler-26.15/Fast-Intro.roto",
     "legacy": [
+      "240db1ea0a2921771e5548dcb78f4b38034508bb187ad081b5b8b79e97228c08",
       "500c0d86d9b21a1a1ec56a8f97d840b39c693712e27f9597cfa92168c4f1443c"
     ]
   },

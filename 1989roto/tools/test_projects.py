@@ -25,7 +25,12 @@ class ProjectTests(unittest.TestCase):
         expected=json.loads((ROOT/'web/src/mod-releases.json').read_bytes());actual=[]
         for name in ('Fast-Intro','Performance-Stats','No-Start-Credits','Granny-Spawn-Selector'):
             old=fixtures/(name+'-26.12.roto');published=fixtures/'public-26.17' if name=='No-Start-Credits' else official
-            row=release(published/(name+'.roto'),[old] if old.exists() else [],'roto-compiler-26.15')
+            prior=[old] if old.exists() else []
+            if name=='Fast-Intro':
+                wake=ROOT.parent/'1989/mod-studio/app/src/main/assets/Buffers-Speedrun.roto'
+                self.assertEqual(hashlib.sha256(wake.read_bytes()).hexdigest(),'76b5e64aa0e4bcafb3eca91bc70ddaf2dda972100522081bb261e41e4a8cc337')
+                prior.append(wake)  # exact, pre-UUID compiler 26.9 release; not the new classic family
+            row=release(published/(name+'.roto'),prior,'roto-compiler-26.15')
             if name!='Fast-Intro':row['requiresPlayer']='26.15' if name=='Granny-Spawn-Selector' else '26.14'
             actual.append(row)
         optimized=release(official/'GrannyOptimized.roto',[],'roto-mods-26.17');actual.append(optimized|{'requiresPlayer':'26.17'})
