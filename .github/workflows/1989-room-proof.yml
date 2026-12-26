@@ -1,0 +1,45 @@
+name: Verify the four selected room photos from the actual trial archive
+on:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['1989/checks/results/granny-spawn-selector/trial/observed.json','.github/workflows/1989-room-proof.yml']
+permissions: {actions: read, contents: read}
+jobs:
+  photos:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    env: {RECEIPT: '1989/checks/results/granny-spawn-selector/trial/observed.json'}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - name: Verify the archived measurements and raw device images, without another emulator run
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          python -m pip install -q Pillow==11.3.0
+          python - <<'PY'
+          import hashlib,json,os,re,subprocess,zipfile
+          from pathlib import Path
+          p=json.loads(Path(os.environ['RECEIPT']).read_bytes());api=lambda route:json.loads(subprocess.check_output(['gh','api','repos/bufferclick/1989/'+route]));run=p['run'];assert type(run) is int
+          w=api(f'actions/runs/{run}');assert (w['head_sha'],w['path'],w['conclusion'])==(p['source'],'.github/workflows/1989-spawn-room.yml','success')
+          a,=api(f'actions/runs/{run}/artifacts')['artifacts'];assert not a['expired'] and all(a[k]==v for k,v in p['artifact'].items()) and 0<a['size_in_bytes']<=64<<20
+          tmp=Path(os.environ['RUNNER_TEMP']);folder=tmp/'spawn-observations';folder.mkdir();f=tmp/'checks.zip'
+          with f.open('xb') as out:subprocess.run(['gh','api',f"repos/bufferclick/1989/actions/artifacts/{a['id']}/zip"],stdout=out,check=True)
+          assert f.stat().st_size==a['size_in_bytes'] and 'sha256:'+hashlib.sha256(f.read_bytes()).hexdigest()==a['digest']
+          with zipfile.ZipFile(f) as z:
+              assert len(z.namelist())==len(set(z.namelist())) and z.getinfo('observed.json').file_size<16384
+              observations=json.loads(z.read('observed.json'));assert [row['stop'] for row in observations]==p['order']
+              for row in observations:
+                  stop,=[s for s in p['stops'] if s['stop']==row['stop']];assert (row['candidateRoom'],row['expected'],row['observed'])==(stop['label'],stop['expected'],stop['measured'])
+              for proof in [p['control'],*[s['view'] for s in p['stops']]]:
+                  name=proof['original'];assert re.fullmatch(r'stop-[1-4]-(?:selected|agent)\.png',name) and 0<z.getinfo(name).file_size<8<<20
+                  b=z.read(name);assert hashlib.sha256(b).hexdigest()==proof['pngSha256'];(folder/name).write_bytes(b)
+          PY
+      # A device job can exceed GitHub's 50 total annotations even if each single
+      # photo fits. Recreate the views from the verified frames in this small job.
+      - run: python 1989/spawn-lab/view.py 3 --choice
+      - run: python 1989/spawn-lab/view.py 1
+      - run: python 1989/spawn-lab/view.py 2
+      - run: python 1989/spawn-lab/view.py 3
+      - run: python 1989/spawn-lab/view.py 4

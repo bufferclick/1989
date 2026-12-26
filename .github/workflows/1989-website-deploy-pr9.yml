@@ -1,0 +1,64 @@
+name: Deploy the owner-approved 1989.ro.to player update (PR 9)
+on:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['.github/website-deploy-pr9.txt']
+permissions: {}
+concurrency: {group: website-deploy-reviewed-pr-9, cancel-in-progress: false}
+jobs:
+  review:
+    if: github.repository == 'bufferclick/1989' && github.ref == 'refs/heads/arena/8537d727-captest' && github.actor_id == '266074872' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions: {contents: read}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {ref: '${{ github.sha }}', fetch-depth: 2, persist-credentials: false}
+      - name: Check the one-file approval, exact PR/source tree, base, and all five public downloads
+        env: {BEFORE: '${{ github.event.before }}', GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -euo pipefail
+          python3 1989/site-care/reviewed_pages.py ticket 9
+          python3 1989/site-care/check_downloads.py
+      - name: Warm a real anonymous mobile browser against the pre-merge site
+        run: |
+          set -eu
+          npm ci --ignore-scripts --prefix 1989roto/web
+          CHROME_BIN="$(command -v google-chrome)" node 1989/site-care/pages_browser.mjs before "$RUNNER_TEMP/pages-http-cache" 26.12
+          test "$(du -sm "$RUNNER_TEMP/pages-http-cache" | cut -f1)" -lt 30
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with: {name: 'anonymous-public-http-cache', path: '${{ runner.temp }}/pages-http-cache/', retention-days: 1, if-no-files-found: error}
+  merge:
+    needs: review
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions: {contents: read}
+    steps:
+      - name: Stop if the approved source or target changed
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/bufferclick/1989/git/ref/heads/arena/8537d727-captest --jq .object.sha)" = "$GITHUB_SHA"
+          test "$(gh api repos/bufferclick/1989roto/git/ref/heads/main --jq .object.sha)" = 'fffb4ee5c3dad493fc7693a09a173621037392a8'
+      # Dedicated clean runner: no checkout, downloaded artifact, or PR-controlled code. The
+      # owner's existing credential is scoped to this one command with a literal PR and locked head.
+      - name: Merge the reviewed companion PR
+        env: {GH_TOKEN: '${{ secrets.NTENROTO_PAT }}'}
+        run: gh pr merge 9 --repo bufferclick/1989roto --merge --match-head-commit 488c1b3024239049138c4e7c5f7ab022cf355ddd
+  live:
+    needs: merge
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions: {contents: read}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {ref: '${{ github.sha }}', persist-credentials: false}
+      - name: Verify Pages built the merged revision and 1989.ro.to serves the new files
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: python3 1989/site-care/reviewed_pages.py live 9
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with: {name: 'anonymous-public-http-cache', path: '${{ runner.temp }}/pages-http-cache'}
+      - name: Revisit with the pre-merge cache, no sign-in and no cache clearing
+        run: |
+          npm ci --ignore-scripts --prefix 1989roto/web
+          CHROME_BIN="$(command -v google-chrome)" node 1989/site-care/pages_browser.mjs after "$RUNNER_TEMP/pages-http-cache" 26.12

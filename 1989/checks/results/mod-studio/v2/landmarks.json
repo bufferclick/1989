@@ -1,0 +1,27 @@
+{
+  "run": 51373402397,
+  "fps": 15,
+  "stock": {
+    "frames": 576,
+    "dayCard": 256,
+    "upright": 481,
+    "hud": 498,
+    "secondsDayToUpright": 15.0,
+    "secondsUprightToHUD": 1.13,
+    "secondsDayToHUD": 16.13
+  },
+  "fast": {
+    "frames": 600,
+    "dayCard": 258,
+    "upright": 336,
+    "hud": 499,
+    "secondsDayToUpright": 5.2,
+    "secondsUprightToHUD": 10.87,
+    "secondsDayToHUD": 16.07
+  },
+  "sourceSha256": {
+    "stock-wake.mp4": "9e03ee0510bfc8215d7f4ce00d621c614d00f6ddc1c4fffb1100fa81f8d66d51",
+    "fast-wake.mp4": "2983f8387b9dfba648b6a12f6081faaddcda93b22b7481a4ea29f73c836df93a"
+  },
+  "comparisonSha256": "91018bee51c1ac18237f42ae5f53782cc9fe37f0a83b0a5c0019bb9580791fca"
+}

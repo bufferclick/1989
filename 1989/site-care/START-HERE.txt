@@ -1,0 +1,23 @@
+1989 Site Care 26.6.2 — GitHub sign-in update, Windows x64
+For https://github.com/bufferclick/1989roto only.
+
+1. Use this new 26.6.2 EXE, not the old cleanup tool. It needs GitHub CLI
+   signed in on your PC (gh auth login --hostname github.com --web). No admin
+   rights, Firebase login, passwords or keys are requested by Site Care.
+2. Double-click 1989-Site-Care.exe. The Firebase public web config is ALREADY
+   included. Review the changes, then type the exact OPEN PR phrase it shows
+   and press Enter. Just pressing Enter cancels without a write.
+3. Open the link it prints. In the PR, read ops/FIREBASE.md. Publish the new
+   database.rules.json under Firebase Realtime Database > Rules. Under Auth,
+   authorize 1989.ro.to and keep GitHub enabled. The GitHub OAuth App callback
+   is https://modsfor1989.firebaseapp.com/__/auth/handler. Deploy the new
+   Functions for moderation and replace any old password-only hooks. Never put an
+   OAuth secret in GitHub source, the website, the EXE, or chat.
+4. Review and merge your PR. When Pages finishes, open 1989.ro.to/account/
+   and click Continue with GitHub. No second signup or site password.
+
+No push to main, automatic merge or Firebase deployment. Unknown work and the
+existing downloads are preserved. Edits to audited files block overwrites.
+Offline verification: .\1989-Site-Care.exe --self-test
+Live preview only:    .\1989-Site-Care.exe --plan
+Compare Get-FileHash .\1989-Site-Care.exe -Algorithm SHA256 to SHA256SUMS.txt.

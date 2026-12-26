@@ -1,0 +1,184 @@
+{
+  "scope": "Non-shipping host. A separate review step read the four raw timestamp series in the same run and recomputed each reported summary before emitting this record. Not a physical handset or the released player.",
+  "run": 51855269837,
+  "job": 160317327785,
+  "source": "606e89e7c4242b6a44d184815506e8ded3146f2d",
+  "artifact": {
+    "id": 17876108809,
+    "name": "stats-frame-comparison-not-an-apk",
+    "digest": "sha256:ae71bac3e4c72be97795831d8fa920a6a5742e326ce756abe8ded78d91f5beef",
+    "size_in_bytes": 49726330
+  },
+  "benchmark": {
+    "managerPackage": "app.buffer.n1989.player.rehearsal",
+    "player": "597d30e867cfa508542e3ff74a1e96f51d7ed94ba9e9eeb3b962316af95c0b23",
+    "pack": "9d28c4acfadd76e94943ca4fac33a8f1ff4eab04081e60d119727dbaa89ab5ff",
+    "stats": "29bd15a96f37deec9ea3ee2befcac6203184793d85305e231a4b79fb103b7822",
+    "source": "606e89e7c4242b6a44d184815506e8ded3146f2d",
+    "run": 51855269837,
+    "scope": "API 34 software-rendered AVD. Same Performance Stats pack and FPS setting; each take starts at Day 1. Thermal and physical touch latency not measured.",
+    "conditions": {
+      "A1": {
+        "intervals": 59,
+        "seconds": 23.163,
+        "fps": 2.55,
+        "medianMs": 392.12,
+        "p95Ms": 424.07,
+        "longestMs": 431.36,
+        "over33ms": 59,
+        "displayed": [
+          [
+            3.0,
+            385.0
+          ],
+          [
+            1.0,
+            1083.7
+          ],
+          [
+            1.0,
+            867.5
+          ]
+        ],
+        "limit": "finite 144",
+        "limitText": "FPS Limit (144)",
+        "captionIoU": 0.996,
+        "optionsIoU": {
+          "heading": 1.0,
+          "continueButton": 0.997
+        },
+        "pauseObservedMs": [
+          3034.6,
+          3067.6,
+          3206.1
+        ]
+      },
+      "B1": {
+        "intervals": 65,
+        "seconds": 23.406,
+        "fps": 2.78,
+        "medianMs": 359.51,
+        "p95Ms": 393.9,
+        "longestMs": 404.13,
+        "over33ms": 65,
+        "displayed": [
+          [
+            3.0,
+            380.4
+          ],
+          [
+            1.0,
+            1359.3
+          ],
+          [
+            2.0,
+            452.1
+          ]
+        ],
+        "limit": "finite 144",
+        "limitText": "FPS Limit (144)",
+        "captionIoU": 0.813,
+        "optionsIoU": {
+          "heading": 0.969,
+          "continueButton": 0.879
+        },
+        "pauseObservedMs": [
+          3307.5,
+          3171.7,
+          3273.9
+        ]
+      },
+      "B2": {
+        "intervals": 65,
+        "seconds": 23.095,
+        "fps": 2.81,
+        "medianMs": 353.7,
+        "p95Ms": 386.57,
+        "longestMs": 399.6,
+        "over33ms": 65,
+        "displayed": [
+          [
+            2.0,
+            414.2
+          ],
+          [
+            1.0,
+            1192.1
+          ],
+          [
+            2.0,
+            512.9
+          ]
+        ],
+        "limit": "finite 144",
+        "limitText": "FPS Limit (144)",
+        "captionIoU": 0.821,
+        "optionsIoU": {
+          "heading": 0.969,
+          "continueButton": 0.879
+        },
+        "pauseObservedMs": [
+          3229.9,
+          3376.9,
+          3362.2
+        ]
+      },
+      "A2": {
+        "intervals": 62,
+        "seconds": 23.364,
+        "fps": 2.65,
+        "medianMs": 377.27,
+        "p95Ms": 400.31,
+        "longestMs": 413.98,
+        "over33ms": 62,
+        "displayed": [
+          [
+            2.0,
+            404.9
+          ],
+          [
+            1.0,
+            798.9
+          ],
+          [
+            1.0,
+            880.6
+          ]
+        ],
+        "limit": "finite 144",
+        "limitText": "FPS Limit (144)",
+        "captionIoU": 1.0,
+        "optionsIoU": {
+          "heading": 1.0,
+          "continueButton": 0.997
+        },
+        "pauseObservedMs": [
+          3006.3,
+          3125.3,
+          3056.7
+        ]
+      }
+    },
+    "signs": {
+      "A1": {
+        "apk": "faf655f756b9de2072ac0edee7bebe06302e58316fe60a77b70cb0b8a872a587",
+        "signer": [
+          "11b05fe46a4154c7b9915960a39c79ab2f6d9855ec22dbff4f396d5e1f8c5181"
+        ]
+      },
+      "B1": {
+        "apk": "c1def8b3880f7f5baa22dea829bb7436b15ed444881c997d2fe03db8b074563b",
+        "signer": [
+          "11b05fe46a4154c7b9915960a39c79ab2f6d9855ec22dbff4f396d5e1f8c5181"
+        ]
+      },
+      "A2": {
+        "apk": "f88c29222d08dd449480f849db63163f4f830513ee95df0fe3d7e605bfe66d2c",
+        "signer": [
+          "11b05fe46a4154c7b9915960a39c79ab2f6d9855ec22dbff4f396d5e1f8c5181"
+        ]
+      }
+    },
+    "restored": true
+  }
+}

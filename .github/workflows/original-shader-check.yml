@@ -1,0 +1,36 @@
+name: Check original compute shader repair (no Unity)
+on:
+  workflow_dispatch:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['.github/workflows/original-shader-check.yml', 'original-port/shaders/**']
+permissions: {contents: read, actions: read}
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with: {persist-credentials: false}
+      - name: Check pinned source, importers and reference handling
+        run: python3 -m unittest discover -s original-port/shaders
+      - name: Apply and verify the repair on a copy of the exact failed build input
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/postfx"; mkdir "$dir"; cd "$dir"
+          gh run download 50615273973 -R "$GITHUB_REPOSITORY" -n original-android-development-project-not-apk -D .
+          echo 'e1f0ed9b75ca7a7b47d0d10d731a0ae321dcded37d8861738af80082bcbcdf41  original-android-development-project.tar.zst' | sha256sum -c -
+          tar --zstd --no-same-owner -xf original-android-development-project.tar.zst PreparedProject
+          python3 "$GITHUB_WORKSPACE/original-port/ci/portable_paths.py" PreparedProject
+          python3 "$GITHUB_WORKSPACE/original-port/shaders/repair_compute.py" PreparedProject
+          python3 "$GITHUB_WORKSPACE/original-port/shaders/repair_compute.py" --verify PreparedProject
+      - name: Compile only the restored compute entry points to Vulkan SPIR-V (independent of Unity)
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/postfx-tools"; mkdir "$dir"; cd "$dir"
+          gh release download v1.8.2505.1 -R microsoft/DirectXShaderCompiler -p linux_dxc_2025_07_14.x86_64.tar.gz
+          echo 'f2213da1fc99dc8778c8823078e16ba97c7f80f86a1d4520ab1adf4b462bc48c  linux_dxc_2025_07_14.x86_64.tar.gz' | sha256sum -c -
+          tar --no-same-owner -xzf linux_dxc_2025_07_14.x86_64.tar.gz
+          python3 "$GITHUB_WORKSPACE/original-port/shaders/smoke_vulkan.py" "$RUNNER_TEMP/postfx/PreparedProject" "$dir/bin/dxc"

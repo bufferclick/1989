@@ -1,0 +1,16 @@
+{
+  "geometry": {
+    "dxPixels": 2,
+    "dyPixels": 0,
+    "glyphMaskIoU": 0.982,
+    "referenceBox": [
+      37,
+      688,
+      72,
+      705
+    ]
+  },
+  "previous": "cffb02d330142f679fbdcc24b87a8bfbc5e5872cf18470aa7ff00161c9a495e6",
+  "candidate": "7e4162094b4164c90f463074be8cf6a63122185432e41f6c52e868cb7caecb2b",
+  "scope": "Original Android 14 gameplay screenshots at 1440 x 720, matched at equal digit widths. Only position, not a performance benchmark."
+}

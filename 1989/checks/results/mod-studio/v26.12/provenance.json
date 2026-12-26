@@ -1,0 +1,26 @@
+{
+  "run": 51452606216,
+  "source": "c938dbae6095c0b77c8396e3bacfef9725b8729d",
+  "jobs": {
+    "build": 158997565704,
+    "review": 159006174698
+  },
+  "artifact": 17712529248,
+  "archiveSha256": "sha256:85dc3fb451bcd4d72b2dc4bad518d9814bc24ed298a0ae6be8ac74b92a49ccec",
+  "sha256": {
+    "no-game.png": "32c4d95b3cc14ed51aedc4e7d808a4b81ada55a9ea504e271ce723b047a8bc80",
+    "loaded.png": "1d633c5c14414d2db339d442f8e8a9ef181271c4cced36184771ba90f75f1577",
+    "dark.png": "5fe8189a9035d91b2e9d5fa5c0803e93b77ee5d70893d1c6e4df1e6a99ea20b8",
+    "add.png": "adaafd5fe979518e77e64478a5ced46e97dd2a46cf445af0a8cf5e1c474bc564",
+    "advanced.png": "37c6d1b7e193f44dd114c5447a1ebf81e76bfdbebd47dc43186ec4f3f92e5057",
+    "installer.png": "1c08e3174cd39ab35a701d91ed8358dc088c76b20c7a779ac7c6e6d57710067e",
+    "installer-update.png": "ebd70dddbdf57249903f1d2def785d5353c8c3f5dbdf15d4d43e2899a26ffb2f",
+    "game-two.png": "6da9a52f53228c0bdcdb44d1e7d13ce481bbc84cf0398af3b7d2bdfd6d309cef",
+    "performance-stats.png": "a7c1613375bdc04e7e3c0b54fe412a9d9b7c1b37596a0eb0a91c8f7db0473ba9",
+    "chosen-fov.png": "70149fbc3ffa57f75c0a01847a4b2f53eaa4ae9beb850394eeebc8a9b5bdbea8",
+    "after-sign-fov.png": "f0f9bb4e5eb55170db3ee1c754b58af316dc7f19c1612f020acb79ea1ecbb231",
+    "after-self-update.png": "855ce77ee04fd90698e7cb448263ee6c3414419e8473543e780dd7636fe4d78e",
+    "1989.apk": "e5b0ccceca5d7b2e2a369913eff47c5602ed97bd9ad753a0782baf7c8e78fb36",
+    "record.json": "40a80348707c3effb34715e31ab9a93086b3ee6fd0a85b09b3c4569b5f1a40f2"
+  }
+}

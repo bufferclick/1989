@@ -1,0 +1,57 @@
+{
+  "betterControls": {
+    "run": 51836175459,
+    "job": 160256079943,
+    "source": "0806975f591051edc8c3594defe9c80cb684f387",
+    "wholeCheck": "failure",
+    "preview": {
+      "original": [
+        63,
+        60
+      ],
+      "moved": [
+        1070,
+        455
+      ],
+      "scale": "Scale: 163%",
+      "opacity": "Opacity: 70%"
+    },
+    "filesReceipt": "An installed, disabled Better Controls 0.9 was replaced by 1.0. The receipt survived re-entry, showed old and new versions, and dismissal preserved the off state.",
+    "passedBeforeFailure": "Test passed the old HUD tap, actual Pause at x+50 from the moved centre, and re-entry to the saved editor position. Failed returning to the manager before disable/re-sign; this run does not establish stock restoration or portable Better Controls drafts."
+  },
+  "settingsFile": {
+    "run": 51835823848,
+    "job": 160254933519,
+    "source": "3f55378b24242f0d2dd059fa4ed311ac837cc40d",
+    "wholeCheck": "failure",
+    "coverage": [
+      {
+        "exportedCount": 42,
+        "excludedCount": 12,
+        "engineNamespaceCount": 4,
+        "otherTextCount": 0,
+        "otherNonTextCount": 8,
+        "unmappedStockNumericNames": [
+          "GameTimer",
+          "LavaFrance",
+          "Teddied"
+        ],
+        "unmappedStockTextNames": []
+      },
+      {
+        "exportedCount": 42,
+        "excludedCount": 12,
+        "engineNamespaceCount": 4,
+        "otherTextCount": 0,
+        "otherNonTextCount": 8,
+        "unmappedStockNumericNames": [
+          "GameTimer",
+          "LavaFrance",
+          "Teddied"
+        ],
+        "unmappedStockTextNames": []
+      }
+    ],
+    "passedBeforeFailure": "Changed the stock sensitivity thumb and joystick, imported the saved file in Files, observed both restored, Shop and FOV restored. After playing another run, re-export differed only in integer Preset, so this was not a complete document match."
+  }
+}

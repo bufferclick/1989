@@ -1,0 +1,148 @@
+{
+  "descriptor": {
+    "source": "78c28644002e5577c17e845215e5b968105a32dc",
+    "run": 51835895672,
+    "job": 160255168866,
+    "metadata": {
+      "path": "Entities/Granny-Stuff/GrannyParent/GrannyTest6/Granny",
+      "bank": "sharedassets0.assets",
+      "mesh": {
+        "m_FileID": 3,
+        "m_PathID": 588
+      },
+      "vertices": 4036,
+      "submeshes": [
+        {
+          "indexCount": 11091,
+          "topology": 0,
+          "vertexCount": 4036
+        }
+      ],
+      "indexFormat": 0,
+      "compression": 0,
+      "streamBytes": 0,
+      "inlineBytes": 290592,
+      "channels": [
+        {
+          "stream": 0,
+          "offset": 0,
+          "format": 0,
+          "dimension": 3
+        },
+        {
+          "stream": 0,
+          "offset": 12,
+          "format": 0,
+          "dimension": 3
+        },
+        {
+          "stream": 0,
+          "offset": 0,
+          "format": 0,
+          "dimension": 0
+        },
+        {
+          "stream": 0,
+          "offset": 0,
+          "format": 0,
+          "dimension": 0
+        },
+        {
+          "stream": 1,
+          "offset": 0,
+          "format": 0,
+          "dimension": 2
+        },
+        {
+          "stream": 1,
+          "offset": 8,
+          "format": 0,
+          "dimension": 2
+        },
+        {
+          "stream": 0,
+          "offset": 0,
+          "format": 0,
+          "dimension": 0
+        },
+        {
+          "stream": 0,
+          "offset": 0,
+          "format": 0,
+          "dimension": 0
+        },
+        {
+          "stream": 0,
+          "offset": 0,
+          "format": 0,
+          "dimension": 0
+        },
+        {
+          "stream": 0,
+          "offset": 0,
+          "format": 0,
+          "dimension": 0
+        },
+        {
+          "stream": 0,
+          "offset": 0,
+          "format": 0,
+          "dimension": 0
+        },
+        {
+          "stream": 0,
+          "offset": 0,
+          "format": 0,
+          "dimension": 0
+        },
+        {
+          "stream": 2,
+          "offset": 0,
+          "format": 0,
+          "dimension": 4
+        },
+        {
+          "stream": 2,
+          "offset": 16,
+          "format": 10,
+          "dimension": 4
+        }
+      ],
+      "packedCounts": {
+        "m_Vertices": 0,
+        "m_UV": 0,
+        "m_Normals": 0,
+        "m_Tangents": 0,
+        "m_Weights": 0,
+        "m_NormalSigns": 0,
+        "m_TangentSigns": 0,
+        "m_FloatColors": 0,
+        "m_BoneIndices": 0,
+        "m_Triangles": 0
+      },
+      "bones": 39,
+      "materialCount": 1
+    },
+    "originalProbes": {
+      "narrow": {
+        "vertices": 936,
+        "bytes": 65996,
+        "sha256": "f32fa2ec75e2ce1d0947f997dd8d2ec83a3a62c6cb5dbeedaa8b80e4e62ddc92"
+      },
+      "wide": {
+        "vertices": 936,
+        "bytes": 65996,
+        "sha256": "2c186c25b4be9868da6f8624432e6b8c759ce525d410fd07e4ed6facda8ae43c"
+      }
+    }
+  },
+  "engine": {
+    "source": "ca32dad10776120e78aac0fd2a15d0fae8ca5bc7",
+    "run": 51835731353,
+    "job": 160254636679,
+    "url": "https://github.com/bufferclick/1989/actions/runs/51835731353/job/160254636679",
+    "test": "VisualContract.SkinnedVerticesFollowOriginalBoneAndColliderStaysPut",
+    "result": "Passed"
+  },
+  "scope": "First result: two distinct original inputs in the actual mobile bind space. Second: two different visuals applied to a synthetic animated Unity actor, collider unchanged, rejection, disk reload and restore. Neither is an import installed in the stock Granny game."
+}

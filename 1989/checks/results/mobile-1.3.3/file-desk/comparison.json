@@ -1,0 +1,135 @@
+{
+  "run": 51328495892,
+  "source": "092a44d8b363447f412e137859442d09fb2f2324",
+  "api": 34,
+  "game": {
+    "package": "com.OmegaMegaGigalIntel.GrannyLegacy",
+    "versionCode": 1,
+    "versionName": "1.3.3",
+    "bytes": 301250979,
+    "sha256": "1ae4c210feedbbb12aab7341bc8b3f5a5ad73f887d2d60e97409346c4160844c",
+    "signerSha256": [
+      "d3c47cabef7a88f5f80298d37e3579acc91aeb7b96755263cc21602e70d12211"
+    ],
+    "label": "Granny: Legacy",
+    "minSdk": "22",
+    "targetSdk": "36",
+    "launcher": "com.unity3d.player.UnityPlayerActivity",
+    "packagedAbis": [
+      "arm64-v8a",
+      "armeabi-v7a"
+    ],
+    "unityLibrary": true,
+    "il2cppLibrary": true,
+    "rotoMetadataNamePresent": false,
+    "menuSubtitleMetadataNamePresent": false
+  },
+  "manager": {
+    "package": "app.buffer.n1989.fileslab",
+    "versionCode": 1,
+    "versionName": "1.0",
+    "bytes": 2082022,
+    "sha256": "18e33de9fc532931bc1561e1f35db08eee6b0851232d46f9d89da2d83eb6a034",
+    "signerSha256": [
+      "8035625b30dd0de345220154f76c0c9204f643fd4799b3b5f27cac9766b3aecb"
+    ],
+    "label": null,
+    "minSdk": "28",
+    "targetSdk": "34",
+    "launcher": "app.buffer.n1989.fileslab.DeskActivity",
+    "packagedAbis": [],
+    "unityLibrary": false,
+    "il2cppLibrary": false,
+    "rotoMetadataNamePresent": false,
+    "menuSubtitleMetadataNamePresent": false
+  },
+  "managerPin": {
+    "run": 51326856089,
+    "source": "d120c3f1e2ef39212c29636071f751533df0dbcd",
+    "managerSha256": "18e33de9fc532931bc1561e1f35db08eee6b0851232d46f9d89da2d83eb6a034"
+  },
+  "packSha256": "cf6b38dc61914ea0b1914c6f82b3c2b9bb37773666fe97da2953b346adebe7e9",
+  "conditions": [
+    {
+      "state": "pack disabled; nothing offered",
+      "frames": [
+        {
+          "frame": "01-off-0s.png",
+          "secondsAfterLaunch": 22.22,
+          "titleLabels": [
+            1.0,
+            1.0
+          ],
+          "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy"
+        },
+        {
+          "frame": "01-off-15s.png",
+          "secondsAfterLaunch": 37.08,
+          "titleLabels": [
+            1.0,
+            1.0
+          ],
+          "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy"
+        }
+      ]
+    },
+    {
+      "state": "pack enabled; winning subtitle.txt offered in Android Files",
+      "frames": [
+        {
+          "frame": "02-offered-0s.png",
+          "secondsAfterLaunch": 16.38,
+          "titleLabels": [
+            1.0,
+            1.0
+          ],
+          "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy"
+        },
+        {
+          "frame": "02-offered-15s.png",
+          "secondsAfterLaunch": 31.48,
+          "titleLabels": [
+            1.0,
+            1.0
+          ],
+          "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy"
+        }
+      ],
+      "offerReadOpensBefore": 0,
+      "offerReadOpensAfter": 0
+    },
+    {
+      "state": "pack disabled again; offer retired",
+      "frames": [
+        {
+          "frame": "03-off-again-0s.png",
+          "secondsAfterLaunch": 16.14,
+          "titleLabels": [
+            1.0,
+            1.0
+          ],
+          "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy"
+        },
+        {
+          "frame": "03-off-again-15s.png",
+          "secondsAfterLaunch": 31.38,
+          "titleLabels": [
+            1.0,
+            1.0
+          ],
+          "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy"
+        }
+      ]
+    }
+  ],
+  "scope": "Fresh normal stock launches with no taps inside the game, no grant fabricated for the game, no Lantern Room. A read count is not a display verdict.",
+  "sha256": {
+    "01-off-0s.png": "2db3f3841c34bea974b42ef1b6b3047454e664b37e78b7cdd5cb633c334f7ce8",
+    "01-off-15s.png": "03e4ddda1710aa7e4e7c6d2945237dd1047b0abafd1fcaa38e2ba4479cdae55d",
+    "02-offered-0s.png": "fb296f4230e12fee360cc25ed70bdbe163178edbcd906e02b5a3a31b2681a1a9",
+    "02-offered-15s.png": "275d7c6d4c0f4f1dbff04be6154439516e3c74ac53fdc71fe9c7b479236e38ed",
+    "03-off-again-0s.png": "4d9b3309e31aba9d9c3b208d60ece0828f7015add6b8e7513e7bd3af306858b5",
+    "03-off-again-15s.png": "8df8c680436f51d86c5b922a8648ca131d68ba49b6d5e922bd9dcb5dac97e6ea",
+    "file-desk-after.png": "6846a94dd48e89a29818bd2b58a5cf8ce12aec86a87188325adfaab820b93381"
+  }
+}

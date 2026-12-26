@@ -1,0 +1,16 @@
+{
+    "apkSHA256": "1ae4c210feedbbb12aab7341bc8b3f5a5ad73f887d2d60e97409346c4160844c",
+    "package": "com.OmegaMegaGigalIntel.GrannyLegacy",
+    "launcher": [
+        "com.unity3d.player.UnityPlayerActivity"
+    ],
+    "externalDocumentOrDeepLinkActivities": [],
+    "documentsProviders": [],
+    "androidOverlayableReport": [],
+    "androidOverlayableReportLines": 0,
+    "androidResourceNamesContainingSubtitle": [],
+    "assetEntries": 11,
+    "looseModPathCandidates": [],
+    "looseModPathCandidateCount": 0,
+    "bundledRotoCount": 0
+}

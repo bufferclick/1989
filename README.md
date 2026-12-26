@@ -1,1 +1,16 @@
-# 1989 - Granny Mod Loader
+<p align="center"><img src="1989roto/web/public/art/sigil.svg" width="80" height="80" alt="1989 logo"></p>
+<h1 align="center">1989 for Android</h1>
+<p align="center">A mod player for Granny: Legacy Mobile. Choose your mods, set their order and build a separate copy of your game.</p>
+<p align="center"><a href="https://github.com/bufferclick/1989/releases/download/1989-player-v26.18/1989.apk">Download the Android player</a> · <a href="https://1989.ro.to/mods/">Browse mods</a> · <a href="1989/README.md">Build from source</a></p>
+
+## Play
+
+Use Android 9 or later and your own copy of Granny: Legacy Mobile 1.3.3. In 1989, choose **Add mod → Choose .roto files**, arrange your library, then **Sign Granny**. Confirm **Install** or **Update** in Android. The player includes neither the game nor any mods.
+
+Already using 1989? Update the existing app; don’t uninstall it or clear its data. [Phone instructions](1989/mod-studio/README.md)
+
+## Source
+
+The [Android project](1989/android/), [player UI](1989/mod-studio/app/src/main/), [game-copy builder](1989/title-build/) and [in-game adapter](1989/performance-lab/android/) are here. The [source map and build guide](1989/README.md) explains how they fit together. For the exact code behind the public APK, use the [26.18 release tag](https://github.com/bufferclick/1989/tree/1989-player-v26.18).
+
+[Mod author’s guide](https://1989.ro.to/guide/) · [Website repository](https://github.com/bufferclick/1989roto)

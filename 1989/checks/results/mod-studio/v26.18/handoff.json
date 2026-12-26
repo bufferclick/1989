@@ -1,0 +1,160 @@
+{
+  "Stable library upgrade": {
+    "job": 160647218528,
+    "result": {
+      "old": "04269f0351e5aeb4eed6d966efbb1848f71bcfe9ab25a4d4c93dab5fda92360e",
+      "new": "6b14bbbf0d2567073e45d8a983db8e2acae8ba317a90a6e1e22d4f53e7a738a0",
+      "ordered": [
+        "Performance Stats, By bufferclick, In use",
+        "Fast Intro mod, By bufferclick, Off",
+        "Legacy: Granny, By Buffer, In use"
+      ],
+      "from": "26.17",
+      "to": "26.18",
+      "retainedFamilies": [
+        [
+          "buffer.legacy-granny",
+          "1.0",
+          "legacy-87dfaf94c35cef2c6692010c92bec84d0435f9891ab5974ebe6a8ecab129d4a9"
+        ],
+        [
+          "buffer.speedrun",
+          "3.2",
+          "ab106454-62d5-439d-a57a-405263128337"
+        ],
+        [
+          "buffer.performance-stats",
+          "1.2",
+          "16978da8-36a3-4a52-a854-3304743086b3"
+        ]
+      ],
+      "scope": "Exact stable APKs. Android install -r with no data clear; Files imports, order, switches, versions and family IDs read back offline. Not the public OTA test."
+    }
+  },
+  "Observed player to game update": {
+    "job": 160648573846,
+    "result": {
+      "statsFrom": "1.2",
+      "before": {
+        "package": "app.buffer.n1989.grannylegacy.modded",
+        "sha256": "68821acfbd84deb474c66017ff3edd45aa0108edefa1172100f3ab2b36840d74",
+        "signerSha256": [
+          "8aff635ff1f537bd2f7e3810121815745ad9dbd62c044eb3de2a8f89e7a06dbb"
+        ],
+        "launcher": "app.buffer.n1989.game.StatsActivity",
+        "hostSha256": "97c4c8bfef1d2bbd2e033a66038763382714ee6344f94da8558739b75e896b5e",
+        "playlist": [
+          [
+            "",
+            2.0
+          ],
+          [
+            "DVloperskylt3",
+            2.0
+          ],
+          [
+            "OmGiCredit_GrannyProjects",
+            3.5
+          ]
+        ]
+      },
+      "oldSamples": [
+        [
+          6.0,
+          173.7
+        ],
+        [
+          6.0,
+          160.5
+        ],
+        [
+          7.0,
+          140.6
+        ]
+      ],
+      "gameAfterPlayerUpdate": "68821acfbd84deb474c66017ff3edd45aa0108edefa1172100f3ab2b36840d74",
+      "creditsInput": {
+        "version": "1.1",
+        "bundle": "9a541bb9-3688-46f3-9add-12e3051acc94",
+        "sha256": "a591e4d2f693fae20abd77349a2e8d9ec7fb8c381c6655383c43bd67c4e7cbb9",
+        "source": "selected build input"
+      },
+      "after": {
+        "package": "app.buffer.n1989.grannylegacy.modded",
+        "sha256": "19a54e67085f8b7ad299233fd94b9f1354ba4a71839dfab0fb85cb13005703da",
+        "signerSha256": [
+          "8aff635ff1f537bd2f7e3810121815745ad9dbd62c044eb3de2a8f89e7a06dbb"
+        ],
+        "launcher": "app.buffer.n1989.game.StatsActivity",
+        "hostSha256": "5b54db879851e2efc7241b66fa597bf27886e3f7296ffcb219c6595a0ffc784b",
+        "playlist": [
+          [
+            "",
+            0.03999999910593033
+          ]
+        ]
+      },
+      "newSamples": [
+        [
+          6.0,
+          174.0
+        ],
+        [
+          6.0,
+          175.6
+        ],
+        [
+          4.0,
+          258.4
+        ]
+      ],
+      "fonts": {
+        "old": {
+          "glyphRows": 13,
+          "contrastP98": 117
+        },
+        "new": {
+          "glyphRows": 13,
+          "contrastP98": 117
+        }
+      },
+      "position": {
+        "dxPixels": 0,
+        "dyPixels": 0,
+        "glyphMaskIoU": 1.0,
+        "referenceBox": [
+          37,
+          688,
+          72,
+          705
+        ]
+      },
+      "gameplaySamples": [
+        [
+          2.0,
+          664.6
+        ],
+        [
+          1.0,
+          1342.4
+        ],
+        [
+          2.0,
+          632.0
+        ]
+      ],
+      "credits": "Installed playlist contains only the blank entry; this readback does not measure wordmark visibility.",
+      "channel": "Prepublication same-key Android replacement; original pack retained, not a public mod download",
+      "previous": "26.17",
+      "edition": "26.18",
+      "statsTo": "1.2",
+      "family": "16978da8-36a3-4a52-a854-3304743086b3",
+      "screens": {
+        "old-meter.png": "f723d36551270f8efcca6f8f7b08c3180dfa7e4916724ef07784ba5ac2357c75",
+        "new-meter.png": "ce985370fdab7b368a6783edacbb8e41f68e263ded3980405c25718e7e86cc2c",
+        "new-gameplay-meter.png": "8aa3833667cf326354a3d08e6fd7ddc2517343243be993064e101dc9f7ac5d42",
+        "updated-pause.png": "b1e57a53145ad782388160177bb68fb9ae937a3077ed5d8732f82e1c178ea63e"
+      }
+    }
+  }
+}

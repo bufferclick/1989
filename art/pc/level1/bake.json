@@ -1,0 +1,16 @@
+{
+  "unity": "2022.3.62f2",
+  "level1_meshrenderers": 1723,
+  "not_applicable": 10,
+  "rendered_instances": 1710,
+  "active_instances": 513,
+  "unique_meshes": 529,
+  "submesh_blocks": 755,
+  "triangles_instanced": 428728,
+  "mesh_colliders": 187,
+  "diffuse_textures": 337,
+  "bytes": 7717788,
+  "errors": {
+    "renderer AttributeError: 'RenderTexture' object has no attribute 'image'": 3
+  }
+}

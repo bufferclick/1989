@@ -1,0 +1,33 @@
+{
+  "stable": "26.15",
+  "candidate": "26.16",
+  "releaseStatus": "not issued",
+  "gate": "https://github.com/bufferclick/1989/actions/runs/51692280143",
+  "deviceRun": "https://github.com/bufferclick/1989/actions/runs/51692280046",
+  "attempt": 2,
+  "job": 159808796442,
+  "artifact": 17813597278,
+  "archiveDigest": "sha256:f68a2ac9b58c364331fbf2d1923b17309e9e23d045fc80fc94093665b5f88319",
+  "stage": "First enabled game after consenting to install. The title never met the ordinary visible-lettering check.",
+  "observed": {
+    "screen": [
+      1440,
+      720
+    ],
+    "sha256": "306f848b06c07a0ab0d69b8537ea6d3f679152e6d0e22638e4cf7dc8d2eda2ac",
+    "averageRGB": [
+      0.9,
+      1.5,
+      0.8
+    ],
+    "titleBoxLumaErrors": [
+      115.6,
+      71.4,
+      60.6,
+      60.0
+    ]
+  },
+  "homeReturn": "Entered Android Home and returned to the same game PID. The second 135-second visible-title check also timed out.",
+  "matchedControl": 51696183999,
+  "decision": "No stable tag or public production 26.15-to-26.16 update. The matched comparison on different clean AVDs cannot stand in for a passing full four-stop and stock-restore run."
+}

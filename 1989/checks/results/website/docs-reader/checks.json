@@ -1,0 +1,60 @@
+{
+  "source": "a59013f10c75aa214b3a2cf0c9757e5fa76845c9",
+  "runs": {
+    "guide-pack": {
+      "run": 51820199414,
+      "url": "https://github.com/bufferclick/1989/actions/runs/51820199414",
+      "jobs": {
+        "guide": 160205126582
+      },
+      "artifacts": {
+        "guide-practice-observations": {
+          "id": 17862221473,
+          "size_in_bytes": 4923145,
+          "digest": "sha256:4d6a04a6220d8407fae62fb67ce19b691212baa6a16f880ce7f3b8a6c0c264f5"
+        }
+      }
+    },
+    "companion-accounts": {
+      "run": 51820199329,
+      "url": "https://github.com/bufferclick/1989/actions/runs/51820199329",
+      "jobs": {
+        "phone-tools": 160205126650,
+        "accounts": 160205126911
+      },
+      "artifacts": {}
+    }
+  },
+  "observation": {
+    "player": "4449f7ed5a32781efc82d9d7e738dde1edaf0ee94f7d9733670387bce0591ad4",
+    "edition": "26.14",
+    "pack": "1c8700228c2ed12f2ff271730cbd8d76b171fa747186cc03fc3fe6a8c912b3b1",
+    "guide": "fcc407b653785e835fbce547a15ea0be74ae7b4855f93c417e3679c9a56da667",
+    "shop": [
+      0,
+      25,
+      25
+    ],
+    "gameplaySamples": [
+      [
+        1.0,
+        836.5
+      ],
+      [
+        2.0,
+        580.5
+      ],
+      [
+        2.0,
+        536.6
+      ]
+    ],
+    "removedMenu": true,
+    "gamePackage": "app.buffer.n1989.grannylegacy.modded",
+    "signer": [
+      "7a1460a9d2900cebf3c524e87a409b84c7b86dec02ee867a18f3e3f03eade82a"
+    ],
+    "run": 51820199414
+  },
+  "scope": "The complete TXT alone produced the pack played on the public 26.14 player on an Android 14 emulator. Account checks use Firebase emulators, not real account writes."
+}

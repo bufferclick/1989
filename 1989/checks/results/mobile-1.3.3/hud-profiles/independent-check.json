@@ -1,0 +1,36 @@
+{
+  "run": 51338365615,
+  "frames": {
+    "01-original.png": [
+      209,
+      522
+    ],
+    "02-profile-a.png": [
+      414,
+      462
+    ],
+    "cold-between.png": [
+      414,
+      462
+    ],
+    "03-profile-b.png": [
+      554,
+      548
+    ],
+    "04-restored.png": [
+      209,
+      522
+    ]
+  },
+  "requestedDelta": [
+    140,
+    86
+  ],
+  "measuredDelta": [
+    140,
+    86
+  ],
+  "AWithin8pxAfterColdLaunch": true,
+  "resetWithin8px": true,
+  "scope": "Independent full-resolution bright-disk measurement of collected gameplay PNGs. The test driver consumed the ROTO files, not the game."
+}

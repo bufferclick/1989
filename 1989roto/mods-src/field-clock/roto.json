@@ -1,0 +1,8 @@
+{
+  "id": "buffer.field-clock",
+  "title": "Field Clock",
+  "creator": "Buffer",
+  "version": "1.1",
+  "target": "granny-legacy-android",
+  "bundleUuid": "db0cc516-bee4-47a2-ad59-222ce720fb8d"
+}

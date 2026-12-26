@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="308" height="162" viewBox="0 0 308 162" fill="none" aria-hidden="true">
+<!-- A load-order drawing, not a game or application screenshot. -->
+<g stroke="#505050" stroke-dasharray="3 5"><path d="M10 119l147-84 145 65M70 147l175-101M103 153l180-103M74 20l215 99"/></g>
+<g stroke-linejoin="round" stroke-width="1.5"><path d="M48 96l120-68 95 53-120 69z" fill="#444444" stroke="#888888"/><path d="M48 91l120-68 95 53-120 69z" fill="#222222" stroke="#aaaaaa"/><path d="M48 79l120-68 95 53-120 69z" fill="#595959" stroke="#c8c8c8"/><path d="M48 66l103-59 35 1 77 43-120 69z" fill="#dddddd" stroke="#ffffff"/><path d="M151 7l19 10 16-9" stroke="#737373"/><path d="M69 66l86-49m-75 58l51-29m-40 35l26-15" stroke="#898989"/></g>
+<g transform="matrix(.94 -.54 .92 .52 161 99)" fill="#303030" font-family="monospace" font-size="17" font-weight="bold"><text>ROTO</text></g><g stroke="#aaaaaa"><path d="M253 64h19l9-10m-45 32h36l9 4m-73 12h59l14 19"/></g><g font-family="monospace" font-size="9" fill="#cccccc"><text x="284" y="55">01</text><text x="284" y="93">02</text><text x="284" y="126">03</text></g></svg>

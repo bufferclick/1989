@@ -1,0 +1,546 @@
+{
+  "source": "751bffde16586e3209143d55589b220aebd83b16",
+  "run": 51386970401,
+  "api": 34,
+  "stock": {
+    "package": "com.OmegaMegaGigalIntel.GrannyLegacy",
+    "versionCode": 1,
+    "versionName": "1.3.3",
+    "bytes": 301250979,
+    "sha256": "1ae4c210feedbbb12aab7341bc8b3f5a5ad73f887d2d60e97409346c4160844c",
+    "signerSha256": [
+      "d3c47cabef7a88f5f80298d37e3579acc91aeb7b96755263cc21602e70d12211"
+    ],
+    "label": "Granny: Legacy",
+    "minSdk": "22",
+    "targetSdk": "36",
+    "launcher": "com.unity3d.player.UnityPlayerActivity",
+    "packagedAbis": [
+      "arm64-v8a",
+      "armeabi-v7a"
+    ],
+    "unityLibrary": true,
+    "il2cppLibrary": true,
+    "rotoMetadataNamePresent": false,
+    "menuSubtitleMetadataNamePresent": false
+  },
+  "manager": {
+    "package": "app.buffer.n1989.signed",
+    "versionCode": 26008,
+    "versionName": "26.8-signed.3",
+    "bytes": 6035878,
+    "sha256": "36693f95bbee08d1cad25558e7248fd9f1f9fca424e5d9199f6f5770029c6400",
+    "signerSha256": [
+      "4faefc48f423a8cb51ebe99f88f2efee01c77344a6195270a12706444190c21a"
+    ],
+    "label": "1989",
+    "minSdk": "28",
+    "targetSdk": "35",
+    "launcher": "app.buffer.n1989.studio.ModStudio",
+    "packagedAbis": [],
+    "unityLibrary": false,
+    "il2cppLibrary": false,
+    "rotoMetadataNamePresent": false,
+    "menuSubtitleMetadataNamePresent": false
+  },
+  "builds": [
+    {
+      "signButton": "Sign Granny with 2 mods",
+      "file": "Buffers-Speedrun.apk",
+      "apk": {
+        "package": "app.buffer.n1989.grannylegacy.modded",
+        "versionCode": 1,
+        "versionName": "1.3.3",
+        "bytes": 302848738,
+        "sha256": "94a97aa7bf61c75ca448fe7a4ba3410ec6a6fb09e48e3ca80c3cb296e754242b",
+        "signerSha256": [
+          "5b5e036bb8c4d959b869e06140e6ea86f0766a7553aaef7ec681e84569349483"
+        ],
+        "label": "Buffer's Speedrun mod",
+        "minSdk": "22",
+        "targetSdk": "36",
+        "launcher": "com.unity3d.player.UnityPlayerActivity",
+        "packagedAbis": [
+          "arm64-v8a",
+          "armeabi-v7a"
+        ],
+        "unityLibrary": true,
+        "il2cppLibrary": true,
+        "rotoMetadataNamePresent": false,
+        "menuSubtitleMetadataNamePresent": false
+      },
+      "differences": [
+        "AndroidManifest.xml",
+        "assets/bin/Data/data.unity3d",
+        "res/Iw.png",
+        "res/Ut.png",
+        "res/W5.png",
+        "res/YA.png",
+        "res/l4.png",
+        "res/oj.png",
+        "resources.arsc"
+      ],
+      "title": {
+        "label": "Legacy: Granny",
+        "existing": "LEGACY",
+        "parent": "FirstPart",
+        "type": "RotoSubtitle"
+      },
+      "wake": [
+        {
+          "clip": "PlayerInBed",
+          "keys": 762,
+          "original": 12.483333587646484,
+          "exported": 1.2483333349227905,
+          "sampleRate": 60.0
+        },
+        {
+          "clip": "PlayerInBed2",
+          "keys": 761,
+          "original": 12.483333587646484,
+          "exported": 1.2483333349227905,
+          "sampleRate": 60.0
+        },
+        {
+          "clip": "PlayerInBed3",
+          "keys": 761,
+          "original": 12.483333587646484,
+          "exported": 1.2483333349227905,
+          "sampleRate": 60.0
+        }
+      ]
+    },
+    {
+      "signButton": "Sign Granny with 1 mod",
+      "file": "Buffers-Speedrun.apk",
+      "apk": {
+        "package": "app.buffer.n1989.grannylegacy.modded",
+        "versionCode": 1,
+        "versionName": "1.3.3",
+        "bytes": 301300451,
+        "sha256": "99b2f0293fd51c2a9f93928563fea98255ef1f59c1ab2f6f083fe0770d68c800",
+        "signerSha256": [
+          "5b5e036bb8c4d959b869e06140e6ea86f0766a7553aaef7ec681e84569349483"
+        ],
+        "label": "Buffer's Speedrun mod",
+        "minSdk": "22",
+        "targetSdk": "36",
+        "launcher": "com.unity3d.player.UnityPlayerActivity",
+        "packagedAbis": [
+          "arm64-v8a",
+          "armeabi-v7a"
+        ],
+        "unityLibrary": true,
+        "il2cppLibrary": true,
+        "rotoMetadataNamePresent": false,
+        "menuSubtitleMetadataNamePresent": false
+      },
+      "differences": [
+        "AndroidManifest.xml",
+        "assets/bin/Data/data.unity3d",
+        "res/Iw.png",
+        "res/Ut.png",
+        "res/W5.png",
+        "res/YA.png",
+        "res/l4.png",
+        "res/oj.png",
+        "resources.arsc"
+      ],
+      "title": {
+        "label": null,
+        "existing": "LEGACY"
+      },
+      "wake": [
+        {
+          "clip": "PlayerInBed",
+          "keys": 762,
+          "original": 12.483333587646484,
+          "exported": 1.2483333349227905,
+          "sampleRate": 60.0
+        },
+        {
+          "clip": "PlayerInBed2",
+          "keys": 761,
+          "original": 12.483333587646484,
+          "exported": 1.2483333349227905,
+          "sampleRate": 60.0
+        },
+        {
+          "clip": "PlayerInBed3",
+          "keys": 761,
+          "original": 12.483333587646484,
+          "exported": 1.2483333349227905,
+          "sampleRate": 60.0
+        }
+      ]
+    },
+    {
+      "signButton": "Sign Granny with 0 mods",
+      "file": "1989-Modded-Granny.apk",
+      "apk": {
+        "package": "app.buffer.n1989.grannylegacy.modded",
+        "versionCode": 1,
+        "versionName": "1.3.3",
+        "bytes": 301251290,
+        "sha256": "d0703306e6ee2e2a3f0040e930cfd8237148735caa8cbc4c8fa1cb8b26770a57",
+        "signerSha256": [
+          "5b5e036bb8c4d959b869e06140e6ea86f0766a7553aaef7ec681e84569349483"
+        ],
+        "label": "1989: Mod Game",
+        "minSdk": "22",
+        "targetSdk": "36",
+        "launcher": "com.unity3d.player.UnityPlayerActivity",
+        "packagedAbis": [
+          "arm64-v8a",
+          "armeabi-v7a"
+        ],
+        "unityLibrary": true,
+        "il2cppLibrary": true,
+        "rotoMetadataNamePresent": false,
+        "menuSubtitleMetadataNamePresent": false
+      },
+      "differences": [
+        "AndroidManifest.xml",
+        "resources.arsc"
+      ],
+      "title": {
+        "label": null,
+        "existing": "LEGACY"
+      },
+      "wake": [
+        {
+          "clip": "PlayerInBed",
+          "keys": 762,
+          "original": 12.483333587646484,
+          "exported": 12.483333587646484,
+          "sampleRate": 60.0
+        },
+        {
+          "clip": "PlayerInBed2",
+          "keys": 761,
+          "original": 12.483333587646484,
+          "exported": 12.483333587646484,
+          "sampleRate": 60.0
+        },
+        {
+          "clip": "PlayerInBed3",
+          "keys": 761,
+          "original": 12.483333587646484,
+          "exported": 12.483333587646484,
+          "sampleRate": 60.0
+        }
+      ]
+    },
+    {
+      "signButton": "Sign Granny with 1 mod",
+      "file": "MyCoolMod.apk",
+      "apk": {
+        "package": "app.buffer.n1989.mods.morning",
+        "versionCode": 1,
+        "versionName": "1.3.3",
+        "bytes": 301288156,
+        "sha256": "ed52afde3f8ad58863f26c5cb40a10e319ab2c06d5eb35d0f70a6ee36ee5a324",
+        "signerSha256": [
+          "5b5e036bb8c4d959b869e06140e6ea86f0766a7553aaef7ec681e84569349483"
+        ],
+        "label": "Buffer's Speedrun mod",
+        "minSdk": "22",
+        "targetSdk": "36",
+        "launcher": "com.unity3d.player.UnityPlayerActivity",
+        "packagedAbis": [
+          "arm64-v8a",
+          "armeabi-v7a"
+        ],
+        "unityLibrary": true,
+        "il2cppLibrary": true,
+        "rotoMetadataNamePresent": false,
+        "menuSubtitleMetadataNamePresent": false
+      },
+      "differences": [
+        "AndroidManifest.xml",
+        "assets/bin/Data/data.unity3d",
+        "res/Iw.png",
+        "res/Ut.png",
+        "res/W5.png",
+        "res/YA.png",
+        "res/l4.png",
+        "res/oj.png",
+        "resources.arsc"
+      ],
+      "title": {
+        "label": null,
+        "existing": "LEGACY"
+      },
+      "wake": [
+        {
+          "clip": "PlayerInBed",
+          "keys": 762,
+          "original": 12.483333587646484,
+          "exported": 1.2483333349227905,
+          "sampleRate": 60.0
+        },
+        {
+          "clip": "PlayerInBed2",
+          "keys": 761,
+          "original": 12.483333587646484,
+          "exported": 1.2483333349227905,
+          "sampleRate": 60.0
+        },
+        {
+          "clip": "PlayerInBed3",
+          "keys": 761,
+          "original": 12.483333587646484,
+          "exported": 1.2483333349227905,
+          "sampleRate": 60.0
+        }
+      ]
+    },
+    {
+      "signButton": "Sign Granny with 1 mod",
+      "file": "MyCoolMod.apk",
+      "apk": {
+        "package": "app.buffer.n1989.mods.local.p061d7be244e048afa76b",
+        "versionCode": 1,
+        "versionName": "1.3.3",
+        "bytes": 301288157,
+        "sha256": "a8680cb702618217e6ade929f12d78d80be0dd2d323ac4e4bc487d199f9b5e54",
+        "signerSha256": [
+          "5b5e036bb8c4d959b869e06140e6ea86f0766a7553aaef7ec681e84569349483"
+        ],
+        "label": "Buffer's Speedrun mod",
+        "minSdk": "22",
+        "targetSdk": "36",
+        "launcher": "com.unity3d.player.UnityPlayerActivity",
+        "packagedAbis": [
+          "arm64-v8a",
+          "armeabi-v7a"
+        ],
+        "unityLibrary": true,
+        "il2cppLibrary": true,
+        "rotoMetadataNamePresent": false,
+        "menuSubtitleMetadataNamePresent": false
+      },
+      "differences": [
+        "AndroidManifest.xml",
+        "assets/bin/Data/data.unity3d",
+        "res/Iw.png",
+        "res/Ut.png",
+        "res/W5.png",
+        "res/YA.png",
+        "res/l4.png",
+        "res/oj.png",
+        "resources.arsc"
+      ],
+      "title": {
+        "label": null,
+        "existing": "LEGACY"
+      },
+      "wake": [
+        {
+          "clip": "PlayerInBed",
+          "keys": 762,
+          "original": 12.483333587646484,
+          "exported": 1.2483333349227905,
+          "sampleRate": 60.0
+        },
+        {
+          "clip": "PlayerInBed2",
+          "keys": 761,
+          "original": 12.483333587646484,
+          "exported": 1.2483333349227905,
+          "sampleRate": 60.0
+        },
+        {
+          "clip": "PlayerInBed3",
+          "keys": 761,
+          "original": 12.483333587646484,
+          "exported": 1.2483333349227905,
+          "sampleRate": 60.0
+        }
+      ]
+    }
+  ],
+  "frames": [
+    {
+      "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy",
+      "frame": "stock.png",
+      "launchAttempt": 2,
+      "originalTitleAndButtonsOverlap": [
+        1.0,
+        0.995,
+        1.0,
+        1.0
+      ],
+      "belowTitleBright": 0
+    },
+    {
+      "foreground": "app.buffer.n1989.grannylegacy.modded",
+      "frame": "game-two.png",
+      "launchAttempt": 1,
+      "originalTitleAndButtonsOverlap": [
+        1.0,
+        0.994,
+        1.0,
+        1.0
+      ],
+      "belowTitleBright": 501
+    },
+    {
+      "foreground": "app.buffer.n1989.grannylegacy.modded",
+      "frame": "game-wake-only.png",
+      "launchAttempt": 1,
+      "originalTitleAndButtonsOverlap": [
+        1.0,
+        0.993,
+        1.0,
+        1.0
+      ],
+      "belowTitleBright": 0
+    },
+    {
+      "foreground": "app.buffer.n1989.grannylegacy.modded",
+      "frame": "game-plain.png",
+      "launchAttempt": 1,
+      "originalTitleAndButtonsOverlap": [
+        1.0,
+        0.994,
+        1.0,
+        1.0
+      ],
+      "belowTitleBright": 0
+    },
+    {
+      "foreground": "app.buffer.n1989.mods.morning",
+      "frame": "game-project.png",
+      "launchAttempt": 1,
+      "originalTitleAndButtonsOverlap": [
+        1.0,
+        0.994,
+        1.0,
+        1.0
+      ],
+      "belowTitleBright": 0
+    },
+    {
+      "foreground": "app.buffer.n1989.mods.local.p061d7be244e048afa76b",
+      "frame": "game-separate.png",
+      "launchAttempt": 1,
+      "originalTitleAndButtonsOverlap": [
+        1.0,
+        0.993,
+        1.0,
+        1.0
+      ],
+      "belowTitleBright": 0
+    },
+    {
+      "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy",
+      "frame": "stock-again.png",
+      "launchAttempt": 1,
+      "originalTitleAndButtonsOverlap": [
+        1.0,
+        0.994,
+        1.0,
+        1.0
+      ],
+      "belowTitleBright": 0
+    }
+  ],
+  "gameplay": {
+    "fast": {
+      "secondsTipsToFirstMatchedHUD": 43.75,
+      "foreground": "app.buffer.n1989.grannylegacy.modded",
+      "postHUDPresentationCadence": {
+        "intervals": 126,
+        "medianMs": 401.3,
+        "p95Ms": 668.32
+      },
+      "recording": "fast-wake.mp4",
+      "afterGear": "fast-pause.png"
+    },
+    "stock": {
+      "secondsTipsToFirstMatchedHUD": 41.32,
+      "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy",
+      "postHUDPresentationCadence": {
+        "intervals": 126,
+        "medianMs": 325.55,
+        "p95Ms": 697.34
+      },
+      "recording": "stock-wake.mp4",
+      "afterGear": "stock-pause.png"
+    }
+  },
+  "loginProbe": {
+    "foreground": "app.buffer.n1989.grannylegacy.modded",
+    "credentialsEntered": false,
+    "authenticationVerified": false
+  },
+  "foreignTestCopy": {
+    "package": "app.buffer.n1989.mods.morning",
+    "versionCode": 1,
+    "versionName": "1.3.3",
+    "bytes": 301292251,
+    "sha256": "2af691562eef628762a7ea3864c74e119a952bd35e7e27d3be4b7d34284b4cd7",
+    "signerSha256": [
+      "1624da9b2fc2ed60103d29dea4f3b4913502f4313e3080cab0a44964dee59e79"
+    ],
+    "label": "Buffer's Speedrun mod",
+    "minSdk": "22",
+    "targetSdk": "36",
+    "launcher": "com.unity3d.player.UnityPlayerActivity",
+    "packagedAbis": [
+      "arm64-v8a",
+      "armeabi-v7a"
+    ],
+    "unityLibrary": true,
+    "il2cppLibrary": true,
+    "rotoMetadataNamePresent": false,
+    "menuSubtitleMetadataNamePresent": false
+  },
+  "conflictTest": {
+    "loaded": 3,
+    "enabled": 2,
+    "applied": 1,
+    "winner": "buffer.morning",
+    "packSha256": "8a52205197d61265668a2b07bdca213ca6806df4fd381a5e43820ff9c8ba5ac8"
+  },
+  "foreignCopyKept": true,
+  "stockStillExact": true,
+  "sha256": {
+    "Buffers-Speedrun.roto": "76b5e64aa0e4bcafb3eca91bc70ddaf2dda972100522081bb261e41e4a8cc337",
+    "signed-project.png": "995a77f0034444f2a4c4c0f3af348005cf6ce8391cc8db1a18f9e8400aae504a",
+    "conflicts.png": "77ab099e69b8d260b42786c48cba47075fa32199c101726d7ad7b7f58fcb748f",
+    "login-panel.png": "2fb5120a6d847c753ba0fbb4f6532126268b800cf33aa42b4399f6a562a69450",
+    "game-wake-only.png": "6d3ce44049adf5a9a6b37f8e415534b411f350e972b84bf711eaf4c2b5b7d4fc",
+    "stock-tips.png": "4e41ab0e25c0481ae852426ef7796e8d3cedb2ace4202b157ea179d77b6dedf1",
+    "stock-again.png": "968ca5563e100c534d216528a48c42bd3a6bdd32d0c5c3bbf6635f0063144ff3",
+    "stock.png": "0d537822dfea46e41880206ae77a2a73cdb129bed45680e44df2ce5a7479c7f2",
+    "stock-wake.mp4": "8dcfa7358cd60ad83c14c06d4242f17c2bcfe815f00b3ad13e44a38301c72045",
+    "stock-hud.png": "f086e7c03f0bf3871a65e41daad60160ce24fab51882580888e0654619a27d53",
+    "empty.png": "7cbff09e95eafd81b16a7177620ec85c7b79aac4cda2afeff89e8565a36fb4d3",
+    "fast-tips.png": "521e170268657aabd4a6650715d7d0e41c562ac31443909ff4bc005cfc44f735",
+    "fast-pause.png": "b21dccaa68d89e196c04e8c5aaf9fe890318b4cb6f302b697debe3e1c50fdf22",
+    "signed-plain.png": "f42151cea45f454d2106ca7aa5b325d2d70fb5777a434de0ca9f25e5aefc27db",
+    "fast-hud.png": "da490fc06ef120d50169444311187e601be7a872e632706af6c7c8a2c379b492",
+    "game-separate.png": "34620fdcd29d360aa384aef078f1c174ded10eb10686277b17d4cef0efbed633",
+    "game-two.png": "44e20a7f9c7ed130cee02c0ed47520c061d53824eced94d9920769caa23e565e",
+    "fast-options.png": "f821aba91dae434c1c803c7c125b4499c8a331e41a17b50cae52efc61869f5b2",
+    "fast-wake.mp4": "4e764444688751711ca87e76bcadccbe471d8da69f541941a596f92a3ac66f87",
+    "fast-play.png": "d2ca5bd8ae2f857bc576476822f3f72d3e7ef9b8dfb8a9b2290a07ee0608e78a",
+    "signed-wake-only.png": "15702c5476bd1466c50a79f9b53b8579705d306753ca18016b5a0ebdef219171",
+    "Legacy-Granny.roto": "828f4d82e60c96d6617f10b2dbce904761fc91791812db885967b256d62c5c1f",
+    "signed-separate.png": "c5ace0862b06f66a8187f763799e2c99ac16ddce72e637cea01502fb2a0af75b",
+    "no-game.png": "bc86f94a311840c4877292148c4c9e9fe53f26ff34892ad71a3d11d0d67e860c",
+    "add.png": "520750cf7de895d86884e36ae0db1d70d6ccb63f1e93e7becd442f82ef737874",
+    "loaded.png": "839c6ef9e16c0a3c68e6cc612953528f5ffbdd6b930c75387389f7fdd6ebfdd3",
+    "game-project.png": "508d4b43f12fbcfc203f43c4efec90139cbafd201ba346a59c71b275d26d751f",
+    "signed-two.png": "23b6f88607b78112152a7c72f8b2c8951de970a226d73f1202171f18e36ef4e6",
+    "stock-options.png": "f821aba91dae434c1c803c7c125b4499c8a331e41a17b50cae52efc61869f5b2",
+    "game-plain.png": "4c4c754a54be6471069ae62ec021928b59203ca026e1638688149e25b49dcabe",
+    "stock-pause.png": "a13fcbbfb0aee08a8a18d0e8d6ed215544c21691d6416109e18680836d1e5fb2",
+    "reopened.png": "4809ec5c06b8c4146e0aaedb1980ea43a6cbc716f5a41845412dfc35248fe34e",
+    "keep-game.png": "6117f7b3adc60bf2a4ff5eb2745ff38b25ff0e573d832d5a1f6dd6deabe9cfc5",
+    "1989.apk": "36693f95bbee08d1cad25558e7248fd9f1f9fca424e5d9199f6f5770029c6400",
+    "stock-play.png": "1d94dea6df7941ddf4be81405d7c75dc9074a37d5e9c733549773b0a772ce23e"
+  }
+}

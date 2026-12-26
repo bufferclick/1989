@@ -1,0 +1,132 @@
+{
+  "selection": {
+    "profile": "skin",
+    "inspection": "paired-models",
+    "run": 51855269888,
+    "job": 160317327760,
+    "source": "606e89e7c4242b6a44d184815506e8ded3146f2d",
+    "archive": 17876805235,
+    "digest": "sha256:fcda0cdc2bf592c634cbe097792b11cc7a98b8c593c58d10ae4fb6011c7afd93",
+    "stage": "Successful same-source installed visual check. Recount the first narrow, wide and restored insets and final blank from the original captures before making thumbnails."
+  },
+  "readback": {
+    "run": 51857307574,
+    "job": 160323881798,
+    "source": "7f4bad71e509439e4441db82c6028084ff0e001d"
+  },
+  "scope": "Both camera insets from each selected installed-game capture. Counted before JPEG encoding from the entire inset at 160 by 144. Positive: first accepted frame. Empty: last of six consecutive blank frames.",
+  "frames": {
+    "narrow": {
+      "overview": {
+        "member": "narrow-overview-actor.png",
+        "pngSHA256": "4ab16b6ed6eed1b42f4dfc9c48646cd6ebcc97e6a390b5992a18f13fa8fc5b55",
+        "box": [
+          968,
+          53,
+          1394,
+          407
+        ],
+        "foreground": 889,
+        "thumbnailSHA256": "8870cbe16170c806be2908caf29c400a7a109df05bb7c8e10baa12bf523fbb32",
+        "thumbnail": "narrow-overview.jpg"
+      },
+      "upperBody": {
+        "member": "narrow-upperBody-actor.png",
+        "pngSHA256": "4ab16b6ed6eed1b42f4dfc9c48646cd6ebcc97e6a390b5992a18f13fa8fc5b55",
+        "box": [
+          363,
+          61,
+          919,
+          227
+        ],
+        "foreground": 2801,
+        "thumbnailSHA256": "79397c7da358ec5814356596ee6f7305aee16c778adf259edcf5dcc815b9746e",
+        "thumbnail": "narrow-upperBody.jpg"
+      }
+    },
+    "wide": {
+      "overview": {
+        "member": "wide-overview-actor.png",
+        "pngSHA256": "fe53a9207704be8c7cd54bf0ba5897144e8162557ba4f82fc53f197168311115",
+        "box": [
+          968,
+          53,
+          1394,
+          407
+        ],
+        "foreground": 1666,
+        "thumbnailSHA256": "e6bf64e01f5bdcf74ae125390b85cff22be938028d929eaae38f49a3d2bdd431",
+        "thumbnail": "wide-overview.jpg"
+      },
+      "upperBody": {
+        "member": "wide-upperBody-actor.png",
+        "pngSHA256": "fe53a9207704be8c7cd54bf0ba5897144e8162557ba4f82fc53f197168311115",
+        "box": [
+          363,
+          61,
+          919,
+          227
+        ],
+        "foreground": 6052,
+        "thumbnailSHA256": "500f59667a62d4496e2626c382ad995abdd1885e4180a73d6ff0cc15233a72b1",
+        "thumbnail": "wide-upperBody.jpg"
+      }
+    },
+    "empty": {
+      "overview": {
+        "member": "empty-actor.png",
+        "pngSHA256": "32406818b4d4b82cad9a2a8e2a40a65ca3751b4046d09a01f9284f47eb8de576",
+        "box": [
+          968,
+          53,
+          1394,
+          407
+        ],
+        "foreground": 404,
+        "thumbnailSHA256": "38423f051aff1ef4c0b7dc6e920f412d59964326f636585eeac8df3cd24905c0",
+        "thumbnail": "empty-overview.jpg"
+      },
+      "upperBody": {
+        "member": "empty-actor.png",
+        "pngSHA256": "32406818b4d4b82cad9a2a8e2a40a65ca3751b4046d09a01f9284f47eb8de576",
+        "box": [
+          363,
+          61,
+          919,
+          227
+        ],
+        "foreground": 27,
+        "thumbnailSHA256": "c84a5bc307e7d8825daae0c9688ea6288ea09d3a58d5cd49afa29606c3985ccf",
+        "thumbnail": "empty-upperBody.jpg"
+      }
+    },
+    "restored": {
+      "overview": {
+        "member": "restored-overview-actor.png",
+        "pngSHA256": "1e14d278f8bd77dbe8988b7f1e03da1715976ac5cfc55d971cdfd89c8726380b",
+        "box": [
+          968,
+          53,
+          1394,
+          407
+        ],
+        "foreground": 3357,
+        "thumbnailSHA256": "fa13ef27df07011327e3647f8c41804cb7c60fccf3b5f4ceceee43e16eb0654a",
+        "thumbnail": "restored-overview.jpg"
+      },
+      "upperBody": {
+        "member": "restored-upperBody-actor.png",
+        "pngSHA256": "1e14d278f8bd77dbe8988b7f1e03da1715976ac5cfc55d971cdfd89c8726380b",
+        "box": [
+          363,
+          61,
+          919,
+          227
+        ],
+        "foreground": 12926,
+        "thumbnailSHA256": "3642af96862e6d9a1f899123f6bab7b39f4cb1bc0c972a9cedd0680d7452fbb8",
+        "thumbnail": "restored-upperBody.jpg"
+      }
+    }
+  }
+}

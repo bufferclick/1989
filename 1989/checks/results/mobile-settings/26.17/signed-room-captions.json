@@ -1,0 +1,34 @@
+{
+  "run": 51812203643,
+  "job": 160188665997,
+  "source": "905f019b4f7a7f52265342bece807e6bbc6510e8",
+  "player": "04269f0351e5aeb4eed6d966efbb1848f71bcfe9ab25a4d4c93dab5fda92360e",
+  "pack": "d826ac5479b1c284dd47ab5190c14a7dbe7a98bd3802648fa9913874d4f6717b",
+  "observed": [
+    "Granny spawn (Basement)",
+    "Granny spawn (Living room)",
+    "Granny spawn (Bedroom)",
+    "Granny spawn (Middle floor)"
+  ],
+  "matches": [
+    0.997,
+    0.992,
+    0.999,
+    0.995
+  ],
+  "sourcePngHashes": [
+    "8932f52a66815587c9556d117ea538252e24dff1ae226347fa590177f2dc907a",
+    "87f13bcf985ac759b6e4c75f4e5ba486bc93012bf3281b45a8683910b0918025",
+    "c907b1039436b8b774b171f7409e403766075cb883b0a0ff3ac8a2ca3db77f57",
+    "1705a3985bc96c63cc51d7bcb0ab6a3f2666fa5890b5ecc16a95b1a953c2f8d8"
+  ],
+  "played": [
+    3,
+    1,
+    4,
+    2
+  ],
+  "image": "signed-room-captions.png",
+  "sha256": "0c846a1487522ecdca5ce26721f8577efcd78100db916d5db2c7e4aacd3956a9",
+  "scope": "Each line is one observed signed-player caption. Four separate selections stacked vertically for comparison, not a single Options screen. Item Preset spacing is shown in the full scene capture."
+}

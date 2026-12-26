@@ -1,0 +1,219 @@
+{
+  "run": 51660099229,
+  "source": "373c71705697a64a574d6534c3c70d2dcc590a76",
+  "job": 159686947484,
+  "artifact": {
+    "id": 17799515734,
+    "digest": "sha256:b30b2a605861e345304b439dcac439f3b259b5ba41fe89914e6c05b59f5f3871",
+    "size_in_bytes": 22981187,
+    "name": "spawn-observations-not-an-apk"
+  },
+  "player": "Instrumented test-only copy of pinned Mobile 1.3.3 on Android 14, NOT the released player.",
+  "order": [
+    3,
+    1,
+    4,
+    2
+  ],
+  "control": {
+    "name": "3-selected",
+    "original": "stop-3-selected.png",
+    "box": [
+      960,
+      335,
+      1435,
+      605
+    ],
+    "pngSha256": "66668b858a694d777353caecb4395a1af566dd66bd676bb3c20178c2e57e2f9a",
+    "jpegSha256": "ebd1ea1b6f8dff9e108c17b5c3e14b959b5833011e98e70fa87601a2fb06ecb1",
+    "bytes": 7566
+  },
+  "stops": [
+    {
+      "stop": 1,
+      "label": "Basement",
+      "handle": {
+        "stop": 1,
+        "row": 489,
+        "left": 1119.5,
+        "rightEdge": 1299,
+        "requested": 1120,
+        "observed": 1119.5,
+        "input": "drag"
+      },
+      "expected": [
+        0.53,
+        7.314,
+        0.67
+      ],
+      "measured": [
+        [
+          0.6388888888888893,
+          7.194444444444445,
+          0.6944444444444446
+        ],
+        [
+          0.6388888888888893,
+          7.194444444444445,
+          0.6944444444444446
+        ]
+      ],
+      "view": {
+        "name": "1-agent",
+        "original": "stop-1-agent.png",
+        "box": [
+          1023,
+          36,
+          1410,
+          699
+        ],
+        "pngSha256": "cbe62f4414ebb7b54f9f761fc52e0af385c5fe5ec5622a3f6df4feeb3039b1cc",
+        "jpegSha256": "7a7729267cd91c1f07b6fe17909d076058eb2997425270a216ec58f13e352852",
+        "bytes": 14827
+      }
+    },
+    {
+      "stop": 2,
+      "label": "Living room",
+      "handle": {
+        "stop": 2,
+        "row": 489,
+        "left": 1119.5,
+        "rightEdge": 1299,
+        "requested": 1176,
+        "observed": 1175.75,
+        "input": "drag"
+      },
+      "expected": [
+        -18.879,
+        13.345,
+        -7.755
+      ],
+      "measured": [
+        [
+          -18.805555555555557,
+          13.416666666666666,
+          -7.861111111111111
+        ],
+        [
+          -18.805555555555557,
+          13.416666666666666,
+          -7.861111111111111
+        ]
+      ],
+      "view": {
+        "name": "2-agent",
+        "original": "stop-2-agent.png",
+        "box": [
+          1023,
+          36,
+          1410,
+          699
+        ],
+        "pngSha256": "6eae49df64236b72b8ee7b4890abf580a32955ed237116fc503c73bd18db38b9",
+        "jpegSha256": "712f87e620bbb537d798de395c9e30309d30b41481238ddccb04d2f8424d9bbb",
+        "bytes": 12601
+      }
+    },
+    {
+      "stop": 3,
+      "label": "Bedroom",
+      "handle": {
+        "stop": 3,
+        "row": 489,
+        "left": 1119.5,
+        "rightEdge": 1299,
+        "requested": 1232,
+        "observed": 1232.5,
+        "input": "tap"
+      },
+      "expected": [
+        -10.249,
+        20.164,
+        0.595
+      ],
+      "measured": [
+        [
+          -10.25,
+          20.02777777777778,
+          0.6944444444444446
+        ],
+        [
+          -10.25,
+          20.02777777777778,
+          0.6944444444444446
+        ]
+      ],
+      "view": {
+        "name": "3-agent",
+        "original": "stop-3-agent.png",
+        "box": [
+          1023,
+          36,
+          1410,
+          699
+        ],
+        "pngSha256": "dbb1df8c6ed861429ce2db9516144db17f0973c5d4b627e684a8776d4f184af0",
+        "jpegSha256": "18905d4c5a2f5008b12ba01ed317e2b742cb102430737cad86658cd5b8b2a727",
+        "bytes": 11917
+      }
+    },
+    {
+      "stop": 4,
+      "label": "Middle floor",
+      "handle": {
+        "stop": 4,
+        "row": 489,
+        "left": 1119.5,
+        "rightEdge": 1299,
+        "requested": 1289,
+        "observed": 1289.25,
+        "input": "tap"
+      },
+      "expected": [
+        2.915,
+        12.484,
+        -23.315
+      ],
+      "measured": [
+        [
+          2.9722222222222214,
+          12.444444444444445,
+          -23.416666666666664
+        ],
+        [
+          2.9722222222222214,
+          12.444444444444445,
+          -23.416666666666664
+        ]
+      ],
+      "view": {
+        "name": "4-agent",
+        "original": "stop-4-agent.png",
+        "box": [
+          1023,
+          36,
+          1410,
+          699
+        ],
+        "pngSha256": "c44c600a0175c87d41f8488c80aa5e26dd5298d66e1a2140889613626784bf1b",
+        "jpegSha256": "787ba962ac4a023619b1ead3411f06c75ec1b57334735c7fbb4010ff87d77e7d",
+        "bytes": 15516
+      }
+    }
+  ],
+  "layout": {
+    "run": 51658635322,
+    "source": "f35806c5fc7a32d46db8a0ae057cd75313c9777e",
+    "job": 159682106512,
+    "scope": "16 stock-relative directory layouts. No APK or mod is published by this job.",
+    "bytes": 383651,
+    "sha256": "afb243913e3dbe5e44f53170ffa163664909608429f5a8e7d38be8878642e323",
+    "editedBlockCounts": {
+      "--": 8,
+      "t-": 8,
+      "-i": 9,
+      "ti": 9
+    }
+  }
+}

@@ -1,0 +1,83 @@
+using System;
+using System.Runtime.CompilerServices;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+internal static class PlayerViewSettings
+{
+	public const float DefaultSensitivity = 1f;
+
+	public const float MaximumSetting = 8f;
+
+	public const int MinimumFov = 60;
+
+	public const int MaximumFov = 95;
+
+	private const float MinimumModelQuality = 0.5f;
+
+	private const float MaximumModelQuality = 2f;
+
+	private const string ModelQualityKey = "ModelQualityScale";
+
+	private static int modelQualityLevel;
+
+	private static float qualityLevelLodBias;
+
+	private const string SensitivityKey = "sensitivity";
+
+	[CompilerGenerated]
+	private static Action<float> m_SensitivityChanged;
+
+	private static float ModelQuality => 0f;
+
+	public static int FieldOfView => 0;
+
+	public static float Sensitivity => 0f;
+
+	internal static event Action<float> SensitivityChanged
+	{
+		[CompilerGenerated]
+		add
+		{
+		}
+		[CompilerGenerated]
+		remove
+		{
+		}
+	}
+
+	private static float NormalizeModelQuality(float value)
+	{
+		return 0f;
+	}
+
+	internal static void SetTextureQualityLevel(int level)
+	{
+	}
+
+	private static void ApplyModelQuality()
+	{
+	}
+
+	internal static void SetSensitivity(float value)
+	{
+	}
+
+	internal static float NormalizeSensitivity(float value)
+	{
+		return 0f;
+	}
+
+	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+	private static void RegisterFramePacing()
+	{
+	}
+
+	public static void ApplyFramePacing(bool vSync)
+	{
+	}
+
+	private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+	{
+	}
+}

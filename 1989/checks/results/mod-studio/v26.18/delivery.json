@@ -1,0 +1,88 @@
+{
+  "source": "351c41154675e41808ef69083816b6d1d6fd5482",
+  "run": 51953310809,
+  "attempt": 4,
+  "liveRecheck": {
+    "source": "27a318eca1d7a509125c038fc64f7a3574e905a2",
+    "run": 51962317844,
+    "attempt": 1
+  },
+  "jobs": {
+    "Stable library upgrade": 160647218528,
+    "Live stable player update": 160653193837,
+    "Observed player to game update": 160648573846,
+    "Verified public APK": 160651285374,
+    "Verified stable update record": 160651285374,
+    "Verified mod imports files": 160654059589,
+    "Published compatible mod downloads": 160655495646,
+    "Verified mod imports live": 160658149872
+  },
+  "assets": {
+    "roto-mods-26.18": {
+      "Better-Controls.roto": {
+        "size": 541,
+        "digest": "sha256:cd1d68e378d250ae8b3362ee564aa5da0d66228b8ddea65988a94ee4d6a7a7e0",
+        "browser_download_url": "https://github.com/bufferclick/1989/releases/download/roto-mods-26.18/Better-Controls.roto"
+      },
+      "No-Start-Credits.roto": {
+        "size": 562,
+        "digest": "sha256:a591e4d2f693fae20abd77349a2e8d9ec7fb8c381c6655383c43bd67c4e7cbb9",
+        "browser_download_url": "https://github.com/bufferclick/1989/releases/download/roto-mods-26.18/No-Start-Credits.roto"
+      },
+      "TEXTURES.roto": {
+        "size": 557,
+        "digest": "sha256:312bedb6f7cd252be3972104c92d3b0d0e916731e2f024e356c7bb0dd9b6095f",
+        "browser_download_url": "https://github.com/bufferclick/1989/releases/download/roto-mods-26.18/TEXTURES.roto"
+      },
+      "official-mods.json": {
+        "size": 1280,
+        "digest": "sha256:344ce0e26e3ff3ad38ca6c038121c28fddecff75590bbe2ef4b53eee5b9662fb",
+        "browser_download_url": "https://github.com/bufferclick/1989/releases/download/roto-mods-26.18/official-mods.json"
+      }
+    },
+    "1989-player-v26.18": {
+      "1989.apk": {
+        "size": 6671526,
+        "digest": "sha256:6b14bbbf0d2567073e45d8a983db8e2acae8ba317a90a6e1e22d4f53e7a738a0",
+        "browser_download_url": "https://github.com/bufferclick/1989/releases/download/1989-player-v26.18/1989.apk"
+      },
+      "latest.json": {
+        "size": 344,
+        "digest": "sha256:16302f17fddd8d7024f820b981d959cb160e4c5a4ddfc2f43d5d627229605aa9",
+        "browser_download_url": "https://github.com/bufferclick/1989/releases/download/1989-player-v26.18/latest.json"
+      },
+      "tested-player.json": {
+        "size": 16686,
+        "digest": "sha256:14ae61d5816574d2fb0b9224e219cd93df3e94b1a90cae71404a8294c5719a38",
+        "browser_download_url": "https://github.com/bufferclick/1989/releases/download/1989-player-v26.18/tested-player.json"
+      }
+    }
+  },
+  "playerUpdate": {
+    "previous": "26.17",
+    "version": "26.18",
+    "installed": "6b14bbbf0d2567073e45d8a983db8e2acae8ba317a90a6e1e22d4f53e7a738a0",
+    "androidConsent": true,
+    "automaticDownload": true
+  },
+  "filesSelectedTogether": 3,
+  "observed": [
+    [
+      "buffer.better-controls",
+      "bb038577-0a46-4b75-baa8-6a6459fca4dd",
+      "1.0"
+    ],
+    [
+      "buffer.no-start-credits",
+      "9a541bb9-3688-46f3-9add-12e3051acc94",
+      "1.1"
+    ],
+    [
+      "buffer.granny-textures",
+      "3f3e4fe0-aedb-4f38-abaa-56c411b30e18",
+      "1.0"
+    ]
+  ],
+  "retainedOff": true,
+  "scope": "Hosted anonymous download readbacks, Android Files imports and online offer on the public stable player. No read of a personal phone or claim that the two sign profiles work together."
+}

@@ -1,0 +1,52 @@
+name: Publish the reviewed 1989 phone APK to Releases
+on:
+  workflow_call:
+    inputs:
+      automatic: {type: boolean, default: false}
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['1989/mod-studio/publish/edition.json']
+permissions: {}
+jobs:
+  recordings:
+    uses: ./.github/workflows/1989-player-handoff.yml
+    permissions: {actions: read, contents: read}
+    with: {release_receipt: true, automatic: '${{ inputs.automatic || false }}'}
+  publish:
+    needs: recordings
+    if: github.repository == 'bufferclick/1989' && github.ref == 'refs/heads/arena/8537d727-captest'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions: {actions: read, checks: read, contents: write}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false, fetch-depth: 0}
+      - if: inputs.automatic == true
+        uses: ./.github/actions/restore-player-selection
+      - name: Rehearse refused inputs, stable signing continuity and the version channels offline
+        run: |
+          python3 1989/mod-studio/publish/test_release.py
+          python3 1989/mod-studio/publish/test_setup.py
+          python3 1989/mod-studio/publish/test_automatic.py
+          python3 1989/mod-studio/publish/test_feature_evidence.py
+      - name: Publish the exact Android-tested APK and download it without credentials
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          python3 1989/mod-studio/publish/release.py 2>"$RUNNER_TEMP/publish-error" || {
+            # Only public failure categories, never a signed storage URL or a credential.
+            python3 - "$RUNNER_TEMP/publish-error" <<'PYERR'
+          import re,sys
+          text=open(sys.argv[1]).read()
+          text=re.sub(r'https?://\S+', '[public service]', text)
+          rows=[s for s in text.splitlines() if re.search(r'error|exception|HTTP|fatal|failed|incorrect|invalid|GH013|refusing',s,re.I)]
+          print('::error title=Player release::'+' | '.join(rows[-5:])[:1900].replace('%','%25'))
+          PYERR
+            exit 1
+          }
+  # Normal version-bump requests run this in the parent workflow. An explicit
+  # edition.json selection must also exercise the production updater, exactly once.
+  verify-installed-update:
+    if: github.event_name == 'push' && !inputs.automatic
+    needs: publish
+    permissions: {actions: read, contents: read}
+    uses: ./.github/workflows/1989-public-player-update.yml

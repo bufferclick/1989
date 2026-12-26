@@ -1,0 +1,63 @@
+{
+  "conclusion": "Neither the native settings alone nor those settings plus the verified Android metadata removed the visible Unity wordmark. The release candidate retains the existing two-credit skip. Not a licensing diagnosis or a benchmark.",
+  "trials": [
+    {
+      "run": "https://github.com/bufferclick/1989/actions/runs/51673808860",
+      "source": "ce6fe00f57dc5e4e381be4368ed75d8ce3e12077",
+      "job": 159732396482,
+      "androidFlagAlsoDisabled": false,
+      "unity": {
+        "stockBox": [
+          166,
+          71,
+          211,
+          90
+        ],
+        "stockMatches": 9,
+        "signedPeak": 1.0,
+        "signedFrames": 78
+      },
+      "creditSprites": [
+        {
+          "stockPeak": 0.87,
+          "stockMatches": 9,
+          "signedPeak": 0.353
+        },
+        {
+          "stockPeak": 0.994,
+          "stockMatches": 20,
+          "signedPeak": 0.682
+        }
+      ]
+    },
+    {
+      "run": "https://github.com/bufferclick/1989/actions/runs/51674859733",
+      "source": "15c9760bca06eae2d56328bbb4c465017978e69e",
+      "job": 159735821720,
+      "androidFlagAlsoDisabled": true,
+      "unity": {
+        "stockBox": [
+          166,
+          71,
+          211,
+          90
+        ],
+        "stockMatches": 8,
+        "signedPeak": 0.999,
+        "signedFrames": 98
+      },
+      "creditSprites": [
+        {
+          "stockPeak": 0.873,
+          "stockMatches": 7,
+          "signedPeak": 0.353
+        },
+        {
+          "stockPeak": 0.993,
+          "stockMatches": 21,
+          "signedPeak": 0.682
+        }
+      ]
+    }
+  ]
+}

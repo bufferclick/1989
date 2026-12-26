@@ -1,0 +1,50 @@
+name: Check the real 26.7 to 26.8 candidate install decision
+on:
+  workflow_dispatch:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['1989/checks/preview_migration.py', '.github/workflows/1989-preview-migration.yml']
+permissions: {contents: read, actions: read}
+jobs:
+  migration:
+    if: github.ref == 'refs/heads/arena/8537d727-captest'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: android-actions/setup-android@v3
+        with: {packages: 'build-tools;35.0.0'}
+      - name: Retrieve the actual 26.7 release and pinned, successfully tested candidate
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -euo pipefail
+          p=1989/checks/results/manager/v26.8/provenance.json
+          run=$(jq -er .run "$p"); commit=$(jq -er .commit "$p"); [[ "$run" =~ ^[0-9]+$ && "$commit" =~ ^[0-9a-f]{40}$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" | jq -e --arg sha "$commit" --arg branch "$GITHUB_REF_NAME" '.path==".github/workflows/1989-apk.yml" and .conclusion=="success" and .head_sha==$sha and .head_branch==$branch' >/dev/null
+          d="$RUNNER_TEMP/input"; mkdir -p "$d"
+          gh release download v26.7 -p 1989.26.7.apk -D "$d"
+          gh run download "$run" -n tested-manager-26.8-preview -D "$RUNNER_TEMP/candidate"
+          cp "$RUNNER_TEMP/candidate/1989.26.8.apk" "$d/"
+          cmp "$RUNNER_TEMP/candidate/latest.json" 1989/checks/results/manager/v26.8/latest.json
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm; sudo udevadm settle; test -w /dev/kvm
+      - name: Observe Android's decision and verify the bytes that remain installed
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-boot-timeout: 480
+          emulator-options: -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none
+          script: python3 1989/checks/preview_migration.py "$RUNNER_TEMP/input" "$RUNNER_TEMP/evidence"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: official-26.7-migration-decision
+          path: ${{ runner.temp }}/evidence/migration.json
+          if-no-files-found: error
+          retention-days: 30

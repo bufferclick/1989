@@ -1,0 +1,35 @@
+{
+  "source": "aee7a0dde8f63c37bbfab86c2f0681c483550815",
+  "layoutRun": 51838789490,
+  "layoutJob": 160264465091,
+  "layouts": [
+    {
+      "mesh": 867,
+      "vertices": 1024,
+      "indices": 3072,
+      "changedBlocks": 6,
+      "originalMeshUntouched": true,
+      "observer": false,
+      "onlyReference": "living Granny, m_Mesh",
+      "scope": "Asset layout, not a device observation"
+    },
+    {
+      "mesh": 867,
+      "vertices": 1024,
+      "indices": 3072,
+      "changedBlocks": 10,
+      "originalMeshUntouched": true,
+      "observer": true,
+      "onlyReference": "living Granny, m_Mesh",
+      "scope": "Asset layout, not a device observation"
+    }
+  ],
+  "camera": "original layer 10; 39 joint positions; span 3.660; depth 0.732; no existing visual, script or layer edited",
+  "readerTest": {
+    "run": 51838789508,
+    "job": 160264465082,
+    "step": "Unit-test the actual mobile GLB stream reader",
+    "conclusion": "success"
+  },
+  "scope": "Asset-layout and Android project JVM-unit observations. Not an in-game result or a release."
+}

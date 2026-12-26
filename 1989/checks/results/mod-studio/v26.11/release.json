@@ -1,0 +1,28 @@
+{
+  "tag": "1989-player-preview-v26.11",
+  "publisher": "https://github.com/bufferclick/1989/actions/runs/51432461695",
+  "handoff": "4eb16d1c3bbab95388f78f955dd8053b2077ca52",
+  "builtFrom": "62473d5c4620da996b36d046a4769c2e1a183156",
+  "deviceTest": 51429061792,
+  "installedRecordings": {
+    "signed-fresh.mp4": {
+      "sha256": "d3301cea4933fef697156e93789cf62522b826bee40291e197a1db9802461523",
+      "settledHUDFrame": 362,
+      "frames": 499,
+      "secondsSceneToControl": 7.57,
+      "pid": "8629"
+    },
+    "signed-restart.mp4": {
+      "sha256": "5e1be1abe77814f1bc50f56b6e3211804a8b9e9b1533ed2773966ab3d39e9e1e",
+      "settledHUDFrame": 114,
+      "frames": 229,
+      "secondsSceneToControl": 2.511,
+      "pid": "8629"
+    }
+  },
+  "asset": {
+    "browser_download_url": "https://github.com/bufferclick/1989/releases/download/1989-player-preview-v26.11/1989.apk",
+    "size": 6142469,
+    "digest": "sha256:31baf01b54628efca6a28470b9bdbe0d05b91720fa1fa03026247ae5d6ecdbb3"
+  }
+}

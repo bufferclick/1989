@@ -1,0 +1,3 @@
+<resources><style name="Theme.GrannyLRMP" parent="LegacyWindow">
+    <item name="android:windowLayoutInDisplayCutoutMode">always</item>
+</style></resources>

@@ -1,0 +1,226 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
+using UnityEngine;
+
+public class MobileFPS : MonoBehaviour
+{
+	[CompilerGenerated]
+	private sealed class _003CDragHeadTimer_003Ed__50 : IEnumerator<object>, IEnumerator, IDisposable
+	{
+		private int _003C_003E1__state;
+
+		private object _003C_003E2__current;
+
+		public MobileFPS _003C_003E4__this;
+
+		object IEnumerator<object>.Current
+		{
+			[DebuggerHidden]
+			get
+			{
+				return null;
+			}
+		}
+
+		object IEnumerator.Current
+		{
+			[DebuggerHidden]
+			get
+			{
+				return null;
+			}
+		}
+
+		[DebuggerHidden]
+		public _003CDragHeadTimer_003Ed__50(int _003C_003E1__state)
+		{
+		}
+
+		[DebuggerHidden]
+		void IDisposable.Dispose()
+		{
+		}
+
+		private bool MoveNext()
+		{
+			return false;
+		}
+
+		bool IEnumerator.MoveNext()
+		{
+			//ILSpy generated this explicit interface implementation from .override directive in MoveNext
+			return this.MoveNext();
+		}
+
+		[DebuggerHidden]
+		void IEnumerator.Reset()
+		{
+		}
+	}
+
+	public Transform playerCamera;
+
+	public CharacterController characterController;
+
+	public Camera playerCamera2;
+
+	public Transform CamPivot;
+
+	public float moveSpeed;
+
+	public float SpeedMove;
+
+	public float SpeedMoveCrouch;
+
+	public float FallSpeed;
+
+	public bool isMoving;
+
+	private Vector3 moveDirection;
+
+	public float cameraRotationSpeed;
+
+	public float maxXRotation;
+
+	public float minXRotation;
+
+	public Animation CameraAnim;
+
+	public bool RotateXReser;
+
+	public float rotationX;
+
+	public float SpeedFade;
+
+	public bool IsCrouched;
+
+	public bool isAllowedToMove;
+
+	public bool AbleToMove;
+
+	public bool CanFade;
+
+	public bool CamK;
+
+	public bool InWeb;
+
+	public Transform groundCheck;
+
+	public float groundCheckRadius;
+
+	public LayerMask groundLayerMask;
+
+	public FallingHolder FallingHolder;
+
+	public PlayerStatus PS;
+
+	public Days SystemDay;
+
+	public AtticSpider AtticSpider;
+
+	public GameObject PlayerStuff;
+
+	public bool InElev;
+
+	public float ElevatorYAxis;
+
+	public Vector3 LastElevPos;
+
+	public GameObject ElevatorObj;
+
+	public bool WasOnPlatform;
+
+	private int _groundMask;
+
+	private bool _smoothMove;
+
+	private bool _limping;
+
+	private int _lastCrouchState;
+
+	private AnimationState _bob1;
+
+	private AnimationState _bob2;
+
+	private AnimationState _bob3;
+
+	private RayRemoveTraps _trapRemoval;
+
+	public void AdjustSpeed(float newSpeed)
+	{
+	}
+
+	public void ApplyFinalMovements()
+	{
+	}
+
+	private void OnEnable()
+	{
+	}
+
+	private void OnDisable()
+	{
+	}
+
+	private void Awake()
+	{
+	}
+
+	public void DragHead()
+	{
+	}
+
+	[IteratorStateMachine(typeof(_003CDragHeadTimer_003Ed__50))]
+	private IEnumerator DragHeadTimer()
+	{
+		return null;
+	}
+
+	private void GetTouchInput()
+	{
+	}
+
+	private void HandlePlayerMovement()
+	{
+	}
+
+	public void HandleVerticalMovement()
+	{
+	}
+
+	public void OnControllerColliderHit(ControllerColliderHit OBJ)
+	{
+	}
+
+	public void ReserRotation()
+	{
+	}
+
+	public void ResetRotation()
+	{
+	}
+
+	public void ResetRotationSlendrina()
+	{
+	}
+
+	private void Start()
+	{
+	}
+
+	private static float SignedPitch(float angle)
+	{
+		return 0f;
+	}
+
+	private void UpdateHeadBob()
+	{
+	}
+
+	private void Update()
+	{
+	}
+}

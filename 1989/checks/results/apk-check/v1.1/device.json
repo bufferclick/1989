@@ -1,0 +1,36 @@
+{
+  "checkerPackage": "app.buffer.n1989.playtest",
+  "version": "1.1",
+  "minSdk": 28,
+  "deviceApi": 34,
+  "checkerSha256": "6f2f06a8b19dff34af50a431c8b2b026e73fbfe7fb757ff1971c52457563014a",
+  "checkerBytes": 74373,
+  "checkerSignerSha256": "8ab4485da89d0cdc609218ac0dd57f5c954742b9b4abfa05e2f8a61c259a0510",
+  "gameInstalledOrRun": false,
+  "declarationFixtureInstalledOrRun": false,
+  "selectionCancelled": true,
+  "saveCancelledThenRetried": true,
+  "exportsViaAndroidFiles": [
+    "stock",
+    "playtest",
+    "control",
+    "invalid"
+  ],
+  "playtest": {
+    "videoSha256": "75d63bdbb9b2d3b53e7e851a66022a930b2a0966e264072dbc82b5a304eb47ad",
+    "originRun": 51317616024,
+    "decoded": 14,
+    "planned": 14,
+    "manualMarkerOffsetsMs": [
+      0,
+      7000
+    ],
+    "undoVerified": true,
+    "invalidVideoRejected": true
+  },
+  "suggestedFilename": "logs.txt",
+  "stockComparedToIndependentReference": true,
+  "permissionsRequested": [],
+  "commit": "cb4c1b393011b793a7e32967b8afeba7aeeec5a1",
+  "run": 51318397689
+}

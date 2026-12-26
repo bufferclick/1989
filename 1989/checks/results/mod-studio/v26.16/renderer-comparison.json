@@ -1,0 +1,114 @@
+{
+  "run": 51793619966,
+  "source": "24370566b272c610aeca61604c676c5c061d70f8",
+  "player": "19f84e31d708344cef0b7af2535f74502ae37e5d51a77def99630f6ebfd9f995",
+  "profiles": {
+    "selector": {
+      "job": 160120464555,
+      "stages": {
+        "direct-4": {
+          "visibleTitle": false,
+          "options": false,
+          "seconds": 66.7,
+          "frameContentChanged": false,
+          "windowFocus": true,
+          "lastCaptureSha256": "f1d89f62e9686fdabfcf373a53c187fc2af8688ce5817b33be0f60722c8345f0"
+        },
+        "default-3": {
+          "visibleTitle": true,
+          "options": true,
+          "seconds": 15.2,
+          "frameContentChanged": true,
+          "windowFocus": true,
+          "lastCaptureSha256": "d705e3d26cde71cf9b6fcfc415a616e8cc80430831cafdfb08b33ef0166afa12"
+        },
+        "direct-2": {
+          "visibleTitle": true,
+          "options": true,
+          "seconds": 17.4,
+          "frameContentChanged": true,
+          "windowFocus": true,
+          "lastCaptureSha256": "7a32909198553fc15ef647906a2480151c873282a94134ff413e53b9a5527297"
+        },
+        "default-1": {
+          "visibleTitle": true,
+          "options": true,
+          "seconds": 15.3,
+          "frameContentChanged": true,
+          "windowFocus": true,
+          "lastCaptureSha256": "82c3ea749a82a0ec5512573f49c7d7a05fffa5308883c79ed2739702d3f52365"
+        },
+        "installer": {
+          "visibleTitle": true,
+          "options": true,
+          "seconds": 17.1,
+          "frameContentChanged": true,
+          "windowFocus": true,
+          "lastCaptureSha256": "651a806e10b75b656e960bf050b4eb6fa30a396249891f15f8955864e9d03495"
+        },
+        "stock": {
+          "visibleTitle": true,
+          "options": false,
+          "seconds": 20.2,
+          "frameContentChanged": true,
+          "windowFocus": true,
+          "lastCaptureSha256": "a22f649b35a015582a3699b0631e34da32bda6b05dcfbaae503df4aa5b62021f"
+        }
+      }
+    },
+    "plain": {
+      "job": 160120464856,
+      "stages": {
+        "direct-4": {
+          "visibleTitle": true,
+          "options": true,
+          "seconds": 18.6,
+          "frameContentChanged": true,
+          "windowFocus": true,
+          "lastCaptureSha256": "7cd614db769d9392e3e92cae08a76a417fde46f34547ca51d1c270b911a33a6a"
+        },
+        "default-3": {
+          "visibleTitle": true,
+          "options": true,
+          "seconds": 18.3,
+          "frameContentChanged": true,
+          "windowFocus": true,
+          "lastCaptureSha256": "382cd201e6a34d84936071e5bb1ace9ea6d0f598aed1ba2bbb8408ce57884fbd"
+        },
+        "direct-2": {
+          "visibleTitle": true,
+          "options": true,
+          "seconds": 18.6,
+          "frameContentChanged": true,
+          "windowFocus": true,
+          "lastCaptureSha256": "3c06df9fb055d512d34eaa0e98f018dcd57d063825976d5db7dc0b319a16a82b"
+        },
+        "default-1": {
+          "visibleTitle": true,
+          "options": true,
+          "seconds": 18.7,
+          "frameContentChanged": true,
+          "windowFocus": true,
+          "lastCaptureSha256": "6b3d6449c0810527ee103f900f3efd57c9ac79150a42917e8802980218cb1af9"
+        },
+        "installer": {
+          "visibleTitle": true,
+          "options": true,
+          "seconds": 21.3,
+          "frameContentChanged": true,
+          "windowFocus": true,
+          "lastCaptureSha256": "35c30a2802e73ebe8448fbfb080452c301547cef4ee74093afa9b47bd2f03b42"
+        },
+        "stock": {
+          "visibleTitle": true,
+          "options": false,
+          "seconds": 24.3,
+          "frameContentChanged": true,
+          "windowFocus": true,
+          "lastCaptureSha256": "fc7e04eaaca31c642a2f6e63b2180ea3a7b6a2daed7f5dcfe639c96cfc85f76d"
+        }
+      }
+    }
+  },
+  "scope": "Same reviewed APK. Both ordinary default cold starts opened Options on both layouts. On the selector layout the second direct-mode request stalled with the same dim image; it is not a demonstrated fix. Diagnostic only, not room playthroughs."
+}

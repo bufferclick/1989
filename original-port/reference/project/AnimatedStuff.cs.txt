@@ -1,0 +1,305 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
+using UnityEngine;
+using UnityEngine.AI;
+
+public class AnimatedStuff : MonoBehaviour
+{
+	[CompilerGenerated]
+	private sealed class _003CClosingAction_003Ed__81 : IEnumerator<object>, IEnumerator, IDisposable
+	{
+		private int _003C_003E1__state;
+
+		private object _003C_003E2__current;
+
+		public AnimatedStuff _003C_003E4__this;
+
+		object IEnumerator<object>.Current
+		{
+			[DebuggerHidden]
+			get
+			{
+				return null;
+			}
+		}
+
+		object IEnumerator.Current
+		{
+			[DebuggerHidden]
+			get
+			{
+				return null;
+			}
+		}
+
+		[DebuggerHidden]
+		public _003CClosingAction_003Ed__81(int _003C_003E1__state)
+		{
+		}
+
+		[DebuggerHidden]
+		void IDisposable.Dispose()
+		{
+		}
+
+		private bool MoveNext()
+		{
+			return false;
+		}
+
+		bool IEnumerator.MoveNext()
+		{
+			//ILSpy generated this explicit interface implementation from .override directive in MoveNext
+			return this.MoveNext();
+		}
+
+		[DebuggerHidden]
+		void IEnumerator.Reset()
+		{
+		}
+	}
+
+	[CompilerGenerated]
+	private sealed class _003COpeningAction_003Ed__84 : IEnumerator<object>, IEnumerator, IDisposable
+	{
+		private int _003C_003E1__state;
+
+		private object _003C_003E2__current;
+
+		public AnimatedStuff _003C_003E4__this;
+
+		private Quaternion _003Cprevious_003E5__2;
+
+		object IEnumerator<object>.Current
+		{
+			[DebuggerHidden]
+			get
+			{
+				return null;
+			}
+		}
+
+		object IEnumerator.Current
+		{
+			[DebuggerHidden]
+			get
+			{
+				return null;
+			}
+		}
+
+		[DebuggerHidden]
+		public _003COpeningAction_003Ed__84(int _003C_003E1__state)
+		{
+		}
+
+		[DebuggerHidden]
+		void IDisposable.Dispose()
+		{
+		}
+
+		private bool MoveNext()
+		{
+			return false;
+		}
+
+		bool IEnumerator.MoveNext()
+		{
+			//ILSpy generated this explicit interface implementation from .override directive in MoveNext
+			return this.MoveNext();
+		}
+
+		[DebuggerHidden]
+		void IEnumerator.Reset()
+		{
+		}
+	}
+
+	internal const float EnemyOpenDelay = 2f;
+
+	public float OpeningTimer;
+
+	public float ClosingTimer;
+
+	public AudioSource Audio;
+
+	public AudioClip CloseSound;
+
+	public AudioClip OpenSound;
+
+	public string ClosedName;
+
+	public string OpenName;
+
+	public Animation AnimatedObject;
+
+	public AnimationClip OpenAnimation;
+
+	public AnimationClip CloseAnimation;
+
+	public bool CanBeLayer;
+
+	public bool IfLockKyl;
+
+	public bool EnabledAnim;
+
+	private NavMeshObstacle openingObstacle;
+
+	private NavMeshObstacle passageObstacle;
+
+	private bool restorePassageCarve;
+
+	private float holdCarveUntil;
+
+	private string interactionName;
+
+	private bool openedForPassage;
+
+	private Quaternion closedPassageRotation;
+
+	private float passageClosedAt;
+
+	private Quaternion cabinetClosedPose;
+
+	private static readonly List<AnimatedStuff> trackedPassages;
+
+	private BoxCollider passageLeaf;
+
+	private Matrix4x4 initialWorldToLocal;
+
+	private Quaternion initialInverseRotation;
+
+	private bool hasKitchenPose;
+
+	private bool hasDrawerPose;
+
+	internal Vector3 PassageCenter { get; private set; }
+
+	internal Vector3 PassageNormal { get; private set; }
+
+	internal float PassageHalfWidth { get; private set; }
+
+	internal int PassageVersion { get; private set; }
+
+	internal string InteractionName => null;
+
+	internal bool IsPassageDoor => false;
+
+	internal bool IsEnemyCloset => false;
+
+	internal bool IsOpenCover => false;
+
+	internal bool IsInteractionBusy => false;
+
+	internal bool IsPassageOpen => false;
+
+	internal bool CabinetClear => false;
+
+	internal bool IsOpeningPassage => false;
+
+	internal bool IsClosingPassage => false;
+
+	internal float ReopenAt => 0f;
+
+	internal bool CanCheckOpeningClearance => false;
+
+	internal bool CanStartEnemyOpening => false;
+
+	private bool ClosingLeafStillMoving => false;
+
+	internal static Collider BlockingPassage(NavMeshAgent agent, Vector3 goal)
+	{
+		return null;
+	}
+
+	internal static AnimatedStuff FindOpenPassage(NavMeshAgent agent, Vector3 goal)
+	{
+		return null;
+	}
+
+	private bool IsPlayingDoorClip(AnimationClip clip)
+	{
+		return false;
+	}
+
+	internal void Rename(string value)
+	{
+	}
+
+	internal static void RenameTarget(GameObject target, string value)
+	{
+	}
+
+	private void Awake()
+	{
+	}
+
+	internal bool TryGetDrawerOffset(Vector3 spawnPosition, out Vector3 offset)
+	{
+		offset = default;
+		return false;
+	}
+
+	internal void AttachKitchenCode(Transform item)
+	{
+	}
+
+	public void AttemptClose()
+	{
+	}
+
+	public void CloseAction()
+	{
+	}
+
+	[IteratorStateMachine(typeof(_003CClosingAction_003Ed__81))]
+	private IEnumerator ClosingAction()
+	{
+		return null;
+	}
+
+	private void FinishClosing()
+	{
+	}
+
+	public void OpenAction()
+	{
+	}
+
+	[IteratorStateMachine(typeof(_003COpeningAction_003Ed__84))]
+	private IEnumerator OpeningAction()
+	{
+		return null;
+	}
+
+	private void OnDisable()
+	{
+	}
+
+	private void RecordClosedPassage()
+	{
+	}
+
+	internal void HoldPassageCarve(NavMeshAgent agent)
+	{
+	}
+
+	private void LateUpdate()
+	{
+	}
+
+	private void SuppressPassageCarve()
+	{
+	}
+
+	private void ReleasePassageCarve()
+	{
+	}
+
+	private void RestoreOpeningObstacle()
+	{
+	}
+}

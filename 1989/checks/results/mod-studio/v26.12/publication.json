@@ -1,0 +1,37 @@
+{
+  "release": "https://github.com/bufferclick/1989/releases/tag/1989-player-v26.12",
+  "target": "f113d7bcb68cc0865951d4960fd4786e86ddda60",
+  "publisher": 51455490115,
+  "jobs": {
+    "recordings": 159007359263,
+    "publish": 159007504456
+  },
+  "assets": {
+    "1989.apk": {
+      "size": 6150796,
+      "digest": "sha256:e5b0ccceca5d7b2e2a369913eff47c5602ed97bd9ad753a0782baf7c8e78fb36",
+      "browser_download_url": "https://github.com/bufferclick/1989/releases/download/1989-player-v26.12/1989.apk"
+    },
+    "latest.json": {
+      "size": 344,
+      "digest": "sha256:bc0438c994d1e46258b7955c82cbe68252a436c651a11676716f0c3e46e65e8e",
+      "browser_download_url": "https://github.com/bufferclick/1989/releases/download/1989-player-v26.12/latest.json"
+    }
+  },
+  "recordings": {
+    "signed-fresh.mp4": {
+      "sha256": "4639dc63701f5bbd3e09cc4a6678c72eb2058f7f4befdb6977530d61c5255c75",
+      "settledHUDFrame": 306,
+      "frames": 411,
+      "secondsSceneToControl": 5.741,
+      "pid": "8686"
+    },
+    "signed-restart.mp4": {
+      "sha256": "f23623d5172d1e123f8e8a87034d061251b0fe10617ade8d97b7c19b585f16c6",
+      "settledHUDFrame": 92,
+      "frames": 187,
+      "secondsSceneToControl": 1.95,
+      "pid": "8686"
+    }
+  }
+}

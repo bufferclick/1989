@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="GO">
+  <title>GrannyOptimized</title>
+  <rect width="128" height="128" rx="25" fill="#171717"/>
+  <rect x="5" y="5" width="118" height="118" rx="20" fill="none" stroke="#cfcfcf" stroke-width="2"/>
+  <text x="64" y="78" font-family="system-ui, sans-serif" font-size="50" font-weight="750" text-anchor="middle" fill="#fafafa">GO</text>
+  <path d="M25 87h78" fill="none" stroke="#cfcfcf" stroke-width="3"/>
+</svg>

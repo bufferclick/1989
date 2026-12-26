@@ -1,0 +1,216 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
+using UnityEngine;
+
+public class CrouchHolder : MonoBehaviour
+{
+	[CompilerGenerated]
+	private sealed class _003CCrouch_003Ed__29 : IEnumerator<object>, IEnumerator, IDisposable
+	{
+		private int _003C_003E1__state;
+
+		private object _003C_003E2__current;
+
+		public CrouchHolder _003C_003E4__this;
+
+		object IEnumerator<object>.Current
+		{
+			[DebuggerHidden]
+			get
+			{
+				return null;
+			}
+		}
+
+		object IEnumerator.Current
+		{
+			[DebuggerHidden]
+			get
+			{
+				return null;
+			}
+		}
+
+		[DebuggerHidden]
+		public _003CCrouch_003Ed__29(int _003C_003E1__state)
+		{
+		}
+
+		[DebuggerHidden]
+		void IDisposable.Dispose()
+		{
+		}
+
+		private bool MoveNext()
+		{
+			return false;
+		}
+
+		bool IEnumerator.MoveNext()
+		{
+			//ILSpy generated this explicit interface implementation from .override directive in MoveNext
+			return this.MoveNext();
+		}
+
+		[DebuggerHidden]
+		void IEnumerator.Reset()
+		{
+		}
+	}
+
+	[CompilerGenerated]
+	private sealed class _003CStand_003Ed__31 : IEnumerator<object>, IEnumerator, IDisposable
+	{
+		private int _003C_003E1__state;
+
+		private object _003C_003E2__current;
+
+		public CrouchHolder _003C_003E4__this;
+
+		object IEnumerator<object>.Current
+		{
+			[DebuggerHidden]
+			get
+			{
+				return null;
+			}
+		}
+
+		object IEnumerator.Current
+		{
+			[DebuggerHidden]
+			get
+			{
+				return null;
+			}
+		}
+
+		[DebuggerHidden]
+		public _003CStand_003Ed__31(int _003C_003E1__state)
+		{
+		}
+
+		[DebuggerHidden]
+		void IDisposable.Dispose()
+		{
+		}
+
+		private bool MoveNext()
+		{
+			return false;
+		}
+
+		bool IEnumerator.MoveNext()
+		{
+			//ILSpy generated this explicit interface implementation from .override directive in MoveNext
+			return this.MoveNext();
+		}
+
+		[DebuggerHidden]
+		void IEnumerator.Reset()
+		{
+		}
+	}
+
+	public CharacterController controller;
+
+	public MobileFPS FPS2;
+
+	public FallingHolder HolderF;
+
+	public FootStep StepsHold;
+
+	public KeyCode CrouchKey;
+
+	public Transform checkGround;
+
+	public Animation Cam;
+
+	public Animation Anim;
+
+	public AnimationClip ResetAnimation;
+
+	public AudioClip C;
+
+	public AudioClip S;
+
+	public AudioSource Hold;
+
+	public bool On1;
+
+	public bool On2;
+
+	public bool isCrouching;
+
+	public bool IsCrouched;
+
+	public bool Starter;
+
+	public bool Disabled;
+
+	public Transform UpCheck;
+
+	public float RadiusSphere;
+
+	public float RadiusSphere2;
+
+	public float RadiusSphere3;
+
+	public bool IsBelow;
+
+	public LayerMask MasksCrouch;
+
+	public Vector3 originalCenter;
+
+	public float originalHeight;
+
+	public Vector3 originalPosition;
+
+	public bool CanStandUp()
+	{
+		return false;
+	}
+
+	public void CheckForObstaclesAbove()
+	{
+	}
+
+	[IteratorStateMachine(typeof(_003CCrouch_003Ed__29))]
+	private IEnumerator Crouch()
+	{
+		return null;
+	}
+
+	public void CrouchStopJumpscare()
+	{
+	}
+
+	[IteratorStateMachine(typeof(_003CStand_003Ed__31))]
+	private IEnumerator Stand()
+	{
+		return null;
+	}
+
+	private void Start()
+	{
+	}
+
+	public void StartCrouch()
+	{
+	}
+
+	public void StopCrouch()
+	{
+	}
+
+	private void Update()
+	{
+	}
+
+	public void WhichFloor(bool outside, bool house, bool water)
+	{
+	}
+}

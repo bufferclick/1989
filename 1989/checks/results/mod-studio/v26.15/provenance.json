@@ -1,0 +1,16 @@
+{
+  "run": 51678646622,
+  "clockComparison": 51678646604,
+  "source": "545dbe294b26e473b5ac5726f578e8cfdd807383",
+  "artifact": 17807272318,
+  "archiveDigest": "sha256:f8d412499cff9362c5d095b71f96eeb9e1ceebaf2248a98664fbf48bcf155bad",
+  "jobs": {
+    "build": 159748383832,
+    "review": 159757642501,
+    "rooms / separate": 159757642732
+  },
+  "sha256": {
+    "record.json": "92a2099f577f259d23459fb21d478d71ab76f4d4b5429d658a4850136ec12fdf",
+    "1989.apk": "9257d8bbac87a59fee450c690abf3858950d044e51fcdc15aa929f80b98e6281"
+  }
+}

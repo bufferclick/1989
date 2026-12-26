@@ -1,0 +1,10 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <queries><provider android:authorities="app.buffer.n1989.overlays" /></queries>
+    <application android:label="ROTO reader check" android:allowBackup="false" android:theme="@android:style/Theme.Material.NoActionBar">
+        <meta-data android:name="app.buffer.n1989.ROTO_API" android:value="1" />
+        <meta-data android:name="app.buffer.n1989.MENU_SUBTITLE" android:value="true" />
+        <activity android:name=".Readout" android:exported="true">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity>
+    </application>
+</manifest>

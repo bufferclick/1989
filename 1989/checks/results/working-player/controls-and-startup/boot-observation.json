@@ -1,0 +1,83 @@
+{
+  "run": 51833811268,
+  "job": 160248506274,
+  "source": "b9cf3761f74ed997fec19cd0d276c8640b4ebf52",
+  "scope": "Completed boot/heat subtest only. The later sensitivity transfer observer in the combined workflow failed. This record is not a passing release selection.",
+  "observation": {
+    "emulatedBatteryC": [
+      31.6,
+      35.7
+    ],
+    "scope": "Isolated Android fixture; Unity wordmark compared with stock at 6 samples/s. Local loading presentation until Unity draws the coloured scene; no claim of accelerated engine loading. Both reached title.",
+    "secondsToMatchedTitle": {
+      "stock": 20.268,
+      "signed": 12.178
+    },
+    "stockPlaylist": [
+      [
+        "",
+        2.0
+      ],
+      [
+        "DVloperskylt3",
+        2.0
+      ],
+      [
+        "OmGiCredit_GrannyProjects",
+        3.5
+      ]
+    ],
+    "installedPlaylist": [
+      [
+        "",
+        0.03999999910593033
+      ]
+    ],
+    "installedSplashFlags": [
+      true,
+      true
+    ],
+    "androidSplashEnable": true,
+    "unity": {
+      "stockBox": [
+        166,
+        71,
+        211,
+        90
+      ],
+      "stockMatches": 9,
+      "signedMatches": 0,
+      "signedPeak": 0.248,
+      "signedFrames": 78,
+      "sampleHz": 6,
+      "stockMatchedSeconds": 1.5,
+      "signedMatchedSeconds": 0.0
+    },
+    "scores": [
+      {
+        "stockPeak": 0.872,
+        "stockMatches": 8,
+        "signedPeak": 0.353
+      },
+      {
+        "stockPeak": 0.994,
+        "stockMatches": 20,
+        "signedPeak": 0.653
+      }
+    ],
+    "displayed": [
+      [
+        4.0,
+        258.0
+      ],
+      [
+        10.0,
+        103.4
+      ],
+      [
+        5.0,
+        182.3
+      ]
+    ]
+  }
+}

@@ -1,0 +1,116 @@
+{
+  "run": 51836486762,
+  "job": 160257099883,
+  "source": "31a0a80b1e40c13a56c0dccd7c6f93cd994257a1",
+  "wholeRun": "failure",
+  "observation": {
+    "emulatedBatteryC": [
+      31.6,
+      35.7
+    ],
+    "scope": "Isolated Android fixture; Unity wordmark compared with stock at 6 samples/s. Local loading presentation until Unity draws the coloured scene; no claim of accelerated engine loading. Both reached title.",
+    "secondsToMatchedTitle": {
+      "stock": 21.093,
+      "signed": 12.142,
+      "signedOff": 16.771,
+      "signedWithoutStats": 11.755
+    },
+    "restored": {
+      "stockBox": [
+        166,
+        71,
+        212,
+        90
+      ],
+      "stockMatches": 7,
+      "signedMatches": 9,
+      "signedPeak": 1.0,
+      "signedFrames": 107,
+      "sampleHz": 6,
+      "stockMatchedSeconds": 1.17,
+      "signedMatchedSeconds": 1.5
+    },
+    "withoutStats": {
+      "stockBox": [
+        166,
+        71,
+        212,
+        90
+      ],
+      "stockMatches": 7,
+      "signedMatches": 0,
+      "signedPeak": 0.256,
+      "signedFrames": 75,
+      "sampleHz": 6,
+      "stockMatchedSeconds": 1.17,
+      "signedMatchedSeconds": 0.0
+    },
+    "stockPlaylist": [
+      [
+        "",
+        2.0
+      ],
+      [
+        "DVloperskylt3",
+        2.0
+      ],
+      [
+        "OmGiCredit_GrannyProjects",
+        3.5
+      ]
+    ],
+    "installedPlaylist": [
+      [
+        "",
+        0.03999999910593033
+      ]
+    ],
+    "installedSplashFlags": [
+      true,
+      true
+    ],
+    "androidSplashEnable": true,
+    "unity": {
+      "stockBox": [
+        166,
+        71,
+        212,
+        90
+      ],
+      "stockMatches": 7,
+      "signedMatches": 0,
+      "signedPeak": 0.257,
+      "signedFrames": 79,
+      "sampleHz": 6,
+      "stockMatchedSeconds": 1.17,
+      "signedMatchedSeconds": 0.0
+    },
+    "scores": [
+      {
+        "stockPeak": 0.875,
+        "stockMatches": 8,
+        "signedPeak": 0.355
+      },
+      {
+        "stockPeak": 0.993,
+        "stockMatches": 21,
+        "signedPeak": 0.653
+      }
+    ],
+    "displayed": [
+      [
+        4.0,
+        247.4
+      ],
+      [
+        8.0,
+        120.5
+      ],
+      [
+        6.0,
+        154.2
+      ]
+    ]
+  },
+  "scope": "Completed boot subtest after the Files replacement of the public 1.0 pack with 1.1 on the working host, including its on, off, and solo cold launches and interactive solo title. The subsequent global settings check failed on Preset; no whole-job pass or release."
+}

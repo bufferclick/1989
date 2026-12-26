@@ -1,0 +1,371 @@
+{
+  "experiment": "layout",
+  "run": 51338365615,
+  "source": "ab9bc691b6c494303c0fcb4b410ea4ab79d55853",
+  "api": 34,
+  "game": {
+    "package": "com.OmegaMegaGigalIntel.GrannyLegacy",
+    "versionCode": 1,
+    "versionName": "1.3.3",
+    "bytes": 301250979,
+    "sha256": "1ae4c210feedbbb12aab7341bc8b3f5a5ad73f887d2d60e97409346c4160844c",
+    "signerSha256": [
+      "d3c47cabef7a88f5f80298d37e3579acc91aeb7b96755263cc21602e70d12211"
+    ],
+    "label": "Granny: Legacy",
+    "minSdk": "22",
+    "targetSdk": "36",
+    "launcher": "com.unity3d.player.UnityPlayerActivity",
+    "packagedAbis": [
+      "arm64-v8a",
+      "armeabi-v7a"
+    ],
+    "unityLibrary": true,
+    "il2cppLibrary": true,
+    "rotoMetadataNamePresent": false,
+    "menuSubtitleMetadataNamePresent": false
+  },
+  "scope": "Two authored ROTO 1 packs read only by this test runner. Stock consumes ordinary touches and accelerometer input in its own Controls Management UI, not the .roto or JSON. Fresh emulator, no other helper installed.",
+  "events": [
+    {
+      "navigation": "transition",
+      "attempt": 1
+    },
+    {
+      "navigation": "title",
+      "attempt": 1
+    },
+    {
+      "tap": [
+        340,
+        390
+      ],
+      "control": "title: confirmed player navigation"
+    },
+    {
+      "navigation": "options",
+      "attempt": 1
+    },
+    {
+      "tap": [
+        1280,
+        657
+      ],
+      "control": "options: confirmed player navigation"
+    },
+    {
+      "navigation": "tips",
+      "attempt": 1
+    },
+    {
+      "tap": [
+        806,
+        657
+      ],
+      "control": "tips: confirmed player navigation"
+    },
+    {
+      "navigation": "transition",
+      "attempt": 1
+    },
+    {
+      "navigation": "gameplay HUD",
+      "attempt": 1
+    },
+    {
+      "tap": [
+        832,
+        221
+      ],
+      "control": "Select movement stick"
+    },
+    {
+      "tap": [
+        397,
+        441
+      ],
+      "control": "Position the selected stick"
+    },
+    {
+      "gesture": "physical-device shake via emulator accelerometer",
+      "baselineMps2": [
+        0.0,
+        9.77631,
+        0.812349
+      ],
+      "xDeltaMps2": [
+        24,
+        -24,
+        24,
+        -24,
+        24,
+        -24
+      ],
+      "restoredSensor": true
+    },
+    {
+      "tap": [
+        99,
+        655
+      ],
+      "control": "Back from Controls Management"
+    },
+    {
+      "tap": [
+        945,
+        493
+      ],
+      "control": "Resume"
+    },
+    {
+      "navigation": "transition",
+      "attempt": 1
+    },
+    {
+      "navigation": "title",
+      "attempt": 1
+    },
+    {
+      "tap": [
+        340,
+        390
+      ],
+      "control": "title: confirmed player navigation"
+    },
+    {
+      "navigation": "options",
+      "attempt": 1
+    },
+    {
+      "tap": [
+        1280,
+        657
+      ],
+      "control": "options: confirmed player navigation"
+    },
+    {
+      "navigation": "tips",
+      "attempt": 1
+    },
+    {
+      "tap": [
+        806,
+        657
+      ],
+      "control": "tips: confirmed player navigation"
+    },
+    {
+      "navigation": "transition",
+      "attempt": 1
+    },
+    {
+      "navigation": "gameplay HUD",
+      "attempt": 1
+    },
+    {
+      "tap": [
+        832,
+        221
+      ],
+      "control": "Select movement stick"
+    },
+    {
+      "tap": [
+        537,
+        527
+      ],
+      "control": "Position the selected stick"
+    },
+    {
+      "gesture": "physical-device shake via emulator accelerometer",
+      "baselineMps2": [
+        0.0,
+        9.77631,
+        0.81235
+      ],
+      "xDeltaMps2": [
+        24,
+        -24,
+        24,
+        -24,
+        24,
+        -24
+      ],
+      "restoredSensor": true
+    },
+    {
+      "tap": [
+        99,
+        655
+      ],
+      "control": "Back from Controls Management"
+    },
+    {
+      "tap": [
+        945,
+        493
+      ],
+      "control": "Resume"
+    },
+    {
+      "tap": [
+        959,
+        130
+      ],
+      "control": "Reset controls on this fresh disposable installation"
+    },
+    {
+      "tap": [
+        99,
+        655
+      ],
+      "control": "Back from Controls Management"
+    },
+    {
+      "tap": [
+        945,
+        493
+      ],
+      "control": "Resume"
+    }
+  ],
+  "states": [
+    {
+      "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy",
+      "frame": "01-original.png",
+      "center": [
+        210,
+        522
+      ],
+      "diameterGridPx": [
+        156,
+        156
+      ],
+      "fill": 0.783
+    },
+    {
+      "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy",
+      "frame": "02-profile-a.png",
+      "center": [
+        414,
+        462
+      ],
+      "diameterGridPx": [
+        156,
+        156
+      ],
+      "fill": 0.782,
+      "profile": "Left-Middle.roto",
+      "profileSha256": "8a1884d3acb83c33c85ff9768957c130e80d3b7641fce89fe5f3829f42dd67fb",
+      "requestedTap": [
+        397,
+        441
+      ],
+      "decodedInput": {
+        "container": "ROTO 1",
+        "packId": "buffer.stick-left",
+        "entry": "overlay/hud/stick-tap.json",
+        "payloadBytes": 73,
+        "payloadSha256": "25d497f9468392ff38d3e73046c33bf9cea069827231877ec92d280446fb22df",
+        "tap": [
+          397,
+          441
+        ]
+      }
+    },
+    {
+      "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy",
+      "frame": "cold-between.png",
+      "center": [
+        414,
+        462
+      ],
+      "diameterGridPx": [
+        156,
+        156
+      ],
+      "fill": 0.782
+    },
+    {
+      "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy",
+      "frame": "03-profile-b.png",
+      "center": [
+        553,
+        549
+      ],
+      "diameterGridPx": [
+        156,
+        156
+      ],
+      "fill": 0.778,
+      "profile": "Low-Middle.roto",
+      "profileSha256": "d6a2a959e119d6da22a016eddd35fdd08fdcd4731a02740444a72af8ee3883d1",
+      "requestedTap": [
+        537,
+        527
+      ],
+      "decodedInput": {
+        "container": "ROTO 1",
+        "packId": "buffer.stick-low",
+        "entry": "overlay/hud/stick-tap.json",
+        "payloadBytes": 73,
+        "payloadSha256": "36b733471236017a78e4920b9adbe37a72f443b6a3f91bb70c317735cc0fe309",
+        "tap": [
+          537,
+          527
+        ]
+      }
+    },
+    {
+      "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy",
+      "frame": "04-restored.png",
+      "center": [
+        210,
+        522
+      ],
+      "diameterGridPx": [
+        156,
+        156
+      ],
+      "fill": 0.783
+    }
+  ],
+  "afterColdLaunch": {
+    "center": [
+      414,
+      462
+    ],
+    "matchesA": true,
+    "matchesOriginal": false
+  },
+  "profileDelta": {
+    "requested": [
+      140,
+      86
+    ],
+    "measured": [
+      139,
+      87
+    ]
+  },
+  "result": "two distinct visible stick positions and reset on resumed stock HUD",
+  "sha256": {
+    "01-original.png": "5f4cc34b51626d724fda4e9b9fdac8da01c8a6e205e68441d906a14b991b545f",
+    "02-profile-a.png": "b3d8f8cc121123d12e6374cf100073d9576605436c403d4d664343b1ec2ecc3e",
+    "03-profile-b.png": "408a12f821b0e2edda7a85261ee9cd1bf32c6f2c61d71e50932f95ff342ce577",
+    "04-restored.png": "b1fa9a299f5cde77f8770132f8ca0c8062c82da0810fc8952d52387b87635201",
+    "a-after-motion.png": "daacb7bacc60cdeb96762dac88f3183b47a573237213eae7e2862d56aa9bee6d",
+    "a-preview.png": "ea209e38920363387aea89e11dd8603aff1d961d61dffba43064afc0e6513c68",
+    "a-selected.png": "25ef96134d18733028be04820c5723bf91ceb020a91cfad32add93df4d120835",
+    "b-after-motion.png": "c5f39a8755a98c5bb409b6937109172136cca9473fd38a3efd9d6df6cad10ec6",
+    "b-preview.png": "c1de1b1e1a5c8c03d8977186a2b7bcfd698d9096e2cfa8558f5982ca3426939b",
+    "b-selected.png": "0f90083c3687ac7733d3c2a715ab1cf4f8b2d591c26b8069a879906ee0538701",
+    "cold-between.png": "f26d2bbdd7e3182c2febbee840f85cc8c5485e16b10b8e0814b20d7db9af63f9",
+    "gear-2-ui.png": "17ddd19a339558ff8e5c64283ce33710badc15315c3a0b3163d78d37b67ebb55",
+    "gear-6-ui.png": "e491b2041b36cd2b4ddf5375947ccfa5f8d305c0aa1c33c663af6a9a6fba5f6a",
+    "gear-before-ui.png": "040d72716f61bc3debccb22cdba8ef37bb683ec7bfdeb29ea2454808fad6c2aa",
+    "nav-options.png": "d09040a66dfa393a0543c9ba1632343a351ec72e5afd6ae7e49282ca3f8ca37d",
+    "nav-tips.png": "428482690fbdad25c47e685e39bc0d1f0d2ab756cef558e94de5d6177fca092a",
+    "nav-title.png": "49dc6b9bddc6cafff89b3192463d0bdd2e864bf16d070d4bc2189f044f76489b"
+  }
+}

@@ -1,0 +1,62 @@
+using System.Runtime.InteropServices;
+using UnityEngine;
+
+public class ItemPresetSetup : MonoBehaviour
+{
+	private struct PresetInput
+	{
+		public int FlashLight;
+
+		public float Preset;
+
+		public int Extras;
+	}
+
+	private enum PositionSlot
+	{
+		KeepReference = -1,
+		MainP1 = 0,
+		ExtraP1 = 1,
+		MainP2 = 2,
+		ExtraP2 = 3,
+		MainP3 = 4,
+		ExtraP3 = 5,
+		MainP4 = 6,
+		ExtraP4 = 7,
+		MainP5 = 8,
+		ExtraP5 = 9
+	}
+
+	public ObjectsManager OM;
+
+	public Transform NewPosition;
+
+	public Transform PositionMain_P1;
+
+	public Transform PositionExtra_P1;
+
+	public Transform PositionMain_P2;
+
+	public Transform PositionExtra_P2;
+
+	public Transform PositionMain_P3;
+
+	public Transform PositionExtra_P3;
+
+	public Transform PositionMain_P4;
+
+	public Transform PositionExtra_P4;
+
+	public Transform PositionMain_P5;
+
+	public Transform PositionExtra_P5;
+
+	private static bool nativeUnavailable;
+
+	[PreserveSig]
+	private static extern PositionSlot SelectPosition(PresetInput input);
+
+	private void Start()
+	{
+	}
+}

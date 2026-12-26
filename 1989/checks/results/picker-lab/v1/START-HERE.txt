@@ -1,0 +1,18 @@
+1989 FILE DESK · ANDROID TEST KIT 1.0
+
+These are two TEST APKs. Neither is the Granny game, and neither replaces or updates the regular 1989 manager. No game APK or game assets are included. Android 9+; the installed kit was tested on Android 14.
+
+1. Put Lantern-Shift.roto in Downloads. Install 1989-File-Desk.apk and Lantern-Room.apk. Do not uninstall or change your game.
+2. Open Lantern Room first. Its built-in combination is Hall → Cellar → Loft; no subtitle.
+3. File Desk → Import .roto → Downloads → Lantern-Shift.roto → Offer lantern.json.
+4. Lantern Room → Choose lantern card → Files navigation drawer → 1989 File Desk → lantern.json. Look under “Lantern Room” for “Legacy: Granny”. Hall as a first tap now fails; Loft → Hall → Cellar opens the door.
+5. Return to File Desk → Disable Lantern Shift. Reopen Lantern Room: the subtitle goes away and the built-in combination works again. Re-offering or replacing a document requires a fresh pick; this control does not cache the pack.
+
+WHAT IT PROVES: File Desk can deliver a user-selected winning file to an independent game that already implements a compatible Android Files importer. Its opens counter does not spy on any app. This is not a verified stock Granny mod. These APKs request no Android permissions (Files grants access to just the picked document).
+
+Optional audio probes: Audio-controls/Lantern-Rise.wav and Lantern-Fall.wav are two original 2-second WAVs, not ROTO files or a confirmed stock input format. Stock 1.3.3 lists Custom Chase Music for four earned coins. Use the raw WAVs only if that option already offers a compatible file picker. Choosing a built-in track doesn't verify external audio. Never change a save or balance to test them.
+
+Verified device run: https://github.com/bufferclick/1989/actions/runs/51326856089
+Tested artifact: https://github.com/bufferclick/1989/actions/runs/51326856089/artifacts/17660172032
+Source: https://github.com/bufferclick/1989/tree/d120c3f1e2ef39212c29636071f751533df0dbcd/1989/picker-lab
+See SHA256SUMS.txt for file integrity. Both APKs use one disposable lab signer; no daily-manager update or game re-signing is involved.

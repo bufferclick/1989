@@ -1,0 +1,50 @@
+{
+  "screen": "Library (manager, not game menu)",
+  "deviceApi": "34",
+  "manager": {
+    "package": "app.buffer.n1989",
+    "versionCode": 26006,
+    "versionName": "26.6",
+    "bytes": 5232601,
+    "sha256": "9e277d7a52458a97b19e100a5a7efd811fa86ea6f3e1f930fea7761c3b14d614",
+    "signerSha256": [
+      "2402b86b84bc5025feef419853ac73c20efc8c6d2b9474282eb23f4845908d59"
+    ],
+    "label": "1989",
+    "minSdk": "28",
+    "targetSdk": "35",
+    "launcher": "app.buffer.n1989.Desk",
+    "packagedAbis": [],
+    "unityLibrary": false,
+    "il2cppLibrary": false,
+    "rotoMetadataNamePresent": false,
+    "menuSubtitleMetadataNamePresent": false
+  },
+  "game": {
+    "package": "com.OmegaMegaGigalIntel.GrannyLegacy",
+    "versionCode": 1,
+    "versionName": "1.3.3",
+    "bytes": 301250979,
+    "sha256": "1ae4c210feedbbb12aab7341bc8b3f5a5ad73f887d2d60e97409346c4160844c",
+    "signerSha256": [
+      "d3c47cabef7a88f5f80298d37e3579acc91aeb7b96755263cc21602e70d12211"
+    ],
+    "label": "Granny: Legacy",
+    "minSdk": "22",
+    "targetSdk": "36",
+    "launcher": "com.unity3d.player.UnityPlayerActivity",
+    "packagedAbis": [
+      "arm64-v8a",
+      "armeabi-v7a"
+    ],
+    "unityLibrary": true,
+    "il2cppLibrary": true,
+    "rotoMetadataNamePresent": false,
+    "menuSubtitleMetadataNamePresent": false
+  },
+  "pairing": "Installed launcher; package confirmed",
+  "modSha256": "828f4d82e60c96d6617f10b2dbce904761fc91791812db885967b256d62c5c1f",
+  "enabled": "Buffer \u00b7 v1.0 \u00b7 Enabled",
+  "receipt": "Launch requested. The game has not declared ROTO support; no mod application confirmed.",
+  "screenshotSha256": "46252cb1a6cf19c6a45eba29993565ce286df374322cbbbcac2601b6e0f9c03a"
+}

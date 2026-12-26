@@ -1,0 +1,23 @@
+{
+  "run": 51386970401,
+  "source": "751bffde16586e3209143d55589b220aebd83b16",
+  "jobs": {
+    "build": 158771245991,
+    "review": 158783678594
+  },
+  "artifact": 17686108016,
+  "archiveSha256": "sha256:516e9f2c9a23c37ad36cefde0c9d6df9c3505c7e0ff29332fbd4614ae4ab3b15",
+  "sha256": {
+    "no-game.png": "bc86f94a311840c4877292148c4c9e9fe53f26ff34892ad71a3d11d0d67e860c",
+    "empty.png": "7cbff09e95eafd81b16a7177620ec85c7b79aac4cda2afeff89e8565a36fb4d3",
+    "loaded.png": "839c6ef9e16c0a3c68e6cc612953528f5ffbdd6b930c75387389f7fdd6ebfdd3",
+    "add.png": "520750cf7de895d86884e36ae0db1d70d6ccb63f1e93e7becd442f82ef737874",
+    "signed-two.png": "23b6f88607b78112152a7c72f8b2c8951de970a226d73f1202171f18e36ef4e6",
+    "keep-game.png": "6117f7b3adc60bf2a4ff5eb2745ff38b25ff0e573d832d5a1f6dd6deabe9cfc5",
+    "conflicts.png": "77ab099e69b8d260b42786c48cba47075fa32199c101726d7ad7b7f58fcb748f",
+    "game-two.png": "44e20a7f9c7ed130cee02c0ed47520c061d53824eced94d9920769caa23e565e",
+    "game-plain.png": "4c4c754a54be6471069ae62ec021928b59203ca026e1638688149e25b49dcabe",
+    "1989.apk": "36693f95bbee08d1cad25558e7248fd9f1f9fca424e5d9199f6f5770029c6400",
+    "record.json": "ff21a34745446fe785fa7a93a4eac671d3d34c2f2c8e5684d35a050493e60070"
+  }
+}

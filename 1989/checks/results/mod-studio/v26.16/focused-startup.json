@@ -1,0 +1,85 @@
+{
+  "edition": "26.16",
+  "source": "3add7702d577fd9cbe3ec98a9c4f6e7b37a3b14d",
+  "run": 51789771999,
+  "releaseRequest": 51789771974,
+  "roomJob": 160116850743,
+  "reviewJob": 160116850652,
+  "reviewedApkBlob": "ae0144ba56b8d6414c7b6ed895c13793baa12b35",
+  "player": {
+    "package": "app.buffer.n1989.player",
+    "versionCode": 26016,
+    "versionName": "26.16",
+    "bytes": 6335522,
+    "sha256": "19f84e31d708344cef0b7af2535f74502ae37e5d51a77def99630f6ebfd9f995",
+    "signerSha256": [
+      "daae45e497b57f124ac5ab5cca1a355c18e8d0e757a5520a118d0516f362917d"
+    ],
+    "label": "1989",
+    "minSdk": "28",
+    "targetSdk": "35",
+    "launcher": "app.buffer.n1989.studio.ModStudio",
+    "packagedAbis": [],
+    "unityLibrary": false,
+    "il2cppLibrary": false,
+    "rotoMetadataNamePresent": false,
+    "menuSubtitleMetadataNamePresent": false
+  },
+  "screenArchive": 17851162481,
+  "archiveDigest": "sha256:c8f032c619ad2795a0b156ff1c122b8facf698cfbacbc422bcfb98661b63b419",
+  "observed": {
+    "enabled-first": {
+      "stage": "enabled-first",
+      "package": "app.buffer.n1989.grannylegacy.modded",
+      "visibleTitle": false,
+      "pid": "6130",
+      "windowFocus": true,
+      "foreground": "app.buffer.n1989.grannylegacy.modded",
+      "lifecycle": [
+        "create",
+        "start",
+        "resume",
+        "top_resumed_gained"
+      ],
+      "unity": {
+        "engineInit": 0,
+        "graphicsDevice": 0,
+        "focusEvents": 0,
+        "pauseEvents": 0
+      },
+      "surfaceFrames": [
+        241,
+        241
+      ],
+      "frameContentChanged": false,
+      "lastCaptureSha256": "f1d89f62e9686fdabfcf373a53c187fc2af8688ce5817b33be0f60722c8345f0"
+    },
+    "stock-control": {
+      "stage": "stock-control",
+      "package": "com.OmegaMegaGigalIntel.GrannyLegacy",
+      "visibleTitle": true,
+      "pid": "4793",
+      "windowFocus": true,
+      "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy",
+      "lifecycle": [
+        "create",
+        "start",
+        "resume",
+        "top_resumed_gained"
+      ],
+      "unity": {
+        "engineInit": 0,
+        "graphicsDevice": 0,
+        "focusEvents": 0,
+        "pauseEvents": 0
+      },
+      "surfaceFrames": [
+        222,
+        241
+      ],
+      "frameContentChanged": true,
+      "lastCaptureSha256": "e2c0925ec8d182931c30ef0cb9745abcd54d6ad37fe845eafe7ce033d5923c1a"
+    }
+  },
+  "decision": "Not issued by this request. With the activity resumed and focused, the stock surface continued producing buffers; the enabled signed game stayed on its first dim title. Neither the room plays nor restoration was observed in this run."
+}

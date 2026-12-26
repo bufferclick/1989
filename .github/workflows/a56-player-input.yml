@@ -1,0 +1,24 @@
+name: Check compatibility APK game input
+on:
+  workflow_dispatch:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['original-port/compat/android/prepare_player.py', '.github/workflows/a56-player-input.yml']
+permissions: {contents: read}
+jobs:
+  player:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with: {persist-credentials: false}
+      - name: Verify original player and isolate exactly two custom logo entries
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -eu
+          cd "$RUNNER_TEMP"
+          python3 -m venv py; py/bin/pip -q install 'UnityPy==1.25.4'
+          gh release download v1.0.3 -R "$GITHUB_REPOSITORY" -p 'granny-legacy-rust-v1.0.3.zip' -O player.zip
+          py/bin/python "$GITHUB_WORKSPACE/original-port/compat/android/prepare_player.py" player.zip work
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with: {name: compatibility-player-check, path: '${{ runner.temp }}/work/player-check.json', if-no-files-found: error}

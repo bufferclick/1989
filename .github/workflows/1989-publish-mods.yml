@@ -1,0 +1,92 @@
+name: Publish compatible mods and verify the in-app update
+on:
+  workflow_call:
+    inputs:
+      automatic: {type: boolean, default: false}
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['1989/mod-studio/publish/pack-only-request.json']
+permissions: {}
+concurrency: {group: publish-official-mod-batch, cancel-in-progress: false}
+jobs:
+  imports:
+    if: github.repository == 'bufferclick/1989' && github.ref == 'refs/heads/arena/8537d727-captest'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    permissions: {actions: read, contents: read}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false}
+      - if: inputs.automatic
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with: {name: public-auto-update, path: '${{ runner.temp }}/issued-ota'}
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with: {python-version: '3.11'}
+      - name: Rebuild the separate packs and fetch the actual supporting public APK
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          python -m pip install --only-binary=:all: -q Pillow==11.3.0
+          python 1989/mod-studio/publish/test_release_mods.py
+          python 1989/mod-studio/publish/release_mods.py prepare ${{ inputs.automatic && '--automatic' || '' }}
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm; sudo udevadm settle
+      - name: Select the .roto files together, upgrade the existing mod and read every installed version in the library
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -skin 840x1680
+          script: python3 1989/mod-studio/publish/check_mod_imports.py files
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: ${{ !cancelled() }}
+        with: {name: mod-batch-imports, path: '${{ runner.temp }}/mod-batch/proof/', if-no-files-found: warn, retention-days: 30}
+  publish:
+    needs: imports
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions: {actions: read, contents: write}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false}
+      - if: inputs.automatic
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with: {name: public-auto-update, path: '${{ runner.temp }}/issued-ota'}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with: {name: mod-batch-imports, path: '${{ runner.temp }}/imports'}
+      - name: Publish only the verified .roto files and catalogue; compare anonymous downloads
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: python3 1989/mod-studio/publish/release_mods.py publish ${{ inputs.automatic && '--automatic' || '' }}
+  live:
+    needs: publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    permissions: {actions: read, contents: read}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false}
+      - if: inputs.automatic
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with: {name: public-auto-update, path: '${{ runner.temp }}/issued-ota'}
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with: {python-version: '3.11'}
+      - name: Fetch the published APK and exact public mod downloads
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          python -m pip install --only-binary=:all: -q Pillow==11.3.0
+          python 1989/mod-studio/publish/release_mods.py live ${{ inputs.automatic && '--automatic' || '' }}
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm; sudo udevadm settle
+      - name: Open the public player online with credits 1.0, accept the real offer and read all three versions
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -skin 840x1680
+          script: python3 1989/mod-studio/publish/check_mod_imports.py live
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: ${{ !cancelled() }}
+        with: {name: public-mod-update, path: '${{ runner.temp }}/mod-batch/proof/', if-no-files-found: warn, retention-days: 30}

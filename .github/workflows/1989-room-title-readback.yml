@@ -1,0 +1,32 @@
+name: Inspect the two unmatched 26.16 Android title screens
+on:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['1989/checks/results/mod-studio/v26.16/room-readback.json']
+permissions: {contents: read, actions: read}
+jobs:
+  frame:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    strategy: {matrix: {attempt: [1, 2]}}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false}
+      - run: python3 -m pip install --user -q --break-system-packages Pillow==11.3.0
+      - name: Read only the last screenshot, not an APK or executable
+        env: {GH_TOKEN: '${{ github.token }}', ATTEMPT: '${{ matrix.attempt }}'}
+        run: |
+          python3 - <<'PY'
+          import hashlib,io,json,os,subprocess,sys,zipfile
+          from pathlib import Path
+          r=json.loads(Path('1989/checks/results/mod-studio/v26.16/room-readback.json').read_bytes());i=int(os.environ['ATTEMPT']);ref=r['attempts'][i-1]
+          get=lambda p:subprocess.check_output(['gh','api','repos/bufferclick/1989/'+p]);route='actions/runs/'+str(r['run']);run=json.loads(get(route));assert run['head_sha']==r['source'] and run['path']=='.github/workflows/1989-mod-studio.yml' and run['head_branch']=='arena/8537d727-captest'
+          j,=[j for j in json.loads(get(f'{route}/attempts/{i}/jobs'))['jobs'] if j['id']==ref['job'] and j['name']=='rooms / separate' and j['conclusion']=='failure'];a,=[a for a in json.loads(get(route+'/artifacts'))['artifacts'] if a['id']==ref['archive']]
+          assert a['name']=='separate-mod-observations' and j['started_at']<=a['created_at']<=j['completed_at'] and 0<a['size_in_bytes']==ref['bytes']<32<<20 and not a['expired']
+          raw=get(f"actions/artifacts/{a['id']}/zip");assert len(raw)==ref['bytes'] and 'sha256:'+hashlib.sha256(raw).hexdigest()==a['digest']==ref['archiveDigest']
+          with zipfile.ZipFile(io.BytesIO(raw)) as z:
+              assert z.namelist().count('last-frame.png')==1 and 0<z.getinfo('last-frame.png').file_size<4<<20
+              f=Path(os.environ['RUNNER_TEMP'])/'last-frame.png';f.write_bytes(z.read('last-frame.png'))
+          sys.path.insert(0,'1989/mod-studio/publish');from read_game_frame import summary
+          summary(f,Path('1989/checks/results/mobile-1.3.3/play-menu/before-play.png'))
+          PY

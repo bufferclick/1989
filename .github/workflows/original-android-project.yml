@@ -1,0 +1,52 @@
+name: Assemble the original Android development project (not a game build)
+on:
+  workflow_dispatch:
+    inputs:
+      project_run: {description: 'Original AssetRipper project run on this branch', default: '50610106475', required: true}
+      overlay_run: {description: 'Source staging run with restored ItemSpawn', default: '50614752331', required: true}
+      native_run: {description: 'Checked Android CPU run with slot and impulse exports', default: '50614752289', required: true}
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['original-port/android/**', '.github/workflows/original-android-project.yml']
+permissions: {contents: read, actions: read}
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: Test packaging guards
+        run: python3 -m unittest discover -s original-port/android -p 'test_*.py'
+      - name: Download three successful inputs from this branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PROJECT_RUN: ${{ inputs.project_run || '50610106475' }}
+          OVERLAY_RUN: ${{ inputs.overlay_run || '50614752331' }}
+          NATIVE_RUN: ${{ inputs.native_run || '50614752289' }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"; mkdir deliverable
+          for spec in "$PROJECT_RUN:original-project:original-project-data-not-a-game-build:original" "$OVERLAY_RUN:original-reference:partial-original-unity-source-overlay:overlay" "$NATIVE_RUN:original-native-android:partial-original-plugin-cpu-checked:native"; do
+            IFS=: read -r run workflow artifact dir <<< "$spec"; [[ "$run" =~ ^[0-9]+$ ]]
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" | jq -e --arg ref "$GITHUB_REF_NAME" --arg path ".github/workflows/$workflow.yml" '.conclusion=="success" and .head_branch==$ref and .path==$path' > /dev/null
+            gh run download "$run" -R "$GITHUB_REPOSITORY" -n "$artifact" -D "$dir"
+            printf '%s %s/actions/runs/%s\n' "$artifact" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$run" >> deliverable/input-runs.txt
+          done
+          cd original; tar --zstd -xf original-project-data.tar.zst; rm original-project-data.tar.zst
+      - name: Assemble the full project without modifying the original
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"; tool="$GITHUB_WORKSPACE/original-port/android"
+          python3 "$tool/prepare.py" original/ExportedProject overlay native PreparedProject 2>&1 | tee prepare.log || { echo "::error title=Project preparation::$(tail -5 prepare.log | tr '\n' ' ' | cut -c1-1300)"; exit 1; }
+          cp PreparedProject/{PortPreparation.json,OPEN-PROJECT.md} deliverable/
+          tar -I 'zstd -2 -T2' -cf deliverable/original-android-development-project.tar.zst PreparedProject
+          cd deliverable; sha256sum original-android-development-project.tar.zst > project.sha256
+          echo "::notice title=Unity project for a licensed import check::$(cat project.sha256). Includes the original scenes, source overlay, partial AAR and Editor diagnostics. No Unity Editor or Android player was launched."
+      - uses: actions/upload-artifact@v4
+        with:
+          name: original-android-development-project-not-apk
+          path: '${{ runner.temp }}/deliverable/'
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error

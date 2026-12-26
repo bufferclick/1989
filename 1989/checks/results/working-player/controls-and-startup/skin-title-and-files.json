@@ -1,0 +1,23 @@
+{
+  "source": "d9ccefd900bb5b438e44b0ef771b50ba3c20b09c",
+  "run": 51852034485,
+  "job": 160306910835,
+  "conclusion": "failure",
+  "titleCaption": {
+    "file": "skin-title-lettering.png",
+    "sha256": "e8f94beba7c5d9029fac01581529e5408ff9b6fa9159d08e49be5c5c27944fd4",
+    "box": [
+      987,
+      363,
+      1182,
+      415
+    ],
+    "scope": "Partial thresholded crop from the real title; it ends before the suffix of the new label. Not an image of the complete button."
+  },
+  "installed": {
+    "choice": "original",
+    "apk": "86bb6fdb168758c00b476e220d008dcdf1374470647813c7e12c00d19ebe4d75",
+    "scope": "Installed bytes and title, not a moving silhouette"
+  },
+  "scope": "Staging passed. The signed title matched all four original stock lettering regions and had its own button. Tapping it opened the manager picker, then Android Files with the staged GLBs. The first Back did not complete the cancellation; no custom mesh was selected or observed in this run."
+}

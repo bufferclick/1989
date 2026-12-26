@@ -1,0 +1,38 @@
+{
+ "check": "Roslyn / Android defines / stripped v1.0.3 declarations, not Unity Editor",
+ "sdk": "11.0.101",
+ "results": {
+  "pristine": {
+   "Assembly-CSharp-firstpass": {
+    "scripts": 10,
+    "compiled": true,
+    "error_count": 0,
+    "examples": [],
+    "codes": {}
+   },
+   "Assembly-CSharp": {
+    "scripts": 345,
+    "compiled": true,
+    "error_count": 0,
+    "examples": [],
+    "codes": {}
+   }
+  },
+  "patched": {
+   "Assembly-CSharp-firstpass": {
+    "scripts": 10,
+    "compiled": true,
+    "error_count": 0,
+    "examples": [],
+    "codes": {}
+   },
+   "Assembly-CSharp": {
+    "scripts": 347,
+    "compiled": true,
+    "error_count": 0,
+    "examples": [],
+    "codes": {}
+   }
+  }
+ }
+}

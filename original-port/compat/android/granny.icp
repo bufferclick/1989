@@ -1,0 +1,122 @@
+{
+  "id": 56,
+  "name": "Granny Legacy",
+  "cursorSpeed": 1,
+  "disableMouseInput": false,
+  "hideMouseCursor": false,
+  "elements": [
+    {
+      "type": "STICK",
+      "shape": "CIRCLE",
+      "scale": 1.12,
+      "toggleSwitch": false,
+      "iconId": 0,
+      "text": "",
+      "x": 0.13,
+      "y": 0.73,
+      "bindings": [
+        "KEY_W",
+        "KEY_D",
+        "KEY_S",
+        "KEY_A"
+      ]
+    },
+    {
+      "type": "BUTTON",
+      "shape": "CIRCLE",
+      "scale": 1,
+      "toggleSwitch": false,
+      "iconId": 0,
+      "text": "Take",
+      "x": 0.87,
+      "y": 0.63,
+      "bindings": [
+        "KEY_E",
+        "NONE",
+        "NONE",
+        "NONE"
+      ]
+    },
+    {
+      "type": "BUTTON",
+      "shape": "CIRCLE",
+      "scale": 1,
+      "toggleSwitch": false,
+      "iconId": 0,
+      "text": "Use",
+      "x": 0.94,
+      "y": 0.79,
+      "bindings": [
+        "MOUSE_LEFT_BUTTON",
+        "NONE",
+        "NONE",
+        "NONE"
+      ],
+      "mouseMoveMode": true
+    },
+    {
+      "type": "BUTTON",
+      "shape": "CIRCLE",
+      "scale": 1,
+      "toggleSwitch": false,
+      "iconId": 0,
+      "text": "Drop",
+      "x": 0.81,
+      "y": 0.83,
+      "bindings": [
+        "KEY_SPACE",
+        "NONE",
+        "NONE",
+        "NONE"
+      ]
+    },
+    {
+      "type": "BUTTON",
+      "shape": "CIRCLE",
+      "scale": 1,
+      "toggleSwitch": false,
+      "iconId": 0,
+      "text": "Duck",
+      "x": 0.73,
+      "y": 0.91,
+      "bindings": [
+        "KEY_C",
+        "NONE",
+        "NONE",
+        "NONE"
+      ]
+    },
+    {
+      "type": "BUTTON",
+      "shape": "CIRCLE",
+      "scale": 1,
+      "toggleSwitch": false,
+      "iconId": 0,
+      "text": "Start",
+      "x": 0.94,
+      "y": 0.47,
+      "bindings": [
+        "KEY_F",
+        "NONE",
+        "NONE",
+        "NONE"
+      ]
+    },
+    {
+      "type": "BUTTON",
+      "shape": "CIRCLE",
+      "scale": 1,
+      "toggleSwitch": false,
+      "iconId": 0,
+      "text": "Esc",
+      "x": 0.08,
+      "y": 0.14,
+      "bindings": [
+        "KEY_ESC",
+        "NONE",
+        "NONE",
+        "NONE"
+      ]
+    }
+  ]
+}

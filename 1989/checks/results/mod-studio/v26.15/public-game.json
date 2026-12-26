@@ -1,0 +1,144 @@
+{
+  "run": "https://github.com/bufferclick/1989/actions/runs/51685497451",
+  "source": "aa8994bbca19586e9f7f312706c2c923409583a6",
+  "job": 159770946481,
+  "archive": {
+    "id": 17809181107,
+    "digest": "sha256:3aaf0ddbd8e7e50b44bff1a68c4c7b383a46fb4049a25c45e30ee9b03ef350c9",
+    "size_in_bytes": 6478240
+  },
+  "ota": {
+    "previous": "4449f7ed5a32781efc82d9d7e738dde1edaf0ee94f7d9733670387bce0591ad4",
+    "installed": "9257d8bbac87a59fee450c690abf3858950d044e51fcdc15aa929f80b98e6281",
+    "package": "app.buffer.n1989.player",
+    "previousVersion": "26.14",
+    "version": "26.15",
+    "versionCode": 26015,
+    "source": "Production stable channel on entry; no account, manual check, loopback server or injected APK.",
+    "automaticDownload": true,
+    "offerUi": "Automatic Update 1989? dialog on entry.",
+    "androidConsent": true,
+    "sha256": {
+      "public-offer.png": "a152f685b4d6852340459d08e9c33645a02b386ca684513300c91fd1aec56ad6",
+      "android-confirm.png": "9a4b7d6c4e4f9c4b96d1cc9d3fa0788609d4be895bbda0dbd54a1b0ee0f246ee",
+      "updated-player.png": "90cd856b3257ce46d200cf00cfe4d90374fd26cad2509bb6ed7d3f7f6c0510fe"
+    }
+  },
+  "game": {
+    "statsFrom": "1.2",
+    "before": {
+      "package": "app.buffer.n1989.grannylegacy.modded",
+      "sha256": "3acd4c7a803a5ffb3684e571c3bd73ed0e6e2b1ded04437f2204ac3192ceceec",
+      "signerSha256": [
+        "aba735c5d0dfc3a021073c2ed9e1cb1f232c0afb371313290b6b72bdc13d1fb2"
+      ],
+      "launcher": "app.buffer.n1989.game.StatsActivity",
+      "hostSha256": "c47ea4b69ca65e9504823376cb5b390113c0eafd78bd73281655729ef0805bba",
+      "playlist": [
+        [
+          "",
+          2.0
+        ],
+        [
+          "DVloperskylt3",
+          2.0
+        ],
+        [
+          "OmGiCredit_GrannyProjects",
+          3.5
+        ]
+      ]
+    },
+    "oldSamples": [
+      [
+        7.0,
+        135.1
+      ],
+      [
+        7.0,
+        145.7
+      ],
+      [
+        7.0,
+        147.9
+      ]
+    ],
+    "gameAfterPlayerUpdate": "3acd4c7a803a5ffb3684e571c3bd73ed0e6e2b1ded04437f2204ac3192ceceec",
+    "after": {
+      "package": "app.buffer.n1989.grannylegacy.modded",
+      "sha256": "a4965964807e5ea58e343e0eb4fda69fa432d31081324fd25b942323e3c90e72",
+      "signerSha256": [
+        "aba735c5d0dfc3a021073c2ed9e1cb1f232c0afb371313290b6b72bdc13d1fb2"
+      ],
+      "launcher": "app.buffer.n1989.game.StatsActivity",
+      "hostSha256": "1f99bc55cacd71ee779b3476f55ddc21e4b09363e172d1e508766c76cc05f056",
+      "playlist": [
+        [
+          "",
+          2.0
+        ]
+      ]
+    },
+    "newSamples": [
+      [
+        3.0,
+        288.8
+      ],
+      [
+        7.0,
+        134.4
+      ],
+      [
+        5.0,
+        200.1
+      ]
+    ],
+    "fonts": {
+      "old": {
+        "glyphRows": 12,
+        "contrastP98": 117
+      },
+      "new": {
+        "glyphRows": 12,
+        "contrastP98": 117
+      }
+    },
+    "position": {
+      "dxPixels": 2,
+      "dyPixels": 0,
+      "glyphMaskIoU": 1.0,
+      "referenceBox": [
+        37,
+        688,
+        72,
+        705
+      ]
+    },
+    "gameplaySamples": [
+      [
+        3.0,
+        353.0
+      ],
+      [
+        1.0,
+        920.0
+      ],
+      [
+        1.0,
+        824.4
+      ]
+    ],
+    "credits": "Verified installed game playlist: Unity splash only",
+    "channel": "public OTA and production mod catalogue",
+    "previous": "26.14",
+    "edition": "26.15",
+    "statsTo": "1.2",
+    "family": "16978da8-36a3-4a52-a854-3304743086b3",
+    "screens": {
+      "old-meter.png": "05c6187d117d178b923a9b8abedf22767829d63bd618d341a7d2cb8340d409d2",
+      "new-meter.png": "3d85c2a2e242a65bf03ada10c556f7b0cb4b6082a1dd02c1204fa5cd136cdbb6",
+      "new-gameplay-meter.png": "f14bd410be888cf1e01e558502120a5a95f57dca90c070f7d23dc6898fcace66",
+      "updated-pause.png": "db873ce42b5cd03785957fed20cb775aecef84cae50c733f88434158a3e365ca"
+    }
+  }
+}

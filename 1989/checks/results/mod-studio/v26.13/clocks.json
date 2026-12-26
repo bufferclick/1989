@@ -1,0 +1,71 @@
+{
+  "run": 51618635565,
+  "source": "3dd7067fe55803e688c5c9365610ede38e679ae1",
+  "job": 159548610918,
+  "artifact": 17782440508,
+  "artifactDigest": "sha256:6b5c04c8fbeaf872fcd133b72996094fa9df00ee84dd7adffa2a5c3d7f0da743",
+  "api": 34,
+  "scope": "Same pinned mobile game and witnesses. Stock comparison sets no clock. Wall seconds are not an FPS or loading-I/O guarantee. Tap positions are emulator pixels, not player instructions.",
+  "measurements": {
+    "stock": {
+      "restart": {
+        "pid": "7089",
+        "input": [
+          621,
+          377
+        ],
+        "secondsLoadedToControl": 18.655,
+        "secondsDayToControl": 13.457,
+        "intro8ScaledSecondsWall": 7.882,
+        "play4ScaledSecondsWall": 4.601,
+        "recording": "stock-restart.mp4",
+        "matchedHUD": 23.65,
+        "pauseResponded": true
+      },
+      "fresh": {
+        "pid": "7089",
+        "input": [
+          806,
+          657
+        ],
+        "secondsLoadedToControl": 22.701,
+        "secondsDayToControl": 17.475,
+        "intro8ScaledSecondsWall": 7.959,
+        "play4ScaledSecondsWall": 4.435,
+        "recording": "stock-fresh.mp4",
+        "matchedHUD": 36.1,
+        "pauseResponded": true
+      }
+    },
+    "scoped": {
+      "restart": {
+        "pid": "4746",
+        "input": [
+          621,
+          377
+        ],
+        "secondsLoadedToControl": 2.361,
+        "secondsDayToControl": 1.327,
+        "intro8ScaledSecondsWall": 0.337,
+        "play4ScaledSecondsWall": 5.998,
+        "recording": "scoped-restart.mp4",
+        "matchedHUD": 8.41,
+        "pauseResponded": true
+      },
+      "fresh": {
+        "pid": "4746",
+        "input": [
+          806,
+          657
+        ],
+        "secondsLoadedToControl": 9.262,
+        "secondsDayToControl": 7.157,
+        "intro8ScaledSecondsWall": 0.954,
+        "play4ScaledSecondsWall": 5.794,
+        "recording": "scoped-fresh.mp4",
+        "matchedHUD": 30.84,
+        "pauseResponded": true
+      }
+    }
+  }
+}

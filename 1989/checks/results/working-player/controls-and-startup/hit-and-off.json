@@ -1,0 +1,44 @@
+{
+  "run": 51837648211,
+  "job": 160260812044,
+  "source": "f2058b30bb19f2bca47d7de4e4d6b5b76195528b",
+  "wholeJob": "failure",
+  "inGame": {
+    "former": [
+      63,
+      60
+    ],
+    "formerIgnored": true,
+    "center": [
+      1070,
+      455
+    ],
+    "enlargedHit": [
+      1120,
+      455
+    ],
+    "openedPause": true,
+    "persisted": [
+      1070,
+      454
+    ]
+  },
+  "preview": {
+    "original": [
+      63,
+      60
+    ],
+    "moved": [
+      1070,
+      455
+    ],
+    "scale": "Scale: 163%",
+    "opacity": "Opacity: 70%"
+  },
+  "passedBeforeFailure": [
+    "Cancelled the in-game editor, returned to the launcher and reopened the manager.",
+    "Disabled, signed and installed the plain game. Original Pause opened at (63,60) and navigating to the stock chooser returned the expected Back crop in the Unity game.",
+    "Exported a v2 document with all six named rows and the saved normalized Pause coordinates, scale and opacity."
+  ],
+  "notEstablished": "Reset confirmation was on screen as Android button1 RESET rather than the harness\u2019s case-sensitive Reset. No invalid or valid layout import was reached."
+}

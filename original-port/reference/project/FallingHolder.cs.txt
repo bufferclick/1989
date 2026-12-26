@@ -1,0 +1,203 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using UnityEngine;
+
+public class FallingHolder : MonoBehaviour
+{
+	private enum FallAction
+	{
+		None = 0,
+		Airborne = 1,
+		AirborneHardLanding = 2,
+		GroundedHardLanding = 3,
+		Death = 4,
+		SmallLanding = 5,
+		GroundedReset = 6
+	}
+
+	private struct FallInput
+	{
+		public float Duration;
+
+		public float SoundDuration;
+
+		public float Mega;
+
+		public float Hold;
+
+		public float Checker;
+
+		public float DeltaTime;
+
+		public float Speed;
+
+		public int Grounded;
+
+		public int Landing;
+
+		public int Fell;
+
+		public int DeathFall;
+
+		public int Damaged;
+	}
+
+	private struct FallFrame
+	{
+		public FallAction Action;
+
+		public float Duration;
+
+		public float SoundDuration;
+	}
+
+	[CompilerGenerated]
+	private sealed class _003CWaitForAnimationEnd_003Ed__39 : IEnumerator<object>, IEnumerator, IDisposable
+	{
+		private int _003C_003E1__state;
+
+		private object _003C_003E2__current;
+
+		public FallingHolder _003C_003E4__this;
+
+		object IEnumerator<object>.Current
+		{
+			[DebuggerHidden]
+			get
+			{
+				return null;
+			}
+		}
+
+		object IEnumerator.Current
+		{
+			[DebuggerHidden]
+			get
+			{
+				return null;
+			}
+		}
+
+		[DebuggerHidden]
+		public _003CWaitForAnimationEnd_003Ed__39(int _003C_003E1__state)
+		{
+		}
+
+		[DebuggerHidden]
+		void IDisposable.Dispose()
+		{
+		}
+
+		private bool MoveNext()
+		{
+			return false;
+		}
+
+		bool IEnumerator.MoveNext()
+		{
+			//ILSpy generated this explicit interface implementation from .override directive in MoveNext
+			return this.MoveNext();
+		}
+
+		[DebuggerHidden]
+		void IEnumerator.Reset()
+		{
+		}
+	}
+
+	public CharacterController ch;
+
+	public MobileFPS FPS;
+
+	public PlayerStatus PlayerStatus;
+
+	public PickRay Ray1;
+
+	public DoorRay Ray2;
+
+	public Animation playerAnimation;
+
+	public float FallDurationHold;
+
+	public float FallChecker;
+
+	public float FallMega;
+
+	public float Speed;
+
+	public float groundCheckDis;
+
+	public LayerMask groundLayer;
+
+	public GameObject LandSound;
+
+	public AudioSource Falling;
+
+	public AudioSource LandTiny;
+
+	public bool CanFallSound;
+
+	public bool isFalling;
+
+	public bool isLanding;
+
+	public bool Fell;
+
+	public bool Damaged;
+
+	public bool DeathFall;
+
+	public float fallDuration;
+
+	public float DurateCan;
+
+	public Transform Cam;
+
+	public bool CanCamSmooth;
+
+	public Transform CamPivot;
+
+	public GameObject BloodSplashHead;
+
+	[PreserveSig]
+	private static extern FallFrame EvaluateFrame(FallInput input);
+
+	[PreserveSig]
+	private static extern float GetFallVolume(float soundDuration);
+
+	[PreserveSig]
+	private static extern int HasHardImpactEffects(int difficulty);
+
+	[PreserveSig]
+	private static extern float GetInputResetDelay();
+
+	public void CheckForLanding()
+	{
+	}
+
+	public void HandleLanding()
+	{
+	}
+
+	public void TestStop()
+	{
+	}
+
+	private void Update()
+	{
+	}
+
+	private void ApplyHardLanding()
+	{
+	}
+
+	[IteratorStateMachine(typeof(_003CWaitForAnimationEnd_003Ed__39))]
+	private IEnumerator WaitForAnimationEnd()
+	{
+		return null;
+	}
+}

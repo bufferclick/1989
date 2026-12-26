@@ -1,0 +1,38 @@
+{
+  "run": 51618635681,
+  "clockComparison": 51618635565,
+  "source": "3dd7067fe55803e688c5c9365610ede38e679ae1",
+  "jobs": {
+    "build": 159548611881,
+    "review": 159561127557
+  },
+  "artifact": 17782258656,
+  "archiveDigest": "sha256:2e3c7de7b34d005232657dca98cef8381df35861419841ae05d7b9dd5bd26346",
+  "sha256": {
+    "record.json": "2eaa21672df690b654e999852a86b8146d14fdbf285e6a120d23e518468ee8c4",
+    "chosen-fov.png": "e8041480577b969aee285458ff599f2586444595333142dca312b936bf7cf4c9",
+    "layout-saved.png": "9af69ca049f5c002700ad465a22aa7500d3a4b208bb96aeefc3132eff7ffe9f4",
+    "shop-isolated.png": "517b574a904aa64a37f41eedb446387285efd9eb93077847bfdea3fc3dbb6c93",
+    "shop-off.png": "24d82de1b15988c18ea70f6dec7f89d26586b072d5d4daea3118e0cbba13ca39",
+    "shop-global-again.png": "e1135efe4a92ed46c7a4d60d08903a29985a50e57e49760043c245780bf60bd0",
+    "layout-moved.png": "dd7a5a2642fcf54ab8dad644c7a12510403ab94b59220da4eb42a5646284e3e3",
+    "shop-purchased.png": "c74dba27279f68beda475567a66e9497da8fb023d23bf7d49c62bb4cbb51a472",
+    "performance-stats.png": "7d2c2cba0cb0d0c26ef7a867d90d78c61087ceb597546032c417a0ae00fc5602",
+    "1989.apk": "fd5b7bb7d888b1b2048392317651174bffdaa2a8b840d84e32ee1fcccfdb3adc",
+    "shop-saturated.png": "71813c6e7a2a09d3ebe626b39f2e2ee2b4db348c99e8bea207d91a4109ab97fa",
+    "installer.png": "adfc1d5fce2be24c288a5bf9427218d4db30da333d473fe8998e65a3c3079420",
+    "no-game.png": "6a4c290228b8e0e5ce0da836843ca242aa543b003015f9a144d4ffa6a3eb4f99",
+    "advanced.png": "1cd6702bbe3c5960e35c4d32490a0c96a4445899bec6bc0dd31f439eb41d2e16",
+    "layout-original.png": "6fdd80b10fb1dc54fca483ac0925ac0c2f0169df6ca71a40851db0a63bf5a9c5",
+    "installer-update.png": "8546df0f6f631363e889e9dbc8cf8e858138b2570518d88e3aae692371f6b227",
+    "add.png": "0be642e5904d4fa66a53c9c78787743826d06b552f0b31ae0db33d88117202c0",
+    "shop-restored.png": "5f5c12dd8fc466ecb5938076e876e1ca6f16dfea1427891ed52199ea1b2a6ef5",
+    "after-sign-fov.png": "3f9c904f319f00ca1b6b9e03d69b989889d2611315a79d91f953e04628443f09",
+    "game-two.png": "b42d28a1b4e4959d7c58f6565eaa827bc4975f930435fa200e7800c2b4a830e9",
+    "dark.png": "5cba82d9ebc0094f373cbaf4f5fd317078956832559ba34f16260c8689c31402",
+    "after-self-update.png": "8d87f5bf9ebfdbf60e65e9d198361a1837ac68a3a11623a7d4acfee4f6ab6028",
+    "shop-awarded.png": "8f268e97bec2712916631250666d341c008dc7393817611ef4aaf19d2a79a8fa",
+    "loaded.png": "51314c46f2e4e7c6f9299d26295fe2f2b0c4181a42b9fc3f27f4bce705411a68",
+    "layout-restored.png": "ae1e292b42f0d473dd0edcd74d90776746e14551b1e82c3f930b8ee04c429421"
+  }
+}

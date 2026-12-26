@@ -1,0 +1,24 @@
+{
+  "run": 51360182561,
+  "source": "ca5fcd0e560986b0d3c7b0cee838f8d493b87d27",
+  "jobs": {
+    "build": 158678097834,
+    "review": 158685130191
+  },
+  "artifacts": {
+    "title-builder-output": 17675267088,
+    "input-relative-recipe": 17674641666
+  },
+  "sha256": {
+    "record.json": "793d360d111a3837de35be573024eb6882d622a6fe273dbc52f02e1af7a1ce55",
+    "1989-Title-Builder.apk": "e105d87ec8c5cbd93be352725472b7847ef26733c74162307d6c6367b5a1ac37",
+    "builder.png": "648e54e9d0c5a648d41a669abe849e25698d4893ec9b7fd3c74961a200d75035",
+    "options.png": "d09040a66dfa393a0543c9ba1632343a351ec72e5afd6ae7e49282ca3f8ca37d",
+    "04-stock.png": "309db943b475d9766b597689a835a20cb42d9dde0d243699362762a79b2e5846",
+    "03-plain.png": "d83c0cf7cac89466308c5d9094dea5683a4c49904291f7e90a9d6da0a4db87b6",
+    "02-second.png": "2ffd12199fa2b96c30d648c2dbacb76a76b65190a7611d0f16018d5fe81b178b",
+    "01-subtitle.png": "0f799aaf76711cba6798edf1df14a7aa23a8731cf936e2fe3f243548d24e12af",
+    "00-stock.png": "9307cc30856b9b2f34f42d32e707e06e014a7e36e7d2aa1878fab7ee3155b92b",
+    "profile.json": "510a49af8807091c3e74594439d39ef89c294ff673a42947fed05ca9b0aed8bd"
+  }
+}

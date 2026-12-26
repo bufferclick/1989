@@ -1,0 +1,74 @@
+{
+  "source": "3e8187bdde298633848f698d72d3354d114adaaa",
+  "run": "https://github.com/bufferclick/1989/actions/runs/51639428877",
+  "job": 159618195735,
+  "artifact": {
+    "name": "observed-settings-file",
+    "id": 17790167474,
+    "digest": "sha256:14c37cb5768e2bf9a68b4acf4d2f5fb8aa933ba11e1a76cd0d38d741467c107a"
+  },
+  "result": {
+    "scope": "Android Files and game UI on an isolated preview",
+    "exported": "global.settings",
+    "backupKeys": [
+      "Chase",
+      "Coins",
+      "Dark",
+      "Diff",
+      "Extras",
+      "FOV",
+      "FPSValue",
+      "GRANDPA_BOUGHT",
+      "Grandpa",
+      "Granny",
+      "GrannyWP",
+      "Holiday",
+      "Limping",
+      "Music",
+      "OcclusionCullingOP",
+      "Outlines",
+      "PresetChoosin",
+      "Quality",
+      "Volume"
+    ],
+    "balance": [
+      995,
+      937
+    ],
+    "FOV": [
+      85,
+      65
+    ],
+    "storedFov": [
+      5,
+      1
+    ],
+    "knobs": [
+      765,
+      648
+    ],
+    "purchaseRetained": true,
+    "unknownKeyRejected": true
+  },
+  "stillUnmappedInThisBuild": [
+    "Arachno",
+    "CURVERSION",
+    "CamSmoothness",
+    "EFFECT_CC",
+    "EL",
+    "FlashL",
+    "GlitchesAndShit",
+    "LightsHouse",
+    "MoreTraps",
+    "NewPlayerJoin",
+    "NewPlayerJoinMobileUpdate",
+    "PoisonTrap",
+    "RandomSeed",
+    "RoboDesigns",
+    "SPE",
+    "SlendrinaEnemy",
+    "SmoothM",
+    "Textures",
+    "V"
+  ]
+}

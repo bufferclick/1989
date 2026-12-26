@@ -1,0 +1,135 @@
+package app.buffer.n1989.game;
+
+import android.graphics.Color;
+import android.graphics.SurfaceTexture;
+import android.os.Bundle;
+import android.util.Log;
+import android.view.WindowManager;
+import android.view.Gravity;
+import android.view.Surface;
+import android.view.TextureView;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.TextView;
+import com.unity3d.player.UnityPlayerActivity;
+import java.lang.reflect.Method;
+import java.util.Locale;
+
+/** Host-owned activity for this *one* Unity release. No code, class, format string or method name comes from a mod.
+ * Unity supplies the image buffers through its public Android external-display API. Unlike Choreographer or
+ * Window.FrameMetrics, the texture callback observes the game's own output, not the activity or the display refresh rate.
+ */
+public final class StatsActivity extends UnityPlayerActivity implements TextureView.SurfaceTextureListener {
+    private GameSession game;
+    private Object player;
+    private Method displayChanged;
+    private TextureView texture;
+    private TextView meter;
+    private DeviceHeat heat;
+    private StartupScreen start;
+    private Surface output;
+    private boolean connected, foreground;
+    private long first, last;
+    private int intervals;
+    private boolean seenBuffer;
+    // Explicit adb log-tag opt-in on a test device. No frame records on ordinary
+    // installs, no network or file logging. Batch producer timestamps to avoid logging per frame.
+    private final boolean traceFrames=Log.isLoggable("RotoBench",Log.DEBUG);
+    private final StringBuilder stamps=traceFrames?new StringBuilder(1400):null;
+    private long batchStart;
+    private void trace(long stamp){
+        if(!traceFrames)return;
+        if(stamps.length()==0)batchStart=stamp;
+        stamps.append(stamp).append(' ');
+        if(stamp-batchStart>=500_000_000L || stamps.length()>1300){Log.d("RotoBench",stamps.toString());stamps.setLength(0);}
+    }
+    private static View findPlayer(View node) {
+        if (node.getClass().getName().equals("com.unity3d.player.UnityPlayer")) return node;
+        if (node instanceof ViewGroup) {
+            ViewGroup g=(ViewGroup)node;
+            for (int i=0;i<g.getChildCount();i++) {View found=findPlayer(g.getChildAt(i)); if(found!=null)return found;}
+        }
+        return null;
+    }
+    // Ask Android to deliver this touchscreen gesture without waiting for its next
+    // input batch. Do not consume/replay events or start a high-frequency polling loop.
+    @Override public boolean dispatchTouchEvent(android.view.MotionEvent event) {
+        if (event.getActionMasked()==android.view.MotionEvent.ACTION_DOWN
+                && event.isFromSource(android.view.InputDevice.SOURCE_TOUCHSCREEN)) {
+            getWindow().getDecorView().requestUnbufferedDispatch(event);
+        }
+        return super.dispatchTouchEvent(event);
+    }
+    @Override protected void onCreate(Bundle state) {
+        // Games with a SurfaceView can render fine inside a software-composited Activity.
+        // TextureView cannot: no available/updated callbacks are delivered in that case.
+        // Request HWUI before the base activity installs its content, for this opt-in window only.
+        game=new GameSession(this);
+        if(game.needsImage)getWindow().addFlags(WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED);
+        super.onCreate(state);
+        FrameLayout content=findViewById(android.R.id.content);
+        if(!game.needsImage){attachMenu(content);if(game.quietStart && state==null)start=new StartupScreen(content,null);return;}
+        meter=new TextView(this);meter.setTextColor(Color.WHITE);meter.setBackgroundColor(0xff141414);meter.setAlpha(0.5f);
+        meter.setTextSize(10);meter.setIncludeFontPadding(false);meter.setTypeface(android.graphics.Typeface.MONOSPACE);int pad=Math.round(3*getResources().getDisplayMetrics().density);
+        meter.setPadding(pad,pad/2,pad,pad/2);meter.setClickable(false);meter.setFocusable(false);meter.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);reset();
+        FrameLayout.LayoutParams pos=new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.LEFT);// Preserve the horizontal inset; lift by two physical pixels, independent of density.
+        pos.setMargins(pad*2+2,pad*2,pad*2,pad*2+2);
+        try {
+            player=findPlayer(content);if(player==null)throw new IllegalStateException();
+            displayChanged=player.getClass().getMethod("displayChanged",int.class,Surface.class);
+            texture=new TextureView(this);texture.setClickable(false);texture.setFocusable(false);texture.setOpaque(true);
+            texture.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);texture.setSurfaceTextureListener(this);
+            setSaturation(game.saturation);
+            content.addView(texture,new FrameLayout.LayoutParams(-1,-1));
+            texture.post(()->Log.i("RotoFrameStats", "Texture attached; HWUI="+texture.isHardwareAccelerated()));
+        } catch (ReflectiveOperationException|RuntimeException unavailable) { Log.w("RotoFrameStats", "Display adapter unavailable");meter.setText("Frame stats unavailable"); }
+        meter.setVisibility(game.meter?View.VISIBLE:View.GONE);content.addView(meter,pos);
+        heat=new DeviceHeat(this, content, pad);
+        attachMenu(content);
+        if(game.quietStart && state==null)start=new StartupScreen(content,texture);
+    }
+    @Override protected void onDestroy(){if(start!=null)start.finish();super.onDestroy();}
+    private void setSaturation(float amount){
+        if (amount==1f) { texture.setLayerPaint(new android.graphics.Paint()); return; }
+        android.graphics.ColorMatrix matrix=new android.graphics.ColorMatrix();matrix.setSaturation(amount);
+        android.graphics.Paint paint=new android.graphics.Paint();paint.setColorFilter(new android.graphics.ColorMatrixColorFilter(matrix));texture.setLayerPaint(paint);
+    }
+    private void attachMenu(FrameLayout content){
+        if(game.menu==null)return;
+        RewardMenu.attach(content,game,button->{
+            switch(button.optString("action")){
+                case "setSaturation": if(texture!=null)setSaturation((float)button.optDouble("value"));break;
+                case "toggleStats": if(meter!=null){reset();meter.setVisibility(meter.getVisibility()==View.VISIBLE?View.GONE:View.VISIBLE);watchHeat();}break;
+                case "addGold":int n=button.optInt("value");boolean saved=game.awardGold(n);
+                    android.widget.Toast.makeText(this,saved?"Added "+n+" gold":"Gold was not changed",android.widget.Toast.LENGTH_SHORT).show();break;
+            }
+        });
+    }
+    private boolean route(Surface to) {
+        try {return !Boolean.FALSE.equals(displayChanged.invoke(player,0,to));}
+        catch (ReflectiveOperationException|RuntimeException unavailable) {return false;}
+    }
+    private void reset(){if(traceFrames)stamps.setLength(0);first=last=0;intervals=0;if(meter!=null)meter.setText("— FPS · — ms");}
+    private void watchHeat(){if(heat!=null)heat.show(foreground && meter.getVisibility()==View.VISIBLE);}
+    @Override protected void onResume(){super.onResume();foreground=true;reset();watchHeat();}
+    @Override protected void onPause(){foreground=false;watchHeat();reset();super.onPause();}
+    @Override public void onSurfaceTextureAvailable(SurfaceTexture s,int w,int h){
+        s.setDefaultBufferSize(w,h);output=new Surface(s);connected=route(output);Log.i("RotoFrameStats", "Output "+w+"x"+h+"; routed="+connected);
+        if(!connected){route(null);meter.setText("Frame stats unavailable");texture.post(()->texture.setVisibility(View.GONE));}
+    }
+    @Override public void onSurfaceTextureSizeChanged(SurfaceTexture s,int w,int h){s.setDefaultBufferSize(w,h);reset();}
+    @Override public boolean onSurfaceTextureDestroyed(SurfaceTexture s){if(connected)route(null);connected=false;if(output!=null){output.release();output=null;}reset();return true;}
+    @Override public void onSurfaceTextureUpdated(SurfaceTexture s){
+        if(!connected||!foreground||meter.getVisibility()!=View.VISIBLE)return;
+        long stamp=s.getTimestamp(); // producer's unscaled monotonic ns; redraws of our text never count
+        if(!seenBuffer){Log.i("RotoFrameStats", "Received first game image; positive timestamp="+(stamp>0));seenBuffer=true;}
+        if(stamp<=0||stamp==last)return;
+        trace(stamp);
+        if(last==0||stamp<last||stamp-last>3_000_000_000L){first=last=stamp;intervals=0;return;}
+        last=stamp;intervals++;
+        if(stamp-first<700_000_000L)return;
+        double ms=(stamp-first)/(1_000_000.0*intervals);
+        meter.setText(String.format(Locale.ROOT,"%d FPS · %.1f ms",Math.round(1000.0/ms),ms));first=stamp;intervals=0;
+    }
+}

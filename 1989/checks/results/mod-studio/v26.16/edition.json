@@ -1,0 +1,10 @@
+{
+  "channel": "stable",
+  "tag": "1989-player-v26.16",
+  "run": 51795927983,
+  "source": "e71fcfdb1a3956dac4c6b84ac82b53b9b8637b5d",
+  "artifact": 17854185260,
+  "apkSha256": "9a460c50e8dcd1cd53bb9ea03222ab8ae88d9f8bf5b6118c6e08a302e60a3f50",
+  "clockComparison": 51795927989,
+  "tagTarget": "reviewed-branch-head"
+}

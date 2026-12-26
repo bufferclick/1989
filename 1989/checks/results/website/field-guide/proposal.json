@@ -1,0 +1,23 @@
+{
+  "site": "https://1989.ro.to/",
+  "pullRequest": "https://github.com/bufferclick/1989roto/pull/17",
+  "stateAtReview": "open",
+  "base": "e1a90762e157dc600c938cbeb97287c5ae22e01c",
+  "head": "92013c017664ff94a271c52368fb419aa74f1785",
+  "tree": "73515f08ddad6aef7bfd183829ed1a620227570b",
+  "source": "3fabb9e999f98488b0abada5877bb558e0f9adcb",
+  "run": 51811426975,
+  "plan": {
+    "added": 8,
+    "updated": 52,
+    "untouched": 107,
+    "removed": 0,
+    "conflicts": 0
+  },
+  "guide": {
+    "chapters": 40,
+    "bytes": 191100,
+    "sha256": "2ca31d827138403e2fc187b2d1722df5d4d08139ea87c5c0dec356d9a9285bc9"
+  },
+  "scope": "Exact proposed tree and protected inputs. Not a deployment."
+}

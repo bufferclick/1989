@@ -1,0 +1,13 @@
+{
+  "schema": 2,
+  "bundleUuid": "3f3e4fe0-aedb-4f38-abaa-56c411b30e18",
+  "modId": "buffer.granny-textures",
+  "creator": "bufferclick",
+  "version": "1.0",
+  "apkName": "MyCoolMod.apk",
+  "appName": "",
+  "bundleId": "app.buffer.n1989.grannylegacy.modded",
+  "iconFile": "",
+  "modFolder": "mods-src/textures",
+  "modTitle": "TEXTURES"
+}

@@ -1,0 +1,37 @@
+{
+  "run": 51953310584,
+  "attempt": 1,
+  "source": "351c41154675e41808ef69083816b6d1d6fd5482",
+  "jobs": {
+    "compare": 160629834472
+  },
+  "artifacts": {
+    "intro-restart-timings-not-an-apk": "sha256:7f597144db6b2766450dc53507db2df9b914399d120693915098a84740994c99"
+  },
+  "measurements": {
+    "stock": {
+      "fresh": {
+        "secondsLoadedToControl": 21.109,
+        "recording": "stock-fresh.mp4",
+        "pid": "6829"
+      },
+      "restart": {
+        "secondsLoadedToControl": 18.541,
+        "recording": "stock-restart.mp4",
+        "pid": "6829"
+      }
+    },
+    "scoped": {
+      "fresh": {
+        "secondsLoadedToControl": 6.8,
+        "recording": "scoped-fresh.mp4",
+        "pid": "4707"
+      },
+      "restart": {
+        "secondsLoadedToControl": 2.007,
+        "recording": "scoped-restart.mp4",
+        "pid": "4707"
+      }
+    }
+  }
+}

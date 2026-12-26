@@ -1,0 +1,1 @@
+{"title":"Practice","buttons":[{"label":"+25 gold","action":"addGold","value":25},{"label":"Frame meter","action":"toggleStats"}]}

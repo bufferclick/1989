@@ -1,0 +1,16 @@
+{
+  "run": "https://github.com/bufferclick/1989/actions/runs/51674859732",
+  "source": "15c9760bca06eae2d56328bbb4c465017978e69e",
+  "jobs": {
+    "windows": 159735821257
+  },
+  "artifacts": {
+    "electron-roto-windows-x64": {
+      "id": 17803044597,
+      "digest": "sha256:d19f1111bb506b6a5006e065c70e623b0ac2fbe53515fccb1e44f2649679209c",
+      "size_in_bytes": 125691717
+    }
+  },
+  "observation": "The EXE built the separate project with the same room data, library artwork, manifest and bundle UUID.",
+  "status": "Pack rebuilt by the portable Windows EXE. Not a Windows release."
+}

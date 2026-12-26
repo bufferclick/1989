@@ -1,0 +1,142 @@
+{
+  "experiment": "title",
+  "run": 51335746125,
+  "source": "fb09247ab76b87907f56138869d0095fba8b85fe",
+  "api": 34,
+  "game": {
+    "package": "com.OmegaMegaGigalIntel.GrannyLegacy",
+    "versionCode": 1,
+    "versionName": "1.3.3",
+    "bytes": 301250979,
+    "sha256": "1ae4c210feedbbb12aab7341bc8b3f5a5ad73f887d2d60e97409346c4160844c",
+    "signerSha256": [
+      "d3c47cabef7a88f5f80298d37e3579acc91aeb7b96755263cc21602e70d12211"
+    ],
+    "label": "Granny: Legacy",
+    "minSdk": "22",
+    "targetSdk": "36",
+    "launcher": "com.unity3d.player.UnityPlayerActivity",
+    "packagedAbis": [
+      "arm64-v8a",
+      "armeabi-v7a"
+    ],
+    "unityLibrary": true,
+    "il2cppLibrary": true,
+    "rotoMetadataNamePresent": false,
+    "menuSubtitleMetadataNamePresent": false
+  },
+  "map": {
+    "run": 51335217808,
+    "reportSha256": "65c9d9480e7aed364c4bc881e43b31fcd48fb9b99160bf2d196018721d64f290",
+    "stockSha256": "1ae4c210feedbbb12aab7341bc8b3f5a5ad73f887d2d60e97409346c4160844c"
+  },
+  "belowTitleRect": [
+    880,
+    298,
+    1251,
+    364
+  ],
+  "samples": {
+    "logoEarly": {
+      "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy",
+      "captureIntervalSec": [
+        1.06,
+        1.9
+      ],
+      "frame": "granny-early.png",
+      "titleLetterOverlap": [
+        1.0,
+        0.997
+      ],
+      "brightPixelsBelowTitle": 0
+    },
+    "logoSettled": {
+      "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy",
+      "captureIntervalSec": [
+        6.0,
+        7.18
+      ],
+      "frame": "granny-after.png",
+      "titleLetterOverlap": [
+        1.0,
+        1.0
+      ],
+      "brightPixelsBelowTitle": 0
+    },
+    "legacyDuring": {
+      "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy",
+      "captureIntervalSec": [
+        1.1,
+        2.03
+      ],
+      "frame": "legacy-held.png",
+      "titleLetterOverlap": [
+        1.0,
+        0.995
+      ],
+      "brightPixelsBelowTitle": 0
+    },
+    "legacyRelease": {
+      "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy",
+      "captureIntervalSec": [
+        8.06,
+        9.29
+      ],
+      "frame": "legacy-released.png",
+      "titleLetterOverlap": [
+        1.0,
+        0.993
+      ],
+      "brightPixelsBelowTitle": 0
+    },
+    "legacySettled": {
+      "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy",
+      "captureIntervalSec": [
+        12.37,
+        13.29
+      ],
+      "frame": "legacy-after.png",
+      "titleLetterOverlap": [
+        1.0,
+        0.994
+      ],
+      "brightPixelsBelowTitle": 0
+    }
+  },
+  "scope": "Direct touch on identified stock title widgets. This does not change the APK, apply a pack or rule out other game events.",
+  "logoTap": [
+    1075,
+    142
+  ],
+  "legacyPress": [
+    1115,
+    266
+  ],
+  "holdMs": 7000,
+  "positiveControl": {
+    "button": "play",
+    "tapXY": [
+      340,
+      390
+    ],
+    "overlap": [
+      1.0,
+      1.0
+    ],
+    "optionsOverlap": [
+      0.996,
+      1.0
+    ],
+    "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy"
+  },
+  "sha256": {
+    "granny-after.png": "379c982a2d6f142ac4813397530eb64f539f33f756ec70ad140fd199a5f9c855",
+    "granny-early.png": "79af79863d18f82acfc42391bef1c2773d38bc67d811353ded541c3e9281545e",
+    "legacy-after.png": "317cb1a11cfd63199fc918530f2a24a5e5f9ac7e8744155e796d1ad150c27f1d",
+    "legacy-held.png": "faab683125d2a9edb2ca6da916342fb5a95bdddb32b6042e7fb611f70bb7142e",
+    "legacy-released.png": "adf30bc0c4dcc59395fe5e28d4b38ef077fa89d133022160cd25a3dd6eb04bbf",
+    "title-before.png": "56fd48710991415e5067587e142cffd4d3695cfec2a7a78f70b108f5fd026ca3",
+    "working-options.png": "876b39200a9b2933884b10514cb755066af0a79df46e4e61525953a9269f8c36",
+    "working-play-before.png": "fc78ee05cc827f59dcf9b7a041e6ed441a37a4a0d6adefe54ce80441b86ff2af"
+  }
+}

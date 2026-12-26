@@ -1,0 +1,4480 @@
+{
+  "assembly": "GameAssembly.dll",
+  "architecture": "x86_64-windows",
+  "image_base": "0x180000000",
+  "gameplay_method_counts": {
+    "AI_Grandpa": 47,
+    "AI_Granny": 44,
+    "AnimatedStuff": 41,
+    "AtticDoorManage": 8,
+    "AtticSpiderButton": 3,
+    "BackdoorManage": 10,
+    "BedHide": 7,
+    "BlindSensor_Grandpa": 1,
+    "BlindSensor_Granny": 1,
+    "CarHide": 6,
+    "CarManager": 10,
+    "CoffinHide": 8,
+    "ColorVarietyItems": 1,
+    "CompartmentItemSetup": 5,
+    "CrouchHolder": 11,
+    "CrowManage": 9,
+    "Days": 34,
+    "DoorRay": 20,
+    "Elevator": 6,
+    "EnemyController": 26,
+    "Escapes": 16,
+    "ExplodingCoffinItemManagement": 1,
+    "Eyes_Grandpa": 7,
+    "Eyes_Granny": 7,
+    "Eyes_MomSpider": 3,
+    "GrandpaWalkCar": 3,
+    "GrannyCarEnding": 3,
+    "GrannyPlankKill": 1,
+    "GrannyRobot": 1,
+    "GuillotineAnim": 2,
+    "HE_Spawn": 12,
+    "HPA": 1,
+    "Halloween_Grandpa": 1,
+    "Halloween_GrannyR": 2,
+    "HandlePuzzles": 60,
+    "Hide": 20,
+    "HideCloset": 6,
+    "HideDisable": 4,
+    "HideFix": 6,
+    "HideFixAttic": 2,
+    "HideMomLogic": 4,
+    "HideVision": 3,
+    "HidingCamera": 12,
+    "Inventory": 8,
+    "ItemPresetSetup": 2,
+    "ItemRepositionSeed": 9,
+    "ItemSeedData": 2,
+    "ItemSetAsChild": 5,
+    "ItemSetDrawer": 7,
+    "KickHatch": 10,
+    "LocationSpawnChange": 2,
+    "MelonContainItem": 6,
+    "MelonCut": 1,
+    "MobileFPS": 19,
+    "MomActivation": 2,
+    "MomCrawlHandle": 3,
+    "NavMeshSurface": 30,
+    "NoisePlayerPresent": 2,
+    "ObjectsManager": 2,
+    "P_hitGrandpa": 2,
+    "P_hitGranny": 2,
+    "PickGrandpa": 1,
+    "PickGranny": 1,
+    "PickRay": 51,
+    "PlankFall": 1,
+    "PlankPlacementTrigger": 4,
+    "PlayHouseDoor": 3,
+    "PlayerStatus": 26,
+    "PlayerVsEnemyCollisionTrigger": 5,
+    "PrisonCaptureTrigger": 4,
+    "PrisondoorGranny": 2,
+    "PushSecretDoorTrigger": 7,
+    "ResetFloorPlayer": 2,
+    "ScrewDart": 4,
+    "ScrewdriverCan": 2,
+    "SeedManager": 63,
+    "ShootingProcessGranny": 8,
+    "SoundTrigger": 3,
+    "SpectralGranny": 7,
+    "SpiderCellarEscape": 3,
+    "SprintRemovesItself": 1,
+    "StealDoorHit": 4,
+    "SunnyGrannyEnemy": 6,
+    "TriggerBrokeFloor": 4,
+    "TriggerFall": 4,
+    "TriggerMomCrawl": 2,
+    "VentTriggerPush": 3,
+    "VersionControlItemChange": 2,
+    "WindowJumping": 4
+  },
+  "seed_plugin_exports": [
+    "granny_backdoor_v1",
+    "granny_bed_hiding_place_v1",
+    "granny_blind_sensor_grandpa_v1",
+    "granny_blind_sensor_granny_v1",
+    "granny_broken_floor_break_v1",
+    "granny_car_drive_clip_v1",
+    "granny_car_gear_v1",
+    "granny_car_ignition_v1",
+    "granny_car_wall_v1",
+    "granny_charge_bulb_v1",
+    "granny_closet_unhid_v1",
+    "granny_coffin_hiding_place_v1",
+    "granny_coffin_lid_v1",
+    "granny_compartment_item_delay_v1",
+    "granny_compartment_item_v1",
+    "granny_crouch_request_v1",
+    "granny_crouch_stand_uses_capsule_v1",
+    "granny_days_advance_v1",
+    "granny_days_atmosphere_v1",
+    "granny_days_enemy_plan_v1",
+    "granny_days_fade_v1",
+    "granny_days_plan_v1",
+    "granny_days_setup_action_v1",
+    "granny_days_skip_speed_v1",
+    "granny_days_start_wait_v1",
+    "granny_days_title_v1",
+    "granny_door_ray_detail_v1",
+    "granny_door_ray_fallback_v1",
+    "granny_door_ray_latch_noise_v1",
+    "granny_door_ray_mechanism_v1",
+    "granny_door_ray_ready_v1",
+    "granny_door_ray_target_v1",
+    "granny_drawer_mode_v1",
+    "granny_drawer_spawn_v1",
+    "granny_drawer_timeout_v1",
+    "granny_dynamic_puzzle_draw_v1",
+    "granny_dynamic_puzzle_should_switch_v1",
+    "granny_elevator_trigger_v1",
+    "granny_enemy_door_step_v1",
+    "granny_enemy_footstep_v1",
+    "granny_enemy_ragdoll_alpha_v1",
+    "granny_enemy_ragdoll_cleanup_delay_v1",
+    "granny_enemy_ragdoll_poison_blend_v1",
+    "granny_enemy_ragdoll_visual_mode_v1",
+    "granny_enemy_route_apply_v1",
+    "granny_enemy_route_decide_v1",
+    "granny_enemy_vision_chase_v1",
+    "granny_enemy_vision_sight_v1",
+    "granny_enemy_water_step_fix_v1",
+    "granny_explo_trap_rearm_delay_v1",
+    "granny_explo_trap_warning_delay_v1",
+    "granny_extra_trap_contact_v1",
+    "granny_fall_change_switch_v1",
+    "granny_fall_to_zero_v1",
+    "granny_fall_zero_check_v1",
+    "granny_falling_frame_v1",
+    "granny_falling_hard_impact_v1",
+    "granny_falling_input_reset_delay_v1",
+    "granny_falling_sound_volume_v1",
+    "granny_floor_creak_contact_v1",
+    "granny_floor_creak_pitch_v1",
+    "granny_floor_piece_collision_mode_v1",
+    "granny_floor_piece_collision_trigger_v1",
+    "granny_frozen_doll_contact_v1",
+    "granny_frozen_grandpa_holiday_v1",
+    "granny_frozen_grandpa_weapon_v1",
+    "granny_frozen_granny_holiday_v1",
+    "granny_frozen_granny_weapon_v1",
+    "granny_grandpa_vision_talk_v1",
+    "granny_ground_follower_height_v1",
+    "granny_ground_follower_ray_v1",
+    "granny_hide_closet_access_v1",
+    "granny_hide_closet_entry_v1",
+    "granny_hide_disable_v1",
+    "granny_hide_fix_attic_trigger_v1",
+    "granny_hide_fix_attic_vision_v1",
+    "granny_hide_fix_ray_v1",
+    "granny_hide_fix_update_v1",
+    "granny_hide_mom_logic_v1",
+    "granny_hide_vision_v1",
+    "granny_hide_zone_v1",
+    "granny_hiding_camera_focus_v1",
+    "granny_hiding_camera_turn_step_v1",
+    "granny_hiding_camera_yaw_v1",
+    "granny_hiding_prompt_v1",
+    "granny_hiding_sight_v1",
+    "granny_hiding_toggle_v1",
+    "granny_hit_car_logic_v1",
+    "granny_hollow_traps_accept_second_v1",
+    "granny_hollow_traps_tick_v1",
+    "granny_house_enemy_combat_v1",
+    "granny_house_enemy_door_v1",
+    "granny_house_enemy_gate_v1",
+    "granny_house_enemy_motion_v1",
+    "granny_house_enemy_pose_v1",
+    "granny_house_enemy_profile_v1",
+    "granny_house_enemy_sleep_v1",
+    "granny_house_enemy_stationary_v1",
+    "granny_house_enemy_timer_v1",
+    "granny_human_vision_profile_v1",
+    "granny_impact_bodies_impulse_v1",
+    "granny_inventory_drop_v1",
+    "granny_inventory_pickup_v1",
+    "granny_item_logic_no_clip_v1",
+    "granny_item_set_as_child_delay_v1",
+    "granny_item_set_as_child_v1",
+    "granny_item_spawn_impulse_v1",
+    "granny_item_spawn_slot_v1",
+    "granny_kick_hatch_contact_v1",
+    "granny_kick_hatch_move_v1",
+    "granny_lava_trigger_v1",
+    "granny_location_spawn_change_v1",
+    "granny_melon_contain_contact_v1",
+    "granny_melon_contain_delay_v1",
+    "granny_melon_contain_spot_v1",
+    "granny_mobile_bob_v1",
+    "granny_mobile_gait_v1",
+    "granny_mobile_look_v1",
+    "granny_mobile_pitch_v1",
+    "granny_mobile_push_v1",
+    "granny_mobile_speeds_v1",
+    "granny_mobile_strafe_v1",
+    "granny_mom_activation_v1",
+    "granny_mom_ai_action_v1",
+    "granny_mom_ai_chase_pose_v1",
+    "granny_mom_ai_engagement_v1",
+    "granny_mom_ai_idle_v1",
+    "granny_mom_ai_motion_v1",
+    "granny_mom_ai_profile_v1",
+    "granny_mom_ai_repath_v1",
+    "granny_mom_ai_route_policy_v1",
+    "granny_mom_ai_state_v1",
+    "granny_mom_ai_texture_v1",
+    "granny_mom_ai_waypoint_v1",
+    "granny_mom_ai_web_step_v1",
+    "granny_mom_crawl_handle_v1",
+    "granny_mom_ground_blend_v1",
+    "granny_mom_ground_ray_v1",
+    "granny_mom_spider_vision_profile_v1",
+    "granny_monitor_sub_basement_v1",
+    "granny_nav_agent_drop_v1",
+    "granny_noise_arrival_v1",
+    "granny_noise_clock_v1",
+    "granny_noise_drop_check_v1",
+    "granny_noise_nearest_v1",
+    "granny_noise_player_present_v1",
+    "granny_noise_position_moved_v1",
+    "granny_noise_route_plan_v1",
+    "granny_noise_route_prepare_v1",
+    "granny_noise_stalled_v1",
+    "granny_noisy_drop_duplicate_v1",
+    "granny_noisy_drop_surface_v1",
+    "granny_optional_mode_enabled_v1",
+    "granny_p_hit_grandpa_v1",
+    "granny_p_hit_granny_v1",
+    "granny_pick_ray_ammo_ui_v1",
+    "granny_pick_ray_available_v1",
+    "granny_pick_ray_can_act_v1",
+    "granny_pick_ray_classify_v1",
+    "granny_pick_ray_dart_v1",
+    "granny_pick_ray_double_barrel_v1",
+    "granny_pick_ray_drop_kind_v1",
+    "granny_pick_ray_equipment_v1",
+    "granny_pick_ray_exit_v1",
+    "granny_pick_ray_hint_v1",
+    "granny_pick_ray_piece_v1",
+    "granny_pick_ray_reload_v1",
+    "granny_plank_placement_trigger_v1",
+    "granny_player_capture_fov_v1",
+    "granny_player_capture_look_v1",
+    "granny_player_death_action_v1",
+    "granny_player_death_schedule_v1",
+    "granny_player_footstep_fog_snap_v1",
+    "granny_player_footstep_fog_step_v1",
+    "granny_player_footstep_holiday_v1",
+    "granny_player_footstep_plan_v1",
+    "granny_player_ragdoll_camera_step_v1",
+    "granny_player_ragdoll_can_bounce_v1",
+    "granny_player_ragdoll_contact_v1",
+    "granny_player_ragdoll_initial_force_v1",
+    "granny_player_run_timer_v1",
+    "granny_player_timer_action_v1",
+    "granny_player_vs_enemy_collision_trigger_v1",
+    "granny_push_secret_door_v1",
+    "granny_puzzle_door_mode_v1",
+    "granny_puzzle_door_ready_v1",
+    "granny_puzzle_fan_v1",
+    "granny_puzzle_fuel_v1",
+    "granny_puzzle_parts_complete_v1",
+    "granny_puzzle_plank_strike_v1",
+    "granny_puzzle_relay_mode_v1",
+    "granny_puzzle_screws_complete_v1",
+    "granny_puzzle_sequence_v1",
+    "granny_puzzle_winch_v1",
+    "granny_ragdoll_grandpa_cane_active_v1",
+    "granny_ragdoll_grandpa_shotgun_active_v1",
+    "granny_ragdoll_granny_attach_bat_v1",
+    "granny_rat_floor_react_v1",
+    "granny_remote_rat_v1",
+    "granny_remote_trigger_v1",
+    "granny_reset_floor_player_v1",
+    "granny_robot_door_v1",
+    "granny_robot_motion_v1",
+    "granny_robot_retry_waypoint_v1",
+    "granny_robot_shot_v1",
+    "granny_robot_waypoint_reached_v1",
+    "granny_safe_key_check_contact_v1",
+    "granny_safe_key_check_speed_v1",
+    "granny_safe_key_resting_torque_v1",
+    "granny_sauna_contact_v1",
+    "granny_sauna_door_v1",
+    "granny_sauna_heat_v1",
+    "granny_sauna_latch_offset_v1",
+    "granny_sauna_latch_reached_v1",
+    "granny_sauna_latch_step_v1",
+    "granny_sauna_noise_fix_v1",
+    "granny_sauna_steam_v1",
+    "granny_screen_effects_duration_v1",
+    "granny_screen_effects_recovery_v1",
+    "granny_screen_effects_step_v1",
+    "granny_screw_dart_v1",
+    "granny_screwdriver_can_v1",
+    "granny_seed_attempt_v1",
+    "granny_seed_candidate_v1",
+    "granny_seed_claim_slot_v1",
+    "granny_seed_eligible_areas_v1",
+    "granny_seed_escape_puzzle_v1",
+    "granny_seed_first_free_area_v1",
+    "granny_seed_graph_has_cycle_v1",
+    "granny_seed_items_reachable_v1",
+    "granny_seed_random_fill_v1",
+    "granny_seed_reposition_enter_v1",
+    "granny_seed_reposition_step_v1",
+    "granny_seed_reserve_v1",
+    "granny_seed_slot_action_v1",
+    "granny_seed_source_v1",
+    "granny_skeleton_barf_can_start_v1",
+    "granny_skeleton_barf_overlay_v1",
+    "granny_skeleton_barf_patrol_distance_v1",
+    "granny_skeleton_barf_wait_v1",
+    "granny_skull_sight_v1",
+    "granny_skull_trigger_splash_v1",
+    "granny_slendrina_behind_v1",
+    "granny_slendrina_border_v1",
+    "granny_slendrina_damage_speed_v1",
+    "granny_slendrina_exit_timer_v1",
+    "granny_slendrina_fatal_v1",
+    "granny_slendrina_health_v1",
+    "granny_slendrina_motion_v1",
+    "granny_slendrina_navigation_v1",
+    "granny_slendrina_phase_v1",
+    "granny_slendrina_spawn_plan_v1",
+    "granny_slendrina_stare_v1",
+    "granny_slendrina_tail_v1",
+    "granny_slendrina_timer_v1",
+    "granny_slendrina_voice_v1",
+    "granny_slendrina_volume_v1",
+    "granny_sound_initiate_plan_v1",
+    "granny_sound_self_destruct_v1",
+    "granny_spider_aggro_v1",
+    "granny_spider_cellar_escape_v1",
+    "granny_spider_jumpscare_start_v1",
+    "granny_spider_jumpscare_step_v1",
+    "granny_spray_wp_v1",
+    "granny_steal_door_hit_v1",
+    "granny_teddy_fade_v1",
+    "granny_teddy_hunt_v1",
+    "granny_tranquilizer_drop_v1",
+    "granny_trap_poison_v1",
+    "granny_trap_ray_step_v1",
+    "granny_trap_ray_target_v1",
+    "granny_trap_spawn_plan_v1",
+    "granny_trigger_background_noise_v1",
+    "granny_trigger_clock_noise_v1",
+    "granny_trigger_fall_death_v1",
+    "granny_trigger_fall_v1",
+    "granny_trigger_mom_crawl_v1",
+    "granny_trigger_spider_deactivate_v1",
+    "granny_vent_trigger_push_v1",
+    "granny_version_control_item_change_v1",
+    "granny_water_offset_v1",
+    "granny_water_splash_v1",
+    "granny_web_remove_attempt_v1",
+    "granny_web_update_v1",
+    "granny_zone_apply_v1",
+    "granny_zone_preset_spawn_v1"
+  ],
+  "selected": [
+    {
+      "rva": "0x3b6430",
+      "analysis_window_bytes": 576,
+      "method": "MobileFPS$$ApplyFinalMovements",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3b74c0",
+      "analysis_window_bytes": 864,
+      "method": "MobileFPS$$HandlePlayerMovement",
+      "calls": [],
+      "float_operands": [
+        [
+          "0x3b762f",
+          "comiss",
+          1.0
+        ]
+      ]
+    },
+    {
+      "rva": "0x3b7820",
+      "analysis_window_bytes": 432,
+      "method": "MobileFPS$$HandleVerticalMovement",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3b6420",
+      "analysis_window_bytes": 16,
+      "method": "MobileFPS$$AdjustSpeed",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3b67c0",
+      "analysis_window_bytes": 1712,
+      "method": "MobileFPS$$Awake",
+      "calls": [
+        "UnityEngine.Component$$GetComponentInChildren<object>"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3de5b0",
+      "analysis_window_bytes": 176,
+      "method": "PlayerStatus$$StepCaptureLook",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3de790",
+      "analysis_window_bytes": 144,
+      "method": "PlayerStatus$$AllowsDeathAction",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3e5030",
+      "analysis_window_bytes": 416,
+      "method": "PlayerVsEnemyCollisionTrigger$$Apply",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3ded60",
+      "analysis_window_bytes": 400,
+      "method": "PlayerStatus$$Awake",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3deef0",
+      "analysis_window_bytes": 432,
+      "method": "PlayerStatus$$DamageFeet",
+      "calls": [
+        "UnityEngine.AudioSource$$PlayClipAtPoint"
+      ],
+      "float_operands": [
+        [
+          "0x3def9e",
+          "movss",
+          1.0
+        ]
+      ]
+    },
+    {
+      "rva": "0x3df0a0",
+      "analysis_window_bytes": 192,
+      "method": "PlayerStatus$$DamageSpider",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3e4d80",
+      "analysis_window_bytes": 128,
+      "method": "PlayerVsEnemyCollisionTrigger$$EvaluateCollision",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3e4e00",
+      "analysis_window_bytes": 272,
+      "method": "PlayerVsEnemyCollisionTrigger$$OnTriggerEnter",
+      "calls": [
+        "PlayerVsEnemyCollisionTrigger$$Apply"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3f09e0",
+      "analysis_window_bytes": 896,
+      "method": "ResetFloorPlayer$$OnTriggerEnter",
+      "calls": [
+        "UnityEngine.GameObject$$GetComponent<object>"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3bb560",
+      "analysis_window_bytes": 288,
+      "method": "NoisePlayerPresent$$OnTriggerExit",
+      "calls": [
+        "UnityEngine.Component$$CompareTag"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3e4f10",
+      "analysis_window_bytes": 272,
+      "method": "PlayerVsEnemyCollisionTrigger$$OnTriggerExit",
+      "calls": [
+        "PlayerVsEnemyCollisionTrigger$$Apply"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3bb680",
+      "analysis_window_bytes": 288,
+      "method": "NoisePlayerPresent$$OnTriggerStay",
+      "calls": [
+        "UnityEngine.Component$$CompareTag"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3f0960",
+      "analysis_window_bytes": 128,
+      "method": "ResetFloorPlayer$$ShouldResetPlayer",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3e5020",
+      "analysis_window_bytes": 16,
+      "method": "PlayerVsEnemyCollisionTrigger$$TurnBackOn",
+      "calls": [
+        "PlayerVsEnemyCollisionTrigger$$Apply"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3cf5f0",
+      "analysis_window_bytes": 3792,
+      "method": "PickRay$$CheckItemDropping",
+      "calls": [
+        "UnityEngine.GameObject$$SetActive",
+        "Inventory$$DropLogic",
+        "UnityEngine.GameObject$$GetComponent<object>",
+        "UnityEngine.Transform$$set_localEulerAngles",
+        "UnityEngine.Transform$$get_localEulerAngles"
+      ],
+      "float_operands": [
+        [
+          "0x3d003a",
+          "movss",
+          9.6000004
+        ]
+      ]
+    },
+    {
+      "rva": "0x3d47e0",
+      "analysis_window_bytes": 5952,
+      "method": "PickRay$$InPickupBox",
+      "calls": [
+        "UnityEngine.Object$$get_name",
+        "System.Globalization.CompareInfo$$IndexOfOrdinal",
+        "UnityEngine.GameObject$$TryGetComponent<object>",
+        "UnityEngine.Collider$$Raycast",
+        "UnityEngine.Component$$GetComponentsInChildren<object>",
+        "System.Collections.Generic.List.Enumerator<object>$$MoveNext",
+        "UnityEngine.Component$$get_transform",
+        "UnityEngine.Object$$op_Inequality",
+        "UnityEngine.Component$$GetComponentInParent<object>",
+        "UnityEngine.Collider$$get_attachedRigidbody",
+        "UnityEngine.Matrix4x4$$op_Multiply",
+        "System.ArgumentOutOfRangeException$$.ctor",
+        "System.ArgumentNullException$$.ctor"
+      ],
+      "float_operands": [
+        [
+          "0x3d513f",
+          "movss",
+          0.5
+        ],
+        [
+          "0x3d5aa2",
+          "comiss",
+          1e-05
+        ]
+      ]
+    },
+    {
+      "rva": "0x3d4460",
+      "analysis_window_bytes": 896,
+      "method": "PickRay$$IsPickup",
+      "calls": [
+        "UnityEngine.GameObject$$TryGetComponent<object>",
+        "UnityEngine.Collider$$get_attachedRigidbody",
+        "UnityEngine.Component$$CompareTag"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3cd480",
+      "analysis_window_bytes": 144,
+      "method": "PickRay$$ReadPickupItem",
+      "calls": [
+        "PickRay$$ReadTarget"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3cd630",
+      "analysis_window_bytes": 128,
+      "method": "PickRay$$SelectDrop",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2a26a0",
+      "analysis_window_bytes": 32,
+      "method": "AI_Granny$$ChaseAction",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3744b0",
+      "analysis_window_bytes": 160,
+      "method": "GrannyCarEnding$$EndGrannyWalk",
+      "calls": [],
+      "float_operands": [
+        [
+          "0x374513",
+          "movss",
+          0.8
+        ]
+      ]
+    },
+    {
+      "rva": "0x374550",
+      "analysis_window_bytes": 352,
+      "method": "GrannyCarEnding$$GrannyWalk",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2a15d0",
+      "analysis_window_bytes": 448,
+      "method": "AI_Granny$$HasCloseContact",
+      "calls": [
+        "AI_Granny$$IsPlayerInFront",
+        "AI_Granny$$HasClearCaptureLine"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2a89a0",
+      "analysis_window_bytes": 704,
+      "method": "AI_Granny$$StopChase",
+      "calls": [
+        "AI_Granny$$MurderNoiseObjs",
+        "AI_Granny$$ClearDoorState"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2bf9e0",
+      "analysis_window_bytes": 480,
+      "method": "ShootingProcessGranny$$Aim",
+      "calls": [
+        "UnityEngine.Transform$$LookAt"
+      ],
+      "float_operands": [
+        [
+          "0x2bfb61",
+          "comiss",
+          0.0001
+        ]
+      ]
+    },
+    {
+      "rva": "0x2a1cf0",
+      "analysis_window_bytes": 2192,
+      "method": "AI_Granny$$Awake",
+      "calls": [
+        "UnityEngine.LayerMask$$GetMask",
+        "EnemyRoute$$.ctor",
+        "UnityEngine.Component$$GetComponent<object>",
+        "UnityEngine.GameObject$$GetComponent<object>"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x359530",
+      "analysis_window_bytes": 48,
+      "method": "Eyes_Granny$$Awake",
+      "calls": [
+        "HouseEnemySight$$Initialize"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x37c2e0",
+      "analysis_window_bytes": 304,
+      "method": "Halloween_GrannyR$$Awake",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2bf850",
+      "analysis_window_bytes": 400,
+      "method": "ShootingProcessGranny$$CanFire",
+      "calls": [
+        "AI_Granny$$get_ChaseActive"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2a26c0",
+      "analysis_window_bytes": 752,
+      "method": "AI_Granny$$ChooseWaypoint",
+      "calls": [
+        "UnityEngine.Time$$get_time",
+        "System.ThrowHelper$$ThrowArgumentOutOfRange_IndexException"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2ce6a0",
+      "analysis_window_bytes": 624,
+      "method": "SpectralGranny$$ChooseWaypoint",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x359fc0",
+      "analysis_window_bytes": 3216,
+      "method": "Eyes_Granny$$FixedUpdate",
+      "calls": [
+        "UnityEngine.GameObject$$get_transform",
+        "UnityEngine.Component$$get_transform",
+        "UnityEngine.PlayerPrefs$$GetInt",
+        "HouseEnemyTuning$$Vision",
+        "HouseEnemyTuning$$TableChaseTime",
+        "Eyes_Granny$$get_PlayerInSinkCover",
+        "PlayerStatus$$get_BehindClosetDoor",
+        "Hide$$get_CanPeek",
+        "Eyes_Granny$$InSight",
+        "AI_Granny$$HasCloseContact",
+        "UnityEngine.Time$$get_fixedDeltaTime",
+        "AI_Granny$$get_KeepsChaseMemory",
+        "AI_Granny$$StopChase",
+        "AI_Grandpa$$get_ChaseActive",
+        "UnityEngine.AudioSource$$Play"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3e6ca0",
+      "analysis_window_bytes": 784,
+      "method": "PrisondoorGranny$$GrannyAttempts",
+      "calls": [
+        "UnityEngine.GameObject$$TryGetComponent<object>",
+        "UnityEngine.Animation$$Stop",
+        "UnityEngine.Animation$$Play",
+        "UnityEngine.AudioSource$$PlayOneShot"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3e6fb0",
+      "analysis_window_bytes": 1248,
+      "method": "PrisondoorGranny$$GrannySmackDoor",
+      "calls": [
+        "UnityEngine.GameObject$$TryGetComponent<object>",
+        "SprintRemovesItself$$DropSprint",
+        "UnityEngine.Object$$set_name"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x359790",
+      "analysis_window_bytes": 656,
+      "method": "Eyes_Granny$$HasPlayerSight",
+      "calls": [
+        "HouseEnemySight$$CanSee"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3e95d0",
+      "analysis_window_bytes": 256,
+      "method": "P_hitGranny$$HitAttempt",
+      "calls": [
+        "AI_Granny$$PepperHit"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x359a20",
+      "analysis_window_bytes": 1408,
+      "method": "Eyes_Granny$$InSight",
+      "calls": [
+        "UnityEngine.GameObject$$get_transform",
+        "UnityEngine.Component$$get_transform",
+        "UnityEngine.Physics$$Linecast",
+        "UnityEngine.RaycastHit$$get_collider",
+        "UnityEngine.Component$$CompareTag",
+        "Eyes_Granny$$HasPlayerSight",
+        "AI_Granny$$IsPlayerInFront"
+      ],
+      "float_operands": [
+        [
+          "0x359cc1",
+          "movss",
+          1.0
+        ],
+        [
+          "0x359eb6",
+          "movss",
+          3.2
+        ]
+      ]
+    },
+    {
+      "rva": "0x2bfbc0",
+      "analysis_window_bytes": 576,
+      "method": "ShootingProcessGranny$$Launch",
+      "calls": [
+        "UnityEngine.GameObject$$TryGetComponent<object>",
+        "UnityEngine.Transform$$get_forward"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x359fa0",
+      "analysis_window_bytes": 32,
+      "method": "Eyes_Granny$$OnDisable",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x374700",
+      "analysis_window_bytes": 2976,
+      "method": "GrannyPlankKill$$OnTriggerEnter",
+      "calls": [
+        "System.SpanHelpers$$SequenceEqual",
+        "UnityEngine.Component$$get_gameObject",
+        "UnityEngine.GameObject$$get_tag",
+        "UnityEngine.Component$$GetComponent<object>",
+        "UnityEngine.Rigidbody$$get_isKinematic",
+        "PlankFall$$BreakPlank"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2deba0",
+      "analysis_window_bytes": 288,
+      "method": "SunnyGrannyEnemy$$OnTriggerExit",
+      "calls": [
+        "System.SpanHelpers$$SequenceEqual"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2ce910",
+      "analysis_window_bytes": 1008,
+      "method": "SpectralGranny$$OnTriggerStay",
+      "calls": [
+        "System.SpanHelpers$$SequenceEqual",
+        "UnityEngine.Component$$GetComponent<object>",
+        "EnemyController$$GrannyDeathS",
+        "EnemyController$$GrandpaDeathS",
+        "PlayerStatus$$NormalDeath"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2decc0",
+      "analysis_window_bytes": 288,
+      "method": "SunnyGrannyEnemy$$OnTriggerStay",
+      "calls": [
+        "System.SpanHelpers$$SequenceEqual"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3027f0",
+      "analysis_window_bytes": 368,
+      "method": "BlindSensor_Granny$$OnTriggerStay",
+      "calls": [
+        "UnityEngine.Component$$CompareTag",
+        "AI_Granny$$SensorPlayer"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3cc980",
+      "analysis_window_bytes": 976,
+      "method": "PickGranny$$OnTriggerStay",
+      "calls": [
+        "UnityEngine.Component$$get_gameObject",
+        "UnityEngine.PlayerPrefs$$GetInt",
+        "UnityEngine.Object$$get_name",
+        "System.SpanHelpers$$SequenceEqual",
+        "UnityEngine.GameObject$$get_activeSelf",
+        "UnityEngine.GameObject$$get_activeInHierarchy",
+        "UnityEngine.GameObject$$SetActive",
+        "UnityEngine.Object$$Destroy"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2bf3c0",
+      "analysis_window_bytes": 544,
+      "method": "ShootingProcessGranny$$ShootDart",
+      "calls": [
+        "ShootingProcessGranny$$CanFire",
+        "UnityEngine.Animation$$IsPlaying",
+        "ShootingProcessGranny$$Aim",
+        "ShootingProcessGranny$$Launch",
+        "UnityEngine.AudioSource$$Play"
+      ],
+      "float_operands": [
+        [
+          "0x2bf4b5",
+          "movss",
+          0.5
+        ]
+      ]
+    },
+    {
+      "rva": "0x3e9540",
+      "analysis_window_bytes": 144,
+      "method": "P_hitGranny$$ShouldApplyPepperHit",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2ced00",
+      "analysis_window_bytes": 160,
+      "method": "SpectralGranny$$SpectralNoiseLunge",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2bef60",
+      "analysis_window_bytes": 704,
+      "method": "ShootingProcessGranny$$Start",
+      "calls": [
+        "UnityEngine.AnimationState$$set_speed"
+      ],
+      "float_operands": [
+        [
+          "0x2bf001",
+          "movss",
+          1.1
+        ],
+        [
+          "0x2bf14d",
+          "movss",
+          2.5
+        ],
+        [
+          "0x2bf157",
+          "movss",
+          2.3
+        ],
+        [
+          "0x2bf161",
+          "movss",
+          1.8
+        ],
+        [
+          "0x2bf16b",
+          "movss",
+          1.4
+        ],
+        [
+          "0x2bf175",
+          "movss",
+          1.3
+        ]
+      ]
+    },
+    {
+      "rva": "0x2ceda0",
+      "analysis_window_bytes": 160,
+      "method": "SpectralGranny$$Start",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2dede0",
+      "analysis_window_bytes": 16,
+      "method": "SunnyGrannyEnemy$$Start",
+      "calls": [
+        "SunnyGrannyEnemy$$TeleportToSpot"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3752a0",
+      "analysis_window_bytes": 1136,
+      "method": "GrannyRobot$$Start",
+      "calls": [
+        "UnityEngine.Transform$$set_parent",
+        "UnityEngine.Object$$set_name"
+      ],
+      "float_operands": [
+        [
+          "0x375600",
+          "movss",
+          2.0
+        ],
+        [
+          "0x375641",
+          "movss",
+          1.8
+        ]
+      ]
+    },
+    {
+      "rva": "0x2cee40",
+      "analysis_window_bytes": 240,
+      "method": "SpectralGranny$$StartLunge",
+      "calls": [
+        "UnityEngine.Animation$$CrossFade",
+        "UnityEngine.MonoBehaviour$$StartCoroutine"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2dedf0",
+      "analysis_window_bytes": 464,
+      "method": "SunnyGrannyEnemy$$TeleportToSpot",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2defc0",
+      "analysis_window_bytes": 2832,
+      "method": "SunnyGrannyEnemy$$Update",
+      "calls": [
+        "UnityEngine.Transform$$LookAt",
+        "UnityEngine.Light$$set_intensity",
+        "UnityEngine.AudioSource$$SetPitch",
+        "SunnyGrannyEnemy$$TeleportToSpot"
+      ],
+      "float_operands": [
+        [
+          "0x2df289",
+          "mulss",
+          5.0
+        ],
+        [
+          "0x2df2e1",
+          "movss",
+          0.5
+        ],
+        [
+          "0x2df3a5",
+          "movss",
+          0.495
+        ],
+        [
+          "0x2df404",
+          "movss",
+          0.45
+        ],
+        [
+          "0x2df47c",
+          "mulss",
+          1.1
+        ],
+        [
+          "0x2df520",
+          "comiss",
+          25.0
+        ],
+        [
+          "0x2df5d0",
+          "movss",
+          6.0
+        ],
+        [
+          "0x2df69d",
+          "movss",
+          1.55
+        ],
+        [
+          "0x2df715",
+          "mulss",
+          0.13
+        ],
+        [
+          "0x2df734",
+          "comiss",
+          11.0
+        ]
+      ]
+    },
+    {
+      "rva": "0x37c410",
+      "analysis_window_bytes": 704,
+      "method": "Halloween_GrannyR$$Update",
+      "calls": [
+        "UnityEngine.PlayerPrefs$$GetInt"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2f9870",
+      "analysis_window_bytes": 160,
+      "method": "AtticDoorManage$$DoorOpenLockProcess",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2fd370",
+      "analysis_window_bytes": 160,
+      "method": "BackdoorManage$$DoorOpenLockProcess",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2f9a30",
+      "analysis_window_bytes": 592,
+      "method": "AtticDoorManage$$OpenDoor",
+      "calls": [
+        "AtticDoorManage$$get_CanStartOpening",
+        "UnityEngine.Animation$$get_Item",
+        "UnityEngine.AnimationState$$set_wrapMode",
+        "UnityEngine.AnimationState$$get_name",
+        "UnityEngine.Animation$$Play",
+        "UnityEngine.Object$$set_name",
+        "AtticDoorManage$$PlaySound",
+        "UnityEngine.MonoBehaviour$$StartCoroutine"
+      ],
+      "literals": {
+        "0x1f26908": "InnerdoorOpen_1",
+        "0x1f221b8": "YastkIsChased"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x2fd530",
+      "analysis_window_bytes": 640,
+      "method": "BackdoorManage$$OpenDoor",
+      "calls": [
+        "BackdoorManage$$CanAttempt",
+        "UnityEngine.Animation$$get_Item",
+        "UnityEngine.AnimationState$$set_wrapMode",
+        "UnityEngine.AnimationState$$get_name",
+        "UnityEngine.Animation$$Play",
+        "BackdoorManage$$Evaluate",
+        "UnityEngine.Object$$set_name",
+        "BackdoorManage$$PlaySound",
+        "UnityEngine.MonoBehaviour$$StartCoroutine"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2de810",
+      "analysis_window_bytes": 16,
+      "method": "StealDoorHit$$OpenIt",
+      "calls": [
+        "StealDoorHit$$TryOpen"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3e8d30",
+      "analysis_window_bytes": 160,
+      "method": "PushSecretDoorTrigger$$OpenLittle",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2de670",
+      "analysis_window_bytes": 144,
+      "method": "StealDoorHit$$ShouldOpen",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2de820",
+      "analysis_window_bytes": 896,
+      "method": "StealDoorHit$$TryOpen",
+      "calls": [
+        "UnityEngine.Component$$GetComponent<object>",
+        "UnityEngine.AudioSource$$PlayOneShot",
+        "UnityEngine.GameObject$$GetComponent<object>",
+        "UnityEngine.Animation$$Play",
+        "AnimatedStuff$$RenameTarget",
+        "UnityEngine.Component$$GetComponentInParent<object>",
+        "UnityEngine.Material$$set_color"
+      ],
+      "literals": {
+        "0x1f24520": "skjutPlatta",
+        "0x1f24510": "skjutPlattaDel1",
+        "0x1f21eb0": "StealDoor"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x3297b0",
+      "analysis_window_bytes": 256,
+      "method": "DoorRay$$ActivateDoorRing",
+      "calls": [
+        "DoorRay$$SetActiveIfChanged"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3e51d0",
+      "analysis_window_bytes": 400,
+      "method": "PlayHouseDoor$$AttemptLock",
+      "calls": [
+        "UnityEngine.Component$$GetComponent<object>",
+        "UnityEngine.AudioSource$$PlayOneShot",
+        "UnityEngine.MonoBehaviour$$StartCoroutine"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x328e70",
+      "analysis_window_bytes": 2080,
+      "method": "DoorRay$$Awake",
+      "calls": [
+        "UnityEngine.GameObject$$GetComponent<object>"
+      ],
+      "literals": {
+        "0x1f22098": "Door"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x327f70",
+      "analysis_window_bytes": 160,
+      "method": "DoorRay$$CanAct",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3287d0",
+      "analysis_window_bytes": 784,
+      "method": "DoorRay$$CanActThisFrame",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2fd260",
+      "analysis_window_bytes": 272,
+      "method": "BackdoorManage$$CanAttempt",
+      "calls": [
+        "UnityEngine.Object$$get_name",
+        "System.SpanHelpers$$SequenceEqual"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x328010",
+      "analysis_window_bytes": 176,
+      "method": "DoorRay$$CanUse",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3e8a60",
+      "analysis_window_bytes": 176,
+      "method": "PushSecretDoorTrigger$$ClickButton",
+      "calls": [
+        "UnityEngine.MonoBehaviour$$StartCoroutine"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2fd1d0",
+      "analysis_window_bytes": 144,
+      "method": "BackdoorManage$$Evaluate",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3e8930",
+      "analysis_window_bytes": 144,
+      "method": "PushSecretDoorTrigger$$Evaluate",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3e89c0",
+      "analysis_window_bytes": 160,
+      "method": "PushSecretDoorTrigger$$EvaluateEvent",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2f5ab0",
+      "analysis_window_bytes": 1888,
+      "method": "WindowJumping$$JumpOutside",
+      "calls": [
+        "UnityEngine.GameObject$$GetComponent<object>",
+        "MobileFPS$$ResetRotation",
+        "UnityEngine.Transform$$set_parent",
+        "UnityEngine.Transform$$set_localEulerAngles",
+        "UnityEngine.MonoBehaviour$$StartCoroutine"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2f52d0",
+      "analysis_window_bytes": 2016,
+      "method": "WindowJumping$$JumpInside",
+      "calls": [
+        "UnityEngine.GameObject$$GetComponent<object>",
+        "MobileFPS$$ResetRotation",
+        "UnityEngine.Transform$$set_parent",
+        "UnityEngine.Transform$$set_localEulerAngles",
+        "UnityEngine.MonoBehaviour$$StartCoroutine"
+      ],
+      "float_operands": [
+        [
+          "0x2f5519",
+          "movss",
+          14.2917995
+        ]
+      ]
+    },
+    {
+      "rva": "0x2f5230",
+      "analysis_window_bytes": 160,
+      "method": "WindowJumping$$GoingOutside",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2f5190",
+      "analysis_window_bytes": 160,
+      "method": "WindowJumping$$GoingInside",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2ec2e0",
+      "analysis_window_bytes": 384,
+      "method": "VentTriggerPush$$OnTriggerEnter",
+      "calls": [
+        "VentTriggerPush$$HitI"
+      ],
+      "literals": {
+        "0x1f231b0": "Player"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x2ec170",
+      "analysis_window_bytes": 368,
+      "method": "VentTriggerPush$$HitI",
+      "calls": [
+        "UnityEngine.Object$$Destroy"
+      ],
+      "literals": {
+        "0x1f261a0": "VentSnurra"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x2ec0f0",
+      "analysis_window_bytes": 128,
+      "method": "VentTriggerPush$$ShouldPushVent",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2e6bf0",
+      "analysis_window_bytes": 624,
+      "method": "TriggerMomCrawl$$OnTriggerEnter",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2e6b70",
+      "analysis_window_bytes": 128,
+      "method": "TriggerMomCrawl$$ShouldStartCrawl",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2e68e0",
+      "analysis_window_bytes": 144,
+      "method": "TriggerFall$$Start",
+      "calls": [
+        "UnityEngine.Component$$GetComponent<object>"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2e6730",
+      "analysis_window_bytes": 432,
+      "method": "TriggerFall$$ApplyFall",
+      "calls": [
+        "UnityEngine.Component$$GetComponent<object>",
+        "UnityEngine.AudioSource$$PlayOneShot",
+        "UnityEngine.Debug$$Log"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2e64a0",
+      "analysis_window_bytes": 656,
+      "method": "TriggerFall$$OnTriggerStay",
+      "calls": [
+        "UnityEngine.GameObject$$CompareTag",
+        "TriggerFall$$ApplyFall"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2e6410",
+      "analysis_window_bytes": 144,
+      "method": "TriggerFall$$EvaluateFall",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2e51b0",
+      "analysis_window_bytes": 544,
+      "method": "TriggerBrokeFloor$$OnTriggerEnter",
+      "calls": [
+        "TriggerBrokeFloor$$BreakPlanks"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2e50f0",
+      "analysis_window_bytes": 192,
+      "method": "TriggerBrokeFloor$$NatureResponds",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2e4a00",
+      "analysis_window_bytes": 1776,
+      "method": "TriggerBrokeFloor$$BreakPlanks",
+      "calls": [
+        "UnityEngine.AudioSource$$PlayClipAtPoint",
+        "UnityEngine.GameObject$$GetComponent<object>",
+        "UnityEngine.MonoBehaviour$$StartCoroutine"
+      ],
+      "float_operands": [
+        [
+          "0x2e4b9c",
+          "movss",
+          1.0
+        ]
+      ]
+    },
+    {
+      "rva": "0x2e4980",
+      "analysis_window_bytes": 128,
+      "method": "TriggerBrokeFloor$$GetCleanupDelay",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2e3d90",
+      "analysis_window_bytes": 96,
+      "method": "HandlePuzzles$$PlaceP2",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2de700",
+      "analysis_window_bytes": 272,
+      "method": "StealDoorHit$$OnTriggerEnter",
+      "calls": [
+        "StealDoorHit$$TryOpen"
+      ],
+      "literals": {
+        "0x1f24540": "arrow"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x2dd810",
+      "analysis_window_bytes": 304,
+      "method": "SprintRemovesItself$$DropSprint",
+      "calls": [
+        "UnityEngine.GameObject$$GetComponent<object>"
+      ],
+      "float_operands": [
+        [
+          "0x2dd8eb",
+          "addss",
+          1.0
+        ]
+      ]
+    },
+    {
+      "rva": "0x3fc030",
+      "analysis_window_bytes": 784,
+      "method": "ScrewdriverCan$$OnCollisionEnter",
+      "calls": [
+        "UnityEngine.Collision$$get_gameObject",
+        "UnityEngine.AudioSource$$PlayOneShot"
+      ],
+      "literals": {
+        "0x1f24540": "arrow",
+        "0x1f235d8": "Default",
+        "0x1f22080": "Item"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x3fbfb0",
+      "analysis_window_bytes": 128,
+      "method": "ScrewdriverCan$$ShouldRelease",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3fbc70",
+      "analysis_window_bytes": 832,
+      "method": "ScrewDart$$ApplyKnock",
+      "calls": [],
+      "literals": {
+        "0x1f235d8": "Default",
+        "0x1f22080": "Item"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x3fbc60",
+      "analysis_window_bytes": 16,
+      "method": "ScrewDart$$processKnocked",
+      "calls": [
+        "ScrewDart$$ApplyKnock"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3fbb90",
+      "analysis_window_bytes": 208,
+      "method": "ScrewDart$$OnCollisionEnter",
+      "calls": [
+        "UnityEngine.Collision$$get_gameObject",
+        "ScrewDart$$ApplyKnock"
+      ],
+      "literals": {
+        "0x1f24540": "arrow"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x3fbb00",
+      "analysis_window_bytes": 144,
+      "method": "ScrewDart$$EvaluateKnock",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3e6840",
+      "analysis_window_bytes": 752,
+      "method": "PrisonCaptureTrigger$$Update",
+      "calls": [
+        "UnityEngine.Time$$get_deltaTime",
+        "UnityEngine.Component$$get_gameObject",
+        "UnityEngine.GameObject$$get_transform",
+        "UnityEngine.AudioSource$$PlayClipAtPoint",
+        "UnityEngine.Renderer$$GetMaterial",
+        "UnityEngine.Material$$set_color",
+        "UnityEngine.MonoBehaviour$$StartCoroutine",
+        "UnityEngine.GameObject$$GetComponent<object>",
+        "UnityEngine.Collider$$set_enabled",
+        "UnityEngine.Rigidbody$$set_isKinematic",
+        "UnityEngine.Behaviour$$set_enabled",
+        "UnityEngine.GameObject$$SetActive"
+      ],
+      "float_operands": [
+        [
+          "0x3e68b4",
+          "movss",
+          1.0
+        ],
+        [
+          "0x3e6a46",
+          "comiss",
+          2.0
+        ]
+      ]
+    },
+    {
+      "rva": "0x3e63f0",
+      "analysis_window_bytes": 1104,
+      "method": "PrisonCaptureTrigger$$OnTriggerEnter",
+      "calls": [
+        "System.SpanHelpers$$SequenceEqual",
+        "UnityEngine.Component$$get_transform",
+        "UnityEngine.GameObject$$GetComponent<object>",
+        "UnityEngine.MeshCollider$$set_convex",
+        "UnityEngine.Animation$$Play",
+        "UnityEngine.AudioSource$$PlayOneShot"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3e6350",
+      "analysis_window_bytes": 160,
+      "method": "PrisonCaptureTrigger$$ColorLamp",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3e6240",
+      "analysis_window_bytes": 272,
+      "method": "PrisonCaptureTrigger$$AttemptOpen",
+      "calls": [
+        "UnityEngine.GameObject$$GetComponent<object>",
+        "UnityEngine.AudioSource$$PlayOneShot"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3e5360",
+      "analysis_window_bytes": 160,
+      "method": "PlayHouseDoor$$LockedAnim",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3de020",
+      "analysis_window_bytes": 624,
+      "method": "PlankPlacementTrigger$$Apply",
+      "calls": [
+        "UnityEngine.GameObject$$SetActive"
+      ],
+      "literals": {
+        "0x1f231b0": "Player"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x3de010",
+      "analysis_window_bytes": 16,
+      "method": "PlankPlacementTrigger$$OnTriggerStay",
+      "calls": [
+        "PlankPlacementTrigger$$Apply"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3de000",
+      "analysis_window_bytes": 16,
+      "method": "PlankPlacementTrigger$$OnTriggerExit",
+      "calls": [
+        "PlankPlacementTrigger$$Apply"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3ddf70",
+      "analysis_window_bytes": 144,
+      "method": "PlankPlacementTrigger$$EvaluateHighlight",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3ddb20",
+      "analysis_window_bytes": 1104,
+      "method": "PlankFall$$BreakPlank",
+      "calls": [
+        "UnityEngine.Component$$GetComponent<object>",
+        "UnityEngine.AudioSource$$PlayClipAtPoint",
+        "UnityEngine.GameObject$$AddComponent<object>",
+        "UnityEngine.Object$$set_name"
+      ],
+      "literals": {
+        "0x1f26080": "Plank",
+        "0x1f22080": "Item",
+        "0x1f2f690": "BrokePlank"
+      },
+      "float_operands": [
+        [
+          "0x3ddc8f",
+          "movss",
+          1.0
+        ]
+      ]
+    },
+    {
+      "rva": "0x3d7520",
+      "analysis_window_bytes": 23872,
+      "method": "PickRay$$Update",
+      "calls": [
+        "System.Single$$Equals",
+        "PickRay$$GetAmmoIndicators",
+        "PickRay$$SetActiveIfChanged",
+        "UnityEngine.GameObject$$get_activeSelf",
+        "PickRay$$ReadEquipment",
+        "UnityEngine.Input$$GetKeyDownInt",
+        "PickRay$$CanActThisFrame",
+        "UnityEngine.AudioSource$$PlayOneShot",
+        "UnityEngine.Transform$$get_position",
+        "UnityEngine.Transform$$get_rotation",
+        "UnityEngine.GameObject$$get_transform",
+        "UnityEngine.Transform$$get_forward",
+        "UnityEngine.Vector3$$op_Multiply",
+        "UnityEngine.Rigidbody$$AddForce",
+        "UnityEngine.ParticleSystem$$get_isPlaying",
+        "PickRay$$ShowNeedText",
+        "UnityEngine.ParticleSystem$$Play",
+        "UnityEngine.Object$$op_Inequality",
+        "UnityEngine.AudioSource$$Play",
+        "HandlePuzzles$$OpenRemote",
+        "UnityEngine.Animation$$get_isPlaying",
+        "UnityEngine.Animation$$Stop",
+        "UnityEngine.Animation$$CrossFade",
+        "PickRay$$ShootGun1",
+        "PickRay$$FireDoubleBarrel",
+        "UnityEngine.Animation$$Play",
+        "PickRay$$ShootGun2",
+        "PickRay$$HandleButtonClick1",
+        "PickRay$$ClearInteractionInput",
+        "PickRay$$SetEnabledIfChanged",
+        "UnityEngine.Component$$get_gameObject",
+        "UnityEngine.Component$$get_transform",
+        "UnityEngine.Transform$$TransformDirection",
+        "UnityEngine.UIElements.EasingFunction$$op_Implicit",
+        "UnityEngine.Physics$$Raycast",
+        "UnityEngine.RaycastHit$$get_collider",
+        "UnityEngine.Object$$get_name",
+        "PickRay$$ReadTarget",
+        "UnityEngine.Object$$op_Equality",
+        "UnityEngine.Transform$$set_position",
+        "PickRay$$CheckItemDropping",
+        "PickRay$$TryInteractionHit",
+        "AnimatedStuff$$get_IsInteractionBusy",
+        "PickRay.InteractionPress$$Read",
+        "AnimatedStuff$$get_InteractionName",
+        "PickRay$$TurnOffItemTexts",
+        "PickRay$$ShowRing",
+        "PickRay$$StopSetOfTexts",
+        "PickRay$$HideRing",
+        "PlankFall$$BreakPlank",
+        "CameraSmack$$SmackCam",
+        "PickRay$$IsAvailable",
+        "UnityEngine.GameObject$$SetActive",
+        "HandlePuzzles$$OpenHatchSpiderCellar",
+        "HandlePuzzles$$WheelCrankRotate",
+        "HandlePuzzles$$WoodenStickPlaced",
+        "HandlePuzzles$$UseRustyPadlock",
+        "UnityEngine.Object$$Destroy",
+        "HandlePuzzles$$CuttingWire1",
+        "HandlePuzzles$$CuttingWire2",
+        "HandlePuzzles$$CutAtticWires",
+        "HandlePuzzles$$UseWPKey",
+        "HandlePuzzles$$PutBook",
+        "AnimatedStuff$$RenameTarget",
+        "AtticSpider$$MeatIsThere",
+        "HandlePuzzles$$UseBattery",
+        "HandlePuzzles$$NoBattery",
+        "HandlePuzzles$$UsePadlockKey",
+        "HandlePuzzles$$UsePadlockKey2",
+        "PickRay$$GetHoveredAudio",
+        "UnityEngine.AudioSource$$get_isPlaying",
+        "HandlePuzzles$$OpenPort",
+        "HandlePuzzles$$UseElecKey",
+        "ChargeBulb$$ZapIT",
+        "UnityEngine.Bounds$$get_center",
+        "EnemyController$$GrandpaDeathSBed",
+        "HandlePuzzles$$OpenTrunkCarKey",
+        "HandlePuzzles$$PlaceMelon",
+        "HandlePuzzles$$PlacePlank",
+        "HandlePuzzles$$UseSpecialKey",
+        "HandlePuzzles$$CarBatteryPlace",
+        "HandlePuzzles$$EnginePlace",
+        "UnityEngine.Collider$$set_enabled",
+        "HandlePuzzles$$UseSparkplug",
+        "HandlePuzzles$$PlaceFusePanel",
+        "HandlePuzzles$$PlaceUSB",
+        "PickRay$$HeldPiece",
+        "PickRay$$ChoosePiece",
+        "HandlePuzzles$$PlaceP4",
+        "EndCam1_1$$CamSwitch",
+        "HandlePuzzles$$PlaceP2",
+        "EndCam1_1$$BloodOnTheGroundAppears",
+        "HandlePuzzles$$StartRecharging",
+        "HandlePuzzles$$UsePlayhouse",
+        "HandlePuzzles$$UseCode",
+        "HandlePuzzles$$ExtremeUnlock",
+        "HandlePuzzles$$PullBookshelf",
+        "HandlePuzzles$$HitPlankDoor",
+        "PickRay$$PlanExit",
+        "HandlePuzzles$$MasterKeyUsed",
+        "Escapes$$EscapeDoor",
+        "Escapes$$EscapeRobo",
+        "HandlePuzzles$$CutChains",
+        "HandlePuzzles$$OpenSafe",
+        "HandlePuzzles$$OpenIronDoors",
+        "UnityEngine.Collider$$get_isTrigger",
+        "UnityEngine.RaycastHit$$get_rigidbody",
+        "UnityEngine.GameObject$$CompareTag",
+        "UnityEngine.Input$$GetKeyInt",
+        "CrowManage$$FillPlate",
+        "PickRay$$ClearInteractionUI",
+        "PickRay$$ShowHighlight",
+        "PickRay$$SelectDartAction",
+        "PickRay$$PlanReload",
+        "PickRay$$PickShooty",
+        "WeightController$$RevSH2",
+        "PickRay$$ReadPickupItem",
+        "Inventory$$GetItemDefByName",
+        "Inventory$$EquipItem",
+        "PickRay$$PickShotgun",
+        "UnityEngine.PlayerPrefs$$GetFloat",
+        "PickRay$$ShowFirstPickupHint",
+        "UnityEngine.PlayerPrefs$$SetFloat"
+      ],
+      "literals": {
+        "0x1f2c390": "It's empty",
+        "0x1f26098": "Crossbow",
+        "0x1f2c388": "ELscrew",
+        "0x1f2c380": "I need to recharge the baton",
+        "0x1f2c378": "I need a padlock code",
+        "0x1f2c370": "ScrewedIt",
+        "0x1f2c368": "I need a playhouse key",
+        "0x1f2c360": "InteractedAlready!",
+        "0x1f2c358": "Pepper spray",
+        "0x1f2c350": "I need some sort of data container",
+        "0x1f2c348": "Tranquilizer dart",
+        "0x1f2c340": "It's recharged",
+        "0x1f2c338": "There are missing cogwheels",
+        "0x1f2c330": "I need a hammer",
+        "0x1f2c328": "I need a winch handle",
+        "0x1f2c320": "It's already loaded",
+        "0x1f2c318": "ShootShooty",
+        "0x1f2c310": "There's something inside this watermelon",
+        "0x1f2c308": "I need a special key",
+        "0x1f2c300": "I need a fuse",
+        "0x1f2c2f8": "Melon_PickUpsCount",
+        "0x1f2c2f0": "I need some sort of padlock key",
+        "0x1f2c2e8": "Double barrel shotgun",
+        "0x1f2c2e0": "I need a safe key",
+        "0x1f22110": "Shotgun2",
+        "0x1f2c2d8": "ChargedBulbYes",
+        "0x1f2c2d0": "I need a crossbow",
+        "0x1f2c2c8": "ShootShootyEmpty",
+        "0x1f2c2c0": "Pics_PickUpsCount",
+        "0x1f2c2b8": "Load_0",
+        "0x1f2c2b0": "I can't escape yet",
+        "0x1f2c2a8": "Shoot",
+        "0x1f2c2a0": "Freeze trap",
+        "0x1f2c4f8": "Load",
+        "0x1f2c298": "There are missing painting pieces",
+        "0x1f2c290": "I need a master key",
+        "0x1f2c288": "Poison trap",
+        "0x1f2c280": "I need a wooden stick",
+        "0x1f2c278": "tanklockOpen",
+        "0x1f2c270": "Shotgun ammo",
+        "0x1f2c268": "screwAnim",
+        "0x1f2c260": "PressButton",
+        "0x1f2c258": "I need a wrench",
+        "0x1f24540": "arrow",
+        "0x1f2c250": "I need a spider key",
+        "0x1f2c248": "I need to break this camera",
+        "0x1f2c240": "An empty bowl",
+        "0x1f2c238": "I need a battery",
+        "0x1f2c230": "Something is wrong. The Robot won't charge",
+        "0x1f2c228": "I need to find a switch",
+        "0x1f2c220": "I need something electric",
+        "0x1f2c218": "An electric coil",
+        "0x1f2c210": "I need cutting pliers",
+        "0x1f2c208": "I need a wheel crank",
+        "0x1f2c200": "I need a car key",
+        "0x1f2c1f8": "I need a cabinet key",
+        "0x1f2c1f0": "I need a screwdriver",
+        "0x1f2c1e8": "I need a gasoline can",
+        "0x1f2c1e0": "Looks like a piece of a puzzle. Maybe I can place it somewhere",
+        "0x1f2c1d8": "Untagged",
+        "0x1f2c1d0": "I need a shotgun",
+        "0x1f2c1c8": "I could electrocute him",
+        "0x1f2c1c0": "I need a car battery",
+        "0x1f2c1b8": "There are missing shotgun parts",
+        "0x1f2c1b0": "Reload",
+        "0x1f2c1a8": "I need to get closer",
+        "0x1f2c1a0": "I need an engine part",
+        "0x1f2c198": "It's locked",
+        "0x1f2c190": "This is no ordinary book. It must have a use",
+        "0x1f2c188": "This is a dangerous cutting tool",
+        "0x1f2c180": "Screw2Open",
+        "0x1f2c440": "ammo",
+        "0x1f2c178": "Maybe I can put some sort of book here",
+        "0x1f2c170": "Screw1Open",
+        "0x1f2c168": "Maybe I can use a plank",
+        "0x1f2c160": "I need a spark plug",
+        "0x1f2c158": "Spak",
+        "0x1f2c150": "I need a chain cutter",
+        "0x1f2c148": "An empty plate",
+        "0x1f2c140": "Maybe I can put some weight on the weight plate",
+        "0x1f2c138": "I need a padlock key",
+        "0x1f2c130": "I need a weapon key",
+        "0x1f2c128": "Book_PickUpsCount"
+      },
+      "float_operands": [
+        [
+          "0x3d80e5",
+          "movss",
+          1.0
+        ],
+        [
+          "0x3d89a8",
+          "movss",
+          0.6
+        ],
+        [
+          "0x3da053",
+          "comiss",
+          2.0
+        ],
+        [
+          "0x3da143",
+          "comiss",
+          2.0
+        ],
+        [
+          "0x3dae4e",
+          "ucomiss",
+          4.0
+        ]
+      ]
+    },
+    {
+      "rva": "0x3d6540",
+      "analysis_window_bytes": 4064,
+      "method": "PickRay$$ResolveInteraction",
+      "calls": [
+        "UnityEngine.Transform$$get_forward",
+        "UnityEngine.Physics$$get_defaultPhysicsScene",
+        "UnityEngine.PhysicsScene$$Raycast",
+        "UnityEngine.RaycastHit$$get_collider",
+        "PickRay$$IsPickup",
+        "PickRay$$TryPickupBox",
+        "PickRay$$ClassifyInteraction",
+        "PickRay$$InPickupBox",
+        "UnityEngine.Physics$$SphereCastNonAlloc"
+      ],
+      "float_operands": [
+        [
+          "0x3d68ae",
+          "comiss",
+          1e-05
+        ],
+        [
+          "0x3d6e96",
+          "movss",
+          0.105
+        ],
+        [
+          "0x3d7088",
+          "comiss",
+          0.0025
+        ],
+        [
+          "0x3d7144",
+          "movss",
+          0.01
+        ]
+      ]
+    },
+    {
+      "rva": "0x3d5f20",
+      "analysis_window_bytes": 1568,
+      "method": "PickRay$$TryPickupBox",
+      "calls": [
+        "UnityEngine.Physics$$SphereCastNonAlloc",
+        "UnityEngine.RaycastHit$$get_collider",
+        "PickRay$$IsPickup",
+        "PickRay$$InPickupBox",
+        "UnityEngine.Physics$$get_defaultPhysicsScene",
+        "UnityEngine.PhysicsScene$$Raycast",
+        "PickRay$$ClassifyInteraction"
+      ],
+      "float_operands": [
+        [
+          "0x3d606c",
+          "movss",
+          0.6
+        ],
+        [
+          "0x3d60b4",
+          "movss",
+          0.02
+        ]
+      ]
+    },
+    {
+      "rva": "0x3d3e50",
+      "analysis_window_bytes": 1552,
+      "method": "PickRay$$ClassifyInteraction",
+      "calls": [
+        "UnityEngine.RaycastHit$$get_collider",
+        "UnityEngine.GameObject$$TryGetComponent<object>",
+        "UnityEngine.Collider$$get_isTrigger",
+        "UnityEngine.RaycastHit$$get_rigidbody",
+        "UnityEngine.Component$$CompareTag",
+        "AnimatedStuff$$get_InteractionName",
+        "UnityEngine.Object$$get_name",
+        "DoorRay$$IsInteraction",
+        "System.SpanHelpers$$SequenceEqual",
+        "PickRay$$ReadTarget"
+      ],
+      "literals": {
+        "0x1f22110": "Shotgun2",
+        "0x1f24540": "arrow",
+        "0x1f2c440": "ammo",
+        "0x1f21ea0": "ProcessState"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x3d3c80",
+      "analysis_window_bytes": 464,
+      "method": "PickRay$$TryInteractionHit",
+      "calls": [
+        "PickRay$$ResolveInteraction",
+        "UnityEngine.RaycastHit$$get_collider"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3d0b10",
+      "analysis_window_bytes": 976,
+      "method": "PickRay$$PickShooty",
+      "calls": [
+        "UnityEngine.GameObject$$GetComponent<object>",
+        "UnityEngine.Animation$$CrossFade"
+      ],
+      "float_operands": [
+        [
+          "0x3d0e00",
+          "ucomiss",
+          1.0
+        ],
+        [
+          "0x3d0e0b",
+          "ucomiss",
+          2.0
+        ]
+      ]
+    },
+    {
+      "rva": "0x3d0880",
+      "analysis_window_bytes": 16,
+      "method": "PickRay$$HandleButtonClick1",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3bbf60",
+      "analysis_window_bytes": 14560,
+      "method": "ObjectsManager$$Start",
+      "calls": [
+        "UnityEngine.PlayerPrefs$$GetInt",
+        "UnityEngine.GameObject$$SetActive",
+        "UnityEngine.GameObject$$get_transform",
+        "UnityEngine.Transform$$get_position_Injected",
+        "UnityEngine.Transform$$set_position_Injected",
+        "UnityEngine.Transform$$get_rotation_Injected",
+        "UnityEngine.Transform$$set_rotation_Injected",
+        "UnityEngine.Transform$$get_position",
+        "UnityEngine.Transform$$set_position",
+        "UnityEngine.Transform$$get_rotation",
+        "UnityEngine.Transform$$set_rotation",
+        "UnityEngine.Random$$Range",
+        "UnityEngine.PlayerPrefs$$SetInt",
+        "UnityEngine.PlayerPrefs$$Save",
+        "UnityEngine.Object$$op_Inequality"
+      ],
+      "float_operands": [
+        [
+          "0x3bf5c4",
+          "ucomiss",
+          1.0
+        ],
+        [
+          "0x3bf5e5",
+          "ucomiss",
+          3.0
+        ]
+      ]
+    },
+    {
+      "rva": "0x3ba2a0",
+      "analysis_window_bytes": 160,
+      "method": "MomCrawlHandle$$MomOFF",
+      "calls": [
+        "MomCrawlHandle$$EvaluateCrawl"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3ba140",
+      "analysis_window_bytes": 352,
+      "method": "MomCrawlHandle$$DetachKey",
+      "calls": [
+        "MomCrawlHandle$$EvaluateCrawl",
+        "UnityEngine.Transform$$set_parent"
+      ],
+      "literals": {
+        "0x1f24dc8": "CURVERSION"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x3ba0c0",
+      "analysis_window_bytes": 128,
+      "method": "MomCrawlHandle$$EvaluateCrawl",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3b93b0",
+      "analysis_window_bytes": 736,
+      "method": "MomActivation$$OnTriggerEnter",
+      "calls": [
+        "UnityEngine.Object$$Destroy"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3b9330",
+      "analysis_window_bytes": 128,
+      "method": "MomActivation$$ShouldActivateMom",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3b8560",
+      "analysis_window_bytes": 2800,
+      "method": "MobileFPS$$Update",
+      "calls": [
+        "UnityEngine.Physics$$CheckSphere",
+        "UnityEngine.Transform$$get_localEulerAngles",
+        "UnityEngine.Time$$get_deltaTime",
+        "UnityEngine.Transform$$set_localEulerAngles",
+        "UnityEngine.AnimationState$$set_speed",
+        "MobileFPS$$HandlePlayerMovement",
+        "MobileFPS$$UpdateHeadBob",
+        "MobileFPS$$GetTouchInput",
+        "UnityEngine.GameObject$$get_transform",
+        "UnityEngine.CharacterController$$get_isGrounded"
+      ],
+      "float_operands": [
+        [
+          "0x3b85c2",
+          "movss",
+          1.0
+        ],
+        [
+          "0x3b85d3",
+          "movss",
+          6.0
+        ],
+        [
+          "0x3b85e2",
+          "movss",
+          0.3
+        ],
+        [
+          "0x3b85ec",
+          "movss",
+          2.8
+        ],
+        [
+          "0x3b887b",
+          "comiss",
+          180.0
+        ],
+        [
+          "0x3b8884",
+          "subss",
+          360.0
+        ],
+        [
+          "0x3b89e6",
+          "movss",
+          0.7
+        ]
+      ]
+    },
+    {
+      "rva": "0x3b82b0",
+      "analysis_window_bytes": 80,
+      "method": "MobileFPS$$Start",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3b6fc0",
+      "analysis_window_bytes": 1280,
+      "method": "MobileFPS$$GetTouchInput",
+      "calls": [],
+      "float_operands": [
+        [
+          "0x3b70c8",
+          "movss",
+          0.0174533
+        ]
+      ]
+    },
+    {
+      "rva": "0x3b40e0",
+      "analysis_window_bytes": 1264,
+      "method": "MelonCut$$OnTriggerEnter",
+      "calls": [
+        "UnityEngine.Object$$get_name",
+        "System.SpanHelpers$$SequenceEqual",
+        "UnityEngine.GameObject$$SetActive"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3b3ec0",
+      "analysis_window_bytes": 160,
+      "method": "MelonContainItem$$StopPlacedItemLogic",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3b3e10",
+      "analysis_window_bytes": 176,
+      "method": "MelonContainItem$$Start",
+      "calls": [
+        "UnityEngine.MonoBehaviour$$StartCoroutine"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3b32a0",
+      "analysis_window_bytes": 2928,
+      "method": "MelonContainItem$$OnTriggerEnter",
+      "calls": [
+        "UnityEngine.Transform$$set_parent",
+        "UnityEngine.GameObject$$GetComponent<object>",
+        "System.SpanHelpers$$SequenceEqual",
+        "System.ThrowHelper$$ThrowIndexOutOfRangeException"
+      ],
+      "literals": {
+        "0x1f29bb0": "Remote",
+        "0x1f29ba8": "OrangeCog",
+        "0x1f29ba0": "PDKey",
+        "0x1f2ba78": "CabinetKey",
+        "0x1f266a8": "WPKey",
+        "0x1f2ba50": "PlayKey",
+        "0x1f29b90": "MasterKey",
+        "0x1f2b9f8": "SparkPlug",
+        "0x1f22080": "Item",
+        "0x1f29b88": "RustyKey",
+        "0x1f29b78": "RedCog",
+        "0x1f266a0": "CarKey"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x3b3230",
+      "analysis_window_bytes": 112,
+      "method": "MelonContainItem$$PlacementDelay",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3b31b0",
+      "analysis_window_bytes": 128,
+      "method": "MelonContainItem$$SelectSpot",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3b3130",
+      "analysis_window_bytes": 128,
+      "method": "MelonContainItem$$ShouldPlace",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3974a0",
+      "analysis_window_bytes": 320,
+      "method": "KickHatch$$Start",
+      "calls": [
+        "UnityEngine.Component$$GetComponent<object>"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x397170",
+      "analysis_window_bytes": 816,
+      "method": "KickHatch$$PushHatch",
+      "calls": [],
+      "float_operands": [
+        [
+          "0x397315",
+          "comiss",
+          1e-05
+        ]
+      ]
+    },
+    {
+      "rva": "0x397010",
+      "analysis_window_bytes": 352,
+      "method": "KickHatch$$TryGetHatch",
+      "calls": [
+        "UnityEngine.Component$$TryGetComponent<object>",
+        "UnityEngine.Object$$get_name",
+        "System.SpanHelpers$$SequenceEqual"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x396740",
+      "analysis_window_bytes": 2256,
+      "method": "KickHatch$$PushNearbyHatch",
+      "calls": [
+        "UnityEngine.Physics$$OverlapSphereNonAlloc",
+        "KickHatch$$TryGetHatch",
+        "System.Array$$Clear",
+        "UnityEngine.Physics$$OverlapSphere",
+        "UnityEngine.Rigidbody$$set_isKinematic",
+        "UnityEngine.Component$$get_transform",
+        "UnityEngine.Vector3$$Normalize"
+      ],
+      "float_operands": [
+        [
+          "0x396c22",
+          "comiss",
+          1e-05
+        ]
+      ]
+    },
+    {
+      "rva": "0x396380",
+      "analysis_window_bytes": 960,
+      "method": "KickHatch$$OnTriggerEnter",
+      "calls": [
+        "KickHatch$$PushNearbyHatch",
+        "UnityEngine.Component$$GetComponent<object>",
+        "UnityEngine.AudioSource$$PlayOneShot"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x396110",
+      "analysis_window_bytes": 624,
+      "method": "KickHatch$$FixedUpdate",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x396070",
+      "analysis_window_bytes": 160,
+      "method": "KickHatch$$EvaluateMovement",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x395fe0",
+      "analysis_window_bytes": 144,
+      "method": "KickHatch$$EvaluateContact",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x38ef30",
+      "analysis_window_bytes": 1648,
+      "method": "ItemPresetSetup$$Start",
+      "calls": [
+        "System.String$$Concat",
+        "UnityEngine.Debug$$LogWarning"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x38eea0",
+      "analysis_window_bytes": 144,
+      "method": "ItemPresetSetup$$SelectPosition",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x38e600",
+      "analysis_window_bytes": 768,
+      "method": "Inventory$$EquipItem",
+      "calls": [
+        "UnityEngine.AudioSource$$PlayOneShot"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x38e5c0",
+      "analysis_window_bytes": 64,
+      "method": "Inventory$$PickupItem",
+      "calls": [
+        "Inventory$$GetItemDefByName",
+        "Inventory$$DropLogic",
+        "Inventory$$EquipItem"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x38e4a0",
+      "analysis_window_bytes": 288,
+      "method": "Inventory$$GetItemDefByName",
+      "calls": [
+        "System.SpanHelpers$$SequenceEqual",
+        "System.ThrowHelper$$ThrowArgumentOutOfRange_IndexException"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x38e490",
+      "analysis_window_bytes": 16,
+      "method": "Inventory$$GetItem",
+      "calls": [
+        "Inventory$$GetItemDefByName"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x38df50",
+      "analysis_window_bytes": 1344,
+      "method": "Inventory$$DropLogic",
+      "calls": [
+        "System.Collections.Generic.List.Enumerator<object>$$MoveNext",
+        "UnityEngine.GameObject$$get_activeSelf",
+        "UnityEngine.GameObject$$SetActive",
+        "Inventory$$PlanDrop",
+        "UnityEngine.GameObject$$GetComponent<object>"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x38dec0",
+      "analysis_window_bytes": 144,
+      "method": "Inventory$$PlanPickup",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x38de30",
+      "analysis_window_bytes": 144,
+      "method": "Inventory$$PlanDrop",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3825f0",
+      "analysis_window_bytes": 160,
+      "method": "HandlePuzzles$$WoodenStickPlaced",
+      "calls": [],
+      "literals": {
+        "0x1f2a4e8": "RotateSpinLock"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x382450",
+      "analysis_window_bytes": 416,
+      "method": "HandlePuzzles$$WheelCrankRotate",
+      "calls": [],
+      "literals": {
+        "0x1f2a4f0": "SpiderGrindOpen"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x382190",
+      "analysis_window_bytes": 704,
+      "method": "HandlePuzzles$$UseWPKey",
+      "calls": [
+        "UnityEngine.Component$$GetComponent<object>",
+        "UnityEngine.GameObject$$GetComponent<object>"
+      ],
+      "literals": {
+        "0x1f2a4f8": "VapenDoorOpen"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x381fa0",
+      "analysis_window_bytes": 496,
+      "method": "HandlePuzzles$$UseSpecialKey",
+      "calls": [
+        "UnityEngine.GameObject$$GetComponent<object>"
+      ],
+      "literals": {
+        "0x1f2a508": "vind2DoorOpen",
+        "0x1f2a500": "vind2LockOpen"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x381ed0",
+      "analysis_window_bytes": 208,
+      "method": "HandlePuzzles$$UseSparkplug",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x381e60",
+      "analysis_window_bytes": 112,
+      "method": "HandlePuzzles$$UseRustyPadlock",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x381d70",
+      "analysis_window_bytes": 240,
+      "method": "HandlePuzzles$$UsePlayhouse",
+      "calls": [
+        "UnityEngine.GameObject$$GetComponent<object>",
+        "AnimatedStuff$$Rename"
+      ],
+      "literals": {
+        "0x1f2a510": "PlayHouseDoor"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x381cd0",
+      "analysis_window_bytes": 160,
+      "method": "HandlePuzzles$$UsePadlockKey2",
+      "calls": [
+        "UnityEngine.GameObject$$GetComponent<object>"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x381bb0",
+      "analysis_window_bytes": 288,
+      "method": "HandlePuzzles$$UsePadlockKey",
+      "calls": [
+        "UnityEngine.GameObject$$GetComponent<object>"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x381a60",
+      "analysis_window_bytes": 336,
+      "method": "HandlePuzzles$$UseElecKey",
+      "calls": [
+        "UnityEngine.GameObject$$GetComponent<object>"
+      ],
+      "literals": {
+        "0x1f2a518": "OpenCoilDoor"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x381920",
+      "analysis_window_bytes": 320,
+      "method": "HandlePuzzles$$UseCode",
+      "calls": [
+        "UnityEngine.GameObject$$GetComponent<object>"
+      ],
+      "literals": {
+        "0x1f2a520": "DlockAnim"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x381580",
+      "analysis_window_bytes": 928,
+      "method": "HandlePuzzles$$UseBattery",
+      "calls": [],
+      "literals": {
+        "0x1f2a530": "BatteryLockOpen",
+        "0x1f2a528": "BattSpakOK"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x380520",
+      "analysis_window_bytes": 4192,
+      "method": "HandlePuzzles$$Update",
+      "calls": [
+        "HandlePuzzles$$ActivePart",
+        "HandlePuzzles$$PartsComplete",
+        "PickRay$$StopSetOfTexts",
+        "UnityEngine.GameObject$$GetComponent<object>",
+        "HandlePuzzles$$GetRelayAction",
+        "HandlePuzzles$$SetActiveIfChanged",
+        "UnityEngine.UI.Image$$set_fillAmount",
+        "UnityEngine.AudioSource$$GetPitch",
+        "UnityEngine.AudioSource$$SetPitch",
+        "UnityEngine.Animation$$Play",
+        "UnityEngine.AudioSource$$get_volume",
+        "UnityEngine.Transform$$set_eulerAngles",
+        "UnityEngine.AudioSource$$set_volume",
+        "HandlePuzzles$$ScrewsComplete",
+        "UnityEngine.MonoBehaviour$$StartCoroutine"
+      ],
+      "literals": {
+        "0x1f2a540": "tanklockClose",
+        "0x1f2a538": "openToyLock"
+      },
+      "float_operands": [
+        [
+          "0x380e9c",
+          "movss",
+          90.0
+        ]
+      ]
+    },
+    {
+      "rva": "0x380400",
+      "analysis_window_bytes": 288,
+      "method": "HandlePuzzles$$ActivePart",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x37fd40",
+      "analysis_window_bytes": 1728,
+      "method": "HandlePuzzles$$LateUpdate",
+      "calls": [
+        "HandlePuzzles$$GetRelayAction",
+        "HandlePuzzles$$SetActiveIfChanged",
+        "UnityEngine.Transform$$set_localEulerAngles",
+        "UnityEngine.Material$$set_mainTextureScale"
+      ],
+      "float_operands": [
+        [
+          "0x38006b",
+          "movss",
+          -105.0273972
+        ],
+        [
+          "0x38007c",
+          "movss",
+          138.1450043
+        ],
+        [
+          "0x380102",
+          "movss",
+          50.0
+        ],
+        [
+          "0x3801ea",
+          "movss",
+          0.6335936
+        ],
+        [
+          "0x380287",
+          "movss",
+          1.0
+        ]
+      ]
+    },
+    {
+      "rva": "0x37fc90",
+      "analysis_window_bytes": 176,
+      "method": "HandlePuzzles$$StartRecharging",
+      "calls": [
+        "UnityEngine.MonoBehaviour$$StartCoroutine"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x37efe0",
+      "analysis_window_bytes": 3248,
+      "method": "HandlePuzzles$$Start",
+      "calls": [
+        "UnityEngine.Material$$set_color",
+        "UnityEngine.Material$$set_mainTexture",
+        "UnityEngine.Material$$set_mainTextureScale",
+        "UnityEngine.Transform$$set_localEulerAngles",
+        "UnityEngine.UI.Image$$set_fillAmount"
+      ],
+      "literals": {
+        "0x1f21c98": "Diff",
+        "0x1f27b88": "EL",
+        "0x1f21c60": "Textures",
+        "0x1f24dc8": "CURVERSION"
+      },
+      "float_operands": [
+        [
+          "0x37f387",
+          "movss",
+          1.0
+        ],
+        [
+          "0x37f426",
+          "movss",
+          138.1450043
+        ],
+        [
+          "0x37f42e",
+          "movss",
+          -105.0273972
+        ],
+        [
+          "0x37f52e",
+          "movss",
+          0.6335936
+        ],
+        [
+          "0x37f72c",
+          "movss",
+          50.0
+        ]
+      ]
+    },
+    {
+      "rva": "0x37ef40",
+      "analysis_window_bytes": 160,
+      "method": "HandlePuzzles$$ScrewPlattaGoingDownSpiderCellar",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x37eea0",
+      "analysis_window_bytes": 160,
+      "method": "HandlePuzzles$$ScrewPanelSwitchDown",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x37ee00",
+      "analysis_window_bytes": 160,
+      "method": "HandlePuzzles$$RechargeProcess",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x37ed20",
+      "analysis_window_bytes": 224,
+      "method": "HandlePuzzles$$PutBook",
+      "calls": [
+        "EnemyController$$MomFreed"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x37eb90",
+      "analysis_window_bytes": 400,
+      "method": "HandlePuzzles$$PullBookshelf",
+      "calls": [
+        "UnityEngine.Component$$GetComponent<object>"
+      ],
+      "literals": {
+        "0x1f2a568": "Tavelspak",
+        "0x1f2a560": "BookShelfMove"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x37e9f0",
+      "analysis_window_bytes": 416,
+      "method": "HandlePuzzles$$PlaceUSB",
+      "calls": [
+        "UnityEngine.Material$$set_color"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x37e800",
+      "analysis_window_bytes": 496,
+      "method": "HandlePuzzles$$PlacePlank",
+      "calls": [
+        "TriggerBrokeFloor$$BreakPlanks"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x37e7a0",
+      "analysis_window_bytes": 96,
+      "method": "HandlePuzzles$$PlaceP4",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x37e730",
+      "analysis_window_bytes": 112,
+      "method": "HandlePuzzles$$PlaceMelon",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x37e6b0",
+      "analysis_window_bytes": 128,
+      "method": "HandlePuzzles$$PlaceFusePanel",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x37e680",
+      "analysis_window_bytes": 48,
+      "method": "HandlePuzzles$$OpenTrunkCarKey",
+      "calls": [
+        "AnimatedStuff$$OpenAction"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x37e470",
+      "analysis_window_bytes": 528,
+      "method": "HandlePuzzles$$OpenSafe",
+      "calls": [
+        "UnityEngine.GameObject$$GetComponent<object>"
+      ],
+      "literals": {
+        "0x1f2a570": "safeDoorOpen",
+        "0x1f22080": "Item"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x37e1f0",
+      "analysis_window_bytes": 640,
+      "method": "HandlePuzzles$$OpenRemote",
+      "calls": [
+        "UnityEngine.GameObject$$TryGetComponent<object>",
+        "UnityEngine.Object$$set_name",
+        "AnimatedStuff$$Rename",
+        "UnityEngine.Material$$set_color"
+      ],
+      "literals": {
+        "0x1f21ee0": "SmallDoor"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x37e100",
+      "analysis_window_bytes": 240,
+      "method": "HandlePuzzles$$OpenPort",
+      "calls": [],
+      "literals": {
+        "0x1f2a578": "garageportOpen"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x37e040",
+      "analysis_window_bytes": 192,
+      "method": "HandlePuzzles$$OpenIronDoors",
+      "calls": [
+        "UnityEngine.Animation$$Play"
+      ],
+      "literals": {
+        "0x1f2a580": "openIrondoors"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x37dfa0",
+      "analysis_window_bytes": 160,
+      "method": "HandlePuzzles$$OpenHatchSpiderCellar",
+      "calls": [],
+      "literals": {
+        "0x1f2a588": "luckaVRopen"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x37df00",
+      "analysis_window_bytes": 160,
+      "method": "HandlePuzzles$$NoBattery",
+      "calls": [],
+      "literals": {
+        "0x1f2a590": "BattSpakNotOK"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x37de60",
+      "analysis_window_bytes": 160,
+      "method": "HandlePuzzles$$MetalRustdown",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x37de50",
+      "analysis_window_bytes": 16,
+      "method": "HandlePuzzles$$MasterKeyUsed",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x37db70",
+      "analysis_window_bytes": 736,
+      "method": "HandlePuzzles$$HitPlankDoor",
+      "calls": [
+        "UnityEngine.GameObject$$GetComponent<object>",
+        "UnityEngine.Object$$Destroy",
+        "UnityEngine.AudioSource$$PlayClipAtPoint"
+      ],
+      "float_operands": [
+        [
+          "0x37ddbc",
+          "movss",
+          1.0
+        ]
+      ]
+    },
+    {
+      "rva": "0x37d860",
+      "analysis_window_bytes": 784,
+      "method": "HandlePuzzles$$ExtremeUnlock",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x37d790",
+      "analysis_window_bytes": 208,
+      "method": "HandlePuzzles$$EnginePlace",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x37d650",
+      "analysis_window_bytes": 320,
+      "method": "HandlePuzzles$$CuttingWire2",
+      "calls": [
+        "UnityEngine.Material$$set_color"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x37d4b0",
+      "analysis_window_bytes": 416,
+      "method": "HandlePuzzles$$CuttingWire1",
+      "calls": [
+        "UnityEngine.Material$$set_color"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x37d410",
+      "analysis_window_bytes": 160,
+      "method": "HandlePuzzles$$CutChains",
+      "calls": [],
+      "literals": {
+        "0x1f2a5a8": "cutChain"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x37d2f0",
+      "analysis_window_bytes": 288,
+      "method": "HandlePuzzles$$CutAtticWires",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x37d220",
+      "analysis_window_bytes": 208,
+      "method": "HandlePuzzles$$CarBatteryPlace",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x37d100",
+      "analysis_window_bytes": 288,
+      "method": "HandlePuzzles$$SetActiveIfChanged",
+      "calls": [
+        "UnityEngine.GameObject$$SetActive"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x37cfa0",
+      "analysis_window_bytes": 352,
+      "method": "HandlePuzzles$$Awake",
+      "calls": [
+        "UnityEngine.GameObject$$GetComponent<object>"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x37cda0",
+      "analysis_window_bytes": 512,
+      "method": "HandlePuzzles$$WaitForStage",
+      "calls": [
+        "HandlePuzzles$$GetStage",
+        "System.Collections.Generic.Dictionary<float, object>$$FindEntry",
+        "System.Collections.Generic.Dictionary<float, object>$$TryInsert"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x37cd10",
+      "analysis_window_bytes": 144,
+      "method": "HandlePuzzles$$GetStage",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x37cc80",
+      "analysis_window_bytes": 144,
+      "method": "HandlePuzzles$$GetRelayAction",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x37cb90",
+      "analysis_window_bytes": 240,
+      "method": "HandlePuzzles$$AdvanceFan",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x37caf0",
+      "analysis_window_bytes": 160,
+      "method": "HandlePuzzles$$ScrewsComplete",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x37ca60",
+      "analysis_window_bytes": 144,
+      "method": "HandlePuzzles$$PartsComplete",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x37c9e0",
+      "analysis_window_bytes": 128,
+      "method": "HandlePuzzles$$StrikePlank",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x37c900",
+      "analysis_window_bytes": 224,
+      "method": "HandlePuzzles$$AdvanceFuel",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x37c800",
+      "analysis_window_bytes": 256,
+      "method": "HandlePuzzles$$AdvanceWinch",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x37c760",
+      "analysis_window_bytes": 160,
+      "method": "HandlePuzzles$$CanOpenDoor",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x37c6d0",
+      "analysis_window_bytes": 144,
+      "method": "HandlePuzzles$$GetDoorMode",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x376140",
+      "analysis_window_bytes": 160,
+      "method": "GuillotineAnim$$WaitForAnimationEnd1",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x375d50",
+      "analysis_window_bytes": 1008,
+      "method": "GuillotineAnim$$Start1",
+      "calls": [
+        "UnityEngine.AudioSource$$PlayClipAtPoint",
+        "UnityEngine.MonoBehaviour$$StartCoroutine"
+      ],
+      "literals": {
+        "0x1f2a5f0": "giljotinOn"
+      },
+      "float_operands": [
+        [
+          "0x375f8b",
+          "movss",
+          1.0
+        ]
+      ]
+    },
+    {
+      "rva": "0x359560",
+      "analysis_window_bytes": 560,
+      "method": "Eyes_Granny$$get_PlayerInSinkCover",
+      "calls": [
+        "HouseEnemySight$$InCover"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3531c0",
+      "analysis_window_bytes": 14288,
+      "method": "ExplodingCoffinItemManagement$$OnTriggerEnter",
+      "calls": [
+        "UnityEngine.GameObject$$GetComponent<object>",
+        "System.SpanHelpers$$SequenceEqual",
+        "UnityEngine.Random$$Range",
+        "UnityEngine.GameObject$$SetActive",
+        "UnityEngine.Component$$get_gameObject",
+        "UnityEngine.GameObject$$get_transform",
+        "UnityEngine.Transform$$get_position",
+        "UnityEngine.Transform$$set_position",
+        "UnityEngine.Transform$$get_rotation",
+        "UnityEngine.Object$$op_Implicit",
+        "UnityEngine.Transform$$set_rotation"
+      ],
+      "literals": {
+        "0x1f260a8": "Meat",
+        "0x1f26090": "Winch",
+        "0x1f29bb8": "RoboData",
+        "0x1f26088": "Hammer",
+        "0x1f29bb0": "Remote",
+        "0x1f29ba8": "OrangeCog",
+        "0x1f29ba0": "PDKey",
+        "0x1f29b98": "SafeKey",
+        "0x1f24e78": "Melon",
+        "0x1f26068": "WheelCrank",
+        "0x1f26048": "Wrench",
+        "0x1f29b90": "MasterKey",
+        "0x1f26448": "BirdSeed",
+        "0x1f29b88": "RustyKey",
+        "0x1f29b80": "SPKey",
+        "0x1f29b78": "RedCog",
+        "0x1f25ff0": "Pliers",
+        "0x1f266a0": "CarKey"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x350ec0",
+      "analysis_window_bytes": 160,
+      "method": "Escapes$$WaitDoor",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x350d20",
+      "analysis_window_bytes": 48,
+      "method": "Escapes$$Update",
+      "calls": [
+        "EndingFastForward$$CheckInput"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x350b80",
+      "analysis_window_bytes": 416,
+      "method": "Escapes$$Start",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x34dba0",
+      "analysis_window_bytes": 5488,
+      "method": "Escapes$$EscapeDoor",
+      "calls": [
+        "UnityEngine.GameObject$$GetComponent<object>",
+        "Escapes$$EscapeCoinsEarn",
+        "DiscordRichPresence$$Publish",
+        "UnityEngine.MonoBehaviour$$StartCoroutine",
+        "UnityEngine.PlayerPrefs$$SetInt",
+        "UnityEngine.PlayerPrefs$$GetInt",
+        "Escapes$$ElimBody"
+      ],
+      "float_operands": [
+        [
+          "0x34e22c",
+          "movss",
+          0.1
+        ],
+        [
+          "0x34e234",
+          "movss",
+          1.0
+        ]
+      ]
+    },
+    {
+      "rva": "0x33d070",
+      "analysis_window_bytes": 1776,
+      "method": "EnemyController$$Update",
+      "calls": [
+        "EnemyController$$SpawnGranny",
+        "EnemyController$$SpawnGrandpa",
+        "UnityEngine.GameObject$$SetActive",
+        "UnityEngine.GameObject$$GetComponent<object>",
+        "UnityEngine.Behaviour$$set_enabled",
+        "EnemyController$$MurderNoise2",
+        "AI_Grandpa$$ResetAIDecision",
+        "AI_Grandpa$$ChooseWaypoint"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x33cec0",
+      "analysis_window_bytes": 272,
+      "method": "EnemyController$$StartCrawlingMom",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x33c850",
+      "analysis_window_bytes": 1648,
+      "method": "EnemyController$$Start",
+      "calls": [
+        "UnityEngine.PlayerPrefs$$GetInt",
+        "UnityEngine.GameObject$$SetActive"
+      ],
+      "literals": {
+        "0x1f268f0": "Granny",
+        "0x1f21c98": "Diff",
+        "0x1f21c70": "Grandpa"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x339bd0",
+      "analysis_window_bytes": 208,
+      "method": "EnemyController$$MomShoot",
+      "calls": [
+        "UnityEngine.GameObject$$GetComponent<object>"
+      ],
+      "literals": {
+        "0x1f28480": "MomDie"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x339a80",
+      "analysis_window_bytes": 336,
+      "method": "EnemyController$$MomFroze",
+      "calls": [
+        "UnityEngine.GameObject$$GetComponent<object>",
+        "UnityEngine.MonoBehaviour$$StartCoroutine"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3398c0",
+      "analysis_window_bytes": 448,
+      "method": "EnemyController$$MomFreed",
+      "calls": [
+        "UnityEngine.GameObject$$GetComponentsInChildren<object>"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x333e80",
+      "analysis_window_bytes": 752,
+      "method": "EnemyController$$CrawlFaster",
+      "calls": [
+        "UnityEngine.GameObject$$GetComponent<object>",
+        "UnityEngine.Animation$$Play",
+        "UnityEngine.MonoBehaviour$$StartCoroutine"
+      ],
+      "literals": {
+        "0x1f286d8": "MomCrawl"
+      },
+      "float_operands": [
+        [
+          "0x33404d",
+          "movss",
+          20.0
+        ]
+      ]
+    },
+    {
+      "rva": "0x32ea90",
+      "analysis_window_bytes": 192,
+      "method": "Elevator$$OpenElevator",
+      "calls": [
+        "UnityEngine.AudioSource$$PlayOneShot"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x32e9f0",
+      "analysis_window_bytes": 160,
+      "method": "Elevator$$ElevatorUp",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x32e950",
+      "analysis_window_bytes": 160,
+      "method": "Elevator$$ElevatorDown",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x32e920",
+      "analysis_window_bytes": 48,
+      "method": "Elevator$$DownNow",
+      "calls": [
+        "Elevator$$ElevatorDown",
+        "UnityEngine.MonoBehaviour$$StartCoroutine"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x32e860",
+      "analysis_window_bytes": 192,
+      "method": "Elevator$$CloseElevator",
+      "calls": [
+        "UnityEngine.AudioSource$$PlayOneShot"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x32e720",
+      "analysis_window_bytes": 320,
+      "method": "Elevator$$AttemptUseElevator",
+      "calls": [
+        "UnityEngine.MonoBehaviour$$StartCoroutine",
+        "Elevator$$ElevatorDown"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3299c0",
+      "analysis_window_bytes": 10112,
+      "method": "DoorRay$$Update",
+      "calls": [
+        "UnityEngine.Component$$get_transform",
+        "UnityEngine.Behaviour$$get_isActiveAndEnabled",
+        "PickRay$$TryInteractionHit",
+        "UnityEngine.Physics$$get_defaultPhysicsScene",
+        "UnityEngine.PhysicsScene$$Raycast",
+        "UnityEngine.RaycastHit$$get_collider",
+        "UnityEngine.GameObject$$TryGetComponent<object>",
+        "AnimatedStuff$$get_IsInteractionBusy",
+        "DoorRay$$CanActThisFrame",
+        "PickRay.InteractionPress$$Read",
+        "DoorRay$$HideDoorRing",
+        "UnityEngine.Component$$TryGetComponent<object>",
+        "DoorRay$$ReadTarget",
+        "DoorRay$$ActivateDoorRing",
+        "AnimatedStuff$$OpenAction",
+        "AnimatedStuff$$CloseAction",
+        "UnityEngine.Object$$op_Inequality",
+        "DoorRay$$IsIdle",
+        "DoorRay$$IsReady",
+        "GuillotineAnim$$Start1",
+        "UnityEngine.Component$$GetComponent<object>",
+        "UnityEngine.Animation$$Play",
+        "UnityEngine.AudioSource$$PlayOneShot",
+        "UnityEngine.MonoBehaviour$$StartCoroutine",
+        "BackdoorManage$$LockedAttempt",
+        "AtticDoorManage$$LockedAttempt",
+        "UnityEngine.Rigidbody$$set_isKinematic",
+        "UnityEngine.AudioSource$$Play",
+        "UnityEngine.MeshCollider$$set_convex",
+        "UnityEngine.Component$$get_gameObject",
+        "AnimatedStuff$$RenameTarget",
+        "UnityEngine.GameObject$$set_layer",
+        "UnityEngine.GameObject$$Find",
+        "UnityEngine.GameObject$$GetComponent<object>",
+        "UnityEngine.GameObject$$SetActive",
+        "UnityEngine.Transform$$get_position",
+        "UnityEngine.Transform$$get_rotation",
+        "UnityEngine.AudioSource$$PlayClipAtPoint",
+        "ScreenEffects$$FanHurt",
+        "UnityEngine.Component$$GetComponentInParent<object>",
+        "CrowManage$$AttemptSteal",
+        "UnityEngine.Object$$op_Equality",
+        "DoorRay$$GetDetail",
+        "WindowJumping$$JumpInside",
+        "WindowJumping$$JumpOutside",
+        "DoorRay$$ElevatorFlags",
+        "UnityEngine.Animation$$get_isPlaying",
+        "Elevator$$ElevatorDown",
+        "DoorRay$$CanUse",
+        "Sauna$$OpenDoor",
+        "Sauna$$HandleModify",
+        "UnityEngine.GameObject$$get_transform",
+        "DoorRay$$ShouldSendLatchNoise",
+        "Sauna$$ModifySwitch",
+        "OpenPresent$$RandomGift",
+        "EasterEgg$$StartEggBumping",
+        "UnityEngine.AudioSource$$get_isPlaying",
+        "UnityEngine.Animation$$get_Item",
+        "UnityEngine.AnimationState$$set_speed",
+        "MonitorSubBasement$$HitSwitch",
+        "UnityEngine.Object$$set_name",
+        "UnityEngine.ParticleSystem$$Play"
+      ],
+      "literals": {
+        "0x1f274f0": "TriggerPushDoor",
+        "0x1f274e0": "TunnelLock",
+        "0x1f274d0": "InnerdoorLocked_3",
+        "0x1f274c0": "InteractedSprint",
+        "0x1f274b0": "sprintAnim",
+        "0x1f274a0": "CoffinLock1Open",
+        "0x1f27ea0": "BurDoorOpen",
+        "0x1f27498": "GallerHole",
+        "0x1f27490": "CoffinOpened",
+        "0x1f27480": "CoffinLock2Open",
+        "0x1f27478": "SmallDoorLocked",
+        "0x1f27470": "HissKnappPress",
+        "0x1f27468": "secretDoorButton",
+        "0x1f263c0": "Klocka",
+        "0x1f27460": "spiderCellarLuckaOpen",
+        "0x1f27448": "Interacted",
+        "0x1f27438": "MicroDoorOpen",
+        "0x1f27430": "handskfackOpen",
+        "0x1f27e90": "OpenedObject",
+        "0x1f2f5e0": "InnerdoorLocked_2",
+        "0x1f27338": "ElevatorDoorsClose",
+        "0x1f27300": "ElevatorDoorsOpen",
+        "0x1f2f5b0": "prisondoorLocked",
+        "0x1f2f5b8": "GiftUnwrapping"
+      },
+      "float_operands": [
+        [
+          "0x32ac4a",
+          "movss",
+          1.0
+        ]
+      ]
+    },
+    {
+      "rva": "0x328550",
+      "analysis_window_bytes": 640,
+      "method": "DoorRay$$ReadTarget",
+      "calls": [
+        "AnimatedStuff$$get_InteractionName",
+        "UnityEngine.Object$$get_name",
+        "System.SpanHelpers$$SequenceEqual",
+        "DoorRay$$ClassifyTarget"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x31e980",
+      "analysis_window_bytes": 480,
+      "method": "Days$$StartNew",
+      "calls": [
+        "Days$$StartDays",
+        "UnityEngine.MonoBehaviour$$StartCoroutine",
+        "DiscordRichPresence$$SetRunDay",
+        "Gameovers$$GameOverCall",
+        "DiscordRichPresence$$Publish",
+        "UnityEngine.GameObject$$GetComponent<object>",
+        "EnemyController$$CrawlFaster"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x31e7f0",
+      "analysis_window_bytes": 240,
+      "method": "Days$$SpawnGrandpaForDay",
+      "calls": [
+        "Days$$GetEnemyPlan",
+        "UnityEngine.GameObject$$SetActive",
+        "EnemyController$$SpawnGrandpa"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x31e350",
+      "analysis_window_bytes": 800,
+      "method": "Days$$ApplySetupAction",
+      "calls": [
+        "UnityEngine.GameObject$$SetActive",
+        "UnityEngine.RenderSettings$$set_fog",
+        "UnityEngine.RenderSettings$$set_fogEndDistance",
+        "UnityEngine.Behaviour$$set_enabled",
+        "UnityEngine.Component$$GetComponentInChildren<object>"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x31d100",
+      "analysis_window_bytes": 4688,
+      "method": "Days$$Start",
+      "calls": [
+        "Days$$StartDays",
+        "UnityEngine.MonoBehaviour$$StartCoroutine",
+        "Days$$ApplySetupAction",
+        "UnityEngine.ParticleSystem.MinMaxGradient$$op_Implicit"
+      ],
+      "float_operands": [
+        [
+          "0x31d7ca",
+          "movss",
+          13.5
+        ],
+        [
+          "0x31dc38",
+          "movss",
+          1.1
+        ]
+      ]
+    },
+    {
+      "rva": "0x31b1c0",
+      "analysis_window_bytes": 256,
+      "method": "Days$$FinishBedWakeUp",
+      "calls": [
+        "UnityEngine.AnimationState$$set_speed"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3180e0",
+      "analysis_window_bytes": 160,
+      "method": "CrowManage$$WaitAfterAttack2",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x318040",
+      "analysis_window_bytes": 160,
+      "method": "CrowManage$$WaitAfterAttack",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x317fa0",
+      "analysis_window_bytes": 160,
+      "method": "CrowManage$$TimerEating",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x317f50",
+      "analysis_window_bytes": 80,
+      "method": "CrowManage$$Start",
+      "calls": [
+        "UnityEngine.Animator$$Play"
+      ],
+      "literals": {
+        "0x1f27e60": "CrowIdle"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x3177a0",
+      "analysis_window_bytes": 1968,
+      "method": "CrowManage$$KillAssBird",
+      "calls": [
+        "UnityEngine.GameObject$$SetActive"
+      ],
+      "literals": {
+        "0x1f268f0": "Granny",
+        "0x1f21c70": "Grandpa"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x3175e0",
+      "analysis_window_bytes": 448,
+      "method": "CrowManage$$HurtDart",
+      "calls": [
+        "UnityEngine.Animator$$Play",
+        "CrowManage$$WaitAfterAttack",
+        "UnityEngine.MonoBehaviour$$StartCoroutine",
+        "UnityEngine.AudioSource$$PlayOneShot"
+      ],
+      "literals": {
+        "0x1f27ea8": "Attack"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x317350",
+      "analysis_window_bytes": 656,
+      "method": "CrowManage$$HurtBird",
+      "calls": [
+        "UnityEngine.Animator$$Play",
+        "UnityEngine.MonoBehaviour$$StartCoroutine",
+        "UnityEngine.AudioSource$$PlayOneShot"
+      ],
+      "literals": {
+        "0x1f27e88": "BlindedBird"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x317090",
+      "analysis_window_bytes": 704,
+      "method": "CrowManage$$FillPlate",
+      "calls": [
+        "UnityEngine.Object$$get_name",
+        "System.SpanHelpers$$SequenceEqual",
+        "UnityEngine.GameObject$$GetComponent<object>",
+        "UnityEngine.Animation$$Play",
+        "UnityEngine.AudioSource$$Play",
+        "AnimatedStuff$$RenameTarget",
+        "UnityEngine.MonoBehaviour$$StartCoroutine"
+      ],
+      "literals": {
+        "0x1f27ea0": "BurDoorOpen",
+        "0x1f27e90": "OpenedObject"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x316ec0",
+      "analysis_window_bytes": 464,
+      "method": "CrowManage$$AttemptSteal",
+      "calls": [
+        "ScreenEffects$$FanHurt",
+        "UnityEngine.Animator$$Play",
+        "CrowManage$$WaitAfterAttack",
+        "UnityEngine.MonoBehaviour$$StartCoroutine",
+        "UnityEngine.AudioSource$$PlayOneShot"
+      ],
+      "literals": {
+        "0x1f27ea8": "Attack"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x316ab0",
+      "analysis_window_bytes": 64,
+      "method": "CrouchHolder$$WhichFloor",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x316120",
+      "analysis_window_bytes": 2448,
+      "method": "CrouchHolder$$Update",
+      "calls": [
+        "UnityEngine.PlayerPrefs$$GetInt",
+        "CrouchHolder$$CanStandUp",
+        "UnityEngine.AudioSource$$PlayOneShot",
+        "UnityEngine.Animation$$Play",
+        "CrouchHolder$$Stand",
+        "UnityEngine.MonoBehaviour$$StartCoroutine",
+        "CrouchHolder$$CheckForObstaclesAbove",
+        "UnityEngine.Physics$$get_defaultPhysicsScene",
+        "UnityEngine.PhysicsScene$$Raycast",
+        "UnityEngine.Debug$$DrawRay",
+        "UnityEngine.RaycastHit$$get_collider",
+        "UnityEngine.Component$$CompareTag"
+      ],
+      "literals": {
+        "0x1f24d70": "golv",
+        "0x1f24d68": "water",
+        "0x1f24d60": "Noice",
+        "0x1f27f00": "GlitchesAndShit",
+        "0x1f26418": "grus",
+        "0x1f27f20": "PlayerReserSig",
+        "0x1f27ef8": "PlayerHukarSig"
+      },
+      "float_operands": [
+        [
+          "0x316242",
+          "movss",
+          1.0
+        ]
+      ]
+    },
+    {
+      "rva": "0x315fa0",
+      "analysis_window_bytes": 384,
+      "method": "CrouchHolder$$StopCrouch",
+      "calls": [
+        "UnityEngine.AudioSource$$PlayOneShot",
+        "UnityEngine.Animation$$Play",
+        "CrouchHolder$$Stand",
+        "UnityEngine.MonoBehaviour$$StartCoroutine"
+      ],
+      "literals": {
+        "0x1f27f20": "PlayerReserSig"
+      },
+      "float_operands": [
+        [
+          "0x316089",
+          "movss",
+          1.0
+        ]
+      ]
+    },
+    {
+      "rva": "0x315e70",
+      "analysis_window_bytes": 304,
+      "method": "CrouchHolder$$StartCrouch",
+      "calls": [
+        "UnityEngine.AudioSource$$PlayOneShot",
+        "UnityEngine.Animation$$Play",
+        "UnityEngine.MonoBehaviour$$StartCoroutine"
+      ],
+      "literals": {
+        "0x1f27ef8": "PlayerHukarSig"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x315c20",
+      "analysis_window_bytes": 592,
+      "method": "CrouchHolder$$Start",
+      "calls": [],
+      "literals": {
+        "0x1f27f20": "PlayerReserSig",
+        "0x1f27f00": "GlitchesAndShit"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x315b80",
+      "analysis_window_bytes": 160,
+      "method": "CrouchHolder$$Stand",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3159d0",
+      "analysis_window_bytes": 432,
+      "method": "CrouchHolder$$CrouchStopJumpscare",
+      "calls": [
+        "UnityEngine.AudioSource$$PlayOneShot",
+        "CrouchHolder$$Stand",
+        "UnityEngine.MonoBehaviour$$StartCoroutine"
+      ],
+      "literals": {
+        "0x1f27f20": "PlayerReserSig"
+      },
+      "float_operands": [
+        [
+          "0x315aac",
+          "movss",
+          1.5
+        ]
+      ]
+    },
+    {
+      "rva": "0x315930",
+      "analysis_window_bytes": 160,
+      "method": "CrouchHolder$$Crouch",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x315550",
+      "analysis_window_bytes": 992,
+      "method": "CrouchHolder$$CheckForObstaclesAbove",
+      "calls": [
+        "UnityEngine.Physics$$get_defaultPhysicsScene",
+        "UnityEngine.PhysicsScene$$SphereCast"
+      ],
+      "float_operands": [
+        [
+          "0x315703",
+          "movss",
+          1.0
+        ],
+        [
+          "0x315804",
+          "mulss",
+          1.5
+        ]
+      ]
+    },
+    {
+      "rva": "0x3150f0",
+      "analysis_window_bytes": 1120,
+      "method": "CrouchHolder$$CanStandUp",
+      "calls": [
+        "UnityEngine.Physics$$get_defaultPhysicsScene"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x311b60",
+      "analysis_window_bytes": 176,
+      "method": "CompartmentItemSetup$$Start",
+      "calls": [
+        "UnityEngine.MonoBehaviour$$StartCoroutine"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x311ac0",
+      "analysis_window_bytes": 160,
+      "method": "CompartmentItemSetup$$SetItOff",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3115a0",
+      "analysis_window_bytes": 1312,
+      "method": "CompartmentItemSetup$$OnTriggerEnter",
+      "calls": [
+        "UnityEngine.GameObject$$GetComponent<object>",
+        "System.SpanHelpers$$SequenceEqual",
+        "UnityEngine.Component$$get_transform",
+        "UnityEngine.Component$$GetComponent<object>",
+        "UnityEngine.Rigidbody$$set_isKinematic",
+        "UnityEngine.Transform$$set_parentInternal"
+      ],
+      "literals": {
+        "0x1f22080": "Item"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x311530",
+      "analysis_window_bytes": 112,
+      "method": "CompartmentItemSetup$$PlacementDelay",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3114a0",
+      "analysis_window_bytes": 144,
+      "method": "CompartmentItemSetup$$Evaluate",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x306b40",
+      "analysis_window_bytes": 2576,
+      "method": "CarManager$$Update",
+      "calls": [
+        "UnityEngine.GameObject$$SetActive",
+        "UnityEngine.Input$$GetKeyDownInt",
+        "CarManager$$GetDriveClip",
+        "UnityEngine.Animation$$GetClip",
+        "CarManager$$TimerForward",
+        "UnityEngine.MonoBehaviour$$StartCoroutine",
+        "UnityEngine.AudioSource$$Play",
+        "UnityEngine.GameObject$$GetComponent<object>",
+        "UnityEngine.Renderer$$GetMaterial",
+        "UnityEngine.Material$$set_mainTexture"
+      ],
+      "literals": {
+        "0x1f26750": "CarReverse2",
+        "0x1f26748": "CarEscape",
+        "0x1f26740": "CarForward",
+        "0x1f26738": "CarReverse",
+        "0x1f21c60": "Textures",
+        "0x1f26730": "I cannot start the car yet"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x306a40",
+      "analysis_window_bytes": 256,
+      "method": "CarManager$$TimerForward",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x306940",
+      "analysis_window_bytes": 256,
+      "method": "CarManager$$TimerBackward",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3061a0",
+      "analysis_window_bytes": 1952,
+      "method": "CarManager$$HitWall",
+      "calls": [
+        "UnityEngine.Animation$$Play",
+        "Escapes$$EscapeCar",
+        "UnityEngine.GameObject$$GetComponent<object>",
+        "AnimatedStuff$$RenameTarget"
+      ],
+      "literals": {
+        "0x1f26780": "MotorhuvIsDanger",
+        "0x1f26778": "HeadForward"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x3060f0",
+      "analysis_window_bytes": 176,
+      "method": "CarManager$$HitBack",
+      "calls": [
+        "UnityEngine.Animation$$CrossFade"
+      ],
+      "literals": {
+        "0x1f26788": "HeadBackward"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x306050",
+      "analysis_window_bytes": 160,
+      "method": "CarManager$$GetWall",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x305fc0",
+      "analysis_window_bytes": 144,
+      "method": "CarManager$$CanStartEngine",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x305f20",
+      "analysis_window_bytes": 160,
+      "method": "CarManager$$GetDriveClip",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x305e80",
+      "analysis_window_bytes": 160,
+      "method": "CarManager$$GetGear",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3056d0",
+      "analysis_window_bytes": 1888,
+      "method": "CarHide$$Update",
+      "calls": [
+        "UnityEngine.UI.Image$$set_sprite",
+        "UnityEngine.GameObject$$GetComponent<object>",
+        "UnityEngine.Component$$get_gameObject",
+        "UnityEngine.GameObject$$SetActive",
+        "UnityEngine.Input$$GetKeyUpInt",
+        "CarHide$$GetOutM",
+        "AI_Granny$$get_ChaseActive",
+        "AI_Grandpa$$get_ChaseActive",
+        "MobileFPS$$ResetRotation",
+        "UnityEngine.GameObject$$get_transform",
+        "UnityEngine.Behaviour$$set_enabled",
+        "UnityEngine.AudioSource$$PlayOneShot"
+      ],
+      "float_operands": [
+        [
+          "0x3058f8",
+          "comiss",
+          0.9
+        ],
+        [
+          "0x305945",
+          "comiss",
+          0.9
+        ],
+        [
+          "0x305986",
+          "movss",
+          0.7
+        ]
+      ]
+    },
+    {
+      "rva": "0x3055b0",
+      "analysis_window_bytes": 288,
+      "method": "CarHide$$OnTriggerStay",
+      "calls": [
+        "System.SpanHelpers$$SequenceEqual"
+      ],
+      "literals": {
+        "0x1f231b0": "Player"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x305490",
+      "analysis_window_bytes": 288,
+      "method": "CarHide$$OnTriggerExit",
+      "calls": [
+        "System.SpanHelpers$$SequenceEqual"
+      ],
+      "literals": {
+        "0x1f231b0": "Player"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x305020",
+      "analysis_window_bytes": 1136,
+      "method": "CarHide$$GetOutM",
+      "calls": [
+        "UnityEngine.GameObject$$GetComponent<object>",
+        "CrouchHolder$$StopCrouch",
+        "UnityEngine.AudioSource$$PlayOneShot"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x304e40",
+      "analysis_window_bytes": 480,
+      "method": "CarHide$$get_CanPullOut",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3004b0",
+      "analysis_window_bytes": 2064,
+      "method": "BedHide$$Update",
+      "calls": [
+        "PlayerHidingBridge$$UpdatePrompt",
+        "UnityEngine.UI.Image$$set_sprite",
+        "UnityEngine.GameObject$$GetComponent<object>",
+        "UnityEngine.Component$$get_gameObject",
+        "UnityEngine.GameObject$$SetActive",
+        "PlayerHidingBridge$$GetToggleAction",
+        "AI_Granny$$get_ChaseActive",
+        "AI_Granny$$IsPlayerInFront",
+        "AI_Granny$$HasClearCaptureLine",
+        "AI_Grandpa$$get_ChaseActive",
+        "AI_Grandpa$$IsPlayerInFront",
+        "AI_Grandpa$$HasClearCaptureLine",
+        "BedHide$$SetBedOccupied",
+        "MobileFPS$$ResetRotation",
+        "UnityEngine.GameObject$$get_transform",
+        "UnityEngine.Behaviour$$set_enabled",
+        "UnityEngine.AudioSource$$PlayOneShot",
+        "CrouchHolder$$StopCrouch"
+      ],
+      "float_operands": [
+        [
+          "0x300687",
+          "movss",
+          0.7
+        ],
+        [
+          "0x3006bc",
+          "movss",
+          3.2
+        ],
+        [
+          "0x3007ca",
+          "movss",
+          3.2
+        ]
+      ]
+    },
+    {
+      "rva": "0x3003c0",
+      "analysis_window_bytes": 240,
+      "method": "BedHide$$OnTriggerExit",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3002d0",
+      "analysis_window_bytes": 240,
+      "method": "BedHide$$OnTriggerEnter",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2fd7b0",
+      "analysis_window_bytes": 384,
+      "method": "BackdoorManage$$PlaySound",
+      "calls": [
+        "UnityEngine.GameObject$$TryGetComponent<object>",
+        "UnityEngine.AudioSource$$PlayOneShot"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2fd410",
+      "analysis_window_bytes": 288,
+      "method": "BackdoorManage$$LockedAttempt",
+      "calls": [
+        "BackdoorManage$$CanAttempt",
+        "UnityEngine.Animation$$Play",
+        "BackdoorManage$$PlaySound"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2fd050",
+      "analysis_window_bytes": 384,
+      "method": "BackdoorManage$$get_IsPassageOpen",
+      "calls": [
+        "UnityEngine.Animation$$IsPlaying",
+        "UnityEngine.AnimationState$$get_normalizedTime"
+      ],
+      "float_operands": [
+        [
+          "0x2fd183",
+          "comiss",
+          0.85
+        ]
+      ]
+    },
+    {
+      "rva": "0x2fcfd0",
+      "analysis_window_bytes": 128,
+      "method": "BackdoorManage$$get_CanStartOpening",
+      "calls": [
+        "UnityEngine.Object$$get_name",
+        "System.SpanHelpers$$SequenceEqual"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2fcfc0",
+      "analysis_window_bytes": 16,
+      "method": "BackdoorManage$$OnDisable",
+      "calls": [
+        "BackdoorManage$$RestoreObstacle"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2fce50",
+      "analysis_window_bytes": 368,
+      "method": "BackdoorManage$$RestoreObstacle",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2f9c80",
+      "analysis_window_bytes": 384,
+      "method": "AtticDoorManage$$PlaySound",
+      "calls": [
+        "UnityEngine.GameObject$$TryGetComponent<object>",
+        "UnityEngine.AudioSource$$PlayOneShot"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2f9910",
+      "analysis_window_bytes": 288,
+      "method": "AtticDoorManage$$LockedAttempt",
+      "calls": [
+        "AtticDoorManage$$get_CanStartOpening",
+        "UnityEngine.Animation$$Play",
+        "AtticDoorManage$$PlaySound"
+      ],
+      "literals": {
+        "0x1f26910": "InnerdoorLocked_1"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x2f96f0",
+      "analysis_window_bytes": 384,
+      "method": "AtticDoorManage$$get_IsPassageOpen",
+      "calls": [
+        "UnityEngine.Animation$$IsPlaying",
+        "UnityEngine.AnimationState$$get_normalizedTime"
+      ],
+      "float_operands": [
+        [
+          "0x2f9823",
+          "comiss",
+          0.85
+        ]
+      ]
+    },
+    {
+      "rva": "0x2f9670",
+      "analysis_window_bytes": 128,
+      "method": "AtticDoorManage$$get_CanStartOpening",
+      "calls": [
+        "UnityEngine.Object$$get_name",
+        "System.SpanHelpers$$SequenceEqual"
+      ],
+      "literals": {
+        "0x1f221c0": "InnerdoorVind"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x2f9660",
+      "analysis_window_bytes": 16,
+      "method": "AtticDoorManage$$OnDisable",
+      "calls": [
+        "AtticDoorManage$$RestoreObstacle"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2f94f0",
+      "analysis_window_bytes": 368,
+      "method": "AtticDoorManage$$RestoreObstacle",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2bb7c0",
+      "analysis_window_bytes": 160,
+      "method": "AnimatedStuff$$OpeningAction",
+      "calls": [],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2bb060",
+      "analysis_window_bytes": 1888,
+      "method": "AnimatedStuff$$OpenAction",
+      "calls": [
+        "AnimatedStuff$$get_IsInteractionBusy",
+        "AnimatedStuff$$get_IsPassageDoor",
+        "AnimatedStuff$$get_InteractionName",
+        "System.SpanHelpers$$SequenceEqual",
+        "AnimatedStuff$$get_IsEnemyCloset",
+        "UnityEngine.Component$$get_transform",
+        "AnimatedStuff$$RecordClosedPassage",
+        "UnityEngine.Object$$get_name",
+        "UnityEngine.Animation$$Play",
+        "UnityEngine.GameObject$$TryGetComponent<object>",
+        "UnityEngine.Behaviour$$get_enabled",
+        "UnityEngine.AI.NavMeshObstacle$$get_carving",
+        "UnityEngine.AI.NavMeshObstacle$$set_carving",
+        "UnityEngine.Component$$get_gameObject",
+        "UnityEngine.LayerMask$$NameToLayer",
+        "UnityEngine.GameObject$$set_layer",
+        "AnimatedStuff$$Rename",
+        "UnityEngine.AudioSource$$PlayOneShot",
+        "UnityEngine.MonoBehaviour$$StartCoroutine"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2ba860",
+      "analysis_window_bytes": 1472,
+      "method": "AnimatedStuff$$CloseAction",
+      "calls": [
+        "AnimatedStuff$$get_IsInteractionBusy",
+        "AnimatedStuff$$get_IsPassageDoor",
+        "AnimatedStuff$$get_InteractionName",
+        "System.SpanHelpers$$SequenceEqual",
+        "UnityEngine.Object$$get_name",
+        "UnityEngine.Animation$$Play",
+        "AnimatedStuff$$ReleasePassageCarve",
+        "UnityEngine.Component$$get_gameObject",
+        "UnityEngine.LayerMask$$NameToLayer",
+        "UnityEngine.GameObject$$set_layer",
+        "AnimatedStuff$$Rename",
+        "UnityEngine.AudioSource$$PlayOneShot",
+        "UnityEngine.MonoBehaviour$$StartCoroutine"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2a7b00",
+      "analysis_window_bytes": 1008,
+      "method": "AI_Granny$$SensorPlayer",
+      "calls": [
+        "EnemyRoute$$CanUseAgent",
+        "AI_Granny$$get_Protected",
+        "AI_Granny$$HasClearCaptureLine",
+        "Hide$$BlocksCapture",
+        "UnityEngine.AI.NavMeshAgent$$set_speed",
+        "UnityEngine.Behaviour$$set_enabled",
+        "PlayerStatus$$GrannyCaughtYou",
+        "AI_Granny$$MurderNoiseObjs",
+        "UnityEngine.AudioSource$$Play",
+        "UnityEngine.Component$$get_gameObject",
+        "UnityEngine.GameObject$$get_activeSelf",
+        "AI_Grandpa$$StopAI",
+        "UnityEngine.Object$$get_name",
+        "UnityEngine.Animation$$CrossFade",
+        "AI_Granny$$SmackTimer",
+        "UnityEngine.MonoBehaviour$$StartCoroutine"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2a1790",
+      "analysis_window_bytes": 1376,
+      "method": "AI_Granny$$HasClearCaptureLine",
+      "calls": [
+        "Eyes_Granny$$HasPlayerSight"
+      ],
+      "float_operands": [
+        [
+          "0x2a1947",
+          "movss",
+          0.75
+        ],
+        [
+          "0x2a1954",
+          "movss",
+          1.45
+        ],
+        [
+          "0x2a1966",
+          "movss",
+          1.1
+        ],
+        [
+          "0x2a1bad",
+          "movss",
+          1.8
+        ]
+      ]
+    },
+    {
+      "rva": "0x2a0680",
+      "analysis_window_bytes": 64,
+      "method": "AI_Granny$$Update",
+      "calls": [
+        "HouseEnemyGaze.BoneOffset$$Restore"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2f6830",
+      "analysis_window_bytes": 1328,
+      "method": "WindowJumping.<GoingOutside>d__14$$MoveNext",
+      "calls": [
+        "UnityEngine.Transform$$set_parent",
+        "UnityEngine.GameObject$$GetComponent<object>",
+        "UnityEngine.Animation$$Play",
+        "UnityEngine.GameObject$$SetActive"
+      ],
+      "float_operands": [
+        [
+          "0x2f6bc5",
+          "movss",
+          1.0
+        ]
+      ]
+    },
+    {
+      "rva": "0x2f6210",
+      "analysis_window_bytes": 1504,
+      "method": "WindowJumping.<GoingInside>d__13$$MoveNext",
+      "calls": [
+        "UnityEngine.Component$$GetComponent<object>",
+        "UnityEngine.Animation$$GetClip",
+        "UnityEngine.Transform$$set_parent",
+        "UnityEngine.GameObject$$SetActive",
+        "UnityEngine.GameObject$$GetComponent<object>",
+        "UnityEngine.Animation$$Play"
+      ],
+      "float_operands": [
+        [
+          "0x2f6635",
+          "movss",
+          1.0
+        ]
+      ]
+    },
+    {
+      "rva": "0x3761e0",
+      "analysis_window_bytes": 384,
+      "method": "GuillotineAnim.<WaitForAnimationEnd1>d__6$$MoveNext",
+      "calls": [
+        "UnityEngine.Animation$$GetClip",
+        "UnityEngine.GameObject$$SetActive"
+      ],
+      "literals": {
+        "0x1f2a5f0": "giljotinOn"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x3187b0",
+      "analysis_window_bytes": 240,
+      "method": "CrowManage.<WaitAfterAttack>d__26$$MoveNext",
+      "calls": [
+        "UnityEngine.Animator$$Play"
+      ],
+      "literals": {
+        "0x1f27e60": "CrowIdle"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x318640",
+      "analysis_window_bytes": 304,
+      "method": "CrowManage.<WaitAfterAttack2>d__27$$MoveNext",
+      "calls": [
+        "UnityEngine.Animator$$Play",
+        "UnityEngine.GameObject$$SetActive"
+      ],
+      "literals": {
+        "0x1f27e60": "CrowIdle"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x318180",
+      "analysis_window_bytes": 1152,
+      "method": "CrowManage.<TimerEating>d__25$$MoveNext",
+      "calls": [
+        "UnityEngine.Component$$get_gameObject",
+        "UnityEngine.GameObject$$SetActive",
+        "UnityEngine.Animator$$Play",
+        "UnityEngine.Animation$$Play",
+        "UnityEngine.Animation$$get_Item",
+        "UnityEngine.AnimationState$$get_length"
+      ],
+      "literals": {
+        "0x1f27e30": "FlyEat",
+        "0x1f27e60": "CrowIdle",
+        "0x1f27e28": "CrowFlyBack"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x316d10",
+      "analysis_window_bytes": 368,
+      "method": "CrouchHolder.<Stand>d__31$$MoveNext",
+      "calls": [
+        "UnityEngine.Animation$$GetClip"
+      ],
+      "literals": {
+        "0x1f27f20": "PlayerReserSig"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x316b60",
+      "analysis_window_bytes": 368,
+      "method": "CrouchHolder.<Crouch>d__29$$MoveNext",
+      "calls": [
+        "UnityEngine.Animation$$GetClip"
+      ],
+      "literals": {
+        "0x1f27ef8": "PlayerHukarSig"
+      },
+      "float_operands": []
+    },
+    {
+      "rva": "0x307780",
+      "analysis_window_bytes": 416,
+      "method": "CarManager.<TimerForward>d__51$$MoveNext",
+      "calls": [
+        "UnityEngine.Object$$get_name",
+        "UnityEngine.Animation$$Play",
+        "CarManager$$GetWall"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x3075c0",
+      "analysis_window_bytes": 384,
+      "method": "CarManager.<TimerBackward>d__50$$MoveNext",
+      "calls": [
+        "UnityEngine.Object$$get_name",
+        "UnityEngine.Animation$$Play"
+      ],
+      "float_operands": []
+    },
+    {
+      "rva": "0x2f9e00",
+      "analysis_window_bytes": 1168,
+      "method": "AtticDoorManage.<DoorOpenLockProcess>d__13$$MoveNext",
+      "calls": [
+        "AtticDoorManage$$RestoreObstacle",
+        "UnityEngine.Animation$$Play",
+        "AtticDoorManage$$PlaySound",
+        "UnityEngine.Animation$$get_Item",
+        "UnityEngine.Object$$set_name",
+        "UnityEngine.AnimationState$$get_length",
+        "UnityEngine.Time$$get_time",
+        "UnityEngine.AnimationState$$get_speed",
+        "AtticDoorManage$$get_IsPassageOpen",
+        "UnityEngine.GameObject$$TryGetComponent<object>",
+        "UnityEngine.Behaviour$$get_enabled",
+        "UnityEngine.Behaviour$$set_enabled"
+      ],
+      "literals": {
+        "0x1f26900": "InnerdoorClose_1",
+        "0x1f221c0": "InnerdoorVind"
+      },
+      "float_operands": [
+        [
+          "0x2fa0de",
+          "movss",
+          0.1
+        ],
+        [
+          "0x2fa0f6",
+          "addss",
+          0.25
+        ]
+      ]
+    }
+  ]
+}

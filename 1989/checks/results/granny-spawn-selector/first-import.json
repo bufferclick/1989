@@ -1,0 +1,54 @@
+{
+  "job": 159697866115,
+  "archive": {
+    "id": 17799473862,
+    "name": "separate-mod-observations",
+    "size_in_bytes": 6650507,
+    "digest": "sha256:e527e1ab309ee10d2d0425fa1e982a1e5f1941b92bba0493d34884ea5bf7c763"
+  },
+  "mod": "Granny-Spawn-Selector.roto",
+  "sha256": "0852fb358e49211695e24bc43c8428e55671aa93a7b8d9a96a0901771c29f9ba",
+  "bytes": 585,
+  "source": "6942ccdf87ecd3e9ba04dd358736c03568968e42",
+  "run": 51663392755,
+  "host": "app.buffer.n1989.player.previewroomtrial",
+  "emptyBeforeImport": true,
+  "handleStopAndX": [
+    [
+      3,
+      1232.5
+    ],
+    [
+      1,
+      1119.5
+    ],
+    [
+      4,
+      1289.25
+    ],
+    [
+      2,
+      1175.75
+    ]
+  ],
+  "openedPause": true,
+  "enabled": {
+    "package": "app.buffer.n1989.grannylegacy.modded",
+    "apk": "47ab9b0d3197621bf3dbe1cbdd0e283321ab2ae3479ef479ef2e94f0a6ad9f04",
+    "signer": [
+      "a71a29d3bb419d1c7660a1374961fcc812971a360806b4aee7365a17590d5b2f"
+    ],
+    "bundleSha256": "a612bff5399cf4770a7021e1c639c512f18c99226302c417b8b4f41387814ca2",
+    "verified": "Three installed banks byte-exact, no observer"
+  },
+  "disabled": {
+    "package": "app.buffer.n1989.grannylegacy.modded",
+    "apk": "03f04b7318e875604a31c9972169e6f72da905c800c0e05dc055cc027d18996a",
+    "signer": [
+      "a71a29d3bb419d1c7660a1374961fcc812971a360806b4aee7365a17590d5b2f"
+    ],
+    "bundleSha256": "e8930bc3b7ef2ba9b74bd2af277d45c01a905bf40e3f1a65e5cf8c00bfd65cc8",
+    "verified": "Entire installed bundle identical to stock"
+  },
+  "releaseCompatibility": "Compatible test host only; stock public 26.14 does not implement this slot."
+}

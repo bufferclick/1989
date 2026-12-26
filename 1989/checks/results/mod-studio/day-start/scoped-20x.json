@@ -1,0 +1,71 @@
+{
+  "run": 51429061970,
+  "source": "62473d5c4620da996b36d046a4769c2e1a183156",
+  "job": 158916886751,
+  "artifact": 17702858067,
+  "artifactDigest": "sha256:22f050844848524bec9f4071d80fc3dccf294c347819ee773b8027774c0266e0",
+  "api": 34,
+  "scope": "Same pinned mobile game and witnesses. Stock comparison sets no clock. Wall seconds are not an FPS or loading-I/O guarantee. Tap positions are emulator pixels, not player instructions.",
+  "measurements": {
+    "stock": {
+      "restart": {
+        "pid": "7115",
+        "input": [
+          621,
+          377
+        ],
+        "secondsLoadedToControl": 18.623,
+        "secondsDayToControl": 13.428,
+        "intro8ScaledSecondsWall": 7.926,
+        "play4ScaledSecondsWall": 4.517,
+        "recording": "stock-restart.mp4",
+        "matchedHUD": 24.17,
+        "pauseResponded": true
+      },
+      "fresh": {
+        "pid": "7115",
+        "input": [
+          806,
+          657
+        ],
+        "secondsLoadedToControl": 21.755,
+        "secondsDayToControl": 16.599,
+        "intro8ScaledSecondsWall": 7.948,
+        "play4ScaledSecondsWall": 4.393,
+        "recording": "stock-fresh.mp4",
+        "matchedHUD": 36.0,
+        "pauseResponded": true
+      }
+    },
+    "scoped": {
+      "restart": {
+        "pid": "4763",
+        "input": [
+          621,
+          377
+        ],
+        "secondsLoadedToControl": 1.697,
+        "secondsDayToControl": 0.973,
+        "intro8ScaledSecondsWall": 0.487,
+        "play4ScaledSecondsWall": 4.588,
+        "recording": "scoped-restart.mp4",
+        "matchedHUD": 6.47,
+        "pauseResponded": true
+      },
+      "fresh": {
+        "pid": "4763",
+        "input": [
+          806,
+          657
+        ],
+        "secondsLoadedToControl": 7.826,
+        "secondsDayToControl": 6.522,
+        "intro8ScaledSecondsWall": 0.34,
+        "play4ScaledSecondsWall": 5.779,
+        "recording": "scoped-fresh.mp4",
+        "matchedHUD": 28.42,
+        "pauseResponded": true
+      }
+    }
+  }
+}

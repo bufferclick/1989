@@ -1,0 +1,61 @@
+{
+  "run": 51412774157,
+  "source": "4055ed32b66d1e736803dc718fda8e07ef9eee39",
+  "artifact": 17696794117,
+  "archiveDigest": "sha256:ee000a4038639c4f2ecb106588d02c9b4bb8754af161f87827f4bd771fa38bb8",
+  "api": 34,
+  "fps": 15,
+  "stockClipsInBoth": true,
+  "fields": {
+    "scale": {
+      "type": "TimeManager",
+      "field": "m_TimeScale",
+      "stock": 1.0,
+      "position": 100264,
+      "offset": 100264
+    },
+    "gravity": {
+      "type": "PhysicsManager",
+      "field": "m_Gravity.y",
+      "stock": -9.8100004196167,
+      "position": 100276,
+      "offset": 100276
+    }
+  },
+  "stock": {
+    "secondsTipsToFirstMatchedHUD": 41.67,
+    "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy",
+    "postHUDPresentationCadence": {
+      "intervals": 126,
+      "medianMs": 183.91,
+      "p95Ms": 634.0
+    },
+    "recording": "stock-wake.mp4",
+    "afterGear": "stock-pause.png",
+    "frames": 688,
+    "dayCard": 318,
+    "upright": 582,
+    "hud": 612,
+    "secondsDayToUpright": 17.6,
+    "secondsUprightToHUD": 2.0,
+    "secondsDayToHUD": 19.6
+  },
+  "clock": {
+    "secondsTipsToFirstMatchedHUD": 19.74,
+    "foreground": "app.buffer.n1989.grannylegacy.custom",
+    "postHUDPresentationCadence": {
+      "intervals": 126,
+      "medianMs": 162.42,
+      "p95Ms": 446.26
+    },
+    "recording": "clock-wake.mp4",
+    "afterGear": "clock-pause.png",
+    "frames": 368,
+    "dayCard": 167,
+    "upright": 264,
+    "hud": 270,
+    "secondsDayToUpright": 6.47,
+    "secondsUprightToHUD": 0.4,
+    "secondsDayToHUD": 6.87
+  }
+}

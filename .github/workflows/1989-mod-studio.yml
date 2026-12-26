@@ -1,0 +1,88 @@
+name: Test the 1989 Android signing screen and its game copies
+on:
+  workflow_dispatch:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['1989/skin-studio/skin_recipe.py','1989/skin-studio/observe.py','1989/host/unity-samples/Textures/Authoring/mobile_rig.py','1989/mods/TEXTURES.roto','1989roto/mods-src/textures/**','1989/spawn-lab/selector.py','1989/spawn-lab/caption.py','1989/optimization-lab/limit_label.py','1989/checks/results/mobile-1.3.3/frame-limits/**','1989/optimization-lab/benchmark.py','1989/optimization-lab/metrics.py','1989/world-settings/render_budget.py','1989/mods/GrannyOptimized.roto','1989roto/mods-src/granny-optimized/**','1989/spawn-build/**','1989/mods/Granny-Spawn-Selector.roto','1989roto/mods-src/granny-spawn-selector/**','1989roto/Granny-Spawn-Selector.1989project','.github/workflows/1989-standalone-room-mod.yml','1989/world-settings/boot_logos.py','1989/android/app/src/main/java/app/buffer/n1989/Library.kt','1989/mod-studio/version.txt','1989/mod-studio/publish/retry.json','1989/mod-studio/app/**','1989/mod-studio/ci/**','1989/performance-lab/android/**','1989roto/mods-src/performance-stats/**','1989roto/mods-src/double-saturation/**','1989roto/tools/catalogue.py','1989/android/app/src/*/java/app/buffer/n1989/UpdateSource.kt','1989/android/app/src/main/java/app/buffer/n1989/Updates.kt','1989/android/app/src/main/java/app/buffer/n1989/ManagerReleases.kt','1989/android/app/build.gradle.kts','1989/checks/stock_surface.py','1989/wake-lab/recipe.py','1989/wake-lab/read_wake.py','1989roto/mods-src/fast-intro/**','1989/world-settings/fields.py','1989/intro-lab/*.py','1989/title-build/app/**','1989roto/tools/projects.py','1989roto/tools/compiler.py','.github/workflows/1989-mod-studio.yml']
+permissions: {contents: read}
+jobs:
+  build:
+    if: github.repository == 'bufferclick/1989' && github.ref == 'refs/heads/arena/8537d727-captest'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 56
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - name: Fetch the pinned input (not distributed)
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: gh release download v1.3.3 -p granny-legacy-v1.3.3.apk -D "$RUNNER_TEMP"
+      - name: Set up the pinned ordinary asset readers
+        run: python -m pip install -q -r 1989/mod-studio/requirements-build.txt
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: android-actions/setup-android@v3
+        with: {packages: 'platforms;android-35 build-tools;35.0.0'}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {gradle-version: '8.9', cache-read-only: false}
+      - name: Build player and isolated upgrade fixtures (no private signing material)
+        run: bash 1989/mod-studio/ci/build.sh
+      - name: Check compatible, deduplicated mod offers and off-row replacement rights
+        run: gradle -p 1989/android :app:testModstudioUnitTest --tests app.buffer.n1989.studio.ModCatalogueTest --console plain
+      - name: Sign the permanent player with its retained release identity (no fallback)
+        env: {PLAYER_SIGNING: '${{ secrets.ANDROID_PLAYER_SIGNING }}'}
+        run: bash 1989/mod-studio/ci/sign-player.sh
+      - name: Prepare a disposable test device
+        run: |
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          command -v tesseract || { sudo apt-get update -qq && sudo apt-get install -y tesseract-ocr tesseract-ocr-eng; }
+          tesseract --list-langs | grep -x eng
+          sudo rm -rf "$ANDROID_HOME/ndk" /opt/ghc /usr/local/.ghcup /usr/share/dotnet
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm; sudo udevadm settle; test -w /dev/kvm
+      - name: Build, sign and export from the actual manager; install and compare both games
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          ram-size: 4096M
+          heap-size: 512M
+          disk-size: 9216M
+          disable-animations: true
+          emulator-boot-timeout: 480
+          emulator-options: -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -skin 720x1440
+          script: python3 1989/mod-studio/ci/device_studio.py
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with: {name: mod-studio-output, path: '${{ runner.temp }}/studio/out/', if-no-files-found: error, retention-days: 30}
+  review:
+    needs: build
+    if: ${{ !cancelled() && (needs.build.result == 'success' || needs.build.result == 'failure') }}
+    runs-on: ubuntu-24.04
+    permissions: {contents: write}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: mod-studio-output, path: out}
+      - name: Index only the tested manager and player-facing proof
+        env: {GH_TOKEN: '${{ github.token }}', RESULT: '${{ needs.build.result }}'}
+        run: |
+          set -euo pipefail; cd out
+          python3 - <<'PY'
+          import base64,hashlib,json,os,subprocess
+          from pathlib import Path
+          names='available-before-download.png no-game.png loaded.png mod-update-badges.png mods-updated.png dark.png add.png advanced.png installer.png installer-update.png separate.png shop-off.png shop-saturated.png shop-awarded.png shop-restored.png shop-purchased.png purchase-attempt.png layout-original.png layout-saved.png layout-attempt.png layout-moved.png layout-restored.png shop-isolated.png shop-global-again.png game-two.png performance-stats.png chosen-fov.png after-sign-fov.png after-self-update.png last-frame.png'.split();idx={}
+          if os.environ['RESULT']=='success':names+=['1989.apk','record.json']
+          for name in names:
+              f=Path(name)
+              if not f.exists():continue
+              b=f.read_bytes();assert 0<len(b)<16*1024**2
+              oid=subprocess.check_output(['gh','api','repos/'+os.environ['GITHUB_REPOSITORY']+'/git/blobs','--input','-','--jq','.sha'],input=json.dumps({'content':base64.b64encode(b).decode(),'encoding':'base64'}).encode()).decode().strip()
+              assert oid==subprocess.check_output(['git','hash-object','--stdin'],input=b).decode().strip();idx[name]=[oid,hashlib.sha256(b).hexdigest()]
+          print('::notice title=1989 Android index::'+json.dumps(idx,separators=(',',':')))
+          PY
+  rooms:
+    needs: build
+    uses: ./.github/workflows/1989-standalone-room-mod.yml
+    permissions: {contents: read, actions: read}

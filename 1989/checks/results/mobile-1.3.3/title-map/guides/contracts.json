@@ -1,0 +1,934 @@
+{
+  "stockSha256": "1ae4c210feedbbb12aab7341bc8b3f5a5ad73f887d2d60e97409346c4160844c",
+  "tool": "UI contract reader",
+  "source": "046a1fd4f62b2d301bba35a13682d15a697909b8",
+  "run": "51336162632",
+  "scope": "Read-only serialized player UI, not a live menu or proof of file import. No game-defined method or field inspection. Only known renderers, fields and matched UI groups. Stripped, dynamically generated, long and sensitive labels may be absent.",
+  "status": "inspected",
+  "archive": {
+    "revision": "2022.3.62f2",
+    "selectedBanks": [
+      "globalgamemanagers.assets",
+      "level0",
+      "level1",
+      "level2",
+      "sharedassets0.assets",
+      "sharedassets1.assets",
+      "sharedassets2.assets"
+    ],
+    "overBudgetBanks": []
+  },
+  "scenes": {
+    "level0": {
+      "rectTransforms": 964,
+      "counts": {
+        "rectBehaviourHeaders": 1042,
+        "TextMeshProUGUI": 317,
+        "Image": 394,
+        "Toggle": 88,
+        "Button": 43,
+        "Slider": 14,
+        "Text": 13,
+        "InputField": 2,
+        "TMP_InputField": 1,
+        "decodedLabels": 314
+      },
+      "knownScreenLabelMatches": [
+        "achievements",
+        "back",
+        "custom chase music option",
+        "game tips",
+        "options",
+        "seed spawn system option",
+        "shop",
+        "visuals"
+      ],
+      "tmpCalibration": {
+        "offset": 88,
+        "anchorLabels": [
+          "achievements",
+          "back",
+          "custom chase music option",
+          "game tips",
+          "options",
+          "seed spawn system option",
+          "shop",
+          "visuals"
+        ],
+        "eligible": 316
+      }
+    },
+    "level1": {
+      "rectTransforms": 177,
+      "counts": {
+        "rectBehaviourHeaders": 234,
+        "TextMeshProUGUI": 50,
+        "Image": 92,
+        "Button": 45,
+        "Toggle": 2,
+        "Slider": 2,
+        "decodedLabels": 50
+      },
+      "knownScreenLabelMatches": [
+        "back",
+        "controls management",
+        "controls positioning",
+        "game info",
+        "options",
+        "reset",
+        "restart run",
+        "resume",
+        "sensitivity",
+        "volume"
+      ],
+      "tmpCalibration": {
+        "offset": 88,
+        "anchorLabels": [
+          "back",
+          "controls management",
+          "controls positioning",
+          "game info",
+          "options",
+          "reset",
+          "restart run",
+          "resume",
+          "sensitivity",
+          "volume"
+        ],
+        "eligible": 50
+      }
+    },
+    "level2": {
+      "rectTransforms": 2,
+      "counts": {
+        "rectBehaviourHeaders": 3,
+        "Image": 1,
+        "decodedLabels": 0
+      },
+      "knownScreenLabelMatches": [],
+      "tmpCalibration": {
+        "offset": null,
+        "anchorLabels": [],
+        "eligible": 0
+      }
+    }
+  },
+  "rows": [
+    {
+      "scene": "level0",
+      "uiGroup": [
+        "UI",
+        "SecondPart",
+        "ChasesSlider",
+        "TextOption"
+      ],
+      "component": "TextMeshProUGUI",
+      "match": "music group",
+      "label": "Chase Music (default)",
+      "labelSource": "calibrated TMP label"
+    },
+    {
+      "scene": "level0",
+      "uiGroup": [
+        "List_2",
+        "Product-CC",
+        "CustomChaseMusic",
+        "BuyCC",
+        "BuyText"
+      ],
+      "component": "TextMeshProUGUI",
+      "match": "music group",
+      "label": "BUY",
+      "labelSource": "calibrated TMP label"
+    },
+    {
+      "scene": "level0",
+      "uiGroup": [
+        "List_2",
+        "Product-CC",
+        "CustomChaseMusic",
+        "TheCost",
+        "CountCoins"
+      ],
+      "component": "TextMeshProUGUI",
+      "match": "music group",
+      "label": "4",
+      "labelSource": "calibrated TMP label"
+    },
+    {
+      "scene": "level0",
+      "uiGroup": [
+        "ShopMain",
+        "List_2",
+        "Product-CC",
+        "CustomChaseMusic",
+        "Buyable_CC"
+      ],
+      "component": "TextMeshProUGUI",
+      "match": "music group",
+      "label": "Custom Chase Music Option",
+      "labelSource": "calibrated TMP label"
+    },
+    {
+      "scene": "level0",
+      "uiGroup": [
+        "List_2",
+        "Product-CC",
+        "CustomChaseMusic",
+        "CoverPurchase",
+        "_PurchasedText"
+      ],
+      "component": "TextMeshProUGUI",
+      "match": "music group",
+      "label": "PURCHASED!",
+      "labelSource": "calibrated TMP label"
+    },
+    {
+      "scene": "level0",
+      "uiGroup": [
+        "UI",
+        "SecondPart",
+        "ChasesSlider"
+      ],
+      "component": "Slider",
+      "match": "music group"
+    },
+    {
+      "scene": "level0",
+      "uiGroup": [
+        "UI",
+        "SecondPart",
+        "SeedSystemStuff",
+        "TypeSeed"
+      ],
+      "component": "TMP_InputField",
+      "match": "editable UI"
+    },
+    {
+      "scene": "level0",
+      "uiGroup": [
+        "ShopMain",
+        "List_2",
+        "Product-CC",
+        "CustomChaseMusic",
+        "BuyCC"
+      ],
+      "component": "Button",
+      "match": "music group"
+    }
+  ],
+  "widgetMap": {
+    "level0": {
+      "sliders": [
+        {
+          "uiGroup": [
+            "UI",
+            "SecondPart",
+            "ChasesSlider"
+          ],
+          "range": {
+            "minimum": 0.0,
+            "maximum": 3.0,
+            "wholeNumbers": true,
+            "initialValue": 0.0
+          }
+        },
+        {
+          "uiGroup": [
+            "UI",
+            "KeyMenu",
+            "SliderInteract"
+          ],
+          "range": {
+            "minimum": 0.0,
+            "maximum": 5.0,
+            "wholeNumbers": true,
+            "initialValue": 0.0
+          }
+        },
+        {
+          "uiGroup": [
+            "UI",
+            "SecondPart",
+            "VolumeSlider"
+          ],
+          "range": {
+            "minimum": 0.0,
+            "maximum": 1.0,
+            "wholeNumbers": false,
+            "initialValue": 0.0
+          }
+        },
+        {
+          "uiGroup": [
+            "UI",
+            "SecondPart",
+            "DiffSlider"
+          ],
+          "range": {
+            "minimum": 0.0,
+            "maximum": 3.0,
+            "wholeNumbers": true,
+            "initialValue": 0.0
+          }
+        },
+        {
+          "uiGroup": [
+            "UI",
+            "SecondPart",
+            "GrandpaSlider"
+          ],
+          "range": {
+            "minimum": 0.0,
+            "maximum": 1.0,
+            "wholeNumbers": true,
+            "initialValue": 0.0
+          }
+        },
+        {
+          "uiGroup": [
+            "UI",
+            "PartVisuals",
+            "FPSSlider"
+          ],
+          "range": {
+            "minimum": 0.0,
+            "maximum": 5.0,
+            "wholeNumbers": true,
+            "initialValue": 0.0
+          }
+        },
+        {
+          "uiGroup": [
+            "UI",
+            "SecondPart",
+            "Option_HolidayStuff"
+          ],
+          "range": {
+            "minimum": 0.0,
+            "maximum": 7.0,
+            "wholeNumbers": true,
+            "initialValue": 0.0
+          }
+        },
+        {
+          "uiGroup": [
+            "UI",
+            "SecondPart",
+            "VersionSlider"
+          ],
+          "range": {
+            "minimum": 0.0,
+            "maximum": 8.0,
+            "wholeNumbers": true,
+            "initialValue": 0.0
+          }
+        },
+        {
+          "uiGroup": [
+            "UI",
+            "SecondPart",
+            "PresetSlider"
+          ],
+          "range": {
+            "minimum": 0.0,
+            "maximum": 6.0,
+            "wholeNumbers": true,
+            "initialValue": 0.0
+          }
+        },
+        {
+          "uiGroup": [
+            "UI",
+            "SecondPart",
+            "GrannyWP"
+          ],
+          "range": {
+            "minimum": 0.0,
+            "maximum": 2.0,
+            "wholeNumbers": true,
+            "initialValue": 0.0
+          }
+        },
+        {
+          "uiGroup": [
+            "UI",
+            "SecondPart",
+            "ArachnoSlider"
+          ],
+          "range": {
+            "minimum": 0.0,
+            "maximum": 1.0,
+            "wholeNumbers": false,
+            "initialValue": 0.0
+          }
+        },
+        {
+          "uiGroup": [
+            "UI",
+            "PartVisuals",
+            "FOVSlider"
+          ],
+          "range": {
+            "minimum": 0.0,
+            "maximum": 7.0,
+            "wholeNumbers": true,
+            "initialValue": 0.0
+          }
+        },
+        {
+          "uiGroup": [
+            "UI",
+            "PartVisuals",
+            "QualitySlider"
+          ],
+          "range": {
+            "minimum": 0.0,
+            "maximum": 3.0,
+            "wholeNumbers": true,
+            "initialValue": 0.0
+          }
+        },
+        {
+          "uiGroup": [
+            "UI",
+            "PartVisuals",
+            "OutlinesS"
+          ],
+          "range": {
+            "minimum": 0.0,
+            "maximum": 10.0,
+            "wholeNumbers": true,
+            "initialValue": 0.0
+          }
+        }
+      ],
+      "homeWitnesses": [
+        "achievements",
+        "legacy",
+        "shop",
+        "v1.3.3"
+      ],
+      "titleCandidateCount": 12,
+      "titleCandidates": [
+        {
+          "group": [
+            "UI",
+            "FirstPart",
+            "Pro",
+            "TextPro"
+          ],
+          "kind": "TextMeshProUGUI",
+          "selection": "home neighbours",
+          "allAncestorsInitiallyActive": true,
+          "sameNodeComponents": [
+            "TextMeshProUGUI"
+          ],
+          "rect": {
+            "anchorMin": [
+              1.0,
+              1.0
+            ],
+            "anchorMax": [
+              1.0,
+              1.0
+            ],
+            "pivot": [
+              0.5,
+              0.5
+            ],
+            "position": [
+              -185.34,
+              -82.65
+            ],
+            "sizeDelta": [
+              467.1,
+              91.7
+            ],
+            "scale": [
+              -0.64,
+              2.04
+            ]
+          },
+          "label": "ACHIEVEMENTS"
+        },
+        {
+          "group": [
+            "UI",
+            "FirstPart",
+            "LegacyText"
+          ],
+          "kind": "TextMeshProUGUI",
+          "selection": "home neighbours",
+          "allAncestorsInitiallyActive": true,
+          "sameNodeComponents": [
+            "TextMeshProUGUI"
+          ],
+          "rect": {
+            "anchorMin": [
+              0.5,
+              0.5
+            ],
+            "anchorMax": [
+              0.5,
+              0.5
+            ],
+            "pivot": [
+              0.5,
+              0.5
+            ],
+            "position": [
+              639.1,
+              54.26
+            ],
+            "sizeDelta": [
+              1468.3,
+              50.0
+            ],
+            "scale": [
+              1.0,
+              1.0
+            ]
+          },
+          "label": "LEGACY"
+        },
+        {
+          "group": [
+            "UI",
+            "FirstPart",
+            "VersionNumber"
+          ],
+          "kind": "TextMeshProUGUI",
+          "selection": "home neighbours",
+          "allAncestorsInitiallyActive": true,
+          "sameNodeComponents": [
+            "TextMeshProUGUI"
+          ],
+          "rect": {
+            "anchorMin": [
+              0.0,
+              1.0
+            ],
+            "anchorMax": [
+              0.0,
+              1.0
+            ],
+            "pivot": [
+              0.5,
+              0.5
+            ],
+            "position": [
+              -325.37,
+              -36.0
+            ],
+            "sizeDelta": [
+              635.6,
+              50.0
+            ],
+            "scale": [
+              1.0,
+              1.0
+            ]
+          },
+          "label": "V1.3.3"
+        },
+        {
+          "group": [
+            "UI",
+            "FirstPart",
+            "ShopB",
+            "BuyText"
+          ],
+          "kind": "TextMeshProUGUI",
+          "selection": "home neighbours",
+          "allAncestorsInitiallyActive": true,
+          "sameNodeComponents": [
+            "TextMeshProUGUI"
+          ],
+          "rect": {
+            "anchorMin": [
+              1.0,
+              1.0
+            ],
+            "anchorMax": [
+              1.0,
+              1.0
+            ],
+            "pivot": [
+              0.5,
+              0.5
+            ],
+            "position": [
+              -174.8,
+              -82.65
+            ],
+            "sizeDelta": [
+              336.5,
+              91.7
+            ],
+            "scale": [
+              -1.0,
+              2.04
+            ]
+          },
+          "label": "SHOP"
+        },
+        {
+          "group": [
+            "UI",
+            "FirstPart",
+            "KeycodesB",
+            "BuyText"
+          ],
+          "kind": "TextMeshProUGUI",
+          "selection": "home neighbours",
+          "allAncestorsInitiallyActive": false,
+          "sameNodeComponents": [
+            "TextMeshProUGUI"
+          ],
+          "rect": {
+            "anchorMin": [
+              1.0,
+              1.0
+            ],
+            "anchorMax": [
+              1.0,
+              1.0
+            ],
+            "pivot": [
+              0.5,
+              0.5
+            ],
+            "position": [
+              -174.8,
+              -82.65
+            ],
+            "sizeDelta": [
+              336.5,
+              91.7
+            ],
+            "scale": [
+              -1.0,
+              2.04
+            ]
+          },
+          "label": "KEYBINDS"
+        },
+        {
+          "group": [
+            "UI",
+            "FirstPart",
+            "GrannyText"
+          ],
+          "kind": "Image",
+          "selection": "home neighbours",
+          "allAncestorsInitiallyActive": true,
+          "sameNodeComponents": [
+            "Image"
+          ],
+          "rect": {
+            "anchorMin": [
+              0.5,
+              0.5
+            ],
+            "anchorMax": [
+              0.5,
+              0.5
+            ],
+            "pivot": [
+              0.5,
+              0.5
+            ],
+            "position": [
+              474.81,
+              225.29
+            ],
+            "sizeDelta": [
+              100.0,
+              100.0
+            ],
+            "scale": [
+              7.0,
+              4.24
+            ]
+          },
+          "assetDescriptorName": "GrannyText"
+        },
+        {
+          "group": [
+            "UI",
+            "FirstPart",
+            "ShopB"
+          ],
+          "kind": "Image",
+          "selection": "home neighbours",
+          "allAncestorsInitiallyActive": true,
+          "sameNodeComponents": [
+            "Button",
+            "Image"
+          ],
+          "rect": {
+            "anchorMin": [
+              0.5,
+              1.0
+            ],
+            "anchorMax": [
+              0.5,
+              1.0
+            ],
+            "pivot": [
+              0.5,
+              0.5
+            ],
+            "position": [
+              -704.79,
+              -101.9
+            ],
+            "sizeDelta": [
+              333.65,
+              165.31
+            ],
+            "scale": [
+              -0.7,
+              0.4
+            ]
+          },
+          "assetDescriptorName": "ContinueBuy"
+        },
+        {
+          "group": [
+            "UI",
+            "FirstPart",
+            "Pro"
+          ],
+          "kind": "Image",
+          "selection": "home neighbours",
+          "allAncestorsInitiallyActive": true,
+          "sameNodeComponents": [
+            "Button",
+            "Image"
+          ],
+          "rect": {
+            "anchorMin": [
+              0.5,
+              1.0
+            ],
+            "anchorMax": [
+              0.5,
+              1.0
+            ],
+            "pivot": [
+              0.5,
+              0.5
+            ],
+            "position": [
+              -288.0,
+              -101.9
+            ],
+            "sizeDelta": [
+              333.65,
+              165.31
+            ],
+            "scale": [
+              -1.1,
+              0.4
+            ]
+          },
+          "assetDescriptorName": "ContinueBuy"
+        },
+        {
+          "group": [
+            "UI",
+            "FirstPart",
+            "PlayB"
+          ],
+          "kind": "Image",
+          "selection": "home neighbours",
+          "allAncestorsInitiallyActive": true,
+          "sameNodeComponents": [
+            "Button",
+            "Image"
+          ],
+          "rect": {
+            "anchorMin": [
+              0.5,
+              0.5
+            ],
+            "anchorMax": [
+              0.5,
+              0.5
+            ],
+            "pivot": [
+              0.5,
+              0.5
+            ],
+            "position": [
+              -606.88,
+              -133.49
+            ],
+            "sizeDelta": [
+              333.65,
+              165.31
+            ],
+            "scale": [
+              1.0,
+              1.0
+            ]
+          },
+          "assetDescriptorName": "PlayButton"
+        },
+        {
+          "group": [
+            "UI",
+            "FirstPart",
+            "QuitB"
+          ],
+          "kind": "Image",
+          "selection": "home neighbours",
+          "allAncestorsInitiallyActive": true,
+          "sameNodeComponents": [
+            "Button",
+            "Image"
+          ],
+          "rect": {
+            "anchorMin": [
+              0.5,
+              0.5
+            ],
+            "anchorMax": [
+              0.5,
+              0.5
+            ],
+            "pivot": [
+              0.5,
+              0.5
+            ],
+            "position": [
+              -606.88,
+              -431.3
+            ],
+            "sizeDelta": [
+              333.65,
+              165.31
+            ],
+            "scale": [
+              1.14,
+              1.04
+            ]
+          },
+          "assetDescriptorName": "QuitButtonPress"
+        },
+        {
+          "group": [
+            "UI",
+            "FirstPart",
+            "ChristmasDecoMenu"
+          ],
+          "kind": "Image",
+          "selection": "home neighbours",
+          "allAncestorsInitiallyActive": false,
+          "sameNodeComponents": [
+            "Image"
+          ],
+          "rect": {
+            "anchorMin": [
+              0.5,
+              0.5
+            ],
+            "anchorMax": [
+              0.5,
+              0.5
+            ],
+            "pivot": [
+              0.5,
+              0.5
+            ],
+            "position": [
+              473.1,
+              -173.74
+            ],
+            "sizeDelta": [
+              100.0,
+              100.0
+            ],
+            "scale": [
+              3.2,
+              3.2
+            ]
+          },
+          "assetDescriptorName": "ChristmasDecoration"
+        },
+        {
+          "group": [
+            "UI",
+            "FirstPart",
+            "KeycodesB"
+          ],
+          "kind": "Image",
+          "selection": "home neighbours",
+          "allAncestorsInitiallyActive": false,
+          "sameNodeComponents": [
+            "Button",
+            "Image"
+          ],
+          "rect": {
+            "anchorMin": [
+              0.5,
+              0.5
+            ],
+            "anchorMax": [
+              0.5,
+              0.5
+            ],
+            "pivot": [
+              0.5,
+              0.5
+            ],
+            "position": [
+              -704.79,
+              205.5
+            ],
+            "sizeDelta": [
+              333.65,
+              165.31
+            ],
+            "scale": [
+              -0.7,
+              0.4
+            ]
+          },
+          "assetDescriptorName": "ContinueBuy"
+        }
+      ],
+      "resolvedDrawables": 338
+    }
+  },
+  "packagedGuides": {
+    "archive": {
+      "revision": "2022.3.62f2",
+      "selectedBanks": [
+        "globalgamemanagers.assets",
+        "level0",
+        "level1",
+        "level2",
+        "resources.assets",
+        "sharedassets0.assets",
+        "sharedassets1.assets",
+        "sharedassets2.assets"
+      ],
+      "overBudgetBanks": []
+    },
+    "textAssetCounts": {
+      "globalgamemanagers.assets": 0,
+      "level0": 0,
+      "level1": 0,
+      "level2": 0,
+      "resources.assets": 4,
+      "sharedassets0.assets": 0,
+      "sharedassets1.assets": 0,
+      "sharedassets2.assets": 0
+    },
+    "guideCandidates": [],
+    "scope": "Named, small, plain player help documents in selected scene/asset banks. No arbitrary string search. Not an exhaustive search of dynamic content or external documentation."
+  }
+}

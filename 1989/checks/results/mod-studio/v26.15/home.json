@@ -1,0 +1,120 @@
+{
+  "run": "https://github.com/bufferclick/1989/actions/runs/51679151714",
+  "source": "1a1b4e64d053524ca43ce7db649562c4f281c5bf",
+  "job": 159750021477,
+  "artifact": {
+    "id": 17805209847,
+    "name": "home-readback",
+    "digest": "sha256:90fe35b90005741620b960dbf726ddbd604aeab3a143d46501f9ea21df819c96",
+    "size_in_bytes": 629857
+  },
+  "observed": {
+    "edition": "26.15",
+    "playerSha256": "9257d8bbac87a59fee450c690abf3858950d044e51fcdc15aa929f80b98e6281",
+    "rows": [
+      {
+        "label": "Performance Stats, By bufferclick, In use",
+        "screen": "row-1.png",
+        "sha256": "5672ee15c5095defb5f5388092fbb6912dfc4372489a5f8e0379fcb066cd1b30",
+        "box": [
+          32,
+          549,
+          92,
+          609
+        ],
+        "meanChannelError": 0.84
+      },
+      {
+        "label": "Fast Intro mod, By bufferclick, Off",
+        "screen": "row-2.png",
+        "sha256": "5672ee15c5095defb5f5388092fbb6912dfc4372489a5f8e0379fcb066cd1b30",
+        "box": [
+          32,
+          644,
+          92,
+          704
+        ],
+        "meanChannelError": 1.03
+      },
+      {
+        "label": "Granny Spawn Selector, By bufferclick, In use",
+        "screen": "row-3.png",
+        "sha256": "0942126ff33149584d35bad3da523526e52ce286fa55cdb917e21eebf8a8ce2f",
+        "box": [
+          32,
+          549,
+          92,
+          609
+        ],
+        "meanChannelError": 3.58
+      },
+      {
+        "label": "Row art check, By Second author, In use",
+        "screen": "row-4.png",
+        "sha256": "b61c8931d7f9ecd754ee31689fd5e722828560181c99e91a0c287bb8d4baf9d3",
+        "box": [
+          32,
+          549,
+          92,
+          609
+        ],
+        "meanChannelError": 0.48
+      },
+      {
+        "label": "Granny Spawn Selector, By bufferclick, Skipped",
+        "screen": "row-5.png",
+        "sha256": "b61c8931d7f9ecd754ee31689fd5e722828560181c99e91a0c287bb8d4baf9d3",
+        "box": [
+          32,
+          644,
+          92,
+          704
+        ],
+        "meanChannelError": 3.58
+      },
+      {
+        "label": "Granny Spawn Selector, By bufferclick, Off",
+        "screen": "row-6.png",
+        "sha256": "953f1ecfcec7bfd4a084e2dc165ac4030bc6ff9b700a8166e8ccdb27da11c366",
+        "box": [
+          32,
+          644,
+          92,
+          704
+        ],
+        "meanChannelError": 3.58
+      }
+    ],
+    "openedUri": "https://github.com/bufferclick/1989",
+    "scope": "Offline Android 14: imported files, actual row descriptions, screenshot crops and outbound browser intent. No network page-load claim."
+  },
+  "upgrade": {
+    "old": "4449f7ed5a32781efc82d9d7e738dde1edaf0ee94f7d9733670387bce0591ad4",
+    "new": "9257d8bbac87a59fee450c690abf3858950d044e51fcdc15aa929f80b98e6281",
+    "ordered": [
+      "Performance Stats, By bufferclick, In use",
+      "Fast Intro mod, By bufferclick, Off",
+      "Legacy: Granny, By Buffer, In use"
+    ],
+    "from": "26.14",
+    "to": "26.15",
+    "retainedFamilies": [
+      [
+        "buffer.legacy-granny",
+        "1.0",
+        "legacy-87dfaf94c35cef2c6692010c92bec84d0435f9891ab5974ebe6a8ecab129d4a9"
+      ],
+      [
+        "buffer.speedrun",
+        "3.2",
+        "ab106454-62d5-439d-a57a-405263128337"
+      ],
+      [
+        "buffer.performance-stats",
+        "1.2",
+        "16978da8-36a3-4a52-a854-3304743086b3"
+      ]
+    ],
+    "scope": "Exact stable APKs. Android install -r with no data clear; Files imports, order, switches, versions and family IDs read back offline. Not the public OTA test."
+  }
+}

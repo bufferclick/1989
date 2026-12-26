@@ -1,0 +1,116 @@
+{
+  "edition": "26.16",
+  "asOfRequest": 51692280143,
+  "statusAtRequest": "Withheld; this run was not published",
+  "testedSource": "4a205612dc7ab55e7b013db5ec6c866897294215",
+  "playerRun": 51692280046,
+  "jobs": {
+    "build": {
+      "id": 159793373138,
+      "conclusion": "success"
+    },
+    "review": {
+      "id": 159802528788,
+      "conclusion": "success"
+    },
+    "rooms / separate": {
+      "id": 159802528934,
+      "conclusion": "failure"
+    }
+  },
+  "candidateArtifact": {
+    "id": 17811399149,
+    "digest": "sha256:a60fd032be5b2d684fd20f59290d53094db7909f3796d9cdb87f5e93135ab2d1",
+    "size_in_bytes": 34133727
+  },
+  "manager": {
+    "package": "app.buffer.n1989.player",
+    "versionCode": 26016,
+    "versionName": "26.16",
+    "bytes": 6335522,
+    "sha256": "e9fa1bdec27f3ae1de54359538506e44fa5d7b4957b5c00c53f155b2536d3991",
+    "signerSha256": [
+      "daae45e497b57f124ac5ab5cca1a355c18e8d0e757a5520a118d0516f362917d"
+    ],
+    "label": "1989",
+    "minSdk": "28",
+    "targetSdk": "35",
+    "launcher": "app.buffer.n1989.studio.ModStudio",
+    "packagedAbis": [],
+    "unityLibrary": false,
+    "il2cppLibrary": false,
+    "rotoMetadataNamePresent": false,
+    "menuSubtitleMetadataNamePresent": false
+  },
+  "rehearsal": {
+    "optOutAndManual": true,
+    "announcedBeforeApk": true,
+    "installDisabledUntilVerified": true,
+    "knownOfferOnColdEntry": true,
+    "modOrderAfterUpdate": [
+      "Performance Stats, By bufferclick, In use",
+      "Fast Intro mod, By bufferclick, Off",
+      "Legacy: Granny, By Buffer, In use"
+    ],
+    "updatedBundles": [
+      "ab106454-62d5-439d-a57a-405263128337",
+      "16978da8-36a3-4a52-a854-3304743086b3"
+    ],
+    "markedBeforeUpdate": [
+      "Performance Stats, By bufferclick, In use, UPDATE AVAILABLE",
+      "Fast Intro mod, By bufferclick, Off, UPDATE AVAILABLE"
+    ],
+    "statsFrom": "1.1",
+    "from": "26.13",
+    "to": "26.16",
+    "downloads": 1,
+    "userConfirmed": true,
+    "libraryPreserved": true,
+    "source": "runner-owned HTTP fixture; real package verifier and Android installer"
+  },
+  "beforeDownloadPng": "bce0826b372b9bc6498ddb77515a9a5e5860145149d6694f8f322fa68ba348af",
+  "publicBaseline": {
+    "schema": 1,
+    "channel": "stable",
+    "package": "app.buffer.n1989.player",
+    "version": "26.15",
+    "versionCode": 26015,
+    "bytes": 6331426,
+    "apk": "downloads/1989.apk",
+    "sha256": "9257d8bbac87a59fee450c690abf3858950d044e51fcdc15aa929f80b98e6281",
+    "signerSha256": "daae45e497b57f124ac5ab5cca1a355c18e8d0e757a5520a118d0516f362917d"
+  },
+  "identicalAssets": {
+    "assets/frame-meter.bin": "1f99bc55cacd71ee779b3476f55ddc21e4b09363e172d1e508766c76cc05f056",
+    "assets/frame-meter.json": "b3f22dd64da93d6ae5cb90ab5cb38fb3507414e54f7704c7e9d19ceaefa9625c",
+    "assets/intro.json": "a772b8a7ff5474808936193dbbdb67ec23426b8002c63058687fb0daef54454f",
+    "assets/licenses/Material-Icons-Apache-2.0.txt": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "assets/profile.json": "510a49af8807091c3e74594439d39ef89c294ff673a42947fed05ca9b0aed8bd",
+    "assets/room-layouts.json": "afb243913e3dbe5e44f53170ffa163664909608429f5a8e7d38be8878642e323",
+    "assets/wake.json": "19a1f4bd366e8d336d1379ac91d73693d53b6ff7ff84027bd8ce7dcc063575ca",
+    "assets/world.json": "11bc4155bd40e8be490e28ba4a1c2e2bebbded62520871a675266c542ffcb0e1"
+  },
+  "changedAssets": [
+    "assets/dexopt/baseline.prof",
+    "assets/dexopt/baseline.profm"
+  ],
+  "unmatchedFrame": {
+    "screen": [
+      1440,
+      720
+    ],
+    "sha256": "2516e714e84c2858a0c2a3998b62a9c9773c37f8c73521ae0635b19052dff5d9",
+    "averageRGB": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "titleBoxLumaErrors": [
+      121.8,
+      74.7,
+      63.3,
+      62.6
+    ]
+  },
+  "scope": "The early dialog, verified download, Android confirmation, opt-out, manual check and retained library passed in the controlled rehearsal. The subsequent enabled room check observed the installed game foregrounded but no normal title; the capture was black. This is not a 26.16 publication or production OTA receipt."
+}

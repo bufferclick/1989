@@ -1,0 +1,61 @@
+name: Measure GrannyOptimized on/off with Performance Stats (non-shipping device)
+on:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['1989/optimization-lab/benchmark.py','1989/optimization-lab/limit_label.py','1989/optimization-lab/metrics.py','1989/world-settings/render_budget.py','1989/mods/GrannyOptimized.roto','.github/workflows/1989-budget-comparison.yml']
+permissions: {contents: read}
+jobs:
+  compare:
+    if: github.repository == 'bufferclick/1989' && github.ref == 'refs/heads/arena/8537d727-captest'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 38
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: Fetch the separate pinned stock input
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: gh release download v1.3.3 -p granny-legacy-v1.3.3.apk -D "$RUNNER_TEMP"
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - name: Prepare disposable device
+        run: |
+          set -euo pipefail; python -m pip install -q UnityPy==1.25.4 lz4==4.4.5 Pillow==11.3.0 TypeTreeGeneratorAPI==0.0.10 imageio-ffmpeg==0.6.0
+          command -v tesseract || { sudo apt-get update -qq && sudo apt-get install -y tesseract-ocr tesseract-ocr-eng; }
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm; sudo udevadm settle
+      - uses: android-actions/setup-android@v3
+        with: {packages: 'platforms;android-35 build-tools;35.0.0'}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {gradle-version: '8.9'}
+      - name: Assemble a non-shipping device fixture
+        run: |
+          python 1989/optimization-lab/test_limits.py
+          python 1989/optimization-lab/test_budget.py
+          bash 1989/mod-studio/ci/build.sh --device-test-only
+          bash 1989/mod-studio/ci/sign-player.sh --device-test-only
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          ram-size: 4096M
+          heap-size: 512M
+          disk-size: 9216M
+          disable-animations: true
+          emulator-options: -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -skin 720x1440
+          script: python 1989/optimization-lab/benchmark.py --rehearsal
+      - name: Read active cap captions from the gameplay comparison
+        if: ${{ !cancelled() }}
+        run: python 1989/optimization-lab/review.py budget
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: stats-frame-comparison-not-an-apk
+          if-no-files-found: ignore
+          retention-days: 14
+          path: |
+            ${{ runner.temp }}/studio/out/*.png
+            ${{ runner.temp }}/studio/out/*-timestamps.json
+            ${{ runner.temp }}/studio/out/benchmark.json

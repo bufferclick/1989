@@ -1,0 +1,44 @@
+{
+  "run": 51401679078,
+  "source": "8292ab3fdc82ac8073fa55a602aef0887b9f7633",
+  "api": 34,
+  "fps": 15,
+  "landmarks": {
+    "trial": {
+      "secondsTipsToFirstMatchedHUD": 52.34,
+      "foreground": "app.buffer.n1989.grannylegacy.custom",
+      "postHUDPresentationCadence": {
+        "intervals": 126,
+        "medianMs": 456.96,
+        "p95Ms": 884.57
+      },
+      "recording": "trial-wake.mp4",
+      "afterGear": "trial-pause.png",
+      "frames": 850,
+      "dayCard": 343,
+      "upright": 458,
+      "hud": 764,
+      "secondsDayToUpright": 7.67,
+      "secondsUprightToHUD": 20.4,
+      "secondsDayToHUD": 28.07
+    },
+    "stock": {
+      "secondsTipsToFirstMatchedHUD": 71.22,
+      "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy",
+      "postHUDPresentationCadence": {
+        "intervals": 126,
+        "medianMs": 481.27,
+        "p95Ms": 1407.5
+      },
+      "recording": "stock-wake.mp4",
+      "afterGear": "stock-pause.png",
+      "frames": 1132,
+      "dayCard": 516,
+      "upright": 1001,
+      "hud": 1032,
+      "secondsDayToUpright": 32.33,
+      "secondsUprightToHUD": 2.07,
+      "secondsDayToHUD": 34.4
+    }
+  }
+}

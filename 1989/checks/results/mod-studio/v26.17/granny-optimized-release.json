@@ -1,0 +1,19 @@
+{
+  "run": 51820002805,
+  "job": 160204496547,
+  "source": "692f0cb4a6c44e6bcd2ee217fe87eea9a5d81041",
+  "release": "https://github.com/bufferclick/1989/releases/tag/roto-mods-26.17",
+  "asset": 941774375,
+  "catalogue": {
+    "id": "buffer.granny-optimized",
+    "version": "1.0",
+    "bundleId": "86bf0f8c-f696-418f-9223-5fd033a7d70b",
+    "bytes": 15423,
+    "sha256": "9d28c4acfadd76e94943ca4fac33a8f1ff4eab04081e60d119727dbaa89ab5ff",
+    "file": "https://github.com/bufferclick/1989/releases/download/roto-mods-26.17/GrannyOptimized.roto",
+    "legacy": [],
+    "requiresPlayer": "26.17"
+  },
+  "requiredPlayerUpdate": 51817887856,
+  "scope": "Hosted public release readback: anonymous asset identical to the rebuilt and measured optional mod. No player, compiler or game in this release."
+}

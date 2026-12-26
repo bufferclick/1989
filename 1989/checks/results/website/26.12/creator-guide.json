@@ -1,0 +1,87 @@
+{
+  "site": "https://1989.ro.to/",
+  "guide": "https://1989.ro.to/guide/",
+  "aiGuide": "https://1989.ro.to/guide/ai/",
+  "downloads": "https://1989.ro.to/downloads/",
+  "pullRequest": "https://github.com/bufferclick/1989roto/pull/11",
+  "mergedCommit": "b970df91a27bbdbcbba35e1a8a21c1f8e77ddca0",
+  "headReviewed": "32c841a63ff31044e2c39dbf988a37c248705289",
+  "pagesBuild": "built",
+  "pagesSource": {
+    "branch": "main",
+    "path": "/"
+  },
+  "deployRun": "https://github.com/bufferclick/1989/actions/runs/51588893706",
+  "publicChecks": {
+    "Anonymous submission endpoint": "Submission endpoint: HTTP 404: no callable was found at the configured regional URL. The owner should check the Firebase deployment, not ask users to sign in again.",
+    "Published manual": "Public mobile and desktop browsers without JavaScript read every human chapter and all 11,314 bytes of the 26.12 AI guide. The public guide contains no Firebase deployment instructions for creators.",
+    "Returning mobile browser": "PR #10 script still present in the HTTP cache. Verified the updated module, both mod detail pages, platform logos, Future release label and the complete released AI text on /guide/.",
+    "Verified live Pages deployment": "https://1989.ro.to/ PR #11 b970df91a27bbdbcbba35e1a8a21c1f8e77ddca0, 26 public responses match the reviewed tree"
+  },
+  "aiGuideBytes": 11314,
+  "aiGuideSha256": "4540155d978ff361f6a22933469edf4d7fd4d8778296a08c7c6164363dc66d11",
+  "reviewPlan": {
+    "added": [
+      "assets/account-FY6JRB7W.js",
+      "assets/chunk-KZLO6MZI.js"
+    ],
+    "updated": [
+      "404.html",
+      "account/index.html",
+      "account/submissions/index.html",
+      "admin/announcements/new/index.html",
+      "admin/index.html",
+      "announcements/index.html",
+      "app.js",
+      "creators/bufferclick/index.html",
+      "downloads/android/index.html",
+      "downloads/compiler/index.html",
+      "downloads/index.html",
+      "downloads/windows/index.html",
+      "guide/ai/index.html",
+      "guide/authoring/index.html",
+      "guide/authoring/offline-guide.txt",
+      "guide/format/index.html",
+      "guide/index.html",
+      "guide/install/index.html",
+      "guide/mobile-signing/index.html",
+      "guide/publishing/index.html",
+      "guide/testing/index.html",
+      "index.html",
+      "mods/fast-intro/index.html",
+      "mods/index.html",
+      "mods/performance-stats/index.html",
+      "ops/SUBMISSIONS.md",
+      "ops/submissions.sh",
+      "read/index.html",
+      "submit/index.html",
+      "web/check/complete-guide.mjs",
+      "web/check/submission.mjs",
+      "web/guide.mjs",
+      "web/package.json",
+      "web/src/app.js",
+      "web/src/disclosure.js"
+    ],
+    "removed": [],
+    "untouched": 84,
+    "protectedInputsUnchanged": true
+  },
+  "submissionTest": {
+    "run": "https://github.com/bufferclick/1989/actions/runs/51588185544",
+    "result": "Old rules denied creation; the same GitHub session created and read its private profile after the rules upgrade and Retry profile. Browser SDK and actual submission callable produced a private pending receipt with creator, icon and explicit No in demo-1989. Staff/ban and database denials passed. Not a production OAuth grant or Firebase deploy.",
+    "productionRevisionSent": false,
+    "firebaseDeployedByWebsiteUpdate": false
+  },
+  "termuxGuestCheck": {
+    "job": "https://github.com/bufferclick/1989/actions/runs/51588185544/job/159446696683",
+    "result": "Node 22 on ARM64 Debian: Firebase CLI login option, dependency install, policy tests and regional function discovery passed. No phone login or production deployment.",
+    "androidDeviceLoginTested": false
+  },
+  "postMergePlan": {
+    "add": 0,
+    "update": 0,
+    "remove": 0,
+    "untouched": 121,
+    "conflicts": 0
+  }
+}

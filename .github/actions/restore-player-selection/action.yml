@@ -1,0 +1,9 @@
+name: Restore the verified release selection
+description: Restore only the same-commit device and publication JSON on this disposable runner.
+runs:
+  using: composite
+  steps:
+    - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      with: {name: stable-player-selection, path: '${{ runner.temp }}/stable-player-selection'}
+    - shell: bash
+      run: python3 1989/mod-studio/publish/automatic.py apply "$RUNNER_TEMP/stable-player-selection"

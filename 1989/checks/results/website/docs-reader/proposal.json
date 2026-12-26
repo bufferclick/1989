@@ -1,0 +1,21 @@
+{
+  "pullRequest": "https://github.com/bufferclick/1989roto/pull/18",
+  "base": "2498a6d9886543310c827303d1c0a07184eeacc6",
+  "head": "25777895eb4415595bb5703b4226ea3bc31054e2",
+  "tree": "3f10a382876ee7e93a550e5eadce0cdc39b409fa",
+  "source": "717fcdbbb537cdab2bd256104d350e901c4ea0de",
+  "run": 51820712374,
+  "added": 6,
+  "updated": 58,
+  "removed": 0,
+  "untouched": 109,
+  "conflicts": 0,
+  "player": "26.17",
+  "packs": 5,
+  "guide": {
+    "chapters": 40,
+    "bytes": 197281,
+    "sha256": "fcc407b653785e835fbce547a15ea0be74ae7b4855f93c417e3679c9a56da667"
+  },
+  "scope": "Open review only. Compared all changed blobs, protected inputs, complete TXT and compatibility feeds. Not a deployment."
+}

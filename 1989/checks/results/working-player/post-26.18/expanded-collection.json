@@ -1,0 +1,100 @@
+{
+  "scope": "Development catalogue against a runner-hosted feed; offline-guide example on public player 26.14; companion PR tree when opened. No OTA, Pages merge, Firebase deployment or original Mobile Unity project.",
+  "catalogue": {
+    "source": "853ff5053c0a67caed0120d3cc846c04c2829824",
+    "run": 51984274205,
+    "job": 160727629403,
+    "link": "https://github.com/bufferclick/1989/actions/runs/51984274205/job/160727629403",
+    "artifact": 17926955074,
+    "artifactDigest": "sha256:0f41bc6189cbe052099705542ef507e03cdfc690257d52a52dcbd2f73bc03e7a",
+    "observation": {
+      "source": "853ff5053c0a67caed0120d3cc846c04c2829824",
+      "edition": "26.18",
+      "run": 51984274205,
+      "siteCards": 17,
+      "migratedPreUuidSubtitle": true,
+      "referenceStored": false,
+      "retiredRowRemoved": true,
+      "retiredImportRefused": true,
+      "retainedOrder": [
+        "Better Controls, By bufferclick, In use",
+        "No Start Credits, By bufferclick, Off",
+        "Legacy: Granny, By Buffer, In use"
+      ],
+      "retainedOff": true,
+      "privateInstall": true,
+      "corruptFileRejected": true,
+      "websiteOlderReported": true,
+      "verifiedDowngradeDisabled": true,
+      "sharedDownloadsUnchanged": true,
+      "verifiedPaths": [
+        "/packs/a591e4d2f693fae20abd77349a2e8d9ec7fb8c381c6655383c43bd67c4e7cbb9/No-Start-Credits.roto",
+        "/packs/8e470cf0191c4b8fb921f18d2d3ccda62b309dbad2deab646324f47bf1f214ca/Legacy-Subtitle.roto",
+        "/packs/cd1d68e378d250ae8b3362ee564aa5da0d66228b8ddea65988a94ee4d6a7a7e0/Better-Controls.roto",
+        "/packs/cd1d68e378d250ae8b3362ee564aa5da0d66228b8ddea65988a94ee4d6a7a7e0/Better-Controls.roto",
+        "/packs/262fda7c2120c6fd92881aae387d1511366ce7d639c1fba822d61964caaf4963/Double-Saturation.roto"
+      ]
+    }
+  },
+  "guide": {
+    "source": "42c12a7a28ff757dc91ca5b663c2986dc21ece0a",
+    "run": 51984111160,
+    "job": 160727110488,
+    "link": "https://github.com/bufferclick/1989/actions/runs/51984111160/job/160727110488",
+    "artifact": 17925863480,
+    "artifactDigest": "sha256:49d129364360b123ec0655527934c5004fdee0c99849218254716063b11743a4",
+    "observation": {
+      "player": "4449f7ed5a32781efc82d9d7e738dde1edaf0ee94f7d9733670387bce0591ad4",
+      "edition": "26.14",
+      "pack": "a1019f242596c962210d2fff1b929ca4c62d5cf4b5f343a802646b81a837f4f1",
+      "guide": "9dd6efb438d614e13e6df02ec0e69aaaae405d3a84043061cccb8e49f5d507ba",
+      "shop": [
+        0,
+        25,
+        25
+      ],
+      "gameplaySamples": [
+        [
+          1.0,
+          1266.9
+        ],
+        [
+          3.0,
+          367.4
+        ],
+        [
+          1.0,
+          850.5
+        ]
+      ],
+      "removedMenu": true,
+      "gamePackage": "app.buffer.n1989.grannylegacy.modded",
+      "signer": [
+        "7691c14257288b476b49be591d9477f484d39264ba12d30fe595aa5df635194a"
+      ],
+      "run": 51984111160
+    }
+  },
+  "companionReview": {
+    "source": "b265ba04bb87e47d16b44edeb9e243d598522cf5",
+    "run": 51984296787,
+    "job": 160728945312,
+    "link": "https://github.com/bufferclick/1989/actions/runs/51984296787/job/160728945312",
+    "repository": "bufferclick/1989roto",
+    "pr": 19,
+    "url": "https://github.com/bufferclick/1989roto/pull/19",
+    "base": "c381476820910d3059e5b316874626cf211c0371",
+    "head": "20ca44ad2a87522a46ad3a6fa19ebafb13af37eb",
+    "tree": "6b24326f04ef23b33468eb8f2fb39d4fac05b6a8",
+    "blobs": 224,
+    "unchanged": 106,
+    "counts": {
+      "add": 54,
+      "update": 64,
+      "remove": 3
+    },
+    "plan": "98a35b9164ce66e2827f0d61eb6b49bd515cece1d66bbcb1e0f1ccdd91b28805",
+    "guideSha256": "9dd6efb438d614e13e6df02ec0e69aaaae405d3a84043061cccb8e49f5d507ba",
+    "pagesBuild": "c381476820910d3059e5b316874626cf211c0371"
+  }
+}

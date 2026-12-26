@@ -1,0 +1,15 @@
+{
+  "run": 51812457325,
+  "url": "https://github.com/bufferclick/1989/actions/runs/51812457325",
+  "source": "6122dba4ec0b40cdfed0025a2354e05ace01119b",
+  "attempt": 1,
+  "job": 160180402175,
+  "artifact": {
+    "id": 17858344149,
+    "name": "electron-roto-windows-x64",
+    "digest": "sha256:7c60c1ab02ee45ab89fe8213daead41424069349f4f64940ca3b347f2ab2266d",
+    "size_in_bytes": 125692157
+  },
+  "check": "The EXE built the separate mobile profile and GO artwork with the reviewed manifest and bundle UUID. Not an Android performance benchmark.",
+  "scope": "The portable Windows compiler accepted the editable project. ZIP members, data, manifest, family and GO artwork matched the reference. Not a new public EXE or Android performance measurement."
+}

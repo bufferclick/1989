@@ -1,0 +1,143 @@
+using System.Runtime.InteropServices;
+using UnityEngine;
+
+public class ItemSpawn : MonoBehaviour
+{
+	private struct SpawnInput
+	{
+		public float CountItem;
+	}
+
+	private struct DropInput
+	{
+		public Vector3 Forward;
+
+		public float Force;
+	}
+
+	public bool Spawned;
+
+	public float CountItem;
+
+	public GameObject crossbow;
+
+	public GameObject plier;
+
+	public GameObject battery;
+
+	public GameObject gas;
+
+	public GameObject seed;
+
+	public GameObject book;
+
+	public GameObject winch;
+
+	public GameObject carbattery;
+
+	public GameObject carkey;
+
+	public GameObject cutter;
+
+	public GameObject code;
+
+	public GameObject baton;
+
+	public GameObject eckey;
+
+	public GameObject hammer;
+
+	public GameObject padlock;
+
+	public GameObject mas;
+
+	public GameObject kugg1;
+
+	public GameObject kugg2;
+
+	public GameObject meat;
+
+	public GameObject melon;
+
+	public GameObject spray;
+
+	public GameObject plank;
+
+	public GameObject playh;
+
+	public GameObject remote;
+
+	public GameObject data;
+
+	public GameObject rusty;
+
+	public GameObject safe;
+
+	public GameObject screw;
+
+	public GameObject shotgun;
+
+	public GameObject sp1;
+
+	public GameObject sp2;
+
+	public GameObject sp3;
+
+	public GameObject shotgun2;
+
+	public GameObject spark;
+
+	public GameObject special;
+
+	public GameObject spider;
+
+	public GameObject syringe;
+
+	public GameObject t1;
+
+	public GameObject t2;
+
+	public GameObject t3;
+
+	public GameObject t4;
+
+	public GameObject teddy;
+
+	public GameObject text;
+
+	public GameObject topp;
+
+	public GameObject wp;
+
+	public GameObject vas;
+
+	public GameObject vas2;
+
+	public GameObject vas3;
+
+	public GameObject wheel;
+
+	public GameObject stick;
+
+	public GameObject wrench;
+
+	public GameObject rat;
+
+	public GameObject ornamentbomb;
+
+	public GameObject ornamentfreeze;
+
+	public GameObject fuse;
+
+	public float DropForceItem;
+
+	[PreserveSig]
+	private static extern int GetItemSlot(SpawnInput input);
+
+	[PreserveSig]
+	private static extern Vector3 GetDropImpulse(DropInput input);
+
+	private void Update()
+	{
+	}
+}

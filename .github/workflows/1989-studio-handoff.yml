@@ -1,0 +1,18 @@
+name: Index a verified Mod Studio handoff without re-signing
+on:
+  workflow_dispatch:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['1989/mod-studio/release.json','1989/mod-studio/release_index.py','.github/workflows/1989-studio-handoff.yml']
+permissions: {contents: read, actions: read}
+jobs:
+  index:
+    if: github.repository == 'bufferclick/1989' && github.ref == 'refs/heads/arena/8537d727-captest'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false}
+      - name: Verify the original artifact digest and form one bounded address list
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: python 1989/mod-studio/release_index.py

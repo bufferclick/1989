@@ -1,0 +1,5 @@
+/vendor/
+/dist/
+/build/
+/*.spec
+/build-stamp.json

@@ -1,0 +1,49 @@
+{
+  "run": 51448093575,
+  "source": "c7c5a0b60956aa9768ba247a451090bf4418a72b",
+  "artifact": 17711108168,
+  "archiveDigest": "sha256:fa0bc86d751447ca7537d981f73099a85fa7fa86201f39898081bc2dc2645b1c",
+  "job": 158982328483,
+  "readback": 51450212493,
+  "readbackJob": 158989482168,
+  "api": 34,
+  "scope": "Android 14 x86_64 emulator, SwiftShader, same 20x clock and stock game on both sides. Counts of distinct presented Unity buffers between scene-loaded and control markers, not video frames. Six presents per window; no proof of smooth real-device gameplay or a higher FPS cap.",
+  "windows": {
+    "previous": {
+      "fresh": {
+        "seconds": 6.885,
+        "presents": 6,
+        "intervals": 5,
+        "earnedFPS": 0.87,
+        "medianMs": 469.45,
+        "p95Ms": 2585.18
+      },
+      "restart": {
+        "seconds": 2.421,
+        "presents": 6,
+        "intervals": 5,
+        "earnedFPS": 2.48,
+        "medianMs": 351.08,
+        "p95Ms": 568.71
+      }
+    },
+    "paced": {
+      "fresh": {
+        "seconds": 5.776,
+        "presents": 6,
+        "intervals": 5,
+        "earnedFPS": 1.04,
+        "medianMs": 366.7,
+        "p95Ms": 2139.48
+      },
+      "restart": {
+        "seconds": 2.269,
+        "presents": 6,
+        "intervals": 5,
+        "earnedFPS": 2.64,
+        "medianMs": 317.46,
+        "p95Ms": 522.33
+      }
+    }
+  }
+}

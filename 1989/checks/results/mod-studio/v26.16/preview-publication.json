@@ -1,0 +1,64 @@
+{
+  "source": "a727103fc24bdcccdf6d2878f34c7a9545a601f0",
+  "run": 51766203184,
+  "manager": {
+    "package": "app.buffer.n1989.player.preview2616",
+    "versionCode": 26016,
+    "versionName": "26.16",
+    "bytes": 6335524,
+    "sha256": "ad810dbf7549b5cf018f4c9101da03cc3f376ba12d0aef8233ce178506cb6f9b",
+    "signerSha256": [
+      "71020d231cc2012846c8bae9309f25f5ce53f84cff24381091109b11c6d64eb2"
+    ],
+    "label": "1989",
+    "minSdk": "28",
+    "targetSdk": "35",
+    "launcher": "app.buffer.n1989.studio.ModStudio",
+    "packagedAbis": [],
+    "unityLibrary": false,
+    "il2cppLibrary": false,
+    "rotoMetadataNamePresent": false,
+    "menuSubtitleMetadataNamePresent": false
+  },
+  "baseline": {
+    "schema": 1,
+    "channel": "stable",
+    "package": "app.buffer.n1989.player",
+    "version": "26.15",
+    "versionCode": 26015,
+    "bytes": 6331426,
+    "apk": "downloads/1989.apk",
+    "sha256": "9257d8bbac87a59fee450c690abf3858950d044e51fcdc15aa929f80b98e6281",
+    "signerSha256": "daae45e497b57f124ac5ab5cca1a355c18e8d0e757a5520a118d0516f362917d"
+  },
+  "device": {
+    "api": 34,
+    "stableInstalled": "9257d8bbac87a59fee450c690abf3858950d044e51fcdc15aa929f80b98e6281",
+    "previewInstalled": "ad810dbf7549b5cf018f4c9101da03cc3f376ba12d0aef8233ce178506cb6f9b",
+    "previewEmpty": true,
+    "stableLibraryRow": "Legacy: Granny, By Buffer, In use",
+    "previewUpdates": "This is a side-by-side preview, not the stable player update channel."
+  },
+  "channel": "public side-by-side preview",
+  "release": "https://github.com/bufferclick/1989/releases/tag/1989-player-preview-v26.16",
+  "releaseId": 497180396,
+  "publishedAt": "2026-12-25T09:58:24Z",
+  "assetId": 939866511,
+  "download": "https://github.com/bufferclick/1989/releases/download/1989-player-preview-v26.16/1989.apk",
+  "deviceJob": 160032631344,
+  "publishJob": 160034347312,
+  "androidJobArtifact": 17841236080,
+  "anonymousReadback": {
+    "url": "https://github.com/bufferclick/1989/releases/download/1989-player-preview-v26.16/1989.apk",
+    "bytes": 6335524,
+    "sha256": "ad810dbf7549b5cf018f4c9101da03cc3f376ba12d0aef8233ce178506cb6f9b"
+  },
+  "stableChannel": {
+    "edition": "26.15",
+    "tagTarget": "272b3f25bfcd25f84b65caa17f5624cf63b4fac0",
+    "apk": "sha256:9257d8bbac87a59fee450c690abf3858950d044e51fcdc15aa929f80b98e6281",
+    "latest.json": "sha256:a8ed5231f0b6c829e8a53288d9d52324d9f89bfb13050e910b52b3f7db409bf5",
+    "stableRefsUnchanged": true
+  },
+  "scope": "Numbered preview installed beside the published stable player; both installed APKs read back. No game or packs distributed. This does not pass the held room playthrough or advertise an in-place update."
+}

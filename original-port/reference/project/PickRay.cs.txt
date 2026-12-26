@@ -1,0 +1,828 @@
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+[DefaultExecutionOrder(10)]
+public class PickRay : MonoBehaviour
+{
+	private enum TargetDomain
+	{
+		Scene = 0,
+		Tag = 1,
+		Item = 2,
+		Grid = 3
+	}
+
+	private enum Target
+	{
+		None = 0,
+		CandleStick = 1,
+		CandleStick2 = 2,
+		CandleStickCellar = 3,
+		WaterWheelMovable = 4,
+		Cowleg = 5,
+		ShootableTargetCollider = 6,
+		SpiderAtticParent = 7,
+		RobotProtect = 8,
+		PlankAttic = 9,
+		PlankaOH = 10,
+		SpiderAtticButtonClose = 11,
+		CameraBase = 12,
+		Rat1 = 13,
+		Rat2 = 14,
+		CrowNest = 15,
+		CrowEat = 16,
+		Screwdriver = 17,
+		CanScrewDriver = 18,
+		RemoteControlRat = 19,
+		SpiderWall = 20,
+		HatchSpiderCellarClosed = 21,
+		WheelCrankCollider = 22,
+		IronDoorLock = 23,
+		PadlockSpiderCellar = 24,
+		PlaceWinchHandleColl = 25,
+		Cable = 26,
+		Cable2 = 27,
+		CableFan = 28,
+		WeaponLockerDoor = 29,
+		BookPlace = 30,
+		MeatPlate = 31,
+		BatteryLockFrontDoor = 32,
+		HangLock = 33,
+		HangLockGarage = 34,
+		GarageportOpen = 35,
+		ElectricCoilDoor = 36,
+		RechargingBulb = 37,
+		ColliderChargeBaton = 38,
+		GrandpaHitBody = 39,
+		BakluckaLocked = 40,
+		CutAreaTriggerText = 41,
+		HighlightPlank = 42,
+		SpecialKeyLock = 43,
+		CarBatteryCollider = 44,
+		EnginePartCollider = 45,
+		SparkplugCable = 46,
+		PlaceStabilizerFuseCollider = 47,
+		EngineScrewPoint = 48,
+		CollPlaceData = 49,
+		PictureOfGranny = 50,
+		ButtonRoboSparking = 51,
+		LockedLucka = 52,
+		ColliderCogwheelPlacement = 53,
+		ColliderShotgunPieces = 54,
+		PlayHousePadlock = 55,
+		DigitalPadlock = 56,
+		SwitchExtreme = 57,
+		MomPlaceSwitch = 58,
+		PlankFrontDoor = 59,
+		ExitDoorCollEscape = 60,
+		CollEnterBody = 61,
+		ChainCutCollider = 62,
+		SafeDoor = 63,
+		LockActive = 64,
+		IronDoorL = 65,
+		IronDoorR = 66,
+		ScrewsSpiderCellar = 67,
+		ScrewOldHouse = 68,
+		ScrewOldHouse2 = 69,
+		SkruvSpakBox = 70,
+		HoleGrid = 71,
+		CrossbowGrannyWPActive = 72,
+		PepperSprayGrannyWPActive = 73,
+		ShotgunParentG = 74,
+		ShotgunBed = 75,
+		WinchHandleRotating = 76,
+		FuelTankCollider = 77,
+		BirdPlate = 78,
+		TagBearTrapActivated = 79,
+		TagMom = 80,
+		TagBloodshootable = 81,
+		TagSpiderMom = 82,
+		TagGranpa = 83,
+		TagGranpasoffa = 84,
+		TagGranny = 85,
+		TagSanta = 86,
+		ItemCrossbow = 87,
+		ItemFreezeTrap = 88,
+		ItemPoisonTrap = 89,
+		ItemRegShotgun = 90,
+		ItemGas = 91,
+		ItemMelon = 92
+	}
+
+	private enum EquipmentMode
+	{
+		Hidden = 0,
+		Empty = 1,
+		Ready = 2
+	}
+
+	private enum ReloadAction
+	{
+		NeedShotgun = 0,
+		AlreadyLoaded = 1,
+		DoubleBarrelEmpty = 2,
+		DoubleBarrelPartial = 3,
+		Shotgun = 4
+	}
+
+	private enum Hint
+	{
+		Melon = 0,
+		Picture = 1,
+		Book = 2
+	}
+
+	private enum ExitAction
+	{
+		NeedKey = 0,
+		Locked = 1,
+		Escape = 2
+	}
+
+	private struct Reload
+	{
+		public float Ammo;
+
+		public ReloadAction Action;
+	}
+
+	private enum HeldDrop
+	{
+		Inventory = 0,
+		Crossbow = 1,
+		DoubleShotgun = 2,
+		FreezeTrap = 3,
+		PoisonTrap = 4
+	}
+
+	private enum DartAction
+	{
+		NeedCrossbow = 0,
+		AlreadyLoaded = 1,
+		Load = 2
+	}
+
+	private enum DoubleBarrelAction
+	{
+		Hold = 0,
+		LastRound = 1,
+		FirstRound = 2
+	}
+
+	private struct DoubleBarrelShot
+	{
+		public float Ammo;
+
+		public DoubleBarrelAction Action;
+	}
+
+	internal struct InteractionPress
+	{
+		private Collider pending;
+
+		private float expires;
+
+		internal bool Read(Collider target, KeyCode key, bool ready)
+		{
+			return false;
+		}
+	}
+
+	public GameObject Button;
+
+	public GameObject Ring;
+
+	public bool WantsRing;
+
+	public GameObject Drop1;
+
+	public GameObject Player;
+
+	public float RaycastDis;
+
+	public float RaycastCheckItemDis;
+
+	public bool CanDropDis;
+
+	public float DropForceItem;
+
+	public Transform DropP;
+
+	public Transform DropPPlank;
+
+	public Transform DropPFreezeTrap;
+
+	public Transform DropPointGridsPos;
+
+	public Transform DropPointNormalPos;
+
+	public ChargingAnimHold CAH;
+
+	public WeightController WC;
+
+	public PlayerStatus PlayerStatus;
+
+	public CrowManage CM;
+
+	public WindowJumping WJ;
+
+	public AtticSpider AS;
+
+	public Escapes Escapes;
+
+	public Transform SpawnDart;
+
+	public GameObject DartShoot;
+
+	public GameObject UnchargedCrossbow;
+
+	public GameObject ChargedCrossbow;
+
+	public float ShootSpeed;
+
+	public bool IsCharged;
+
+	public GameObject ShootCB1;
+
+	public GameObject ShootB1;
+
+	public float ImpactS1;
+
+	public float Gun1RayDistance;
+
+	public Transform RayShoot1;
+
+	public bool LoadedGun;
+
+	public GameObject ShootB2;
+
+	public float ImpactS2;
+
+	public GameObject MuzzleFront;
+
+	public float Gun2RayDistance;
+
+	public Transform RayShoot2;
+
+	public float AmmoAmount;
+
+	public Transform ShotgunHandMain;
+
+	public Transform ShotgunHandPipes;
+
+	public Vector3 ShotgunHandMain_ZeroPos;
+
+	public Vector3 ShotgunHandMain_ZeroRot;
+
+	public AudioClip EmptyGun;
+
+	public Animation ShootHead;
+
+	public GameObject BloodEffect;
+
+	public GameObject ExplosionGas;
+
+	public bool IsPOWER;
+
+	public GameObject MoreAmmo1;
+
+	public GameObject MoreAmmo2;
+
+	public GameObject FuelTankButton;
+
+	public GameObject RotateWinchButton;
+
+	public GameObject UseB;
+
+	public GameObject SprayB;
+
+	public ParticleSystem EffectSpray;
+
+	public float SprayLeft;
+
+	public bool IsCloseRemote;
+
+	public float ChargePoints;
+
+	public bool MeatPlaced;
+
+	public bool DartHasEnergy;
+
+	public TMP_Text Space;
+
+	public TMP_Text Shoot1;
+
+	public TMP_Text Shoot2;
+
+	public TMP_Text Shoot3;
+
+	public TMP_Text SprayShoot;
+
+	public TMP_Text Use;
+
+	public Image Crosshair;
+
+	public Image EButton_Door;
+
+	public Image EButton_Pick;
+
+	public Image EButtonWinch;
+
+	public GameObject AmmoCounterUI;
+
+	public GameObject AmmoUI1;
+
+	public GameObject AmmoUI2;
+
+	public GameObject ItemDrop;
+
+	public GameObject O_FT;
+
+	public GameObject O_PTRAP;
+
+	public GameObject ImpactLord;
+
+	public GameObject H_DSH;
+
+	public GameObject H_CP;
+
+	public GameObject H_HA;
+
+	public GameObject H_MK;
+
+	public GameObject H_PK;
+
+	public GameObject H_SK;
+
+	public GameObject H_CO;
+
+	public GameObject H_CR;
+
+	public GameObject H_TD;
+
+	public GameObject H_WK;
+
+	public GameObject H_SD;
+
+	public GameObject H_PL;
+
+	public GameObject H_BA;
+
+	public GameObject H_PP1;
+
+	public GameObject H_PP2;
+
+	public GameObject H_PP3;
+
+	public GameObject H_PP4;
+
+	public GameObject H_PLAYK;
+
+	public GameObject H_ME;
+
+	public GameObject H_TE;
+
+	public GameObject H_CW1;
+
+	public GameObject H_CW2;
+
+	public GameObject H_WH;
+
+	public GameObject H_SG;
+
+	public GameObject H_GAS;
+
+	public GameObject H_PS1;
+
+	public GameObject H_PS2;
+
+	public GameObject H_PS3;
+
+	public GameObject H_CK;
+
+	public GameObject H_CB;
+
+	public GameObject H_SP;
+
+	public GameObject H_WR;
+
+	public GameObject H_EP;
+
+	public GameObject H_MEAT;
+
+	public GameObject H_SPK;
+
+	public GameObject H_BO;
+
+	public GameObject H_SPRAY;
+
+	public GameObject H_RC;
+
+	public GameObject H_BS;
+
+	public GameObject H_FT;
+
+	public GameObject H_RPK;
+
+	public GameObject H_WC;
+
+	public GameObject H_WS;
+
+	public GameObject H_SPIDERK;
+
+	public GameObject H_CC;
+
+	public GameObject H_TM;
+
+	public GameObject H_VAS;
+
+	public GameObject H_VAS2;
+
+	public GameObject H_VAS3;
+
+	public GameObject H_DATA;
+
+	public GameObject H_BATON;
+
+	public GameObject H_EK;
+
+	public GameObject H_PTRAP;
+
+	public GameObject H_RAT;
+
+	public GameObject H_ORNFREEZE;
+
+	public GameObject H_ORNBOMB;
+
+	public GameObject H_FUSE;
+
+	public GameObject T_HighlightItem;
+
+	public GameObject T_NeedShit;
+
+	public AudioClip PickUp;
+
+	public AudioClip PickUpSoft;
+
+	public AudioClip PickUpKey;
+
+	public AudioClip UsedKey;
+
+	public AudioClip Screw;
+
+	public AudioClip CodeVerify;
+
+	public AudioClip DragSwitch;
+
+	public AudioClip UnlockDoor;
+
+	public AudioClip LockedSafe;
+
+	public AudioClip AttemptOpenDoor;
+
+	public AudioClip PlaceS;
+
+	public AudioClip LockedTrunk;
+
+	public AudioClip LoadGun;
+
+	public AudioClip ReloadGun;
+
+	public AudioClip LoadPrepareGun;
+
+	public AudioClip PickCross;
+
+	public AudioClip LoadCross;
+
+	public AudioClip ShootCross;
+
+	public AudioClip ClickRemote;
+
+	public AudioClip FillSeedy;
+
+	public AudioClip ImpactSound;
+
+	public bool buttonClicked;
+
+	public bool buttonClicked2;
+
+	public HandlePuzzles HP;
+
+	public EnemyController EnemyControl;
+
+	public Inventory Inventory;
+
+	public LayerMask GunLayers;
+
+	public bool TookMelon;
+
+	public bool PiecePickedUp;
+
+	public bool BookPickedUp;
+
+	public GameObject Noisy1;
+
+	public GameObject Noisy2;
+
+	public LayerMask LayersIncluded;
+
+	public ParticleSystem ElectricEffectBaton;
+
+	public GameObject ParticleEffectElectricSpawn;
+
+	public GameObject MelonBlown;
+
+	public LittleFucker LF;
+
+	public GameObject ScrewdriverStanding;
+
+	public KeyCode MainInteract;
+
+	public KeyCode DropKey;
+
+	public KeyCode ShootKey;
+
+	private DoorRay _doorRay;
+
+	private AudioSource _audioSource;
+
+	private FallingHolder _playerFH;
+
+	private Image _ammoImg1;
+
+	private Image _ammoImg2;
+
+	private TextManager _needShitTM;
+
+	private TMP_Text _needShitTMP;
+
+	private TMP_Text _highlightTMP;
+
+	private Animation _sgAnim;
+
+	private Animation _dshAnim;
+
+	private AudioSource _sprayAudio;
+
+	private AudioSource _electricBatonAudio;
+
+	private int _itemLayer;
+
+	private int _defaultLayer;
+
+	private Collider _lastRayCollider;
+
+	private Target _lastTarget;
+
+	private AnimatedStuff _hoveredDoor;
+
+	private AudioSource _hoveredAudio;
+
+	private ItemSeedData _hoveredItem;
+
+	private float _indicatorAmmo;
+
+	private uint _ammoIndicators;
+
+	private bool _hasAmmoIndicators;
+
+	private string _lastPickupItemName;
+
+	private Target _lastPickupItem;
+
+	private Collider _lastHighlightCollider;
+
+	private string _lastHighlightText;
+
+	private Canvas promptCanvas;
+
+	private Vector2 doorPromptSize;
+
+	private Vector2 pickupPromptSize;
+
+	private Vector2 winchPromptSize;
+
+	private float lastPromptPixelLimit;
+
+	private InteractionPress press;
+
+	private bool pickupHintsChanged;
+
+	private readonly RaycastHit[] nearbyHits;
+
+	private int aimFrame;
+
+	private RaycastHit aimHit;
+
+	private bool aimIsDoor;
+
+	private readonly List<Renderer> pickupParts;
+
+	private readonly RaycastHit[] pickupHits;
+
+	[PreserveSig]
+	private unsafe static extern Target Classify(TargetDomain domain, char* text, UIntPtr length);
+
+	[PreserveSig]
+	private static extern int IsAvailable(Target target, uint flags, float value = 0f);
+
+	private static Target ReadTarget(TargetDomain domain, string text)
+	{
+		return Target.None;
+	}
+
+	[PreserveSig]
+	private static extern EquipmentMode GetEquipmentMode(uint flags, int supply);
+
+	[PreserveSig]
+	private static extern uint GetAmmoIndicators(float ammo);
+
+	[PreserveSig]
+	private static extern Reload PlanReload(int doubleBarrel, int shotgun, int loaded, float ammo);
+
+	[PreserveSig]
+	private static extern int ShowFirstPickupHint(Hint kind, int seen, int held, float count);
+
+	private static EquipmentMode ReadEquipment(bool held, bool paused, bool jumpscared, bool supply, bool busy = false)
+	{
+		return EquipmentMode.Hidden;
+	}
+
+	[PreserveSig]
+	private static extern int ChoosePiece(uint held);
+
+	[PreserveSig]
+	private static extern ExitAction PlanExit(int masterKey, int doorFree);
+
+	private static uint HeldPiece(GameObject piece, uint flag)
+	{
+		return 0u;
+	}
+
+	private Target ReadPickupItem(string itemName)
+	{
+		return Target.None;
+	}
+
+	private AudioSource GetHoveredAudio(Collider collider)
+	{
+		return null;
+	}
+
+	[PreserveSig]
+	private static extern HeldDrop SelectDrop(uint held);
+
+	[PreserveSig]
+	private static extern int CanAct(int falling, int landing, int jumping, int jumpscared);
+
+	[PreserveSig]
+	private static extern DartAction SelectDartAction(int hasCrossbow, int charged);
+
+	[PreserveSig]
+	private static extern DoubleBarrelShot FireDoubleBarrel(float ammo);
+
+	private bool CanActThisFrame(bool jumpscared, bool checkLanding)
+	{
+		return false;
+	}
+
+	private void Awake()
+	{
+	}
+
+	private static Vector2 PreparePrompt(Image prompt, float scale)
+	{
+		return default;
+	}
+
+	private void LateUpdate()
+	{
+	}
+
+	private static void LimitPrompt(Image prompt, Vector2 original, float limit)
+	{
+	}
+
+	private static void SetActiveIfChanged(GameObject go, bool active)
+	{
+	}
+
+	private static void SetEnabledIfChanged(Behaviour comp, bool enabled)
+	{
+	}
+
+	private void ShowRing()
+	{
+	}
+
+	private void HideRing()
+	{
+	}
+
+	private void ShowNeedText(string msg)
+	{
+	}
+
+	private void ShowHighlight(Collider col, string text)
+	{
+	}
+
+	public void CheckItemDropping()
+	{
+	}
+
+	public void DeathAction()
+	{
+	}
+
+	public void FellObjectBackyard()
+	{
+	}
+
+	private void HandleButtonClick1()
+	{
+	}
+
+	private void ClearInteractionInput()
+	{
+	}
+
+	private void OnDisable()
+	{
+	}
+
+	public void PickBaton()
+	{
+	}
+
+	public void PickShooty()
+	{
+	}
+
+	public void PickShotgun()
+	{
+	}
+
+	private void HandleShootImpact(RaycastHit hit, Vector3 forwardDir, float impactForce)
+	{
+	}
+
+	public void ShootGun1()
+	{
+	}
+
+	public void ShootGun2()
+	{
+	}
+
+	public void StopSetOfTexts()
+	{
+	}
+
+	public void TurnOffItemTexts()
+	{
+	}
+
+	private void ClearInteractionUI()
+	{
+	}
+
+	internal bool TryInteractionHit(bool door, out RaycastHit hit)
+	{
+		hit = default;
+		return false;
+	}
+
+	private bool ClassifyInteraction(RaycastHit hit, bool doors, out bool isDoor)
+	{
+		isDoor = default;
+		return false;
+	}
+
+	private bool IsPickup(Collider col)
+	{
+		return false;
+	}
+
+	private bool InPickupBox(Collider col, Ray ray, float limit)
+	{
+		return false;
+	}
+
+	private bool TryPickupBox(Ray ray, int mask, float limit)
+	{
+		return false;
+	}
+
+	private void ResolveInteraction()
+	{
+	}
+
+	private void Update()
+	{
+	}
+}

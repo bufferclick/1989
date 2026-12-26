@@ -1,0 +1,45 @@
+{
+  "run": 51653090404,
+  "source": "669d260b784a1f6ed9a72fc74d67a588e74aaea5",
+  "job": 159663722736,
+  "artifact": 17795407293,
+  "artifactDigest": "sha256:0190e109d527a9b162c046e973d30539a674c545df93e0bab4def7048455551e",
+  "measurements": {
+    "stock": {
+      "fresh": {
+        "secondsLoadedToControl": 21.227,
+        "secondsDayToControl": 16.082,
+        "intro8ScaledSecondsWall": 7.887,
+        "play4ScaledSecondsWall": 4.667,
+        "pid": "7029",
+        "recording": "stock-fresh.mp4"
+      },
+      "restart": {
+        "secondsLoadedToControl": 18.691,
+        "secondsDayToControl": 13.381,
+        "intro8ScaledSecondsWall": 7.912,
+        "play4ScaledSecondsWall": 4.596,
+        "pid": "7029",
+        "recording": "stock-restart.mp4"
+      }
+    },
+    "scoped": {
+      "fresh": {
+        "secondsLoadedToControl": 6.807,
+        "secondsDayToControl": 5.606,
+        "intro8ScaledSecondsWall": 0.421,
+        "play4ScaledSecondsWall": 7.58,
+        "pid": "4795",
+        "recording": "scoped-fresh.mp4"
+      },
+      "restart": {
+        "secondsLoadedToControl": 1.998,
+        "secondsDayToControl": 1.164,
+        "intro8ScaledSecondsWall": 0.553,
+        "play4ScaledSecondsWall": 4.656,
+        "pid": "4795",
+        "recording": "scoped-restart.mp4"
+      }
+    }
+  }
+}

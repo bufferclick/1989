@@ -1,0 +1,102 @@
+{
+  "PickRay.InteractionPress.Read": {
+    "0x1f23150": {
+      "instruction": "0x3dda4f",
+      "value": "UnityEngine.Object_TypeInfo"
+    },
+    "0x199a630": {
+      "instruction": "0x3ddb03",
+      "value": "UnityEngine.Time::get_unscaledTime()"
+    },
+    "0x199f9b8": {
+      "instruction": "0x3ddaec",
+      "value": "UnityEngine.Input::GetKeyDownInt(UnityEngine.KeyCode)"
+    },
+    "0x1d1a890": {
+      "instruction": "0x3dd9c5",
+      "value": 0.11999999731779099
+    }
+  },
+  "Inventory.PlanDrop": {
+    "0x1922678": {
+      "instruction": "0x38de72",
+      "value": "granny_inventory_drop_v1"
+    }
+  },
+  "Inventory.PlanPickup": {
+    "0x1922698": {
+      "instruction": "0x38def4",
+      "value": "granny_inventory_pickup_v1"
+    }
+  },
+  "Inventory.DropLogic": {
+    "0x1f2a360": {
+      "instruction": "0x38df74",
+      "value": "Method$System.Collections.Generic.List.Enumerator<ItemDefs>.Dispose()"
+    },
+    "0x1f2a358": {
+      "instruction": "0x38e0b0",
+      "value": "Method$System.Collections.Generic.List.Enumerator<ItemDefs>.MoveNext()"
+    },
+    "0x1f2a350": {
+      "instruction": "0x38df96",
+      "value": "Method$System.Collections.Generic.List.Enumerator<ItemDefs>.get_Current()"
+    },
+    "0x1f26700": {
+      "instruction": "0x38e3e3",
+      "value": "Method$UnityEngine.GameObject.GetComponent<ItemSpawn>()"
+    },
+    "0x1f2a348": {
+      "instruction": "0x38dfb8",
+      "value": "Method$System.Collections.Generic.List<ItemDefs>.GetEnumerator()"
+    },
+    "0x1f21f88": {
+      "instruction": "0x38dfc9",
+      "value": "Method$UnityEngine.Object.Instantiate<GameObject>()"
+    },
+    "0x1f23150": {
+      "instruction": "0x38e398",
+      "value": "UnityEngine.Object_TypeInfo"
+    },
+    "0x199b050": {
+      "instruction": "0x38e42f",
+      "value": "UnityEngine.Transform::get_position_Injected(UnityEngine.Vector3&)"
+    },
+    "0x199b3e0": {
+      "instruction": "0x38e445",
+      "value": "UnityEngine.Transform::get_rotation_Injected(UnityEngine.Quaternion&)"
+    }
+  },
+  "Inventory.EquipItem": {
+    "0x1f23150": {
+      "instruction": "0x38e89c",
+      "value": "UnityEngine.Object_TypeInfo"
+    },
+    "0x1922698": {
+      "instruction": "0x38e706",
+      "value": "granny_inventory_pickup_v1"
+    },
+    "0x1999028": {
+      "instruction": "0x38e8e3",
+      "value": "UnityEngine.GameObject::SetActive(System.Boolean)"
+    }
+  },
+  "Inventory.ctor": {
+    "0x1f2a330": {
+      "instruction": "0x38e94b",
+      "value": "Method$System.Collections.Generic.List<ItemDefs>..ctor()"
+    },
+    "0x1f2a328": {
+      "instruction": "0x38e93f",
+      "value": "System.Collections.Generic.List<ItemDefs>_TypeInfo"
+    },
+    "0x1f23150": {
+      "instruction": "0x38e9d2",
+      "value": "UnityEngine.Object_TypeInfo"
+    },
+    "0x1f21b80": {
+      "instruction": "0x38ea40",
+      "value": "System.Math_TypeInfo"
+    }
+  }
+}

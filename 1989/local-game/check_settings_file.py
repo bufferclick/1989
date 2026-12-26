@@ -1,0 +1,143 @@
+"""Round-trip a user-selected document through Android Files and the game's own UI.
+The separate coverage run instruments a disposable build; the playable test fixture never does.
+"""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import sys
+import traceback
+import zipfile
+
+ROOT=Path(__file__).resolve().parents[2]
+sys.path.insert(0,str(ROOT/'1989/mod-studio/ci'))
+import device_studio as r
+from game_settings import visual
+from local_game import award,shop,enter_hud,position,sensitivity,_stick,move_stock_stick
+
+GROUPS=('integers','decimals','switches','text')
+
+
+def doc_button(name):
+    r.more('Global settings file')
+    r.ui.tap(r.ui.wait(lambda n:n.get('package')==r.M and r.ui.label(n).casefold()==name.casefold()))
+
+
+def export(*,custom=False):
+    doc_button('Export')
+    r.ui.wait(lambda n:r.ui.files(n) and n.get('text')=='global.settings')
+    in_downloads=any(r.ui.files(n) and (r.ui.label(n)=='Files in Downloads' or
+        n.get('resource-id','').endswith('/breadcrumb_text') and n.get('text')=='Downloads') for n in r.ui.tree())
+    if not in_downloads:
+        r.ui.tap(r.ui.wait(lambda n:r.ui.files(n) and n.get('content-desc') in ('Show roots','Open navigation drawer','Show locations')))
+        r.ui.tap(r.ui.wait(lambda n:r.ui.files(n) and n.get('text')=='Downloads' and n.get('resource-id','').endswith('/title')))
+    r.ui.tap(r.ui.wait(lambda n:r.ui.files(n) and r.ui.label(n).casefold()=='save' and n.get('enabled')=='true'))
+    r.own('Saved global.settings.',how='prefix')
+    dst=r.D/'global.settings'
+    r.adb('pull','/sdcard/Download/global.settings',dst)
+    text=dst.read_text(encoding='utf-8');assert '\n  "game"' in text
+    doc=json.loads(text);assert set(doc)=={'format','game',*GROUPS}|({'betterControls'} if custom else set());assert doc['format']=='1989.global.settings/'+('2' if custom else '1')
+    return doc
+
+
+def select(doc,name):
+    f=r.D/name
+    f.write_text(json.dumps(doc,indent=2)+'\n',encoding='utf-8')
+    r.ui.push(f,name);doc_button('Import');r.ui.file_row(name)
+
+
+def installed_fixture():
+    path=r.shell('pm','path',r.M).removeprefix('package:')
+    assert path.startswith('/data/app/') and path.endswith('/base.apk') and '\n' not in path
+    installed=r.D/'installed-manager.apk';r.adb('pull',path,installed)
+    data=installed.read_bytes();assert data==r.MANAGER.read_bytes()
+    with zipfile.ZipFile(installed) as z:
+        assert b'RotoTestOptions' not in z.read('assets/frame-meter.bin'), 'Never distribute the coverage build'
+    return hashlib.sha256(data).hexdigest()
+
+
+def run(after_boot=False):
+    assert r.M=='app.buffer.n1989.player.rehearsal'
+    proofs={}
+    if after_boot:
+        # Reuse the same manager, game installation, signer and two enabled packs; no reinstall or data clear.
+        assert (r.OUT/'boot-check.json').is_file()
+        proofs['installedFixtureSha256']=installed_fixture()
+        r.home();r.own('2 mods loaded')
+        # The first half has already read the live meter. Stop its continuous text
+        # updates before UIAutomator waits for the accessibility tree of the test wallet.
+        r.click('Performance Stats, By bufferclick, In use');r.click('Turn off');r.own(r.count(1))
+    else:
+        r.install_stock(r.APK);assert 'Success' in r.adb('install',r.MANAGER);r.home()
+        from audit_settings_names import read_coverage
+
+    def coverage(label,document):
+        if after_boot:return   # Only the separate, instrumentation-enabled workflow audits the preference store.
+        result=read_coverage(r.adb('logcat','-d','-v','raw','-s','RotoTestOptions:I','*:S'),document)
+        print('::notice title=Observed game preference coverage::'+json.dumps(result),flush=True)
+        # Day 1 initializes these stock gameplay-state names. They have not been
+        # established as portable options; do not silently enlarge the import allowlist.
+        observed=set(result['unmappedStockNumericNames']);nonportable={'GameTimer','LavaFrance','Teddied'}
+        assert not observed-nonportable and not result['unmappedStockTextNames'], ('Unreviewed stock preferences',result)
+        result['intentionallyNotPortable']=sorted(observed)
+        proofs[label]=result
+
+    from shop_probe import build
+    pack=build(r.D);r.ui.push(pack,pack.name);r.add(pack.name)
+    r.ui.tap(r.tap_sign(2,'Update') if after_boot else r.tap_sign(1,'Install'))
+    r.opened_game(r.COPY);shop(r.COPY,'before',0);award(r.COPY);shop(r.COPY,'buy',1000,buy=True)
+    initial=visual(r.COPY,'chosen',True,r.STATS_ACTIVITY,True)
+    intro=r.intro_tools();r.base.start(r.COPY,r.STATS_ACTIVITY);enter_hud(r.COPY,intro,'transfer-entry');layout=position(r.COPY,intro)
+    r.home();doc=export();coverage('firstCoverage',doc)
+    assert doc['decimals']['goldCoins']==995 and any(doc[g].get('grandpaOptionPurchased') for g in GROUPS)
+    fov,=[doc[g] for g in ('integers','decimals') if 'fieldOfViewDegrees' in doc[g]]
+    assert fov['fieldOfViewDegrees']==85
+
+    values={k:v for g in GROUPS for k,v in doc[g].items()};assert all(k in values for k in ('JoystickX','JoystickY','CustomizedJoystick','sensitivity'))
+    assert 'sensitivity' in doc['decimals'] or 'sensitivity' in doc['integers']
+    sensitivity_type=next(g for g in GROUPS if 'sensitivity' in doc[g]);initial_sensitivity=values['sensitivity']
+    # Move the actual slider away, so simply ignoring the import cannot pass.
+    r.base.start(r.COPY,r.STATS_ACTIVITY);enter_hud(r.COPY,intro,'transfer-other');other=sensitivity(r.COPY,intro,'transfer-other-slider',True)
+    _,other_stick=move_stock_stick(r.COPY,intro,'Low-Middle.roto','transfer-other-stick');r.home()
+    bad=json.loads(json.dumps(doc));bad['integers']['NotAnOfflineOption']=1
+    select(bad,'invalid.settings');r.own('Not a compatible global.settings',how='prefix')
+    doc['decimals']['goldCoins']=937;fov['fieldOfViewDegrees']=65
+    select(doc,'mine.settings');r.own('Imported global.settings.',how='prefix')
+    r.base.start(r.COPY,r.STATS_ACTIVITY);shop(r.COPY,'imported',937,unlocked=True)
+    restored=visual(r.COPY,'restored',True,r.STATS_ACTIVITY)
+    assert initial['after']-restored['after']>65
+    # Only move the test document this very run created in Downloads; prevent Files
+    # auto-suffixing the second export. Never read private app files or clear game data.
+    r.shell('mv','/sdcard/Download/global.settings','/sdcard/Download/first-export.settings')
+    r.home();again=export();coverage('secondCoverage',again)
+    mismatches={g:sorted(k for k in doc[g].keys()|again[g].keys() if doc[g].get(k)!=again[g].get(k)) for g in GROUPS}
+    assert again==doc, ('Cold-launch re-export differed from the imported file',mismatches)
+    # Export at the cold title before starting another randomized Day 1. The game
+    # is allowed to choose a new item Preset when Play starts a new run. Do not
+    # exempt Preset (or any other key) from the document equality check above.
+    r.base.start(r.COPY,r.STATS_ACTIVITY);stick=_stick(enter_hud(r.COPY,intro,'transfer-restored'));thumb=sensitivity(r.COPY,intro,'transfer-restored-slider')
+    from math import dist
+    assert dist(other_stick,stick)>120 and dist(stick,layout['movedAt'])<=6 and abs(layout['sensitivityChosen']-thumb)<=2 and abs(other-thumb)>60, (layout,other,thumb,stick)
+
+    print('::notice title=Settings transfer in gameplay::'+json.dumps(dict(differentStick=other_stick,restoredStick=stick,differentThumb=other,importedThumb=thumb,fullColdExport=True)),flush=True)
+    record={'scope':'Android Files and signed-out game UI on an isolated test fixture; only settings initialized on this device.',
+            'exported':'global.settings','backupKeys':sorted(k for g in GROUPS for k in doc[g]),
+            'balance':[995,937],'FOV':[85,65],'knobs':[initial['after'],restored['after']],
+            'layout':layout,'differentStick':other_stick,'restoredStick':stick,'sensitivity':{'group':sensitivity_type,'value':initial_sensitivity,'differentThumb':other,'importedThumb':thumb},
+            'purchaseRetained':True,'unknownKeyRejected':True,'fullDocumentMatchedAfterColdLaunch':True,**proofs}
+    record.update(edition=r.EDITION,source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']))
+    print('::notice title=Portable global settings::'+json.dumps(record))
+    (r.OUT/'settings-check.json').write_text(json.dumps(record,indent=2)+'\n')
+
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--after-boot',action='store_true',help='Check the exact playable, non-instrumented fixture after its boot comparison')
+    try:run(parser.parse_args().after_boot)
+    except Exception:
+        print('::error title=Settings file check::'+' | '.join(traceback.format_exc(limit=6).splitlines())[-2600:],flush=True)
+        r.screen('settings-failure.png')
+        from read_settings_screen import read
+        read(r.OUT/'settings-failure.png')
+        raise

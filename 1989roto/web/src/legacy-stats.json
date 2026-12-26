@@ -1,0 +1,11 @@
+{
+  "id": "buffer.performance-stats",
+  "version": "1.1",
+  "bundleId": "16978da8-36a3-4a52-a854-3304743086b3",
+  "bytes": 531,
+  "sha256": "c21a70cc6885d7db54614aa63820a2ff090090771f6f143ae063e8207bfc9d16",
+  "file": "https://github.com/bufferclick/1989/releases/download/roto-compiler-26.13/Performance-Stats.roto",
+  "legacy": [
+    "48293a675dd0278556be2c9a8bbfca66b9751885e86eaa0a627239d4946273ac"
+  ]
+}

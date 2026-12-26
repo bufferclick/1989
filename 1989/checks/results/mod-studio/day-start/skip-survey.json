@@ -1,0 +1,51 @@
+{
+  "run": 51403394995,
+  "source": "73ca8355e779f5d45a87358152c017584ee532d2",
+  "unitySceneNames": [
+    [
+      "level1",
+      1363,
+      "CarFastForward"
+    ],
+    [
+      "level1",
+      2300,
+      "CutsceneGameover5"
+    ],
+    [
+      "level1",
+      4310,
+      "GrandpaCutsceneParentWalk"
+    ],
+    [
+      "level1",
+      5590,
+      "Cutscenes"
+    ]
+  ],
+  "timingBindings": {
+    "Days": true,
+    "PlayerBedAnim": true,
+    "FadeSpeedText": true,
+    "BedStageWait": false,
+    "DayPlan": false,
+    "PlanDay": false,
+    "StartWait": false,
+    "TryFastForwardBed": false,
+    "FinishBedWakeUp": false,
+    "SetBedPlaybackSpeed": false,
+    "GetBedSkipSpeed": false,
+    "SkipIntro": false,
+    "SkipBed": false,
+    "SkipWakeUp": false,
+    "PreTitle": false,
+    "ShowTitle": false,
+    "WakeUp": false,
+    "FadeToRoom": false
+  },
+  "arm64Libraries": [
+    "libil2cpp.so",
+    "libmain.so",
+    "libunity.so"
+  ]
+}

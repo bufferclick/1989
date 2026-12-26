@@ -1,0 +1,12 @@
+{
+  "run": 51336162632,
+  "source": "046a1fd4f62b2d301bba35a13682d15a697909b8",
+  "jobs": {
+    "inspect": 158595512442,
+    "review": 158595861899
+  },
+  "artifact": 17663477718,
+  "sha256": {
+    "contracts.json": "5f9d78e04bfdff7c019c0b229a17632475fcc15b9981645aec91431540c0d880"
+  }
+}

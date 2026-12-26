@@ -1,0 +1,62 @@
+{
+  "dll_sha256": "c8d1686d946bef2b5250a6a474568e023aaf5bae62e0f5d79206eb57abd1b4d7",
+  "order": "lexicographic (0,1) by parameter in original managed declaration",
+  "outputs": {
+    "granny_inventory_pickup_v1": [
+      0,
+      0,
+      1,
+      2
+    ],
+    "granny_inventory_drop_v1": [
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      1,
+      2
+    ],
+    "granny_pick_ray_can_act_v1": [
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "granny_pick_ray_exit_v1": [
+      0,
+      0,
+      1,
+      2
+    ],
+    "granny_door_ray_latch_noise_v1": [
+      1,
+      0,
+      0,
+      0
+    ],
+    "granny_player_timer_action_v1": [
+      1,
+      1,
+      2,
+      0,
+      0,
+      0,
+      2,
+      0
+    ]
+  }
+}

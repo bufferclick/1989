@@ -1,0 +1,17 @@
+{
+  "merge": "edf0fcc94ac25c5b61f06322302ff3f8c3024872",
+  "tree": "0af14742deb8bf1a0c9ec68346e852676d898d94",
+  "site": "https://1989.ro.to/",
+  "deployment": "https://github.com/bufferclick/1989/actions/runs/51638922021",
+  "originalLiveCheck": "Served tree matched; browser tried to click the detail heart while the previous catalogue was still visible.",
+  "recheck": "https://github.com/bufferclick/1989/actions/runs/51639639457",
+  "served": "https://1989.ro.to/ PR #14 edf0fcc94ac25c5b61f06322302ff3f8c3024872, 19 public responses match the reviewed tree",
+  "browser": "Cached PR 13 module retained. Canonical live home, stable APK, catalogue, heart detail and Back used a single PR 14 document; no private sign-in or writes.",
+  "beforeCache": {
+    "id": 17790047064,
+    "digest": "sha256:8291491e1607cd80d2cd2f85aa7ebc2710be6e8e431a955393f087537407f18e"
+  },
+  "demoAccounts": "https://github.com/bufferclick/1989/actions/runs/51637925155",
+  "releaseSync": "A separate loopback browser fixture advances the same deployed bundle to a complete future stable release on Home and Android, rejects an incomplete release and a prerelease. Not a 26.14 publication.",
+  "scope": "Live browser anonymous. Signed-in identity, account changes and writes exercised only against local test/emulated services."
+}

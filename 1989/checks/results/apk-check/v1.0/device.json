@@ -1,0 +1,23 @@
+{
+  "checkerPackage": "app.buffer.n1989.apkcheck",
+  "version": "1.0",
+  "minSdk": 28,
+  "deviceApi": 34,
+  "checkerSha256": "9c1617bb2837c51f0f0b0e5056137f6a30958a78d17a19345141efca72d499b8",
+  "checkerBytes": 45701,
+  "checkerSignerSha256": "e62d69d67b297e0802554047c349164519a368fb2ec1d22d615c08958100d49a",
+  "gameInstalledOrRun": false,
+  "declarationFixtureInstalledOrRun": false,
+  "selectionCancelled": true,
+  "saveCancelledThenRetried": true,
+  "exportsViaAndroidFiles": [
+    "stock",
+    "control",
+    "invalid"
+  ],
+  "suggestedFilename": "logs.txt",
+  "stockComparedToIndependentReference": true,
+  "permissionsRequested": [],
+  "commit": "197667ac085b7b9bab451148c129b9d5a7d1caad",
+  "run": 51308646644
+}

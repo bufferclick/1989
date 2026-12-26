@@ -1,0 +1,17 @@
+{
+  "run": 51335746125,
+  "source": "fb09247ab76b87907f56138869d0095fba8b85fe",
+  "jobs": {
+    "test": 158594070706,
+    "review": 158596439633
+  },
+  "artifact": 17663843783,
+  "sha256": {
+    "legacy-after.png": "317cb1a11cfd63199fc918530f2a24a5e5f9ac7e8744155e796d1ad150c27f1d",
+    "legacy-held.png": "faab683125d2a9edb2ca6da916342fb5a95bdddb32b6042e7fb611f70bb7142e",
+    "granny-after.png": "379c982a2d6f142ac4813397530eb64f539f33f756ec70ad140fd199a5f9c855",
+    "working-options.png": "876b39200a9b2933884b10514cb755066af0a79df46e4e61525953a9269f8c36",
+    "title-before.png": "56fd48710991415e5067587e142cffd4d3695cfec2a7a78f70b108f5fd026ca3",
+    "record.json": "dad32f3746b7212bd19f5f7f8dadb46d109a26ecbf0ef22cde87c694e104c525"
+  }
+}

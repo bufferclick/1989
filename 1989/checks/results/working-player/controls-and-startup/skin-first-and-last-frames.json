@@ -1,0 +1,63 @@
+{
+  "scope": "Historical failed whole-body blank trial. Thumbnails from the entire diagnostic inset of the signed game, not the GLB authoring tool. The blank confirms other geometry was still visible; this is not a passing skin test.",
+  "selection": {
+    "profile": "skin",
+    "inspection": "whole-body",
+    "run": 51853419065,
+    "job": 160311338635,
+    "source": "e25ea308d073067baf5968c88a59644f926c53ef",
+    "archive": 17874787927,
+    "digest": "sha256:e6c55e1e2e02c7474a5038e3dfa57a9e9d7b242860f1466abe030faaf278c30a",
+    "stage": "Strict empty control failed after two moving selections. Read the actual first and last model frames; do not use this check to pass the installed skin workflow."
+  },
+  "readback": {
+    "source": "28fb646cdce49d507c281d9fb59524c45b81fe19",
+    "run": 51855659105,
+    "job": 160318563427
+  },
+  "frames": {
+    "narrow": {
+      "member": "narrow-actor.png",
+      "pngSHA256": "ffce22ea84f74469a60145895dfa15160fd9ccf333ab512118c056f896bd0aff",
+      "box": [
+        968,
+        53,
+        1394,
+        407
+      ],
+      "foreground": 894,
+      "lastPngSHA256": "91e119703729d825518c2915bbc3bc6ff3f102364324d0fe6e159733cef0f9d2",
+      "firstToLastChanged": 365,
+      "thumbnailSHA256": "57d81a66fe0a187494bc9c8e8a956dc69813f7779d8cc152d639d2ccb73cf544",
+      "thumbnail": "whole-body-narrow.jpg"
+    },
+    "wide": {
+      "member": "wide-actor.png",
+      "pngSHA256": "e00b11761b58d311c8e07a400d14b56177ec68e06242413e7ad72b69ef8ad9cd",
+      "box": [
+        968,
+        53,
+        1394,
+        407
+      ],
+      "foreground": 1755,
+      "lastPngSHA256": "6f3178cd07e46995abd42c7746043fd3ebcbbd4895cdde5262c2ea5d5528b3d6",
+      "firstToLastChanged": 490,
+      "thumbnailSHA256": "190bacda8a401d3ed7a24bbfe3d0cf317cf7268a170963785e845e1264d3471e",
+      "thumbnail": "whole-body-wide.jpg"
+    },
+    "empty": {
+      "member": "empty-motion.png",
+      "pngSHA256": "a0c7a7bd0a61591646d100d090aee6831a04297758280cd2e740efc2c3610893",
+      "box": [
+        968,
+        53,
+        1394,
+        407
+      ],
+      "foreground": 357,
+      "thumbnailSHA256": "b507a02cd8d039d2ec121c38895eb5c6790d1860e63bb8d3c5c0b1d3d99a4177",
+      "thumbnail": "whole-body-empty-frame.jpg"
+    }
+  }
+}

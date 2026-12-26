@@ -1,0 +1,49 @@
+package app.buffer.n1989.game;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.util.Log;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.io.DataInputStream;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+
+/** Disposable test only. Compare excluded names to public literals in the same
+ * game, including names with spaces. Never print a value or an unmatched name. */
+final class ObservedOptions {
+    static void check(Context c, SharedPreferences prefs, Set<String> numeric, Set<String> text, String marker) throws Exception {
+        int mapped=0, omitted=0, engine=0, otherText=0;
+        Map<String,Boolean> candidates=new TreeMap<>();
+        for(Map.Entry<String,?> row:prefs.getAll().entrySet()) {
+            String k=row.getKey();
+            if(numeric.contains(k)||text.contains(k)){mapped++;continue;}
+            if(k.equals(marker))continue;
+            omitted++;
+            if(k.startsWith("unity.")||k.startsWith("com.unity3d.")||k.startsWith("UnityGraphicsQuality")||k.startsWith("Screenmanager ")){engine++;continue;}
+            boolean isText=row.getValue() instanceof String;
+            if(isText)otherText++;
+            if((isText||row.getValue() instanceof Number||row.getValue() instanceof Boolean)&&k.matches("[A-Za-z0-9_. /:()\\-]{1,80}"))candidates.put(k,isText);
+        }
+        byte[] bytes=new byte[@LENGTH@];
+        try(DataInputStream in=new DataInputStream(c.getAssets().open("@ASSET@"))){in.readFully(bytes);if(in.read()!=-1)throw new IllegalStateException();}
+        ByteBuffer b=ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
+        if(b.getInt(0)!=0xfab11baf||b.getInt(4)!=31)throw new IllegalStateException();
+        int table=b.getInt(8), size=b.getInt(12), strings=b.getInt(16), length=b.getInt(20);
+        if(table<24||size<0||size%8!=0||strings<table+(long)size||length<0||strings+(long)length>bytes.length)throw new IllegalStateException();
+        JSONArray numbers=new JSONArray(), texts=new JSONArray();
+        for(Map.Entry<String,Boolean> candidate:candidates.entrySet()) {
+            byte[] key=candidate.getKey().getBytes(StandardCharsets.US_ASCII);
+            for(int i=table;i<table+size;i+=8){
+                if(b.getInt(i)!=key.length)continue;
+                int at=b.getInt(i+4);if(at<0||at+(long)key.length>length)throw new IllegalStateException();
+                int j=0;while(j<key.length && bytes[strings+at+j]==key[j])j++;
+                if(j==key.length){(candidate.getValue()?texts:numbers).put(candidate.getKey());break;}
+            }
+        }
+        Log.i("RotoTestOptions","PortableCoverage/3 "+new JSONObject().put("mapped",mapped).put("omitted",omitted)
+            .put("engine",engine).put("otherText",otherText).put("numericLabels",numbers).put("textLabels",texts));
+    }
+}

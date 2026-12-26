@@ -1,0 +1,62 @@
+{
+  "url": "https://1989.ro.to/",
+  "catalogue": "https://1989.ro.to/mods/?edition=26.10",
+  "deployRun": "https://github.com/bufferclick/1989/actions/runs/51417754929",
+  "pullRequest": "https://github.com/bufferclick/1989roto/pull/7",
+  "mergedCommit": "0312544c5bacaa2874ad2299732d03bf956618d8",
+  "headReviewed": "929ce1a0eba1167a916066031d9487ae181580b8",
+  "pagesBuild": "built",
+  "pagesSource": {
+    "branch": "main",
+    "path": "/"
+  },
+  "publicChecks": {
+    "Returning mobile browser": "Restored the pre-merge HTTP cache; live Fast Intro card, versioned script and link verified on visit and return. Previous unversioned script still readable from disk cache: true.",
+    "Verified live Pages deployment": "https://1989.ro.to/ PR #7 0312544c5bacaa2874ad2299732d03bf956618d8, seven public responses match the reviewed tree"
+  },
+  "changedPaths": [
+    "README.md",
+    "account/index.html",
+    "admin/index.html",
+    "app.js",
+    "catalogue.json",
+    "index.html",
+    "mods/index.html",
+    "ops/pack.py",
+    "web/build.mjs",
+    "web/check/board-browser.mjs",
+    "web/check/returning.mjs",
+    "web/check/root.mjs",
+    "web/home.html",
+    "web/package.json",
+    "web/page.html",
+    "web/src/app.js",
+    "web/src/downloads.js",
+    "web/src/first-party.js",
+    "web/test/first-party.test.mjs"
+  ],
+  "untouched": 63,
+  "protectedInputsUnchanged": true,
+  "assets": {
+    "1989.apk": {
+      "browser_download_url": "https://github.com/bufferclick/1989/releases/download/1989-player-preview-v26.10/1989.apk",
+      "size": 6089158,
+      "digest": "sha256:8c21786e0f1eae4de55d27bfe6056deda1f745ed6fb45756d69c890ecbc5cb3e"
+    },
+    "AI-Guide.txt": {
+      "browser_download_url": "https://github.com/bufferclick/1989/releases/download/roto-compiler-26.10/AI-Guide.txt",
+      "size": 8319,
+      "digest": "sha256:e3bb29c9d7f71b05971d12fbaaff9dedfd400258cdf5ebfe2ecde4bb366c2596"
+    },
+    "Fast-Intro.roto": {
+      "browser_download_url": "https://github.com/bufferclick/1989/releases/download/roto-compiler-26.10/Fast-Intro.roto",
+      "size": 3186,
+      "digest": "sha256:f8c41f816281846b21dea8ce07d7e1ef31e8bc81e5cfa9aa6a229d79d1531c83"
+    },
+    "roto-mod-compiler.exe": {
+      "browser_download_url": "https://github.com/bufferclick/1989/releases/download/roto-compiler-26.10/roto-mod-compiler.exe",
+      "size": 125523131,
+      "digest": "sha256:052ff1323f27215ecac70edcb3fbc53b806a2d478f1fa0e18e0be35839acde41"
+    }
+  }
+}

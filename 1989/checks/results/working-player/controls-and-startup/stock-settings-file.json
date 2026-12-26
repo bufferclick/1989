@@ -1,0 +1,140 @@
+{
+  "run": 51837648165,
+  "job": 160260812152,
+  "source": "f2058b30bb19f2bca47d7de4e4d6b5b76195528b",
+  "wholeRun": "success",
+  "observation": {
+    "scope": "Android Files and signed-out game UI on an isolated test fixture; only settings initialized on this device.",
+    "exported": "global.settings",
+    "backupKeys": [
+      "Arachno",
+      "CURVERSION",
+      "Chase",
+      "CustomizedJoystick",
+      "Dark",
+      "Diff",
+      "EFFECT_CC",
+      "EL",
+      "Extras",
+      "FlashL",
+      "Grandpa",
+      "Granny",
+      "GrannyWP",
+      "Holiday",
+      "JoystickX",
+      "JoystickY",
+      "LightsHouse",
+      "Limping",
+      "MoreTraps",
+      "Music",
+      "NewPlayerJoin",
+      "NewPlayerJoinMobileUpdate",
+      "OcclusionCullingOP",
+      "Outlines",
+      "PoisonTrap",
+      "Preset",
+      "PresetChoosin",
+      "Quality",
+      "RandomSeed",
+      "RoboDesigns",
+      "SPE",
+      "SlendrinaEnemy",
+      "SmoothM",
+      "Textures",
+      "V",
+      "cameraSmoothness",
+      "fieldOfViewDegrees",
+      "fpsLimitSetting",
+      "glitchesSetting",
+      "goldCoins",
+      "grandpaOptionPurchased",
+      "sensitivity"
+    ],
+    "balance": [
+      995,
+      937
+    ],
+    "FOV": [
+      85,
+      65
+    ],
+    "knobs": [
+      765,
+      648
+    ],
+    "layout": {
+      "control": "movement stick",
+      "stockAt": [
+        209,
+        522
+      ],
+      "movedAt": [
+        414,
+        462
+      ],
+      "sameSignCold": [
+        414,
+        462
+      ],
+      "sensitivityChosen": 566,
+      "sensitivityCold": 566
+    },
+    "differentStick": [
+      553,
+      549
+    ],
+    "restoredStick": [
+      414,
+      462
+    ],
+    "sensitivity": {
+      "group": "decimals",
+      "value": 6.2789288,
+      "differentThumb": 464,
+      "importedThumb": 566
+    },
+    "purchaseRetained": true,
+    "unknownKeyRejected": true,
+    "fullDocumentMatchedAfterColdLaunch": true,
+    "firstCoverage": {
+      "exportedCount": 42,
+      "excludedCount": 12,
+      "engineNamespaceCount": 4,
+      "otherTextCount": 0,
+      "otherNonTextCount": 8,
+      "unmappedStockNumericNames": [
+        "GameTimer",
+        "LavaFrance",
+        "Teddied"
+      ],
+      "unmappedStockTextNames": [],
+      "intentionallyNotPortable": [
+        "GameTimer",
+        "LavaFrance",
+        "Teddied"
+      ]
+    },
+    "secondCoverage": {
+      "exportedCount": 42,
+      "excludedCount": 12,
+      "engineNamespaceCount": 4,
+      "otherTextCount": 0,
+      "otherNonTextCount": 8,
+      "unmappedStockNumericNames": [
+        "GameTimer",
+        "LavaFrance",
+        "Teddied"
+      ],
+      "unmappedStockTextNames": [],
+      "intentionallyNotPortable": [
+        "GameTimer",
+        "LavaFrance",
+        "Teddied"
+      ]
+    },
+    "edition": "26.17",
+    "source": "f2058b30bb19f2bca47d7de4e4d6b5b76195528b",
+    "run": 51837648165
+  },
+  "scope": "Whole v1 portable settings workflow on Android 14. Equality is parsed full-document equality after cold launch and before starting another Day 1, not byte ordering or all Unity preferences. Better Controls draft transfer is separate."
+}

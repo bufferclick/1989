@@ -1,0 +1,20 @@
+{
+  "site": "https://1989.ro.to/",
+  "pullRequest": "https://github.com/bufferclick/1989roto/pull/15",
+  "stateAtReview": "open",
+  "base": "edf0fcc94ac25c5b61f06322302ff3f8c3024872",
+  "head": "e8cda60d87ab6c7f5ada90136b7825548b39446f",
+  "tree": "ae9fe778c1fd8b50dd9306c10eb3137b73402e76",
+  "sourceProposalCommit": "0de6b0492c07aeb1a69a08add88a3fcfc1bb50c5",
+  "sourceProposalRun": 51667002585,
+  "plan": {
+    "added": 8,
+    "updated": 52,
+    "removed": 0,
+    "untouched": 99,
+    "conflicts": 0
+  },
+  "publicPlayer": "https://github.com/bufferclick/1989/releases/tag/1989-player-v26.14",
+  "publicCompiler": "https://github.com/bufferclick/1989/releases/tag/roto-compiler-26.14",
+  "scope": "Versioned individual APK, EXE, guide and three optional pack files; no selector download. Exact proposed tree and protected historical assets checked. No Pages deployment or Firebase change implied."
+}

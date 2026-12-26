@@ -1,0 +1,20 @@
+.gradle/
+.venv/
+.idea/
+local.properties
+build/
+*.apk
+*.jks
+*.keystore
+node_modules/
+__pycache__/
+
+/native/target/
+
+# Downloaded original-port Unity projects belong in external artifacts, not Git.
+/PreparedProject/
+/ExportedProject/
+/original-android-development-project.tar.zst
+
+# Preserved companion Pages input; the player build ships the maintained SVG.
+/1989roto/web/public/art/1989-transparent.png

@@ -1,0 +1,42 @@
+{
+  "run": 51660664656,
+  "source": "7482974b4eb69b8356d87108e161ee240f861a86",
+  "job": 159688815850,
+  "fromRun": 51658759933,
+  "description": "Same unscaled rectangle from both full game screenshots. Lossless luminance, no normalization, contrast or brightness adjustment.",
+  "crops": [
+    {
+      "shot": "new",
+      "source": "ecc71dcf9114b694551a4a1437b01b723021c78d2cfe064b6a8d6a45fa93c1f0",
+      "box": [
+        5,
+        665,
+        292,
+        717
+      ],
+      "sha256": "090c3f026a9a05ceef34cc9ac6c1e9027e963ffbab4e9def97c90c467dedd59f"
+    },
+    {
+      "shot": "new-gameplay",
+      "source": "d9eb5db92d6cf7e904aa6fbc2cd05b39071efdfff87911e791ad77496b2b3465",
+      "box": [
+        5,
+        665,
+        292,
+        717
+      ],
+      "sha256": "ae1b52447b7fbfa9cdbf400f10311ee002bbd9bc8ea416b71cb231c0e45b27a1"
+    },
+    {
+      "shot": "old",
+      "source": "5d5357610692e6d22eb2c71e51e03b7fc492d68f9a0fa836d6271335d87f2056",
+      "box": [
+        5,
+        665,
+        292,
+        717
+      ],
+      "sha256": "88d97e5e99ccc57265de4ae90035349e9b8ff8cf9cba8e052ff64494a0233288"
+    }
+  ]
+}

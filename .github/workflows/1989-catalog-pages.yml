@@ -1,0 +1,65 @@
+name: Follow stock catalog pages, the preset endpoint and Game Tips
+on:
+  workflow_dispatch:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['1989/checks/catalog_pages.py', '.github/workflows/1989-catalog-pages.yml']
+permissions: {contents: read}
+jobs:
+  observe:
+    if: github.ref == 'refs/heads/arena/8537d727-captest'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 21
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: android-actions/setup-android@v3
+        with: {packages: 'build-tools;35.0.0'}
+      - name: Fetch the released stock APK and prepare the disposable runner
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/pixels"; "$RUNNER_TEMP/pixels/bin/pip" install --only-binary=:all: 'Pillow==11.3.0'
+          gh release download v1.3.3 -p granny-legacy-v1.3.3.apk -D "$RUNNER_TEMP"
+          echo "1ae4c210feedbbb12aab7341bc8b3f5a5ad73f887d2d60e97409346c4160844c  $RUNNER_TEMP/granny-legacy-v1.3.3.apk" | sha256sum -c -
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm; sudo udevadm settle; test -w /dev/kvm
+      - name: Read the remaining Shop and Achievements pages, preset endpoint and first game screen
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          ram-size: 4096M
+          heap-size: 512M
+          disk-size: 7168M
+          disable-animations: true
+          emulator-boot-timeout: 480
+          emulator-options: -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -skin 720x1440
+          script: '"$RUNNER_TEMP/pixels/bin/python" 1989/checks/catalog_pages.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" "$RUNNER_TEMP/catalog-pages"'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stock-catalog-pages
+          path: ${{ runner.temp }}/catalog-pages/
+          if-no-files-found: error
+          retention-days: 14
+  review:
+    needs: observe
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions: {contents: write}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: stock-catalog-pages, path: checked}
+      - name: Address only visible emulator evidence for review
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -euo pipefail; cd checked
+          for f in catalog.json shop-*.png achievements-*.png preset-end.png after-tips-*.png; do
+            test -s "$f" && test "$(wc -c < "$f")" -lt 4194304
+            oid=$(base64 -w0 "$f" | jq -Rs '{content:.,encoding:"base64"}' | gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input - --jq .sha)
+            test "$oid" = "$(git hash-object "$f")"; echo "::notice title=Catalog page observation::$f $oid $(sha256sum "$f" | cut -d' ' -f1)"
+          done

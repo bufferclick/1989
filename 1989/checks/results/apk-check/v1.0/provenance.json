@@ -1,0 +1,15 @@
+{
+  "source": "197667ac085b7b9bab451148c129b9d5a7d1caad",
+  "run": 51308646644,
+  "checkJob": 158501747381,
+  "handoffJob": 158505283571,
+  "artifact": 17651029082,
+  "sha256": {
+    "stock-preview.png": "4afd7c34c08ed831a7e2b23283f94d769137595db0cbaed8a90c7c4e8b8c8aaa",
+    "invalid-logs.txt": "7a26d42a8a36dc484e66f5d04e2dc8765e3a3210d608fcc9378b2895c33648d4",
+    "control-logs.txt": "45ee882d6d08bfde8ef9d078cb6728c65e91d615b4c85529936fafde8f197f9a",
+    "stock-logs.txt": "2d39768f64492c9549eb1ce0b8b009ef7b16f37364f164a37ee441944276cea8",
+    "device.json": "dc9d71c1889a2bdcc087dba82ab753728f7042f68ac9e9dc8af4da77dc110a2d",
+    "1989-APK-Check-1.0.apk": "9c1617bb2837c51f0f0b0e5056137f6a30958a78d17a19345141efca72d499b8"
+  }
+}

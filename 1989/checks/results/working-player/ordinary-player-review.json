@@ -1,0 +1,334 @@
+{
+  "scope": "Ordinary working build, not the public 26.17 APK or an OTA. Compared both indexed blobs; the ordinary assets/textures.json has observer=false. Same retained signer and edition, different bytes and control retention behavior. Do not distribute under the issued edition.",
+  "source": "606e89e7c4242b6a44d184815506e8ded3146f2d",
+  "run": 51855269825,
+  "build": 160317327818,
+  "review": 160326315689,
+  "index": {
+    "1989.apk": [
+      "ffe91a84d8d4d452fe402db8ad31d374543fdf8d",
+      "38ee6a532802ebba484e954cf9fec3a111a3784e59c763c9fb99c707997fd065"
+    ],
+    "record.json": [
+      "5614323895bd4150d3c6039986577cba935e4591",
+      "6c30d9d8d00aefff1fd248f19afcbb9a96244268b1d8a99f72b122b808ec1ae5"
+    ]
+  },
+  "manager": {
+    "package": "app.buffer.n1989.player",
+    "versionCode": 26017,
+    "versionName": "26.17",
+    "bytes": 6663334,
+    "sha256": "38ee6a532802ebba484e954cf9fec3a111a3784e59c763c9fb99c707997fd065",
+    "signerSha256": [
+      "daae45e497b57f124ac5ab5cca1a355c18e8d0e757a5520a118d0516f362917d"
+    ],
+    "label": "1989",
+    "minSdk": "28",
+    "targetSdk": "35",
+    "launcher": "app.buffer.n1989.studio.ModStudio",
+    "packagedAbis": [],
+    "unityLibrary": false,
+    "il2cppLibrary": false,
+    "rotoMetadataNamePresent": false,
+    "menuSubtitleMetadataNamePresent": false
+  },
+  "public26_17_SHA256": "04269f0351e5aeb4eed6d966efbb1848f71bcfe9ab25a4d4c93dab5fda92360e",
+  "skin": {
+    "sha256": "5a44332704e53d0db3c3e211ba8710bc60a76ef1374aed797360982ec077a388",
+    "observer": false,
+    "meshId": 867,
+    "blocks": 6,
+    "bones": 39
+  },
+  "separatePackSHA256": {
+    "TEXTURES.roto": "312bedb6f7cd252be3972104c92d3b0d0e916731e2f024e356c7bb0dd9b6095f",
+    "Better-Controls.roto": "cd1d68e378d250ae8b3362ee564aa5da0d66228b8ddea65988a94ee4d6a7a7e0",
+    "No-Start-Credits.roto": "a591e4d2f693fae20abd77349a2e8d9ec7fb8c381c6655383c43bd67c4e7cbb9"
+  },
+  "controlPosition": {
+    "control": "movement stick",
+    "stockAt": [
+      210,
+      522
+    ],
+    "movedAt": [
+      414,
+      462
+    ],
+    "sameSignCold": [
+      414,
+      462
+    ],
+    "sensitivityChosen": 566,
+    "sensitivityCold": 566,
+    "afterSign": [
+      414,
+      462
+    ],
+    "sensitivityAfterSign": 566
+  },
+  "conclusions": {
+    "build": "success",
+    "review": "success",
+    "rooms / separate": "failure",
+    "rooms / budget": "success"
+  },
+  "roomControl": {
+    "job": 160326315909,
+    "archive": {
+      "name": "separate-mod-observations",
+      "id": 17876134130,
+      "digest": "sha256:6314a9fbcd9339e40dc90e1cc9a4fb7a63e6024d9886a5a7fd5d98fab8cc40a2",
+      "size_in_bytes": 18711360
+    },
+    "stock": {
+      "stage": "stock-control",
+      "package": "com.OmegaMegaGigalIntel.GrannyLegacy",
+      "visibleTitle": false,
+      "diagnosticUnavailable": "CalledProcessError"
+    },
+    "enabled": {
+      "stage": "enabled",
+      "package": "app.buffer.n1989.grannylegacy.modded",
+      "visibleTitle": true,
+      "pid": "6572",
+      "windowFocus": true,
+      "foreground": "app.buffer.n1989.grannylegacy.modded",
+      "lifecycle": [
+        "create",
+        "start",
+        "resume",
+        "top_resumed_gained"
+      ],
+      "unity": {
+        "engineInit": 0,
+        "graphicsDevice": 0,
+        "focusEvents": 0,
+        "pauseEvents": 0
+      },
+      "surfaceFrames": [
+        244,
+        265
+      ],
+      "frameContentChanged": true,
+      "lastCaptureSha256": "b7fd3c8e78b009585e6aa1702c46511199804dbe5d6f3e26eb75c9dd535795bd"
+    },
+    "played": [
+      {
+        "stop": 1,
+        "hudSha256": "d243d12a191a7cf137afaf36d9f48cb9856628bf27fb14523c226f0156db701a",
+        "pauseSha256": "34f054bd3cca0afce6acbc2f79f8e1a69c0f6d8140a57e5cc70c649032f4ed6b"
+      },
+      {
+        "stop": 2,
+        "hudSha256": "8bc77adea74f66266941ef5a766081588ec90a077824ba8e8435f1dfb583489e",
+        "pauseSha256": "182aeb5fa1506347b5cf343378cb8377386dff8155e5480bed223e6f4881a11a"
+      },
+      {
+        "stop": 3,
+        "hudSha256": "4ffc5cf0aa83b418d41cc0b716ee6e588f02f1849d537f7ca038d4cfc3bc2cb1",
+        "pauseSha256": "869bb1d778719fdbc1e297759fd8fc58314a03aa8f3795d79b015cfce873a176"
+      },
+      {
+        "stop": 4,
+        "hudSha256": "ba7c93294f93aabf2f25d805e6f3907e00d229f2c122f75b27a13f006d098135",
+        "pauseSha256": "daad2a2351790a928bd2a6986fc92cb1ebdda53b860784e1819e0d545eaf4cfb"
+      }
+    ],
+    "captionIoU": [
+      0.999,
+      0.995,
+      0.982,
+      0.989
+    ],
+    "failure": "Unmodified game control did not reach a visible title on this device",
+    "scope": "The signed room game reached all four HUD/Pause pairs. The stock startup diagnostic was unavailable, so its reason is unknown. Four captions do not override the failed unmodified-game control. No complete standalone room receipt."
+  },
+  "workflowConclusion": "failure",
+  "budget": {
+    "job": 160326315930,
+    "archive": {
+      "name": "render-budget-benchmark",
+      "id": 17876744633,
+      "size_in_bytes": 49721562,
+      "digest": "sha256:537bbb3cd43f55f99451461e3e2b152491aa1126adf71f8e66d1b4b9c61024b1"
+    },
+    "scope": "Four-take ordinary APK benchmark notice in a failed overall workflow. Not the separate raw-recomputed non-shipping comparison, a handset measurement, or a release handoff.",
+    "weightedOffFPS": 2.21,
+    "weightedOnFPS": 2.47,
+    "changePercent": 11.6,
+    "test": {
+      "managerPackage": "app.buffer.n1989.player",
+      "player": "38ee6a532802ebba484e954cf9fec3a111a3784e59c763c9fb99c707997fd065",
+      "pack": "9d28c4acfadd76e94943ca4fac33a8f1ff4eab04081e60d119727dbaa89ab5ff",
+      "stats": "29bd15a96f37deec9ea3ee2befcac6203184793d85305e231a4b79fb103b7822",
+      "source": "606e89e7c4242b6a44d184815506e8ded3146f2d",
+      "run": 51855269825,
+      "scope": "API 34 software-rendered AVD. Same Performance Stats pack and FPS setting; each take starts at Day 1. Thermal and physical touch latency not measured.",
+      "conditions": {
+        "A1": {
+          "intervals": 53,
+          "seconds": 23.645,
+          "fps": 2.24,
+          "medianMs": 446.45,
+          "p95Ms": 483.17,
+          "longestMs": 498.21,
+          "over33ms": 53,
+          "displayed": [
+            [
+              2.0,
+              457.5
+            ],
+            [
+              2.0,
+              547.9
+            ],
+            [
+              2.0,
+              571.6
+            ]
+          ],
+          "limit": "finite 144",
+          "limitText": "FPS Limit (144)",
+          "captionIoU": 0.996,
+          "optionsIoU": {
+            "heading": 1.0,
+            "continueButton": 0.996
+          },
+          "pauseObservedMs": [
+            3466.7,
+            3282.0,
+            3360.5
+          ]
+        },
+        "B1": {
+          "intervals": 59,
+          "seconds": 23.805,
+          "fps": 2.48,
+          "medianMs": 401.05,
+          "p95Ms": 451.0,
+          "longestMs": 451.57,
+          "over33ms": 59,
+          "displayed": [
+            [
+              3.0,
+              392.1
+            ],
+            [
+              2.0,
+              541.4
+            ],
+            [
+              1.0,
+              857.1
+            ]
+          ],
+          "limit": "finite 144",
+          "limitText": "FPS Limit (144)",
+          "captionIoU": 0.813,
+          "optionsIoU": {
+            "heading": 0.969,
+            "continueButton": 0.88
+          },
+          "pauseObservedMs": [
+            3478.3,
+            3572.4,
+            3726.4
+          ]
+        },
+        "B2": {
+          "intervals": 56,
+          "seconds": 22.719,
+          "fps": 2.46,
+          "medianMs": 403.06,
+          "p95Ms": 449.2,
+          "longestMs": 457.7,
+          "over33ms": 56,
+          "displayed": [
+            [
+              3.0,
+              385.7
+            ],
+            [
+              1.0,
+              680.0
+            ],
+            [
+              1.0,
+              1037.4
+            ]
+          ],
+          "limit": "finite 144",
+          "limitText": "FPS Limit (144)",
+          "captionIoU": 0.817,
+          "optionsIoU": {
+            "heading": 0.969,
+            "continueButton": 0.88
+          },
+          "pauseObservedMs": [
+            3589.2,
+            3466.5,
+            3619.1
+          ]
+        },
+        "A2": {
+          "intervals": 53,
+          "seconds": 24.229,
+          "fps": 2.19,
+          "medianMs": 451.06,
+          "p95Ms": 504.51,
+          "longestMs": 531.83,
+          "over33ms": 53,
+          "displayed": [
+            [
+              2.0,
+              442.0
+            ],
+            [
+              1.0,
+              1439.3
+            ],
+            [
+              1.0,
+              813.8
+            ]
+          ],
+          "limit": "finite 144",
+          "limitText": "FPS Limit (144)",
+          "captionIoU": 0.999,
+          "optionsIoU": {
+            "heading": 1.0,
+            "continueButton": 0.997
+          },
+          "pauseObservedMs": [
+            3238.7,
+            3257.9,
+            3275.3
+          ]
+        }
+      },
+      "signs": {
+        "A1": {
+          "apk": "0f109ae23b387cf5f0f39734a89732ebe31ff40d14c994b50ddfb85fbd54f1df",
+          "signer": [
+            "1996e2b7264743d962a1cade697a20b0d87a9c6d36df8d6501dc78fc8350be49"
+          ]
+        },
+        "B1": {
+          "apk": "8b205bab5da322dfcb2f1632ecd55a3f073031837728bd15ec563c5994c0d390",
+          "signer": [
+            "1996e2b7264743d962a1cade697a20b0d87a9c6d36df8d6501dc78fc8350be49"
+          ]
+        },
+        "A2": {
+          "apk": "b063e901b37dbec685b7f0f63eb718633467d1c5a42497856393523f18fce282",
+          "signer": [
+            "1996e2b7264743d962a1cade697a20b0d87a9c6d36df8d6501dc78fc8350be49"
+          ]
+        }
+      },
+      "restored": true
+    }
+  }
+}

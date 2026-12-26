@@ -1,0 +1,47 @@
+name: Deploy the companion repository README (PR 20)
+on:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['.github/website-deploy-pr20.txt']
+permissions: {}
+concurrency: {group: website-deploy-reviewed-pr-20, cancel-in-progress: false}
+jobs:
+  review:
+    if: github.repository == 'bufferclick/1989' && github.ref == 'refs/heads/arena/8537d727-captest' && github.actor_id == '266074872' && github.run_attempt == '1' && !contains(github.event.head_commit.removed, '.github/website-deploy-pr20.txt')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions: {contents: read}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {ref: '${{ github.sha }}', fetch-depth: 2, persist-credentials: false}
+      - name: Check the one-file ticket, exact README, base, head and tree
+        env: {BEFORE: '${{ github.event.before }}', GH_TOKEN: '${{ github.token }}'}
+        run: python3 1989/site-care/reviewed_pages.py ticket 20
+  merge:
+    needs: review
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions: {contents: read}
+    steps:
+      - name: Stop if the approved source or target changed
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/bufferclick/1989/git/ref/heads/arena/8537d727-captest --jq .object.sha)" = "$GITHUB_SHA"
+          test "$(gh api repos/bufferclick/1989roto/git/ref/heads/main --jq .object.sha)" = '14d13577d7d441c16ffecd0a7f46dd8cc5776bbe'
+      # Dedicated clean runner: no checkout, downloaded artifact, or PR-controlled code. The
+      # owner's existing credential is scoped to this one command with a literal PR and locked head.
+      - name: Merge the reviewed companion PR
+        env: {GH_TOKEN: '${{ secrets.NTENROTO_PAT }}'}
+        run: gh pr merge 20 --repo bufferclick/1989roto --merge --match-head-commit 23713f0822bd5e0052871523a5c20677baec4783
+  live:
+    needs: merge
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions: {contents: read}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {ref: '${{ github.sha }}', persist-credentials: false}
+      - name: Verify Pages built the merged revision and 1989.ro.to serves the new files
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: python3 1989/site-care/reviewed_pages.py live 20

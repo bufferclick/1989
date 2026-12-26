@@ -1,0 +1,24 @@
+{
+  "initial": {
+    "version": "26.7",
+    "apkGETs": 0,
+    "enabledMod": "buffer.legacy-granny"
+  },
+  "newerOnEntry": {
+    "version": "26.8",
+    "apkGETs": 1,
+    "bytes": 6471656,
+    "sha256": "d0aca64cf1fe5665fcac264d8c13d2e80c7076e3f30a83c9b2164ad8f4ff5363"
+  },
+  "installed": {
+    "package": "app.buffer.n1989.updatecheck",
+    "version": "26.8",
+    "versionCode": 26008,
+    "apkGETs": 1,
+    "pairingPreserved": true,
+    "enabledModPreserved": "buffer.legacy-granny",
+    "inFlightReentryRechecked": true,
+    "installerConfirmation": true,
+    "reopenedFrom": "Home launcher after installer closed"
+  }
+}

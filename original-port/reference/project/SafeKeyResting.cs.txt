@@ -1,0 +1,50 @@
+using System.Runtime.InteropServices;
+using UnityEngine;
+
+[RequireComponent(typeof(Rigidbody))]
+internal sealed class SafeKeyResting : MonoBehaviour
+{
+	private struct NativeVector
+	{
+		public float X;
+
+		public float Y;
+
+		public float Z;
+
+		public NativeVector(Vector3 value)
+		{
+			X = 0f;
+			Y = 0f;
+			Z = 0f;
+		}
+	}
+
+	private struct RestingTorque
+	{
+		public int Apply;
+
+		public NativeVector Value;
+	}
+
+	private Rigidbody _body;
+
+	private static bool nativeUnavailable;
+
+	[PreserveSig]
+	private static extern int CheckSpeed(NativeVector velocity);
+
+	[PreserveSig]
+	private static extern int CheckContact(NativeVector normal);
+
+	[PreserveSig]
+	private static extern RestingTorque CalculateTorque(NativeVector face, NativeVector contact);
+
+	private void Awake()
+	{
+	}
+
+	private void OnCollisionStay(Collision collision)
+	{
+	}
+}

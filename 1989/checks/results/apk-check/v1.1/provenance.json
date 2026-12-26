@@ -1,0 +1,19 @@
+{
+  "source": "cb4c1b393011b793a7e32967b8afeba7aeeec5a1",
+  "run": 51318397689,
+  "jobs": {
+    "check": 158535034474,
+    "handoff": 158539156479
+  },
+  "artifact": 17656656718,
+  "sha256": {
+    "review-screen.png": "540d1319b3a4ce6f28459cba54881e345a983a4a726963d71363e30f28b65188",
+    "stock-preview.png": "ca2cfab6da0fd07d4ffaf5d57ab2efff6bd9aca1c8419a4cf34805defd2255bd",
+    "invalid-logs.txt": "63ae9bf3572c760069ebf0036e20d7c07268cb13dc82fc84a874cfaea29df04b",
+    "control-logs.txt": "de57848366fb0d68301738a3276b2720bec3ff603cf6c0f517c434722c07d553",
+    "stock-logs.txt": "51976ccc0e4b3fc878bbb6dcd4e1aab2313e96b7eebf037432f8efb1fbe16388",
+    "playtest-logs.txt": "769ecd2f43983532b737b6f39f14d202602868e742460c4e763e3d0574ce84b0",
+    "device.json": "36eee0f78b62eaaa0fb3051271b2567561c898de1c5b43fb49f9e03c48e3c17b",
+    "1989-Playtest-Log-1.1.apk": "6f2f06a8b19dff34af50a431c8b2b026e73fbfe7fb757ff1971c52457563014a"
+  }
+}

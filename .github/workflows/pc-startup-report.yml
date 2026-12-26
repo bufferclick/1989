@@ -1,0 +1,97 @@
+name: Diagnose a completed startup test (no Editor)
+on:
+  workflow_dispatch:
+    inputs:
+      run: {description: 'Completed Unity startup test run on this branch', required: true}
+      camera_thumbnails: {description: 'Include small review copies of the two game-camera frames (not device screenshots)', type: boolean, default: false}
+permissions: {actions: read, contents: read}
+jobs:
+  diagnose:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with: {persist-credentials: false}
+      - name: Report the compiler or runner error, not credentials or raw logs
+        env: {GH_TOKEN: '${{ github.token }}', RUN: '${{ inputs.run }}'}
+        run: |
+          set -euo pipefail
+          [[ "$RUN" =~ ^[0-9]+$ ]]
+          api="repos/$GITHUB_REPOSITORY/actions/runs/$RUN"
+          gh api "$api" | jq -e --arg ref "$GITHUB_REF_NAME" '.path==".github/workflows/pc-startup-check.yml" and .head_branch==$ref and .status=="completed"' >/dev/null
+          umask 077
+          gh api "$api/logs" > "$RUNNER_TEMP/result.zip"
+          PYTHONPATH=original-port/build-report python3 - <<'PY'
+          import os,re,zipfile
+          from summarize import ANSI, safe_text
+          with zipfile.ZipFile(os.environ['RUNNER_TEMP']+'/result.zip') as z:
+              names=[n for n in z.namelist() if 'Exercise the original title' in n]
+              if not names:names=[n for n in z.namelist() if n.endswith('_startup.txt')]
+              errors=[]; markers={}; after=[]; play=False; timeline=[]; assertion=[]
+              tests={'Editor version':r'Initialize engine version|Built from .* branch', 'package registration':r'Registered [0-9]+ packages', 'live UI package':r'com\.unity\.ugui@1\.0\.0', 'live text package':r'com\.unity\.textmeshpro@3\.0\.9','compiled scripts':r'Script compilation time:|ScriptCompilation: rebuilding', 'running tests':r'Starting test run|Starting tests', 'Editor startup checks':r'BUFFERS_PRESENTATION:', 'title rendered and hittable':r'BUFFERS_STARTUP MENU [0-9]', 'Play callback':r'BUFFERS_STARTUP PLAY', 'house handoff':r'BUFFERS_STARTUP HOUSE(?:\s|$)', 'importing assets':r'Start importing Assets/'}
+              # Classify launcher failures using fixed labels only. Never copy a
+              # line from licensing/authentication or print account/host identifiers.
+              launch={
+                'activation attempted': r'(?:activating|requesting) (?:a |the )?(?:unity )?license|manualLicenseFile',
+                'activation rejected': r'activation.{0,100}(?:fail|error|unsuccessful|denied|reject)|(?:fail|unable|error).{0,100}(?:activate|activating)',
+                'no usable license': r'no valid (?:unity editor |unity |editor )?licen[cs]e|licen[cs]e.{0,50}(?:invalid|expir|not active|not found)|entitlement.{0,65}(?:not found|unavailable|expired)',
+                'seat unavailable': r'seat.{0,50}(?:not available|unavailable|already|in use|limit|exceed)|(?:no|exceeded|maximum).{0,45}(?:available seats|activations|number of seats)',
+                'service connection failed': r'(?:network|connect|request).{0,100}(?:timed out|refused|reset)|curl: \(\d+\)|could not resolve host|(?:unable|failed) to connect',
+                'permission denied': r'permission denied|read-only file system',
+                'insufficient host space': r'no space left on device|disk quota exceeded',
+                'tmp callback passed': r'BUFFERS_TMP_PREBUILD_OK:',
+              }
+              flags=set()
+              for n in names:
+                  for line in z.read(n).decode(errors='replace').splitlines():
+                      flags.update(k for k,pattern in launch.items() if re.search(pattern,line,re.I))
+                      m=re.search(r"BUFFERS_(?:STARTUP|PLAYCHECK) (?:PLAY|test started|original title|hallway camera|bedroom camera|HOUSE)|Loaded scene 'Assets/(?:1_Scenes|InitTestScene)[^']*'|Original Play click did not load the house|Running tests completed|Saving results to:|Exiting batchmode",line)
+                      if m and re.match(r'\d{4}-\d.\-\d.T',line):
+                          timeline.append(line[11:19]+' '+m[0])
+                      for label,pattern in tests.items():
+                          if re.search(pattern,line): markers[label]=markers.get(label,0)+1
+                      text=safe_text(ANSI.sub('',line))
+                      src=re.search(r'BuffersStartupTests\.cs:(?:line )?(\d+)',line)
+                      if src and 'fixture line '+src[1] not in assertion: assertion.append('fixture line '+src[1])
+                      if text and re.search(r'Expected:|But was:|Unhandled log message|Failed to create agent|DllNotFoundException|EntryPointNotFoundException|NullReferenceException',text) and text not in assertion:
+                          assertion.append(text)
+                      if text and 'BUFFERS_STARTUP PLAY' in text: play=True
+                      if play and text and re.search(r'BUFFERS_|[Ss]cene|unload|loading|[Pp]rogress|exception|[Tt]imeout|assertion|failed|^Error|^Shader|complete|^Aborting',text) and text not in after:
+                          after.append(text)
+                      if text and re.search(r'error|exception|invalid|unknown|not found|not recognized|could not|not permitted|not supported|unsupported|failed|missing|must be|unrecognized|cannot|requires|read properties',text,re.I) and text not in errors:
+                          errors.append(text)
+              print('::notice title=Launcher and TMP markers::'+(', '.join(sorted(flags)) or 'none'))
+              print('::notice title=Test assertion::'+' | '.join(assertion[:12])[:3600].replace('%','%25'))
+              print('::notice title=Scene test timeline::'+' | '.join(timeline[:35]))
+              print('::notice title=After original Play callback::'+' | '.join(dict.fromkeys(after[:10]+after[-12:]))[:3800].replace('%','%25'))
+              print('::notice title=Reached startup stages::'+str(markers))
+              print('::notice title=Scoped startup failure::'+ ' | '.join(dict.fromkeys(errors[:7]+errors[-7:]))[:3500].replace('%','%25'))
+          PY
+      - name: Make small review copies of the Editor camera evidence
+        if: inputs.camera_thumbnails
+        env: {GH_TOKEN: '${{ github.token }}', RUN: '${{ inputs.run }}'}
+        run: |
+          set -euo pipefail
+          # The previous step checked the run's branch, workflow and status. Only
+          # this private repo's known test render target is eligible, never logs or a device capture.
+          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/artifacts" | jq -er '.artifacts[] | select(.name=="original-camera-views-editor" and (.expired|not) and .size_in_bytes<524288) | .id')
+          [[ "$id" =~ ^[0-9]+$ ]]
+          umask 077
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$RUNNER_TEMP/cameras.zip"
+          python3 -m venv "$RUNNER_TEMP/thumbs"; "$RUNNER_TEMP/thumbs/bin/pip" -q install 'Pillow==11.3.0'
+          "$RUNNER_TEMP/thumbs/bin/python" - <<'PY'
+          import base64,io,os,zipfile
+          from PIL import Image
+          # Small, re-encoded pixels only. The lossless PNGs stay in the run artifact.
+          with zipfile.ZipFile(os.environ['RUNNER_TEMP']+'/cameras.zip') as z:
+              for name in ('hallway','bedroom'):
+                  path=name+'.png'
+                  if path not in z.namelist():continue
+                  assert z.getinfo(path).file_size<=160000
+                  with z.open(path) as f, Image.open(f, formats=['PNG']) as img:
+                      assert img.size==(256,144) and img.mode in ('RGB','RGBA')
+                      small=img.convert('RGB').resize((160,90),Image.Resampling.LANCZOS)
+                      small.info.clear(); out=io.BytesIO(); small.save(out,'JPEG',quality=68,optimize=True)
+                      encoded=base64.b64encode(out.getvalue()).decode('ascii')
+                      for i in range(0,len(encoded),3000):print('::notice title=Editor thumbnail '+name+' '+str(i//3000)+'::'+encoded[i:i+3000])
+          PY

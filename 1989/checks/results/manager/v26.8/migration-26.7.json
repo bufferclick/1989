@@ -1,0 +1,38 @@
+{
+  "api": 34,
+  "package": "app.buffer.n1989",
+  "inputs": {
+    "26.7": {
+      "versionName": "26.7",
+      "versionCode": 26007,
+      "bytes": 5232601,
+      "sha256": "a2f6765018dec353641996322712d4c9b7b497d424de66ab2573f9fdcde7c828",
+      "signerSha256": [
+        "3795443ef6c21633e33c1d3c36247c4742826c3fb2edded81d050e47def968e1"
+      ]
+    },
+    "26.8": {
+      "versionName": "26.8",
+      "versionCode": 26008,
+      "bytes": 5253081,
+      "sha256": "04766f6628ee07238787e2cba18426f60ee34f7ba84d3f837ecbec9839e7825d",
+      "signerSha256": [
+        "658c67dd7deb0efb58a27cbf69f80a1ca7e3a27a2dfe414e4077efb59c3a8abf"
+      ]
+    }
+  },
+  "before": {
+    "version": "26.7",
+    "versionCode": 26007,
+    "sha256": "a2f6765018dec353641996322712d4c9b7b497d424de66ab2573f9fdcde7c828"
+  },
+  "attempt": "Android package replacement; no uninstall",
+  "androidResult": "INSTALL_FAILED_UPDATE_INCOMPATIBLE",
+  "signaturesDoNotMatch": true,
+  "after": {
+    "version": "26.7",
+    "versionCode": 26007,
+    "sha256": "a2f6765018dec353641996322712d4c9b7b497d424de66ab2573f9fdcde7c828"
+  },
+  "gameInstalled": false
+}

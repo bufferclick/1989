@@ -1,0 +1,19 @@
+{
+  "source": "092a44d8b363447f412e137859442d09fb2f2324",
+  "run": 51328495892,
+  "artifact": 17661945125,
+  "jobs": {
+    "observe": 158569375978,
+    "review": 158573553672
+  },
+  "sha256": {
+    "music-6-ui.png": "276dfb4c7bf2b08775b866d96a2556032ba304db283bd606fc7b0a29df9a3102",
+    "gear-6-ui.png": "5cf1dfc216edffc2ff01f0d66574ac338d9a75fe1f4eca248719b3770169eb73",
+    "follow-up.json": "8b3575fa21439ca774c673d72cd7483d3206705e3e3b771ea5376c050aa8d8ee",
+    "file-desk-after.png": "6846a94dd48e89a29818bd2b58a5cf8ce12aec86a87188325adfaab820b93381",
+    "03-off-again-15s.png": "8df8c680436f51d86c5b922a8648ca131d68ba49b6d5e922bd9dcb5dac97e6ea",
+    "02-offered-15s.png": "275d7c6d4c0f4f1dbff04be6154439516e3c74ac53fdc71fe9c7b479236e38ed",
+    "01-off-15s.png": "03e4ddda1710aa7e4e7c6d2945237dd1047b0abafd1fcaa38e2ba4479cdae55d",
+    "comparison.json": "c53ded7c2a03164e3d37e7677ac6bd63fa447ed890169f454aad728aaf6abd80"
+  }
+}

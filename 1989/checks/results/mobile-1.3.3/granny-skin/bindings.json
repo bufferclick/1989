@@ -1,0 +1,74 @@
+{
+  "source": "1e17c842987a4da576bec45a57685ef9a618aa72",
+  "run": "https://github.com/bufferclick/1989/actions/runs/51833611981",
+  "job": 160247871889,
+  "scope": "Renderer metadata only; no rest matrices, game geometry, textures, animation tracks, collider trajectories or runtime import supplied by this survey.",
+  "live": {
+    "path": "Entities/Granny-Stuff/GrannyParent/GrannyTest6/Granny",
+    "mesh": {
+      "m_FileID": 3,
+      "m_PathID": 588
+    },
+    "bones": 39,
+    "root": {
+      "m_FileID": 0,
+      "m_PathID": 9126
+    },
+    "materials": 1,
+    "names": [
+      "Bip01 Head",
+      "Bip01 L Calf",
+      "Bip01 L Clavicle",
+      "Bip01 L Finger0",
+      "Bip01 L Foot",
+      "Bip01 L Forearm",
+      "Bip01 L Hand",
+      "Bip01 L Thigh",
+      "Bip01 L UpperArm",
+      "Bip01 Neck",
+      "Bip01 R Calf",
+      "Bip01 R Clavicle",
+      "Bip01 R Finger0",
+      "Bip01 R Foot",
+      "Bip01 R Forearm",
+      "Bip01 R Hand",
+      "Bip01 R Thigh",
+      "Bip01 R UpperArm",
+      "Bip01 Spine",
+      "Bip01 Spine2",
+      "Bip01 Spine3",
+      "SlendrinaMom L Finger01",
+      "SlendrinaMom L Finger1",
+      "SlendrinaMom L Finger11",
+      "SlendrinaMom L Finger2",
+      "SlendrinaMom L Finger21",
+      "SlendrinaMom L Finger3",
+      "SlendrinaMom L Finger31",
+      "SlendrinaMom L Finger4",
+      "SlendrinaMom L Finger41",
+      "SlendrinaMom R Finger01",
+      "SlendrinaMom R Finger1",
+      "SlendrinaMom R Finger11",
+      "SlendrinaMom R Finger2",
+      "SlendrinaMom R Finger21",
+      "SlendrinaMom R Finger3",
+      "SlendrinaMom R Finger31",
+      "SlendrinaMom R Finger4",
+      "SlendrinaMom R Finger41"
+    ]
+  },
+  "ragdoll": {
+    "path": "Entities/Granny-Stuff/GrannyRagdoll/GrannyTest6/Granny",
+    "mesh": {
+      "m_FileID": 3,
+      "m_PathID": 588
+    },
+    "bones": 39,
+    "root": {
+      "m_FileID": 0,
+      "m_PathID": 17233
+    },
+    "materials": 1
+  },
+  "sameJointOrder": true
+}

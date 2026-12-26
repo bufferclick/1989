@@ -1,0 +1,14 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.buffer.n1989.checkfixture">
+    <!-- Declaration-only positive control. No code, not installed and not the game. -->
+    <application android:hasCode="false" android:label="Declaration fixture">
+        <meta-data android:name="app.buffer.n1989.ROTO_API" android:value="1"/>
+        <meta-data android:name="app.buffer.n1989.MENU_SUBTITLE" android:value="true"/>
+        <activity android:name=".DeclaredOnly" android:exported="true"><intent-filter>
+            <action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="text/plain"/>
+        </intent-filter></activity>
+        <activity android:name=".NotPublic" android:exported="false"><intent-filter><action android:name="android.intent.action.SEND"/></intent-filter></activity>
+        <provider android:name=".DeclarationOnlyProvider" android:authorities="app.buffer.n1989.checkfixture.docs" android:exported="true" android:permission="android.permission.MANAGE_DOCUMENTS"><intent-filter>
+            <action android:name="android.content.action.DOCUMENTS_PROVIDER"/>
+        </intent-filter></provider>
+    </application>
+</manifest>

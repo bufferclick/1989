@@ -1,0 +1,173 @@
+{
+  "run": 51696183999,
+  "source": "9dcbb5f165219522921b4228286b03867da73e31",
+  "players": {
+    "26.15": {
+      "job": 159806302032,
+      "archive": 17813007217,
+      "archiveDigest": "sha256:f24e928c890e915c7dc6fe81495ae2c5ca0353794b168737d73896db550b8394",
+      "player": {
+        "package": "app.buffer.n1989.player",
+        "versionCode": 26015,
+        "versionName": "26.15",
+        "bytes": 6331426,
+        "sha256": "9257d8bbac87a59fee450c690abf3858950d044e51fcdc15aa929f80b98e6281",
+        "signerSha256": [
+          "daae45e497b57f124ac5ab5cca1a355c18e8d0e757a5520a118d0516f362917d"
+        ],
+        "label": "1989",
+        "minSdk": "28",
+        "targetSdk": "35",
+        "launcher": "app.buffer.n1989.studio.ModStudio",
+        "packagedAbis": [],
+        "unityLibrary": false,
+        "il2cppLibrary": false,
+        "rotoMetadataNamePresent": false,
+        "menuSubtitleMetadataNamePresent": false
+      },
+      "pack": "d826ac5479b1c284dd47ab5190c14a7dbe7a98bd3802648fa9913874d4f6717b",
+      "installed": {
+        "package": "app.buffer.n1989.grannylegacy.modded",
+        "apk": "2f7865377941091a5ec6e4b521682cbd6ee9d48c6dc4e0d8c2c059a063251b8b",
+        "signer": [
+          "bbbaad8943df2381ba180e52f9ad416e65b4db943eb44134b61dfe9be8cb84cc"
+        ],
+        "bundleSha256": "a612bff5399cf4770a7021e1c639c512f18c99226302c417b8b4f41387814ca2",
+        "verified": "Three installed banks byte-exact, no observer"
+      },
+      "stages": {
+        "installer": {
+          "visibleTitle": true,
+          "foreground": "app.buffer.n1989.grannylegacy.modded",
+          "seconds": 17.4,
+          "pid": "5780",
+          "screenSha256": "a183c4a725865c7feb12f567c9f1f9b4df62e0f06a5ae9d5d8b574449104e2a7",
+          "averageRGB": [
+            41.8,
+            38.7,
+            36.2
+          ],
+          "frameChanges": 6,
+          "awake": true,
+          "windowFocus": null
+        },
+        "return": {
+          "visibleTitle": true,
+          "foreground": "app.buffer.n1989.grannylegacy.modded",
+          "seconds": 2.0,
+          "pid": "5780",
+          "screenSha256": "4c6ce02576ab61ab633cd937176511e683a47cef86418f653f084a39c0b939f5",
+          "averageRGB": [
+            41.8,
+            38.8,
+            36.2
+          ],
+          "frameChanges": 0,
+          "awake": true,
+          "windowFocus": null
+        },
+        "cold": {
+          "visibleTitle": true,
+          "foreground": "app.buffer.n1989.grannylegacy.modded",
+          "seconds": 15.5,
+          "pid": "6206",
+          "screenSha256": "f3f3c2108b6412077b2ea3fc704052ccf09845d6455e13b31e1fd6ecb3fcfc72",
+          "averageRGB": [
+            41.8,
+            38.7,
+            36.2
+          ],
+          "frameChanges": 6,
+          "awake": true,
+          "windowFocus": null
+        }
+      },
+      "optionsOnCold": true,
+      "scope": "Public predecessor or exact held candidate; same clean Android configuration, stock game and separate pack. Each visible title uses the unchanged stock lettering test. Not a four-room playthrough or a publication test."
+    },
+    "26.16": {
+      "job": 159806302396,
+      "archive": 17812489128,
+      "archiveDigest": "sha256:e202d5abc1d2ff9ad8a83bd1b0957cc69f0aa5a80486a57ed12e98b370bbd084",
+      "player": {
+        "package": "app.buffer.n1989.player",
+        "versionCode": 26016,
+        "versionName": "26.16",
+        "bytes": 6335522,
+        "sha256": "e9fa1bdec27f3ae1de54359538506e44fa5d7b4957b5c00c53f155b2536d3991",
+        "signerSha256": [
+          "daae45e497b57f124ac5ab5cca1a355c18e8d0e757a5520a118d0516f362917d"
+        ],
+        "label": "1989",
+        "minSdk": "28",
+        "targetSdk": "35",
+        "launcher": "app.buffer.n1989.studio.ModStudio",
+        "packagedAbis": [],
+        "unityLibrary": false,
+        "il2cppLibrary": false,
+        "rotoMetadataNamePresent": false,
+        "menuSubtitleMetadataNamePresent": false
+      },
+      "pack": "d826ac5479b1c284dd47ab5190c14a7dbe7a98bd3802648fa9913874d4f6717b",
+      "installed": {
+        "package": "app.buffer.n1989.grannylegacy.modded",
+        "apk": "d80825919198c76ab646db020816f7043c79ec0d987c7c13b3ca26253e674933",
+        "signer": [
+          "7c052ba1012e4fdc105d3bc09dc3b3b1ae33ea8510ab853620810332ea3fc694"
+        ],
+        "bundleSha256": "a612bff5399cf4770a7021e1c639c512f18c99226302c417b8b4f41387814ca2",
+        "verified": "Three installed banks byte-exact, no observer"
+      },
+      "stages": {
+        "installer": {
+          "visibleTitle": true,
+          "foreground": "app.buffer.n1989.grannylegacy.modded",
+          "seconds": 17.8,
+          "pid": "5710",
+          "screenSha256": "d83c0cf7cac89466308c5d9094dea5683a4c49904291f7e90a9d6da0a4db87b6",
+          "averageRGB": [
+            41.8,
+            38.7,
+            36.2
+          ],
+          "frameChanges": 6,
+          "awake": true,
+          "windowFocus": null
+        },
+        "return": {
+          "visibleTitle": true,
+          "foreground": "app.buffer.n1989.grannylegacy.modded",
+          "seconds": 3.8,
+          "pid": "5710",
+          "screenSha256": "20ba8dd0099e0e919dfd91c7c523eac39984ee887b5faeed3f60e24d4fe4b3cd",
+          "averageRGB": [
+            41.9,
+            38.8,
+            36.3
+          ],
+          "frameChanges": 1,
+          "awake": true,
+          "windowFocus": null
+        },
+        "cold": {
+          "visibleTitle": true,
+          "foreground": "app.buffer.n1989.grannylegacy.modded",
+          "seconds": 15.2,
+          "pid": "6149",
+          "screenSha256": "f8c40c31c9ee9e7cdc04b42f2ed769ea0bb5b38a66b48dcc8f8254ec41c0cff8",
+          "averageRGB": [
+            41.8,
+            38.7,
+            36.2
+          ],
+          "frameChanges": 6,
+          "awake": true,
+          "windowFocus": null
+        }
+      },
+      "optionsOnCold": true,
+      "scope": "Public predecessor or exact held candidate; same clean Android configuration, stock game and separate pack. Each visible title uses the unchanged stock lettering test. Not a four-room playthrough or a publication test."
+    }
+  },
+  "scope": "One matched clean-device run per player with the same original game and exact standalone pack. Equal enabled bundle digests; no public 26.16 OTA, four-room restore or release inferred."
+}

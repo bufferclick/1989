@@ -1,0 +1,175 @@
+{
+  "game": {
+    "package": "com.OmegaMegaGigalIntel.GrannyLegacy",
+    "versionCode": 1,
+    "versionName": "1.3.3",
+    "bytes": 301250979,
+    "sha256": "1ae4c210feedbbb12aab7341bc8b3f5a5ad73f887d2d60e97409346c4160844c",
+    "signerSha256": [
+      "d3c47cabef7a88f5f80298d37e3579acc91aeb7b96755263cc21602e70d12211"
+    ],
+    "label": "Granny: Legacy",
+    "minSdk": "22",
+    "targetSdk": "36",
+    "launcher": "com.unity3d.player.UnityPlayerActivity",
+    "packagedAbis": [
+      "arm64-v8a",
+      "armeabi-v7a"
+    ],
+    "unityLibrary": true,
+    "il2cppLibrary": true,
+    "rotoMetadataNamePresent": false,
+    "menuSubtitleMetadataNamePresent": false
+  },
+  "api": 34,
+  "source": "749709899e33ad6062f8385c4b1e6cab3e2f3be2",
+  "run": 51323599245,
+  "branches": {
+    "shop": {
+      "taps": [
+        {
+          "button": "shop",
+          "tapXY": [
+            278,
+            64
+          ],
+          "overlap": [
+            0.997,
+            1.0
+          ]
+        }
+      ],
+      "samples": [
+        {
+          "seconds": 4.92,
+          "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy",
+          "frame": "shop-4s.png"
+        },
+        {
+          "seconds": 12.96,
+          "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy",
+          "frame": "shop-12s.png"
+        }
+      ]
+    },
+    "achievements": {
+      "taps": [
+        {
+          "button": "achievements",
+          "tapXY": [
+            553,
+            64
+          ],
+          "overlap": [
+            0.996,
+            1.0
+          ]
+        }
+      ],
+      "samples": [
+        {
+          "seconds": 4.68,
+          "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy",
+          "frame": "achievements-4s.png"
+        },
+        {
+          "seconds": 12.94,
+          "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy",
+          "frame": "achievements-12s.png"
+        }
+      ]
+    },
+    "help": {
+      "taps": [
+        {
+          "button": "play",
+          "tapXY": [
+            340,
+            390
+          ],
+          "overlap": [
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "button": "help",
+          "tapXY": [
+            476,
+            81
+          ],
+          "overlap": [
+            0.998,
+            1.0
+          ]
+        }
+      ],
+      "samples": [
+        {
+          "seconds": 4.75,
+          "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy",
+          "frame": "help-4s.png"
+        },
+        {
+          "seconds": 12.59,
+          "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy",
+          "frame": "help-12s.png"
+        }
+      ]
+    },
+    "continue": {
+      "taps": [
+        {
+          "button": "play",
+          "tapXY": [
+            340,
+            390
+          ],
+          "overlap": [
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "button": "continue",
+          "tapXY": [
+            1280,
+            657
+          ],
+          "overlap": [
+            0.996,
+            1.0
+          ]
+        }
+      ],
+      "samples": [
+        {
+          "seconds": 4.6,
+          "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy",
+          "frame": "continue-4s.png"
+        },
+        {
+          "seconds": 12.56,
+          "foreground": "com.OmegaMegaGigalIntel.GrannyLegacy",
+          "frame": "continue-12s.png"
+        }
+      ]
+    }
+  },
+  "sha256": {
+    "achievements-12s.png": "4445b172c3b335ca4324f320590441e155fc6998c4b024902c48eb145859cf72",
+    "achievements-4s.png": "8064df9a2d540deb373290e1ab3634c7feb3854ffd71843245e6f9504f30c14f",
+    "achievements-before.png": "d1926ecc16d15e0be02e526e486781572565ac03741d139fd39af6ded24a2171",
+    "continue-12s.png": "cddf5abff6b231f643f30300a1321b0a07cbf105bd6b5a438366c1b176691174",
+    "continue-4s.png": "6cdf2d7bff96f4b3a2b5b296e11e440cf0eb291387ff3b3f1cb3519ebefd3017",
+    "continue-before.png": "e2f95fe71389f07c5814f5d85e3df573a665788f3218314340c4eeab1743187a",
+    "continue-play-before.png": "140e2201e13b23eb87fec2b8d54570859795d735bc709430aa3441278ccfc10d",
+    "help-12s.png": "fb1b4f5640b53a8f914c9af3d5a397c14fe1bc8fd925dfad836be8c51bf11c7e",
+    "help-4s.png": "ef1b423fe823ed5847fab707f5cccbf7e868729bcf9e4ee83e5c22b8711030d8",
+    "help-before.png": "fdfff09f5cd2d5125da7ad1898b53991b5d322010c66eca46dc5433fc699cffd",
+    "help-play-before.png": "8aac6bed7c958fe61156a8539b2e04a56b42e50e70e58b362e56284f14cdf0f3",
+    "shop-12s.png": "6b723b70a26e02344109a4a1a38a80ab1a63d0f70895075d1680929af0c9c9ea",
+    "shop-4s.png": "134f5afc260002844d420e5b72ebf24a395be6258669bfd0a1e1842886c74c2d",
+    "shop-before.png": "1b8b6a8a94cfdef5e45c5b7cca9114bdbddbef82c84ee336ae59f31aa20a8532"
+  }
+}
