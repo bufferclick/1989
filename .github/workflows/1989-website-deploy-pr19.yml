@@ -7,7 +7,7 @@ permissions: {}
 concurrency: {group: website-deploy-reviewed-pr-19, cancel-in-progress: false}
 jobs:
   review:
-    if: github.repository == 'bufferclick/1989' && github.ref == 'refs/heads/arena/8537d727-captest' && github.actor_id == '266074872' && github.run_attempt == '1'
+    if: github.repository == 'bufferclick/1989' && github.ref == 'refs/heads/arena/8537d727-captest' && github.actor_id == '266074872' && github.run_attempt == '1' && !contains(github.event.head_commit.removed, '.github/website-deploy-pr19.txt')
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     permissions: {contents: read}

@@ -5,7 +5,7 @@ import {createHash} from 'node:crypto';import {catalogue} from '../../1989roto/w
 const require=createRequire(new URL('../../1989roto/web/package.json',import.meta.url));const {chromium}=require('playwright-core');
 const [phase,cache,revision='26.10']=process.argv.slice(2),manualUpdate=['26.12-manual','26.12-creators','26.12-community'].includes(revision),edition=manualUpdate?'26.12':revision.split('-')[0],site='https://1989.ro.to';assert(['before','after'].includes(phase)&&path.isAbsolute(cache));
 const releases={
- '26.18-collection':{previousPR:18,oldRoute:'/mods/?edition=26.17',oldTitle:'Pocket Menu',oldScript:'/app.js?v=8a6d1b225f0bf961',oldAsset:'assets/account-SHLBGPBQ.js'},
+ '26.18-collection':{previousPR:18,oldRoute:'/mods/?edition=26.17',oldTitle:'GrannyOptimized',oldScript:'/app.js?v=8a6d1b225f0bf961',oldAsset:'assets/account-SHLBGPBQ.js'},
  '26.17-docs':{previousPR:17,oldRoute:'/mods/?edition=26.16',oldTitle:'Granny Spawn Selector',oldScript:'/app.js?v=090b9cb9323adf1e',oldAsset:'assets/account-SHLBGPBQ.js'},
  '26.16-guide':{previousPR:16,oldRoute:'/mods/?edition=26.15',oldTitle:'Granny Spawn Selector',oldScript:'/app.js?v=a0f2e049b93d2fec',oldAsset:'assets/account-4EFUFLVH.js'},
  '26.15':{previousPR:15,oldRoute:'/mods/?edition=26.14',oldTitle:'Granny Spawn Selector',oldScript:'/app.js?v=aec7260f004448ef',oldAsset:'assets/account-4EFUFLVH.js'},
