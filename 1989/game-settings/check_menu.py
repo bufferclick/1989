@@ -83,9 +83,10 @@ def run():
     verify(intro.frame(p,'back-to-visuals',vis,vbox))
     # Leave Visuals normally to let the game's options writer save its settings.
     tap(130,65); intro.frame(p,'saved-options',r.base.REFS/'after-play-8s.png',((815,222,941,253),(626,25,827,67)))
+    previous_pid=r.shell('pidof',p);assert re.fullmatch(r'\d+',previous_pid)
     r.shell('input','keyevent','KEYCODE_HOME'); time.sleep(1.5); r.shell('logcat','-c')
     for tag in ('Unity','EGL_emulation','RotoGraphics'):r.shell('setprop','log.tag.'+tag,'VERBOSE')
-    r.base.start(p,r.STATS_ACTIVITY); title(p)
+    r.base.start(p,r.STATS_ACTIVITY); title(p);assert r.shell('pidof',p)!=previous_pid,'The game did not restart'
     # Read startup immediately: later UIAutomator and renderer activity can evict
     # initialization messages. Keep FPS/FOV readback independent of this result.
     from renderer_readback import check as graphics_device

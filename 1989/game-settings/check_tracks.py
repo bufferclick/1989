@@ -1,7 +1,7 @@
 """Installed Mod Menu → Files → sign → real Unity AudioClip readback.
 Only fixture tones, no stock or user audio leaves the test device/runner.
 """
-import json, sys, traceback
+import json, re, subprocess, sys, traceback
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'mod-studio/ci'), str(ROOT/'world-settings')]
@@ -34,9 +34,15 @@ def run(*,playback=False):
             # Preserve independent installed-clip / restore results even if the
             # runner lacks a functioning audio backend. Fail playback at the end.
             try:measured[label]=capture()
-            except (OSError,RuntimeError,AssertionError) as error:measured[label]={'unavailable':str(error)}
+            except (OSError,subprocess.SubprocessError,RuntimeError,AssertionError) as error:measured[label]={'unavailable':str(error)}
             assert r.base.foreground()==p
             print('::notice title=Emulator output spectrum::'+label+' '+json.dumps(measured[label]),flush=True)
+            if not measured[label].get('audible'):
+                pid=r.shell('pidof',p);assert re.fullmatch(r'\d+',pid)
+                players=[s for s in r.shell('dumpsys','audio').splitlines() if re.search(r'/'+pid+r'\b',s) and 'state:' in s]
+                states=sorted(set(m[1] for s in players if (m:=re.search(r'\bstate:\s*([a-zA-Z]+)',s))))
+                print('::notice title=Guest audio diagnostics::'+json.dumps(dict(stage=label,players=states,
+                      volume=r.shell('cmd','media_session','volume','--stream','3','--get')[-240:],silent=r.shell('getprop','ro.audio.silent'))),flush=True)
     sign('Install');base=clips(r.APK)
     if playback:r.shell('cmd','media_session','volume','--stream','3','--set','10')
     listen('originalTitle')

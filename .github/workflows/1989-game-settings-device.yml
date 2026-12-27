@@ -46,7 +46,7 @@ jobs:
         if: matrix.check == 'check_tracks'
         run: |
           set -euo pipefail
-          if ! command -v pulseaudio || ! command -v parec; then sudo apt-get update -qq; sudo apt-get install -y pulseaudio pulseaudio-utils; fi
+          if ! command -v pulseaudio || ! command -v pactl; then sudo apt-get update -qq; sudo apt-get install -y pulseaudio pulseaudio-utils; fi
           pulseaudio --start --exit-idle-time=-1
           pactl load-module module-null-sink sink_name=roto_music_fixture rate=44100 channels=2
           pactl set-default-sink roto_music_fixture
@@ -54,7 +54,7 @@ jobs:
           # the emulator's output, not ALSA's default (often a silent CI device).
           pactl set-sink-mute roto_music_fixture 0
           pactl set-sink-volume roto_music_fixture 100%
-          printf '%s\n' PULSE_SINK=roto_music_fixture QEMU_AUDIO_OUT_DRV=pa QEMU_AUDIO_IN_DRV=none SDL_AUDIODRIVER=pulseaudio >> "$GITHUB_ENV"
+          printf '%s\n' PULSE_SINK=roto_music_fixture PULSE_SOURCE=roto_music_fixture.monitor QEMU_AUDIO_DRV=pa QEMU_PA_SINK=roto_music_fixture >> "$GITHUB_ENV"
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -64,7 +64,7 @@ jobs:
           heap-size: 512M
           disk-size: 9216M
           disable-animations: true
-          emulator-options: -no-window ${{ matrix.check == 'check_menu' && '-noaudio' || '' }} -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -skin 720x1440
+          emulator-options: -no-window ${{ matrix.check == 'check_menu' && '-noaudio' || '-audio pa' }} -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -skin 720x1440
           script: python 1989/game-settings/${{ matrix.check }}.py ${{ matrix.check == 'check_tracks' && '--playback' || '' }}
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}

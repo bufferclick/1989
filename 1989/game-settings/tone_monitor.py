@@ -3,12 +3,15 @@ Test runner only. No app permission, microphone, stored recording or stock game 
 """
 import array
 import math
+import os
+from pathlib import Path
+import tempfile
+import time
 import subprocess
 import sys
 
 RATE=8000
 WINDOW=RATE//10
-SINK='roto_music_fixture'
 TONES={'title':680,'background':330,'chase':990}
 
 
@@ -39,11 +42,30 @@ def classify(pcm):
 
 
 def capture():
-    # Hard-coded monitor of a null sink created on this disposable runner. Never
-    # fall back to a default source (which could be a microphone).
-    rec=subprocess.run(['timeout','--kill-after=1','5','parec','--device='+SINK+'.monitor','--raw',
-                        '--format=s16le','--channels=1','--rate='+str(RATE),'--latency-msec=80'],
-                       capture_output=True,timeout=9)
-    if rec.returncode not in (0,124):raise RuntimeError('Could not read the test output monitor: '+rec.stderr.decode(errors='replace')[:200])
-    stats=classify(rec.stdout);assert stats['windows']>=15,('Too few emulator output samples',stats)
+    """Tap the disposable emulator's mixed *output* before the host sound driver.
+    No microphone or default recording source. The console produces WebM; keep it
+    only in a private RAM-backed directory, decode only the audio, return counts.
+    """
+    assert os.environ.get('RUNNER_ENVIRONMENT')=='github-hosted'
+    def console(*args):
+        cmd=subprocess.run(['adb','emu',*args],capture_output=True,text=True,timeout=18)
+        if cmd.returncode or cmd.stdout.strip().splitlines()[-1:]!=['OK'] or 'KO:' in cmd.stdout:
+            raise RuntimeError('Emulator output capture: '+(cmd.stdout+cmd.stderr)[-250:])
+    console('avd','hostmicoff')
+    with tempfile.TemporaryDirectory(dir='/dev/shm') as tmp:
+        clip=Path(tmp)/'output.webm'
+        console('screenrecord','start','--size','160x80','--fps','3','--time-limit','9',str(clip))
+        try:time.sleep(5)
+        finally:console('screenrecord','stop')
+        return read_output(clip)
+
+
+def read_output(clip):
+    from imageio_ffmpeg import get_ffmpeg_exe
+    if not clip.is_file() or not 0<clip.stat().st_size<8*1024*1024:raise RuntimeError('No bounded emulator output received')
+    decode=subprocess.run([get_ffmpeg_exe(),'-nostdin','-loglevel','error','-i',str(clip),'-map','0:a:0',
+                           '-t','8','-ac','1','-ar',str(RATE),'-f','s16le','pipe:1'],capture_output=True,timeout=12)
+    if decode.returncode:raise RuntimeError('No emulator audio stream to decode: '+decode.stderr.decode(errors='replace')[-180:])
+    stats=classify(decode.stdout)
+    assert stats['windows']>=15,('Too few emulator output samples',stats)
     return stats

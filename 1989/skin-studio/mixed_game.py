@@ -42,7 +42,15 @@ def package_state(apk, *, mixed, fast, budget, original_quality):
 
 
 def run():
-    p=r.COPY;assert r.M=='app.buffer.n1989.player.rehearsal'
+    p=r.COPY;assert r.M=='app.buffer.n1989.player.rehearsal' and r.shell('getprop','ro.kernel.qemu')=='1'
+    # These are this fixture's own public inputs. Remove each only AFTER the app
+    # acknowledges its private import. Keep Downloads small, and prove signing no
+    # longer depends on the staged document (never clean a player's Downloads).
+    def unstage(name):
+        assert name in {k+'.roto' for k in PACKS} | {'mixed-title.wav','mixed-chase.wav','mixed-visual.glb'}
+        path='/sdcard/Download/'+name;r.shell('rm','--',path)
+        r.shell('am','broadcast','-a','android.intent.action.MEDIA_SCANNER_SCAN_FILE','-d','file://'+path)
+
     spec,_=inspect(r.APK);bones,world=rig(spec);geometry=probe(bones,world,'narrow')
     model=r.D/'mixed-visual.glb';model.write_bytes(encode(bones,geometry))
     r.install_stock(r.APK);assert 'Success' in r.adb('install',r.MANAGER);r.home();r.ui.push(model,model.name)
@@ -56,16 +64,16 @@ def run():
         path=HERE/'mods'/(name+'.roto')
         with zipfile.ZipFile(path) as z:manifest=json.loads(z.read('manifest.json'))
         row=f"{manifest['title']}, By {manifest['creator']}, In use";rows.append(row)
-        r.ui.push(path,path.name);r.add(path.name);r.own(r.count(len(rows)))
+        r.ui.push(path,path.name);r.add(path.name);r.own(r.count(len(rows)));unstage(path.name)
         if name=='Custom-Music':
             r.click(row);r.click('Edit music tracks')
             for k,rate,ch,hz,label in [('title',32000,2,690,'Title menu'),('chase',24000,1,920,'Chase')]:
                 wav=r.D/f'mixed-{k}.wav';chosen[k]=(rate,ch,tone(wav,rate,ch,hz));r.ui.push(wav,wav.name)
                 r.ui.tap(r.own('Choose '+k+' track',direction='down'));r.ui.file_row(wav.name)
-                r.ui.wait(lambda n:n.get('package')==r.M and n.get('text')==label and n.get('checked')=='true')
+                r.ui.wait(lambda n:n.get('package')==r.M and n.get('text')==label and n.get('checked')=='true');unstage(wav.name)
             r.click('Close')
     r.click(rows[-1]);r.click('Choose Granny visual');r.click('Choose GLB in Files');r.ui.file_row(model.name)
-    r.own('Selected ',how='prefix');r.click('Return to 1989')
+    r.own('Selected ',how='prefix');unstage(model.name);r.click('Return to 1989')
     def sign(n,op):
         r.ui.tap(r.tap_sign(n,op));r.opened_game(p);title(p);return r.installed_copy(p)
     def state(file,**modes):return package_state(file,original_quality=quality,**modes)
