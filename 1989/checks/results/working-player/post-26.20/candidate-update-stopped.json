@@ -1,0 +1,77 @@
+{
+  "selection": {
+    "profile": "retention",
+    "inspection": "retention-stop",
+    "run": 52189086964,
+    "job": 161384275729,
+    "source": "68025f604884c7bdcb73391e013206bbbb4394a6",
+    "archive": 18008247302,
+    "digest": "sha256:5adadbfc1d21b46bc68be3317d65dec4228a3fc8a62e5dd8c7c092d54a6c1f90",
+    "stage": "The populated retention step failed. Inspect only its named observation and game captures, independently of the ongoing ordinary build. No handset or post-update result can be inferred from the failed step."
+  },
+  "review": {
+    "run": 52191216494,
+    "job": 161391140795
+  },
+  "observed": {
+    "retainedCaptures": {
+      "old-owned.png": "f273dd005ee0b20c5e63b1b0a1ba4c6a4c8572437da61bf21a668fd8ea20460a",
+      "last-frame.png": "5d2d2267422660ba05a3299bafc4e8dbcd1301dae2c6f2345ec1b2086c596532"
+    },
+    "retention-update-startup.json": {
+      "stage": "retention-update",
+      "package": "app.buffer.n1989.grannylegacy.modded",
+      "visibleTitle": false,
+      "pid": "9519",
+      "windowFocus": true,
+      "foreground": "app.buffer.n1989.grannylegacy.modded",
+      "lifecycle": [
+        "create",
+        "start",
+        "resume",
+        "top_resumed_gained"
+      ],
+      "unity": {
+        "engineInit": 0,
+        "graphicsDevice": 0,
+        "focusEvents": 0,
+        "pauseEvents": 0
+      },
+      "surfaceFrames": [
+        26,
+        26
+      ],
+      "frameContentChanged": false,
+      "lastCaptureSha256": "5d2d2267422660ba05a3299bafc4e8dbcd1301dae2c6f2345ec1b2086c596532"
+    },
+    "unmatched-title-export.json": {
+      "playableVerified": false,
+      "source": "68025f604884c7bdcb73391e013206bbbb4394a6",
+      "run": 52189086964,
+      "samePackageAndSigner": true,
+      "installedGame": "f63089897b1b71d3ea72fb7f762830e8413d14e4777da4162045f520578a6b02",
+      "exportedWithoutUnity": true,
+      "coins": 937.0,
+      "grandpaOption": 1
+    }
+  },
+  "frame": {
+    "screen": [
+      1440,
+      720
+    ],
+    "sha256": "5d2d2267422660ba05a3299bafc4e8dbcd1301dae2c6f2345ec1b2086c596532",
+    "averageRGB": [
+      0.9,
+      1.6,
+      0.8
+    ],
+    "titleBoxLumaErrors": [
+      115.6,
+      71.4,
+      60.6,
+      60.0
+    ]
+  },
+  "scope": "Failed 26.20-to-26.21 staging rehearsal on Android 14. Export saw supported progress despite a stopped game title. Not a successful upgrade, production OTA or handset recovery."
+}

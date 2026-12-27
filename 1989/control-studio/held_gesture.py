@@ -74,13 +74,11 @@ def start_room(r, pkg, intro):
     A visible stick during the wake animation isn't proof that input is live yet.
     No layout, difficulty, save file or game clock is edited by the instrument.
     """
-    sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'optimization-lab'))
-    from opponent import GRANNY, granny_on
-    options=r.base.REFS/'after-play-8s.png';boxes=((1170,628,1393,687),(626,25,827,67))
-    intro.tap(pkg,340,390);raw=intro.frame(pkg,'held-options',options,boxes)
-    if granny_on(Image.open(io.BytesIO(raw))):intro.tap(pkg,*GRANNY);time.sleep(.8)
-    assert not granny_on(Image.open(io.BytesIO(intro.frame(pkg,'held-opponent-off',options,boxes))))
-    intro.tap(pkg,1280,657);ref,regions,point=intro.SPECS['tips'];intro.frame(pkg,'held-tips',ref,regions);time.sleep(1);intro.tap(pkg,*point)
+    root=Path(__file__).resolve().parents[1]
+    sys.path[:0]=[str(root/d) for d in ('game-settings','optimization-lab')]
+    from day_one import start_from_options
+    intro.tap(pkg,340,390);state=start_from_options(r,pkg,intro,'held',granny=False)
+    assert state['granny'] is False
     intro.frame(pkg,'held-before-pause',intro.HUD,intro.STICK);intro.tap(pkg,63,60);intro.frame(pkg,'held-controls-live',intro.PAUSE,intro.OPTIONS)
     intro.tap(pkg,945,493);intro.frame(pkg,'held-resumed',intro.HUD,intro.STICK)
 

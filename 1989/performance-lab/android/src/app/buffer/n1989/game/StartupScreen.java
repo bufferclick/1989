@@ -4,7 +4,6 @@ import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.os.Handler;
 import android.os.Looper;
-import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.PixelCopy;
 import android.view.SurfaceView;
@@ -23,18 +22,21 @@ final class StartupScreen {
     private final TextureView routed;
     private final Handler main=new Handler(Looper.getMainLooper());
     private final Bitmap sample=Bitmap.createBitmap(64,32,Bitmap.Config.ARGB_8888);
-    private final long start=SystemClock.uptimeMillis();
+    private final Runnable timeout=this::finish;
     private final Runnable next=this::sample;
     private boolean finished;
     private final Runnable onScene;
     StartupScreen(FrameLayout root, TextureView routed,Runnable onScene){
         this.onScene=onScene;
         this.root=root;this.routed=routed;page=new TextView(root.getContext());
-        page.setBackgroundColor(Color.BLACK);page.setTextColor(0xffcccccc);page.setGravity(Gravity.CENTER);
+        // SurfaceView lives in a different compositor layer. An opaque window-
+        // filling child can occlude the producer we are waiting for. Leave one
+        // alpha step, keep input focus with Unity, and stay tap-dismissible.
+        page.setBackgroundColor(0xfe000000);page.setFocusable(false);page.setTextColor(0xffcccccc);page.setGravity(Gravity.CENTER);
         page.setTypeface(android.graphics.Typeface.MONOSPACE);page.setTextSize(22);page.setText("wait a sec :3");page.setContentDescription("wait a sec :3. Tap to show game.");
         // An unsupported driver or an unusual scene must never lock the user out.
         page.setOnClickListener(v->finish());root.addView(page,new FrameLayout.LayoutParams(-1,-1));
-        main.post(next);
+        main.postDelayed(timeout,30_000);main.post(next);
     }
     private static SurfaceView surface(View v){
         if(v instanceof SurfaceView && ((SurfaceView)v).getHolder().getSurface().isValid())return (SurfaceView)v;
@@ -53,14 +55,14 @@ final class StartupScreen {
         }
         for(int n:regions)if(n<4)return false;return true;
     }
-    private void checked(boolean valid){if(finished)return;if(valid && scene(sample)){onScene.run();finish();}else main.postDelayed(next,80);}
+    private void checked(boolean valid){if(finished)return;if(valid && scene(sample)){onScene.run();finish();}else main.postDelayed(next,160);}
     private void sample(){
-        if(finished)return;if(SystemClock.uptimeMillis()-start>30_000){finish();return;}
+        if(finished)return;
         try{
             if(routed!=null && routed.isAvailable() && routed.isShown()){checked(routed.getBitmap(sample)!=null);return;}
             SurfaceView v=surface(root);if(v!=null){PixelCopy.request(v,sample,result->checked(result==PixelCopy.SUCCESS),main);return;}
         }catch(IllegalArgumentException|IllegalStateException unavailable){/* surface being replaced */}
         checked(false);
     }
-    void finish(){if(finished)return;finished=true;main.removeCallbacks(next);root.removeView(page);}
+    void finish(){if(finished)return;finished=true;main.removeCallbacks(next);main.removeCallbacks(timeout);root.removeView(page);}
 }

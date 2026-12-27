@@ -43,6 +43,14 @@ def author(level,data):
     play=rect('UI/FirstPart/PlayB');quit=rect('UI/FirstPart/QuitB');at=play['m_AnchoredPosition'];q=quit['m_AnchoredPosition'];require(at['x']==q['x'] and at['y']-q['y']>280,'Unexpected Play/Quit spacing')
     from title_face import add as title_face
     title_face(ui,play,quit)
+    # Play is the only title control which activates the whole Options hierarchy.
+    # Start its existing native AudioSource first, at the authored gain, instead
+    # of dispatching the script callback halfway through those SetActive calls.
+    from play_feedback import prioritize
+    source=b.sf.objects[2102];t=source.read_typetree()
+    require(source.type.name=='AudioSource' and b.named('UI/SoundClick').read().m_GameObject.m_PathID==t['m_GameObject']['m_PathID'] and t.get('m_audioClip',t.get('m_Resource'))=={'m_FileID':2,'m_PathID':699},'Expected stock ButtonClick source')
+    events=b.existing(ui.component('UI/FirstPart/PlayB','UnityEngine.UI.Button').path_id)['m_OnClick']['m_PersistentCalls']
+    events['m_Calls']=prioritize(events['m_Calls'],ui.call('Play',2102,'UnityEngine.AudioSource, UnityEngine.AudioModule',1))
     v=b.named('UI/PartVisuals');vg=v.read().m_GameObject.m_PathID;root=v.read().m_Father.m_PathID
     more,r=b.trans('1989 More Visuals',root,rect=True,layer=ui.layer,m_AnchorMin=xy(0,0),m_AnchorMax=xy(1,1),m_Pivot=xy(.5,.5));b.existing(more)['m_IsActive']=False
     # Keep the SAME native slider, caption, handle, sound and preference writer.

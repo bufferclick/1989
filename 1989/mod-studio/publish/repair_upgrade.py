@@ -135,15 +135,25 @@ def preflight():
             member=json.loads(manager.read('assets/frame-meter.json'))['member'];assert game.read(member)==manager.read('assets/frame-meter.bin')
         assert identity['package']==r.COPY and identity['launcher']==r.STATS_ACTIVITY and identity['signerSha256'] not in ([r.CERT],issued['signerSha256'])
         return identity
+    original_cold=False
     def sign(action, prior=None):
+        nonlocal original_cold
         r.ui.tap(plain_prompt(r));r.ui.tap(r.consent(action,allow=True))
+        r.opened_game(r.COPY)
         try:
-            r.opened_game(r.COPY);title(r.COPY)
+            title(r.COPY)
         except (AssertionError,RuntimeError):
             # A package can be foreground with a dim/frozen title or an error
             # dialog. Neither is a playable Shop. Preserve that failure EVEN IF
             # the game's settings-only activity can still read its old balance.
             record_title(r,r.COPY,'retention-'+action.lower(),False)
+            if prior is None and action=='Install':
+                # This is still the PUBLIC old player on an empty AVD. No
+                # candidate and NO populated save exist yet. Keep the failed
+                # handoff observation; initialize the old game from its actual
+                # launcher. A failed *updated* title must never take this path.
+                original=installed(action);r.base.start(r.COPY,r.STATS_ACTIVITY);title(r.COPY)
+                original_cold=True;return original
             if prior is not None:
                 evidence={'playableVerified':False,'source':os.environ['GITHUB_SHA'],'run':int(os.environ['GITHUB_RUN_ID'])}
                 try:
@@ -168,7 +178,7 @@ def preflight():
     r.more('Global settings file');r.ui.wait(lambda n:n.get('package')==r.M and 'Export only:' in r.ui.label(n));assert not any(n.get('package')==r.M and r.ui.label(n).lower()=='import' for n in r.ui.tree());r.shell('input','keyevent','KEYCODE_BACK')
     assert without_unity(r,lambda:export(name='after-player-update.settings'))==populated
     r.more('Reset game renderer');r.own('This installed game cannot reset its renderer',how='prefix');r.pos('OK')
-    obs=dict(beforeBalance=937,beforeOwned=True,oldSavedRenderer='Vulkan',publicExportWithoutUnity=True,oldHostUnchanged=True,staleInstallerRejected=True,oldHostExportOnly=True,matchingExportedEntries=sum(len(populated[g]) for g in GROUPS))
+    obs=dict(originalNeededColdLaunch=original_cold,beforeBalance=937,beforeOwned=True,oldSavedRenderer='Vulkan',publicExportWithoutUnity=True,oldHostUnchanged=True,staleInstallerRejected=True,oldHostExportOnly=True,matchingExportedEntries=sum(len(populated[g]) for g in GROUPS))
     after=sign('Update',before);assert before['sha256']!=after['sha256'] and before['signerSha256']==after['signerSha256']
     restored(r,obs)
     # A partial document must not reset the unrelated option we populated earlier.
