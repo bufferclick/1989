@@ -18,5 +18,7 @@ jobs:
         run: |
           set -euo pipefail
           gh release download v1.3.3 -p granny-legacy-v1.3.3.apk -D "$RUNNER_TEMP"
-          python -m pip install -q fsb5==1.0 -r 1989/mod-studio/requirements-build.txt
-          python 1989/game-settings/stock_menu.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk"
+          python -m pip install -q -r 1989/mod-studio/requirements-build.txt
+          python 1989/game-settings/stock_menu.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" 2>"$RUNNER_TEMP/survey.err" || {
+            tail -12 "$RUNNER_TEMP/survey.err"; echo "::error title=Stock menu survey::$(tail -6 "$RUNNER_TEMP/survey.err" | tr '\n' ' ' | cut -c1-1800)"; exit 1;
+          }

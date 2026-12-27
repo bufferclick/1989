@@ -63,12 +63,12 @@ def collect(apk):
     for bank,sf,ids in [('title',read(banks['sharedassets0.assets']),(696,701,707,699)),('house',level.shared,(1731,1782,1927,1977,1993,1998,2045,1665,1764,2016,1827,1817))]:
         for i in ids:
             clip=sf.objects[i].read_typetree();result['musicStorage']['clips'][clip['m_Name']]=[bank,i,clip.get('m_Resource'),clip['m_LoadType'],clip['m_CompressionFormat'],clip['m_Frequency'],clip['m_Channels'],clip['m_Length']]
-    common=read(banks['sharedassets0.assets']);clip=common.objects[699].read_typetree()['m_Resource']
+    common=read(banks['sharedassets0.assets']);click=common.objects[699].read_typetree();clip=click['m_Resource']
     with stock_zip(apk) as source:
         with source.open('assets/bin/Data/'+clip['m_Source']) as inp:
             inp.seek(clip['m_Offset']);sample=inp.read(clip['m_Size']);result['clickFormat']=[sample[:4].decode(),*struct.unpack_from('<6I',sample,4)]
-    from feedback_recipe import make
-    result['feedbackRecipe']=make(sample)
+    from feedback_recipe import inspect_cue
+    result['stockCue']=inspect_cue(sample,clip['m_Source'],699,click,result['title'])
     result['postureClips']={}
     for o in level.shared.objects.values():
         if o.type.name=='AnimationClip' and re.search('Hukar|ReserSig|Player.*(Crouch|Stand)',o.peek_name() or '',re.I):

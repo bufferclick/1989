@@ -2,6 +2,7 @@ package app.buffer.n1989.title
 
 import app.buffer.n1989.BuildConfig
 import android.content.Context
+import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
@@ -68,14 +69,18 @@ internal object BuildCopy {
     val basename="1989-Subtitle-1.3.3.apk"
     fun output(c:Context)=File(c.cacheDir,basename)
 
-    /** Never suggest removing an installed copy to resolve a signer mismatch. Read only public certs. */
-    fun otherGameSigner(c:Context, packageId:String):Boolean {
-        require(studioPackage(packageId))
-        val info=try { c.packageManager.getPackageInfo(packageId,PackageManager.GET_SIGNING_CERTIFICATES) }
-            catch (_:PackageManager.NameNotFoundException) { return false }
-        val ours=KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.getCertificate(ALIAS)?.encoded ?: return true
-        return info.signingInfo?.apkContentsSigners?.singleOrNull()?.toByteArray()?.contentEquals(ours) != true
+    private fun installed(c:Context, id:String):PackageInfo? {
+        require(studioPackage(id))
+        return try { c.packageManager.getPackageInfo(id,PackageManager.GET_SIGNING_CERTIFICATES) }
+            catch (_:PackageManager.NameNotFoundException) { null }
     }
+    private fun signedHere(info:PackageInfo):Boolean {
+        val ours=KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.getCertificate(ALIAS)?.encoded ?: return false
+        return info.signingInfo?.apkContentsSigners?.singleOrNull()?.toByteArray()?.contentEquals(ours)==true
+    }
+    /** Absence is fine when installing, never when authenticating a running game. */
+    fun otherGameSigner(c:Context, packageId:String)=installed(c,packageId)?.let { !signedHere(it) } ?: false
+    fun localGame(c:Context, packageId:String)=installed(c,packageId)?.takeIf(::signedHere)
     fun run(c:Context, source:()->InputStream, line:String?, status:(String)->Unit):String {
         val scene=Scene(JSONObject(c.assets.open("profile.json").bufferedReader().use { it.readText() }))
         return build(c,source,object:GameCopyPlan {

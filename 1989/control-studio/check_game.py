@@ -6,7 +6,7 @@ import device_studio as r
 from local_game import title,move_stock_stick,_stick,enter_hud,live_chooser
 
 
-def check():
+def check(*,held=False):
     assert r.M=='app.buffer.n1989.player.rehearsal';r.install_stock(r.APK);assert 'Success' in r.adb('install',r.MANAGER);r.home()
     f=r.OUT/'Better-Controls.roto';old=r.D/'Before-Controls.roto'
     with zipfile.ZipFile(f) as src,zipfile.ZipFile(old,'w') as dst:
@@ -20,7 +20,13 @@ def check():
     def sign(n,kind):r.ui.tap(r.tap_sign(n,kind));r.opened_game(pkg);title(pkg)
     def play(label):intro.tap(pkg,*intro.start_to_tips(pkg,label));intro.frame(pkg,label+'-hud',intro.HUD,((136,96,194,228),))
     def pause(x,y,label):intro.tap(pkg,x,y);intro.frame(pkg,label+'-pause',intro.PAUSE,intro.OPTIONS)
-    sign(1,'Install');play('stock-layout');on=r.identity(r.installed_copy(pkg));original,shifted=move_stock_stick(pkg,intro,'Left-Middle.roto','enabled-live',better=True)
+    sign(1,'Install');play('stock-layout')
+    if held:
+        from held_gesture import check_held
+        check_held(pkg)
+        # Fresh game session for the independent placement tests, no library edits.
+        r.base.start(pkg,r.STATS_ACTIVITY);title(pkg);play('after-held-test')
+    on=r.identity(r.installed_copy(pkg));original,shifted=move_stock_stick(pkg,intro,'Left-Middle.roto','enabled-live',better=True)
     r.base.start(pkg,r.STATS_ACTIVITY);cold=_stick(enter_hud(pkg,intro,'enabled-live-cold'));assert math.dist(shifted,cold)<=6
     same=r.identity(r.installed_copy(pkg));assert on==same,'A setting edit changed the installed game'
     print('::notice title=Same installed game position::'+json.dumps(dict(apk=on['sha256'],original=original,moved=shifted,cold=cold)),flush=True)
@@ -77,6 +83,6 @@ def check():
     out.update(edition=r.EDITION,source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']))
     print('::notice title=Better Controls in game::'+json.dumps(out));(r.OUT/'better-controls.json').write_text(json.dumps(out,indent=2)+'\n')
 if __name__=='__main__':
-    try:check()
+    try:check(held=sys.argv[1:]==['--held-gesture'])
     except Exception:
         print('::error title=Better Controls check::'+' | '.join(traceback.format_exc(limit=6).splitlines())[-2300:],flush=True);r.screen('controls-failure.png');raise

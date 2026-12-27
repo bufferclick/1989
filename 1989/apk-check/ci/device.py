@@ -47,14 +47,15 @@ def cancel_dialog(expected):
     own(expected)
 def push(p,name):
     path='/sdcard/Download/'+name;adb('push',p,path,timeout=180);shell('am','broadcast','-a','android.intent.action.MEDIA_SCANNER_SCAN_FILE','-d','file://'+path)
-def file_row(name):
+def file_row(name, *, return_to=None):
     # Tap the actual list item, not the preview icon/name in a changing Recents grid. Some
     # Files layouts stay in a selection mode that needs the visible Open/Select action.
+    owner = PKG if return_to is None else return_to  # An in-game picker returns to Unity, not the manager.
     attempts=0;nodes=[];end=time.monotonic()+50
     while time.monotonic()<end:
         nodes=tree(); fs=[n for n in nodes if files(n)]
         if not fs:
-            if attempts and any(n.get('package')==PKG for n in nodes):return
+            if attempts and any(n.get('package')==owner for n in nodes):return
             continue
         if attempts:
             confirm=find(fs,lambda n:n.get('enabled')=='true' and (label(n).lower() in ('open','select','done') or n.get('resource-id','').split('/')[-1] in ('action_menu_select','button_select')))

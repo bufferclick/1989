@@ -12,9 +12,7 @@
         </provider>
         <provider android:name="rikka.shizuku.ShizukuProvider" tools:node="remove"/>
         <activity android:name=".studio.DraftBridge" android:exported="true" android:excludeFromRecents="true" android:screenOrientation="behind" android:theme="@android:style/Theme.Material.Dialog.NoActionBar"/>
-        <activity android:name=".studio.MusicActivity" android:theme="@android:style/Theme.Material.Dialog.NoActionBar" android:exported="true">
-            <intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="roto1989" android:host="${applicationId}" android:path="/music"/></intent-filter>
-        </activity>
+        <activity android:name=".studio.MusicActivity" android:theme="@android:style/Theme.Material.Dialog.NoActionBar" android:exported="false"/>
         <activity android:name=".studio.TexturesActivity" android:theme="@android:style/Theme.Material.Dialog.NoActionBar" android:exported="true">
             <intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="roto1989" android:host="${applicationId}" android:path="/textures"/></intent-filter>
         </activity>

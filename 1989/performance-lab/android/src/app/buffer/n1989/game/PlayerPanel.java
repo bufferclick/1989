@@ -18,7 +18,7 @@ import org.json.JSONObject;
  * decides which built-in settings are available. Imported mods can't dispatch methods. */
 final class PlayerPanel {
     final StatsActivity host; final GameSession game; final SharedPreferences prefs;
-    private Dialog dialog; private LinearLayout sheet,body;private TextView heading;
+    private Dialog dialog; private LinearLayout sheet,body;private TextView heading;private ScrollView scroll;private String draftSection;
     private static final int INK=0xffeee9dd;
     static final String STATS="overlay/hud/performance.json",SAT="overlay/visuals/saturation.json",SKIN="overlay/actors/granny-visual.json",HUD="overlay/controls/editor.json",ROOM="overlay/options/granny-spawn.json",MUSIC="overlay/audio/music.json";
     PlayerPanel(StatsActivity host,GameSession game){this.host=host;this.game=game;prefs=host.getSharedPreferences("1989.play.settings",0);}
@@ -27,12 +27,12 @@ final class PlayerPanel {
     private TextView text(String value,int sp){TextView v=new TextView(host);v.setText(value);v.setTextSize(sp);v.setTextColor(INK);v.setGravity(Gravity.CENTER);v.setTypeface(Typeface.SERIF);v.setPadding(dp(8),dp(4),dp(8),dp(4));return v;}
     void close(){if(dialog!=null)dialog.dismiss();dialog=null;}
     private void page(String title,boolean sub){
-        close();dialog=new Dialog(host);dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);sheet=new LinearLayout(host);sheet.setOrientation(LinearLayout.VERTICAL);sheet.setBackground(surface(0xfa171511,true));sheet.setPadding(dp(12),dp(6),dp(12),dp(6));heading=text(title,22);heading.setTypeface(Typeface.SERIF,Typeface.ITALIC);sheet.addView(heading,-1,-2);
-        ScrollView scroll=new ScrollView(host);body=new LinearLayout(host);body.setOrientation(LinearLayout.VERTICAL);scroll.addView(body);sheet.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        close();draftSection=null;dialog=new Dialog(host);dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);sheet=new LinearLayout(host);sheet.setOrientation(LinearLayout.VERTICAL);sheet.setBackground(surface(0xfa171511,true));sheet.setPadding(dp(12),dp(6),dp(12),dp(6));heading=text(title,22);heading.setTypeface(Typeface.SERIF,Typeface.ITALIC);sheet.addView(heading,-1,-2);
+        scroll=new ScrollView(host);body=new LinearLayout(host);body.setOrientation(LinearLayout.VERTICAL);scroll.addView(body);sheet.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         sheet.addView(button(sub?"Back":"Close",sub?this::mods:this::close));dialog.setContentView(sheet);dialog.setCanceledOnTouchOutside(true);
         Window w=dialog.getWindow();w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));w.getDecorView().setSystemUiVisibility(host.getWindow().getDecorView().getSystemUiVisibility());w.setGravity(Gravity.CENTER);int width=host.getWindow().getDecorView().getWidth(),height=host.getWindow().getDecorView().getHeight();w.setLayout(Math.min(dp(440),Math.round(width*.88f)),Math.round(height*.85f));dialog.show();
     }
-    private Button button(String value,Runnable tap){Button v=new Button(host);v.setAllCaps(false);v.setText(value);v.setTextColor(INK);v.setTypeface(Typeface.SERIF);v.setMinHeight(dp(44));v.setBackground(surface(0xff25221d,true));v.setOnClickListener(w->{host.clickSound();tap.run();});return v;}
+    private Button button(String value,Runnable tap){Button v=new Button(host);v.setSoundEffectsEnabled(false);v.setAllCaps(false);v.setText(value);v.setTextColor(INK);v.setTypeface(Typeface.SERIF);v.setMinHeight(dp(44));v.setBackground(surface(0xff25221d,true));v.setOnClickListener(w->{host.clickSound();tap.run();});return v;}
     private void action(String value,Runnable f){body.addView(button(value,f),-1,-2);}
     private void note(String value){body.addView(text(value,15),-1,-2);}
     private boolean has(JSONObject row,String key){JSONArray a=row.optJSONArray("slots");if(a!=null)for(int i=0;i<a.length();i++)if(key.equals(a.optString(i)))return true;return false;}
@@ -40,9 +40,14 @@ final class PlayerPanel {
         for(int i=0;i<game.catalogue.length();i++){JSONObject row=game.catalogue.optJSONObject(i);if(row==null)continue;String name=row.optString("name")+"  ·  "+row.optString("version");if(!row.optBoolean("on")){note(name+"  ·  Off");continue;}action(name,()->details(row));}
     }
     private void details(JSONObject row){page(row.optString("name"),true);boolean settings=false;
-        if(has(row,STATS)){settings=true;for(String[] pair:new String[][]{{"fps","FPS"},{"ms","Frame time"},{"battery","Battery temperature"},{"thermal","Thermal status"}}){String key=pair[0];CheckBox c=new CheckBox(host);c.setText(pair[1]);c.setTextColor(INK);c.setChecked(prefs.getBoolean(key,true));c.setOnCheckedChangeListener((b,on)->{host.clickSound();prefs.edit().putBoolean(key,on).apply();host.refreshMeter();});body.addView(c);}
+        if(has(row,STATS)){settings=true;for(String[] pair:new String[][]{{"fps","FPS"},{"ms","Frame time"},{"battery","Battery temperature"},{"thermal","Thermal status"}}){String key=pair[0];CheckBox c=new CheckBox(host);c.setSoundEffectsEnabled(false);c.setText(pair[1]);c.setTextColor(INK);c.setChecked(prefs.getBoolean(key,true));c.setOnCheckedChangeListener((b,on)->{host.clickSound();prefs.edit().putBoolean(key,on).apply();host.refreshMeter();});body.addView(c);}
             String[] places={"Lower left","Lower right","Upper left","Upper right"};int corner=prefs.getInt("corner",0);action("Position: "+places[corner],()->{prefs.edit().putInt("corner",(corner+1)%4).apply();host.refreshMeter();details(row);});String[] names={"Ivory","Amber","Mint","Ice blue"};int color=prefs.getInt("colour",0);action("Colour: "+names[color],()->{prefs.edit().putInt("colour",(color+1)%4).apply();host.refreshMeter();details(row);});}
-        if(has(row,SAT)){settings=true;TextView label=text("",16);body.addView(label);SeekBar slider=new SeekBar(host);slider.setMax(30);slider.setProgress(Math.round(prefs.getFloat("saturation",game.saturation)*10));label.setText("Saturation: "+slider.getProgress()/10f+"×");body.addView(slider,-1,dp(44));slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onStartTrackingTouch(SeekBar s){}public void onStopTrackingTouch(SeekBar s){}public void onProgressChanged(SeekBar s,int n,boolean user){if(user){float v=n/10f;prefs.edit().putFloat("saturation",v).apply();host.setSaturation(v);label.setText("Saturation: "+v+"×");host.clickSound();}}});}
+        if(has(row,SAT)){settings=true;TextView label=text("",16);body.addView(label);SeekBar slider=new SeekBar(host);slider.setMax(30);slider.setProgress(Math.round(prefs.getFloat("saturation",game.saturation)*10));label.setText("Saturation: "+slider.getProgress()/10f+"×");body.addView(slider,-1,dp(44));slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){private boolean dragging;
+                private void commit(float v){prefs.edit().putFloat("saturation",v).apply();host.clickSound();}
+                public void onStartTrackingTouch(SeekBar s){dragging=true;}
+                public void onStopTrackingTouch(SeekBar s){dragging=false;commit(s.getProgress()/10f);}
+                public void onProgressChanged(SeekBar s,int n,boolean user){if(user){float v=n/10f;host.setSaturation(v);label.setText("Saturation: "+v+"×");if(!dragging)commit(v);}}
+            });}
         if(has(row,SKIN)){settings=true;action("Choose Granny visual",()->host.managerPage("textures"));}
         if(has(row,HUD)){settings=true;action("Edit size and opacity preset",()->host.managerPage("controls"));note("During a run, use Pause → Controls Positioning to move any of the six controls. No install is needed.");}
         boolean budget=has(row,"overlay/graphics/render-budget.json");
@@ -65,20 +70,27 @@ final class PlayerPanel {
     void draftPage(android.content.Intent state){
         String section=state.getStringExtra("section");boolean music="music".equals(section),intro="intro".equals(section);
         if(!music&&!intro&&!"budget".equals(section))return;
-        page(music?"Custom Music":intro?"Intro speed":"Graphics budget",true);
+        int previous=section.equals(draftSection) && scroll!=null ? scroll.getScrollY() : 0;
+        page(music?"Custom Music":intro?"Intro speed":"Graphics budget",true);draftSection=section;
         if(music){
             note("Choose a 16-bit PCM WAV for each part of the game. Without a custom track the original plays.");
             for(String[] item:new String[][]{{"title","Title menu"},{"background","Ordinary gameplay"},{"chase","Chase"}}){String k=item[0];boolean chosen=state.getBooleanExtra(k+".chosen",false);
-                CheckBox c=option(item[1],state.getBooleanExtra(k,false));c.setEnabled(chosen);c.setOnCheckedChangeListener((b,on)->host.draft(section,"SET_DRAFT",k,on,null));
+                draftToggle(item[1],k,state.getBooleanExtra(k,false)).setEnabled(chosen);
                 Button pick=button(chosen?"Replace track":"Add track",()->host.chooseTrack(k));pick.setContentDescription("Choose "+k+" track");body.addView(pick);}
-            CheckBox c=option("replace current chase music with the spider chase music?",state.getBooleanExtra("spider",false));c.setOnCheckedChangeListener((b,on)->host.draft(section,"SET_DRAFT","spider",on,null));note("When checked, the spider also uses your chase track.");
+            draftToggle("replace current chase music with the spider chase music?","spider",state.getBooleanExtra("spider",false));note("When checked, the spider also uses your chase track.");
         }else{
             boolean on=state.getBooleanExtra("on",true);action(intro?(on?"Intro: 20×":"Intro: normal"):(on?"Graphics: lower detail":"Graphics: original detail"),()->host.draft(section,"SET_DRAFT",null,!on,null));
         }
         note("Sign and install the game again to apply these build settings.");
         action("Open player to sign",()->{try{host.startActivity(new android.content.Intent().setClassName(game.manager,"app.buffer.n1989.studio.ModStudio"));}catch(android.content.ActivityNotFoundException e){message("The player is unavailable.");}});
+        if(previous>0){ScrollView page=scroll;page.post(()->page.scrollTo(0,previous));}
     }
-    private CheckBox option(String label,boolean on){CheckBox v=new CheckBox(host);v.setText(label);v.setTextColor(INK);v.setChecked(on);v.setOnClickListener(w->host.clickSound());body.addView(v);return v;}
+    // The checkbox reflects the last acknowledged state. An unavailable player or a
+    // failed write must not leave a tick on screen that the next sign won't use.
+    private CheckBox draftToggle(String label,String key,boolean current){
+        CheckBox c=option(label,current);c.setOnClickListener(v->{c.setChecked(current);host.clickSound();host.draft("music","SET_DRAFT",key,!current,null);});return c;
+    }
+    private CheckBox option(String label,boolean on){CheckBox v=new CheckBox(host);v.setSoundEffectsEnabled(false);v.setText(label);v.setTextColor(INK);v.setChecked(on);v.setOnClickListener(w->host.clickSound());body.addView(v);return v;}
     void renderer(){page("Rendering API",false);String stored=prefs.getString("renderer","Auto");note("Current selection: "+stored+". Changes take effect next time the game starts.");for(String api:new String[]{"Auto","OpenGL ES 3","Vulkan"}){
             if(api.equals("Vulkan") && !host.getPackageManager().hasSystemFeature("android.hardware.vulkan.level"))continue;
             action(api,()->{prefs.edit().putString("renderer",api).apply();renderer();});}}

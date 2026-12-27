@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.buffer.n1989.inputcheck">
+    <!-- Disposable, self-targeted instrumentation. No launcher, network, service,
+         storage permission, or component in either the manager or signed game. -->
+    <application android:debuggable="true" android:testOnly="true" android:label="1989 input check"/>
+    <instrumentation android:name=".HeldGesture" android:targetPackage="app.buffer.n1989.inputcheck"/>
+</manifest>

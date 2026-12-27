@@ -396,7 +396,6 @@ class ModStudio : Activity() {
                 val source: () -> InputStream = { if (uri != null) requireNotNull(c.contentResolver.openInputStream(uri)) else requireNotNull(file).inputStream() }
                 BuildCopy.build(c, source, StudioPlan(c, s.copy(branding = s.branding.copy(id = id)),shared,scope), status)
                 Files.move(BuildCopy.output(c).toPath(),GameFiles.apk(c).toPath(),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING)
-                check(c.getSharedPreferences("1989.game.draft.grants",0).edit().putString("$id.scope",scope).putBoolean("$id.music",MUSIC in s.winners).putBoolean("$id.intro",s.intro).putBoolean("$id.budget",s.optimized).commit())
                 prefs.edit().putString("builtFor",mark).apply();live.nextGame=true;""
             }
         }

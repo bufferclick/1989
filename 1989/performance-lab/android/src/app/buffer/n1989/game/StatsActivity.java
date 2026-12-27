@@ -41,18 +41,28 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         try{startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,u).setPackage(game.manager));}catch(android.content.ActivityNotFoundException e){android.widget.Toast.makeText(this,"The player is unavailable.",0).show();}
     }
     private static final int DRAFT=19890,PICK=19891;
-    String trackKey;
+    private String trackKey, draftSection;
+    private boolean draftWrite;
     void draft(String section,String operation,String key,boolean on,android.net.Uri file){
+        if(draftSection!=null)return;
         android.content.Intent i=new android.content.Intent("app.buffer.n1989."+operation).setClassName(game.manager,"app.buffer.n1989.studio.DraftBridge");
         i.putExtra("section",section).putExtra("control",key).putExtra("on",on);
         if(file!=null){i.setData(file);i.setClipData(android.content.ClipData.newRawUri("Selected WAV",file));i.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);}
-        try{startActivityForResult(i,DRAFT);}catch(android.content.ActivityNotFoundException e){panel.message("Update the player to edit these settings.");}
+        draftSection=section;draftWrite=!"READ_DRAFT".equals(operation);
+        try{startActivityForResult(i,DRAFT);}catch(android.content.ActivityNotFoundException e){draftSection=null;draftWrite=false;panel.message("Update the player to edit these settings.");}
     }
     void chooseTrack(String key){trackKey=key;try{startActivityForResult(new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT).addCategory(android.content.Intent.CATEGORY_OPENABLE).setType("audio/*"),PICK);}catch(android.content.ActivityNotFoundException e){trackKey=null;panel.message("Files is unavailable.");}}
-    @Override protected void onSaveInstanceState(Bundle b){super.onSaveInstanceState(b);b.putString("1989.track",trackKey);}
+    @Override protected void onSaveInstanceState(Bundle b){super.onSaveInstanceState(b);b.putString("1989.track",trackKey);b.putString("1989.section",draftSection);b.putBoolean("1989.write",draftWrite);}
     @Override protected void onActivityResult(int code,int result,android.content.Intent data){
-        if(code==PICK){String key=trackKey;trackKey=null;if(result==RESULT_OK && key!=null && data!=null && data.getData()!=null && "content".equals(data.getData().getScheme()))draft("music","CHOOSE_TRACK",key,true,data.getData());else panel.message("Cancelled. Previous track kept.");return;}
-        if(code==DRAFT){if(result==RESULT_OK && data!=null)panel.draftPage(data);else panel.message(data==null?"Settings unchanged.":data.getStringExtra("error"));return;}
+        if(code==PICK){String key=trackKey;trackKey=null;if(result==RESULT_OK && key!=null && data!=null && data.getData()!=null && "content".equals(data.getData().getScheme()))draft("music","CHOOSE_TRACK",key,true,data.getData());else {panel.message("Cancelled. Previous track kept.");draft("music","READ_DRAFT",null,false,null);}return;}
+        if(code==DRAFT){
+            String section=draftSection;boolean refresh=draftWrite;draftSection=null;draftWrite=false;
+            if(result==RESULT_OK && data!=null && section!=null && section.equals(data.getStringExtra("section")))panel.draftPage(data);
+            else {panel.message(data==null?"Settings unchanged.":data.getStringExtra("error"));
+                // Restore the actual checked state after a refused write. Don't loop on a failed read.
+                if(section!=null && refresh)draft(section,"READ_DRAFT",null,false,null);
+            }return;
+        }
         super.onActivityResult(code,result,data);
     }
     void clickSound(){try{Class.forName("com.unity3d.player.UnityPlayer").getMethod("UnitySendMessage",String.class,String.class,String.class).invoke(null,"GameManager","OnClickSound","");}catch(ReflectiveOperationException ignored){}}
@@ -104,7 +114,7 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         // Request HWUI before the base activity installs its content, for this opt-in window only.
         game=new GameSession(this);panel=new PlayerPanel(this,game);quickTouch=panel.prefs.getBoolean("quickTouch",true);
         if(game.needsImage)getWindow().addFlags(WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED);
-        if(state!=null)trackKey=state.getString("1989.track");
+        if(state!=null){trackKey=state.getString("1989.track");draftSection=state.getString("1989.section");draftWrite=state.getBoolean("1989.write");}
         super.onCreate(state);
         FrameLayout content=findViewById(android.R.id.content);
         // A held stick and a second finger on crouch must stay in the same Unity

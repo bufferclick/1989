@@ -12,6 +12,7 @@ from recipe import ASSET,select,read
 from mobile_rig import LIVE,inspect
 from build_skin import rig,probe,encode
 from viewports import CAMERAS,VIEWS,pixel_box
+import dense_probe
 
 
 def actor(scene):
@@ -47,6 +48,10 @@ def installed(src,geometry):
     else:
         assert ptr['m_PathID']!=588;m=bank.objects[ptr['m_PathID']].read_typetree();assert m['m_Name']=='1989 chosen visual' and m['m_BindPose']==src['bind'] and m['m_VertexData']['m_VertexCount']==4096
         verts=bytes(m['m_VertexData']['m_DataSize']);ix=bytes(m['m_IndexBuffer']);assert len(verts)==4096*72 and len(ix)==24576*2
+        if len(geometry['vertices'])>65536:
+            result=dense_probe.installed_mesh(m,geometry,src['names'])
+            print('::notice title=Dense signed GLB::'+json.dumps(result),flush=True)
+            return ident
         for i,v in enumerate(geometry['vertices']):
             x,y,z=v['position'];actual=struct.unpack_from('<3f',verts,24*i);assert math.dist(actual,(x,y,-z))<1e-4
             name,= [w[0] for w in v['weights']];assert struct.unpack_from('<4f4i',verts,40*4096+32*i)==(1.,0.,0.,0.,src['names'].index(name),0,0,0)
@@ -116,6 +121,7 @@ def silhouette(label,blank=False):
 def check():
     assert r.M=='app.buffer.n1989.player.rehearsal';d=r.D;doc,_=inspect(r.APK);bones,world=rig(doc)
     shapes={n:probe(bones,world,n) for n in ('narrow','wide')}
+    shapes['wide']=dense_probe.subdivide(shapes['wide']) # exercises uint32 indices and the on-device reducer
     shapes['empty']=dict(vertices=shapes['narrow']['vertices'],triangles=[[0,0,0]])
     documents={k+'.glb':encode(bones,geo) for k,geo in shapes.items()}
     documents['invalid.glb']=b'glTF'+bytes(40)
@@ -152,11 +158,15 @@ def check():
     def files():intro.tap(pkg,*BUTTON);r.own('Choose GLB in Files');open_picker()
     def choose(name,ok):r.ui.file_row(name);r.own(('Selected ' if ok else 'File not accepted.'),how='prefix')
     sign(1,'Install','original',None)
-    files();r.shell('input','keyevent','KEYCODE_BACK');r.own('Cancelled.',how='prefix')
-    open_picker();choose('narrow.glb',True);r.screen('skin-files-selection.png');r.click('Return to 1989');r.own(r.count(1));sign(1,'Update','narrow',shapes['narrow'])
+    intro.tap(pkg,*BUTTON);r.own('Original Granny visual');r.click('Close');r.opened_game(pkg);title(pkg)
+    files();choose('narrow.glb',True);r.screen('skin-files-selection.png')
+    # Neither a cancelled choice nor a rejected document may replace that mesh.
+    # The following sign checks the narrow vertex/index streams and animated shape.
+    open_picker();r.shell('input','keyevent','KEYCODE_BACK');r.own('Cancelled.',how='prefix')
+    open_picker();choose('invalid.glb',False);r.click('Return to 1989');r.own(r.count(1));sign(1,'Update','narrow',shapes['narrow'])
     for k in ('narrow','wide'):
         if k=='wide':
-            r.base.start(pkg,r.STATS_ACTIVITY);title(pkg);files();choose('invalid.glb',False);open_picker();choose('wide.glb',True);r.click('Return to 1989');r.own(r.count(1));sign(1,'Update','wide',shapes[k])
+            r.base.start(pkg,r.STATS_ACTIVITY);title(pkg);files();choose('wide.glb',True);r.click('Return to 1989');r.own(r.count(1));sign(1,'Update','wide',shapes[k])
         enter_hud(pkg,intro,'skin-'+k);observe(k)
     # Blank is selected through the same Files route and installed through the
     # same confirmation as the real models. Do not change the GameObject's layer.
