@@ -23,9 +23,10 @@ def run(*,playback=False):
     def music():open_mod('Custom Music');click('Tracks and spider chase');node('Custom Music')
     def control(text, **wanted):return game_control(r,p,text,**wanted)
     def back_from_music():click('Back');click('Close');title(p)
-    chosen={}
+    from imageio_ffmpeg import get_ffmpeg_exe
+    chosen={};files={};lossy={'title','chase'}
     for k,rate,ch,hz in [('title',32000,2,680),('background',44100,1,330),('chase',24000,2,990)]:
-        f=r.D/(k+'.wav');chosen[k]=(rate,ch,tone(f,rate,ch,hz));r.ui.push(f,f.name)
+        f=r.D/(k+'.wav');chosen[k]=(rate,ch,tone(f,rate,ch,hz));encoded=f.with_suffix({'title':'.mp3','chase':'.m4a','background':'.flac'}[k]);subprocess.run([get_ffmpeg_exe(),'-loglevel','error','-i',str(f),'-y',str(encoded)],check=True);files[k]=encoded.name;r.ui.push(encoded,encoded.name)
     assert r.shell('getprop','ro.kernel.qemu')=='1'  # never operate the media volume of a phone
     measured={}
     if playback:
@@ -72,9 +73,9 @@ def run(*,playback=False):
     print('::notice title=Local unlock readback::Mod Menu added 50 missing colours, then 12 missing local purchases. Repeat added none. Shop showed the Grandpa prerequisite unlocked and still zero coins.',flush=True)
     music()
     for k in chosen:
-        r.ui.tap(control('Choose '+k+' track'));r.ui.file_row(k+'.wav',return_to=p)
+        r.ui.tap(control('Choose '+k+' track'));r.ui.file_row(files[k],return_to=p)
         control({'title':'Title menu','background':'Ordinary gameplay','chase':'Chase'}[k],checked='true')
-    spider='replace current chase music with the spider chase music?';r.ui.tap(control(spider));control(spider,checked='true');back_from_music();r.home();sign('Update');verify(r.APK,r.installed_copy(p),base,chosen,True)
+    spider='replace current chase music with the spider chase music?';r.ui.tap(control(spider));control(spider,checked='true');back_from_music();r.home();sign('Update');verify(r.APK,r.installed_copy(p),base,chosen,True,lossy)
     print('::notice title=Installed music readback::Title, ordinary gameplay, normal/alternate Granny hunt clips and opted-in spider hunt resolved to the selected PCM through FMOD. All unrelated clips and original sample data matched stock.',flush=True)
     listen('customTitle')
     if playback:
@@ -88,7 +89,7 @@ def run(*,playback=False):
     # Shop and ask the missing-only action about both groups again in the new process.
     open_mod('Unlock All');click('Unlock missing items');node('Already owned. Nothing changed.');click('Back');click('Close');shop(p,'cold-unlock',0,unlocked=True)
     print('::notice title=Cold local ownership::Both local groups already owned after update. Grandpa prerequisite still unlocked in the game shop at zero coins.',flush=True)
-    music();r.ui.tap(control('Ordinary gameplay'));control('Ordinary gameplay',checked='false');r.ui.tap(control(spider));control(spider,checked='false');back_from_music();r.home();sign('Update');verify(r.APK,r.installed_copy(p),base,{k:v for k,v in chosen.items() if k!='background'},False)
+    music();r.ui.tap(control('Ordinary gameplay'));control('Ordinary gameplay',checked='false');r.ui.tap(control(spider));control(spider,checked='false');back_from_music();r.home();sign('Update');verify(r.APK,r.installed_copy(p),base,{k:v for k,v in chosen.items() if k!='background'},False,lossy)
     print('::notice title=Independent restore::Turning off ordinary gameplay and spider coverage restored their stock clip metadata and audio while leaving title and regular chase custom.',flush=True)
 
     if playback:

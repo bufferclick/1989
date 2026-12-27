@@ -8,7 +8,7 @@ internal object EditionMods {
     private data class Info(val family:String,val title:String,val category:String,val description:String)
     private val known=mapOf(
         "buffer.custom-music" to Info("5ad68a54-02c9-4141-ad86-cec58771c4dd", "Custom Music", "Gameplay",
-            "Choose separate WAV files for the title, ordinary gameplay and chase in Mod Menu. Optionally include spider encounters. Sign again to apply your tracks."),
+            "Choose separate song files for the title, ordinary gameplay and chase in Mod Menu. Optionally include spider encounters. Sign again to apply your tracks."),
         "buffer.unlock-all" to Info("8875e11d-5a4b-4656-aa0a-7b8d7c1f12e4", "Unlock All", "Gameplay",
             "Unlock missing inventory colours and local coin-shop items in this signed game. Open Mod Menu → Unlock All. Your coins and equipped colours stay unchanged.")
     )

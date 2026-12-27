@@ -82,7 +82,7 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
                 Bundle request=new Bundle();request.putString("control",key);request.putBoolean("on",on);if(fd!=null)request.putParcelable("file",fd);
                 answer=getContentResolver().call(android.net.Uri.parse("content://"+game.manager+".game-drafts"),operation,section,request);
                 if(answer==null||!section.equals(answer.getString("section")))throw new IllegalStateException("No response from the player");
-            }catch(Exception e){error=e.getLocalizedMessage();}
+            }catch(Exception e){error=e.getLocalizedMessage();Log.w("RotoGameSettings","Draft provider: "+operation+" / "+section+" ("+e.getClass().getSimpleName()+")");}
             final Bundle result=answer;final String why=error;
             runOnUiThread(()->{draftSection=null;if(isDestroyed()||isFinishing()||ticket!=panel.pageToken())return;
                 if(result!=null && section.equals(result.getString("section")))panel.draftPage(new android.content.Intent().putExtras(result));
@@ -98,7 +98,7 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
     }
     void clickSound(){try{Class.forName("com.unity3d.player.UnityPlayer").getMethod("UnitySendMessage",String.class,String.class,String.class).invoke(null,"GameManager","OnClickSound","");}catch(ReflectiveOperationException ignored){}}
     void rendererCaption(){try{Class.forName("com.unity3d.player.UnityPlayer").getMethod("UnitySendMessage",String.class,String.class,String.class).invoke(null,"1989 Renderer caption","set_text","Rendering API: "+graphics.selected());}catch(ReflectiveOperationException ignored){}}
-    @Override protected String updateUnityCommandLineArguments(String args){return graphics.launch(args);}
+    @Override protected String updateUnityCommandLineArguments(String args){String line=graphics.launch(args);if(line!=null && line.contains("-force-gles30"))Log.i("RotoGraphics","Requesting -force-gles30 on Unity startup");return line;}
     @Override public void onBackPressed(){if(panel==null || !panel.back())super.onBackPressed();}
 
     private Object player;
@@ -197,7 +197,9 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         catch (ReflectiveOperationException|RuntimeException unavailable) {return false;}
     }
     void refreshMeter(){if(meter==null)return;FrameLayout.LayoutParams p=(FrameLayout.LayoutParams)meter.getLayoutParams();if(p!=null){int n=panel.prefs.getInt("corner",0);p.gravity=(n<2?Gravity.BOTTOM:Gravity.TOP)|((n&1)==0?Gravity.LEFT:Gravity.RIGHT);meter.setLayoutParams(p);}meter.setTextColor(panel.color());drawMeter();watchHeat();}
-    private void drawMeter(){if(meter==null)return;boolean fps=panel.prefs.getBoolean("fps",true),ms=panel.prefs.getBoolean("ms",true);meter.setText((fps?(displayedFps==0?"—":String.valueOf(displayedFps))+" FPS":"")+(fps&&ms?" · ":"")+(ms?(displayedFps==0?"—":String.format(Locale.ROOT,"%.1f",displayedMs))+" ms":""));meter.setAlpha(fps||ms?.5f:0f);}
+    private boolean readingMenu;
+    void readingMenu(boolean on){readingMenu=on;if(meter!=null){meter.setImportantForAccessibility(on?View.IMPORTANT_FOR_ACCESSIBILITY_NO:View.IMPORTANT_FOR_ACCESSIBILITY_YES);if(!on)drawMeter();}}
+    private void drawMeter(){if(meter==null||readingMenu)return;boolean fps=panel.prefs.getBoolean("fps",true),ms=panel.prefs.getBoolean("ms",true);meter.setText((fps?(displayedFps==0?"—":String.valueOf(displayedFps))+" FPS":"")+(fps&&ms?" · ":"")+(ms?(displayedFps==0?"—":String.format(Locale.ROOT,"%.1f",displayedMs))+" ms":""));meter.setAlpha(fps||ms?.5f:0f);}
     private void reset(){if(traceFrames)stamps.setLength(0);first=last=displayedFps=0;intervals=0;drawMeter();}
     private void watchHeat(){if(heat!=null){heat.configure(panel.prefs.getBoolean("battery",true),panel.prefs.getBoolean("thermal",true),panel.color(),panel.prefs.getInt("corner",0),panel.prefs.contains("corner")?panel.dp(5)+(meter.getAlpha()>0?meter.getLineHeight()+panel.dp(5):0):-1);heat.show(foreground && meter.getVisibility()==View.VISIBLE);}}
     @Override protected void onResume(){super.onResume();foreground=true;reset();watchHeat();}

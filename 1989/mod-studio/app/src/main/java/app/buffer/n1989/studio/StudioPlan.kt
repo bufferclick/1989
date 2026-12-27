@@ -33,6 +33,8 @@ internal class StudioPlan(c:Context,private val stack:Stack,private val global:B
     private val music=if(MUSIC in stack.winners)MusicProfile(c,scope).snapshot() else null
     override val extraAudio=music?.members.orEmpty()
     override fun appendAudio(name:String,oldSize:Long,out:OutputStream)=requireNotNull(music).append(name,oldSize,out)
+    private val fontMetrics=read(c,"menu-lettering.json")
+    override fun lettering(stock:java.util.zip.ZipFile)=menuLettering(stock,fontMetrics)
     private val manager=c.packageName
     private val controls=if(stack.better)BetterLayout.read(c,scope) else null
     private val skin=if(stack.textures)SkinProfile.spec(c) else null
@@ -70,7 +72,7 @@ internal class StudioPlan(c:Context,private val stack:Stack,private val global:B
         if(name=="AndroidManifest.xml"){
             val m=poolString(b,CUSTOM,packageId,false)
             val manifest=poolString(m,"com.unity3d.player.UnityPlayerActivity","app.buffer.n1989.game.StatsActivity",false)
-            return if(global)withSettingsComponent(manifest) else manifest
+            return withDraftVisibility(if(global)withSettingsComponent(manifest) else manifest,manager)
         }
         require(name=="resources.arsc");val r=le(b);val pool=r.getShort(2).toInt();val pkg=pool+r.getInt(pool+4)
         require(r.getShort(pkg).toInt()==0x0200 && r.getShort(pkg+2)>=284);val at=pkg+12;val old=CUSTOM.toByteArray(Charsets.UTF_16LE)

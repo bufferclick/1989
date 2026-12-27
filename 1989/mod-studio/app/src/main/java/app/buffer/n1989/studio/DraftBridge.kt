@@ -49,7 +49,7 @@ class DraftBridge:Activity(){
         val selected=intent.data
         val grantRead=intent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0
         setContentView(TextView(this).apply {
-            text=if(op==CHOOSE)"Checking WAV…" else "Reading settings…"
+            text=if(op==CHOOSE)"Preparing song…" else "Reading settings…"
             setPadding(24,16,24,16)
         })
         val c=applicationContext

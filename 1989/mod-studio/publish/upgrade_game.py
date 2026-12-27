@@ -81,7 +81,7 @@ def installed(r, player, label):
     from check_boot import playlist
     splash,engine,entries=playlist(f)
     remaining=2. if edition_code(NEW)<26017 else struct.unpack('<f',struct.pack('<f',.04))[0]
-    expected=[('',remaining)] if label=='after' else [('',2.),('DVloperskylt3',2.),('OmGiCredit_GrannyProjects',3.5)]
+    expected=[('',remaining)] if label=='after' or edition_code(OLD)>=26020 else [('',2.),('DVloperskylt3',2.),('OmGiCredit_GrannyProjects',3.5)]
     assert splash and engine and entries==expected,('Installed credit playlist',label,entries)
     result={k:ident[k] for k in ('package','sha256','signerSha256','launcher')}
     result.update(hostSha256=hashlib.sha256(host).hexdigest(),playlist=entries)
@@ -119,6 +119,9 @@ def run(public):
     def original_game():
         obs['statsFrom']=import_old(r);obs['before']=sign(r,1,'Install','before',TMP/'previous-stable/1989.apk')
         obs['oldSamples']=meter(r.COPY,'old-meter.png') if compact else old_meter(r,r.OUT/'old-meter.png')
+        if edition_code(OLD)==26020 and edition_code(NEW)>=26021:
+            from repair_upgrade import seed
+            obs['repair']=seed(r)
         r.shell('input','keyevent','KEYCODE_HOME');r.shell('am','force-stop',PKG)
     if public:
         import public_update
@@ -159,6 +162,9 @@ def run(public):
     assert obs['after']['signerSha256']==obs['before']['signerSha256'] and obs['after']['sha256']!=obs['before']['sha256']
     if edition_code(OLD)<26015:
         assert obs['after']['hostSha256']!=obs['before']['hostSha256'],'The renderer was not replaced'
+    if 'repair' in obs:
+        from repair_upgrade import restored
+        restored(r,obs['repair'])
     obs['newSamples']=meter(r.COPY,'new-meter.png')
     if compact:
         width=lambda samples:len(str(int(samples[-1][0])))

@@ -16,8 +16,13 @@ import java.util.Properties;
 public final class SettingsFileActivity extends Activity {
     @Override protected void onCreate(Bundle saved){
         super.onCreate(saved);setResult(RESULT_CANCELED);
+        if(!owner()){finish();return;}
+        if("app.buffer.n1989.RESET_RENDERER".equals(getIntent().getAction())){
+            boolean reset=getSharedPreferences(PlayerPanel.STORE,0).edit().putString("renderer",RendererChoice.AUTO).remove("gfx.awaitingFrame").commit();
+            if(reset)setResult(RESULT_OK);finish();return;
+        }
         final Uri uri=getIntent().getData();final boolean save="app.buffer.n1989.EXPORT_GLOBAL".equals(getIntent().getAction());
-        if(uri==null||!"content".equals(uri.getScheme())||(!save&&!"app.buffer.n1989.IMPORT_GLOBAL".equals(getIntent().getAction()))||!owner()){finish();return;}
+        if(uri==null||!"content".equals(uri.getScheme())||(!save&&!"app.buffer.n1989.IMPORT_GLOBAL".equals(getIntent().getAction())) ){finish();return;}
         new Thread(()->{
             String message,imported=null;boolean ok=false;
             try{

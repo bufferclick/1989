@@ -63,7 +63,7 @@ class ModStudio : Activity() {
         private val live = Session()
         private const val SOURCE=1; private const val MODS=2; private const val ICON_PICK=3
         private const val ALLOW=4; private const val INSTALL_GAME=5
-        private const val SETTINGS_SAVE=6; private const val SETTINGS_LOAD=7; private const val SETTINGS_TRANSFER=8
+        private const val GRAPHICS_RESET=9;private const val SETTINGS_SAVE=6; private const val SETTINGS_LOAD=7; private const val SETTINGS_TRANSFER=8
         private const val PLAYER_REPO="https://github.com/bufferclick/1989"
         private const val SITE="https://1989.ro.to/"; private const val MOD_SITE=SITE+"mods/"
     }
@@ -223,7 +223,7 @@ class ModStudio : Activity() {
     private fun menu(anchor: View, s: Stack) {
         PopupMenu(this,anchor).apply {
             fun action(title:String,run:()->Unit){menu.add(title).setOnMenuItemClickListener { run();true }}
-            action("Installed game copies",::copies);action("Game file"){gameFile(s)};action("Global settings file",::settingsFile);action("Appearance",::appearance)
+            action("Installed game copies",::copies);action("Game file"){gameFile(s)};action("Global settings file",::settingsFile);action("Reset game renderer",::resetRenderer);action("Appearance",::appearance)
             action("Updates",::updates);action("Check mod updates"){checkMods(true)};action("Links and help",::links)
         }.show()
     }
@@ -240,9 +240,13 @@ class ModStudio : Activity() {
         require(studioPackage(id) && !BuildCopy.otherGameSigner(this,id)){"This game is not signed by your 1989 installation."}
         require(runCatching { packageManager.getActivityInfo(android.content.ComponentName(id,SETTINGS_ACTIVITY),0).exported }.getOrDefault(false)){"Sign and install the global game with this edition first. Keep its data."};return id
     }
+    private fun resetRenderer(){runCatching{
+        val id=settingsGame();AlertDialog.Builder(this).setTitle("Reset renderer to Auto?").setMessage("Only the renderer choice in $id will change. This does not open Unity, import a document or change your saves.")
+            .setPositiveButton("Reset renderer"){_,_->runCatching{startActivityForResult(Intent("app.buffer.n1989.RESET_RENDERER").setClassName(id,SETTINGS_ACTIVITY),GRAPHICS_RESET)}.onFailure{detail("Could not open the selected game’s repair screen.")}}.setNegativeButton("Cancel",null).show()
+    }.onFailure{detail(it.localizedMessage?:"No global game selected.")}}
     private fun settingsFile(){
         runCatching{settingsGame()}.onFailure{detail(it.localizedMessage?:"Global game unavailable.");return}
-        AlertDialog.Builder(this).setTitle("Global settings file").setMessage("Export supported offline game preferences, including FOV, controls and Shop balance, to a readable JSON file. Import replaces the backed-up settings on the next cold game launch. Accounts, keys and isolated games are not transferred.")
+        AlertDialog.Builder(this).setTitle("Global settings file").setMessage("Export supported offline game preferences, including FOV, controls and Shop balance, to a readable JSON file. Import applies only the entries in the document on the next cold game launch. Settings absent from it are kept. Accounts, keys and isolated games are not transferred.")
             .setPositiveButton("Export"){_,_->runCatching{startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE,"global.settings"),SETTINGS_SAVE)}.onFailure{live.say("Android Files is unavailable.")}}
             .setNeutralButton("Import"){_,_->pick(SETTINGS_LOAD)}.setNegativeButton("Cancel",null).show()
     }
@@ -450,6 +454,7 @@ class ModStudio : Activity() {
     }
     @Deprecated("System document picker") override fun onActivityResult(code: Int, result: Int, data: Intent?) {
         super.onActivityResult(code, result, data)
+        if(code==GRAPHICS_RESET){detail(if(result==RESULT_OK)"Renderer reset to Auto. Saves were not changed." else "This game did not confirm a reset. Older signed games do not have the repair action. Nothing was cleared.");return}
         if(code==SETTINGS_TRANSFER){
             val message=data?.getStringExtra("message")?:"Settings transfer cancelled."
             val profile=data?.getStringExtra("betterControls")

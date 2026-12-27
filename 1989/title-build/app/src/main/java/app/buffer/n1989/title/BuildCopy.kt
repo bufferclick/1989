@@ -54,6 +54,7 @@ internal interface GameCopyPlan {
     fun appendAudio(name:String,oldSize:Long,out:OutputStream):Unit=error("No custom audio selected")
     val extraImages:Set<String> get()=emptySet()
     // Optional fixed, app-built display adapter. Never an executable supplied by an imported pack.
+    fun lettering(stock:ZipFile):ByteArray?=null
     val gameConfig:ByteArray? get()=null
     val frameMeter:Pair<String,ByteArray>? get()=null
     fun resource(name:String,input:ByteArray):ByteArray
@@ -133,6 +134,7 @@ internal object BuildCopy {
                         out.putNextEntry(z)
                         when{data!=null->out.write(data);changed!=null->changed.first.inputStream().use{it.copyTo(out,131072)};else->zip.getInputStream(e).use{it.copyTo(out,131072)}};out.closeEntry()
                     }
+                    plan.lettering(zip)?.let{bytes->val name="assets/1989-menu-face.bin";require(zip.getEntry(name)==null && bytes.size in 262145..524288);out.putNextEntry(ZipEntry(name));out.write(bytes);out.closeEntry()}
                     plan.gameConfig?.let { data ->
                         val name="assets/1989-game.properties";require(zip.getEntry(name)==null && data.size in 1..32768)
                         out.putNextEntry(ZipEntry(name));out.write(data);out.closeEntry()

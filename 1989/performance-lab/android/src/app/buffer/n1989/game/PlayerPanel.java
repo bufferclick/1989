@@ -18,24 +18,26 @@ import org.json.JSONObject;
  * mods, that went into this signed copy. Slot ownership, never the mod's display name,
  * decides which built-in settings are available. Imported mods can't dispatch methods. */
 final class PlayerPanel {
+    static final String STORE="1989.play.settings";
     final StatsActivity host; final GameSession game; final SharedPreferences prefs;
     private FrameLayout overlay; private boolean subPage; private LinearLayout sheet,body;private TextView heading;private ScrollView scroll;private String draftSection;
-    private static final int INK=0xffeee9dd;
+    private static final int INK=Color.WHITE;private GameLettering lettering;
+    CharSequence face(String text){return lettering==null?text:lettering.face(text);}
     static final String STATS="overlay/hud/performance.json",SAT="overlay/visuals/saturation.json",SKIN="overlay/actors/granny-visual.json",HUD="overlay/controls/editor.json",ROOM="overlay/options/granny-spawn.json",MUSIC="overlay/audio/music.json";
-    PlayerPanel(StatsActivity host,GameSession game){this.host=host;this.game=game;prefs=host.getSharedPreferences("1989.play.settings",0);}
+    PlayerPanel(StatsActivity host,GameSession game){this.host=host;this.game=game;prefs=host.getSharedPreferences(STORE,0);try{lettering=new GameLettering(host);}catch(java.io.IOException unavailable){android.util.Log.w("RotoMenu","Menu typeface unavailable");}}
     int dp(float n){return Math.round(host.getResources().getDisplayMetrics().density*n);}
     private GradientDrawable surface(int color,boolean edge){GradientDrawable d=new GradientDrawable();d.setColor(color);if(edge)d.setStroke(dp(1),0xffe1ddd1);return d;}
-    private TextView text(String value,int sp){TextView v=new TextView(host);v.setText(value);v.setTextSize(sp);v.setTextColor(INK);v.setGravity(Gravity.CENTER);v.setTypeface(Typeface.SERIF);v.setPadding(dp(8),dp(4),dp(8),dp(4));return v;}
+    private TextView text(String value,int sp){TextView v=new TextView(host);v.setText(face(value));v.setTextSize(sp);v.setTextColor(INK);v.setGravity(Gravity.CENTER);v.setTypeface(Typeface.SERIF);v.setPadding(dp(8),dp(4),dp(8),dp(4));return v;}
     // Stay inside the existing Unity window: Dialog.show/dismiss changes focus and
     // can suspend rendering. Keep the same touch shield while replacing pages.
     Object pageToken(){return overlay==null?null:body;}
-    void close(){if(overlay!=null){((ViewGroup)overlay.getParent()).removeView(overlay);overlay=null;}draftSection=null;}
+    void close(){if(overlay!=null){((ViewGroup)overlay.getParent()).removeView(overlay);overlay=null;host.readingMenu(false);}draftSection=null;}
     boolean back(){if(overlay==null)return false;if(subPage)mods();else close();return true;}
     private void page(String title,boolean sub){
         subPage=sub;draftSection=null;
         if(overlay==null){
             FrameLayout root=host.findViewById(android.R.id.content);overlay=new FrameLayout(host);overlay.setClickable(true);
-            overlay.setBackgroundColor(0x62000000);overlay.setOnClickListener(v->close());root.addView(overlay,-1,-1);
+            overlay.setBackgroundColor(0x62000000);overlay.setOnClickListener(v->close());root.addView(overlay,-1,-1);host.readingMenu(true);
             sheet=new LinearLayout(host);sheet.setOrientation(1);sheet.setClickable(true);
             sheet.setBackground(surface(0xf6000000,true));sheet.setPadding(dp(12),dp(6),dp(12),dp(6));
             overlay.addView(sheet,new FrameLayout.LayoutParams(Math.min(dp(480),Math.round(root.getWidth()*.88f)),Math.round(root.getHeight()*.86f),Gravity.CENTER));
@@ -45,7 +47,7 @@ final class PlayerPanel {
         rule(sheet);sheet.addView(button(sub?"Back":"Close",sub?this::mods:this::close));
     }
     private void rule(LinearLayout parent){View line=new View(host);line.setBackgroundColor(0xbbece8dc);parent.addView(line,-1,dp(1));}
-    private Button button(String value,Runnable tap){Button v=new Button(host);v.setSoundEffectsEnabled(false);v.setAllCaps(false);v.setText(value);v.setTextColor(INK);v.setTypeface(Typeface.SERIF,Typeface.BOLD_ITALIC);v.setTextSize(17);v.setPaintFlags(v.getPaintFlags()|android.graphics.Paint.UNDERLINE_TEXT_FLAG);v.setMinHeight(dp(44));v.setStateListAnimator(null);v.setBackground(new android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(0x44888888),new ColorDrawable(Color.TRANSPARENT),new ColorDrawable(Color.WHITE)));v.setOnClickListener(w->{host.clickSound();tap.run();});return v;}
+    private Button button(String value,Runnable tap){Button v=new Button(host);v.setSoundEffectsEnabled(false);v.setAllCaps(false);v.setText(face(value));v.setTextColor(INK);v.setTypeface(Typeface.SERIF,Typeface.BOLD_ITALIC);v.setTextSize(17);v.setPaintFlags(v.getPaintFlags()|android.graphics.Paint.UNDERLINE_TEXT_FLAG);v.setMinHeight(dp(44));v.setStateListAnimator(null);v.setBackground(new android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(0x44888888),new ColorDrawable(Color.TRANSPARENT),new ColorDrawable(Color.WHITE)));v.setOnClickListener(w->{host.clickSound();tap.run();});return v;}
     private void action(String value,Runnable f){body.addView(button(value,f),-1,-2);}
     private void note(String value){body.addView(text(value,15),-1,-2);}
     private boolean has(JSONObject row,String key){JSONArray a=row.optJSONArray("slots");if(a!=null)for(int i=0;i<a.length();i++)if(key.equals(a.optString(i)))return true;return false;}
@@ -53,7 +55,7 @@ final class PlayerPanel {
         for(int i=0;i<game.catalogue.length();i++){JSONObject row=game.catalogue.optJSONObject(i);if(row==null)continue;String name=row.optString("name")+"  ·  "+row.optString("version");if(!row.optBoolean("on")){note(name+"  ·  Off");continue;}action(name,()->details(row));}
     }
     private void details(JSONObject row){page(row.optString("name"),true);boolean settings=false;
-        if(has(row,STATS)){settings=true;for(String[] pair:new String[][]{{"fps","FPS"},{"ms","Frame time"},{"battery","Battery temperature"},{"thermal","Thermal status"}}){String key=pair[0];CheckBox c=new CheckBox(host);c.setSoundEffectsEnabled(false);c.setText(pair[1]);c.setTextColor(INK);c.setButtonTintList(ColorStateList.valueOf(INK));c.setChecked(prefs.getBoolean(key,true));c.setOnCheckedChangeListener((b,on)->{host.clickSound();prefs.edit().putBoolean(key,on).apply();host.refreshMeter();});body.addView(c);}
+        if(has(row,STATS)){settings=true;for(String[] pair:new String[][]{{"fps","FPS"},{"ms","Frame time"},{"battery","Battery temperature"},{"thermal","Thermal status"}}){String key=pair[0];CheckBox c=new CheckBox(host);c.setSoundEffectsEnabled(false);c.setText(face(pair[1]));c.setTextColor(INK);c.setButtonTintList(ColorStateList.valueOf(INK));c.setChecked(prefs.getBoolean(key,true));c.setOnCheckedChangeListener((b,on)->{host.clickSound();prefs.edit().putBoolean(key,on).apply();host.refreshMeter();});body.addView(c);}
             String[] places={"Lower left","Lower right","Upper left","Upper right"};int corner=prefs.getInt("corner",0);action("Position: "+places[corner],()->{prefs.edit().putInt("corner",(corner+1)%4).apply();host.refreshMeter();details(row);});String[] names={"Ivory","Amber","Mint","Ice blue"};int color=prefs.getInt("colour",0);action("Colour: "+names[color],()->{prefs.edit().putInt("colour",(color+1)%4).apply();host.refreshMeter();details(row);});}
         if(has(row,SAT)){settings=true;TextView label=text("",16);body.addView(label);SeekBar slider=new SeekBar(host);slider.setProgressTintList(ColorStateList.valueOf(INK));slider.setThumbTintList(ColorStateList.valueOf(INK));slider.setMax(30);slider.setProgress(Math.round(prefs.getFloat("saturation",game.saturation)*10));label.setText("Saturation: "+slider.getProgress()/10f+"×");body.addView(slider,-1,dp(44));slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){private boolean dragging;
                 private void commit(float v){prefs.edit().putFloat("saturation",v).apply();host.clickSound();}
@@ -103,7 +105,7 @@ final class PlayerPanel {
     private CheckBox draftToggle(String label,String key,boolean current){
         CheckBox c=option(label,current);c.setOnClickListener(v->{c.setChecked(current);host.clickSound();host.draft("music","SET_DRAFT",key,!current,null);});return c;
     }
-    private CheckBox option(String label,boolean on){CheckBox v=new CheckBox(host);v.setSoundEffectsEnabled(false);v.setText(label);v.setTextColor(INK);v.setButtonTintList(ColorStateList.valueOf(INK));v.setChecked(on);v.setOnClickListener(w->host.clickSound());body.addView(v);return v;}
+    private CheckBox option(String label,boolean on){CheckBox v=new CheckBox(host);v.setSoundEffectsEnabled(false);v.setText(face(label));v.setTextColor(INK);v.setButtonTintList(ColorStateList.valueOf(INK));v.setChecked(on);v.setOnClickListener(w->host.clickSound());body.addView(v);return v;}
     void renderer(){page("Rendering API",false);RendererChoice gfx=host.graphics;
         note("Selected: "+gfx.selected());note(gfx.observation==null?"Active renderer has not been reported by Unity.":"Active: "+gfx.observation);
         for(String api:new String[]{RendererChoice.AUTO,RendererChoice.GLES})action(api,()->{gfx.choose(api);host.rendererCaption();renderer();});

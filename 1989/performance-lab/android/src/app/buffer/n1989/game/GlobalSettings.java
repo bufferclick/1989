@@ -10,7 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 /** Local game preferences, not an archive of the app sandbox. Never serialize arbitrary
- * Unity/SDK keys, identity, sessions, URIs or signing data. Absent entries mean stock default. */
+ * Unity/SDK keys, identity, sessions, URIs or signing data. Absent entries must leave the installed save alone. */
 final class GlobalSettings {
     static final int LIMIT=65536;
     private static final String FORMAT="1989.global.settings/1", WITH_CONTROLS="1989.global.settings/2", GAME="Granny: Legacy Mobile 1.3.3";
@@ -81,7 +81,7 @@ final class GlobalSettings {
         if(player==null)return;SharedPreferences p=c.getSharedPreferences(PENDING,0);String doc=p.getString("document",null),id=p.getString("id",null);
         if(doc==null||id==null)return;
         try{if(!id.equals(player.getString(APPLIED,""))){Map<String,Object> v=parse(doc.getBytes(StandardCharsets.UTF_8),null);SharedPreferences.Editor e=player.edit();
-            for(String k:KEYS)if(!v.containsKey(k))e.remove(k);for(String k:TEXT)if(!v.containsKey(k))e.remove(k);
+            // A partial or older document is not permission to erase newer settings/progress.
             for(Map.Entry<String,Object> row:v.entrySet()){String k=row.getKey();Object val=row.getValue();switch(group(val)){
                 case 0:e.putInt(k,(Integer)val);break;case 1:e.putFloat(k,(Float)val);break;case 2:e.putBoolean(k,(Boolean)val);break;case 3:e.putString(k,(String)val);break;default:throw new IOException();}}
             if(!e.putString(APPLIED,id).commit())return;

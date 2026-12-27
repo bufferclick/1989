@@ -39,7 +39,7 @@ def source_pitches(apk):
     return pitches
 
 
-def verify(original,filename,baseline,chosen,spider):
+def verify(original,filename,baseline,chosen,spider,lossy=()):
     from fmod_toolkit import raw_to_wav
     import io
     got=clips(filename);assert got.keys()==baseline.keys()
@@ -53,9 +53,19 @@ def verify(original,filename,baseline,chosen,spider):
                 if k not in chosen:assert c==old,n;continue
                 changed={'m_Frequency','m_Channels','m_BitsPerSample','m_LoadType','m_CompressionFormat','m_Length','m_Resource'}
                 assert c.keys()==old.keys() and all(c[key]==old[key] for key in c.keys()-changed),n
-                hz,ch,pcm=chosen[k];rs=c['m_Resource'];assert rs['m_Source']==member.split('/')[-1] and c['m_Frequency']==hz and c['m_Channels']==ch and c['m_BitsPerSample']==16 and c['m_LoadType']==2 and c['m_CompressionFormat']==0 and abs(c['m_Length']-2)<1e-6,n
+                hz,ch,pcm=chosen[k];rs=c['m_Resource'];assert rs['m_Source']==member.split('/')[-1] and c['m_Frequency']==hz and c['m_Channels']==ch and c['m_BitsPerSample']==16 and c['m_LoadType']==2 and c['m_CompressionFormat']==0 and abs(c['m_Length']-2)<(.2 if k in lossy else 1e-6),n
                 off,size=rs['m_Offset'],rs['m_Size'];assert len(before)<=off and off%32==0 and off+size<=len(data);end=max(end,off+size)
                 if k in locations:assert locations[k]==(off,size);continue
                 locations[k]=(off,size);wav,=raw_to_wav(data[off:off+size],'test',ch,hz).values()
-                with wave.open(io.BytesIO(wav)) as w:assert w.getframerate()==hz and w.getnchannels()==ch and w.readframes(w.getnframes())==pcm
+                with wave.open(io.BytesIO(wav)) as w:
+                    assert w.getframerate()==hz and w.getnchannels()==ch
+                    actual=w.readframes(w.getnframes());assert abs(len(actual)/(2*ch*hz)-c['m_Length'])<1./hz
+                    if k not in lossy:assert actual==pcm
+                    else:
+                        # Lossy compression introduces priming, not a new song.
+                        # Independently compare both encoded channels with the source tone.
+                        import numpy as np
+                        for channel in range(ch):
+                            a=np.frombuffer(actual,dtype='<i2')[channel::ch].astype(float);b=np.frombuffer(pcm,dtype='<i2')[channel::ch].astype(float)
+                            ref=b[hz//2:hz//2+hz//12:4];sig=a[hz//3:hz:4];corr=np.correlate(sig,ref,'valid');at=int(corr.argmax());assert corr[at]/(np.linalg.norm(ref)*np.linalg.norm(sig[at:at+len(ref)]))>.94,n
             assert end==len(data),'Unexpected second copy or unbound audio'
