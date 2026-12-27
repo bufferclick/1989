@@ -1,6 +1,6 @@
 # Development checks after 26.19
 
-These tests signed and installed game copies on Android 14 emulators. The [observations](observations.json) retain the source commit, job result and measurements for each check. The jobs did not all use the same APK. For the **issued** player and its in-place update, use the [26.19 release receipt](../../mod-studio/v26.19/README.md); these development results do not qualify or publish another release.
+These tests signed and installed game copies on Android 14 emulators. The [observations](observations.json) retain the source commit, job result and measurements for each check. The jobs did not all use the same APK. These development results did not qualify or publish a release. The later [26.20 release and in-place update](../../mod-studio/v26.20/README.md) have separate checks on the issued player.
 
 | Feature | What the installed game did |
 | --- | --- |
@@ -15,4 +15,4 @@ These tests signed and installed game copies on Android 14 emulators. The [obser
 
 **Catalogue and guide.** The local site draft has seven listings; the [live 26.19 deployment record](../../website/26.19/pages.json) has eight, including No Start Credits. The draft passed `web/check/board-browser.mjs` at 320, 390, 768 and 1280 px and `web/check/reader-theme.mjs` at 320, 800 and 1360 px, including keyboard navigation, no-JavaScript reading and theme persistence. The catalogue tests use test community responses, not a signed-in person's account. These browser checks did not deploy the site.
 
-[How to try the two separate development packs](../../../../mods/README.md#development-only-in-game-settings-and-two-separate-packs) · [Game settings and verification scope](../../../../game-settings/README.md). None of these trials measured touch latency, cooling or audio playback on a physical phone.
+[Download the two subsequently issued 26.20 packs](../../../../mods/README.md) · [Game settings and verification scope](../../../../game-settings/README.md). None of these trials measured touch latency, cooling or audio playback on a physical phone.

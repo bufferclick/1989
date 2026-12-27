@@ -1,6 +1,6 @@
 # Settings in a locally signed Mobile 1.3.3 game
 
-These are development-player features, not an update to an already installed 26.19 game. Sign the game copy and accept Android’s installer. No stock APK, game art, compiler executable or signing key belongs in a mod.
+Use the [issued 26.20 player](../mod-studio/26.20.md). The player update alone leaves an installed 26.19 game untouched. Sign the same game copy and accept Android’s **Update**. No stock APK, game art, compiler executable or signing key belongs in a mod.
 
 | In the game | What changes | When |
 | --- | --- | --- |
@@ -30,7 +30,7 @@ The [installed track and inventory check](https://github.com/bufferclick/1989/ac
 
 **Title and bedroom playback:** the [emulator mixer check](https://github.com/bufferclick/1989/actions/runs/52126925725/job/161184522539) detected the selected tone pairs at title and in the Day 1 bedroom. With background disabled and the game updated, the bedroom pair was absent and the custom title still played. Both scenes had audible stock controls. The ordinary bedroom source plays at its authored 1.3× pitch, so both notes move together. These are measurements from the running game, not just the installed banks. That run did not exercise a hunt or measure speaker output on a phone.
 
-### Button sound: all three matched on the repeat
+### Button sound: two of three matched on the 26.20 source
 
 The [stock scene](https://github.com/bufferclick/1989/actions/runs/52131220564/job/161198307569) connects Play, Shop and Quit to `GameManager.OnClickSound` and sets the `SoundClick` volume to 1. The output checks compare the **entire** decoded `ButtonClick` to the running game’s mixer, not to a simulated press. All three pressed controls must score at least **.65**, following the press; the untapped control must stay below **.35**.
 
@@ -40,13 +40,16 @@ The [stock scene](https://github.com/bufferclick/1989/actions/runs/52131220564/j
 | [Known title notes, 8 kHz](https://github.com/bufferclick/1989/actions/runs/52129044994/job/161191307911) | .037 | .501 | .786 | .820 |
 | [Known title notes, native 44.1 kHz](https://github.com/bufferclick/1989/actions/runs/52131220569/job/161198308673) | .023 | .443 | **.969** | **.958** |
 | [Same native-rate comparison, independent install](https://github.com/bufferclick/1989/actions/runs/52136060670/job/161213818592) | .062 | **.964** | **.947** | **.967** |
+| [26.20 source, native-rate comparison](https://github.com/bufferclick/1989/actions/runs/52141284558/job/161230638126) | .023 | **.947** | .460 | **.960** |
 
-**The last run passed all three actions** without changing the matcher or the .65 threshold. Stock Play matched 1.911 s into its recording, Mod Menu at 1.767 s and Close at 1.641 s; all three pre-press scores were below .05. Those times include the recorder’s 1.2 s lead-in and adb; they are not touch latency. Earlier Play measurements failed and their cause was not established. In the same passing job, the custom title pair lasted 44 consecutive 100 ms windows and the custom bedroom pair lasted 49. Disabling background left 37 consecutive custom title windows and zero bedroom matches, with 45 audible windows in the restored bedroom.
+On the 26.20 source, Play and Close matched; Mod Menu did **not** reach .65. The binding is present, but this does not establish that every button or slider was heard.
+
+**The earlier independent install passed all three actions** without changing the matcher or the .65 threshold. Stock Play matched 1.911 s into its recording, Mod Menu at 1.767 s and Close at 1.641 s; all three pre-press scores were below .05. Those times include the recorder’s 1.2 s lead-in and adb; they are not touch latency. Earlier Play measurements failed and their cause was not established. In the same passing job, the custom title pair lasted 44 consecutive 100 ms windows and the custom bedroom pair lasted 49. Disabling background left 37 consecutive custom title windows and zero bedroom matches, with 45 audible windows in the restored bedroom.
 
 ### Checking a hunt separately
 
 `check_hunt.py` selects only the regular chase WAV and uses the separate room selector to choose Bedroom. It reads the stock Music and Granny checkboxes, starts the run normally, and records twelve short mixer measurements per condition: stock hunt data, custom data with Granny off, the **same installed game** with Granny on, and restored stock data. Only a continuous second of the authored tone pair bracketed by matched gameplay frames can qualify; none of the controls may match for half a second. This trial never invokes an enemy method or plays a sound directly. Installing the right file, starting in the same room or merely surviving the observation window does not establish a pursuit.
 
-**Result: hunt playback not verified.** In the [four-condition trial](https://github.com/bufferclick/1989/actions/runs/52136060670/job/161213818855) the installed regular hunt clips decoded to the chosen WAV and returned to stock after disabling it. The game reached the HUD in each condition. All 48 recordings contained audible game output, but none detected the chase pair, including all 12 with Granny on and the custom track installed. Reaching Bedroom with Granny enabled is not evidence that she saw the player. This run neither confirms playback nor establishes a broken chase track. Spider pursuit was not tested.
+**Result: hunt playback not verified.** In both the [26.20 trial](https://github.com/bufferclick/1989/actions/runs/52141284558/job/161230637843) and the [earlier four-condition trial](https://github.com/bufferclick/1989/actions/runs/52136060670/job/161213818855) the installed regular hunt clips decoded to the chosen WAV and returned to stock after disabling it. The game reached the HUD in each condition. All 48 recordings contained audible game output, but none detected the chase pair, including all 12 with Granny on and the custom track installed. Reaching Bedroom with Granny enabled is not evidence that she saw the player. This run neither confirms playback nor establishes a broken chase track. Spider pursuit was not tested.
 
 To finish the gameplay check on a test device, first hear the normal score during a **visibly confirmed pursuit**. In Mod Menu, choose only **Chase** and pick a distinctive mono or stereo PCM16 WAV (for example, the original [three rising notes](../checks/chase-audio/Lantern-Rise.wav)). Leave spider coverage off. Sign again, accept Android’s update, and compare a similar in-game pursuit; then uncheck Chase, update and compare again. Test the spider in a separate encounter with its checkbox off and on. Playback in Files, an idle room or the installed clip list is not a substitute.

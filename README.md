@@ -1,11 +1,13 @@
 <p align="center"><img src="1989roto/web/public/art/sigil.svg" width="80" height="80" alt="1989 logo"></p>
 <h1 align="center">1989 for Android</h1>
 <p align="center">A mod player for Granny: Legacy Mobile. Choose your mods, set their order and build a separate copy of your game.</p>
-<p align="center"><a href="https://1989.ro.to/downloads/android/">Download the Android player</a> · <a href="https://1989.ro.to/mods/">Browse mods</a> · <a href="1989/README.md">Build from source</a></p>
+<p align="center"><a href="https://github.com/bufferclick/1989/releases/download/1989-player-v26.20/1989.apk">Download the Android player</a> · <a href="https://1989.ro.to/mods/">Browse mods</a> · <a href="1989/README.md">Build from source</a></p>
 
 ## Play
 
-Use Android 9 or later and your own copy of Granny: Legacy Mobile 1.3.3. In [26.19](1989/checks/results/mod-studio/v26.19/README.md), **Add mod → Published mods** opens the in-app catalogue. You can also choose your own `.roto` files. Arrange your library, then **Sign Granny**. Confirm **Install** or **Update** in Android. The player includes neither the game nor any mods.
+Use Android 9 or later and your own copy of Granny: Legacy Mobile 1.3.3. In [26.20](1989/mod-studio/26.20.md), **Add mod → Published mods** opens the in-app catalogue. You can also choose your own `.roto` files. Arrange your library, then **Sign Granny**. Confirm **Install** or **Update** in Android. The player includes neither the game nor any mods.
+
+[**Unlock All and Custom Music downloads**](1989/mods/README.md) · [Verified 26.20 update](1989/checks/results/mod-studio/v26.20/README.md)
 
 Already using 1989? Update the existing app; don’t uninstall it or clear its data. [Phone instructions](1989/mod-studio/README.md)
 

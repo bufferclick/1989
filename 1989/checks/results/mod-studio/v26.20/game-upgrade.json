@@ -1,0 +1,118 @@
+{
+  "statsFrom": "1.2",
+  "before": {
+    "package": "app.buffer.n1989.grannylegacy.modded",
+    "sha256": "3ec4fbf98202c24b1895abb89720057c676e28bd3f52e0ed6e1ebf19974cfa94",
+    "signerSha256": [
+      "5b9de217fae6c0f4820021f42a70f8bf7ae0edf2a1913d4cfcb28192b6aa25ab"
+    ],
+    "launcher": "app.buffer.n1989.game.StatsActivity",
+    "hostSha256": "5b54db879851e2efc7241b66fa597bf27886e3f7296ffcb219c6595a0ffc784b",
+    "playlist": [
+      [
+        "",
+        2.0
+      ],
+      [
+        "DVloperskylt3",
+        2.0
+      ],
+      [
+        "OmGiCredit_GrannyProjects",
+        3.5
+      ]
+    ]
+  },
+  "oldSamples": [
+    [
+      6.0,
+      159.6
+    ],
+    [
+      7.0,
+      143.1
+    ],
+    [
+      8.0,
+      131.9
+    ]
+  ],
+  "gameAfterPlayerUpdate": "3ec4fbf98202c24b1895abb89720057c676e28bd3f52e0ed6e1ebf19974cfa94",
+  "creditsInput": "built-in",
+  "after": {
+    "package": "app.buffer.n1989.grannylegacy.modded",
+    "sha256": "a80b5cf68442999e237afb1dcb5f150ea538303d849f7755dfdb32d03298bad3",
+    "signerSha256": [
+      "5b9de217fae6c0f4820021f42a70f8bf7ae0edf2a1913d4cfcb28192b6aa25ab"
+    ],
+    "launcher": "app.buffer.n1989.game.StatsActivity",
+    "hostSha256": "f15f6f4b95d183da0fd62414c2e0f09bc261a7a61d64baf620bb0070833e15c9",
+    "playlist": [
+      [
+        "",
+        0.03999999910593033
+      ]
+    ]
+  },
+  "newSamples": [
+    [
+      7.0,
+      147.1
+    ],
+    [
+      7.0,
+      145.9
+    ],
+    [
+      7.0,
+      144.9
+    ]
+  ],
+  "fonts": {
+    "old": {
+      "glyphRows": 13,
+      "contrastP98": 117
+    },
+    "new": {
+      "glyphRows": 13,
+      "contrastP98": 117
+    }
+  },
+  "position": {
+    "dxPixels": 0,
+    "dyPixels": 0,
+    "glyphMaskIoU": 1.0,
+    "referenceBox": [
+      37,
+      688,
+      72,
+      705
+    ]
+  },
+  "gameplaySamples": [
+    [
+      2.0,
+      507.7
+    ],
+    [
+      2.0,
+      534.8
+    ],
+    [
+      2.0,
+      595.2
+    ]
+  ],
+  "credits": "Installed playlist contains only the blank entry; this readback does not measure wordmark visibility.",
+  "channel": "Prepublication same-key Android replacement; original pack retained, not a public mod download",
+  "previous": "26.19",
+  "edition": "26.20",
+  "statsTo": "1.2",
+  "family": "16978da8-36a3-4a52-a854-3304743086b3",
+  "screens": {
+    "old-meter.png": "efc07bd5ca94210f3538d3dffc9fcd5c8293f1d64b424b68c893929bffc25cac",
+    "new-meter.png": "d9a560db69e69e167aa97223687b26fd06cfaa26d1369f38e788395e9fe72d8e",
+    "new-gameplay-meter.png": "79345fd2eb87aa87f33c02b8f1fd959c13c3320745233996aa407ff8fbdabe41",
+    "updated-pause.png": "683a9a22bd6eee8c5c245f07b946c88925880139cc96a4d6cb826dc79a2e89a9"
+  }
+}

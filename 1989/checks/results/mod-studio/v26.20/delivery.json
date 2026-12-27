@@ -1,0 +1,141 @@
+{
+  "source": "4a56b0f7bc8af3f6924812c66c5410e6ee04ad45",
+  "run": 52141284559,
+  "assets": {
+    "1989.apk": {
+      "id": 953601572,
+      "size": 8074079,
+      "digest": "sha256:5787bdfc7b0252d6cb1205009859c67d63927e7c9e387847928308a3b5a6aaa2",
+      "browser_download_url": "https://github.com/bufferclick/1989/releases/download/1989-player-v26.20/1989.apk"
+    },
+    "latest.json": {
+      "id": 953601574,
+      "size": 344,
+      "digest": "sha256:18a314ad64a03333f91dc4d112f22cd99f3ae980f665ae95de1dbcd4c8698672",
+      "browser_download_url": "https://github.com/bufferclick/1989/releases/download/1989-player-v26.20/latest.json"
+    },
+    "tested-player.json": {
+      "id": 953601571,
+      "size": 16966,
+      "digest": "sha256:40876f470ef6b7d0b5a0fae919153c1b6f4f81ec427c0c6c788f82c27f890490",
+      "browser_download_url": "https://github.com/bufferclick/1989/releases/download/1989-player-v26.20/tested-player.json"
+    },
+    "Custom-Music.roto": {
+      "id": 953630012,
+      "size": 528,
+      "digest": "sha256:ea79ff1b87fc71a9751d22c4864c1a73d7f2052562ebf58919e3f6e928983b76",
+      "browser_download_url": "https://github.com/bufferclick/1989/releases/download/roto-mods-26.20/Custom-Music.roto"
+    },
+    "official-mods.json": {
+      "id": 953630010,
+      "size": 2058,
+      "digest": "sha256:4b6d79c03781d88616aa4648d7a6d53ddb331a6b7bbeeb37e1c138e73f1bdb76",
+      "browser_download_url": "https://github.com/bufferclick/1989/releases/download/roto-mods-26.20/official-mods.json"
+    },
+    "Unlock-All.roto": {
+      "id": 953630008,
+      "size": 546,
+      "digest": "sha256:cf4f465ab461d79fb96786c5e91141220ae8c6efa81385e66473bdb0df60d832",
+      "browser_download_url": "https://github.com/bufferclick/1989/releases/download/roto-mods-26.20/Unlock-All.roto"
+    }
+  },
+  "files": {
+    "mode": "files",
+    "selection": {
+      "source": "4a56b0f7bc8af3f6924812c66c5410e6ee04ad45",
+      "tag": "roto-mods-26.20",
+      "player": "26.20",
+      "apk": "5787bdfc7b0252d6cb1205009859c67d63927e7c9e387847928308a3b5a6aaa2",
+      "rows": [
+        {
+          "id": "buffer.custom-music",
+          "version": "1.0",
+          "bundleId": "5ad68a54-02c9-4141-ad86-cec58771c4dd",
+          "bytes": 528,
+          "sha256": "ea79ff1b87fc71a9751d22c4864c1a73d7f2052562ebf58919e3f6e928983b76",
+          "file": "https://github.com/bufferclick/1989/releases/download/roto-mods-26.20/Custom-Music.roto",
+          "legacy": [],
+          "requiresPlayer": "26.20"
+        },
+        {
+          "id": "buffer.unlock-all",
+          "version": "1.0",
+          "bundleId": "8875e11d-5a4b-4656-aa0a-7b8d7c1f12e4",
+          "bytes": 546,
+          "sha256": "cf4f465ab461d79fb96786c5e91141220ae8c6efa81385e66473bdb0df60d832",
+          "file": "https://github.com/bufferclick/1989/releases/download/roto-mods-26.20/Unlock-All.roto",
+          "legacy": [],
+          "requiresPlayer": "26.20"
+        }
+      ]
+    },
+    "observed": [
+      [
+        "buffer.custom-music",
+        "5ad68a54-02c9-4141-ad86-cec58771c4dd",
+        "1.0"
+      ],
+      [
+        "buffer.unlock-all",
+        "8875e11d-5a4b-4656-aa0a-7b8d7c1f12e4",
+        "1.0"
+      ]
+    ],
+    "retainedOff": false,
+    "selectedTogether": 2
+  },
+  "online": {
+    "mode": "live",
+    "selection": {
+      "source": "4a56b0f7bc8af3f6924812c66c5410e6ee04ad45",
+      "tag": "roto-mods-26.20",
+      "player": "26.20",
+      "apk": "5787bdfc7b0252d6cb1205009859c67d63927e7c9e387847928308a3b5a6aaa2",
+      "rows": [
+        {
+          "id": "buffer.custom-music",
+          "version": "1.0",
+          "bundleId": "5ad68a54-02c9-4141-ad86-cec58771c4dd",
+          "bytes": 528,
+          "sha256": "ea79ff1b87fc71a9751d22c4864c1a73d7f2052562ebf58919e3f6e928983b76",
+          "file": "https://github.com/bufferclick/1989/releases/download/roto-mods-26.20/Custom-Music.roto",
+          "legacy": [],
+          "requiresPlayer": "26.20"
+        },
+        {
+          "id": "buffer.unlock-all",
+          "version": "1.0",
+          "bundleId": "8875e11d-5a4b-4656-aa0a-7b8d7c1f12e4",
+          "bytes": 546,
+          "sha256": "cf4f465ab461d79fb96786c5e91141220ae8c6efa81385e66473bdb0df60d832",
+          "file": "https://github.com/bufferclick/1989/releases/download/roto-mods-26.20/Unlock-All.roto",
+          "legacy": [],
+          "requiresPlayer": "26.20"
+        }
+      ]
+    },
+    "observed": [
+      [
+        "buffer.custom-music",
+        "5ad68a54-02c9-4141-ad86-cec58771c4dd",
+        "1.0"
+      ],
+      [
+        "buffer.unlock-all",
+        "8875e11d-5a4b-4656-aa0a-7b8d7c1f12e4",
+        "1.0"
+      ]
+    ],
+    "retainedOff": false,
+    "selectedTogether": 0
+  },
+  "deviceJobs": {
+    "release / recordings / recordings": 161247224211,
+    "release / recordings / game": 161248588111,
+    "release / publish": 161251268851,
+    "public-update / public-update": 161251460573,
+    "mods / imports": 161252685426,
+    "mods / publish": 161253841383,
+    "mods / live": 161253967664
+  }
+}

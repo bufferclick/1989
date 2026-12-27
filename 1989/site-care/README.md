@@ -1,6 +1,6 @@
 # 1989.ro.to repository updates
 
-**[Android 26.19](https://1989.ro.to/downloads/android/)** is also the static, JavaScript-free APK download. [PR #22](https://github.com/bufferclick/1989roto/pull/22) changed the version and link, not the packs, compiler or guide. [Live check](../checks/results/website/26.19/pages.json).
+For the **[issued Android 26.20 APK and both new mods](../mod-studio/26.20.md)** use the release downloads or the stable player. That release did not deploy this website. The last verified static, JavaScript-free [Android download page](https://1989.ro.to/downloads/android/) is **26.19**. [PR #22](https://github.com/bufferclick/1989roto/pull/22) changed the version and link, not the packs, compiler or guide. [Live check](../checks/results/website/26.19/pages.json).
 
 **Live: [eight published mods](https://1989.ro.to/mods/) · [Windows compiler](https://1989.ro.to/downloads/compiler/) · [complete field guide](https://1989.ro.to/guide/).** [PR #21](https://github.com/bufferclick/1989roto/pull/21) withdrew nine listings. The [public readback](../checks/results/website/curated/pages.json) verified the eight remaining pack files, three guide downloads and 404s for the withdrawn URLs. A returning phone browser kept its previous HTTP cache. This changes publication, not anyone’s installed library.
 

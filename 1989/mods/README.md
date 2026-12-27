@@ -1,30 +1,30 @@
 # 1989 mod downloads
 
-## Public: player 26.19
+## Public: player 26.20
 
-[Download the signed 26.19 player](https://github.com/bufferclick/1989/releases/download/1989-player-v26.19/1989.apk) · [Verified in-place update](../checks/results/mod-studio/v26.19/README.md). Keep your existing installation, library and settings; do not uninstall or clear data.
+[**Update the 1989 player**](https://github.com/bufferclick/1989/releases/download/1989-player-v26.20/1989.apk) · [Installation and game settings](../mod-studio/26.20.md) · [Verified Android upgrade and downloads](../checks/results/mod-studio/v26.20/README.md). Keep both installed apps and their data.
 
-In **Add mod → Published mods**, search for a mod and choose **Details → Install**. This verifies the file into the player's private library. It doesn't write to shared Downloads or update the installed game. To use a file you already have, choose **Add mod → Choose .roto files** instead. In both cases, enable the mods you want, choose **Sign Granny**, and accept Android's game Install or Update prompt.
+These two 1.0 mods require **26.20 or later**. In **Add mod → Published mods**, find each one, open **Details** and tap **Install**. Alternatively, download either or both files and use **Add mod → Choose .roto files**. Leave Global settings on, tap **Sign Granny** and accept Android’s game **Update**.
 
-The issued catalogue contains **eight** mods: Fast Intro, Performance Stats, Granny Spawn Selector, GrannyOptimized, Better Controls, TEXTURES, No Start Credits and Double Saturation. [Public site and transfer checks](../checks/results/website/26.19/pages.json).
-
-## Development only: in-game settings and two separate packs
-
-These files need a **development player built from this branch**. They are not downloads in the live 26.19 catalogue or additions to the seven-card site draft. Try them on a spare emulator or test device; do not uninstall your public player or its signed game to try a different signer.
-
-| File to import through Files | What to do in the signed game |
+| Individual download | What to do in the signed game |
 | --- | --- |
-| [Custom-Music.roto](Custom-Music.roto) | **Mod Menu → Custom Music → Tracks and spider chase**. Choose a PCM16 WAV, then re-sign and accept Android's update. Title, ordinary play and chase are independent. Uncheck a track and update to restore that part. |
-| [Unlock-All.roto](Unlock-All.roto) | **Mod Menu → Unlock All**. Select the local item groups, then press **Unlock missing items**. This does not spend coins or change the equipped colour; repeat use leaves owned items alone. |
+| [Unlock-All.roto](https://github.com/bufferclick/1989/releases/download/roto-mods-26.20/Unlock-All.roto) | **Mod Menu → Unlock All → Unlock missing items**. Choose inventory colours, coin-shop purchases, or both. Already owned items, coins and equipped colours stay unchanged. |
+| [Custom-Music.roto](https://github.com/bufferclick/1989/releases/download/roto-mods-26.20/Custom-Music.roto) | **Mod Menu → Custom Music → Tracks and spider chase**. Choose a PCM16 WAV for title, ordinary gameplay or chase. Optionally apply the chase track to the spider. Sign again and accept Android’s Update to apply or restore tracks. |
 
-Quiet startup is built into newly signed development copies, even without mods. The **draft** catalogue therefore omits standalone No Start Credits; it does not remove a pack from anyone's library or alter an already installed game. The eight issued downloads and their release history have not been changed. See the [in-game settings and device results](../game-settings/README.md), the [nine-mod sign and restore](../skin-studio/README.md) and [live controls vs. build presets](../control-studio/README.md).
+The title Mod Menu, quiet start and More Visuals page are built into newly signed games, not separate packs. No Start Credits is retired in 26.20. With Better Controls installed, use the six real selectors in Pause → Controls Positioning. With TEXTURES installed, use the centered chooser left of Shop. Historical releases have not been removed.
 
-To rebuild just the two pack files from the repository root (no game, WAV, account or signing key needed), use new output filenames:
+### Rebuild either pack from source
+
+The [Unlock All](../../1989roto/mods-src/unlock-all) and [Custom Music](../../1989roto/mods-src/custom-music) source folders need no game, music or key. Compile to new output files from the repository root:
 
 ```sh
-python 1989roto/tools/compiler.py 1989roto/mods-src/custom-music My-Custom-Music.roto
 python 1989roto/tools/compiler.py 1989roto/mods-src/unlock-all My-Unlock-All.roto
+python 1989roto/tools/compiler.py 1989roto/mods-src/custom-music My-Custom-Music.roto
 ```
+
+## Earlier: player 26.19
+
+[Issued 26.19 APK and in-place update](../checks/results/mod-studio/v26.19/README.md). The [website at Pages revision #22](../checks/results/website/26.19/pages.json) advertised eight mods including No Start Credits. The two new packs and built-ins need the newer player, not 26.19. The 26.20 release did not deploy the companion website.
 
 ## Historical: using player 26.18
 
