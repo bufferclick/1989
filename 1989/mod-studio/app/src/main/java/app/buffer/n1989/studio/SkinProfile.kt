@@ -43,6 +43,7 @@ internal object SkinProfile {
         if(block.has("skinUri")){require(manager in setOf("app.buffer.n1989.player","app.buffer.n1989.player.rehearsal")&&BetterLayout.validScope(profile));val at=block.getInt("skinUri");val old=url("app.buffer.n1989.player","global");require(data.copyOfRange(at,at+old.size).contentEquals(old));val link=url(manager,profile);require(link.size==190);link.copyInto(data,at)}
         if(mesh==null)return
         if(block.has("verticesAt"))mesh.vertices.copyInto(data,block.getInt("verticesAt"));if(block.has("indicesAt"))mesh.indices.copyInto(data,block.getInt("indicesAt"))
+        if(block.has("drawCountAt")){val b=ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN);val a=block.getInt("drawCountAt");require(b.getInt(a)==SkinMesh.NI);b.putInt(a,mesh.triangles*3)}
         if(block.has("meshAt")){val at=block.getInt("meshAt");val b=ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN);require(id>588 && b.getLong(at)==588L);b.putLong(at,id)}
     }
 }

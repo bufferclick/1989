@@ -2,7 +2,7 @@ name: Read the stock menu geometry and audio routing inputs
 on:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['1989/game-settings/stock_menu.py','.github/workflows/1989-game-settings-layout.yml']
+    paths: ['1989/game-settings/stock_menu.py','1989/game-settings/feedback_recipe.py','1989/game-settings/check_inventory.py','.github/workflows/1989-game-settings-layout.yml']
 permissions: {contents: read}
 jobs:
   menus:
@@ -18,5 +18,5 @@ jobs:
         run: |
           set -euo pipefail
           gh release download v1.3.3 -p granny-legacy-v1.3.3.apk -D "$RUNNER_TEMP"
-          python -m pip install -q -r 1989/mod-studio/requirements-build.txt
+          python -m pip install -q fsb5==1.0 -r 1989/mod-studio/requirements-build.txt
           python 1989/game-settings/stock_menu.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk"

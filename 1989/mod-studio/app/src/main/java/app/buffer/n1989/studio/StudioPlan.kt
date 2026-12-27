@@ -127,10 +127,16 @@ internal class StudioPlan(c:Context,private val stack:Stack,private val global:B
 
 /** Only the app supplies byte edits. The mod chooses a supported feature, never offsets or callbacks. */
 private fun sceneBlock(r:JSONObject, data:ByteArray, restore:Float, label:ReservedSubtitle?):ByteArray {
-    val dest=ByteArray(r.getInt("size").also { require(it in 1..262144) });var from=0;var to=0
+    val limit=if(r.has("verticesAt"))524288 else 262144
+    val dest=ByteArray(r.getInt("size").also { require(it in 1..limit) });var from=0;var to=0
     val edits=r.getJSONArray("edits")
     for(i in 0 until edits.length()){
-        val e=edits.getJSONArray(i);val at=e.getInt(0);val removed=e.getInt(1);val inserted=decode(e.getString(2))
+        val e=edits.getJSONArray(i);val at=e.getInt(0);val removed=e.getInt(1);val payload=decode(e.getString(2))
+        val inserted=if(e.length()==3)payload else {
+            val n=e.getInt(3);require(e.length()==4 && n in 1..dest.size);ByteArray(n).also { dst->
+                DataInputStream(java.util.zip.InflaterInputStream(payload.inputStream())).use { it.readFully(dst);require(it.read()==-1) }
+            }
+        }
         require(at in from..data.size && removed in 0..data.size-at && at-from+inserted.size<=dest.size-to)
         data.copyInto(dest,to,from,at);to+=at-from;inserted.copyInto(dest,to);to+=inserted.size;from=at+removed
     }

@@ -67,6 +67,12 @@ def collect(apk):
     with stock_zip(apk) as source:
         with source.open('assets/bin/Data/'+clip['m_Source']) as inp:
             inp.seek(clip['m_Offset']);sample=inp.read(clip['m_Size']);result['clickFormat']=[sample[:4].decode(),*struct.unpack_from('<6I',sample,4)]
+    from feedback_recipe import make
+    result['feedbackRecipe']=make(sample)
+    result['postureClips']={}
+    for o in level.shared.objects.values():
+        if o.type.name=='AnimationClip' and re.search('Hukar|ReserSig|Player.*(Crouch|Stand)',o.peek_name() or '',re.I):
+            t=o.read_typetree();result['postureClips'][o.peek_name()]={k:[{a:c.get(a) for a in ('path','attribute','classID','script') if a in c} for c in t.get(k,[])][:48] for k in ('m_FloatCurves','m_PositionCurves','m_ScaleCurves')}
     result['titleFonts']=[o.peek_name() for bank in (read(banks['level0']),common,level.scripts) for o in bank.objects.values() if o.type.name=='Font']
     result['titleArt']={}
     for idx in (791,734):

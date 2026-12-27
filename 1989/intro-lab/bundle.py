@@ -6,7 +6,7 @@ from recipe import directory,expand,sha,b64,require,cstr,fields
 from scene import apply_edits
 
 
-def plan(raw, bank_ops):
+def plan(raw, bank_ops, *, mesh=False):
     _,_,rows,banks=directory(raw); edits=[]; growth={}
     for name,ops in bank_ops.items():
         off,n=banks[name]; growth[name]=sum(len(b)-remove for _,remove,b in ops)
@@ -20,7 +20,7 @@ def plan(raw, bank_ops):
             if d>r:edits.insert(0,(p+r,d-r,b''))
         if not selected:continue
         data=expand(raw[at:at+c],bits&63,n);out=apply_edits(data,selected)
-        require(0<len(out)<256*1024, 'Intro block outside budget')
+        require(0<len(out)<(512 if mesh else 256)*1024, 'Composed block outside budget')
         blocks.append(dict(pos=pos,sourceAt=at,layout=[n,c,bits],before=sha(data),after=sha(out),size=len(out),edits=[[p,r,b64(s)] for p,r,s in selected]))
     require(not edits and sum(growth.values())==sum(r['size']-r['layout'][0] for r in blocks), 'Missing scene edits')
     return blocks,growth
@@ -38,6 +38,17 @@ def header(original, blocks, growth, *, partial=False):
     for _ in range(fields(f,'>I')[0]):
         p=f.tell();a,n,_=fields(f,'>QQI');name=cstr(f,512);offset=sum(delta for k,delta in growth.items() if banks[k][0]+banks[k][1]<=a)
         struct.pack_into('>QQ',table,p,a+offset,n+growth.get(name,0))
+    # One contiguous sign-time mesh reservation can span several ordinary stored
+    # UnityFS blocks. The emitted data bytes are already contiguous. Only the front
+    # directory needs extra descriptors. Never inflate unrelated source blocks.
+    records=[]
+    for i in range(len(rows)):
+        record=table[20+i*10:30+i*10];n,c,bits=struct.unpack('>IIH',record)
+        if n<=256*1024:records.append(record);continue
+        require(n==c and not bits&63 and n<512*1024,'Unexpected large non-stored block')
+        for a in range(0,n,128*1024):
+            step=min(128*1024,n-a);records.append(struct.pack('>IIH',step,step,bits))
+    table=table[:16]+struct.pack('>I',len(records))+b''.join(records)+table[20+10*len(rows):]
     packed=lz4.block.compress(bytes(table),store_size=False,mode='high_compression');h=bytearray(original[:size_at]+bytes(20));h+=bytes(-len(h)%16)+packed;h+=bytes(-len(h)%16);struct.pack_into('>QIII',h,size_at,len(h)+size,len(packed),len(table),0x243);return bytes(h)
 
 

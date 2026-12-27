@@ -17,7 +17,7 @@ from mobile_rig import LIVE, inspect
 from splices import compose, retained_interval
 
 # This compact sign-time profile is deliberately smaller than the editable runtime.
-VERTICES, INDICES = 1024, 3072
+VERTICES, INDICES = 4096, 24576
 URI = 'roto1989://app.buffer.n1989.player/textures?profile=global&pad='.ljust(190, '0')
 
 
@@ -71,9 +71,10 @@ def buffers(common, data, mesh_id):
         # never a guessed offset, search for zeros, or copy of stock geometry.
         v=holder[key];holder[key]=b'\x5a'+v[1:];other=encode(node,m,common.sf);holder[key]=v
         require(len(body)==len(other),'Different mesh encoding');return one((i for i,(a,b) in enumerate(zip(body,other)) if a!=b),key)
-    ii=offset(m,'m_IndexBuffer');vi=offset(vv,'m_DataSize');idx=common.new();common.out.put(idx,original,body);ops=common.finish();out=read(bytes(apply_edits(data,ops)))
+    ii=offset(m,'m_IndexBuffer');vi=offset(vv,'m_DataSize');sub=m['m_SubMeshes'][0];sub['indexCount']+=1;probe=encode(node,m,common.sf);sub['indexCount']-=1
+    count=one((i for i in range(0,len(body)-3,4) if body[i:i+4]!=probe[i:i+4]), 'Submesh draw range');idx=common.new();common.out.put(idx,original,body);ops=common.finish();out=read(bytes(apply_edits(data,ops)))
     require(out.objects[mesh_id].get_raw_data()==original.get_raw_data(),'Modified the shared original mesh');clone=out.objects[idx];require(clone.get_raw_data()==body and clone.peek_name()=='1989 chosen visual','Private mesh not appended')
-    return ops,idx,clone.byte_start+ii,clone.byte_start+vi
+    return ops,idx,clone.byte_start+ii,clone.byte_start+vi,clone.byte_start+count
 
 
 def mesh_reference(level,o,body):
@@ -104,12 +105,22 @@ class ComposedSkin:
         add_title,link=self.titles[key]
         common=bytes(apply_edits(self.data[COMMON],previous[COMMON]));key=sha(common)
         if key not in self.meshes:self.meshes[key]=buffers(Bank(read(common),self.level,scene=False),common,588)
-        add_mesh,new,ix,verts=self.meshes[key]
+        add_mesh,new,ix,verts,count=self.meshes[key]
         at=retained_interval(self.ref,len(self.old),previous['level1'])
         extra={'level0':add_title,COMMON:add_mesh,'level1':[(at,len(self.old),self.old)]}
         ops={n:compose(len(self.data[n]),previous[n],extra[n]) for n in previous}
-        params=[('skinUri','level0',link,URI.encode()),('meshAt','level1',at,self.old),('indicesAt',COMMON,ix,bytes(INDICES*2)),('verticesAt',COMMON,verts,bytes(VERTICES*72))]
+        params=[('skinUri','level0',link,URI.encode()),('meshAt','level1',at,self.old),('drawCountAt',COMMON,count,struct.pack('<I',INDICES)),('indicesAt',COMMON,ix,bytes(INDICES*2)),('verticesAt',COMMON,verts,bytes(VERTICES*72))]
         return ops,extra,new,params
+
+
+def pack_reservation(blocks):
+    """Don't repeat hundreds of KiB of base64 zeroes in every signed-layout recipe."""
+    import base64,zlib
+    for r in blocks:
+        for e in r['edits']:
+            if len(e[2])<65536:continue
+            data=base64.b64decode(e[2]);packed=zlib.compress(data,9)
+            if len(packed)<len(data)//2:e[2:]=[b64(packed),len(data)]
 
 
 def build(apk, world, dest, observe=False):
@@ -121,19 +132,20 @@ def build(apk, world, dest, observe=False):
         menus=menu_page(level,bytes(apply_edits(data['level0'],title)));title=compose(len(data['level0']),title,menus);link=retained_interval(link,len(URI),menus)
         o=one((o for o in level.sf.objects.values() if o.type.name=='SkinnedMeshRenderer' and level.path(o.read().m_GameObject.m_PathID)==LIVE),'Live Granny renderer')
         at,old=mesh_reference(level,o,level1)
-        common=Bank(read(data[COMMON]),level,scene=False);edits,new,i_at,v_at=buffers(common,data[COMMON],588);run=[]
+        common=Bank(read(data[COMMON]),level,scene=False);edits,new,i_at,v_at,count=buffers(common,data[COMMON],588);run=[]
         if observe:
             require(os.environ.get('SKIN_DEVICE')=='non-shipping-observer','Test-only camera is not available to a normal build')
             from observe import add_camera
             run=add_camera(level,o)
-        mapped=retained_interval(at,8,run);ops={'level0':title,COMMON:edits,'level1':compose(len(level1),run,[(mapped,8,old)])};blocks,growth=plan(raw,ops);_,_,rows,banks=directory(raw);pos=starts(rows,blocks)
-        for name,bank,off,n in [('skinUri','level0',link,len(URI)),('meshAt','level1',mapped,8),('indicesAt',COMMON,i_at,2*INDICES),('verticesAt',COMMON,v_at,72*VERTICES)]:
+        mapped=retained_interval(at,8,run);ops={'level0':title,COMMON:edits,'level1':compose(len(level1),run,[(mapped,8,old)])};blocks,growth=plan(raw,ops,mesh=True);_,_,rows,banks=directory(raw);pos=starts(rows,blocks)
+        for name,bank,off,n in [('skinUri','level0',link,len(URI)),('meshAt','level1',mapped,8),('drawCountAt',COMMON,count,4),('indicesAt',COMMON,i_at,2*INDICES),('verticesAt',COMMON,v_at,72*VERTICES)]:
             row,a=param(blocks,pos,bank_start(banks,bank,growth)+off,n);row[name]=a
         wake=json.loads((HERE/'mod-studio/app/src/main/recipes/wake.json').read_bytes());headers={}
         for w,g in ((False,False),(True,False),(False,True),(True,True)):
             other=[dict(r,size=r['layout'][0]) for r in ((wake['blocks'] if w else [])+(world['blocks'] if g else []))];full=blocks+other
             require(len(full)==len({b['sourceAt'] for b in full}),'Cannot compose skin with world or wake');headers[('w' if w else '-')+('g' if g else '-')]=b64(header(raw,full,growth))
         out=dict(schema=1,stock=STOCK,observer=observe,meshId=new,bones=[dict(name=b['name'],inverseBind=b['inverseBind']) for b in rig['bones']],blocks=blocks,headers=headers)
+        pack_reservation(blocks)
         dest.write_text(json.dumps(out,separators=(',',':'),allow_nan=False)+'\n')
         print('::notice title=Stock skin slot::'+json.dumps(dict(mesh=new,vertices=VERTICES,indices=INDICES,changedBlocks=len(blocks),originalMeshUntouched=True,observer=observe,onlyReference='living Granny, m_Mesh',scope='Asset layout, not a device observation')))
 

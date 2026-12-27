@@ -12,7 +12,7 @@ import kotlin.math.sqrt
  * asset path, material, component, callback, bind matrix for the game, or code to execute. */
 internal class SkinMesh(val vertices:ByteArray, val indices:ByteArray, val count:Int, val triangles:Int, val inputVertices:Int, val inputTriangles:Int) {
     companion object {
-        const val MAX_BYTES=64*1024*1024; private const val MAX_VERTICES=500_000; private const val MAX_INDICES=3_000_000; const val NV=1024; const val NI=3072
+        const val MAX_BYTES=64*1024*1024; private const val MAX_VERTICES=500_000; private const val MAX_INDICES=3_000_000; const val NV=4096; const val NI=24576
         private fun need(ok:Boolean,message:String){require(ok){message}}
         private fun integer(v:Any?):Int {
             need(v is Int || v is Long && v in 0L..Int.MAX_VALUE.toLong(),"Expected a non-negative integer")
@@ -79,7 +79,7 @@ internal class SkinMesh(val vertices:ByteArray, val indices:ByteArray, val count
             }
             // Keep the runtime vertex count bounded and all unused vertices valid.
             // Only the user's triangles are non-degenerate. The extra indices are 0,0,0.
-            for(i in mesh.vertices.size until NV)for((offset,stride) in listOf(0 to 24,NV*24 to 16,NV*40 to 32))System.arraycopy(vb.array(),offset,vb.array(),offset+i*stride,stride)
+            for((offset,stride) in listOf(0 to 24,NV*24 to 16,NV*40 to 32))for(i in mesh.vertices.size until NV)System.arraycopy(vb.array(),offset,vb.array(),offset+i*stride,stride)
             for(i in mesh.indices.indices step 3){ib.putShort(mesh.indices[i].toShort());ib.putShort(mesh.indices[i+2].toShort());ib.putShort(mesh.indices[i+1].toShort())}
             return SkinMesh(vb.array(),ib.array(),mesh.vertices.size,mesh.indices.size/3,n,ix.count/3)
         }

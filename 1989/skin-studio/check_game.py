@@ -45,12 +45,12 @@ def installed(src,geometry):
 
     if geometry is None:assert ptr==src['ref']
     else:
-        assert ptr['m_PathID']!=588;m=bank.objects[ptr['m_PathID']].read_typetree();assert m['m_Name']=='1989 chosen visual' and m['m_BindPose']==src['bind'] and m['m_VertexData']['m_VertexCount']==1024
-        verts=bytes(m['m_VertexData']['m_DataSize']);ix=bytes(m['m_IndexBuffer']);assert len(verts)==1024*72 and len(ix)==3072*2
+        assert ptr['m_PathID']!=588;m=bank.objects[ptr['m_PathID']].read_typetree();assert m['m_Name']=='1989 chosen visual' and m['m_BindPose']==src['bind'] and m['m_VertexData']['m_VertexCount']==4096
+        verts=bytes(m['m_VertexData']['m_DataSize']);ix=bytes(m['m_IndexBuffer']);assert len(verts)==4096*72 and len(ix)==24576*2
         for i,v in enumerate(geometry['vertices']):
             x,y,z=v['position'];actual=struct.unpack_from('<3f',verts,24*i);assert math.dist(actual,(x,y,-z))<1e-4
-            name,= [w[0] for w in v['weights']];assert struct.unpack_from('<4f4i',verts,40*1024+32*i)==(1.,0.,0.,0.,src['names'].index(name),0,0,0)
-        ind=[i for a,b,c in geometry['triangles'] for i in (a,c,b)];assert struct.unpack('<3072H',ix)==tuple(ind+[0]*(3072-len(ind)))
+            name,= [w[0] for w in v['weights']];assert struct.unpack_from('<4f4i',verts,40*4096+32*i)==(1.,0.,0.,0.,src['names'].index(name),0,0,0)
+        ind=[i for a,b,c in geometry['triangles'] for i in (a,c,b)];assert m['m_SubMeshes'][0]['indexCount']==len(ind) and struct.unpack('<24576H',ix)==tuple(ind+[0]*(24576-len(ind)))
     return ident
 
 

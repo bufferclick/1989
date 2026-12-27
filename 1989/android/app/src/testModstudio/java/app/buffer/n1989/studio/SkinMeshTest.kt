@@ -21,9 +21,9 @@ class SkinMeshTest {
     }
     @Test fun streamsDescribeThePickedTriangleNotTheStockVisual(){
         val m=SkinMesh.decode(fixture,rig());val v=le(m.vertices);val ix=le(m.indices);assertEquals(3,m.count);assertEquals(1,m.triangles)
-        assertEquals(73728,m.vertices.size);assertEquals(6144,m.indices.size);assertEquals(-.2f,v.getFloat(2*24+8),0f)
-        assertEquals(1f,v.getFloat(1024*24+4),0f);assertEquals(0f,v.getFloat(1024*24+16*2+4),0f)
-        assertEquals(3,v.getInt(1024*40+16));assertEquals(17,v.getInt(1024*40+64+16));assertEquals(1f,v.getFloat(1024*40+64),0f)
+        assertEquals(4096*72,m.vertices.size);assertEquals(24576*2,m.indices.size);assertEquals(-.2f,v.getFloat(2*24+8),0f)
+        assertEquals(1f,v.getFloat(4096*24+4),0f);assertEquals(0f,v.getFloat(4096*24+16*2+4),0f)
+        assertEquals(3,v.getInt(4096*40+16));assertEquals(17,v.getInt(4096*40+64+16));assertEquals(1f,v.getFloat(4096*40+64),0f)
         assertEquals(listOf(0,2,1),(0..2).map{ix.getShort(it*2).toInt()});assertTrue(m.indices.drop(6).all{it==0.toByte()})
     }
     @Test fun dense32BitGridIsReducedNotRejectedOrTruncated(){
@@ -41,7 +41,7 @@ class SkinMeshTest {
             .put("meshes",JSONArray().put(JSONObject().put("primitives",JSONArray().put(JSONObject().put("attributes",attrs).put("indices",ix)))))
             .put("nodes",JSONArray().put(JSONObject().put("name","Root"))).put("skins",JSONArray().put(JSONObject().put("inverseBindMatrices",bind).put("joints",JSONArray().put(0))))
         var json=doc.toString();while(json.length%4!=0)json+=" ";val glb=ByteBuffer.allocate(28+json.length+data.position()).order(ByteOrder.LITTLE_ENDIAN);glb.putInt(0x46546c67).putInt(2).putInt(glb.capacity()).putInt(json.length).putInt(0x4e4f534a).put(json.toByteArray()).putInt(data.position()).putInt(0x004e4942).put(data.array(),0,data.position());val m=SkinMesh.decode(glb.array(),rig())
-        assertEquals(66049,m.inputVertices);assertEquals(131072,m.inputTriangles);assertTrue(m.triangles in 800..1024);assertTrue(m.count in 400..1024)
+        assertEquals(66049,m.inputVertices);assertEquals(131072,m.inputTriangles);assertTrue(m.triangles in 7000..8192);assertTrue(m.count in 3500..4096)
         val v=le(m.vertices);val ids=le(m.indices);val used=(0 until m.triangles*3).map{ids.getShort(2*it).toInt()};assertTrue(used.all{it in 0 until m.count});assertTrue(used.maxOf{v.getFloat(24*it)}>0.95f && used.minOf{v.getFloat(24*it)}<0.05f)
     }
     private fun refused(bytes:ByteArray,rig:JSONArray=rig()){assertTrue("incompatible model accepted",runCatching{SkinMesh.decode(bytes,rig)}.isFailure)}

@@ -59,12 +59,12 @@ def probe(bones,world,style):
 
 
 def encode(bones,geo):
-    v=geo['vertices'];faces=geo['triangles'];need(3<=len(v)<=60000 and 0<len(faces)<=60000,'Geometry exceeds import limits');indices={b['name']:i for i,b in enumerate(bones)}
+    v=geo['vertices'];faces=geo['triangles'];need(3<=len(v)<=500000 and 0<len(faces)<=1000000,'Geometry exceeds import limits');indices={b['name']:i for i,b in enumerate(bones)}
     bin_=bytearray();views=[];access=[]
     def col(fmt,comp,typ,rows,**extras):
-        rows=list(rows);bin_.extend(bytes(-len(bin_)%4));at=len(bin_);packer=struct.Struct('<'+fmt)
-        for row in rows:bin_.extend(packer.pack(*row))
-        views.append(dict(buffer=0,byteOffset=at,byteLength=len(bin_)-at));access.append(dict(bufferView=len(views)-1,componentType=comp,count=len(rows),type=typ,**extras));return len(access)-1
+        count=0;bin_.extend(bytes(-len(bin_)%4));at=len(bin_);packer=struct.Struct('<'+fmt)
+        for row in rows:bin_.extend(packer.pack(*row));count+=1
+        views.append(dict(buffer=0,byteOffset=at,byteLength=len(bin_)-at));access.append(dict(bufferView=len(views)-1,componentType=comp,count=count,type=typ,**extras));return len(access)-1
     pos=[vector(row['position'],3) for row in v];norm=[vector(row['normal'],3) for row in v];uv=[vector(row['uv'],2) for row in v];joint=[];wgt=[]
     need(all(math.hypot(*p)<=1000 for p in pos) and all(.95<=math.hypot(*n)<=1.05 for n in norm),'Check units and normals')
     for row in v:
@@ -72,18 +72,19 @@ def encode(bones,geo):
         weights=vector(list(weights),len(pairs));need(min(weights)>=0 and abs(sum(weights)-1)<.001,'Normalize weights');joint.append([indices[n] for n in names]+[0]*(4-len(pairs)));wgt.append(weights+[0.]*(4-len(pairs)))
     attrs=dict(POSITION=col('3f',5126,'VEC3',pos,min=list(map(min,zip(*pos))),max=list(map(max,zip(*pos)))),NORMAL=col('3f',5126,'VEC3',norm),TEXCOORD_0=col('2f',5126,'VEC2',uv),JOINTS_0=col('4B',5121,'VEC4',joint),WEIGHTS_0=col('4f',5126,'VEC4',wgt))
     need(all(isinstance(t,list) and len(t)==3 and all(type(i) is int and 0<=i<len(v) for i in t) for t in faces),'Invalid triangle')
-    ix=col('H',5123,'SCALAR',([i] for t in faces for i in t));ib=col('16f',5126,'MAT4',(b['inverseBind'] for b in bones));n=len(bin_);bin_.extend(bytes(-n%4));nodes=[dict(name=b['name'],matrix=b['local']) for b in bones];roots=[]
+    index_fmt=('H',5123) if len(v)<=65536 else ('I',5125)
+    ix=col(*index_fmt,'SCALAR',([i] for t in faces for i in t));ib=col('16f',5126,'MAT4',(b['inverseBind'] for b in bones));n=len(bin_);bin_.extend(bytes(-n%4));nodes=[dict(name=b['name'],matrix=b['local']) for b in bones];roots=[]
     for i,b in enumerate(bones):
         if b['parent']<0:roots.append(i)
         else:nodes[b['parent']].setdefault('children',[]).append(i)
     roots.append(len(nodes));nodes.append(dict(name='Custom visual',mesh=0,skin=0));doc=dict(asset=dict(version='2.0',generator='1989 original skin author'),scene=0,scenes=[dict(nodes=roots)],nodes=nodes,meshes=[dict(primitives=[dict(mode=4,indices=ix,attributes=attrs)])],skins=[dict(joints=list(range(len(bones))),inverseBindMatrices=ib)],buffers=[dict(byteLength=n)],accessors=access,bufferViews=views)
-    text=json.dumps(doc,separators=(',',':'),allow_nan=False).encode();text+=b' '*(-len(text)%4);size=28+len(text)+len(bin_);need(size<=8*1024*1024,'GLB exceeds 8 MiB');return struct.pack('<4sIIII',b'glTF',2,size,len(text),0x4e4f534a)+text+struct.pack('<II',len(bin_),0x004e4942)+bin_
+    text=json.dumps(doc,separators=(',',':'),allow_nan=False).encode();text+=b' '*(-len(text)%4);size=28+len(text)+len(bin_);need(size<=64*1024*1024,'GLB exceeds 64 MiB');return struct.pack('<4sIIII',b'glTF',2,size,len(text),0x4e4f534a)+text+struct.pack('<II',len(bin_),0x004e4942)+bin_
 
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('rig',type=Path);p.add_argument('out',type=Path);how=p.add_mutually_exclusive_group(required=True);how.add_argument('--probe',choices=('narrow','wide'));how.add_argument('--geometry',type=Path);a=p.parse_args()
     def load(path,limit):need(0<path.stat().st_size<=limit,'Input exceeded size limit');return json.loads(path.read_bytes())
-    bones,world=rig(load(a.rig,1024**2));geo=probe(bones,world,a.probe) if a.probe else load(a.geometry,48*1024**2);data=encode(bones,geo)
+    bones,world=rig(load(a.rig,1024**2));geo=probe(bones,world,a.probe) if a.probe else load(a.geometry,256*1024**2);data=encode(bones,geo)
     with a.out.open('xb') as f:f.write(data)
     print(f'{len(geo["vertices"])} vertices · {len(geo["triangles"])} triangles · {len(data)} bytes. Test on the target renderer.')
 if __name__=='__main__':main()

@@ -31,7 +31,7 @@ def build(apk,world,existing_intro,hud_out=None,skin_dir=None):
             sys.path.insert(0,str(HERE/'game-settings'));from menu_scene import author as menu_page
         if skin_dir:
             require(hud_out is not None,'Mixed visual layouts require the HUD author')
-            sys.path.insert(0,str(HERE/'skin-studio'));from skin_recipe import ComposedSkin
+            sys.path.insert(0,str(HERE/'skin-studio'));from skin_recipe import ComposedSkin,pack_reservation
             visual=ComposedSkin(level,data)
         written=set()
         def package(merged,added,t,i,hud=None,skin=()):
@@ -40,7 +40,7 @@ def build(apk,world,existing_intro,hud_out=None,skin_dir=None):
                 if key not in menus:menus[key]=menu_page(level,title)
                 last=menus[key];merged=dict(merged,level0=compose(len(data['level0']),merged['level0'],last));added=dict(added,level0=compose(len(base['level0']),added['level0'],last))
                 skin=[(k,bank,retained_interval(at,len(v),last) if bank=='level0' else at,v) for k,bank,at,v in skin]
-            blocks,growth=plan(raw,merged);pos=starts(rows,blocks);headers={}
+            blocks,growth=plan(raw,merged,mesh=bool(skin));pos=starts(rows,blocks);headers={}
             # Time/physics/credits and wake clips have independent settings blocks.
             for w,g in ((False,False),(True,False),(False,True),(True,True)):
                 other=[dict(row,size=row['layout'][0]) for row in ((wake['blocks'] if w else [])+(world['blocks'] if g else []))]
@@ -66,6 +66,7 @@ def build(apk,world,existing_intro,hud_out=None,skin_dir=None):
                 if 'restoreAt' in row:require(struct.unpack_from('<f',b,row['restoreAt'])==(1.,),'Not a base clock')
                 if 'titleLengthAt' in row:
                     p=row['titleLengthAt'];wanted=(slot['prefix']+'X'*slot['max']+slot['suffix']).encode();require(b[p:p+4]==struct.pack('<I',len(wanted)) and b[p+4:p+4+len(wanted)]==wanted,'Not the reserved subtitle')
+            if skin:pack_reservation(blocks)
             return {'headers':headers,'blocks':blocks}
         def write_skin(key,previous,additions,t,i,hud=None):
             if not skin_dir or key=='----':return # standalone visual recipe also supports the two test cameras
