@@ -87,6 +87,9 @@ def run():
     r.shell('input','keyevent','KEYCODE_HOME'); time.sleep(1.5); r.shell('logcat','-c')
     for tag in ('Unity','EGL_emulation','RotoGraphics'):r.shell('setprop','log.tag.'+tag,'VERBOSE')
     r.base.start(p,r.STATS_ACTIVITY); title(p);assert r.shell('pidof',p)!=previous_pid,'The game did not restart'
+    # Invoke a real Unity title action so the host can also read its existing
+    # draw context, if this engine dispatches the action on its rendering thread.
+    tap(340,490);node('Mod Menu');click('Close');title(p)
     # Read startup immediately: later UIAutomator and renderer activity can evict
     # initialization messages. Keep FPS/FOV readback independent of this result.
     from renderer_readback import check as graphics_device

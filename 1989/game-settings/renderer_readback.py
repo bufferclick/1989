@@ -27,6 +27,8 @@ def render_threads(threads, pid):
 def evidence(log, pid, threads):
     tids = render_threads(threads, pid)
     for tid, tag, msg in entries(log, pid):
+        if tag == 'RotoGraphics' and tid in tids and re.fullmatch(r'Current draw: client=3 surface=1440x720 GL_VERSION=OpenGL ES 3\.\d+[^\n]*', msg):
+            return f'PID {pid}, {tids[tid]} {tid}: {msg[:190]}'
         if tag == 'Unity' and re.match(r'(?:Version|GL_VERSION)\s*:\s*OpenGL\s*ES\s+3\.\d+\b', msg, re.I):
             return f'PID {pid}: {msg[:200]}'
         if tag == 'Unity' and GL3.search(msg) and re.match(r'OPENGL LOG:\s*(?:Creating|Initialized) OpenGL ES 3\.\d+ [Gg]raphics [Dd]evice\b', msg):

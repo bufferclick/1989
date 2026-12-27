@@ -3,6 +3,11 @@ package app.buffer.n1989.game;
 import android.graphics.Color;
 import android.graphics.SurfaceTexture;
 import android.os.Bundle;
+import android.opengl.EGL14;
+import android.opengl.EGLContext;
+import android.opengl.EGLDisplay;
+import android.opengl.EGLSurface;
+import android.opengl.GLES20;
 import android.util.Log;
 import android.view.WindowManager;
 import android.view.Gravity;
@@ -27,10 +32,32 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
     private long displayedFps; private double displayedMs;
     // Unity dispatches Application.OpenURL through the host Activity. Only our two
     // exact, argument-free actions stay inside the game. No mod-supplied callbacks.
+    // The title action originates in Unity. On the diagnostic emulator only, ask
+    // EGL about the context *already current on that calling thread*, before doing
+    // any Android UI work. Never create/make-current a context just to get GL_VERSION;
+    // that would only measure our own test. The host does not retain or alter it.
+    private void observeGameDrawContext(){
+        if(!Log.isLoggable("RotoGraphics",Log.DEBUG))return;
+        if(android.os.Looper.myLooper()==android.os.Looper.getMainLooper()){
+            Log.d("RotoGraphics","Title action arrived on Android UI thread; not measuring HWUI");return;
+        }
+        EGLContext context=EGL14.eglGetCurrentContext();EGLDisplay display=EGL14.eglGetCurrentDisplay();
+        EGLSurface draw=EGL14.eglGetCurrentSurface(EGL14.EGL_DRAW);
+        if(EGL14.EGL_NO_CONTEXT.equals(context)||EGL14.EGL_NO_DISPLAY.equals(display)||EGL14.EGL_NO_SURFACE.equals(draw)){
+            Log.d("RotoGraphics","No current game draw surface on the title action thread");return;
+        }
+        int[] val=new int[3];
+        if(EGL14.eglQueryContext(display,context,EGL14.EGL_CONTEXT_CLIENT_VERSION,val,0) &&
+           EGL14.eglQuerySurface(display,draw,EGL14.EGL_WIDTH,val,1) && EGL14.eglQuerySurface(display,draw,EGL14.EGL_HEIGHT,val,2)){
+            String version=GLES20.glGetString(GLES20.GL_VERSION);
+            if(version!=null)Log.i("RotoGraphics","Current draw: client="+val[0]+" surface="+val[1]+"x"+val[2]+" GL_VERSION="+version);
+        }
+    }
     private boolean gamePage(android.content.Intent i){
         if(panel==null || i==null || !android.content.Intent.ACTION_VIEW.equals(i.getAction()))return false;
         String u=i.getDataString();boolean mods="roto1989-game://settings/mods".equals(u);
         if(!mods && !"roto1989-game://settings/render".equals(u))return false;
+        observeGameDrawContext();
         runOnUiThread(()->{if(!isFinishing() && !isDestroyed()){if(mods)panel.mods();else panel.renderer();}});return true;
     }
     @Override public void startActivity(android.content.Intent i){if(!gamePage(i))super.startActivity(i);}
