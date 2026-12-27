@@ -1,7 +1,7 @@
 """Use the installed manager to sign a game, read its title and change real game settings."""
 import base64, io, os, re, subprocess, sys, time, traceback
 from pathlib import Path
-from PIL import Image
+from PIL import Image, ImageOps
 from title_readback import title_ink
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -29,21 +29,34 @@ def run():
     def visuals(label):
         tap(340,390); intro.frame(p,label+'-options',r.base.REFS/'after-play-8s.png',((815,222,941,253),(626,25,827,67)))
         time.sleep(1); tap(870,240); return intro.frame(p,label+'-visuals',vis,vbox)
-    def more():
-        time.sleep(1);tap(1274,64);end=time.monotonic()+24
+    caption_errors = []
+    def read_more(file, expected_api):
+        # Read the lettering, not the border/chevron. PSM 7 interprets the whole
+        # button frame as part of the word. The box is for this 1440x720 AVD.
+        # Verify the *whole* caption, including a transition away from Auto.
+        end=time.monotonic()+16; seen=set(); last_limit=None; limit_error='No game frame'
         while time.monotonic()<end:
             raw=r.base.snap(p)
-            if raw:
-                with Image.open(io.BytesIO(raw)) as im:
-                    try:cap=read_limit(im)[0]
-                    except ValueError:continue
-                    # Heading and renderer button, not the similar slider on page 1.
-                    crop=im.crop((210,315,685,448)).convert('L');buf=io.BytesIO();crop.save(buf,'PNG')
-                text=subprocess.run(['tesseract','stdin','stdout','--psm','7'],input=buf.getvalue(),capture_output=True,timeout=5,env={**os.environ,'OMP_THREAD_LIMIT':'1'}).stdout.decode().lower()
-                if 'render' in text and 'auto' in text.lower():
-                    (r.OUT/'more-settings.png').write_bytes(raw);return cap
+            if not raw:continue
+            with Image.open(io.BytesIO(raw)) as im:
+                try:last_limit=read_limit(im)[0]
+                except ValueError as e:
+                    limit_error=str(e);continue
+                (r.OUT/(file+'.png')).write_bytes(raw)
+                g=im.crop((279,365,582,402)).convert('L')
+            for threshold in (144,182):
+                ink=g.point(lambda v:255 if v>=threshold else 0)
+                if not ink.getbbox():continue
+                word=ink.crop(ink.getbbox());word=ImageOps.expand(ImageOps.invert(word.resize((3*word.width,3*word.height),Image.Resampling.BICUBIC)),border=18,fill=255)
+                buf=io.BytesIO();word.save(buf,'PNG')
+                result=subprocess.run(['tesseract','stdin','stdout','--psm','7'],input=buf.getvalue(),capture_output=True,check=True,timeout=5,env={**os.environ,'OMP_THREAD_LIMIT':'1'})
+                text=re.sub(r'[^a-z0-9]','',result.stdout.decode().casefold());seen.add(text[:100])
+                if text=='renderingapi'+expected_api:return last_limit
             time.sleep(.35)
-        raise AssertionError('Stock limit slider and chosen API were not visible on page two')
+        if last_limit is None:raise AssertionError('Stock limit on More settings: '+limit_error)
+        # Collect the independent cold-launch, cap, and actual graphics-device
+        # observations even if OCR fails. This job still fails on unread lettering.
+        caption_errors.append((file,expected_api,sorted(seen)));return last_limit
 
     with Image.open(io.BytesIO(frame('game-title'))) as im: ink = title_ink(im)
     tap(340,490); click('Performance Stats  ·  1.2'); click('Position: Lower left'); node('Position: Lower right')
@@ -72,13 +85,14 @@ def run():
         raise AssertionError('Unrecognized FOV caption/handle in stock Visuals')
     baseline=visuals('game');before_fov=fov(baseline);want_fov=before_fov
     with Image.open(io.BytesIO(baseline)) as im: original, _ = read_limit(im)
-    assert more()==original
+    time.sleep(1);tap(1274,64);assert read_more('more-auto','auto')==original
     # Select a DIFFERENT limit. Inspect the stock caption and handle after leaving
     # our page, then on a cold launch. A stored value in our own UI isn't evidence.
     fps,x=(144,1126) if original=='FPS Limit (30)' else (30,962)
     tap(x,384);time.sleep(.5);tap(445,384);node('Rendering API');click('OpenGL ES 3')
     node('Selected: OpenGL ES 3');node('Selection applies on the next launch. Vulkan is not in this build of Granny: Legacy.')
-    click('Close');time.sleep(.5);tap(135,64)
+    click('Close');time.sleep(.5);assert read_more('more-gles','opengles3')==f'FPS Limit ({fps})'
+    tap(135,64)
     def verify(raw):
         with Image.open(io.BytesIO(raw)) as im: assert read_limit(im)[0]==f'FPS Limit ({fps})'
         assert fov(raw)==want_fov
@@ -101,6 +115,7 @@ def run():
     print(f'::notice title=Installed FPS limit::{original} → {fps}. FOV {before_fov}° → {want_fov}°. Matched both stock captions and handles after Back and a cold launch; not measured frame rate.',flush=True)
     if isinstance(device,Exception):raise device
     print('::notice title=Restarted graphics device::'+device[:180],flush=True)
+    assert not caption_errors,('Unverified selected renderer caption',caption_errors)
 
 
 if __name__=='__main__':
@@ -108,6 +123,7 @@ if __name__=='__main__':
     except Exception:
         print('::error title=Installed settings::'+' | '.join(traceback.format_exc(limit=6).splitlines())[-1700:]);raw=r.base.snap(r.COPY)
         if raw:
+            (r.OUT/'stopped-menu.png').write_bytes(raw)
             im=Image.open(io.BytesIO(raw)).convert('L');im.thumbnail((384,192));b=io.BytesIO();im.save(b,'JPEG',quality=43);s=base64.b64encode(b.getvalue()).decode()
             for i in range(0,len(s),2500):print('::notice title=Stopped game frame::'+str(i)+' '+s[i:i+2500])
         print('::notice title=Game host messages::'+r.adb('logcat','-d','-t','500','-s','Unity:E','AndroidRuntime:E','ActivityTaskManager:I','*:S')[-2500:]);raise

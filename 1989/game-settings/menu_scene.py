@@ -62,10 +62,13 @@ def author(level,data):
         graphic=add(ui.component(template,'UnityEngine.UI.Image'),dict(m_GameObject=ref(go)))
         add(ui.component(template,'UnityEngine.UI.Outline'),dict(m_GameObject=ref(go)))
         button=ui.component(template,'UnityEngine.UI.Button');row=copy.deepcopy(level.typed(button));row.update(m_GameObject=ref(go),m_TargetGraphic=ref(graphic));row['m_OnClick']['m_PersistentCalls']['m_Calls']=copy.deepcopy(ui.sounds)+events;b.component(go,b.insert(button,row))
-        text,tr=ui.rect(receiver or 'Caption',rt,0,0,width*.82,92);b.existing(tr)['m_LocalScale']=dict(x=-1. if reverse else 1.,y=2.,z=1.);ui.render(text)
-        add(ui.component(template+'/BackT','TMPro.TextMeshProUGUI'),dict(m_GameObject=ref(text),m_text=label,m_RaycastTarget=False,m_enableAutoSizing=True,m_fontSizeMin=18.,m_HorizontalAlignment=2,m_VerticalAlignment=512))
+        # The stock face has a painted chevron. Reserve its side of the face
+        # for the arrow instead of drawing the current API underneath it. The
+        # parent's mirror automatically reserves the left side on Back.
+        text,tr=ui.rect(receiver or 'Caption',rt,-width*.065,0,width*.70,92);b.existing(tr)['m_LocalScale']=dict(x=-1. if reverse else 1.,y=2.,z=1.);ui.render(text)
+        add(ui.component(template+'/BackT','TMPro.TextMeshProUGUI'),dict(m_GameObject=ref(text),m_text=label,m_RaycastTarget=False,m_enableAutoSizing=True,m_fontSizeMin=18.,m_enableWordWrapping=False,m_HorizontalAlignment=2,m_VerticalAlignment=512))
     navigation('More settings',v.path_id,(1,1),(-250,-94),430,[ui.active(more,True),reparent(r),ui.active(vg,False),ui.url('roto1989-game://settings/visuals')])
     _,heading=ui.rect('Page title',r,0,-76,1250,100,anchor=(.5,1));ui.font=ui.component('UI/PartVisuals/VisualsT','TMPro.TextMeshProUGUI');ui.text('VISUALS  /  MORE SETTINGS',heading,54)
-    navigation('Rendering API',r,(.5,.5),(-400,-36),640,[ui.url('roto1989-game://settings/render')],receiver='1989 Renderer caption')
+    navigation('Rendering API',r,(.5,.5),(-400,-36),750,[ui.url('roto1989-game://settings/render')],receiver='1989 Renderer caption')
     navigation('Back',r,(0,1),(213,-94),334,[ui.active(vg,True),reparent(v.path_id),ui.active(more,False)],reverse=True)
     return b.finish()
