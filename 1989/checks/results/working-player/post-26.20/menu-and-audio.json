@@ -1,0 +1,100 @@
+{
+  "source": "3d9d4bceeb00e437c9b985c0fc5f70f276cd16df",
+  "run": 52165257728,
+  "menu": {
+    "job": 161307332286,
+    "conclusion": "failure",
+    "page": "Matched MOD MENU ink between Play/Quit (0.896); the button opened the installed library. Stats position, colour and frame time responded.",
+    "frames": "25 distinct producer timestamps spanning 3.18 s in game process 6917.",
+    "stopped": "More settings caption/slider could not be read. No cold-backend result from this job."
+  },
+  "tracks": {
+    "job": 161307332133,
+    "conclusion": "success",
+    "output": {
+      "originalTitle": {
+        "windows": 49,
+        "audible": 49,
+        "longest": {
+          "title": 0,
+          "background": 0,
+          "chase": 0
+        }
+      },
+      "originalBedroom": {
+        "windows": 49,
+        "audible": 49,
+        "longest": {
+          "title": 0,
+          "background": 0,
+          "chase": 0
+        }
+      },
+      "customTitle": {
+        "windows": 49,
+        "audible": 49,
+        "longest": {
+          "title": 49,
+          "background": 0,
+          "chase": 0
+        }
+      },
+      "customBedroom": {
+        "windows": 49,
+        "audible": 49,
+        "longest": {
+          "title": 0,
+          "background": 49,
+          "chase": 0
+        }
+      },
+      "retainedTitle": {
+        "windows": 49,
+        "audible": 49,
+        "longest": {
+          "title": 49,
+          "background": 0,
+          "chase": 0
+        }
+      },
+      "restoredBedroom": {
+        "windows": 49,
+        "audible": 49,
+        "longest": {
+          "title": 0,
+          "background": 0,
+          "chase": 0
+        }
+      }
+    },
+    "clicks": {
+      "noTap": {
+        "rate": 44100,
+        "peak": 0.0234,
+        "atMs": 1600,
+        "beforeTap": 0.021,
+        "fixtureTitleWindows": 49
+      },
+      "Play": {
+        "rate": 44100,
+        "peak": 0.9564,
+        "atMs": 1813,
+        "beforeTap": 0.0775
+      },
+      "Mod Menu": {
+        "rate": 44100,
+        "peak": 0.9565,
+        "atMs": 1815,
+        "beforeTap": 0.0224
+      },
+      "Close": {
+        "rate": 44100,
+        "peak": 0.9592,
+        "atMs": 1754,
+        "beforeTap": 0.0548
+      }
+    },
+    "installedAudio": "Title, ordinary gameplay, normal/alternate Granny hunt clips and opted-in spider hunt resolved to the selected PCM through FMOD. All unrelated clips and original sample data matched stock.",
+    "inventory": "Mod Menu added 50 missing colours, then 12 missing local purchases. Repeat added none. Shop showed the Grandpa prerequisite unlocked and still zero coins."
+  }
+}

@@ -1,0 +1,98 @@
+{
+  "source": "3d9d4bceeb00e437c9b985c0fc5f70f276cd16df",
+  "run": 52165257748,
+  "job": 161307332676,
+  "artifact": 17998977008,
+  "artifactDigest": "sha256:5d80069702b29a1cc147fa2923f0461677374c4e959df5d843f11a0dcb93d2b4",
+  "reportedModel": {
+    "input": "eb55994258405808b362f47678079ee673c6f9606a5c36c210455ee2ee22a801",
+    "installed": "7920ad6158e262fa65ac71c298da3a6a5a3b328059ecd94b0c6bcb087b806949",
+    "parts": {
+      "body": {
+        "vertices": 1531,
+        "triangles": 3054,
+        "attachment": "skinned"
+      },
+      "eyes": {
+        "vertices": 151,
+        "triangles": 238,
+        "attachment": "Bip01 Head"
+      },
+      "hat": {
+        "vertices": 164,
+        "triangles": 324,
+        "attachment": "Bip01 Head"
+      },
+      "key": {
+        "vertices": 108,
+        "triangles": 212,
+        "attachment": "Bip01 Neck"
+      },
+      "rope": {
+        "vertices": 60,
+        "triangles": 120,
+        "attachment": "Bip01 Neck"
+      },
+      "prop": {
+        "vertices": 288,
+        "triangles": 588,
+        "attachment": "Bip01 R Hand"
+      }
+    },
+    "views": {
+      "overview": {
+        "foregroundAreas": [
+          1869,
+          1830,
+          1836,
+          1821,
+          1831,
+          1831
+        ],
+        "frames": 6,
+        "changedShapePixels": 2405
+      },
+      "upperBody": {
+        "foregroundAreas": [
+          9719,
+          9681,
+          9835,
+          9745,
+          9824,
+          9658
+        ],
+        "frames": 6,
+        "changedShapePixels": 260
+      }
+    },
+    "stockShader": true,
+    "embeddedSantaHat": true
+  },
+  "isolatedEmpty": {
+    "foregroundAreas": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      35
+    ],
+    "frames": 6,
+    "samplePixels": 23040
+  },
+  "restored": {
+    "foregroundAreas": [
+      12813,
+      12812,
+      12926,
+      12242,
+      12288,
+      12542
+    ],
+    "frames": 6,
+    "changedShapePixels": 283
+  },
+  "originalPhysicsAndAnimation": 2765,
+  "otherOriginalObjects": 27934,
+  "scope": "Android 14 side-by-side, private camera tracks living renderer; sign/install for each change, not hot reload. Original colliders and animation components byte-identical, not a physical reach trial."
+}
