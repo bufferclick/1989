@@ -1,5 +1,6 @@
 """Offline checks of pack identity and publication guards. No upload, tag, or APK."""
 import json
+import shutil
 from pathlib import Path
 import tempfile
 import unittest
@@ -12,7 +13,23 @@ from upgrade_pair import credits_input
 class OfficialBatch(unittest.TestCase):
     def test_actual_files_rebuild_and_credits_keep_the_issued_family(self):
         cfg=pub.spec()
-        with tempfile.TemporaryDirectory() as t: rows=pub.batch(Path(t), cfg)
+        with tempfile.TemporaryDirectory() as t:
+            out=Path(t)/'out';out.mkdir()
+            if cfg['tag']=='roto-mods-26.18':
+                # Replay the issued batch in an isolated tree. The live publisher
+                # must NOT fall back to an archive when asked for a retired pack.
+                root=Path(t)/'tree';mods=root/'1989/mods';projects=root/'1989roto';mods.mkdir(parents=True);projects.mkdir()
+                receipt=json.loads((pub.ROOT/'1989/checks/results/mod-studio/v26.18/delivery.json').read_bytes())
+                for folder in ('better-controls','no-start-credits','textures'):
+                    shutil.copytree(pub.ROOT/'1989roto/mods-src'/folder,projects/'mods-src'/folder)
+                for n in cfg['packs']:
+                    src=(pub.HERE.parent/'ci/fixtures/public-26.19' if n==pub.CREDITS_NAME else pub.ROOT/'1989/mods')/n
+                    project=Path(n).with_suffix('.1989project');shutil.copyfile(src,mods/n);shutil.copyfile(pub.ROOT/'1989roto'/project,projects/project)
+                with patch.object(pub,'ROOT',root):rows=pub.batch(out,cfg)
+                for n,r in zip(cfg['packs'],rows,strict=True):
+                    self.assertEqual(receipt['assets'][cfg['tag']][n],dict(size=r['bytes'],digest='sha256:'+r['sha256'],browser_download_url=r['file']))
+                self.assertEqual(receipt['observed'],[[r[k] for k in ('id','bundleId','version')] for r in rows])
+            else:rows=pub.batch(out,cfg)
         self.assertEqual([r['requiresPlayer'] for r in rows],list(cfg['packs'].values()))
         self.assertEqual(len({r['id'] for r in rows}),len(rows))
         prior=json.loads((pub.ROOT/'1989roto/web/src/mod-releases.json').read_bytes())

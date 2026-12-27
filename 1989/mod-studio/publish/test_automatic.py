@@ -20,8 +20,11 @@ class Promotion(unittest.TestCase):
 
     def test_issued_and_working_credits_are_not_interchangeable(self):
         studio=Path(__file__).resolve().parents[1]
-        old=studio/'ci/fixtures/public-26.17'/CREDITS_NAME;working=studio.parent/'mods'/CREDITS_NAME
-        sha=hashlib.sha256(working.read_bytes()).hexdigest()
+        old=studio/'ci/fixtures/public-26.17'/CREDITS_NAME
+        # The selected 1.1 build input is now archived, not an active mod.
+        working=studio/'ci/fixtures/public-26.19'/CREDITS_NAME
+        record=json.loads((studio.parent/'checks/results/mod-studio/v26.18/record.json').read_bytes())
+        sha=record['sha256'][CREDITS_NAME]
         self.assertEqual(credits_input(old,issued=True)['version'],'1.0')
         self.assertEqual(credits_input(working,issued=False,candidate_sha=sha)['version'],'1.1')
         for path,public,expected in [(working,True,None),(old,True,sha),(old,False,sha),(working,False,None)]:
