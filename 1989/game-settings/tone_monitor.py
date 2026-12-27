@@ -46,6 +46,10 @@ def classify(pcm, pitches):
 
 
 def capture(pitches):
+    return measure_output(lambda pcm:classify(pcm,pitches))
+
+
+def measure_output(measure, tap=None):
     """Tap the disposable emulator's mixed *output* before the host sound driver.
     No microphone or default recording source. The console produces WebM; keep it
     only in a private RAM-backed directory, decode only the audio, return counts.
@@ -59,17 +63,22 @@ def capture(pitches):
     with tempfile.TemporaryDirectory(dir='/dev/shm') as tmp:
         clip=Path(tmp)/'output.webm'
         console('screenrecord','start','--size','160x80','--fps','3','--time-limit','9',str(clip))
-        try:time.sleep(5)
+        try:
+            if tap is None:time.sleep(5)
+            else:
+                time.sleep(1.2);tap();time.sleep(3.5)
         finally:console('screenrecord','stop')
-        return read_output(clip,pitches)
+        return measure(output_pcm(clip))
 
 
-def read_output(clip,pitches):
+def read_output(clip,pitches):return classify(output_pcm(clip),pitches)
+
+
+def output_pcm(clip):
     from imageio_ffmpeg import get_ffmpeg_exe
     if not clip.is_file() or not 0<clip.stat().st_size<8*1024*1024:raise RuntimeError('No bounded emulator output received')
     decode=subprocess.run([get_ffmpeg_exe(),'-nostdin','-loglevel','error','-i',str(clip),'-map','0:a:0',
                            '-t','8','-ac','1','-ar',str(RATE),'-f','s16le','pipe:1'],capture_output=True,timeout=12)
     if decode.returncode:raise RuntimeError('No emulator audio stream to decode: '+decode.stderr.decode(errors='replace')[-180:])
-    stats=classify(decode.stdout,pitches)
-    assert stats['windows']>=15,('Too few emulator output samples',stats)
-    return stats
+    if len(decode.stdout)<15*WINDOW*2:raise RuntimeError('Too few emulator output samples')
+    return decode.stdout

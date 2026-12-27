@@ -53,22 +53,51 @@ def run(*,playback=False):
         # Use actual game checkboxes, not prefs or forced playback on a test source.
         intro=r.intro_tools();intro.tap(p,340,390);options=r.base.REFS/'after-play-8s.png'
         boxes=((1170,628,1393,687),(626,25,827,67))
-        def options_frame(suffix):
-            raw=intro.frame(p,label+suffix,options,boxes)
-            with Image.open(io.BytesIO(raw)) as im:return im.convert('L')
-        frame=options_frame('-options')
-        for xy,want in ((MUSIC,True),(GRANNY,False)):
-            if checked(frame,xy)!=want:
-                intro.tap(p,*xy);time.sleep(.8);frame=options_frame('-ready')
-        assert checked(frame,MUSIC) and not checked(frame,GRANNY)
+        with Image.open(options) as src:ref=src.convert('L')
+        intro.frame(p,label+'-options',options,boxes)
+        def wait_checks(suffix,wanted):
+            # A freshly pressed toggle can still be tinted. Wait for a readable
+            # result of that one tap, without trusting a gray square or re-tapping.
+            deadline=time.monotonic()+15;last='No matching Options page'
+            while time.monotonic()<deadline:
+                raw=r.base.snap(p);assert raw, 'Game left the foreground during Options'
+                if r.base.labels_match(raw,ref,boxes):
+                    try:
+                        with Image.open(io.BytesIO(raw)) as im:state={xy:checked(im,xy) for xy in (MUSIC,GRANNY)}
+                        if all(state[k]==v for k,v in wanted.items()):
+                            (r.OUT/(label+suffix+'.png')).write_bytes(raw);return state
+                        last=str(state)
+                    except ValueError as exc:last=str(exc)
+                time.sleep(.35)
+            (r.OUT/(label+suffix+'-unmatched.png')).write_bytes(raw)
+            raise ValueError(label+' Options: '+last)
+        state=wait_checks('-before',{});wanted={}
+        for xy,on in ((MUSIC,True),(GRANNY,False)):
+            wanted[xy]=on
+            if state[xy]!=on:
+                intro.tap(p,*xy);state=wait_checks('-ready',wanted)
+        assert state==wanted
         intro.tap(p,1280,657);ref,regions,point=intro.SPECS['tips'];intro.frame(p,label+'-tips',ref,regions);time.sleep(1);intro.tap(p,*point)
         intro.frame(p,label+'-hud',intro.HUD,intro.STICK);listen(label);intro.frame(p,label+'-after',intro.HUD,intro.STICK)
+
+    def check_bedroom(label):
+        try:bedroom(label)
+        except (AssertionError,ValueError,RuntimeError,OSError,subprocess.SubprocessError) as exc:
+            measured[label]={'unavailable':str(exc)}
+            print('::notice title=Bedroom output unavailable::'+label+': '+str(exc)[:400],flush=True)
+            # Keep the installed clip and independent restore checks. A missing
+            # gameplay measurement still fails the output assertion below.
 
     sign('Install');base=clips(r.APK)
     if playback:r.shell('cmd','media_session','volume','--stream','3','--set','10')
     listen('originalTitle')
     if playback:
-        bedroom('originalBedroom');r.base.start(p,r.STATS_ACTIVITY);title(p)
+        from click_monitor import observe as observe_clicks, passed as clicks_passed
+        try:clicks=observe_clicks(r,p,base[0],title)
+        except (ValueError,RuntimeError,AssertionError,OSError,subprocess.SubprocessError) as exc:
+            clicks={'unavailable':str(exc)};r.base.start(p,r.STATS_ACTIVITY);title(p)
+        (r.OUT/'title-cue-output.json').write_text(json.dumps(clicks,indent=2)+'\n')
+        check_bedroom('originalBedroom');r.base.start(p,r.STATS_ACTIVITY);title(p)
     open_mod('Unlock All');click('Coin-shop purchases');click('Unlock missing items');node('Unlocked 50 missing items. Reopen the Shop or Inventory to see them.')
     click('Coin-shop purchases');click('Unlock missing items');node('Unlocked 12 missing items. Reopen the Shop or Inventory to see them.');click('Unlock missing items');node('Already owned. Nothing changed.');click('Back');click('Close');shop(p,'all-owned-zero-coins',0,unlocked=True)
     print('::notice title=Local unlock readback::Mod Menu added 50 missing colours, then 12 missing local purchases. Repeat added none. Shop showed the Grandpa prerequisite unlocked and still zero coins.',flush=True)
@@ -80,7 +109,7 @@ def run(*,playback=False):
     print('::notice title=Installed music readback::Title, ordinary gameplay, normal/alternate Granny hunt clips and opted-in spider hunt resolved to the selected PCM through FMOD. All unrelated clips and original sample data matched stock.',flush=True)
     listen('customTitle')
     if playback:
-        bedroom('customBedroom');r.base.start(p,r.STATS_ACTIVITY);title(p)
+        check_bedroom('customBedroom');r.base.start(p,r.STATS_ACTIVITY);title(p)
     # A cold restart/update is not evidence of ownership by itself. Check the visible
     # Shop and ask the missing-only action about both groups again in the new process.
     open_mod('Unlock All');click('Unlock missing items');node('Already owned. Nothing changed.');click('Back');click('Close');shop(p,'cold-unlock',0,unlocked=True)
@@ -89,7 +118,7 @@ def run(*,playback=False):
     print('::notice title=Independent restore::Turning off ordinary gameplay and spider coverage restored their stock clip metadata and audio while leaving title and regular chase custom.',flush=True)
 
     if playback:
-        listen('retainedTitle');bedroom('restoredBedroom')
+        listen('retainedTitle');check_bedroom('restoredBedroom')
         (r.OUT/'music-output.json').write_text(json.dumps(measured,indent=2)+'\n')
         assert all('longest' in stats and stats['audible']>=5 for stats in measured.values()),measured
         def heard(label,key):return measured[label]['longest'][key]>=5  # ≥0.5 s continuously
@@ -97,6 +126,8 @@ def run(*,playback=False):
         assert not heard('originalBedroom','background') and heard('customBedroom','background') and not heard('restoredBedroom','background'),measured
         assert all(not heard(label,'background' if label.endswith('Title') else 'title') for label in measured),measured
         print('::notice title=Game output readback::Heard the two-note fixture signature at the title and in the ordinary Day 1 bedroom, then only at title after disabling background. No pursuit or physical speaker claim.',flush=True)
+        assert clicks_passed(clicks),('Stock button sound not established at all three controls',clicks)
+        print('::notice title=Title click output::Matched the stock click in Play, Mod Menu and its Close action; absent in the untapped control.',flush=True)
 
 if __name__=='__main__':
     try:run(playback='--playback' in sys.argv[1:])
