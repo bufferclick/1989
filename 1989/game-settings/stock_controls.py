@@ -65,3 +65,23 @@ def display_sprites(level,title):
         for idx in ids:
             o=sf.objects[idx];s=o.read_typetree();d=s['m_RD'];t=sf.objects[d['texture']['m_PathID']].read_typetree();rows.append([s['m_Name'],d['textureRect'],d['settingsRaw'],t['m_Width'],t['m_Height'],t['m_TextureFormat'],t['m_MipCount'],t['m_StreamData'],len(t['image data'])])
     print('::notice title=Button sprite sources::'+json.dumps(rows,separators=(',',':')),flush=True)
+
+
+def preset_inputs(apk,level,raw):
+    import re
+    import texture2ddecoder
+    from recipe import directory,expand
+    from PIL import Image
+    from selector import Bank
+    _,_,blocks,banks=directory(raw); sf=level.shared;rows={}
+    for idx in (2124,2101,2119,2127,2120):
+        s=sf.objects[idx].read_typetree();t=sf.objects[s['m_RD']['texture']['m_PathID']].read_typetree();d=t['m_StreamData'];start=banks[d['path']][0]+d['offset'];pix=b''
+        for pos,at,n,c,flags in blocks:
+            a=max(start,pos)-pos;b=min(pos+n,start+d['size'])-pos
+            if a<b:pix+=expand(raw[at:at+c],flags&63,n)[a:b]
+        size=(t['m_Width'],t['m_Height']);im=Image.frombytes('RGBA',size,texture2ddecoder.decode_etc2a8(pix,*size),'raw','BGRA') if t['m_TextureFormat']==47 else Image.frombytes('RGBA',size,pix)
+        rgba=[x for x in im.getdata() if x[3]>=32];rows[s['m_Name']]=[len(rgba),[min(x[k] for x in rgba) for k in range(4)],[max(x[k] for x in rgba) for k in range(4)],s['m_Rect'],s['m_Pivot']]
+    b=Bank(level.sf,level)
+    for key,path in [('Drop','UI_Elements/MainUIElements/DropObjectAction/DropText'),('Use','UI_Elements/MainUIElements/RemoteUse/TextAction')]:
+        go=b.named(path).read().m_GameObject.m_PathID;o,=[o for p in level.sf.objects[go].read_typetree()['m_Component'] for o in [level.sf.objects[p['component']['m_PathID']]] if o.type.name=='MonoBehaviour' and level.script(o)[1]=='TMPro.TextMeshProUGUI'];t=level.typed(o);rows[key]=[t['m_fontAsset'],t['m_fontStyle'],t['m_fontColor'],t['m_sharedMaterial'],t['m_text'],[x.path for x in level.sf.externals]]
+    print('::notice title=Build preset source faces::'+json.dumps(rows,separators=(',',':')),flush=True)
