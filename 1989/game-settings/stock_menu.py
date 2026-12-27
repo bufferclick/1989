@@ -16,7 +16,7 @@ def collect(apk):
         b=Bank(sf,level);rows=[];sounds=[]
         for g,tr in b.tr.items():
             name=b.names[g];path=b.path(tr.path_id)
-            match= (scene=='title' and (path.startswith('UI/FirstPart/') and path.count('/')<=3 or ('visual' in path.lower() and path.count('/')<=5))) or (scene=='house' and 'ControlsManagement' in path and path.count('/')<=4)
+            match= (scene=='title' and (path.startswith('UI/FirstPart/') and path.count('/')<=3 or ('visual' in path.lower() and path.count('/')<=5))) or (scene=='house' and ('ControlsManagement' in path or 'Pause' in path) and path.count('/')<=5)
             parts=[]
             for part in sf.objects[g].read_typetree()['m_Component']:
                 o=sf.objects[part['component']['m_PathID']];kind=o.type.name if o.type.name!='MonoBehaviour' else level.script(o)[1]
@@ -31,9 +31,15 @@ def collect(apk):
                 if kind not in ('RectTransform','Transform','CanvasRenderer'):parts.append([kind,o.path_id,info])
             if match and tr.type.name=='RectTransform':
                 t=tr.read_typetree();rows.append([path,[t[k] for k in ('m_AnchorMin','m_AnchorMax','m_AnchoredPosition','m_SizeDelta','m_LocalScale','m_Pivot')],parts]);
-        result[scene]=dict(ui=rows,sounds=sounds)
+        extra={}
+        for o in sf.objects.values():
+            if o.type.name!='MonoBehaviour':continue
+            kind=level.script(o)[1];g=o.parse_monobehaviour_head().m_GameObject.m_PathID
+            if kind in ('ColorToyCapsule','ControlsAndShit','MainMenu') or re.search(r'^((Item)?Colou?r|ChaseMusic|Inventory|MusicManager)',kind,re.I):
+                d=level.typed(o);extra[kind]=[b.path(b.tr[g].path_id),{k:v for k,v in d.items() if re.search('clip|music|sound|chase|skin|colou?r|purchas|usageUI|customized|stick',k,re.I) and len(str(v))<550},list(d)]
+        result[scene]=dict(ui=rows,sounds=sounds,fields=extra)
     result['audioClips']={name:[[o.path_id,o.peek_name()] for o in sf.objects.values() if o.type.name=='AudioClip' and re.search('spider|music|chase|theme|ambient|ambien|button|click|grannymenu',o.peek_name() or '',re.I)] for name,sf in [('sharedassets0',read(banks['sharedassets0.assets'])),('sharedassets1',level.shared)]}
     return result
 if __name__=='__main__':
     r=collect(Path(sys.argv[1]));b=base64.b64encode(zlib.compress(json.dumps(r,sort_keys=True,separators=(',',':')).encode())).decode();assert len(b)<84000
-    for i in range(0,len(b),9500):print('::notice title=Stock menu layout::'+str(i)+' '+b[i:i+9500])
+    for i in range(0,len(b),3000):print('::notice title=Stock menu layout::'+str(i)+' '+b[i:i+3000])
