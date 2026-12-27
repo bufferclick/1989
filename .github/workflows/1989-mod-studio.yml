@@ -3,13 +3,13 @@ on:
   workflow_dispatch:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['1989/skin-studio/skin_recipe.py','1989/skin-studio/observe.py','1989/host/unity-samples/Textures/Authoring/mobile_rig.py','1989/mods/TEXTURES.roto','1989roto/mods-src/textures/**','1989/spawn-lab/selector.py','1989/spawn-lab/caption.py','1989/optimization-lab/limit_label.py','1989/checks/results/mobile-1.3.3/frame-limits/**','1989/optimization-lab/benchmark.py','1989/optimization-lab/metrics.py','1989/world-settings/render_budget.py','1989/world-settings/signed_defaults.py','1989/mods/GrannyOptimized.roto','1989roto/mods-src/granny-optimized/**','1989/spawn-build/**','1989/mods/Granny-Spawn-Selector.roto','1989roto/mods-src/granny-spawn-selector/**','1989roto/Granny-Spawn-Selector.1989project','.github/workflows/1989-standalone-room-mod.yml','1989/world-settings/boot_logos.py','1989/android/app/src/main/java/app/buffer/n1989/Library.kt','1989/mod-studio/version.txt','1989/mod-studio/publish/retry.json','1989/mod-studio/app/**','1989/mod-studio/ci/**','1989/performance-lab/android/**','1989roto/mods-src/performance-stats/**','1989roto/mods-src/double-saturation/**','1989roto/tools/catalogue.py','1989/android/app/src/*/java/app/buffer/n1989/UpdateSource.kt','1989/android/app/src/main/java/app/buffer/n1989/Updates.kt','1989/android/app/src/main/java/app/buffer/n1989/ManagerReleases.kt','1989/android/app/build.gradle.kts','1989/checks/stock_surface.py','1989/wake-lab/recipe.py','1989/wake-lab/read_wake.py','1989roto/mods-src/fast-intro/**','1989/world-settings/fields.py','1989/intro-lab/*.py','1989/title-build/app/**','1989roto/tools/projects.py','1989roto/tools/compiler.py','.github/workflows/1989-mod-studio.yml']
+    paths: ['1989/mod-studio/publish/repair_upgrade.py','1989/skin-studio/skin_recipe.py','1989/skin-studio/observe.py','1989/host/unity-samples/Textures/Authoring/mobile_rig.py','1989/mods/TEXTURES.roto','1989roto/mods-src/textures/**','1989/spawn-lab/selector.py','1989/spawn-lab/caption.py','1989/optimization-lab/limit_label.py','1989/checks/results/mobile-1.3.3/frame-limits/**','1989/optimization-lab/benchmark.py','1989/optimization-lab/metrics.py','1989/world-settings/render_budget.py','1989/world-settings/signed_defaults.py','1989/mods/GrannyOptimized.roto','1989roto/mods-src/granny-optimized/**','1989/spawn-build/**','1989/mods/Granny-Spawn-Selector.roto','1989roto/mods-src/granny-spawn-selector/**','1989roto/Granny-Spawn-Selector.1989project','.github/workflows/1989-standalone-room-mod.yml','1989/world-settings/boot_logos.py','1989/android/app/src/main/java/app/buffer/n1989/Library.kt','1989/mod-studio/version.txt','1989/mod-studio/publish/retry.json','1989/mod-studio/app/**','1989/mod-studio/ci/**','1989/performance-lab/android/**','1989roto/mods-src/performance-stats/**','1989roto/mods-src/double-saturation/**','1989roto/tools/catalogue.py','1989/android/app/src/*/java/app/buffer/n1989/UpdateSource.kt','1989/android/app/src/main/java/app/buffer/n1989/Updates.kt','1989/android/app/src/main/java/app/buffer/n1989/ManagerReleases.kt','1989/android/app/build.gradle.kts','1989/checks/stock_surface.py','1989/wake-lab/recipe.py','1989/wake-lab/read_wake.py','1989roto/mods-src/fast-intro/**','1989/world-settings/fields.py','1989/intro-lab/*.py','1989/title-build/app/**','1989roto/tools/projects.py','1989roto/tools/compiler.py','.github/workflows/1989-mod-studio.yml']
 permissions: {contents: read}
 jobs:
   build:
     if: github.repository == 'bufferclick/1989' && github.ref == 'refs/heads/arena/8537d727-captest'
     runs-on: ubuntu-24.04
-    timeout-minutes: 56
+    timeout-minutes: 70
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
@@ -41,6 +41,30 @@ jobs:
           sudo rm -rf "$ANDROID_HOME/ndk" /opt/ghc /usr/local/.ghcup /usr/share/dotnet
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm; sudo udevadm settle; test -w /dev/kvm
+      # Read the already issued player on a distinct AVD. A passing same-version
+      # dev install is a regression result, never grounds for a public OTA.
+      - name: Select the published 26.20 retention control on repair builds
+        id: repair
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          if [[ $(cat 1989/mod-studio/version.txt) == 26.20 ]]; then
+            gh release download 1989-player-v26.20 -p 1989.apk -D "$RUNNER_TEMP/issued-26.20"
+            echo 'test=true' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Retain a populated public save across both in-place updates
+        if: steps.repair.outputs.test == 'true'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          avd-name: populated-retention
+          ram-size: 4096M
+          heap-size: 512M
+          disk-size: 9216M
+          disable-animations: true
+          emulator-options: -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -feature Vulkan -camera-back none -skin 720x1440
+          script: python3 1989/mod-studio/publish/repair_upgrade.py
       - name: Build, sign and export from the actual manager; install and compare both games
         uses: reactivecircus/android-emulator-runner@v2
         with:

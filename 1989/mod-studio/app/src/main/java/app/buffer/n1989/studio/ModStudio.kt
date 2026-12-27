@@ -32,6 +32,7 @@ class ModStudio : Activity() {
     private val version by lazy { packageManager.getPackageInfo(packageName,0).versionName.orEmpty() }
     private fun stack() = identity.apply(Packs.stack(lib))
     private val originalIcon by lazy { OriginalIcon(applicationContext) }
+    private var documentGame: String? = null
     private var gameToOpen: String? = null
     private var active = false
     private var installKind: String? = null
@@ -74,11 +75,11 @@ class ModStudio : Activity() {
             uiMode=(uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or night
         }))
     }
-    override fun onCreate(saved: Bundle?) { super.onCreate(saved);lastOffered=saved?.getString("dismissedOffer");gameToOpen=saved?.getString("openAfterInstall");installKind=saved?.getString("installation");resultPending=saved?.getBoolean("awaiting")==true
+    override fun onCreate(saved: Bundle?) { super.onCreate(saved);documentGame=saved?.getString("documentGame");lastOffered=saved?.getString("dismissedOffer");gameToOpen=saved?.getString("openAfterInstall");installKind=saved?.getString("installation");resultPending=saved?.getBoolean("awaiting")==true
         // Retire only the exact project-owned family, including pre-UUID installs.
         synchronized(Library.lock){lib.items().filter(ModDirectory::retired).forEach { lib.edit(it.id,"remove") }}
         live.render=renderer;draw() }
-    override fun onSaveInstanceState(out:Bundle){super.onSaveInstanceState(out);if(updateDialog?.isShowing!=true)out.putString("dismissedOffer",lastOffered);out.putString("openAfterInstall",gameToOpen);out.putString("installation",installKind);out.putBoolean("awaiting",resultPending)}
+    override fun onSaveInstanceState(out:Bundle){super.onSaveInstanceState(out);out.putString("documentGame",documentGame);if(updateDialog?.isShowing!=true)out.putString("dismissedOffer",lastOffered);out.putString("openAfterInstall",gameToOpen);out.putString("installation",installKind);out.putBoolean("awaiting",resultPending)}
     override fun onStart(){super.onStart();opening=true;updatePrefs.registerOnSharedPreferenceChangeListener(updateListener)}
     override fun onPostResume(){
         super.onPostResume();active=true;leavingForAction=false
@@ -180,7 +181,7 @@ class ModStudio : Activity() {
     }
     private fun controlScope(s:Stack)=if(global) "global" else s.branding.id
     private fun stamp(s: Stack) = hash(buildString {
-        append("menu-v1/$version/global:$global\n");for(r in s.rows)append("${r.id}:${r.manifest.getString("version")}:${r.manifest.getString("title")}:${r.on}\n");append(uriString ?: "installed"); append("\n"); append(target(s))
+        append("menu-v2/$version/global:$global\n");for(r in s.rows)append("${r.id}:${r.manifest.getString("version")}:${r.manifest.getString("title")}:${r.on}\n");append(uriString ?: "installed"); append("\n"); append(target(s))
         val options=BuildOptions(this@ModStudio,controlScope(s));if(s.intro)append("/intro:"+options.use("intro"));if(s.optimized)append("/budget:"+options.use("budget"))
         if(MUSIC in s.winners)append(MusicProfile(this@ModStudio,controlScope(s)).stamp())
         if(s.textures)append("\nvisual:").append(SkinProfile.current(this@ModStudio,controlScope(s))?:"original")
@@ -236,23 +237,35 @@ class ModStudio : Activity() {
     }
     private fun settingsGame():String {
         require(global){"Turn Global settings on to access the global game."}
-        val id=requireNotNull(prefs.getString("lastInstalledGame",null)){"Sign and install a global game first."}
-        require(studioPackage(id) && !BuildCopy.otherGameSigner(this,id)){"This game is not signed by your 1989 installation."}
-        require(runCatching { packageManager.getActivityInfo(android.content.ComponentName(id,SETTINGS_ACTIVITY),0).exported }.getOrDefault(false)){"Sign and install the global game with this edition first. Keep its data."};return id
+        val id=requireNotNull(prefs.getString("lastInstalledGame",null)){"No global game is selected. Check Installed game copies before signing or importing anything."}
+        require(studioPackage(id) && BuildCopy.localGame(this,id)!=null){"The selected same-key game was not found. Nothing was changed."}
+        require(runCatching { packageManager.getActivityInfo(android.content.ComponentName(id,SETTINGS_ACTIVITY),0).exported }.getOrDefault(false)){"This installed copy does not offer document transfer. Keep it installed; check Installed game copies rather than creating a new one."};return id
     }
+    // The GAME interprets the file, not the player. A new player must not promise
+    // merge semantics when the installed host still treats absent entries as defaults.
+    private fun supportsMerge(id:String)=runCatching {
+        val info=requireNotNull(BuildCopy.localGame(this,id)?.applicationInfo)
+        packageManager.getResourcesForApplication(info).assets.open("1989-game.properties").use { stream ->
+            java.util.Properties().apply { load(stream) }.getProperty("settingsTransfer")=="merge/1"
+        }
+    }.getOrDefault(false)
     private fun resetRenderer(){runCatching{
         val id=settingsGame();AlertDialog.Builder(this).setTitle("Reset renderer to Auto?").setMessage("Only the renderer choice in $id will change. This does not open Unity, import a document or change your saves.")
             .setPositiveButton("Reset renderer"){_,_->runCatching{startActivityForResult(Intent("app.buffer.n1989.RESET_RENDERER").setClassName(id,SETTINGS_ACTIVITY),GRAPHICS_RESET)}.onFailure{detail("Could not open the selected game’s repair screen.")}}.setNegativeButton("Cancel",null).show()
     }.onFailure{detail(it.localizedMessage?:"No global game selected.")}}
     private fun settingsFile(){
-        runCatching{settingsGame()}.onFailure{detail(it.localizedMessage?:"Global game unavailable.");return}
-        AlertDialog.Builder(this).setTitle("Global settings file").setMessage("Export supported offline game preferences, including FOV, controls and Shop balance, to a readable JSON file. Import applies only the entries in the document on the next cold game launch. Settings absent from it are kept. Accounts, keys and isolated games are not transferred.")
-            .setPositiveButton("Export"){_,_->runCatching{startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE,"global.settings"),SETTINGS_SAVE)}.onFailure{live.say("Android Files is unavailable.")}}
-            .setNeutralButton("Import"){_,_->pick(SETTINGS_LOAD)}.setNegativeButton("Cancel",null).show()
+        val id=runCatching{settingsGame()}.getOrElse{detail(it.localizedMessage?:"Global game unavailable.");return}
+        val merge=supportsMerge(id)
+        val dialog=AlertDialog.Builder(this).setTitle("Global settings file").setMessage("Selected game: $id\n\nExport supported settings and local progress, including controls and Shop balance. This does not open Unity or change the game. Use a new filename to keep older exports. It is not a full backup.\n\n"+if(merge)"Import changes entries present in your document at the next cold launch. Other settings are kept." else "Export only: this older game can erase settings missing from an imported document.")
+            .setPositiveButton("Export"){_,_->documentGame=id;runCatching{startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE,"global.settings"),SETTINGS_SAVE)}.onFailure{live.say("Android Files is unavailable.")}}
+            .setNegativeButton("Cancel",null)
+        if(merge)dialog.setNeutralButton("Import"){_,_->documentGame=id;pick(SETTINGS_LOAD)};dialog.show()
     }
     private fun transferSettings(uri:Uri,save:Boolean){
         runCatching{
-            val id=settingsGame();val i=Intent(if(save)"app.buffer.n1989.EXPORT_GLOBAL" else "app.buffer.n1989.IMPORT_GLOBAL").setClassName(id,SETTINGS_ACTIVITY).setData(uri)
+            val expected=documentGame;documentGame=null;val id=settingsGame()
+            require(id==expected && (save || supportsMerge(id))){"The selected game changed or cannot safely merge this file. Nothing was transferred."}
+            val i=Intent(if(save)"app.buffer.n1989.EXPORT_GLOBAL" else "app.buffer.n1989.IMPORT_GLOBAL").setClassName(id,SETTINGS_ACTIVITY).setData(uri)
             i.putExtra("supportsBetterControls",true);if(save)BetterLayout.savedGlobal(this)?.let{ i.putExtra("betterControls",it) }
             i.clipData=android.content.ClipData.newRawUri("global.settings",uri);i.addFlags(if(save) Intent.FLAG_GRANT_WRITE_URI_PERMISSION else Intent.FLAG_GRANT_READ_URI_PERMISSION)
             startActivityForResult(i,SETTINGS_TRANSFER)

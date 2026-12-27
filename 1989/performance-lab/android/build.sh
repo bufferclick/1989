@@ -6,20 +6,38 @@ android="$ANDROID_HOME/platforms/android-35/android.jar"; tools="$ANDROID_HOME/b
 javac --release 8 -classpath "$android" -d "$tmp/api" "$here/compile-only/com/unity3d/player/UnityPlayerActivity.java"
 python3 "$here/../../local-game/portable_keys.py" "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" "$tmp/StockSettingsNames.java"
 javac --release 8 -classpath "$android:$tmp/api" -d "$tmp/own" "$here"/src/app/buffer/n1989/game/*.java "$tmp/StockSettingsNames.java"
+# Compile regressions separately: no test class goes in stats.jar or the game.
+mkdir "$tmp/tests"
+javac --release 8 -classpath "$android:$tmp/own" -d "$tmp/tests" "$here/test/RendererChoiceTest.java"
+java -cp "$tmp/tests:$tmp/own:$android" app.buffer.n1989.game.RendererChoiceTest
 jar cf "$tmp/compile-only.jar" -C "$tmp/api" .; jar cf "$tmp/stats.jar" -C "$tmp/own" .
 # Keep both Android entry points and their Unity/Android callbacks by name. Shrink
 # only the app-owned adapter, never a class from the game or the compile-only jar.
 cat > "$tmp/host.pro" <<'EOF'
--dontobfuscate
--keep class app.buffer.n1989.game.StatsActivity { *; }
--keep class app.buffer.n1989.game.SettingsFileActivity { *; }
+# Minify only our private implementation. Short names live under our own
+# package, not in e.g. a.a where the original app may already define classes.
+-repackageclasses app.buffer.n1989.game.internal
+-keep,allowoptimization class app.buffer.n1989.game.StatsActivity { public *; protected *; }
+-keep,allowoptimization class app.buffer.n1989.game.SettingsFileActivity { public *; protected *; }
 EOF
 java -cp "$tools/lib/d8.jar" com.android.tools.r8.R8 --release --min-api 28 --lib "$android" --lib "$tmp/compile-only.jar" --pg-conf "$tmp/host.pro" --output "$tmp/dex" "$tmp/stats.jar"
 python3 - "$tmp/dex/classes.dex" "$out" "$here/host-max-bytes.txt" <<'PY'
 import hashlib,json,sys,struct,zipfile,os
 from pathlib import Path
 b=Path(sys.argv[1]).read_bytes(); dest=Path(sys.argv[2]);limit=int(Path(sys.argv[3]).read_text())
-assert b.startswith(b'dex\n') and 1024 <= len(b) <= limit <= 65536, 'Built-in host does not fit the player packaging budget'
+assert b.startswith(b'dex\n') and 1024 <= len(b) <= limit <= 65536, f'Built-in host {len(b)} bytes, budget {limit}'
+# Verify defined classes (not referenced framework classes) in the emitted DEX.
+(ns,strings,nt,types)=struct.unpack_from('<IIII',b,56);nc,defs=struct.unpack_from('<II',b,96)
+name=lambda off:struct.unpack_from('<I',b,off)[0]
+classes=set()
+for row in range(nc):
+    type_id=name(defs+32*row);assert type_id<nt
+    string_id=name(types+4*type_id);assert string_id<ns
+    i=name(strings+4*string_id)
+    while b[i]&128:i+=1
+    classes.add(b[i+1:b.index(b'\0',i+1)])
+assert len(classes)==nc and all(n.startswith(b'Lapp/buffer/n1989/game/') for n in classes)
+assert {b'Lapp/buffer/n1989/game/StatsActivity;',b'Lapp/buffer/n1989/game/SettingsFileActivity;'}<=classes
 print(f'::notice title=Built-in host size::{len(b)} of {limit} bytes')
 with zipfile.ZipFile(Path(os.environ['RUNNER_TEMP'])/'granny-legacy-v1.3.3.apk') as z:
     import re
