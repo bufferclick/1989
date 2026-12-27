@@ -22,8 +22,11 @@ def collect(apk):
             name=b.names[g];path=b.path(tr.path_id)
             match= (scene=='title' and (path.startswith('UI/FirstPart/') and path.count('/')<=3 or ('visual' in path.lower() and path.count('/')<=5))) or (scene=='house' and ('ControlsManagement' in path or 'Pause' in path or re.search('Joystick|CrouchStand|Crouching|MoveStick',path,re.I)) and path.count('/')<=5)
             parts=[]
+            if scene=='title' and re.search(r'InvB$|/Inventory(/|$)|/WeaponKey|/WPKey|/CarKey',path,re.I) and not re.search('TextMesh|/Label|Background|Checkmark',path,re.I):match=True
             for part in sf.objects[g].read_typetree()['m_Component']:
                 o=sf.objects[part['component']['m_PathID']];kind=o.type.name if o.type.name!='MonoBehaviour' else level.script(o)[1]
+                if kind=='ColorToyCapsule':
+                    t=level.typed(o);result['capsuleTargets']={k:[v,b.path(b.tr[g2].path_id) if g2 in b.tr else '',target.type.name] for k in ('InvB','WPKey_Rainbow','CarKey_Pink','Pliers','Screwdriver','InsertCoin') for v in [t[k]] for target in [sf.objects[v['m_PathID']]] for g2 in [target.path_id if target.type.name=='GameObject' else (target.parse_monobehaviour_head() if target.type.name=='MonoBehaviour' else target.read()).m_GameObject.m_PathID]}
                 if kind=='AudioSource' and re.search(r'music|chase|theme|ambient|ambien|spider|button|click',path,re.I):
                     t=o.read_typetree();sounds.append([path,o.path_id,t['m_audioClip'] if 'm_audioClip' in t else t.get('m_Resource'),t.get('m_PlayOnAwake')])
                 if not match:continue

@@ -2,7 +2,7 @@ name: Try the built-in settings pages in a locally signed game
 on:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['1989/game-settings/**','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/StudioPlan.kt','1989/performance-lab/android/src/app/buffer/n1989/game/PlayerPanel.java','.github/workflows/1989-game-settings-device.yml']
+    paths: ['1989/game-settings/menu_scene.py','1989/game-settings/check_menu.py','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/StudioPlan.kt','1989/performance-lab/android/src/app/buffer/n1989/game/PlayerPanel.java','.github/workflows/1989-game-settings-device.yml']
 permissions: {contents: read}
 jobs:
   controls:
