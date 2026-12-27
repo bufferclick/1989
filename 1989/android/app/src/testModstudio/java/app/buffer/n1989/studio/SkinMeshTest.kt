@@ -49,6 +49,27 @@ class SkinMeshTest {
         assertEquals(n,m.inputVertices);assertEquals(2*steps*steps,m.inputTriangles);assertTrue(m.triangles in 7000..8192);assertTrue(m.count in 3500..4096)
         val v=le(m.vertices);val ids=le(m.indices);val used=(0 until m.triangles*3).map{ids.getShort(2*it).toInt()};assertTrue(used.all{it in 0 until m.count});assertTrue(used.maxOf{v.getFloat(24*it)}>0.95f && used.minOf{v.getFloat(24*it)}<0.05f)
     }
+    @Test fun attachedMeshUsesItsNestedJointSpaceAndItsOwnDiffuseTile(){
+        val bytes=edit { doc ->
+            val meshes=doc.getJSONArray("meshes");val body=meshes.getJSONObject(0).getJSONArray("primitives").getJSONObject(0);body.put("material",0)
+            val prop=JSONObject(body.toString()).put("material",1);prop.getJSONObject("attributes").apply{remove("JOINTS_0");remove("WEIGHTS_0")}
+            meshes.put(JSONObject().put("primitives",JSONArray().put(prop)))
+            val nodes=doc.getJSONArray("nodes");nodes.getJSONObject(1).put("children",JSONArray().put(3))
+            nodes.put(JSONObject("{translation:[1,2,3],scale:[2,1,1],children:[4]}"))
+            nodes.put(JSONObject("{mesh:1,translation:[0,2,0.5]}"));nodes.put(JSONObject("{mesh:1}")) // outside the selected scene
+            doc.put("materials",JSONArray().put(JSONObject("{pbrMetallicRoughness:{baseColorFactor:[0,1,0,1]}}"))
+                .put(JSONObject("{extensions:{KHR_materials_pbrSpecularGlossiness:{diffuseTexture:{index:0},diffuseFactor:[1,0.5,1,1]}}}")))
+            doc.put("extensionsRequired",JSONArray().put("KHR_materials_pbrSpecularGlossiness"));doc.put("textures",JSONArray().put(JSONObject().put("source",0)))
+            // Stub only the image codec, not the bufferView or material selection.
+            doc.put("images",JSONArray().put(JSONObject().put("bufferView",5)))
+        }
+        var maps=0;val m=SkinMesh.decode(le(bytes),rig()){raw,tile->assertEquals(6,raw.remaining());maps++;IntArray(tile*tile){0xffcc8080.toInt()}}
+        assertEquals(1,maps);assertEquals(6,m.count);assertEquals(2,m.triangles);val v=le(m.vertices)
+        val rgba=requireNotNull(m.albedo);fun colour(i:Int):List<Int>{val uv=SkinMesh.NV*24+i*16;val x=(1024*v.getFloat(uv)).toInt();val y=(1024*v.getFloat(uv+4)).toInt();return (0..3).map{rgba[(y*1024+x)*4+it].toInt() and 255}}
+        for(i in 0..2){val j=i+3;val d=j*24;assertEquals(1+2*v.getFloat(i*24),v.getFloat(d),1e-5f);assertEquals(5+v.getFloat(i*24+4),v.getFloat(d+4),1e-5f);assertEquals(v.getFloat(i*24+8)-3.5f,v.getFloat(d+8),1e-5f)
+            assertEquals(listOf(0,255,0,255),colour(i));assertEquals(listOf(204,64,128,255),colour(j));val skin=SkinMesh.NV*40+j*32;assertEquals(1f,v.getFloat(skin),0f);assertEquals(17,v.getInt(skin+16))}
+        val ix=le(m.indices);assertEquals(listOf(0,2,1,3,5,4),(0..5).map{ix.getShort(2*it).toInt()})
+    }
     private fun refused(bytes:ByteArray,rig:JSONArray=rig()){assertTrue("incompatible model accepted",runCatching{SkinMesh.decode(bytes,rig)}.isFailure)}
     @Test fun rejectUnmappedJointsRestMismatchAndOutOfRangeTables(){
         val name=rig();name.getJSONObject(3).put("name","Wrong root");refused(fixture,name)

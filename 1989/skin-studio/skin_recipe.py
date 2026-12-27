@@ -152,7 +152,7 @@ def build(apk, world, dest, observe=False):
         out=dict(schema=1,stock=STOCK,observer=observe,meshId=new,bones=[dict(name=b['name'],inverseBind=b['inverseBind']) for b in rig['bones']],blocks=blocks,headers=headers)
         pack_reservation(blocks)
         dest.write_text(json.dumps(out,separators=(',',':'),allow_nan=False)+'\n')
-        print('::notice title=Stock skin slot::'+json.dumps(dict(mesh=new,vertices=VERTICES,indices=INDICES,changedBlocks=len(blocks),originalMeshUntouched=True,observer=observe,onlyReference='living Granny, m_Mesh',scope='Asset layout, not a device observation')))
+        print('::notice title=Stock skin slot::'+json.dumps(dict(mesh=new,vertices=VERTICES,indices=INDICES,changedBlocks=len(blocks),originalMeshUntouched=True,observer=observe,selectableReferences='living Granny, mesh and (for a custom atlas) material only',scope='Asset layout, not a device observation')))
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('stock',type=Path);p.add_argument('world',type=Path);p.add_argument('out',type=Path);p.add_argument('--test-camera',action='store_true');a=p.parse_args();build(a.stock,json.loads(a.world.read_bytes()),a.out,a.test_camera)

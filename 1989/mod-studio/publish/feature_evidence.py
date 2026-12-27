@@ -43,6 +43,9 @@ def observed(kind,row):
         require(max(views['empty']['foregroundAreas'])<=65,'Blank geometry did not isolate the upper body')
         require(overview['empty']['frames']==views['empty']['frames'] and max(overview['empty']['foregroundAreas'])<.65*min(median(overview[k]['foregroundAreas']) for k in ('narrow','wide')),'Unrelated geometry dominates the whole-body measurement')
         require(row['otherOriginalObjectsChecked']>=row['physicsAndAnimationObjects']>10 and len({apks[k] for k in ('narrow','wide','empty')})==3 and all(re.fullmatch(r'[a-f0-9]{64}',h) for h in apks.values()),'Missing installed comparison, original bindings or restoration')
+        if edition_code(row.get('edition','26.18'))>26020 or 'reportedModel' in row:
+            g=row['reportedModel'];require(g['input']=='eb55994258405808b362f47678079ee673c6f9606a5c36c210455ee2ee22a801' and re.fullmatch(r'[a-f0-9]{64}',g['installed']) and g['installed'] not in apks.values() and g['embeddedSantaHat'] and g['stockShader'],'Missing installed reported character and material check')
+            require(all(g['views'][v]['frames']>=4 and g['views'][v]['changedShapePixels']>60 for v in ('upperBody','overview')),'Reported model did not animate in both views')
     elif kind=='boot-check':
         def cold(r,visible):return r['sampleHz']==6 and r['stockMatches']>=2 and r['signedFrames']>=2 and (r['signedMatches']>=2 if visible else r['signedMatches']==0)
         require(cold(row['unity'],False) and cold(row['withoutStats'],False) and row['emulatedBatteryC']==[31.6,35.7],'Missing cold comparison or visible battery readings')

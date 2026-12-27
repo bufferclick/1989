@@ -32,7 +32,7 @@ internal object SkinProfile {
             val h=ByteBuffer.wrap(header).order(ByteOrder.LITTLE_ENDIAN)
             require(h.int==0x46546c67 && h.int==2){"Expected a GLB 2.0 model"};val length=h.int.toLong() and 0xffffffffL
             require(length in 32L..Int.MAX_VALUE.toLong()){"This GLB exceeds Android's single-buffer address range"}
-            require(folder.usableSpace>=length+4L*1024*1024){"Not enough free space to optimize this model"}
+            require(folder.usableSpace>=length+20L+SkinMesh.NV*72L+SkinMesh.NI*2L+SurfaceAtlas.SIZE*SurfaceAtlas.SIZE*4L){"Not enough free space to optimize this model"}
             temp.outputStream().buffered().use { out->out.write(header);val b=ByteArray(65536);var left=length-header.size
                 while(left>0){val n=stream.read(b,0,minOf(left,b.size.toLong()).toInt());require(n>0){"Incomplete GLB"};out.write(b,0,n);left-=n};require(stream.read()==-1){"Unexpected trailing GLB data"} }
             val mesh=decode(temp,spec(c));val cache=File.createTempFile("optimized-",null,folder)

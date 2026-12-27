@@ -13,6 +13,7 @@ from mobile_rig import LIVE,inspect
 from build_skin import rig,probe,encode
 from viewports import CAMERAS,VIEWS,pixel_box
 import dense_probe
+from reported_model import INPUT, fitted_parts
 
 
 def actor(scene):
@@ -30,7 +31,7 @@ def installed(src,geometry):
     with zipfile.ZipFile(f) as z: raw=z.read(ASSET)
     data,_=select(raw,re.compile(r'level1|sharedassets0\.assets'));run=read(data['level1']);bank=read(data['sharedassets0.assets']);o=run.objects[src['actor']];visual=o.read_typetree();ptr=visual['m_Mesh'].copy();visual['m_Mesh']=src['ref']
     if geometry=='grandpa':
-        mp,=visual['m_Materials'];assert mp=={'m_FileID':3,'m_PathID':ptr['m_PathID']+2};material=bank.objects[mp['m_PathID']].read_typetree();assert material['m_Name']=='1989 chosen surface'
+        mp,=visual['m_Materials'];assert mp=={'m_FileID':3,'m_PathID':ptr['m_PathID']+2};material=bank.objects[mp['m_PathID']].read_typetree();assert material['m_Name']=='1989 chosen surface' and material['m_Shader']==bank.objects[67].read_typetree()['m_Shader']
         tex,=[v['m_Texture'] for k,v in material['m_SavedProperties']['m_TexEnvs'] if k=='_MainTex'];assert tex=={'m_FileID':0,'m_PathID':mp['m_PathID']-1};atlas=bank.objects[tex['m_PathID']].read_typetree();assert atlas['m_Name']=='1989 chosen albedo' and len(atlas['image data'])==4*1024**2
         from PIL import ImageStat
         albedo=Image.frombytes('RGBA',(1024,1024),bytes(atlas['image data'])).transpose(Image.Transpose.FLIP_TOP_BOTTOM)
@@ -39,6 +40,7 @@ def installed(src,geometry):
         hat=albedo.crop((684,2,1018,338)).resize((64,64)).convert('RGB');assert sum(r>g*1.3 and r>b*1.3 and r>65 for r,g,b in hat.getdata())>=300,ImageStat.Stat(hat).mean
         visual['m_Materials']=src['renderer']['m_Materials']
     assert visual==src['renderer'] and bank.objects[588].get_raw_data()==src['stockMesh'];assert ptr['m_FileID']==3
+    assert all(hashlib.sha256(bank.objects[i].get_raw_data()).digest()==h for i,h in src['stockSurface'].items()), 'Original material or texture changed'
     if geometry=='disabled':
         assert ptr==src['ref'] and run.objects[src['holder']].read_typetree()==src['parent'] and all(hashlib.sha256(run.objects[i].get_raw_data()).digest()==digest for i,digest in src['unmodified'].items());return ident
     # Byte-compare ALL original run objects (including scripts, layers, bones,
@@ -58,8 +60,7 @@ def installed(src,geometry):
         assert ptr['m_PathID']!=588;m=bank.objects[ptr['m_PathID']].read_typetree();assert m['m_Name']=='1989 chosen visual' and m['m_BindPose']==src['bind'] and m['m_VertexData']['m_VertexCount']==4096
         verts=bytes(m['m_VertexData']['m_DataSize']);ix=bytes(m['m_IndexBuffer']);assert len(verts)==4096*72 and len(ix)==24576*2
         if geometry=='grandpa':
-            used=struct.unpack_from('<'+str(m['m_SubMeshes'][0]['indexCount'])+'H',ix);assert len(set(used))>1700 and max(used)<4096 and len(used)>12000
-            bones={b for v in set(used) for a,b in zip(*[struct.unpack_from(q,verts,4096*40+32*v+d) for q,d in [('<4f',0),('<4i',16)]]) if a>0};assert len(bones)>=15 and all(0<=b<39 for b in bones)
+            ident['parts']=fitted_parts(verts,ix,m['m_SubMeshes'][0]['indexCount'],src['names'])
             return ident
         if len(geometry['vertices'])>65536:
             result=dense_probe.installed_mesh(m,geometry,src['names'])
@@ -139,12 +140,12 @@ def check():
     documents={k+'.glb':encode(bones,geo) for k,geo in shapes.items()}
     documents['invalid.glb']=b'glTF'+bytes(40)
     with zipfile.ZipFile(r.APK) as z:stock=z.read(ASSET)
-    data,_=select(stock,re.compile(r'level1|sharedassets0\.assets'));scene=read(data['level1']);mesh=read(data['sharedassets0.assets']).objects[588];a=actor(scene);v=a.read_typetree()
+    data,_=select(stock,re.compile(r'level1|sharedassets0\.assets'));scene=read(data['level1']);common=read(data['sharedassets0.assets']);mesh=common.objects[588];a=actor(scene);v=a.read_typetree()
     agent,=[o for o in scene.objects.values() if o.type.name=='NavMeshAgent' and scene.objects[o.read().m_GameObject.m_PathID].peek_name()=='GrannyParent']
     tr,=[o for o in scene.objects.values() if o.type.name=='Transform' and o.read().m_GameObject.m_PathID==agent.read().m_GameObject.m_PathID]
     behaviours=sum(o.type.name.endswith('Collider') or o.type.name in ('Animation','Animator','NavMeshAgent','Rigidbody','CharacterController') for o in scene.objects.values());assert behaviours>10
-    src=dict(actor=a.path_id,ref=v['m_Mesh'],renderer=v,stockMesh=mesh.get_raw_data(),bind=mesh.read_typetree()['m_BindPose'],names=[b['name'] for b in bones],bundle=hashlib.sha256(stock).hexdigest(),holder=tr.path_id,parent=tr.read_typetree(),unmodified={o.path_id:hashlib.sha256(o.get_raw_data()).digest() for o in scene.objects.values() if o.path_id not in (a.path_id,tr.path_id)})
-    del stock,data,scene,mesh,a
+    src=dict(actor=a.path_id,ref=v['m_Mesh'],renderer=v,stockSurface={i:hashlib.sha256(common.objects[i].get_raw_data()).digest() for i in (67,187)},stockMesh=mesh.get_raw_data(),bind=mesh.read_typetree()['m_BindPose'],names=[b['name'] for b in bones],bundle=hashlib.sha256(stock).hexdigest(),holder=tr.path_id,parent=tr.read_typetree(),unmodified={o.path_id:hashlib.sha256(o.get_raw_data()).digest() for o in scene.objects.values() if o.path_id not in (a.path_id,tr.path_id)})
+    del stock,data,scene,mesh,common,a
     # First verify the disposable API-34 device, unlock its Android user and
     # finish stock installation. Downloads is not guaranteed to exist at boot.
     r.install_stock(r.APK);assert 'Success' in r.adb('install',r.MANAGER);r.home()
@@ -153,7 +154,7 @@ def check():
         f=d/name;f.write_bytes(data);r.ui.push(f,name)
         assert r.shell('sha256sum','/sdcard/Download/'+name).split()[0]==hashlib.sha256(data).hexdigest(), 'Incomplete fixture '+name
     print('::notice title=Skin documents staged::Verified narrow, wide, empty and invalid picker inputs in Downloads on the unlocked test device.',flush=True)
-    model=Path(os.environ['RUNNER_TEMP'])/'christmas-grandpa.glb';digest=hashlib.sha256(model.read_bytes()).hexdigest();assert digest=='eb55994258405808b362f47678079ee673c6f9606a5c36c210455ee2ee22a801';r.ui.push(model,model.name)
+    model=Path(os.environ['RUNNER_TEMP'])/'christmas-grandpa.glb';digest=hashlib.sha256(model.read_bytes()).hexdigest();assert digest==INPUT;r.ui.push(model,model.name)
     pack=r.OUT/'TEXTURES.roto';r.ui.push(pack,pack.name);r.add(pack.name);r.own(r.count(1));pkg=r.COPY;intro=r.intro_tools()
     signs={};views={};overview={}
     def observe(key):
@@ -183,7 +184,8 @@ def check():
             r.base.start(pkg,r.STATS_ACTIVITY);title(pkg);files();choose('wide.glb',True);r.click('Return to 1989');r.own(r.count(1));sign(1,'Update','wide',shapes[k])
         enter_hud(pkg,intro,'skin-'+k);observe(k)
     r.base.start(pkg,r.STATS_ACTIVITY);title(pkg);files();choose(model.name,True);r.own('Selected 5338 vertices, 4606 triangles',how='prefix');r.click('Return to 1989');r.own(r.count(1));sign(1,'Update','grandpa','grandpa');enter_hud(pkg,intro,'grandpa');grandpa=silhouette('grandpa')
-    user_case=dict(input=digest,installed=signs.pop('grandpa')['sha256'],views=grandpa,stockShader=True,embeddedSantaHat=True)
+    user=signs.pop('grandpa');assert user['signerSha256']==signs['original']['signerSha256']
+    user_case=dict(input=digest,installed=user['sha256'],parts=user['parts'],views=grandpa,stockShader=True,embeddedSantaHat=True)
     print('::notice title=Installed diagnostic model::'+json.dumps(user_case),flush=True)
     # Blank is selected through the same Files route and installed through the
     # same confirmation as the real models. Do not change the GameObject's layer.
