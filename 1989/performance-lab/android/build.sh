@@ -27,22 +27,29 @@ from pathlib import Path
 b=Path(sys.argv[1]).read_bytes(); dest=Path(sys.argv[2]);limit=int(Path(sys.argv[3]).read_text())
 assert b.startswith(b'dex\n') and 1024 <= len(b) <= limit <= 65536, f'Built-in host {len(b)} bytes, budget {limit}'
 # Verify defined classes (not referenced framework classes) in the emitted DEX.
-(ns,strings,nt,types)=struct.unpack_from('<IIII',b,56);nc,defs=struct.unpack_from('<II',b,96)
-name=lambda off:struct.unpack_from('<I',b,off)[0]
-classes=set()
-for row in range(nc):
-    type_id=name(defs+32*row);assert type_id<nt
-    string_id=name(types+4*type_id);assert string_id<ns
-    i=name(strings+4*string_id)
-    while b[i]&128:i+=1
-    classes.add(b[i+1:b.index(b'\0',i+1)])
-assert len(classes)==nc and all(n.startswith(b'Lapp/buffer/n1989/game/') for n in classes)
+def defined_classes(data):
+    ns,strings,nt,types=struct.unpack_from('<IIII',data,56);nc,defs=struct.unpack_from('<II',data,96)
+    name=lambda off:struct.unpack_from('<I',data,off)[0];classes=set()
+    for row in range(nc):
+        type_id=name(defs+32*row);assert type_id<nt
+        string_id=name(types+4*type_id);assert string_id<ns
+        i=name(strings+4*string_id)
+        while data[i]&128:i+=1
+        classes.add(data[i+1:data.index(b'\0',i+1)])
+    assert len(classes)==nc
+    return classes
+classes=defined_classes(b)
+# R8 supplies this specific API-model interface stub for minSdk 28. It is
+# already present in the issued 26.20 host; framework classes win on 29+.
+foreign={n for n in classes if not n.startswith(b'Lapp/buffer/n1989/game/')}
+assert foreign<={b'Landroid/os/PowerManager$OnThermalStatusChangedListener;'}, sorted(foreign)
 assert {b'Lapp/buffer/n1989/game/StatsActivity;',b'Lapp/buffer/n1989/game/SettingsFileActivity;'}<=classes
 print(f'::notice title=Built-in host size::{len(b)} of {limit} bytes')
 with zipfile.ZipFile(Path(os.environ['RUNNER_TEMP'])/'granny-legacy-v1.3.3.apk') as z:
     import re
     dex=[n for n in z.namelist() if re.fullmatch(r'classes(?:[2-9][0-9]*)?\.dex',n)];assert 0<len(dex)<9
-    for n in dex:assert b'app/buffer/n1989/game/StatsActivity' not in z.read(n)
+    for n in dex:
+        overlap=defined_classes(z.read(n)) & classes;assert not overlap, ('Host class collision', n, sorted(overlap))
     assert 'classes.dex' in dex;extra='classes%d.dex'%(len(dex)+1);assert extra not in z.namelist()
 (dest/'frame-meter.bin').write_bytes(b);(dest/'frame-meter.json').write_text(json.dumps(dict(member=extra,sha256=hashlib.sha256(b).hexdigest(),bytes=len(b))))
 PY
