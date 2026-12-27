@@ -1,16 +1,21 @@
 name: Re-sign the installed game after the public player and mod updates
 on:
+  workflow_call:
+    inputs:
+      automatic: {type: boolean, default: false}
   push:
     branches: [arena/8537d727-captest]
     paths: ['1989/checks/results/website/26.15/pages.json']
-permissions: {contents: read}
+permissions: {contents: read, actions: read}
 jobs:
   public-game:
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with: {persist-credentials: false}
+      - if: inputs.automatic == true
+        uses: ./.github/actions/restore-player-selection
       - uses: actions/setup-python@v5
         with: {python-version: '3.11'}
       - uses: android-actions/setup-android@v3
@@ -41,12 +46,12 @@ jobs:
           heap-size: 512M
           disk-size: 9216M
           disable-animations: true
-          emulator-options: -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -skin 720x1440
+          emulator-options: -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -feature Vulkan -camera-back none -skin 720x1440
           script: python3 1989/mod-studio/publish/upgrade_game.py --public
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
-          name: observed-game-upgrade
+          name: public-game-upgrade
           retention-days: 30
           path: |
             ${{ runner.temp }}/studio/out/*.png

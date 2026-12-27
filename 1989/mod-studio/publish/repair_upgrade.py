@@ -43,7 +43,7 @@ def plain_prompt(r):
 def seed(r):
     from check_settings_file import export,select
     from local_game import shop,title
-    game=r.COPY; intro=r.intro_tools();r.home();doc=export(name='pristine.settings')
+    game=r.COPY; intro=r.intro_tools();r.home('26.20');doc=export(name='pristine.settings')
     # Set up this test wallet through the OLD public edition's complete document.
     # Check both the number and ownership independently in the actual Unity Shop.
     doc['decimals']['goldCoins']=937.;doc['integers']['grandpaOptionPurchased']=1
@@ -55,7 +55,7 @@ def seed(r):
     # Do not force a Vulkan command-line to fake a persisted setting. This AVD
     # needs the same Android-advertised feature that made the old button visible.
     r.ui.tap(node('Vulkan'));node('Current selection: Vulkan. Changes take effect next time the game starts.')
-    r.ui.tap(node('Close'));r.shell('input','keyevent','KEYCODE_HOME');r.home()
+    r.ui.tap(node('Close'));r.shell('input','keyevent','KEYCODE_HOME');r.home('26.20')
     # Use exactly the non-destructive path available to a person with 26.20.
     # Do not start the old game with the unsupported selection, even on the AVD.
     doc=without_unity(r,lambda:export(name='before-player-update.settings'))
@@ -90,14 +90,26 @@ def restored(r,observed):
         r.own('Renderer reset to Auto. Saves were not changed.');r.pos('OK')
     without_unity(r,reset)
     assert without_unity(r,lambda:export(name='after-renderer-reset.settings'))==before
-    new_renderer_page(r,'reset')('Selected: Auto')
+    node=new_renderer_page(r,'reset');node('Selected: Auto');r.ui.tap(node('Close'))
+    # Return at a matched title, not a renderer dialog or an options screen.
+    r.base.start(r.COPY,r.STATS_ACTIVITY);from local_game import title
+    title(r.COPY)
     observed.update(resetFrom='OpenGL ES 3',resetTo='Auto',resetKeptExport=True)
 
 
+def check_players(old, new, issued, edition):
+    from upgrade_pair import edition_code
+    assert edition in ('26.20','26.21')
+    assert (old['package'], old['versionName'], old['versionCode']) == ('app.buffer.n1989.player','26.20',26020)
+    for k in ('package','versionName','versionCode','signerSha256','sha256','bytes'):
+        assert old[k] == issued[k], 'Not the issued 26.20: '+k
+    assert len(old['signerSha256'])==1 and new['signerSha256']==old['signerSha256'] and new['package']==old['package']
+    assert (new['versionName'],new['versionCode'])==(edition,edition_code(edition)) and new['sha256']!=old['sha256']
+
+
 def preflight():
-    """Production 26.20 → working tree at the SAME versionCode. This only tests
-    data retention, not discovery, an OTA, a version bump or a public release.
-    Reuse the ordinary build and signer already produced by the build job.
+    """Same-key staged player replacement from public 26.20, not production OTA.
+    The old same-code repair remains reproducible; the release requires code 26021.
     """
     import os,sys,zipfile
     from pathlib import Path
@@ -108,16 +120,14 @@ def preflight():
     from check_settings_file import export,select,GROUPS
     from title_observation import record as record_title
     temp=Path(os.environ['RUNNER_TEMP']);previous=temp/'issued-26.20/1989.apk';candidate=r.MANAGER
-    assert r.M=='app.buffer.n1989.player' and r.EDITION=='26.20'
+    assert r.M=='app.buffer.n1989.player'
     assert os.environ.get('RUNNER_ENVIRONMENT')=='github-hosted' and r.shell('getprop','ro.kernel.qemu')=='1'
     issued=json.loads((root/'checks/results/mod-studio/v26.20/record.json').read_bytes())['manager']
     old=r.identity(previous);new=r.identity(candidate)
-    for field in ('package','signerSha256','versionCode','versionName'):
-        assert old[field]==new[field]==issued[field],field
-    assert old['sha256']==issued['sha256']!=new['sha256'] and old['bytes']==issued['bytes']
+    check_players(old,new,issued,r.EDITION)
     r.D=r.base.D=temp/'retention';r.OUT=r.base.OUT=r.D/'frames';r.OUT.mkdir(parents=True)
     r.install_stock(r.APK);r.shell('svc','wifi','disable');r.shell('svc','data','disable')
-    assert 'Success' in r.adb('install',previous);r.home()
+    assert 'Success' in r.adb('install',previous);r.home('26.20')
     r.shell('dumpsys','SurfaceFlinger','--timestats','-enable')
     def installed(action):
         apk=r.installed_copy(r.COPY);identity=r.identity(apk)
@@ -164,7 +174,7 @@ def preflight():
     # A partial document must not reset the unrelated option we populated earlier.
     r.home();partial=dict(format='1989.global.settings/1',game='Granny: Legacy Mobile 1.3.3',decimals={'goldCoins':852.},integers={},switches={},text={})
     select(partial,'one-setting.settings');r.own('Imported global.settings.',how='prefix');r.base.start(r.COPY,r.STATS_ACTIVITY);shop(r.COPY,'partial-retained-purchase',852,unlocked=True)
-    obs.update(source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']),oldPlayer=old['sha256'],devPlayer=new['sha256'],oldGame=before['sha256'],newGame=after['sha256'],gamePackage=after['package'],gameSigner=after['signerSha256'],partialBalance=852,partialKeptOwnership=True,scope='Non-publishing same-version Android -r from public 26.20 on a disposable device. Not an OTA or an observation of the reported handset.')
+    obs.update(source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']),oldPlayer=old['sha256'],devPlayer=new['sha256'],oldGame=before['sha256'],newGame=after['sha256'],gamePackage=after['package'],gameSigner=after['signerSha256'],partialBalance=852,partialKeptOwnership=True,fromEdition='26.20',toEdition=r.EDITION,scope='Staged Android -r from public 26.20 on a disposable device. Not an OTA or an observation of the reported handset.')
     (r.OUT/'save-retention.json').write_text(json.dumps(obs,indent=2)+'\n')
     print('::notice title=Populated 26.20 repair upgrade::'+json.dumps(obs),flush=True)
 

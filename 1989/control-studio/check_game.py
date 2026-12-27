@@ -45,7 +45,8 @@ def check(*,held=False):
     def node(text):return r.ui.wait(lambda n:n.get('package')==r.M and text in (n.get('text'),n.get('content-desc')),timeout=25)
     def bounds(n):return tuple(map(int,re.findall(r'-?\d+',n.get('bounds'))))
     def center(n):x,y,u,v=bounds(n);return ((x+u)//2,(y+v)//2)
-    node('Save build preset');before=center(node('Pause control'));target=(1070,455);r.shell('input','swipe',*map(str,(*before,*target,380)));time.sleep(.3)
+    from preset_faces import check as check_faces
+    node('Save build preset');faces=check_faces(r,node);before=center(node('Pause control'));target=(1070,455);r.shell('input','swipe',*map(str,(*before,*target,380)));time.sleep(.3)
     moved=center(node('Pause control'));assert max(abs(a-b) for a,b in zip(moved,target))<12,(before,moved)
     # Apply-to-all changes the scalar, never moves other controls to the selected centre.
     r.ui.tap(node('Apply to all buttons'))
@@ -86,7 +87,7 @@ def check(*,held=False):
     r.ui.tap(node('Pause control'));node(scale);r.ui.tap(node('Switch scale or opacity'));node(alpha);r.ui.tap(node('Cancel'))
     r.shell('mv','/sdcard/Download/global.settings','/sdcard/Download/first-control-export.settings')
     assert export(custom=True)['betterControls']==rows,'Not all six draft rows survived the round trip'
-    out=dict(portableLayoutRestored=True,sameApkPosition=dict(apk=on['sha256'],coldApk=same['sha256'],stock=original,moved=shifted,cold=cold,reset=reset),scope='Game-owned position on the same installed APK, separately tested build preset and disable',original=before,moved=moved,coldEditor=again,scale=scale,opacity=alpha,oldLocationIgnored=True,enlargedPauseResponded=True,stockEditorRestored=True)
+    out=dict(portableLayoutRestored=True,presetFaces=faces,sameApkPosition=dict(apk=on['sha256'],coldApk=same['sha256'],stock=original,moved=shifted,cold=cold,reset=reset),scope='Game-owned position on the same installed APK, separately tested build preset and disable',original=before,moved=moved,coldEditor=again,scale=scale,opacity=alpha,oldLocationIgnored=True,enlargedPauseResponded=True,stockEditorRestored=True)
     out.update(edition=r.EDITION,source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']))
     print('::notice title=Better Controls in game::'+json.dumps(out));(r.OUT/'better-controls.json').write_text(json.dumps(out,indent=2)+'\n')
     if held_failure is not None:raise AssertionError('Held-gesture regression did not pass') from held_failure

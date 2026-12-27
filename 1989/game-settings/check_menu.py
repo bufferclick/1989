@@ -1,5 +1,5 @@
 """Use the installed manager to sign a game, read its title and change real game settings."""
-import base64, io, os, re, subprocess, sys, time, traceback
+import base64, io, json, os, re, subprocess, sys, time, traceback
 from pathlib import Path
 from PIL import Image, ImageOps
 from title_readback import title_ink
@@ -59,7 +59,9 @@ def run():
         caption_errors.append((file,expected_api,sorted(seen)));return last_limit
 
     with Image.open(io.BytesIO(frame('game-title'))) as im: ink = title_ink(im)
-    tap(340,490); click('Performance Stats  ·  1.2'); click('Position: Lower left'); node('Position: Lower right')
+    from menu_transition import press
+    transitions={'Mod Menu':press(r,p,340,490,'open-mod-menu')}
+    stats=node('Performance Stats  ·  1.2');l,t,u,b=map(int,re.findall(r'\d+',stats['bounds']));transitions['Stats']=press(r,p,(l+u)//2,(t+b)//2,'open-stats'); click('Position: Lower left'); node('Position: Lower right')
     # Observe Unity's own image timestamps while a stable settings page is visible.
     # No page switches, AppOps changes, overlay redraws or screen captures contribute
     # to these samples. This checks for suspension, not "zero lag" or a phone FPS.
@@ -85,11 +87,11 @@ def run():
         raise AssertionError('Unrecognized FOV caption/handle in stock Visuals')
     baseline=visuals('game');before_fov=fov(baseline);want_fov=before_fov
     with Image.open(io.BytesIO(baseline)) as im: original, _ = read_limit(im)
-    time.sleep(1);tap(1274,64);assert read_more('more-auto','auto')==original
+    time.sleep(1);transitions['More settings']=press(r,p,1274,64,'more-settings');assert read_more('more-auto','auto')==original
     # Select a DIFFERENT limit. Inspect the stock caption and handle after leaving
     # our page, then on a cold launch. A stored value in our own UI isn't evidence.
     fps,x=(144,1126) if original=='FPS Limit (30)' else (30,962)
-    tap(x,384);time.sleep(.5);tap(445,384);node('Rendering API');click('OpenGL ES 3')
+    tap(x,384);time.sleep(.5);transitions['Rendering API']=press(r,p,445,384,'renderer');node('Rendering API');click('OpenGL ES 3')
     node('Selected: OpenGL ES 3');node('Selection applies on the next launch. Vulkan is not in this build of Granny: Legacy.')
     click('Close');time.sleep(.5);assert read_more('more-gles','opengles3')==f'FPS Limit ({fps})'
     tap(135,64)
@@ -115,7 +117,10 @@ def run():
     print(f'::notice title=Installed FPS limit::{original} → {fps}. FOV {before_fov}° → {want_fov}°. Matched both stock captions and handles after Back and a cold launch; not measured frame rate.',flush=True)
     if isinstance(device,Exception):raise device
     print('::notice title=Restarted graphics device::'+device[:180],flush=True)
+    (r.OUT/'menu-transitions.json').write_text(json.dumps(transitions,indent=2)+'\n')
     assert not caption_errors,('Unverified selected renderer caption',caption_errors)
+    result=dict(transitions=transitions,captions=['Auto','OpenGL ES 3'],coldGles3=True,inactiveFov=before_fov,fpsLimits=[original,f'FPS Limit ({fps})'],openFrames=len(stamps),edition=r.EDITION,source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']))
+    (r.OUT/'tested-feature.json').write_text(json.dumps(result,indent=2)+'\n');print('::notice title=Menu transitions and selected graphics::'+json.dumps(result),flush=True)
 
 
 if __name__=='__main__':

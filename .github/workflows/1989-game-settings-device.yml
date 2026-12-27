@@ -1,17 +1,19 @@
 name: Try the built-in settings pages in a locally signed game
 on:
+  workflow_call:
+    inputs:
+      check: {type: string, required: true}
   push:
     branches: [arena/8537d727-captest]
-    paths: ['1989/mod-studio/version.txt','1989/mod-studio/publish/retry.json','1989/performance-lab/android/build.sh','1989/performance-lab/android/src/app/buffer/n1989/game/GameLettering.java','1989/performance-lab/android/src/app/buffer/n1989/game/RendererChoice.java','1989/game-settings/menu_lettering.py','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/GameDraftProvider.kt','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/DraftVisibility.kt','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/DecodedSong.kt','1989/game-settings/menu_scene.py','1989/game-settings/title*','1989/game-settings/check_menu.py','1989/game-settings/test_*.py','1989/game-settings/music_readback.py','1989/game-settings/renderer_readback.py','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/MusicProfile.kt','1989/android/app/src/testModstudio/java/app/buffer/n1989/studio/PcmTrackTest.kt','1989/game-settings/settings_controls.py','1989/game-settings/tone_monitor.py','1989/game-settings/click_monitor.py','1989/optimization-lab/opponent.py','1989/game-settings/check_tracks.py','1989/game-settings/check_hunt.py','1989/game-settings/hunt_result.py','1989/game-settings/day_one.py','1989/apk-check/ci/device.py','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/DraftBridge.kt','1989/world-settings/music_clips.py','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/StudioPlan.kt','1989/performance-lab/android/src/app/buffer/n1989/game/PlayerPanel.java','1989/performance-lab/android/src/app/buffer/n1989/game/StatsActivity.java','1989/title-build/app/src/main/java/app/buffer/n1989/title/BuildCopy.kt','.github/workflows/1989-game-settings-device.yml']
+    paths: ['1989/mod-studio/version.txt','1989/mod-studio/publish/retry.json','1989/performance-lab/android/build.sh','1989/performance-lab/android/src/app/buffer/n1989/game/GameLettering.java','1989/performance-lab/android/src/app/buffer/n1989/game/RendererChoice.java','1989/game-settings/menu_lettering.py','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/GameDraftProvider.kt','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/DraftVisibility.kt','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/DecodedSong.kt','1989/game-settings/menu_scene.py','1989/game-settings/title*','1989/game-settings/check_menu.py','1989/game-settings/menu_transition.py','1989/game-settings/test_*.py','1989/game-settings/music_readback.py','1989/game-settings/renderer_readback.py','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/MusicProfile.kt','1989/android/app/src/testModstudio/java/app/buffer/n1989/studio/PcmTrackTest.kt','1989/game-settings/settings_controls.py','1989/game-settings/tone_monitor.py','1989/game-settings/click_monitor.py','1989/optimization-lab/opponent.py','1989/game-settings/check_tracks.py','1989/game-settings/check_hunt.py','1989/game-settings/hunt_result.py','1989/game-settings/day_one.py','1989/apk-check/ci/device.py','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/DraftBridge.kt','1989/world-settings/music_clips.py','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/StudioPlan.kt','1989/performance-lab/android/src/app/buffer/n1989/game/PlayerPanel.java','1989/performance-lab/android/src/app/buffer/n1989/game/StatsActivity.java','1989/title-build/app/src/main/java/app/buffer/n1989/title/BuildCopy.kt','.github/workflows/1989-game-settings-device.yml']
 permissions: {contents: read}
 jobs:
   controls:
     if: github.repository == 'bufferclick/1989' && github.ref == 'refs/heads/arena/8537d727-captest'
     runs-on: ubuntu-24.04
-    name: Read back ${{ matrix.check }} on Android
-    strategy:
-      fail-fast: false
-      matrix: {check: [check_menu, check_tracks, check_hunt]}
+    name: device
+    env:
+      OBSERVE: ${{ inputs.check || 'check_hunt' }}
     timeout-minutes: 44
     steps:
       - uses: actions/checkout@v4
@@ -25,6 +27,7 @@ jobs:
         with: {python-version: '3.11'}
       - name: Prepare disposable device
         run: |
+          case "$OBSERVE" in check_menu|check_tracks|check_hunt) ;; *) exit 2 ;; esac
           set -euo pipefail; python -m pip install -q UnityPy==1.25.4 lz4==4.4.5 Pillow==11.3.0 TypeTreeGeneratorAPI==0.0.10 imageio-ffmpeg==0.6.0 numpy==2.2.6
           python -m unittest discover -s 1989/game-settings -p 'test_*.py'
           command -v tesseract || { sudo apt-get update -qq && sudo apt-get install -y tesseract-ocr tesseract-ocr-eng; }
@@ -35,7 +38,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: {gradle-version: '8.9'}
       - name: Test WAV offsets and installed-profile selection
-        if: matrix.check == 'check_tracks'
+        if: env.OBSERVE == 'check_tracks'
         run: gradle -p 1989/android :app:testModstudioUnitTest -PplayerTrack=fixture --tests app.buffer.n1989.studio.PcmTrackTest --tests app.buffer.n1989.studio.InstalledDraftTest --console plain
       - name: Assemble a non-shipping device fixture
         run: |
@@ -43,7 +46,7 @@ jobs:
           bash 1989/mod-studio/ci/build.sh --device-test-only > "$RUNNER_TEMP/player-build.log" 2>&1 || { tail -25 "$RUNNER_TEMP/player-build.log"; echo "::error title=Player fixture::$(tail -9 "$RUNNER_TEMP/player-build.log" | tr '\n' ' ' | cut -c1-3200)"; exit 1; }
           bash 1989/mod-studio/ci/sign-player.sh --device-test-only
       - name: Route emulator sound to an isolated virtual output (no microphone capture)
-        if: matrix.check != 'check_menu'
+        if: env.OBSERVE != 'check_menu'
         run: |
           set -euo pipefail
           if ! command -v pulseaudio || ! command -v pactl; then sudo apt-get update -qq; sudo apt-get install -y pulseaudio pulseaudio-utils; fi
@@ -64,10 +67,10 @@ jobs:
           heap-size: 512M
           disk-size: 9216M
           disable-animations: true
-          emulator-options: -no-window ${{ matrix.check == 'check_menu' && '-noaudio' || '-audio pa' }} -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -skin 720x1440
-          script: python 1989/game-settings/${{ matrix.check }}.py ${{ matrix.check == 'check_tracks' && '--playback' || '' }}
+          emulator-options: -no-window ${{ env.OBSERVE == 'check_menu' && '-noaudio' || '-audio pa' }} -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -skin 720x1440
+          script: python "1989/game-settings/$OBSERVE.py" ${{ env.OBSERVE == 'check_tracks' && '--playback' || '' }}
       - name: Retain the complete output counts independently of the emulator step’s notice limit
-        if: ${{ !cancelled() && matrix.check == 'check_tracks' }}
+        if: ${{ !cancelled() && env.OBSERVE == 'check_tracks' }}
         run: |
           python - <<'PYTHON'
           import json, os
@@ -82,10 +85,12 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
-          name: signed-settings-${{ matrix.check }}
+          name: signed-settings-${{ env.OBSERVE }}
           path: |
             ${{ runner.temp }}/studio/out/*.png
+            ${{ runner.temp }}/studio/out/menu-transitions.json
             ${{ runner.temp }}/studio/out/music-output.json
             ${{ runner.temp }}/studio/out/title-cue-output.json
             ${{ runner.temp }}/studio/out/hunt-output.json
             ${{ runner.temp }}/studio/out/graphics-device.txt
+            ${{ runner.temp }}/studio/out/tested-feature.json

@@ -47,7 +47,7 @@ final class PlayerPanel {
         rule(sheet);sheet.addView(button(sub?"Back":"Close",sub?this::mods:this::close));
     }
     private void rule(LinearLayout parent){View line=new View(host);line.setBackgroundColor(0xbbece8dc);parent.addView(line,-1,dp(1));}
-    private Button button(String value,Runnable tap){Button v=new Button(host);v.setSoundEffectsEnabled(false);v.setAllCaps(false);v.setText(face(value));v.setTextColor(INK);v.setTypeface(Typeface.SERIF,Typeface.BOLD_ITALIC);v.setTextSize(17);v.setPaintFlags(v.getPaintFlags()|android.graphics.Paint.UNDERLINE_TEXT_FLAG);v.setMinHeight(dp(44));v.setStateListAnimator(null);v.setBackground(new android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(0x44888888),new ColorDrawable(Color.TRANSPARENT),new ColorDrawable(Color.WHITE)));v.setOnClickListener(w->{host.clickSound();tap.run();});return v;}
+    private Button button(String value,Runnable tap){Button v=new Button(host);v.setSoundEffectsEnabled(false);v.setAllCaps(false);v.setText(face(value));v.setTextColor(INK);v.setTypeface(Typeface.SERIF,Typeface.BOLD_ITALIC);v.setTextSize(17);v.setPaintFlags(v.getPaintFlags()|android.graphics.Paint.UNDERLINE_TEXT_FLAG);v.setMinHeight(dp(44));v.setStateListAnimator(null);v.setBackgroundColor(Color.TRANSPARENT);v.setTextColor(new ColorStateList(new int[][]{new int[]{android.R.attr.state_pressed},new int[]{}},new int[]{0xffb9ac98,INK}));v.setOnClickListener(w->{host.clickSound();tap.run();});return v;}
     private void action(String value,Runnable f){body.addView(button(value,f),-1,-2);}
     private void note(String value){body.addView(text(value,15),-1,-2);}
     private boolean has(JSONObject row,String key){JSONArray a=row.optJSONArray("slots");if(a!=null)for(int i=0;i<a.length();i++)if(key.equals(a.optString(i)))return true;return false;}
@@ -81,6 +81,7 @@ final class PlayerPanel {
         if(has(row,MUSIC)){settings=true;action("Tracks and spider chase",()->host.draft("music","READ_DRAFT",null,false,null));}
         if(!settings)note("This mod has no adjustable game settings.");
     }
+    void songError(){String text="No replacement saved. Previous track kept.";if("music".equals(draftSection))heading.setText(face(text));else message(text);}
     void message(String s){android.widget.Toast.makeText(host,s==null?"Setting unchanged":s,android.widget.Toast.LENGTH_LONG).show();}
     void draftPage(android.content.Intent state){
         String section=state.getStringExtra("section");boolean music="music".equals(section),intro="intro".equals(section);

@@ -16,6 +16,8 @@ cmp "$d/wake.json" "$s/app/src/main/recipes/wake.json"
 world=1989/android/app/build/generated/player-world; mkdir -p "$world"
 bash 1989/performance-lab/android/build.sh "$world"
 python 1989/game-settings/menu_lettering.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" "$world/menu-lettering.json"
+face_args=(); if [[ "$track" == fixture ]]; then face_args+=("$RUNNER_TEMP/control-references"); fi
+python 1989/game-settings/control_faces.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" "$world/control-faces.json" "${face_args[@]}"
 python 1989/world-settings/fields.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" "$world/world.json"
 skin_args=()
 if [[ -n "${SKIN_DEVICE:-}" ]]; then

@@ -21,3 +21,14 @@ class SettingsActivityTest(unittest.TestCase):
         for activity in (self.launcher, 'com.unity3d.player.UnityPlayerActivity'):
             with self.subTest(activity=activity), self.assertRaises(AssertionError):
                 settings_activity_only(doc+'\n'+self.event(activity,'wm_resume_activity'), self.game, self.launcher)
+
+
+class PlayerUpgradeIdentityTest(unittest.TestCase):
+    def test_rejects_relabelling_the_issued_player_or_same_code_new_edition(self):
+        from repair_upgrade import check_players
+        old=dict(package='app.buffer.n1989.player',versionName='26.20',versionCode=26020,signerSha256=['0'*64],sha256='1'*64,bytes=150)
+        candidate=old|dict(sha256='2'*64,versionName='26.21',versionCode=26021)
+        check_players(old,candidate,old,'26.21')
+        for patch in [dict(versionCode=26020),dict(versionName='26.20'),dict(package=old['package']+'.fixture'),dict(signerSha256=['3'*64]),dict(sha256=old['sha256'])]:
+            with self.subTest(patch=patch),self.assertRaises(AssertionError):check_players(old,candidate|patch,old,'26.21')
+        with self.assertRaises(AssertionError):check_players(old|dict(bytes=149),candidate,old,'26.21')

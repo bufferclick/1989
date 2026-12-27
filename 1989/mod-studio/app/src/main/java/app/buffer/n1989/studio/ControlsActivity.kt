@@ -25,6 +25,7 @@ class ControlsActivity : Activity() {
     private lateinit var all:CheckBox
     private lateinit var cycle:TextView
     private val tiles=mutableListOf<TextView>()
+    private var faces=emptyMap<String,android.graphics.Bitmap>()
     private var selected=0;private var opacity=false;private var syncing=false;private var bottom=false
     private val edge=0xff292a2c.toInt();private val green=0xff9be589.toInt()
     private fun dp(n:Int)=(n*resources.displayMetrics.density).roundToInt()
@@ -69,13 +70,15 @@ class ControlsActivity : Activity() {
             if(!model.save(this)){Toast.makeText(this,"Layout was not saved",Toast.LENGTH_LONG).show();return@action}
             Toast.makeText(this,"Build preset saved. To move controls during play, use Pause → Controls Positioning.",Toast.LENGTH_LONG).show();if(external)startActivity(Intent(this,ModStudio::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP));finish()
         })
+        val app=applicationContext
+        Thread({val loaded=runCatching{ControlFaces.load(app)}.getOrNull();runOnUiThread { if(!isDestroyed&&!isFinishing){if(loaded!=null){faces=loaded;place()}else Toast.makeText(this,"Choose the original Mobile 1.3.3 game file to see its control artwork.",Toast.LENGTH_LONG).show()} }},"1989 control faces").start()
         field.addOnLayoutChangeListener{_,l,t,r,b,ol,ot,orr,ob->if(r-l!=orr-ol || b-t!=ob-ot)field.post{place()}};refresh()
     }
     private fun select(i:Int){selected=i;refresh()}
     private fun setAmount(value:Int){for(i in model.pads.indices)if(i==selected || all.isChecked){val p=model.pads[i];model.pads[i]=if(opacity)p.copy(alpha=value) else p.copy(size=value)}}
     private fun refresh(){val p=model.pads[selected];val value=if(opacity)p.alpha else p.size;val name=if(opacity)"Opacity" else "Scale";cycle.text=p.title+"  ›";mode.text="$name: $value%";mode.contentDescription="Switch scale or opacity";syncing=true;slider.max=if(opacity)100 else 150;slider.progress=value-if(opacity)0 else 50;slider.contentDescription="$name: $value%";syncing=false;place()}
     private fun place(){val w=field.width;val h=field.height;if(w<1||h<1)return
-        for((i,v) in tiles.withIndex()){val p=model.pads[i];val base=h*(if(p.key=="Joystick") .225f else .134f);val side=(base*p.size/100).roundToInt().coerceIn(1,minOf(w,h));val lp=v.layoutParams as FrameLayout.LayoutParams;if(lp.width!=side||lp.height!=side){lp.width=side;lp.height=side;v.layoutParams=lp};v.x=(w*p.x-side*.5f).coerceIn(0f,(w-side).toFloat());v.y=(h*p.y-side*.5f).coerceIn(0f,(h-side).toFloat());v.contentDescription=p.title+" control";v.background=ControlTile(p,i==selected)}
+        for((i,v) in tiles.withIndex()){val p=model.pads[i];val base=h*(if(p.key=="Joystick") .225f else .134f);val side=(base*p.size/100).roundToInt().coerceIn(1,minOf(w,h));val lp=v.layoutParams as FrameLayout.LayoutParams;if(lp.width!=side||lp.height!=side){lp.width=side;lp.height=side;v.layoutParams=lp};v.x=(w*p.x-side*.5f).coerceIn(0f,(w-side).toFloat());v.y=(h*p.y-side*.5f).coerceIn(0f,(h-side).toFloat());v.contentDescription=p.title+" control";val face=faces[p.key];v.text=if(face==null)p.title else "";v.background=ControlTile(face,p,i==selected)}
         val lp=tray.layoutParams as FrameLayout.LayoutParams;val gravity=(if(bottom)Gravity.BOTTOM else Gravity.TOP) or Gravity.CENTER_HORIZONTAL;if(lp.gravity!=gravity){lp.gravity=gravity;tray.layoutParams=lp}
     }
     override fun onSaveInstanceState(b:Bundle){super.onSaveInstanceState(b);if(::model.isInitialized){b.putString("draft",model.encode());b.putInt("selected",selected);b.putBoolean("opacity",opacity);b.putBoolean("all",all.isChecked);b.putBoolean("bottom",bottom)}}

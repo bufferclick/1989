@@ -14,7 +14,7 @@ M=(D/'manager-package').read_text().strip();GAME=base.GAME;COPY='app.buffer.n198
 base.M=M;base.OUT=OUT;base.D=D;base.COPY=COPY;ui.PKG=M
 INSTALLERS={'com.android.packageinstaller','com.google.android.packageinstaller','com.android.permissioncontroller','com.google.android.permissioncontroller'}
 
-def home():
+def home(expected=EDITION):
     base.start(M,'app.buffer.n1989.studio.ModStudio')
     try:own('1989',timeout=18)
     except RuntimeError:
@@ -24,7 +24,7 @@ def home():
         if not any(n.get('package')=='android' and 'Pixel Launcher' in ui.label(n) and 'responding' in ui.label(n) for n in nodes):raise
         ui.tap(next(n for n in nodes if n.get('package')=='android' and n.get('resource-id','').endswith('/aerr_close')))
         base.start(M,'app.buffer.n1989.studio.ModStudio');own('1989')
-    own(EDITION);own('made by Buffer')
+    own(expected);own('made by Buffer')
 def click(s):ui.tap(ui.control(s))
 def add(f):click('Add mod');click('Choose .roto files');ui.file_row(f)
 def more(s):click('More options');click(s)

@@ -10,7 +10,7 @@ import java.nio.ByteOrder
 /** User settings, never byte addresses or intent targets supplied by a pack. Coordinates
  * are normalized centres measured from the top left of the play area. An untouched
  * centre keeps the authored anchor/offset. Size and opacity are relative to original. */
-internal data class Pad(val key:String,val title:String,val glyph:String,val x:Float,val y:Float,val size:Int=100,val alpha:Int=100,val moved:Boolean=false)
+internal data class Pad(val key:String,val title:String,val x:Float,val y:Float,val size:Int=100,val alpha:Int=100,val moved:Boolean=false)
 internal class BetterLayout(val pads:MutableList<Pad>,val scope:String) {
     fun encode()=JSONArray().apply{pads.forEach { put(JSONArray(listOf(it.x.toDouble(),it.y.toDouble(),it.size,it.alpha,it.moved))) }}.toString()
     fun save(c:Context)=c.getSharedPreferences(STORE,0).edit().putString(scope,encode()).commit()
@@ -29,7 +29,7 @@ internal class BetterLayout(val pads:MutableList<Pad>,val scope:String) {
     }
     companion object {
         private const val STORE="1989.control-profiles"
-        val defaults=listOf(Pad("Joystick","Move","✥",.146f,.725f),Pad("Settings","Pause","Ⅱ",.044f,.083f),Pad("Crouch","Crouch","↓",.115f,.230f),Pad("Main","Interact","✋",.890f,.338f),Pad("Drop","Drop","▽",.500f,.863f),Pad("Use","Use","◎",.882f,.665f))
+        val defaults=listOf(Pad("Joystick","Move",.146f,.725f),Pad("Settings","Pause",.044f,.083f),Pad("Crouch","Crouch",.115f,.230f),Pad("Main","Interact",.890f,.338f),Pad("Drop","Drop",.500f,.863f),Pad("Use","Use",.882f,.665f))
         fun savedGlobal(c:Context):String?=if(c.getSharedPreferences(STORE,0).contains("global"))read(c,"global").encode() else null
         fun validScope(key:String)=key=="global" || studioPackage(key)
         fun read(c:Context,scope:String,saved:String?=null):BetterLayout {

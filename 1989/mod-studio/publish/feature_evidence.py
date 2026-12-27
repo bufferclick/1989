@@ -19,9 +19,11 @@ NEXT_CHECKS={
     'native-catalogue':('catalogue','native-catalogue-observation','Native catalogue on Android'),
 }
 
+EDITION21={'menu-interaction': ('menu / device', 'signed-settings-check_menu', 'Menu transitions and selected graphics'), 'song-files': ('songs / device', 'signed-settings-check_tracks', 'Installed song selection')}
 
 def checks_for(edition):
     # Never retroactively require a future feature from the immutable public 26.18.
+    if edition_code(edition)>=26021:return CHECKS | NEXT_CHECKS | EDITION21
     return CHECKS | NEXT_CHECKS if edition_code(edition)>26018 else CHECKS
 
 
@@ -56,6 +58,8 @@ def observed(kind,row):
                     require(isinstance(record,dict) and record.get('attachment')==bone and all(type(record.get(k)) is int and record[k]>0 for k in ('vertices','triangles')) and record['vertices']>=20,'Missing installed geometry or incorrect attachment: '+part)
                 require(1700<sum(r['vertices'] for r in parts.values())<=4096 and 4000<sum(r['triangles'] for r in parts.values())<=8192,'Installed reported geometry outside its verified slot')
     elif kind=='boot-check':
+        if edition_code(row.get('edition','26.18'))>=26021:
+            require(row.get('renderedCaption')==dict.fromkeys(('skipped','without-stats'),'wait a sec :3'),'Missing rendered loading caption')
         def cold(r,visible):return r['sampleHz']==6 and r['stockMatches']>=2 and r['signedFrames']>=2 and (r['signedMatches']>=2 if visible else r['signedMatches']==0)
         require(cold(row['unity'],False) and cold(row['withoutStats'],False) and row['emulatedBatteryC']==[31.6,35.7],'Missing cold comparison or visible battery readings')
         if built_in:
@@ -66,6 +70,8 @@ def observed(kind,row):
     elif kind=='settings-file':
         s=row['sensitivity'];layout=row['layout'];require(s['group'] in ('integers','decimals') and abs(s['differentThumb']-s['importedThumb'])>60 and abs(s['importedThumb']-layout['sensitivityChosen'])<=2 and math.dist(row['differentStick'],row['restoredStick'])>120 and math.dist(row['restoredStick'],layout['movedAt'])<=6 and row['fullDocumentMatchedAfterColdLaunch'] and row['unknownKeyRejected'],'Missing independently changed and restored game controls')
     elif kind=='better-controls':
+        if edition_code(row.get('edition','26.18'))>=26021:
+            faces=row.get('presetFaces',{});require(set(faces)=={'Main','Settings','Crouch','Drop','Use','Joystick'} and all(.78<=f['inkIoU']<=1 and 0<=f['inkError']<35 for f in faces.values()),'Missing rendered original HUD faces in build preset')
         require(all(row[k] is True for k in ('oldLocationIgnored','enlargedPauseResponded','stockEditorRestored','portableLayoutRestored')) and math.dist(row['original'],row['moved'])>200 and math.dist(row['moved'],row['coldEditor'])<4 and re.fullmatch(r'Scale: 1[4-9]\d%',row['scale']) and re.fullmatch(r'Opacity: [4-8]\d%',row['opacity']),'Missing effective Unity button and portable editor profile')
         if edition_code(row.get('edition','26.18'))>26018:
             live=row.get('sameApkPosition') or {}
@@ -84,8 +90,14 @@ def observed(kind,row):
                      row['restoredBundle'] is True and .82<row['titleMaskIoU']<=1,'Missing historical mixed sign, picker or original asset restore')
         ids=[row[k] for k in ('game','hudSha256','pauseSha256')]
         require(len(set(ids))==3 and all(re.fullmatch(r'[a-f0-9]{64}',v) for v in ids),'Missing distinct installed game, HUD and Pause observations')
+    elif kind=='menu-interaction':
+        moves=row['transitions'];require(set(moves)=={'Mod Menu','Stats','More settings','Rendering API'} and all(t['displayFrames']>=6 and 0<t['maxTapGapMs']<650 and t['minBrightPercentile']>27 for t in moves.values()),'No verified transitions')
+        require(row['captions']==['Auto','OpenGL ES 3'] and row['inactiveFov']==65 and len(set(row['fpsLimits']))==2 and row['coldGles3'] and row['openFrames']>=8,'Missing cold settings or advancing frames')
+    elif kind=='song-files':
+        require(row['selected']==dict(title='MP3 in .bin',background='FLAC',chase='AAC in M4A') and row['cancelAndBadKeptTitle'] and row['spiderClipRestored'] and row['allClicksMatched'],'Missing Files, kept track or restore check')
+        require(all(v>=5 for v in row['audible'].values()) and set(row['audible'])=={'customTitle','retainedTitle','customBedroom'},'Missing title or gameplay output')
     elif kind=='native-catalogue':
-        edition=row.get('edition');require(edition in ('26.19','26.20'),'No reviewed catalogue contract for this edition')
+        edition=row.get('edition');require(edition in ('26.19','26.20','26.21'),'No reviewed catalogue contract for this edition')
         folder='catalogue-26.20' if built_in else 'public-26.19'
         urls=json.loads((Path(__file__).resolve().parents[1]/'ci/fixtures'/folder/'site-files.json').read_bytes())
         first='buffer.performance-stats' if built_in else 'buffer.no-start-credits'
@@ -128,12 +140,12 @@ def announce(kind, record, edition, source, run):
     """Print exactly one gate receipt in a separate, successful workflow step."""
     require((record['edition'],record['source'],record['run'])==(edition,source,run),'Foreign device report')
     observed(kind,record)
-    return '::notice title='+(CHECKS|NEXT_CHECKS)[kind][2]+'::'+json.dumps(record,separators=(',',':'))
+    return '::notice title='+(CHECKS|NEXT_CHECKS|EDITION21)[kind][2]+'::'+json.dumps(record,separators=(',',':'))
 
 
 if __name__=='__main__':
     import argparse,os
     from pathlib import Path
-    parser=argparse.ArgumentParser();parser.add_argument('kind',choices=CHECKS|NEXT_CHECKS);parser.add_argument('report',type=Path);args=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('kind',choices=CHECKS|NEXT_CHECKS|EDITION21);parser.add_argument('report',type=Path);args=parser.parse_args()
     require(0<args.report.stat().st_size<64*1024,'Missing or oversized device report')
     print(announce(args.kind,json.loads(args.report.read_bytes()),(Path(__file__).resolve().parents[1]/'version.txt').read_text().strip(),os.environ['GITHUB_SHA'],int(os.environ['GITHUB_RUN_ID'])),flush=True)

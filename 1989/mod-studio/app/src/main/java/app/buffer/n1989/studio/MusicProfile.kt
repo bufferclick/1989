@@ -20,7 +20,7 @@ internal class MusicProfile(c:Context,scope:String){
     fun select(k:String,input:InputStream)=input.use { src->synchronized(lock){
         require(k in tracks);check(dir.isDirectory || dir.mkdirs());val temp=File.createTempFile(".chosen",null,dir);val decoded=File.createTempFile(".decoded",null,dir)
         try{
-            temp.outputStream().buffered().use{out->val b=ByteArray(65536);while(true){val n=src.read(b);if(n<0)break;require(n>0);out.write(b,0,n)}}
+            temp.outputStream().buffered().use{out->val b=ByteArray(65536);var total=0L;while(true){val n=src.read(b);if(n<0)break;require(n>0);total+=n;require(total<=512L*1024*1024){"Song file exceeds the 512 MiB input limit. Previous track kept."};out.write(b,0,n)}}
             val track=try{PcmTrack.inspect(temp)}catch(notBankReady:Exception){DecodedSong.convert(temp,decoded);PcmTrack.inspect(decoded)}
             val md=MessageDigest.getInstance("SHA-256");track.file.inputStream().use{f->val b=ByteArray(65536);while(true){val n=f.read(b);if(n<0)break;md.update(b,0,n)}}
             val digest=hex(md.digest());val dest=File(dir,digest);check(dest.isFile || track.file.renameTo(dest));check(pref.edit().putString("$k.file",digest).putBoolean(k,true).commit())

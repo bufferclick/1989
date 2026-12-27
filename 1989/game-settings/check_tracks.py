@@ -1,7 +1,7 @@
 """Installed Mod Menu → Files → sign → real Unity AudioClip readback.
 Only fixture tones, no stock or user audio leaves the test device/runner.
 """
-import json, re, subprocess, sys, traceback
+import json, os, re, subprocess, sys, traceback
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'mod-studio/ci'), str(ROOT/'world-settings'), str(ROOT/'optimization-lab')]
@@ -27,6 +27,9 @@ def run(*,playback=False):
     chosen={};files={};lossy={'title','chase'}
     for k,rate,ch,hz in [('title',32000,2,680),('background',44100,1,330),('chase',24000,2,990)]:
         f=r.D/(k+'.wav');chosen[k]=(rate,ch,tone(f,rate,ch,hz));encoded=f.with_suffix({'title':'.mp3','chase':'.m4a','background':'.flac'}[k]);subprocess.run([get_ffmpeg_exe(),'-loglevel','error','-i',str(f),'-y',str(encoded)],check=True);files[k]=encoded.name;r.ui.push(encoded,encoded.name)
+    # No extension or provider MIME hint: Files must still offer this genuine MP3.
+    disguised='my-song.bin';r.ui.push(r.D/files['title'],disguised);files['title']=disguised
+    bad=r.D/'not-a-song.bin';bad.write_bytes(b'Not audio.');r.ui.push(bad,bad.name)
     assert r.shell('getprop','ro.kernel.qemu')=='1'  # never operate the media volume of a phone
     measured={}
     if playback:
@@ -75,8 +78,12 @@ def run(*,playback=False):
     for k in chosen:
         r.ui.tap(control('Choose '+k+' track'));r.ui.file_row(files[k],return_to=p)
         control({'title':'Title menu','background':'Ordinary gameplay','chase':'Chase'}[k],checked='true')
+    # Attempt both replacements on a slot that already contains a valid song.
+    # The later installed FMOD/title-output comparison proves the same song survived.
+    r.ui.tap(control('Choose title track'));r.ui.wait(r.ui.files);r.shell('input','keyevent','KEYCODE_BACK');control('Title menu',checked='true')
+    r.ui.tap(control('Choose title track'));r.ui.file_row(bad.name,return_to=p);node('No replacement saved. Previous track kept.');control('Title menu',checked='true')
     spider='replace current chase music with the spider chase music?';r.ui.tap(control(spider));control(spider,checked='true');back_from_music();r.home();sign('Update');verify(r.APK,r.installed_copy(p),base,chosen,True,lossy)
-    print('::notice title=Installed music readback::Title, ordinary gameplay, normal/alternate Granny hunt clips and opted-in spider hunt resolved to the selected PCM through FMOD. All unrelated clips and original sample data matched stock.',flush=True)
+    print('::notice title=Installed music readback::Title, ordinary gameplay, normal/alternate Granny hunt clips and opted-in spider hunt resolved to the selected PCM through FMOD. The MP3 with a generic extension survived picker cancellation and an undecodable replacement; FLAC and M4A were read through Files too. All unrelated clips and original sample data matched stock.',flush=True)
     listen('customTitle')
     if playback:
         from click_monitor import observe as observe_clicks, passed as clicks_passed
@@ -102,6 +109,8 @@ def run(*,playback=False):
         assert all(not heard(label,'background' if label.endswith('Title') else 'title') for label in measured),measured
         print('::notice title=Game output readback::Heard the two-note fixture signature at the title and in the ordinary Day 1 bedroom, then only at title after disabling background. No pursuit or physical speaker claim.',flush=True)
         assert clicks_passed(clicks),('Stock button sound not established at all three controls',clicks)
+        result=dict(selected=dict(title='MP3 in .bin',background='FLAC',chase='AAC in M4A'),cancelAndBadKeptTitle=True,spiderClipRestored=True,allClicksMatched=True,audible={k:measured[k]['longest'][t] for k,t in (('customTitle','title'),('retainedTitle','title'),('customBedroom','background'))},edition=r.EDITION,source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']))
+        (r.OUT/'tested-feature.json').write_text(json.dumps(result,indent=2)+'\n');print('::notice title=Installed song selection::'+json.dumps(result),flush=True)
         print('::notice title=Title click output::Matched the stock click in Play, Mod Menu and its Close action; absent in the untapped control.',flush=True)
 
 if __name__=='__main__':

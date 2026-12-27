@@ -38,6 +38,11 @@ jobs:
     permissions: {actions: read, contents: read}
     uses: ./.github/workflows/1989-public-player-update.yml
     with: {automatic: true}
+  public-game:
+    needs: release
+    permissions: {actions: read, contents: read}
+    uses: ./.github/workflows/1989-public-game-update.yml
+    with: {automatic: true}
   mods:
     needs: [select, public-update]
     if: needs.select.outputs.publish_mods == 'true'

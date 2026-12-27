@@ -121,7 +121,11 @@ def run(public):
         obs['oldSamples']=meter(r.COPY,'old-meter.png') if compact else old_meter(r,r.OUT/'old-meter.png')
         if edition_code(OLD)==26020 and edition_code(NEW)>=26021:
             from repair_upgrade import seed
-            obs['repair']=seed(r)
+            from local_game import enter_hud
+            enter_hud(r.COPY,r.intro_tools(),'initialized-before-update')
+            r.shell('input','keyevent','KEYCODE_HOME');time.sleep(1.5)
+            populated=seed(r)
+            obs['repair']=dict(beforeBalance=populated['decimals']['goldCoins'],beforeOwned=bool(populated['integers']['grandpaOptionPurchased']),oldSavedRenderer='Vulkan',publicExportWithoutUnity=True)
         r.shell('input','keyevent','KEYCODE_HOME');r.shell('am','force-stop',PKG)
     if public:
         import public_update
@@ -164,6 +168,7 @@ def run(public):
         assert obs['after']['hostSha256']!=obs['before']['hostSha256'],'The renderer was not replaced'
     if 'repair' in obs:
         from repair_upgrade import restored
+        assert obs['after']['hostSha256']!=obs['before']['hostSha256']
         restored(r,obs['repair'])
     obs['newSamples']=meter(r.COPY,'new-meter.png')
     if compact:

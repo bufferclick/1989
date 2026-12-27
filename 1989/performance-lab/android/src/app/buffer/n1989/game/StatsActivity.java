@@ -86,11 +86,11 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
             final Bundle result=answer;final String why=error;
             runOnUiThread(()->{draftSection=null;if(isDestroyed()||isFinishing()||ticket!=panel.pageToken())return;
                 if(result!=null && section.equals(result.getString("section")))panel.draftPage(new android.content.Intent().putExtras(result));
-                else panel.message(why==null?"Settings unchanged.":why);
+                else if("CHOOSE_TRACK".equals(operation))panel.songError();else panel.message(why==null?"Settings unchanged.":why);
             });
         },"1989 game setting").start();
     }
-    void chooseTrack(String key){trackKey=key;try{startActivityForResult(new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT).addCategory(android.content.Intent.CATEGORY_OPENABLE).setType("*/*"),PICK);}catch(android.content.ActivityNotFoundException e){trackKey=null;panel.message("Files is unavailable.");}}
+    void chooseTrack(String key){if(draftSection!=null){panel.message("Finishing the previous change.");return;}trackKey=key;try{startActivityForResult(new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT).addCategory(android.content.Intent.CATEGORY_OPENABLE).setType("*/*"),PICK);}catch(android.content.ActivityNotFoundException e){trackKey=null;panel.message("Files is unavailable.");}}
     @Override protected void onSaveInstanceState(Bundle b){super.onSaveInstanceState(b);b.putString("1989.track",trackKey);}
     @Override protected void onActivityResult(int code,int result,android.content.Intent data){
         if(code==PICK){String key=trackKey;trackKey=null;if(result==RESULT_OK && key!=null && data!=null && data.getData()!=null && "content".equals(data.getData().getScheme()))draft("music","CHOOSE_TRACK",key,true,data.getData());else {panel.message("Cancelled. Previous track kept.");draft("music","READ_DRAFT",null,false,null);}return;}

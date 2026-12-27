@@ -19,7 +19,7 @@ class MusicActivity:Activity(){
         body.addView(CheckBox(this).apply{text="replace current chase music with the spider chase music?";isEnabled=!busy;isChecked=music.enabled("spider");setOnCheckedChangeListener{_,v->music.enable("spider",v)}});text("When checked, the spider also uses your custom chase track.",14f);if(message.isNotEmpty())text(message,14f)
         body.addView(Button(this).apply{text="Close";isAllCaps=false;isEnabled=!busy;setOnClickListener{finish()}})
     }
-    @Deprecated("Android Files") override fun onActivityResult(req:Int,result:Int,data:Intent?){super.onActivityResult(req,result,data);if(req!=17)return;val k=pending?:return;pending=null;val u=data?.data;if(result!=RESULT_OK||u?.scheme!="content")return
-        busy=true;message="Preparing song…";draw();Thread{val r=runCatching{music.select(k,requireNotNull(contentResolver.openInputStream(u)))};runOnUiThread{if(!isDestroyed&&!isFinishing){busy=false;message=r.fold({"Track selected ($it s). Sign and install to apply."},{it.localizedMessage?:"File not accepted. Previous track kept."});draw()}}}.start()}
+    @Deprecated("Android Files") override fun onActivityResult(req:Int,result:Int,data:Intent?){super.onActivityResult(req,result,data);if(req!=17)return;val k=pending?:return;pending=null;val u=data?.data;if(result!=RESULT_OK||u?.scheme!="content"){message="Cancelled. Previous track kept.";draw();return}
+        busy=true;message="Preparing song…";draw();Thread{val r=runCatching{music.select(k,requireNotNull(contentResolver.openInputStream(u)))};runOnUiThread{if(!isDestroyed&&!isFinishing){busy=false;message=r.fold({"Track selected ($it s). Sign and install to apply."},{"No replacement saved. Previous track kept. "+(it.localizedMessage?:"This file could not be decoded.")});draw()}}}.start()}
     override fun onSaveInstanceState(out:Bundle){super.onSaveInstanceState(out);out.putString("pending",pending)}
 }

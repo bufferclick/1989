@@ -344,6 +344,13 @@ def main():
 - With **Better Controls**, Pause → Controls Positioning opens the six actual game controls; drag and resume without rebuilding. With **TEXTURES**, the button left of Shop opens a centered chooser. Large compatible rigged GLBs are optimized on import; sign again after choosing or restoring. Published mods puts Back and Refresh below the list.
 - **Custom Music** and **Unlock All** are separate 1.0 mods for this player. Use Add mod → Published mods after the compatible pack batch is issued, or import the individual .roto files. Choose title, regular or chase WAVs (including the spider option) in Mod Menu and sign once more. Unlock missing local colours and coin purchases in Mod Menu → Unlock All; no currency or online purchases are granted.
 """
+        if version=='26.21':
+            startup_line='The local loading screen reads **`wait a sec :3`**. It does not shorten engine initialization.'
+            edition_notes="""- **Keep the game and 1989 installed.** Updating the player does not touch the game. Use **⋯ → Installed game copies** to check the selected package. Global settings targets a copy; it is not a backup or a way to combine saves. If progress looks missing, keep all copies. You can export supported settings to a **new** file without opening Unity. Don't import over a save to test it.
+- To apply this game-host update, sign for the **same** game and accept Android’s **Update**. Stop if it says **Install** when you expected Update. The new host discards the unsupported Vulkan selection before Unity starts. **Visuals → More settings** has the game’s FPS slider and shows the chosen API. Auto or OpenGL ES 3 applies on next launch; FOV stays on Visuals. No re-sign for these controls.
+- **Mod Menu** stays in the game window. **Better Controls** uses the game’s own HUD art; move controls live under Pause → Controls Positioning. Changes to build-preset size/opacity, mods, music or mesh still need one confirmed game update.
+- **TEXTURES** accepts the reported multi-part Christmas Grandpa GLB, fitted to the living actor’s game rig. **Custom Music** uses Files and Android’s decoders, not a WAV-only extension filter. Unsupported or cancelled selections keep the previous track. No pack, song, character model or game art is bundled.
+"""
         notes=d/'notes.md'
         notes.write_text(f'''[**Download 1989.apk**]({url}) · Android 9+. **Player only: no game and no mods are included.** A new installation starts with an empty mod library. An in-place update keeps the library you already have.
 
