@@ -26,6 +26,8 @@ def collect(apk):
         external=[(m.filename,m.file_size) for m in z.infolist() if m.filename.endswith(('.resource','.resS'))];
         raw=z.read(ASSET);level=Level(z,raw);banks,_=select(raw,re.compile(r'level0|sharedassets0\.assets|globalgamemanagers'))
     from stock_controls import display_sprites,faces
+    common=read(banks['sharedassets0.assets']);font=level.typed(common.objects[845]);atlas=common.objects[font['m_AtlasTextures'][0]['m_PathID']].read_typetree();button=common.objects[751].read_typetree();art=common.objects[button['m_RD']['texture']['m_PathID']].read_typetree()
+    print('::notice title=Gameplay text and menu edge::'+str([font['m_Name'],font['m_FaceInfo'],[atlas[k] for k in ('m_TextureFormat','m_Width','m_Height','m_StreamData')],button['m_Name'],button['m_Rect'],button['m_RD']['textureRect'],[art[k] for k in ('m_TextureFormat','m_Width','m_Height','m_StreamData')]]),flush=True)
     from stock_controls import preset_inputs
     preset_inputs(apk,level,raw)
     display_sprites(level,read(banks['sharedassets0.assets']))
