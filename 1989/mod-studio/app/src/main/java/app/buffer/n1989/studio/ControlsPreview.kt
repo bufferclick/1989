@@ -2,23 +2,21 @@ package app.buffer.n1989.studio
 
 import android.graphics.*
 import android.graphics.drawable.Drawable
+import kotlin.math.*
 
-// Original artwork for the editor, not Minecraft or Granny game assets. All painting
-// is confined to this Activity; no drawing, hit interception or animation in gameplay.
+/** Schematic of the six game controls for the *build preset*. The live Unity page
+ * uses the actual stock sprites; no game sprite is distributed with the manager. */
 internal class ControlTile(private val pad:Pad,private val selected:Boolean):Drawable(){
-    private val p=Paint()
-    private val icons=mapOf(
-        "Joystick" to "0001000/0011100/0001000/1101011/0001000/0011100/0001000",
-        "Settings" to "0110110/0110110/0110110/0110110/0110110/0110110/0110110",
-        "Crouch" to "0000000/0011100/0011100/1111111/0111110/0011100/0001000",
-        "Drop" to "0001000/0001000/0101010/0011100/0001000/1100011/1111111",
-        "Main" to "0001000/0011010/1011110/1111111/1111111/0111110/0011100",
-        "Use" to "0100010/0010100/0001000/0011100/0110110/1100011/0100010")
-    override fun draw(c:Canvas){val b=bounds;if(b.isEmpty)return;c.save();c.translate(b.left.toFloat(),b.top.toFloat());c.scale(b.width()/32f,b.height()/32f)
-        val alpha=pad.alpha/100f;fun box(x:Int,y:Int,r:Int,d:Int,color:Int,fade:Boolean=true){p.color=color;p.alpha=if(fade)(alpha*240).toInt() else 255;c.drawRect(x.toFloat(),y.toFloat(),r.toFloat(),d.toFloat(),p)}
-        box(2,1,30,31,0xff111315.toInt());box(1,2,31,30,0xff111315.toInt());box(3,2,29,28,0xffbdc2bd.toInt());box(4,4,28,29,0xff585d59.toInt());box(4,4,27,26,0xff9fa49f.toInt());box(5,5,26,25,0xffa8ada8.toInt());
-        (icons[pad.key] ?: "").split('/').forEachIndexed{y,row->row.forEachIndexed{x,k->if(k=='1')box(9+x*2,8+y*2,11+x*2,10+y*2,0xff18201c.toInt())}}
-        if(selected || pad.alpha<15){val ink=if(selected)0xffa5eb7a.toInt() else 0xff8d9a8d.toInt();box(0,0,32,1,ink,false);box(0,31,32,32,ink,false);box(0,1,1,31,ink,false);box(31,1,32,31,ink,false)};c.restore()
+    private val p=Paint(Paint.ANTI_ALIAS_FLAG)
+    override fun draw(c:Canvas){if(bounds.isEmpty)return;c.save();c.translate(bounds.left.toFloat(),bounds.top.toFloat());c.scale(bounds.width()/100f,bounds.height()/100f)
+        p.style=Paint.Style.FILL;p.color=0xffe2dce5.toInt();p.alpha=(255*pad.alpha/100);p.strokeCap=Paint.Cap.ROUND
+        when(pad.key){
+            "Joystick"->{p.style=Paint.Style.STROKE;p.strokeWidth=4f;c.drawCircle(50f,50f,44f,p);p.style=Paint.Style.FILL;c.drawCircle(50f,50f,39f,p)}
+            "Drop","Use"->{p.typeface=Typeface.create("serif",Typeface.BOLD_ITALIC);p.textAlign=Paint.Align.CENTER;p.textSize=if(pad.key=="Use")39f else 32f;c.drawText(pad.key.uppercase(),50f,61f,p)}
+            "Crouch"->{c.drawCircle(50f,16f,9f,p);p.strokeWidth=11f;c.drawLine(50f,30f,50f,57f,p);for(s in listOf(-1,1)){c.drawLine(50f,31f,50f+s*12,36f,p);c.drawLine(50f+s*12,36f,50f+s*16,60f,p);c.drawLine(50f+s*5,56f,50f+s*10,88f,p)}}
+            "Main"->{c.save();c.rotate(-14f,50f,56f);c.drawRoundRect(31f,39f,74f,85f,14f,14f,p);p.strokeWidth=8f;for(i in 0..3)c.drawLine(35f+11*i,46f,33f+12*i,19f-7*sin(i*1.25f),p);c.drawLine(34f,66f,18f,45f,p);c.restore()}
+            "Settings"->{val path=Path();for(i in 0 until 40){val angle=i*Math.PI/20;val r=if(i%4 in 1..2)37 else 29;val x=(50+r*cos(angle)).toFloat();val y=(50+r*sin(angle)).toFloat();if(i==0)path.moveTo(x,y)else path.lineTo(x,y)};path.close();path.addCircle(50f,50f,12f,Path.Direction.CCW);path.fillType=Path.FillType.EVEN_ODD;c.drawPath(path,p)}
+        };if(selected||pad.alpha<15){p.color=if(selected)0xffcfac72.toInt() else Color.GRAY;p.style=Paint.Style.STROKE;p.strokeWidth=2f;c.drawRoundRect(1.5f,1.5f,98.5f,98.5f,9f,9f,p)};c.restore()
     }
     override fun setAlpha(alpha:Int){};override fun setColorFilter(filter:ColorFilter?){};@Deprecated("Deprecated in Java")override fun getOpacity()=PixelFormat.TRANSLUCENT
 }

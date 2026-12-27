@@ -168,7 +168,7 @@ class ModStudio : Activity() {
     }
     private fun controlScope(s:Stack)=if(global) "global" else s.branding.id
     private fun stamp(s: Stack) = hash(buildString {
-        append("$version/global:$global\n");append(uriString ?: "installed"); append("\n"); append(target(s))
+        append("menu-v1/$version/global:$global\n");for(r in s.rows)append("${r.id}:${r.manifest.getString("version")}:${r.manifest.getString("title")}:${r.on}\n");append(uriString ?: "installed"); append("\n"); append(target(s))
         if(s.textures)append("\nvisual:").append(SkinProfile.current(this@ModStudio,controlScope(s))?:"original")
         if(s.better)append(BetterLayout.read(this@ModStudio,controlScope(s)).encode())
         append("\nlabel:").append(s.branding.name);append("\nicon:").append(s.icon?.let(::hash))
@@ -408,7 +408,7 @@ class ModStudio : Activity() {
                     if(global)prefs.edit().putString("sessionTarget",fresh).putString("separate:${s.branding.id}", fresh).apply() else prefs.edit().putString("isolatedTarget",fresh).apply(); start()
                 }.setNegativeButton("Cancel", null).show()
         }
-        if (s.count == 0) AlertDialog.Builder(this).setTitle("Sign without mods?").setMessage("This makes a separate copy with the original game settings.")
+        if (s.count == 0) AlertDialog.Builder(this).setTitle("Sign without mods?").setMessage("This makes a separate copy with the built-in Mod Menu, more visuals settings and quiet startup.")
             .setPositiveButton("Sign plain copy") { _, _ -> keepOldCopy() }.setNegativeButton("Cancel", null).show()
         else keepOldCopy()
     }

@@ -23,8 +23,16 @@ final class DeviceHeat {
     private boolean visible,registered;
     private String battery="—",thermal="unavailable";
     private Thermal29 listener;
+    private boolean batteryOn=true,thermalOn=true; private int corner=0;private long lastBroadcast;private boolean initial;
+    private final Runnable age=new Runnable(){public void run(){if(visible){draw();label.postDelayed(this,30000);}}};
+    void configure(boolean b,boolean t,int color,int n){batteryOn=b;thermalOn=t;corner=n;label.setTextColor(color);place();draw();}
+    private void place(){FrameLayout.LayoutParams lp=(FrameLayout.LayoutParams)label.getLayoutParams();if(lp==null)return;
+        int side=(corner&1)==0?Gravity.RIGHT:Gravity.LEFT;
+        View parent=(View)label.getParent();if(parent!=null && label.getHeight()+lp.bottomMargin+2>parent.getHeight()*32L/720)side=Gravity.CENTER_HORIZONTAL;
+        int g=(corner>=2?Gravity.TOP:Gravity.BOTTOM)|side;if(lp.gravity!=g){lp.gravity=g;label.setLayoutParams(lp);}}
+
     private final BroadcastReceiver receiver=new BroadcastReceiver(){
-        @Override public void onReceive(Context c,Intent i){if(visible)readBattery(i);}
+        @Override public void onReceive(Context c,Intent i){if(visible){initial=isInitialStickyBroadcast();if(!initial)lastBroadcast=android.os.SystemClock.elapsedRealtime();readBattery(i);}}
     };
     DeviceHeat(Activity a, FrameLayout parent,int pad){
         activity=a;label=new TextView(a);label.setTextSize(10);label.setIncludeFontPadding(false);
@@ -38,27 +46,23 @@ final class DeviceHeat {
         label.setVisibility(View.GONE);parent.addView(label,pos);
         View.OnLayoutChangeListener place=(v,l,t,r,b,ol,ot,or_,ob)->{
             if(label.getHeight()==0 || parent.getHeight()==0)return;
-            FrameLayout.LayoutParams lp=(FrameLayout.LayoutParams)label.getLayoutParams();
-            // At a large accessibility font or on a short window, do not shrink
-            // the user's font: the centre of this bottom row is clear on Options.
-            int side=label.getHeight()+lp.bottomMargin+2 <= parent.getHeight()*32L/720
-                    ? Gravity.RIGHT : Gravity.CENTER_HORIZONTAL;
-            int gravity=Gravity.BOTTOM|side;
-            if(lp.gravity!=gravity){lp.gravity=gravity;label.setLayoutParams(lp);}
+            place();
         };
         label.addOnLayoutChangeListener(place);parent.addOnLayoutChangeListener(place);
     }
-    private void draw(){label.setText("Battery: "+battery+" · Thermal: "+thermal);}
+    private void draw(){long mins=(android.os.SystemClock.elapsedRealtime()-lastBroadcast)/60000;
+        String ageNote=initial?" (last reported)":mins>=1?" ("+mins+"m since update)":"";
+        label.setText((batteryOn?"Battery: "+battery+ageNote:"")+(batteryOn&&thermalOn?" · ":"")+(thermalOn?"Thermal: "+thermal:""));}
     private void readBattery(Intent i){
         boolean valid=i!=null && i.getBooleanExtra(BatteryManager.EXTRA_PRESENT,true) && i.hasExtra(BatteryManager.EXTRA_TEMPERATURE);
         int tenths=valid?i.getIntExtra(BatteryManager.EXTRA_TEMPERATURE,Integer.MIN_VALUE):Integer.MIN_VALUE;
         battery=tenths>=-500 && tenths<=1200?String.format(Locale.ROOT,"%.1f °C",tenths/10.):"unavailable";draw();
     }
     void show(boolean on){
-        if(visible==on)return;visible=on;label.setVisibility(on?View.VISIBLE:View.GONE);
-        if(!on){if(registered){activity.unregisterReceiver(receiver);registered=false;}
+        on=on&&(batteryOn||thermalOn);if(visible==on)return;visible=on;label.setVisibility(on?View.VISIBLE:View.GONE);
+        if(!on){label.removeCallbacks(age);if(registered){activity.unregisterReceiver(receiver);registered=false;}
             if(listener!=null){listener.stop();listener=null;}return;}
-        battery=thermal="unavailable";draw();
+        battery=thermal="unavailable";initial=true;draw();label.postDelayed(age,30000);
         try{Intent sticky=activity.registerReceiver(receiver,new IntentFilter(Intent.ACTION_BATTERY_CHANGED));registered=true;readBattery(sticky);}
         catch(SecurityException unavailable){readBattery(null);}
         if(Build.VERSION.SDK_INT>=29){try{listener=new Thermal29();listener.start();}catch(RuntimeException unavailable){thermal="unavailable";draw();}}

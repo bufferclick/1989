@@ -52,4 +52,7 @@ def author(level,body):
     ops=sorted((at,4,struct.pack('<f',base)) for at,_,_,base in records)
     # These reserved scalars must NOT land in the navigation or persistence components.
     for o in (button,control):require(not any(at<o.byte_start+o.byte_size and at+4>o.byte_start for at,_,_ in ops),'Stock control path is not editable')
-    return ops,records
+    from live_page import build
+    from splices import compose,retained_interval
+    page=build(bank,level,button)
+    return compose(len(body),ops,page),[(retained_interval(at,4,page),name,op,stock) for at,name,op,stock in records]

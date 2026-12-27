@@ -14,7 +14,7 @@ import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 
-/** Optional local game's loading UI. Do NOT change the engine, licensing, system
+/** Built-in local game's loading UI. Do NOT change the engine, licensing, system
  * launch screen or timeScale. Sample only our own Unity output (never the display)
  * while loading; remove both this view and the sampler before gameplay. */
 final class StartupScreen {
@@ -29,7 +29,7 @@ final class StartupScreen {
     StartupScreen(FrameLayout root, TextureView routed){
         this.root=root;this.routed=routed;page=new TextView(root.getContext());
         page.setBackgroundColor(Color.BLACK);page.setTextColor(0xffcccccc);page.setGravity(Gravity.CENTER);
-        page.setTextSize(16);page.setText("Loading game…");page.setContentDescription("Loading game. Tap to show game.");
+        page.setTypeface(android.graphics.Typeface.MONOSPACE);page.setTextSize(16);page.setText("..\nw\n\nwait a sec.");page.setContentDescription("wait a sec. Tap to show game.");
         // An unsupported driver or an unusual scene must never lock the user out.
         page.setOnClickListener(v->finish());root.addView(page,new FrameLayout.LayoutParams(-1,-1));
         main.post(next);
@@ -51,7 +51,7 @@ final class StartupScreen {
         }
         for(int n:regions)if(n<4)return false;return true;
     }
-    private void checked(boolean valid){if(finished)return;if(valid && scene(sample))finish();else main.postDelayed(next,160);}
+    private void checked(boolean valid){if(finished)return;if(valid && scene(sample))finish();else main.postDelayed(next,80);}
     private void sample(){
         if(finished)return;if(SystemClock.uptimeMillis()-start>30_000){finish();return;}
         try{

@@ -11,7 +11,7 @@
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/signed_game_files"/>
         </provider>
         <provider android:name="rikka.shizuku.ShizukuProvider" tools:node="remove"/>
-        <activity android:name=".studio.TexturesActivity" android:exported="true">
+        <activity android:name=".studio.TexturesActivity" android:theme="@android:style/Theme.Material.Dialog.NoActionBar" android:exported="true">
             <intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="roto1989" android:host="${applicationId}" android:path="/textures"/></intent-filter>
         </activity>
         <activity android:name=".studio.ControlsActivity" android:exported="true" android:screenOrientation="sensorLandscape">

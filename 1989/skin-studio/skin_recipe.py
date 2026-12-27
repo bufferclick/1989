@@ -29,17 +29,11 @@ def button(level, data):
     def component(go, kind):
         return one((o for p in bank.sf.objects[go].read_typetree()['m_Component']
                     for o in [bank.sf.objects[p['component']['m_PathID']]] if o.type.name == 'MonoBehaviour' and level.script(o)[1] == kind), kind)
-    # PlayButton has the word PLAY baked into its sprite. Use the same title's
-    # neutral Shop frame (ContinueBuy) and separate caption, not a second PLAY
-    # or any of Shop's behaviours. Mirror Play's centre across the title canvas:
-    # this leaves the Granny/Legacy lettering and the signed-in status alone.
-    require(shop.m_Father.m_PathID == parent and play['m_AnchorMin'] == play['m_AnchorMax'] == xy(.5,.5), 'Unexpected title menu layout')
-    at, size = play['m_AnchoredPosition'], play['m_SizeDelta']
-    require(at['x'] < 0 and at['y'] < 0 and size['x'] > 0 and size['y'] > 0, 'Unknown Play position')
-    layer = bank.sf.objects[shop.m_GameObject.m_PathID].read().m_Layer
-    root, rect = bank.trans('1989 TEXTURES', parent, rect=True, layer=layer,
-                            m_AnchorMin=xy(.5,.5), m_AnchorMax=xy(.5,.5), m_Pivot=xy(.5,.5),
-                            m_AnchoredPosition=xy(-at['x'],at['y']), m_SizeDelta=xy(1.38*size['x'],.76*size['y']))
+    # Share Shop's top anchor and row. Keep the new control immediately to the
+    # left of Shop rather than reflecting Play across the full canvas.
+    source=bank.named('UI/FirstPart/ShopB').read_typetree();require(shop.m_Father.m_PathID==parent and source['m_AnchorMin']==source['m_AnchorMax']==xy(.5,1.),'Unexpected Shop anchor')
+    at=source['m_AnchoredPosition'];width=abs(source['m_SizeDelta']['x']*source['m_LocalScale']['x']);height=abs(source['m_SizeDelta']['y']*source['m_LocalScale']['y']);layer=bank.sf.objects[shop.m_GameObject.m_PathID].read().m_Layer
+    root,rect=bank.trans('1989 TEXTURES',parent,rect=True,layer=layer,m_AnchorMin=xy(.5,1.),m_AnchorMax=xy(.5,1.),m_Pivot=xy(.5,.5),m_AnchoredPosition=xy(at['x']-width-16,at['y']),m_SizeDelta=xy(width,height))
     im = component(shop.m_GameObject.m_PathID,'UnityEngine.UI.Image'); image=copy.deepcopy(level.typed(im))
     play_image = level.typed(component(play['m_GameObject']['m_PathID'],'UnityEngine.UI.Image'))
     require(image['m_Sprite']['m_PathID'] and image['m_Sprite'] != play_image['m_Sprite'], 'Expected a neutral frame, not the Play sprite')
@@ -51,7 +45,7 @@ def button(level, data):
         if k.startswith('m_SelectOn'):nav[k]=ref(0)
     node=element(child(child(child(level.node(btn),'m_OnClick'),'m_PersistentCalls'),'m_Calls'))
     call=empty(node);call.update(m_TargetAssemblyTypeName='UnityEngine.Application, UnityEngine.CoreModule',m_MethodName='OpenURL',m_Mode=5,m_CallState=2);call['m_Arguments']['m_StringArgument']=URI
-    value['m_OnClick']['m_PersistentCalls']['m_Calls']=[call]; button_id=bank.insert(btn,value);bank.component(root,button_id)
+    value['m_OnClick']['m_PersistentCalls']['m_Calls']=[c for c in value['m_OnClick']['m_PersistentCalls']['m_Calls'] if c['m_MethodName'] in ('OnClickSound','set_volume')]+[call]; button_id=bank.insert(btn,value);bank.component(root,button_id)
     # Keep the stock frame's arrow clear; centre the text inside its caption area.
     label,_=bank.trans('Caption',rect,rect=True,layer=layer,m_AnchorMin=xy(.06,.08),m_AnchorMax=xy(.84,.92),m_Pivot=xy(.5,.5))
     font=component(bank.named('UI/FirstPart/ShopB/BuyText').read().m_GameObject.m_PathID,'TMPro.TextMeshProUGUI');text=copy.deepcopy(level.typed(font))
@@ -123,7 +117,9 @@ def build(apk, world, dest, observe=False):
     rig,_=inspect(apk)
     with stock_zip(apk) as z:
         raw=z.read(ASSET);level=Level(z,raw);data,_=select(raw,re.compile(r'level0|sharedassets0\.assets'));level1=level.sf.reader.bytes
-        title,link=button(level,data['level0']);o=one((o for o in level.sf.objects.values() if o.type.name=='SkinnedMeshRenderer' and level.path(o.read().m_GameObject.m_PathID)==LIVE),'Live Granny renderer')
+        title,link=button(level,data['level0']);sys.path.insert(0,str(HERE/'game-settings'));from menu_scene import author as menu_page
+        menus=menu_page(level,bytes(apply_edits(data['level0'],title)));title=compose(len(data['level0']),title,menus);link=retained_interval(link,len(URI),menus)
+        o=one((o for o in level.sf.objects.values() if o.type.name=='SkinnedMeshRenderer' and level.path(o.read().m_GameObject.m_PathID)==LIVE),'Live Granny renderer')
         at,old=mesh_reference(level,o,level1)
         common=Bank(read(data[COMMON]),level,scene=False);edits,new,i_at,v_at=buffers(common,data[COMMON],588);run=[]
         if observe:

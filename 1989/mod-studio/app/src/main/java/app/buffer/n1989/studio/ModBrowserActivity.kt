@@ -38,12 +38,11 @@ class ModBrowserActivity : Activity() {
     }
     override fun onCreate(saved:Bundle?){
         super.onCreate(saved)
-        frame=FrameLayout(this).apply { setBackgroundColor(ui.pageColor) };setContentView(frame)
+        frame=FrameLayout(this).apply { fitsSystemWindows=true;setBackgroundColor(ui.pageColor) };setContentView(frame)
         browse=ui.col().apply { isFocusableInTouchMode=true };frame.addView(browse,-1,-1)
         selected=saved?.getString("detail");val root=browse
-        val header=ui.row();ui.pad(header,12,8);root.addView(header)
-        ui.button(header,"Back",compact=true){finish()};ui.gap(header,12);header.addView(ui.text("Published mods",22,ui.ink,ui.bold).apply { isAccessibilityHeading=true },ui.stretch())
-        refresh=ui.button(header,"Refresh",compact=true){load()}
+        val header=ui.row();ui.pad(header,16,16,4);root.addView(header)
+        header.addView(ui.text("Published mods",22,ui.ink,ui.bold).apply { isAccessibilityHeading=true },ui.stretch())
         val tools=ui.col();ui.pad(tools,16,4,8);root.addView(tools);ui.body(tools,"Browse 1989.ro.to and install directly into your library.")
         search=EditText(this).apply { setSingleLine();hint="Search mods or creators";setText(saved?.getString("search").orEmpty()) };tools.addView(search,-1,-2)
         val filters=ui.row();tools.addView(filters);filters.addView(ui.text("Category",14,ui.ink,ui.bold));ui.gap(filters,8)
@@ -55,6 +54,8 @@ class ModBrowserActivity : Activity() {
         val results=FrameLayout(this);root.addView(results,LinearLayout.LayoutParams(-1,0,1f))
         list=ListView(this).apply { dividerHeight=ui.dp(1) };results.addView(list,-1,-1)
         empty=ui.text("",16,ui.muted).apply { gravity=Gravity.CENTER };results.addView(empty,-1,-1);list.emptyView=empty;list.adapter=adapter
+        val nav=ui.row();ui.pad(nav,16,8,12);root.addView(nav)
+        ui.button(nav,"Back",weight=true){finish()};ui.gap(nav,12);refresh=ui.button(nav,"Refresh",weight=true){load()}
         search.addTextChangedListener(object:TextWatcher{override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){};override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){showRows()};override fun afterTextChanged(e:Editable?){} })
         load()
     }
@@ -103,13 +104,13 @@ class ModBrowserActivity : Activity() {
         selected=card.key;browse.visibility=View.GONE;details?.let(frame::removeView)
         val body=ui.col().apply { ui.pad(this,16,16) }
         details=ScrollView(this).also { it.addView(body);frame.addView(it,-1,-1) }
-        ui.button(body,"Back to published mods",compact=true){closeDetails()};ui.gap(body,16)
         cardHeader(body,card);ui.gap(body,16);ui.body(body,card.description,16,ui.ink)
         card.family?.let { r -> ui.gap(body,10);ui.body(body,"Requires player ${r.minimum} or later") }
         ui.gap(body,16);installButton(body,card)
         ui.gap(body,8);ui.body(body,notice.ifBlank { "Installing changes your library. Sign the game to apply enabled mods." }).apply {
             accessibilityLiveRegion=View.ACCESSIBILITY_LIVE_REGION_POLITE
         }
+        ui.gap(body,12);ui.button(body,"Back to published mods"){closeDetails()}
     }
     private fun closeDetails(){details?.let(frame::removeView);details=null;selected=null;browse.visibility=View.VISIBLE}
     @Deprecated("Activity back callback")

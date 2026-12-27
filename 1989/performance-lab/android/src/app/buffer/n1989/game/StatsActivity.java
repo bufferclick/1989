@@ -22,6 +22,26 @@ import java.util.Locale;
  */
 public final class StatsActivity extends UnityPlayerActivity implements TextureView.SurfaceTextureListener {
     private GameSession game;
+    private PlayerPanel panel;
+    private long displayedFps; private double displayedMs;
+    // Unity dispatches Application.OpenURL through the host Activity. Only our two
+    // exact, argument-free actions stay inside the game. No mod-supplied callbacks.
+    private boolean gamePage(android.content.Intent i){
+        if(panel==null || i==null || !android.content.Intent.ACTION_VIEW.equals(i.getAction()))return false;
+        String u=i.getDataString();boolean mods="roto1989-game://settings/mods".equals(u);
+        if(!mods && !"roto1989-game://settings/render".equals(u))return false;
+        runOnUiThread(()->{if(!isFinishing() && !isDestroyed()){if(mods)panel.mods();else panel.renderer();}});return true;
+    }
+    @Override public void startActivity(android.content.Intent i){if(!gamePage(i))super.startActivity(i);}
+    @Override public void startActivity(android.content.Intent i,Bundle options){if(!gamePage(i))super.startActivity(i,options);}
+    void managerPage(String page){
+        if(!page.equals("textures")&&!page.equals("music"))return;
+        android.net.Uri u=new android.net.Uri.Builder().scheme("roto1989").authority(game.manager).path("/"+page).appendQueryParameter("profile",game.profile).build();
+        try{startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,u).setPackage(game.manager));}catch(android.content.ActivityNotFoundException e){android.widget.Toast.makeText(this,"The player is unavailable.",0).show();}
+    }
+    void clickSound(){try{Class.forName("com.unity3d.player.UnityPlayer").getMethod("UnitySendMessage",String.class,String.class,String.class).invoke(null,"GameManager","OnClickSound","");}catch(ReflectiveOperationException ignored){}}
+    @Override protected String updateUnityCommandLineArguments(String args){String api=getSharedPreferences("1989.play.settings",0).getString("renderer","Auto");String flag="Vulkan".equals(api)?"-force-vulkan":"OpenGL ES 3".equals(api)?"-force-gles30":"";return flag.isEmpty()?args:((args==null?"":args)+" "+flag).trim();}
+
     private Object player;
     private Method displayChanged;
     private TextureView texture;
@@ -65,11 +85,11 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         // Games with a SurfaceView can render fine inside a software-composited Activity.
         // TextureView cannot: no available/updated callbacks are delivered in that case.
         // Request HWUI before the base activity installs its content, for this opt-in window only.
-        game=new GameSession(this);
+        game=new GameSession(this);panel=new PlayerPanel(this,game);
         if(game.needsImage)getWindow().addFlags(WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED);
         super.onCreate(state);
         FrameLayout content=findViewById(android.R.id.content);
-        if(!game.needsImage){attachMenu(content);if(game.quietStart && state==null)start=new StartupScreen(content,null);return;}
+        if(!game.needsImage){attachMenu(content);if(state==null)start=new StartupScreen(content,null);return;}
         meter=new TextView(this);meter.setTextColor(Color.WHITE);meter.setBackgroundColor(0xff141414);meter.setAlpha(0.5f);
         meter.setTextSize(10);meter.setIncludeFontPadding(false);meter.setTypeface(android.graphics.Typeface.MONOSPACE);int pad=Math.round(3*getResources().getDisplayMetrics().density);
         meter.setPadding(pad,pad/2,pad,pad/2);meter.setClickable(false);meter.setFocusable(false);meter.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);reset();
@@ -80,17 +100,18 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
             displayChanged=player.getClass().getMethod("displayChanged",int.class,Surface.class);
             texture=new TextureView(this);texture.setClickable(false);texture.setFocusable(false);texture.setOpaque(true);
             texture.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);texture.setSurfaceTextureListener(this);
-            setSaturation(game.saturation);
+            setSaturation(game.saturation!=1f?panel.prefs.getFloat("saturation",game.saturation):game.saturation);
             content.addView(texture,new FrameLayout.LayoutParams(-1,-1));
             texture.post(()->Log.i("RotoFrameStats", "Texture attached; HWUI="+texture.isHardwareAccelerated()));
         } catch (ReflectiveOperationException|RuntimeException unavailable) { Log.w("RotoFrameStats", "Display adapter unavailable");meter.setText("Frame stats unavailable"); }
         meter.setVisibility(game.meter?View.VISIBLE:View.GONE);content.addView(meter,pos);
-        heat=new DeviceHeat(this, content, pad);
+        heat=new DeviceHeat(this, content, pad);refreshMeter();
         attachMenu(content);
-        if(game.quietStart && state==null)start=new StartupScreen(content,texture);
+        if(state==null)start=new StartupScreen(content,texture);
     }
-    @Override protected void onDestroy(){if(start!=null)start.finish();super.onDestroy();}
-    private void setSaturation(float amount){
+    @Override protected void onDestroy(){if(start!=null)start.finish();if(panel!=null)panel.close();super.onDestroy();}
+    void setSaturation(float amount){
+        if(texture==null)return;
         if (amount==1f) { texture.setLayerPaint(new android.graphics.Paint()); return; }
         android.graphics.ColorMatrix matrix=new android.graphics.ColorMatrix();matrix.setSaturation(amount);
         android.graphics.Paint paint=new android.graphics.Paint();paint.setColorFilter(new android.graphics.ColorMatrixColorFilter(matrix));texture.setLayerPaint(paint);
@@ -110,8 +131,10 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         try {return !Boolean.FALSE.equals(displayChanged.invoke(player,0,to));}
         catch (ReflectiveOperationException|RuntimeException unavailable) {return false;}
     }
-    private void reset(){if(traceFrames)stamps.setLength(0);first=last=0;intervals=0;if(meter!=null)meter.setText("— FPS · — ms");}
-    private void watchHeat(){if(heat!=null)heat.show(foreground && meter.getVisibility()==View.VISIBLE);}
+    void refreshMeter(){if(meter==null)return;FrameLayout.LayoutParams p=(FrameLayout.LayoutParams)meter.getLayoutParams();if(p!=null){int n=panel.prefs.getInt("corner",0);p.gravity=(n<2?Gravity.BOTTOM:Gravity.TOP)|((n&1)==0?Gravity.LEFT:Gravity.RIGHT);meter.setLayoutParams(p);}meter.setTextColor(panel.color());drawMeter();watchHeat();}
+    private void drawMeter(){if(meter==null)return;boolean fps=panel.prefs.getBoolean("fps",true),ms=panel.prefs.getBoolean("ms",true);meter.setText((fps?(displayedFps==0?"—":String.valueOf(displayedFps))+" FPS":"")+(fps&&ms?" · ":"")+(ms?(displayedFps==0?"—":String.format(Locale.ROOT,"%.1f",displayedMs))+" ms":""));meter.setAlpha(fps||ms?.5f:0f);}
+    private void reset(){if(traceFrames)stamps.setLength(0);first=last=displayedFps=0;intervals=0;drawMeter();}
+    private void watchHeat(){if(heat!=null){heat.configure(panel.prefs.getBoolean("battery",true),panel.prefs.getBoolean("thermal",true),panel.color(),panel.prefs.getInt("corner",0));heat.show(foreground && meter.getVisibility()==View.VISIBLE);}}
     @Override protected void onResume(){super.onResume();foreground=true;reset();watchHeat();}
     @Override protected void onPause(){foreground=false;watchHeat();reset();super.onPause();}
     @Override public void onSurfaceTextureAvailable(SurfaceTexture s,int w,int h){
@@ -130,6 +153,6 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         last=stamp;intervals++;
         if(stamp-first<700_000_000L)return;
         double ms=(stamp-first)/(1_000_000.0*intervals);
-        meter.setText(String.format(Locale.ROOT,"%d FPS · %.1f ms",Math.round(1000.0/ms),ms));first=stamp;intervals=0;
+        displayedFps=Math.round(1000.0/ms);displayedMs=ms;drawMeter();first=stamp;intervals=0;
     }
 }

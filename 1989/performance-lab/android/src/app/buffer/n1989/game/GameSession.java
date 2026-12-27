@@ -9,7 +9,9 @@ import java.util.Properties;
 /** Only in the locally signed 1.3.3 game. No external storage, other app, account,
  * purchase flag, achievement or user-selected preference name is accessed here. */
 final class GameSession {
-    final boolean meter, quietStart;
+    final boolean meter;
+    final org.json.JSONArray catalogue;
+    final String manager,profile;
     final float saturation;
     final org.json.JSONObject menu;
     final boolean needsImage;
@@ -36,11 +38,12 @@ final class GameSession {
         Properties config = new Properties();
         try (InputStream in = c.getAssets().open("1989-game.properties")) { config.load(in); }
         catch (IOException e) { throw new IllegalStateException("Missing signed game configuration", e); }
-        quietStart="true".equals(config.getProperty("quietStart"));
+        manager=config.getProperty("manager", "");profile=config.getProperty("profile", "global");
         meter = "true".equals(config.getProperty("meter"));
         saturation = Float.parseFloat(config.getProperty("saturation"));
         String encoded=config.getProperty("menu", "");
         try {
+            catalogue=new org.json.JSONArray(new String(android.util.Base64.decode(config.getProperty("catalogue","W10="),android.util.Base64.NO_WRAP),java.nio.charset.StandardCharsets.UTF_8));
             menu=encoded.isEmpty()?null:new org.json.JSONObject(new String(android.util.Base64.decode(encoded,android.util.Base64.NO_WRAP),java.nio.charset.StandardCharsets.UTF_8));
             boolean image=meter || saturation!=1f;
             if(menu!=null){org.json.JSONArray buttons=menu.getJSONArray("buttons");for(int i=0;i<buttons.length();i++)image |= !"addGold".equals(buttons.getJSONObject(i).getString("action"));}

@@ -26,13 +26,20 @@ def build(apk,world,existing_intro,hud_out=None,skin_dir=None):
         require(all(r['stock']==STOCK for r in (world,wake,existing_intro)),'Mismatched built-in recipe')
         rows,banks=directory(raw)[2:];te,slot,_=title_edits(data['level0']);ie=make_markers(z,raw)['level1']
         ib=existing_intro['blocks'];restore=one((r for r in ib if 'restoreAt'in r),'Missing restore parameter');restore_offset=starts(rows,ib)[restore['sourceAt']]+restore['restoreAt']-banks['level1'][0]
-        variants={};controls={}
+        variants={};controls={};plain={};menus={}
+        if hud_out:
+            sys.path.insert(0,str(HERE/'game-settings'));from menu_scene import author as menu_page
         if skin_dir:
             require(hud_out is not None,'Mixed visual layouts require the HUD author')
             sys.path.insert(0,str(HERE/'skin-studio'));from skin_recipe import ComposedSkin
             visual=ComposedSkin(level,data)
         written=set()
         def package(merged,added,t,i,hud=None,skin=()):
+            if hud_out:
+                title=bytes(apply_edits(data['level0'],merged['level0']));key=sha(title)
+                if key not in menus:menus[key]=menu_page(level,title)
+                last=menus[key];merged=dict(merged,level0=compose(len(data['level0']),merged['level0'],last));added=dict(added,level0=compose(len(base['level0']),added['level0'],last))
+                skin=[(k,bank,retained_interval(at,len(v),last) if bank=='level0' else at,v) for k,bank,at,v in skin]
             blocks,growth=plan(raw,merged);pos=starts(rows,blocks);headers={}
             # Time/physics/credits and wake clips have independent settings blocks.
             for w,g in ((False,False),(True,False),(False,True),(True,True)):
@@ -75,6 +82,7 @@ def build(apk,world,existing_intro,hud_out=None,skin_dir=None):
                 require(apply_edits(data[name],merged[name])==apply_edits(base[name],edits),'Composition changed '+name)
             variants[key]=package(merged,added,t,i)
             if hud_out:
+                plain[key]=package(old,{n:[] for n in old},t,i)
                 for rooms in (False,True):
                     prev=merged if rooms else old
                     section=bytes(apply_edits(data['level1'],prev['level1']))
@@ -88,6 +96,7 @@ def build(apk,world,existing_intro,hud_out=None,skin_dir=None):
                     controls[prefix]=package(combined,additions,t,i,fields)
                     write_skin(prefix+'b',combined,additions,t,i,fields)
         if skin_dir:require(len(written)==15,'Missing mixed visual layout')
+        if hud_out:hud_out.with_name('base-layouts.json').write_text(json.dumps(dict(schema=1,stock=STOCK,variants=plain),separators=(',',':'))+'\n')
         if hud_out:hud_out.write_text(json.dumps(dict(schema=1,stock=STOCK,variants=controls),separators=(',',':'))+'\n')
     return {'schema':1,'stock':STOCK,'variants':variants}
 

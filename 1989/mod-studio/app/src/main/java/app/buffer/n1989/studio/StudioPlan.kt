@@ -28,8 +28,8 @@ internal class StudioPlan(c:Context,private val stack:Stack,private val global:B
     private fun read(c:Context,n:String)=JSONObject(c.assets.open(n).bufferedReader().use{it.readText()})
     private val title=Scene(read(c,"profile.json"));private val spec=read(c,"wake.json").also{require(it.getString("stock")==STOCK_SHA && it.getInt("schema")==1)}
     override val packageId=stack.branding.id.also{require(studioPackage(it))}
-    override val editBundle=stack.textures || stack.better || stack.title!=null || stack.wake || stack.intro || stack.world.isNotEmpty() || stack.noStartCredits || stack.selectGrannyRoom || stack.optimized
-    private val world=if(stack.world.isEmpty() && !stack.noStartCredits && !stack.optimized) null else read(c,"world.json").also { require(it.getString("stock")==STOCK_SHA && it.getInt("schema")==1) }
+    override val editBundle=true // Startup and the title/visuals menus belong to the game, not to a slot.
+    private val world=read(c,"world.json").also { require(it.getString("stock")==STOCK_SHA && it.getInt("schema")==1) }
     private val manager=c.packageName
     private val controls=if(stack.better)BetterLayout.read(c,scope) else null
     private val skin=if(stack.textures)SkinProfile.spec(c) else null
@@ -40,15 +40,17 @@ internal class StudioPlan(c:Context,private val stack:Stack,private val global:B
     private val rooms=when {
         skin!=null && mixedKey!="----" -> read(c,"visual-$mixedKey.json").also { require(it.getString("stock")==STOCK_SHA && it.getString("key")==mixedKey) }
         skin!=null -> skin
-        !stack.selectGrannyRoom && !stack.better -> null
-        else -> read(c,if(stack.better) "controls.json" else "room-layouts.json").let { all->
+        else -> read(c,when { stack.better->"controls.json";stack.selectGrannyRoom->"room-layouts.json";else->"base-layouts.json" }).let { all->
             require(all.getString("stock")==STOCK_SHA && all.getInt("schema")==1)
             all.getJSONObject("variants").getJSONObject(if(stack.better) roomKey else sceneKey)
         }
     }
-    private val intro=if(!stack.intro || rooms!=null) null else read(c,"intro.json").also { require(it.getString("stock")==STOCK_SHA && it.getInt("schema")==1) }
     override val extraImages=if(stack.icon==null) emptySet() else spec.getJSONObject("icons").keys().asSequence().toSet()
-    override val gameConfig=("meter=${stack.stats}\nquietStart=${stack.noStartCredits}\noptimized=${stack.optimized}\nsaturation=${stack.saturation}\nmenu=${stack.menu?.let { android.util.Base64.encodeToString(it.toString().toByteArray(Charsets.UTF_8),android.util.Base64.NO_WRAP) } ?: ""}\n"+
+    private fun encoded(value:String)=android.util.Base64.encodeToString(value.toByteArray(Charsets.UTF_8),android.util.Base64.NO_WRAP)
+    private val catalogue=org.json.JSONArray().also { out->for(r in stack.rows){val capabilities=stack.winners.filterValues{it==r.id}.keys
+        out.put(JSONObject().put("name",r.manifest.getString("title")).put("version",r.manifest.getString("version")).put("on",r.on).put("slots",org.json.JSONArray(capabilities.toList())))
+    } }
+    override val gameConfig=("meter=${stack.stats}\ncatalogue=${encoded(catalogue.toString())}\nmanager=$manager\nprofile=$scope\noptimized=${stack.optimized}\nsaturation=${stack.saturation}\nmenu=${stack.menu?.let { android.util.Base64.encodeToString(it.toString().toByteArray(Charsets.UTF_8),android.util.Base64.NO_WRAP) } ?: ""}\n"+
             (if(global) "settingsManager=${c.packageName}\nsettingsSigner=${hash(requireNotNull(c.packageManager.getPackageInfo(c.packageName,android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES).signingInfo).apkContentsSigners.single().toByteArray())}\n" else "")).toByteArray(Charsets.US_ASCII)
     override val frameMeter= read(c,"frame-meter.json").let { spec ->
         val data=c.assets.open("frame-meter.bin").use { it.readBytes() };require(data.size==spec.getInt("bytes") && hash(data)==spec.getString("sha256"));spec.getString("member") to data
@@ -72,14 +74,9 @@ internal class StudioPlan(c:Context,private val stack:Stack,private val global:B
         return poolString(b,"1989: Subtitle",stack.branding.name,true)
     }
     override fun bundle(input:InputStream,output:OutputStream){
-        if(!stack.wake && world==null && intro==null && rooms==null){title.write(input,output,requireNotNull(stack.title));return}
-        val layout=when { stack.title!=null && stack.wake -> "both"; stack.title!=null -> "title"; stack.wake -> "wake"; else -> "plain" }
-        val header=rooms?.getJSONObject("headers")?.getString((if(stack.wake) "w" else "-")+(if(world!=null) "g" else "-"))
-            ?: intro?.getJSONObject("headers")?.getString((if(world!=null) "world-" else "")+layout)
-            ?: world?.getJSONObject("headers")?.getString(layout) ?: spec.getString(if(stack.title==null) "onlyWakeHeader" else "bothHeader")
+        val header=rooms.getJSONObject("headers").getString(if(stack.wake) "wg" else "-g")
         val src=DataInputStream(input.buffered());output.write(decode(header));src.readFully(ByteArray(title.skip));var pos=title.skip
         val steps=sortedMapOf<Int,()->Int>()
-        if(rooms==null) stack.title?.let { line -> steps[title.start]={title.titleWindow(src,output,line)} }
         val lz=LZ4Factory.safeInstance().safeDecompressor()
         fun blocks(bank:JSONObject, edit:(JSONObject,ByteArray)->ByteArray){
             val rows=bank.getJSONArray("blocks")
@@ -97,14 +94,14 @@ internal class StudioPlan(c:Context,private val stack:Stack,private val global:B
             val b=le(data);for(op in listOf("time","slope")){val list=le(decode(r.getString(op)));while(list.hasRemaining()){val off=(list.short.toInt() and 65535)*4;val v=b.getFloat(off);b.putFloat(off,if(op=="time") v/10f else v*10f)}}
             require(hash(data)==r.getString("after")){"Wake curve validation failed."};data
         }
-        world?.let { bank->blocks(bank){r,data->
+        world.let { bank->blocks(bank){r,data->
             val b=le(data)
             // PlayerSettings may also be compacted by the credits recipe. Apply fixed-size
             // graphics edits first so its copy operation carries the new field values along.
             if(stack.optimized)r.optJSONArray("renderBudget")?.let { ops->for(k in 0 until ops.length()){
                 val op=ops.getJSONArray(k);val at=op.getInt(0);require(b.getInt(at)==op.getInt(1));b.putInt(at,op.getInt(2))
             } }
-            if(stack.noStartCredits)r.optJSONArray("boot")?.let { ops->for(k in 0 until ops.length()){
+            r.optJSONArray("boot")?.let { ops->for(k in 0 until ops.length()){
                 val op=ops.getJSONArray(k);val a=op.getInt(1);val v=op.getInt(2);val n=op.getInt(3)
                 when(op.getString(0)){
                     "int"->{require(b.getInt(a)==v);b.putInt(a,n)}
@@ -118,8 +115,8 @@ internal class StudioPlan(c:Context,private val stack:Stack,private val global:B
                 stack.world[e.getString("key")]?.let { b.putFloat(off,stock*it) }
             };data
         } }
-        val label=if(rooms!=null) stack.title?.let(title::label) else null
-        (rooms ?: intro)?.let { bank->blocks(bank){r,data->sceneBlock(r,data,stack.world["scale"] ?: 1f,label).also { controls?.apply(r,it);if(skin!=null)SkinProfile.apply(r,it,visual,bank.getLong("meshId"),manager,scope) }} }
+        val label=stack.title?.let(title::label)
+        rooms.let { bank->blocks(bank){r,data->sceneBlock(r,data,stack.world["scale"] ?: 1f,label).also { controls?.apply(r,it);if(skin!=null)SkinProfile.apply(r,it,visual,bank.getLong("meshId"),manager,scope) }} }
         for((start,write) in steps){transfer(src,output,start-pos);pos=start+write()}
         transfer(src,output,title.sourceBytes-pos);require(src.read()==-1)
     }

@@ -1,0 +1,56 @@
+package app.buffer.n1989.game;
+
+import android.app.Dialog;
+import android.content.SharedPreferences;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.GradientDrawable;
+import android.view.Gravity;
+import android.view.View;
+import android.view.Window;
+import android.widget.*;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+/** Game-local menu. The immutable catalogue is the library snapshot, including disabled
+ * mods, that went into this signed copy. Slot ownership, never the mod's display name,
+ * decides which built-in settings are available. Imported mods can't dispatch methods. */
+final class PlayerPanel {
+    final StatsActivity host; final GameSession game; final SharedPreferences prefs;
+    private Dialog dialog; private LinearLayout sheet,body;private TextView heading;
+    private static final int INK=0xffeee9dd;
+    static final String STATS="overlay/hud/performance.json",SAT="overlay/visuals/saturation.json",SKIN="overlay/actors/granny-visual.json",HUD="overlay/controls/editor.json",ROOM="overlay/options/granny-spawn.json",MUSIC="overlay/audio/music.json";
+    PlayerPanel(StatsActivity host,GameSession game){this.host=host;this.game=game;prefs=host.getSharedPreferences("1989.play.settings",0);}
+    int dp(float n){return Math.round(host.getResources().getDisplayMetrics().density*n);}
+    private GradientDrawable surface(int color,boolean edge){GradientDrawable d=new GradientDrawable();d.setColor(color);if(edge)d.setStroke(dp(1),0xff887f6c);return d;}
+    private TextView text(String value,int sp){TextView v=new TextView(host);v.setText(value);v.setTextSize(sp);v.setTextColor(INK);v.setGravity(Gravity.CENTER);v.setTypeface(Typeface.SERIF);v.setPadding(dp(8),dp(4),dp(8),dp(4));return v;}
+    void close(){if(dialog!=null)dialog.dismiss();dialog=null;}
+    private void page(String title,boolean sub){
+        close();dialog=new Dialog(host);dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);sheet=new LinearLayout(host);sheet.setOrientation(LinearLayout.VERTICAL);sheet.setBackground(surface(0xfa171511,true));sheet.setPadding(dp(12),dp(6),dp(12),dp(6));heading=text(title,22);heading.setTypeface(Typeface.SERIF,Typeface.ITALIC);sheet.addView(heading,-1,-2);
+        ScrollView scroll=new ScrollView(host);body=new LinearLayout(host);body.setOrientation(LinearLayout.VERTICAL);scroll.addView(body);sheet.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        sheet.addView(button(sub?"Back":"Close",sub?this::mods:this::close));dialog.setContentView(sheet);dialog.setCanceledOnTouchOutside(true);
+        Window w=dialog.getWindow();w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));w.getDecorView().setSystemUiVisibility(host.getWindow().getDecorView().getSystemUiVisibility());w.setGravity(Gravity.CENTER);int width=host.getWindow().getDecorView().getWidth(),height=host.getWindow().getDecorView().getHeight();w.setLayout(Math.min(dp(440),Math.round(width*.88f)),Math.round(height*.85f));dialog.show();
+    }
+    private Button button(String value,Runnable tap){Button v=new Button(host);v.setAllCaps(false);v.setText(value);v.setTextColor(INK);v.setTypeface(Typeface.SERIF);v.setMinHeight(dp(44));v.setBackground(surface(0xff25221d,true));v.setOnClickListener(w->{host.clickSound();tap.run();});return v;}
+    private void action(String value,Runnable f){body.addView(button(value,f),-1,-2);}
+    private void note(String value){body.addView(text(value,15),-1,-2);}
+    private boolean has(JSONObject row,String key){JSONArray a=row.optJSONArray("slots");if(a!=null)for(int i=0;i<a.length();i++)if(key.equals(a.optString(i)))return true;return false;}
+    void mods(){page("Mod Menu",false);if(game.catalogue.length()==0)note("No mods in this game copy.");
+        for(int i=0;i<game.catalogue.length();i++){JSONObject row=game.catalogue.optJSONObject(i);if(row==null)continue;String name=row.optString("name")+"  ·  "+row.optString("version");if(!row.optBoolean("on")){note(name+"  ·  Off");continue;}action(name,()->details(row));}
+    }
+    private void details(JSONObject row){page(row.optString("name"),true);boolean settings=false;
+        if(has(row,STATS)){settings=true;for(String[] pair:new String[][]{{"fps","FPS"},{"ms","Frame time"},{"battery","Battery temperature"},{"thermal","Thermal status"}}){String key=pair[0];CheckBox c=new CheckBox(host);c.setText(pair[1]);c.setTextColor(INK);c.setChecked(prefs.getBoolean(key,true));c.setOnCheckedChangeListener((b,on)->{host.clickSound();prefs.edit().putBoolean(key,on).apply();host.refreshMeter();});body.addView(c);}
+            String[] places={"Lower left","Lower right","Upper left","Upper right"};int corner=prefs.getInt("corner",0);action("Position: "+places[corner],()->{prefs.edit().putInt("corner",(corner+1)%4).apply();host.refreshMeter();details(row);});String[] names={"Ivory","Amber","Mint","Ice blue"};int color=prefs.getInt("colour",0);action("Colour: "+names[color],()->{prefs.edit().putInt("colour",(color+1)%4).apply();host.refreshMeter();details(row);});}
+        if(has(row,SAT)){settings=true;TextView label=text("",16);body.addView(label);SeekBar slider=new SeekBar(host);slider.setMax(30);slider.setProgress(Math.round(prefs.getFloat("saturation",game.saturation)*10));label.setText("Saturation: "+slider.getProgress()/10f+"×");body.addView(slider,-1,dp(44));slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onStartTrackingTouch(SeekBar s){}public void onStopTrackingTouch(SeekBar s){}public void onProgressChanged(SeekBar s,int n,boolean user){if(user){float v=n/10f;prefs.edit().putFloat("saturation",v).apply();host.setSaturation(v);label.setText("Saturation: "+v+"×");host.clickSound();}}});}
+        if(has(row,SKIN)){settings=true;action("Choose Granny visual",()->host.managerPage("textures"));}
+        if(has(row,HUD)){settings=true;note("During a run, use Pause → Controls Positioning to move any of the six controls. No install is needed.");}
+        if(has(row,ROOM)){settings=true;note("Choose the starting room in Play → Options → Granny spawn before starting the run.");}
+        if(has(row,MUSIC)){settings=true;action("Tracks and spider chase",()->host.managerPage("music"));}
+        if(!settings)note("This mod has no adjustable game settings.");
+    }
+    void renderer(){page("Rendering API",false);String stored=prefs.getString("renderer","Auto");note("Current selection: "+stored+". Changes take effect next time the game starts.");for(String api:new String[]{"Auto","OpenGL ES 3","Vulkan"}){
+            if(api.equals("Vulkan") && !host.getPackageManager().hasSystemFeature("android.hardware.vulkan.level"))continue;
+            action(api,()->{prefs.edit().putString("renderer",api).apply();renderer();});}}
+    int color(){return new int[]{Color.WHITE,0xffffce73,0xffadf5bf,0xffb8e6ff}[prefs.getInt("colour",0)];}
+}
