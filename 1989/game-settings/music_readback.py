@@ -16,6 +16,29 @@ def clips(filename):
     return {i:{o.path_id:o.read_typetree() for o in read(banks[f'sharedassets{i}.assets']).objects.values() if o.type.name=='AudioClip'} for i in CLIPS}
 
 
+def source_pitches(apk):
+    """Predict the two notes at the output from the *stock* AudioSource, not a
+    best fit to the recording. BG_Musik plays both frequencies 1.3× faster.
+    These are regular title/bedroom/hunt sources, not the spider or a cutscene.
+    """
+    sources=[('level0','title',2098,'Music_Normal',707,1.),
+             ('level1','background',23689,'BG_Musik',1731,1.3),
+             ('level1','chase',23662,'GrannyHuntMusic',1993,1.)]
+    with zipfile.ZipFile(apk) as z:scenes,_=select(z.read(ASSET),re.compile(r'level[01]'))
+    pitches={}
+    for name,data in scenes.items():
+        sf=read(data)
+        for scene,key,ident,go,clip,expected in sources:
+            if scene!=name:continue
+            obj=sf.objects[ident];assert obj.type.name=='AudioSource';t=obj.read_typetree()
+            assert sf.objects[t['m_GameObject']['m_PathID']].peek_name()==go
+            assert t.get('m_audioClip',t.get('m_Resource'))=={'m_FileID':2,'m_PathID':clip}
+            assert t['Loop'] and not t['Mute'] and abs(t['m_Pitch']-expected)<1e-5
+            pitches[key]=t['m_Pitch']
+    assert set(pitches)=={key for _,key,*_ in sources}
+    return pitches
+
+
 def verify(original,filename,baseline,chosen,spider):
     from fmod_toolkit import raw_to_wav
     import io

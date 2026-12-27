@@ -1,9 +1,16 @@
 import unittest
 from PIL import Image, ImageDraw
-from opponent import granny_on, STOCK
+from opponent import GRANNY, MUSIC, STOCK, checked, granny_on
 
 
 class OpponentTest(unittest.TestCase):
+    def test_independent_music_and_granny(self):
+        with Image.open(STOCK) as ref: frame=ref.convert('RGB')
+        self.assertTrue(checked(frame, MUSIC))
+        frame.paste(frame.crop((459,142,494,177)),(200,142))
+        self.assertFalse(checked(frame, MUSIC))
+        self.assertTrue(checked(frame, GRANNY))
+
     def test_stock_controls_at_both_scales(self):
         with Image.open(STOCK) as ref:
             frame = ref.convert('RGB')

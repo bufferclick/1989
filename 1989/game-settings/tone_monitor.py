@@ -21,27 +21,31 @@ def sample(hz,channel,t):
     return round(4100*math.sin(a)+2500*math.sin(a+2*math.pi*203*t))
 
 
-def classify(pcm):
+def classify(pcm, pitches):
     data=array.array('h',pcm[:len(pcm)//2*2]);
     if sys.byteorder!='little':data.byteswap()
+    # Preserve the scene's pitch for the carrier AND the pilot. Never tune
+    # either frequency to the observed output.
+    assert pitches.keys()==TONES.keys()
+    pairs={k:(hz*pitches[k],(hz+203)*pitches[k]) for k,hz in TONES.items()}
     basis={f:([math.cos(i*f*2*math.pi/RATE) for i in range(WINDOW)],
               [math.sin(i*f*2*math.pi/RATE) for i in range(WINDOW)])
-           for hz in TONES.values() for f in (hz,hz+203)}
+           for pair in pairs.values() for f in pair}
     def power(x,f):
         c,s=basis[f]
         return (sum(a*b for a,b in zip(x,c))**2+sum(a*b for a,b in zip(x,s))**2)*2/WINDOW
     current=dict.fromkeys(TONES,0);longest=current.copy();audible=0
     for start in range(0,len(data)-WINDOW+1,WINDOW):
         x=data[start:start+WINDOW];energy=sum(n*n for n in x);signal=energy>WINDOW*12**2;audible+=int(signal)
-        for key,hz in TONES.items():
+        for key,(hz,pilot) in pairs.items():
             # Stereo fixtures also have an independent right-hand pair. The monitor
             # mixes down to mono; never require identical bytes after the OS mixer.
-            found=signal and power(x,hz)>.10*energy and power(x,hz+203)>.035*energy
+            found=signal and power(x,hz)>.10*energy and power(x,pilot)>.035*energy
             current[key]=current[key]+1 if found else 0;longest[key]=max(current[key],longest[key])
     return dict(windows=len(data)//WINDOW,audible=audible,longest=longest)
 
 
-def capture():
+def capture(pitches):
     """Tap the disposable emulator's mixed *output* before the host sound driver.
     No microphone or default recording source. The console produces WebM; keep it
     only in a private RAM-backed directory, decode only the audio, return counts.
@@ -57,15 +61,15 @@ def capture():
         console('screenrecord','start','--size','160x80','--fps','3','--time-limit','9',str(clip))
         try:time.sleep(5)
         finally:console('screenrecord','stop')
-        return read_output(clip)
+        return read_output(clip,pitches)
 
 
-def read_output(clip):
+def read_output(clip,pitches):
     from imageio_ffmpeg import get_ffmpeg_exe
     if not clip.is_file() or not 0<clip.stat().st_size<8*1024*1024:raise RuntimeError('No bounded emulator output received')
     decode=subprocess.run([get_ffmpeg_exe(),'-nostdin','-loglevel','error','-i',str(clip),'-map','0:a:0',
                            '-t','8','-ac','1','-ar',str(RATE),'-f','s16le','pipe:1'],capture_output=True,timeout=12)
     if decode.returncode:raise RuntimeError('No emulator audio stream to decode: '+decode.stderr.decode(errors='replace')[-180:])
-    stats=classify(decode.stdout)
+    stats=classify(decode.stdout,pitches)
     assert stats['windows']>=15,('Too few emulator output samples',stats)
     return stats
