@@ -57,3 +57,11 @@ def faces(level,title,common):
 
         for v in data.get('m_AtlasTextures',[]):
             obj=bank.objects[v['m_PathID']];tex=obj.read_typetree();print('::notice title=Font atlas source::'+str((obj.path_id,tex['m_Name'],tex['m_Width'],tex['m_Height'],tex['m_TextureFormat'],tex['m_StreamData'],len(tex['image data']),list(data['m_GlyphTable'][0]),list(data['m_CharacterTable'][0]))),flush=True)
+
+
+def display_sprites(level,title):
+    rows=[]
+    for sf,ids in ((level.shared,[2124,2101,2119,2127,2120]),(title,[791,734])):
+        for idx in ids:
+            o=sf.objects[idx];s=o.read_typetree();d=s['m_RD'];t=sf.objects[d['texture']['m_PathID']].read_typetree();rows.append([s['m_Name'],d['textureRect'],d['settingsRaw'],t['m_Width'],t['m_Height'],t['m_TextureFormat'],t['m_MipCount'],t['m_StreamData'],len(t['image data'])])
+    print('::notice title=Button sprite sources::'+json.dumps(rows,separators=(',',':')),flush=True)

@@ -25,7 +25,8 @@ def collect(apk):
     with stock_zip(apk) as z:
         external=[(m.filename,m.file_size) for m in z.infolist() if m.filename.endswith(('.resource','.resS'))];
         raw=z.read(ASSET);level=Level(z,raw);banks,_=select(raw,re.compile(r'level0|sharedassets0\.assets|globalgamemanagers'))
-    from stock_controls import faces
+    from stock_controls import display_sprites,faces
+    display_sprites(level,read(banks['sharedassets0.assets']))
     faces(level,read(banks['level0']),read(banks['sharedassets0.assets']))
     from stock_controls import inspect
     inspect(level,banks['globalgamemanagers'],banks['sharedassets0.assets'])
