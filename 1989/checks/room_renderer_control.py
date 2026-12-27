@@ -54,7 +54,7 @@ def run():
     r.base.start(r.GAME,r.LAUNCH);watch(r.GAME,'stock');r.shell('input','keyevent','KEYCODE_HOME');r.shell('am','force-stop',r.GAME)
     assert 'Success' in r.adb('install',r.MANAGER);r.home();r.own('0 mods loaded');sel=KIND=='selector'
     if sel:r.ui.push(ROOT/'mods'/t.slug,t.slug);r.add(t.slug);r.own(t.row+', In use')
-    r.ui.tap(r.tap_sign(int(sel),'Install'));r.opened_game(r.COPY);watch(r.COPY,'installer');installed=t.read_installed(sel)
+    r.ui.tap(r.tap_sign(int(sel),'Install'));r.opened_game(r.COPY);watch(r.COPY,'installer');installed=t.read_installed(sel,builtins=False)
     for i,direct in enumerate((False,True,False,True),1):
         r.shell('input','keyevent','KEYCODE_HOME');r.shell('am','force-stop',r.COPY)
         extra=['--es','unity','-force-gfx-direct'] if direct else []

@@ -45,7 +45,7 @@ def observe():
     def leave():
         if r.base.foreground()==pkg:t.android_home()
         else:assert r.base.foreground() in ('com.google.android.apps.nexuslauncher','com.android.launcher3'), 'Unexpected intervening application'
-    title('installer');installed=t.read_installed(True)
+    title('installer');installed=t.read_installed(True,builtins=False)
     leave();assert 'Status: ok' in r.adb('shell','am','start','-W','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER','-f','0x10200000','-n',pkg+'/'+r.STATS_ACTIVITY,timeout=100);title('return')
     leave();r.base.start(pkg,r.STATS_ACTIVITY);title('cold');options=False
     if results['cold']['visibleTitle']:

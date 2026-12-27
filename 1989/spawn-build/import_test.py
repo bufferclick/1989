@@ -15,20 +15,28 @@ from recipe import ASSET,select,stock_zip
 slug='Granny-Spawn-Selector.roto';row='Granny Spawn Selector, By bufferclick';tmp=Path(os.environ['RUNNER_TEMP']);pkg=r.COPY
 sha=lambda b:hashlib.sha256(b).hexdigest()
 
-def read_installed(on):
+def read_installed(on, *, builtins):
     f=r.installed_copy(pkg);info=r.identity(f)
     assert info['package']==pkg and info['launcher']==r.STATS_ACTIVITY and info['signerSha256']!=[r.CERT]
     with stock_zip(r.APK) as stock,zipfile.ZipFile(f) as signed:
         original=stock.read(ASSET);real=signed.read(ASSET)
         assert all(signed.read(n)==stock.read(n) for n in stock.namelist() if re.fullmatch(r'classes\d*\.dex',n))
-        if on:
-            # Independently recreate the exact observer-free title, controller and
+        details={}
+        if builtins:
+            from installed_rooms import verify
+            details=verify(stock,original,real,on)
+            verified='All logical banks match built-in menus and quiet boot'+(' plus the observer-free selector' if on else '; no selector')
+        elif on:
+            # Historical players had neither built-in change. Independently recreate the exact observer-free title, controller and
             # common bank, then compare Android's actual installed game, not its staged file.
             ops,_=author(stock,original,witness=False);pattern=re.compile(r'level[01]|sharedassets0\.assets')
             a,_=select(original,pattern);b,_=select(real,pattern);assert set(a)==set(b)==set(ops)=={'level0','level1',COMMON}
             for n in ops:assert bytes(apply_edits(a[n],ops[n]))==b[n],n+' differs from observer-free author output'
-        else:assert real==original,'Disabling the mod did not restore the stock bundle'
-    return dict(package=pkg,apk=info['sha256'],signer=info['signerSha256'],bundleSha256=sha(real),verified='Three installed banks byte-exact, no observer' if on else 'Entire installed bundle identical to stock')
+            verified='Three installed banks byte-exact, no observer'
+        else:
+            assert real==original,'Disabling the mod did not restore the stock bundle'
+            verified='Entire installed bundle identical to stock'
+    return dict(package=pkg,apk=info['sha256'],signer=info['signerSha256'],bundleSha256=sha(real),verified=verified,**details)
 
 # Exact, unmodified last frame from two failed API 34 runs, not a passing
 # reference. Never brighten it, tap through it, or accept it as a playable title.
@@ -157,7 +165,7 @@ def run():
         assert 'assets/room-layouts.json' in z.namelist() and not any(p.lower().endswith(('.roto','.apk','.1989project')) for p in z.namelist())
     assert 'Success' in r.adb('install',r.MANAGER);r.home();r.own('0 mods loaded')
     r.ui.push(pack,slug);r.add(slug);r.own('1 mod loaded');r.own(row+', In use');r.screen('separate-mod-imported.png')
-    open_game(1,'Install','enabled');on=read_installed(True);intro=r.intro_tools()
+    open_game(1,'Install','enabled');on=read_installed(True,builtins=True);intro=r.intro_tools()
     moves=[];played=[]
     # No re-sign, data clear, camera, or observer for the four playthroughs.
     # Re-enter the same installed game's Options and actually continue at *each* stop.
@@ -170,7 +178,7 @@ def run():
         print('::notice title=Imported selector stop::'+json.dumps(played[-1]),flush=True)
     captions=[sha((r.OUT/f'stop-{i}-caption.png').read_bytes()) for i in (1,2,3,4)];assert len(set(captions))==4,'Caption did not change for each room'
     r.home();r.click(row+', In use');r.click('Turn off');r.own(row+', Off')
-    open_game(0,'Update','disabled');off=read_installed(False)
+    open_game(0,'Update','disabled');off=read_installed(False,builtins=True)
     assert on['signer']==off['signer'] and on['apk']!=off['apk']
     raw,*_=options(intro,'disabled',False);(r.OUT/'restored-options.png').write_bytes(raw)
     restored=play(intro,'restored')

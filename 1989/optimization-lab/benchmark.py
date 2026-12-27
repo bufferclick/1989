@@ -13,6 +13,7 @@ import device_studio as r
 from game_settings import meter
 from recipe import ASSET, select, read
 from render_budget import mobile_budget
+from signed_defaults import quiet_player
 
 P=r.COPY; GO='GrannyOptimized'; STAT='Performance-Stats'; ROW=GO+', By bufferclick'; OUT=r.OUT
 
@@ -56,14 +57,22 @@ def run(rehearsal=False):
     expected_host='app.buffer.n1989.player'+('.rehearsal' if rehearsal else '')
     assert r.M==expected_host and r.identity(r.MANAGER)['package']==expected_host and r.shell('getprop','ro.kernel.qemu')=='1';r.install_stock(r.APK);assert 'Success' in r.adb('install',r.MANAGER);r.home();r.own('0 mods loaded')
     for mode in ('wifi','data'):r.shell('svc',mode,'disable')
-    r.shell('setprop','log.tag.RotoBench','DEBUG');intro=r.intro_tools();original=fields(r.APK);expected={k:mobile_budget(k,v) for k,v in original.items()};results={};signs={}
+    r.shell('setprop','log.tag.RotoBench','DEBUG');intro=r.intro_tools();original=fields(r.APK)
+    # Both arms are signed games. Their expected defaults come from stock, never
+    # from A1: retain every stock setting other than the built-in quiet playlist.
+    assert original.keys()=={'PlayerSettings','QualitySettings'}
+    baseline=original | {'PlayerSettings':quiet_player(original['PlayerSettings'])}
+    expected={k:mobile_budget(k,v) for k,v in baseline.items()};results={};signs={}
     for count,name in enumerate((STAT,GO),1):
         f=ROOT/'mods'/(name+'.roto');r.ui.push(f,f.name);r.add(f.name)
         r.own(r.count(count))  # Files has returned AND the enabled pack is in the library before leaving.
     for label,enabled,rebuild in [('A1',False,True),('B1',True,True),('B2',True,False),('A2',False,True)]:
         if rebuild:
             r.home();r.click(ROW+(', Off' if enabled else ', In use'));r.click('Turn on' if enabled else 'Turn off');r.own(r.count(2 if enabled else 1));r.ui.tap(r.tap_sign(2 if enabled else 1,'Install' if label=='A1' else 'Update'));r.opened_game(P)
-            f=r.installed_copy(P);ident=r.identity(f);assert ident['launcher']==r.STATS_ACTIVITY and fields(f)==(expected if enabled else original)
+            f=r.installed_copy(P);ident=r.identity(f);assert ident['launcher']==r.STATS_ACTIVITY
+            actual=fields(f);want=expected if enabled else baseline
+            assert actual.keys()==want.keys()
+            for kind in want:assert actual[kind]==want[kind],f'{label}: unexpected {kind}'
             with zipfile.ZipFile(f) as z:lines=z.read('assets/1989-game.properties').decode().splitlines();assert 'meter=true' in lines and ('optimized='+str(enabled).lower()) in lines
             signs[label]=dict(apk=ident['sha256'],signer=ident['signerSha256'])
         results[label]=take(intro,label)

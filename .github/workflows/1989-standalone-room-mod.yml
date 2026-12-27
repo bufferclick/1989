@@ -22,6 +22,7 @@ jobs:
           set -euo pipefail
           gh release download v1.3.3 -p granny-legacy-v1.3.3.apk -D "$RUNNER_TEMP"
           python -m pip install -q UnityPy==1.25.4 lz4==4.4.5 Pillow==11.3.0 TypeTreeGeneratorAPI==0.0.10 imageio-ffmpeg==0.6.0
+          python 1989/spawn-build/test_installed_rooms.py
           python 1989/spawn-build/test_pack.py
           python 1989roto/tools/compiler.py --project 1989roto/Granny-Spawn-Selector.1989project "$RUNNER_TEMP/Granny-Spawn-Selector.roto"
           cmp 1989/mods/Granny-Spawn-Selector.roto "$RUNNER_TEMP/Granny-Spawn-Selector.roto"
