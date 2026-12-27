@@ -49,7 +49,14 @@ def run():
     def node(text,app=p):return r.ui.wait(lambda n:n.get('package')==app and text in (n.get('text'),n.get('content-desc')),timeout=25)
     def click(text,app=p):r.ui.tap(node(text,app))
     def open_mod(label):r.shell('input','tap','340','490');click(label+'  ·  1.0')
-    def music():open_mod('Custom Music');click('Tracks and spider chase');node('Custom Music',manager)
+    def music():open_mod('Custom Music');click('Tracks and spider chase');node('Custom Music')
+    def control(text):
+        for _ in range(4):
+            for n in r.ui.tree():
+                if n.get('package')==p and text in (n.get('text'),n.get('content-desc')):return n
+            r.shell('input','swipe','720','526','720','220','270')
+        raise AssertionError('Music control not reachable: '+text)
+    def back_from_music():click('Back');click('Close');title(p)
     chosen={}
     for k,rate,ch,hz in [('title',32000,2,680),('background',44100,1,330),('chase',24000,2,990)]:
         f=r.D/(k+'.wav');chosen[k]=(rate,ch,tone(f,rate,ch,hz));r.ui.push(f,f.name)
@@ -59,10 +66,10 @@ def run():
     print('::notice title=Local unlock readback::Mod Menu added 50 missing colours, then 12 missing local purchases. Repeat added none. Shop showed the Grandpa prerequisite unlocked and still zero coins.',flush=True)
     music()
     for k in chosen:
-        click('Choose '+k+' track',manager);r.ui.file_row(k+'.wav');node('Track selected (2 s). Sign and install to apply.',manager);assert node({'title':'Title menu','background':'Ordinary gameplay','chase':'Chase'}[k],manager).get('checked')=='true'
-    spider='replace current chase music with the spider chase music?';click(spider,manager);click('Close',manager);r.home();sign('Update');verify(r.installed_copy(p),base,chosen,True)
+        r.ui.tap(control('Choose '+k+' track'));r.ui.file_row(k+'.wav');node('Custom Music');assert control({'title':'Title menu','background':'Ordinary gameplay','chase':'Chase'}[k]).get('checked')=='true'
+    spider='replace current chase music with the spider chase music?';r.ui.tap(control(spider));node('Custom Music');back_from_music();r.home();sign('Update');verify(r.installed_copy(p),base,chosen,True)
     print('::notice title=Installed music readback::Title, ordinary gameplay, normal/alternate Granny hunt clips and opted-in spider hunt resolved to the selected PCM through FMOD. All unrelated clips and original sample data matched stock.',flush=True)
-    music();click('Ordinary gameplay',manager);click(spider,manager);click('Close',manager);r.home();sign('Update');verify(r.installed_copy(p),base,{k:v for k,v in chosen.items() if k!='background'},False)
+    music();r.ui.tap(control('Ordinary gameplay'));node('Custom Music');r.ui.tap(control(spider));node('Custom Music');back_from_music();r.home();sign('Update');verify(r.installed_copy(p),base,{k:v for k,v in chosen.items() if k!='background'},False)
     print('::notice title=Independent restore::Turning off ordinary gameplay and spider coverage restored their stock clip metadata and audio while leaving title and regular chase custom.',flush=True)
 
 if __name__=='__main__':

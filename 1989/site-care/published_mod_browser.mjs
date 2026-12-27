@@ -11,8 +11,8 @@ const live=process.argv.includes('--live');
 const origin=live?'https://1989.ro.to':(process.env.ROTO_TEST_ORIGIN||'http://127.0.0.1:4182');
 if (!live) assert(['127.0.0.1','localhost'].includes(new URL(origin).hostname));
 const {sitePullRequest}=JSON.parse(await readFile(new URL('../../1989roto/web/package.json',import.meta.url),'utf8'));
-const cards=catalogue.filter(m=>[downloads.controls,downloads.credits,downloads.textures].includes(m.download));
-assert.equal(cards.length,3);assert.equal(playerEdition,'26.19');
+const cards=catalogue.filter(m=>[downloads.controls,downloads.textures].includes(m.download));
+assert.equal(cards.length,2);assert.equal(playerEdition,'26.19');
 const browser=await pixelBrowser();
 try {
   // The warmed-cache live check uses checkModEdition separately, after a real deployment.
@@ -41,9 +41,9 @@ try {
         if(m.download.startsWith('https://'))assert.equal(await p.getByRole('link',{name:'GitHub mirror',exact:true}).getAttribute('href'),m.download);else assert.equal(await p.getByRole('link',{name:'GitHub mirror',exact:true}).count(),0);
         if(cards.includes(m))assert.match(await p.locator('.mod-description').innerText(),/Requires 1989 player 26\.18/);
         const older=p.getByRole('link',{name:'Download Credits 1.0',exact:true});
-        if(m.id==='buffer.no-start-credits')assert.equal(await older.getAttribute('href'),downloads.legacyCredits);else assert.equal(await older.count(),0);
+        assert.equal(await older.count(),0);
       }
     }
-    await ctx.close();console.log(`PR ${sitePullRequest}, mobile JS ${javaScriptEnabled}: verified the distinct compatible pack links and old Credits download.`);
+    await ctx.close();console.log(`PR ${sitePullRequest}, mobile JS ${javaScriptEnabled}: verified the distinct compatible pack links and absent standalone Credits page.`);
   }
 } finally {await browser.close();}

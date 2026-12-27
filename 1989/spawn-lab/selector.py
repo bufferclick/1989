@@ -100,7 +100,7 @@ class Bank:
     def component(self,go,idx): self.existing(go)['m_Component'].append({'component':ref(idx)})
     def native_index(self,proto):
         t=proto.serialized_type
-        require(proto.class_id in (1,4,224) and t.script_type_index==-1 and not self.sf._enable_type_tree,'Unexpected cross-bank component')
+        require(proto.class_id in (1,4,224,28,213) and t.script_type_index==-1 and not self.sf._enable_type_tree,'Unexpected cross-bank component')
         for i,other in enumerate(self.sf.types+self.out.new_types):
             if other.class_id==t.class_id:
                 require(t.old_type_hash==other.old_type_hash,'Different native type layout');return i

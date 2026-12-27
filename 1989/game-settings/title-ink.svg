@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="512" height="233" viewBox="0 0 512 233">
+  <defs>
+    <path id="m" d="M0 0H13L28 84 44 0H56V2L51 3V101L57 103V105H39V103L44 101V14L27 105H25L8 14V97Q8 102 14 103V105H0V103Q5 102 5 97V3L0 2Z"/>
+    <path id="o" fill-rule="evenodd" d="M23 0C39 0 46 21 46 53S38 106 23 106C7 106 0 83 0 53S7 0 23 0ZM23 3C14 3 9 18 9 53S14 103 23 103C32 103 37 88 37 53S32 3 23 3Z"/>
+    <path id="d" fill-rule="evenodd" d="M0 0H20C38 0 49 17 49 51S39 105 20 105H0V103L6 102V3L0 2ZM14 3V102H20C32 102 40 88 40 52S32 3 20 3Z"/>
+    <path id="e" d="M0 0H38L39 23H37Q34 3 25 3H14V49H24Q30 49 31 37H33V66H31Q30 52 24 52H14V102H26Q36 102 39 81H41L39 105H0V103L6 101V3L0 2Z"/>
+    <path id="n" d="M0 0H14L41 81V8Q41 3 34 2V0H50V2Q44 3 44 8V105H41L9 12V97Q9 102 16 103V105H0V103Q6 102 6 97V4L0 2Z"/>
+    <path id="u" d="M0 0H19V2L14 3V75Q14 101 27 101Q42 101 42 74V8Q42 3 35 2V0H51V2Q45 3 45 8V74Q45 106 25 106Q6 106 6 76V3L0 2Z"/>
+  </defs>
+  <g fill="white" transform="translate(25 39) scale(1.18 1.46)"><use xlink:href="#m"/><use xlink:href="#o" x="60"/><use xlink:href="#d" x="110"/><use xlink:href="#m" x="183"/><use xlink:href="#e" x="243"/><use xlink:href="#n" x="288"/><use xlink:href="#u" x="341"/></g>
+</svg>

@@ -169,6 +169,7 @@ class ModStudio : Activity() {
     private fun controlScope(s:Stack)=if(global) "global" else s.branding.id
     private fun stamp(s: Stack) = hash(buildString {
         append("menu-v1/$version/global:$global\n");for(r in s.rows)append("${r.id}:${r.manifest.getString("version")}:${r.manifest.getString("title")}:${r.on}\n");append(uriString ?: "installed"); append("\n"); append(target(s))
+        val options=BuildOptions(this@ModStudio,controlScope(s));if(s.intro)append("/intro:"+options.use("intro"));if(s.optimized)append("/budget:"+options.use("budget"))
         if(MUSIC in s.winners)append(MusicProfile(this@ModStudio,controlScope(s)).stamp())
         if(s.textures)append("\nvisual:").append(SkinProfile.current(this@ModStudio,controlScope(s))?:"original")
         if(s.better)append(BetterLayout.read(this@ModStudio,controlScope(s)).encode())
@@ -395,6 +396,7 @@ class ModStudio : Activity() {
                 val source: () -> InputStream = { if (uri != null) requireNotNull(c.contentResolver.openInputStream(uri)) else requireNotNull(file).inputStream() }
                 BuildCopy.build(c, source, StudioPlan(c, s.copy(branding = s.branding.copy(id = id)),shared,scope), status)
                 Files.move(BuildCopy.output(c).toPath(),GameFiles.apk(c).toPath(),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING)
+                check(c.getSharedPreferences("1989.game.draft.grants",0).edit().putString("$id.scope",scope).putBoolean("$id.music",MUSIC in s.winners).putBoolean("$id.intro",s.intro).putBoolean("$id.budget",s.optimized).commit())
                 prefs.edit().putString("builtFor",mark).apply();live.nextGame=true;""
             }
         }

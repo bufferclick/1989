@@ -41,7 +41,8 @@ def author(level,data):
     ui=Page(level,data);b=ui.bank
     rect=lambda p:b.named(p).read_typetree()
     play=rect('UI/FirstPart/PlayB');quit=rect('UI/FirstPart/QuitB');at=play['m_AnchoredPosition'];q=quit['m_AnchoredPosition'];require(at['x']==q['x'] and at['y']-q['y']>280,'Unexpected Play/Quit spacing')
-    ui.control('MOD MENU',play['m_Father']['m_PathID'],at['x'],(at['y']+q['y'])/2,play['m_SizeDelta']['x'],114,[ui.url('roto1989-game://settings/mods')],65,title=True)
+    from title_face import add as title_face
+    title_face(ui,play,quit)
     v=b.named('UI/PartVisuals');vg=v.read().m_GameObject.m_PathID;root=v.read().m_Father.m_PathID
     more,r=b.trans('1989 More Visuals',root,rect=True,layer=ui.layer,m_AnchorMin=xy(0,0),m_AnchorMax=xy(1,1),m_Pivot=xy(.5,.5));b.existing(more)['m_IsActive']=False
     ui.control('More settings',v.path_id,0,75,416,88,[ui.active(vg,False),ui.active(more,True)],44,anchor=(.5,0))

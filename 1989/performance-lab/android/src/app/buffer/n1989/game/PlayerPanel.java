@@ -44,7 +44,11 @@ final class PlayerPanel {
             String[] places={"Lower left","Lower right","Upper left","Upper right"};int corner=prefs.getInt("corner",0);action("Position: "+places[corner],()->{prefs.edit().putInt("corner",(corner+1)%4).apply();host.refreshMeter();details(row);});String[] names={"Ivory","Amber","Mint","Ice blue"};int color=prefs.getInt("colour",0);action("Colour: "+names[color],()->{prefs.edit().putInt("colour",(color+1)%4).apply();host.refreshMeter();details(row);});}
         if(has(row,SAT)){settings=true;TextView label=text("",16);body.addView(label);SeekBar slider=new SeekBar(host);slider.setMax(30);slider.setProgress(Math.round(prefs.getFloat("saturation",game.saturation)*10));label.setText("Saturation: "+slider.getProgress()/10f+"×");body.addView(slider,-1,dp(44));slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onStartTrackingTouch(SeekBar s){}public void onStopTrackingTouch(SeekBar s){}public void onProgressChanged(SeekBar s,int n,boolean user){if(user){float v=n/10f;prefs.edit().putFloat("saturation",v).apply();host.setSaturation(v);label.setText("Saturation: "+v+"×");host.clickSound();}}});}
         if(has(row,SKIN)){settings=true;action("Choose Granny visual",()->host.managerPage("textures"));}
-        if(has(row,HUD)){settings=true;note("During a run, use Pause → Controls Positioning to move any of the six controls. No install is needed.");}
+        if(has(row,HUD)){settings=true;action("Edit size and opacity preset",()->host.managerPage("controls"));note("During a run, use Pause → Controls Positioning to move any of the six controls. No install is needed.");}
+        boolean budget=has(row,"overlay/graphics/render-budget.json");
+        if(budget||has(row,HUD)){settings=true;CheckBox fast=option("Immediate touch delivery",host.quickTouch);fast.setOnCheckedChangeListener((b,on)->{host.quickTouch=on;prefs.edit().putBoolean("quickTouch",on).apply();});}
+        if(budget){settings=true;action("Graphics budget",()->host.draft("budget","READ_DRAFT",null,false,null));action("Rendering API",this::renderer);}
+        if(has(row,"overlay/player/intro.json")){settings=true;action("Intro speed",()->host.draft("intro","READ_DRAFT",null,false,null));}
         if(has(row,ROOM)){settings=true;note("Choose the starting room in Play → Options → Granny spawn before starting the run.");}
         if(has(row,LocalInventory.SLOT)){
             settings=true;note("Unlock missing items in this game copy. Coins, equipped colours and already owned items stay as they are.");
@@ -54,8 +58,25 @@ final class PlayerPanel {
                 int n=LocalInventory.apply(GameSession.unityStore(host,false),colours.isChecked(),shop.isChecked());
                 result.setText(n<0?"Couldn't update the local inventory.":n==0?"Already owned. Nothing changed.":"Unlocked "+n+" missing items. Reopen the Shop or Inventory to see them.");});body.addView(result);
         }
-        if(has(row,MUSIC)){settings=true;action("Tracks and spider chase",()->host.managerPage("music"));}
+        if(has(row,MUSIC)){settings=true;action("Tracks and spider chase",()->host.draft("music","READ_DRAFT",null,false,null));}
         if(!settings)note("This mod has no adjustable game settings.");
+    }
+    void message(String s){android.widget.Toast.makeText(host,s==null?"Setting unchanged":s,android.widget.Toast.LENGTH_LONG).show();}
+    void draftPage(android.content.Intent state){
+        String section=state.getStringExtra("section");boolean music="music".equals(section),intro="intro".equals(section);
+        if(!music&&!intro&&!"budget".equals(section))return;
+        page(music?"Custom Music":intro?"Intro speed":"Graphics budget",true);
+        if(music){
+            note("Choose a 16-bit PCM WAV for each part of the game. Without a custom track the original plays.");
+            for(String[] item:new String[][]{{"title","Title menu"},{"background","Ordinary gameplay"},{"chase","Chase"}}){String k=item[0];boolean chosen=state.getBooleanExtra(k+".chosen",false);
+                CheckBox c=option(item[1],state.getBooleanExtra(k,false));c.setEnabled(chosen);c.setOnCheckedChangeListener((b,on)->host.draft(section,"SET_DRAFT",k,on,null));
+                Button pick=button(chosen?"Replace track":"Add track",()->host.chooseTrack(k));pick.setContentDescription("Choose "+k+" track");body.addView(pick);}
+            CheckBox c=option("replace current chase music with the spider chase music?",state.getBooleanExtra("spider",false));c.setOnCheckedChangeListener((b,on)->host.draft(section,"SET_DRAFT","spider",on,null));note("When checked, the spider also uses your chase track.");
+        }else{
+            boolean on=state.getBooleanExtra("on",true);action(intro?(on?"Intro: 20×":"Intro: normal"):(on?"Graphics: lower detail":"Graphics: original detail"),()->host.draft(section,"SET_DRAFT",null,!on,null));
+        }
+        note("Sign and install the game again to apply these build settings.");
+        action("Open player to sign",()->{try{host.startActivity(new android.content.Intent().setClassName(game.manager,"app.buffer.n1989.studio.ModStudio"));}catch(android.content.ActivityNotFoundException e){message("The player is unavailable.");}});
     }
     private CheckBox option(String label,boolean on){CheckBox v=new CheckBox(host);v.setText(label);v.setTextColor(INK);v.setChecked(on);v.setOnClickListener(w->host.clickSound());body.addView(v);return v;}
     void renderer(){page("Rendering API",false);String stored=prefs.getString("renderer","Auto");note("Current selection: "+stored+". Changes take effect next time the game starts.");for(String api:new String[]{"Auto","OpenGL ES 3","Vulkan"}){

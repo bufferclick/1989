@@ -1,0 +1,21 @@
+# Settings in a locally signed Mobile 1.3.3 game
+
+These are development-player features, not an update to an already installed 26.19 game. Sign the game copy and accept Android’s installer. No stock APK, game art, compiler executable or signing key belongs in a mod.
+
+| In the game | What changes | When |
+| --- | --- | --- |
+| Title → **Mod Menu** (between Play and Quit) | Browse the library snapshot, including off entries. Settings belong to the winning slot, not a display name. | Every new copy, even without mods |
+| Performance Stats | Position, colour, FPS, frame time, Android battery °C and thermal status. Battery is not CPU temperature; an unchanged reading is not a new measurement. | In game |
+| Double Saturation | Saturation slider | In game |
+| Better Controls | Immediate touch delivery; actual placement via Pause → Controls Positioning. Size/opacity are separate build presets. | Placement is saved in game |
+| Fast Intro / GrannyOptimized | Normal versus fast bed intro; stock versus lower-detail render budget | On next sign/install |
+| TEXTURES | Rigged GLB chosen via the centred dialog left of Shop | On next sign/install |
+| [Custom Music](../mods/Custom-Music.roto) | Add or replace a 16-bit PCM WAV for title, ordinary gameplay and chase independently. Uncheck a track to use stock again. The spider checkbox extends the selected chase track to the spider. | Pick in Mod Menu; sign/install to apply |
+| [Unlock All](../mods/Unlock-All.roto) | Explicitly unlock missing colours and/or local coin-shop items in **this copy**. Does not spend coins, equip colours, grant trophies or modify a cloud account. Already-owned items are left alone. | On pressing **Unlock missing items** |
+| Play → Options → Visuals → **More settings** | Named FPS stops, field of view, rendering API. An FPS cap is not a promised frame rate. | Sliders in game; renderer on cold start |
+
+Audio selections are private to the global or isolated build profile. The stock AudioSources, pursuit logic and volume controls remain in charge: the signer redirects their existing clips to the selected sample banks, rather than playing an independent Android chase loop. No audio files are downloaded. Android Files grants access to the document the player picked; an invalid selection does not replace a valid one. Track changes affect the signed copy, never the original game.
+
+Quiet startup is part of **every** newly signed copy, even with zero active mods. The two credit sprites and their holds are skipped, not the engine’s initialization. Old No Start Credits packs are archival inputs for released players, not a setting for new copies.
+
+`check_menu.py` follows the installed title/menu and Visuals routes. `check_tracks.py` exercises the picker, unlock action and coin balance, then decodes real clip data from the installed game and checks an independent restore. Those checks are not physical-device latency, temperature or real-pursuit playback measurements.

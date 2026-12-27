@@ -7,7 +7,14 @@ javac --release 8 -classpath "$android" -d "$tmp/api" "$here/compile-only/com/un
 python3 "$here/../../local-game/portable_keys.py" "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" "$tmp/StockSettingsNames.java"
 javac --release 8 -classpath "$android:$tmp/api" -d "$tmp/own" "$here"/src/app/buffer/n1989/game/*.java "$tmp/StockSettingsNames.java"
 jar cf "$tmp/compile-only.jar" -C "$tmp/api" .; jar cf "$tmp/stats.jar" -C "$tmp/own" .
-"$tools/d8" --min-api 28 --lib "$android" --classpath "$tmp/compile-only.jar" --output "$tmp/dex" "$tmp/stats.jar"
+# Keep both Android entry points and their Unity/Android callbacks by name. Shrink
+# only the app-owned adapter, never a class from the game or the compile-only jar.
+cat > "$tmp/host.pro" <<'EOF'
+-dontobfuscate
+-keep class app.buffer.n1989.game.StatsActivity { *; }
+-keep class app.buffer.n1989.game.SettingsFileActivity { *; }
+EOF
+java -cp "$tools/lib/d8.jar" com.android.tools.r8.R8 --release --min-api 28 --lib "$android" --lib "$tmp/compile-only.jar" --pg-conf "$tmp/host.pro" --output "$tmp/dex" "$tmp/stats.jar"
 python3 - "$tmp/dex/classes.dex" "$out" "$here/host-max-bytes.txt" <<'PY'
 import hashlib,json,sys,struct,zipfile,os
 from pathlib import Path

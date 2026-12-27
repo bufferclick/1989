@@ -86,7 +86,7 @@ def build():
     for field in ['ownerUid','githubId','revision','publishedAt','github','creator']:
         pub[field] = validate(True)
     pub['$other'] = validate(False)
-    slugs = ['fast-intro', 'performance-stats', 'granny-optimized', 'better-controls', 'textures', 'no-start-credits', 'granny-spawn-selector', 'double-saturation']
+    slugs = ['fast-intro', 'performance-stats', 'granny-optimized', 'better-controls', 'textures', 'granny-spawn-selector', 'double-saturation']
     visible = "(" + " || ".join(f"$mod === '{slug}'" for slug in slugs) + f" || ($mod.matches({ID}) && root.child('catalog').child($mod).exists()))"
     # No UID, IP address, private profile or client-selected name in public likes.
     rules['likes'] = {'$mod':{'.read':visible, '$github':{

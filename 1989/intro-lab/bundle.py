@@ -6,7 +6,17 @@ from recipe import directory,expand,sha,b64,require,cstr,fields
 from scene import apply_edits
 
 
-def plan(raw, bank_ops, *, mesh=False):
+def pack_reservation(blocks):
+    """Don't repeat hundreds of KiB of base64 zeroes in every signed-layout recipe."""
+    import base64,zlib
+    for r in blocks:
+        for e in r['edits']:
+            if len(e[2])<65536:continue
+            data=base64.b64decode(e[2]);packed=zlib.compress(data,9)
+            if len(packed)<len(data)//2:e[2:]=[b64(packed),len(data)]
+
+
+def plan(raw, bank_ops, *, presentation=False):
     _,_,rows,banks=directory(raw); edits=[]; growth={}
     for name,ops in bank_ops.items():
         off,n=banks[name]; growth[name]=sum(len(b)-remove for _,remove,b in ops)
@@ -20,7 +30,7 @@ def plan(raw, bank_ops, *, mesh=False):
             if d>r:edits.insert(0,(p+r,d-r,b''))
         if not selected:continue
         data=expand(raw[at:at+c],bits&63,n);out=apply_edits(data,selected)
-        require(0<len(out)<(512 if mesh else 256)*1024, 'Composed block outside budget')
+        require(0<len(out)<(512 if presentation else 256)*1024, 'Composed block outside budget')
         blocks.append(dict(pos=pos,sourceAt=at,layout=[n,c,bits],before=sha(data),after=sha(out),size=len(out),edits=[[p,r,b64(s)] for p,r,s in selected]))
     require(not edits and sum(growth.values())==sum(r['size']-r['layout'][0] for r in blocks), 'Missing scene edits')
     return blocks,growth

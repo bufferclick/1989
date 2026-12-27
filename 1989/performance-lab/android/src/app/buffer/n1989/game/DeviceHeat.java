@@ -23,16 +23,19 @@ final class DeviceHeat {
     private boolean visible,registered;
     private String battery="—",thermal="unavailable";
     private Thermal29 listener;
-    private boolean batteryOn=true,thermalOn=true; private int corner=0;private long lastBroadcast;private boolean initial;
+    private boolean batteryOn=true,thermalOn=true; private int corner=0;private long lastChange;private boolean initial;private int stackedInset=-1;
     private final Runnable age=new Runnable(){public void run(){if(visible){draw();label.postDelayed(this,30000);}}};
-    void configure(boolean b,boolean t,int color,int n){batteryOn=b;thermalOn=t;corner=n;label.setTextColor(color);place();draw();}
+    void configure(boolean b,boolean t,int color,int n,int inset){stackedInset=inset;batteryOn=b;thermalOn=t;corner=n;label.setTextColor(color);place();draw();}
     private void place(){FrameLayout.LayoutParams lp=(FrameLayout.LayoutParams)label.getLayoutParams();if(lp==null)return;
         int side=(corner&1)==0?Gravity.RIGHT:Gravity.LEFT;
+        if(stackedInset>=0){side=(corner&1)==0?Gravity.LEFT:Gravity.RIGHT;int g=(corner>=2?Gravity.TOP:Gravity.BOTTOM)|side;
+            int top=corner>=2?stackedInset:0,bottom=corner<2?stackedInset:0;
+            if(lp.gravity!=g || lp.topMargin!=top || lp.bottomMargin!=bottom){lp.gravity=g;lp.topMargin=top;lp.bottomMargin=bottom;label.setLayoutParams(lp);}return;}
         View parent=(View)label.getParent();if(parent!=null && label.getHeight()+lp.bottomMargin+2>parent.getHeight()*32L/720)side=Gravity.CENTER_HORIZONTAL;
         int g=(corner>=2?Gravity.TOP:Gravity.BOTTOM)|side;if(lp.gravity!=g){lp.gravity=g;label.setLayoutParams(lp);}}
 
     private final BroadcastReceiver receiver=new BroadcastReceiver(){
-        @Override public void onReceive(Context c,Intent i){if(visible){initial=isInitialStickyBroadcast();if(!initial)lastBroadcast=android.os.SystemClock.elapsedRealtime();readBattery(i);}}
+        @Override public void onReceive(Context c,Intent i){if(visible){initial=isInitialStickyBroadcast();readBattery(i);}}
     };
     DeviceHeat(Activity a, FrameLayout parent,int pad){
         activity=a;label=new TextView(a);label.setTextSize(10);label.setIncludeFontPadding(false);
@@ -50,13 +53,13 @@ final class DeviceHeat {
         };
         label.addOnLayoutChangeListener(place);parent.addOnLayoutChangeListener(place);
     }
-    private void draw(){long mins=(android.os.SystemClock.elapsedRealtime()-lastBroadcast)/60000;
-        String ageNote=initial?" (last reported)":mins>=1?" ("+mins+"m since update)":"";
+    private void draw(){long mins=(android.os.SystemClock.elapsedRealtime()-lastChange)/60000;
+        String ageNote=battery.equals("unavailable")?"":initial?" (last reported)":mins>=1?" (unchanged "+mins+"m)":"";
         label.setText((batteryOn?"Battery: "+battery+ageNote:"")+(batteryOn&&thermalOn?" · ":"")+(thermalOn?"Thermal: "+thermal:""));}
     private void readBattery(Intent i){
         boolean valid=i!=null && i.getBooleanExtra(BatteryManager.EXTRA_PRESENT,true) && i.hasExtra(BatteryManager.EXTRA_TEMPERATURE);
         int tenths=valid?i.getIntExtra(BatteryManager.EXTRA_TEMPERATURE,Integer.MIN_VALUE):Integer.MIN_VALUE;
-        battery=tenths>=-500 && tenths<=1200?String.format(Locale.ROOT,"%.1f °C",tenths/10.):"unavailable";draw();
+        String value=tenths>=-500 && tenths<=1200?String.format(Locale.ROOT,"%.1f °C",tenths/10.):"unavailable";if(!value.equals(battery)){lastChange=android.os.SystemClock.elapsedRealtime();battery=value;}draw();
     }
     void show(boolean on){
         on=on&&(batteryOn||thermalOn);if(visible==on)return;visible=on;label.setVisibility(on?View.VISIBLE:View.GONE);

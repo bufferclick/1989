@@ -11,7 +11,7 @@ from selector import Bank, COMMON, Level, xy
 from markers import empty, child, element, encode
 from recipe import ASSET, STOCK, directory, stock_zip, select, read, b64, one, require
 from scene import ref, apply_edits
-from bundle import plan, header
+from bundle import plan, header, pack_reservation
 from positions import starts, param, bank_start
 from mobile_rig import LIVE, inspect
 from splices import compose, retained_interval
@@ -113,23 +113,13 @@ class ComposedSkin:
         return ops,extra,new,params
 
 
-def pack_reservation(blocks):
-    """Don't repeat hundreds of KiB of base64 zeroes in every signed-layout recipe."""
-    import base64,zlib
-    for r in blocks:
-        for e in r['edits']:
-            if len(e[2])<65536:continue
-            data=base64.b64decode(e[2]);packed=zlib.compress(data,9)
-            if len(packed)<len(data)//2:e[2:]=[b64(packed),len(data)]
-
-
 def build(apk, world, dest, observe=False):
     require(world['stock']==STOCK,'Wrong world settings')
     rig,_=inspect(apk)
     with stock_zip(apk) as z:
         raw=z.read(ASSET);level=Level(z,raw);data,_=select(raw,re.compile(r'level0|sharedassets0\.assets'));level1=level.sf.reader.bytes
         title,link=button(level,data['level0']);sys.path.insert(0,str(HERE/'game-settings'));from menu_scene import author as menu_page
-        menus=menu_page(level,bytes(apply_edits(data['level0'],title)));title=compose(len(data['level0']),title,menus);link=retained_interval(link,len(URI),menus)
+        level.title_common=read(data[COMMON]);menus=menu_page(level,bytes(apply_edits(data['level0'],title)));title=compose(len(data['level0']),title,menus);link=retained_interval(link,len(URI),menus)
         o=one((o for o in level.sf.objects.values() if o.type.name=='SkinnedMeshRenderer' and level.path(o.read().m_GameObject.m_PathID)==LIVE),'Live Granny renderer')
         at,old=mesh_reference(level,o,level1)
         common=Bank(read(data[COMMON]),level,scene=False);edits,new,i_at,v_at,count=buffers(common,data[COMMON],588);run=[]
@@ -137,7 +127,7 @@ def build(apk, world, dest, observe=False):
             require(os.environ.get('SKIN_DEVICE')=='non-shipping-observer','Test-only camera is not available to a normal build')
             from observe import add_camera
             run=add_camera(level,o)
-        mapped=retained_interval(at,8,run);ops={'level0':title,COMMON:edits,'level1':compose(len(level1),run,[(mapped,8,old)])};blocks,growth=plan(raw,ops,mesh=True);_,_,rows,banks=directory(raw);pos=starts(rows,blocks)
+        mapped=retained_interval(at,8,run);ops={'level0':title,COMMON:edits,'level1':compose(len(level1),run,[(mapped,8,old)])};blocks,growth=plan(raw,ops,presentation=True);_,_,rows,banks=directory(raw);pos=starts(rows,blocks)
         for name,bank,off,n in [('skinUri','level0',link,len(URI)),('meshAt','level1',mapped,8),('drawCountAt',COMMON,count,4),('indicesAt',COMMON,i_at,2*INDICES),('verticesAt',COMMON,v_at,72*VERTICES)]:
             row,a=param(blocks,pos,bank_start(banks,bank,growth)+off,n);row[name]=a
         wake=json.loads((HERE/'mod-studio/app/src/main/recipes/wake.json').read_bytes());headers={}

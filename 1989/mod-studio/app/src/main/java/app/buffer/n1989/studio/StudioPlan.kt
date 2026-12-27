@@ -37,7 +37,9 @@ internal class StudioPlan(c:Context,private val stack:Stack,private val global:B
     private val controls=if(stack.better)BetterLayout.read(c,scope) else null
     private val skin=if(stack.textures)SkinProfile.spec(c) else null
     private val visual=skin?.let{SkinProfile.selected(c,scope,it)}
-    private val sceneKey=(if(stack.title!=null) "t" else "-")+(if(stack.intro) "i" else "-")
+    private val modes=BuildOptions(c,scope)
+    private val optimized=stack.optimized && modes.use("budget")
+    private val sceneKey=(if(stack.title!=null) "t" else "-")+(if(stack.intro && modes.use("intro")) "i" else "-")
     private val roomKey=sceneKey+(if(stack.selectGrannyRoom) "r" else "-")
     private val mixedKey=roomKey+(if(stack.better) "b" else "-")
     private val rooms=when {
@@ -53,7 +55,7 @@ internal class StudioPlan(c:Context,private val stack:Stack,private val global:B
     private val catalogue=org.json.JSONArray().also { out->for(r in stack.rows){val capabilities=stack.winners.filterValues{it==r.id}.keys
         out.put(JSONObject().put("name",r.manifest.getString("title")).put("version",r.manifest.getString("version")).put("on",r.on).put("slots",org.json.JSONArray(capabilities.toList())))
     } }
-    override val gameConfig=("meter=${stack.stats}\ncatalogue=${encoded(catalogue.toString())}\nmanager=$manager\nprofile=$scope\nbetter=${stack.better}\noptimized=${stack.optimized}\nsaturation=${stack.saturation}\nmenu=${stack.menu?.let { android.util.Base64.encodeToString(it.toString().toByteArray(Charsets.UTF_8),android.util.Base64.NO_WRAP) } ?: ""}\n"+
+    override val gameConfig=("meter=${stack.stats}\ncatalogue=${encoded(catalogue.toString())}\nmanager=$manager\nprofile=$scope\nbetter=${stack.better}\noptimized=$optimized\nsaturation=${stack.saturation}\nmenu=${stack.menu?.let { android.util.Base64.encodeToString(it.toString().toByteArray(Charsets.UTF_8),android.util.Base64.NO_WRAP) } ?: ""}\n"+
             (if(global) "settingsManager=${c.packageName}\nsettingsSigner=${hash(requireNotNull(c.packageManager.getPackageInfo(c.packageName,android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES).signingInfo).apkContentsSigners.single().toByteArray())}\n" else "")).toByteArray(Charsets.US_ASCII)
     override val frameMeter= read(c,"frame-meter.json").let { spec ->
         val data=c.assets.open("frame-meter.bin").use { it.readBytes() };require(data.size==spec.getInt("bytes") && hash(data)==spec.getString("sha256"));spec.getString("member") to data
@@ -101,7 +103,7 @@ internal class StudioPlan(c:Context,private val stack:Stack,private val global:B
             music?.apply(r,data);val b=le(data)
             // PlayerSettings may also be compacted by the credits recipe. Apply fixed-size
             // graphics edits first so its copy operation carries the new field values along.
-            if(stack.optimized)r.optJSONArray("renderBudget")?.let { ops->for(k in 0 until ops.length()){
+            if(optimized)r.optJSONArray("renderBudget")?.let { ops->for(k in 0 until ops.length()){
                 val op=ops.getJSONArray(k);val at=op.getInt(0);require(b.getInt(at)==op.getInt(1));b.putInt(at,op.getInt(2))
             } }
             r.optJSONArray("boot")?.let { ops->for(k in 0 until ops.length()){
@@ -127,7 +129,7 @@ internal class StudioPlan(c:Context,private val stack:Stack,private val global:B
 
 /** Only the app supplies byte edits. The mod chooses a supported feature, never offsets or callbacks. */
 private fun sceneBlock(r:JSONObject, data:ByteArray, restore:Float, label:ReservedSubtitle?):ByteArray {
-    val limit=if(r.has("verticesAt"))524288 else 262144
+    val limit=524288 // Built-in face or skin reservation; emitted as ordinary stored blocks.
     val dest=ByteArray(r.getInt("size").also { require(it in 1..limit) });var from=0;var to=0
     val edits=r.getJSONArray("edits")
     for(i in 0 until edits.length()){

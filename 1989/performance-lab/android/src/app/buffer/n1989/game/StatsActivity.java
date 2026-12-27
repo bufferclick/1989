@@ -23,6 +23,7 @@ import java.util.Locale;
 public final class StatsActivity extends UnityPlayerActivity implements TextureView.SurfaceTextureListener {
     private GameSession game;
     private PlayerPanel panel;
+    boolean quickTouch;
     private long displayedFps; private double displayedMs;
     // Unity dispatches Application.OpenURL through the host Activity. Only our two
     // exact, argument-free actions stay inside the game. No mod-supplied callbacks.
@@ -35,9 +36,24 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
     @Override public void startActivity(android.content.Intent i){if(!gamePage(i))super.startActivity(i);}
     @Override public void startActivity(android.content.Intent i,Bundle options){if(!gamePage(i))super.startActivity(i,options);}
     void managerPage(String page){
-        if(!page.equals("textures")&&!page.equals("music"))return;
+        if(!page.equals("textures")&&!page.equals("controls"))return;
         android.net.Uri u=new android.net.Uri.Builder().scheme("roto1989").authority(game.manager).path("/"+page).appendQueryParameter("profile",game.profile).build();
         try{startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,u).setPackage(game.manager));}catch(android.content.ActivityNotFoundException e){android.widget.Toast.makeText(this,"The player is unavailable.",0).show();}
+    }
+    private static final int DRAFT=19890,PICK=19891;
+    String trackKey;
+    void draft(String section,String operation,String key,boolean on,android.net.Uri file){
+        android.content.Intent i=new android.content.Intent("app.buffer.n1989."+operation).setClassName(game.manager,"app.buffer.n1989.studio.DraftBridge");
+        i.putExtra("section",section).putExtra("control",key).putExtra("on",on);
+        if(file!=null){i.setData(file);i.setClipData(android.content.ClipData.newRawUri("Selected WAV",file));i.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);}
+        try{startActivityForResult(i,DRAFT);}catch(android.content.ActivityNotFoundException e){panel.message("Update the player to edit these settings.");}
+    }
+    void chooseTrack(String key){trackKey=key;try{startActivityForResult(new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT).addCategory(android.content.Intent.CATEGORY_OPENABLE).setType("audio/*"),PICK);}catch(android.content.ActivityNotFoundException e){trackKey=null;panel.message("Files is unavailable.");}}
+    @Override protected void onSaveInstanceState(Bundle b){super.onSaveInstanceState(b);b.putString("1989.track",trackKey);}
+    @Override protected void onActivityResult(int code,int result,android.content.Intent data){
+        if(code==PICK){String key=trackKey;trackKey=null;if(result==RESULT_OK && key!=null && data!=null && data.getData()!=null && "content".equals(data.getData().getScheme()))draft("music","CHOOSE_TRACK",key,true,data.getData());else panel.message("Cancelled. Previous track kept.");return;}
+        if(code==DRAFT){if(result==RESULT_OK && data!=null)panel.draftPage(data);else panel.message(data==null?"Settings unchanged.":data.getStringExtra("error"));return;}
+        super.onActivityResult(code,result,data);
     }
     void clickSound(){try{Class.forName("com.unity3d.player.UnityPlayer").getMethod("UnitySendMessage",String.class,String.class,String.class).invoke(null,"GameManager","OnClickSound","");}catch(ReflectiveOperationException ignored){}}
     @Override protected String updateUnityCommandLineArguments(String args){String api=getSharedPreferences("1989.play.settings",0).getString("renderer","Auto");String flag="Vulkan".equals(api)?"-force-vulkan":"OpenGL ES 3".equals(api)?"-force-gles30":"";return flag.isEmpty()?args:((args==null?"":args)+" "+flag).trim();}
@@ -76,7 +92,7 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
     // input batch. Do not consume/replay events or start a high-frequency polling loop.
     @Override public boolean dispatchTouchEvent(android.view.MotionEvent event) {
         int action=event.getActionMasked();
-        if ((action==android.view.MotionEvent.ACTION_DOWN || action==android.view.MotionEvent.ACTION_POINTER_DOWN)
+        if (quickTouch && (action==android.view.MotionEvent.ACTION_DOWN || action==android.view.MotionEvent.ACTION_POINTER_DOWN)
                 && event.isFromSource(android.view.InputDevice.SOURCE_TOUCHSCREEN)) {
             getWindow().getDecorView().requestUnbufferedDispatch(event);
         }
@@ -86,8 +102,9 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         // Games with a SurfaceView can render fine inside a software-composited Activity.
         // TextureView cannot: no available/updated callbacks are delivered in that case.
         // Request HWUI before the base activity installs its content, for this opt-in window only.
-        game=new GameSession(this);panel=new PlayerPanel(this,game);
+        game=new GameSession(this);panel=new PlayerPanel(this,game);quickTouch=panel.prefs.getBoolean("quickTouch",true);
         if(game.needsImage)getWindow().addFlags(WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED);
+        if(state!=null)trackKey=state.getString("1989.track");
         super.onCreate(state);
         FrameLayout content=findViewById(android.R.id.content);
         // A held stick and a second finger on crouch must stay in the same Unity
@@ -139,7 +156,7 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
     void refreshMeter(){if(meter==null)return;FrameLayout.LayoutParams p=(FrameLayout.LayoutParams)meter.getLayoutParams();if(p!=null){int n=panel.prefs.getInt("corner",0);p.gravity=(n<2?Gravity.BOTTOM:Gravity.TOP)|((n&1)==0?Gravity.LEFT:Gravity.RIGHT);meter.setLayoutParams(p);}meter.setTextColor(panel.color());drawMeter();watchHeat();}
     private void drawMeter(){if(meter==null)return;boolean fps=panel.prefs.getBoolean("fps",true),ms=panel.prefs.getBoolean("ms",true);meter.setText((fps?(displayedFps==0?"—":String.valueOf(displayedFps))+" FPS":"")+(fps&&ms?" · ":"")+(ms?(displayedFps==0?"—":String.format(Locale.ROOT,"%.1f",displayedMs))+" ms":""));meter.setAlpha(fps||ms?.5f:0f);}
     private void reset(){if(traceFrames)stamps.setLength(0);first=last=displayedFps=0;intervals=0;drawMeter();}
-    private void watchHeat(){if(heat!=null){heat.configure(panel.prefs.getBoolean("battery",true),panel.prefs.getBoolean("thermal",true),panel.color(),panel.prefs.getInt("corner",0));heat.show(foreground && meter.getVisibility()==View.VISIBLE);}}
+    private void watchHeat(){if(heat!=null){heat.configure(panel.prefs.getBoolean("battery",true),panel.prefs.getBoolean("thermal",true),panel.color(),panel.prefs.getInt("corner",0),panel.prefs.contains("corner")?panel.dp(5)+(meter.getAlpha()>0?meter.getLineHeight()+panel.dp(5):0):-1);heat.show(foreground && meter.getVisibility()==View.VISIBLE);}}
     @Override protected void onResume(){super.onResume();foreground=true;reset();watchHeat();}
     @Override protected void onPause(){foreground=false;watchHeat();reset();super.onPause();}
     @Override public void onSurfaceTextureAvailable(SurfaceTexture s,int w,int h){
