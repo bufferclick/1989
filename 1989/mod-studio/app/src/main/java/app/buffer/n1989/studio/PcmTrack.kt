@@ -14,10 +14,10 @@ internal data class PcmTrack(val file:File,val rate:Int,val channels:Int,val sta
         RandomAccessFile(file,"r").use{f->f.seek(start);val buf=ByteArray(65536);var left=bytes;while(left>0){val n=minOf(left,buf.size);f.readFully(buf,0,n);out.write(buf,0,n);left-=n}};out.write(ByteArray(padded-bytes))
     }
     companion object{
-        const val LIMIT=96*1024*1024
-        private val rates=listOf(0,8000,11000,11025,16000,22050,24000,32000,44100,48000)
+        const val LIMIT=256*1024*1024
+        val rates=listOf(0,8000,11000,11025,16000,22050,24000,32000,44100,48000)
         fun inspect(file:File):PcmTrack=RandomAccessFile(file,"r").use{ f->
-            require(f.length() in 44L..LIMIT.toLong()){"Use a WAV up to 96 MiB"}
+            require(f.length() in 44L..LIMIT.toLong()){"Decoded song exceeds the 256 MiB game track budget"}
             fun four()=ByteArray(4).also{f.readFully(it)}.toString(Charsets.US_ASCII)
             fun u32()=Integer.reverseBytes(f.readInt()).toLong() and 0xffffffffL
             fun u16()=java.lang.Short.reverseBytes(f.readShort()).toInt() and 65535

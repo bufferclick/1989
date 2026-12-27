@@ -106,9 +106,21 @@ class ModStudio : Activity() {
     private val global get()=prefs.getBoolean("globalSettings",true)
     private fun freshId()="app.buffer.n1989.mods.local.p"+UUID.randomUUID().toString().replace("-","").take(24)
     private fun target(s:Stack):String {
-        if(global)return prefs.getString("sessionTarget",null) ?: prefs.getString("lastInstalledGame",null) ?: prefs.getString("separate:${s.branding.id}",null) ?: STUDIO_GAME
+        if(global)return prefs.getString("lastInstalledGame",null) ?: prefs.getString("separate:${s.branding.id}",null) ?: STUDIO_GAME
         return prefs.getString("isolatedTarget",null) ?: freshId().also { prefs.edit().putString("isolatedTarget",it).apply() }
     }
+    private fun ownedGames():List<String> {
+        val intent=Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        return packageManager.queryIntentActivities(intent,0).map{it.activityInfo.packageName}.distinct().filter{studioPackage(it) && BuildCopy.localGame(this,it)!=null}.sorted()
+    }
+    private fun copies(){runCatching{
+        val ids=ownedGames();if(ids.isEmpty()){detail("No installed game signed by this 1989 installation was found. No data was changed. Your original game has separate storage.");return}
+        val labels=ids.map{id->val label=packageManager.getApplicationLabel(packageManager.getApplicationInfo(id,0));"$label\n$id"+(if(id==prefs.getString("lastInstalledGame",null))"  ·  selected" else "")}
+        AlertDialog.Builder(this).setTitle("Installed game copies").setItems(labels.toTypedArray()){_,i->val id=ids[i]
+            AlertDialog.Builder(this).setTitle("Use this game for Global settings?").setMessage("$id\n\nEach copy has its own saves. This selects the existing copy for exports and future Android updates. Nothing is copied, erased, opened or installed.")
+                .setPositiveButton("Select copy"){_,_->prefs.edit().putString("lastInstalledGame",id).putBoolean("globalSettings",true).remove("sessionTarget").remove("builtFor").apply();live.say("Existing game selected: $id")}.setNegativeButton("Cancel",null).show()
+        }.setNegativeButton("Close",null).show()
+    }.onFailure{detail("Could not identify your installed copies. No game was changed.")}}
     private fun checkMods(manual:Boolean=false){
         if (manual) live.manualCatalogueResult = true // A check on entry may already be in flight.
         if (live.catalogueBusy) return
@@ -211,7 +223,7 @@ class ModStudio : Activity() {
     private fun menu(anchor: View, s: Stack) {
         PopupMenu(this,anchor).apply {
             fun action(title:String,run:()->Unit){menu.add(title).setOnMenuItemClickListener { run();true }}
-            action("Game file"){gameFile(s)};action("Global settings file",::settingsFile);action("Appearance",::appearance)
+            action("Installed game copies",::copies);action("Game file"){gameFile(s)};action("Global settings file",::settingsFile);action("Appearance",::appearance)
             action("Updates",::updates);action("Check mod updates"){checkMods(true)};action("Links and help",::links)
         }.show()
     }
@@ -408,15 +420,23 @@ class ModStudio : Activity() {
             val conflict = runCatching { BuildCopy.otherGameSigner(this, target(s)) }.getOrElse {
                 live.say("Couldn't check the installed game copy. No APK was changed."); return
             }
+            if(global){
+                val id=target(s);val own=runCatching{ownedGames()}.getOrElse{detail("Could not check existing saves. Nothing was signed.");return}
+                val prior=prefs.getString("lastInstalledGame",null)
+                if(conflict || (prior!=null && id !in own) || (prior==null && own.isNotEmpty())){
+                    AlertDialog.Builder(this).setTitle("Check your game copy first").setMessage("Global settings must update the copy that holds your progress. Cannot confirm that copy: $id. No new copy was made. Choose an existing same-key copy, or cancel and keep the installed games.")
+                        .setPositiveButton("Installed game copies"){_,_->copies()}.setNegativeButton("Cancel",null).show();return
+                }
+            }
             if (!conflict) { start(); return }
             AlertDialog.Builder(this).setTitle("Keep your existing game?")
                 .setMessage("Another installation signed the game with this ID. Make a separate copy with new saves instead? Your existing game and its saves stay as they are.")
                 .setPositiveButton("Make separate copy") { _, _ ->
                     val fresh = "app.buffer.n1989.mods.local.p" + UUID.randomUUID().toString().replace("-", "").take(20)
-                    if(global)prefs.edit().putString("sessionTarget",fresh).putString("separate:${s.branding.id}", fresh).apply() else prefs.edit().putString("isolatedTarget",fresh).apply(); start()
+                    prefs.edit().putString("isolatedTarget",fresh).apply();start()
                 }.setNegativeButton("Cancel", null).show()
         }
-        if (s.count == 0) AlertDialog.Builder(this).setTitle("Sign without mods?").setMessage("This makes a separate copy with the built-in Mod Menu, more visuals settings and quiet startup.")
+        if (s.count == 0) AlertDialog.Builder(this).setTitle("Sign without mods?").setMessage("This signs the game with built-in menus and quiet startup. Global settings updates the selected copy in place; the original game stays separate.")
             .setPositiveButton("Sign plain copy") { _, _ -> keepOldCopy() }.setNegativeButton("Cancel", null).show()
         else keepOldCopy()
     }
@@ -447,7 +467,7 @@ class ModStudio : Activity() {
         }
         if(code==INSTALL_GAME){resultPending=false;installKind=null
             val id=prefs.getString("installTarget",null);prefs.edit().remove("installTarget").apply()
-            if(result==RESULT_OK){if(id!=null && studioPackage(id)){if(id==prefs.getString("isolatedTarget",null))prefs.edit().remove("isolatedTarget").apply() else prefs.edit().putString("lastInstalledGame",id).putString("signedBy:$id",version).remove("sessionTarget").apply()};GameFiles.apk(this).delete();prefs.edit().remove("builtFor").apply();gameToOpen=id;live.say("Game copy installed.");window.decorView.post {launchInstalledGame()}}
+            if(result==RESULT_OK && id!=null && studioPackage(id) && runCatching{BuildCopy.localGame(this,id)!=null}.getOrDefault(false)){run {if(id==prefs.getString("isolatedTarget",null) && !global)prefs.edit().remove("isolatedTarget").apply() else prefs.edit().putString("lastInstalledGame",id).putString("signedBy:$id",version).remove("sessionTarget").apply()};GameFiles.apk(this).delete();prefs.edit().remove("builtFor").apply();gameToOpen=id;live.say("Game copy installed.");window.decorView.post {launchInstalledGame()}}
             else live.say("Installation not completed. Tap Install game to try again.");return
         }
         if (result != RESULT_OK || data == null) return

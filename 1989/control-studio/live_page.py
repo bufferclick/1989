@@ -21,13 +21,33 @@ def build(bank,level,entry):
         go=t['m_GameObject']['m_PathID'];return one((o for part in bank.sf.objects[go].read_typetree()['m_Component'] for o in [bank.sf.objects[part['component']['m_PathID']]] if o.type.name=='MonoBehaviour' and level.script(o)[1]==kind),kind)
     heading=move('OptText');font=component(heading,'TMPro.TextMeshProUGUI');bank.existing(font.path_id)['m_text']='Better Controls  ·  Choose a control';heading.update(m_AnchorMin=xy(.5,.5),m_AnchorMax=xy(.5,.5),m_AnchoredPosition=xy(0,300),m_SizeDelta=xy(1490,90))
     reset=move('ResetB');reset.update(m_AnchorMin=xy(.5,.5),m_AnchorMax=xy(.5,.5),m_AnchoredPosition=xy(0,-228));rb=level.typed(component(reset,'UnityEngine.UI.Button'));sound=one((c for c in rb['m_OnClick']['m_PersistentCalls']['m_Calls'] if c['m_MethodName']=='Play'),'Stock control feedback')
+    # The editor Buttons carry placeholder (purple) graphics. Preserve the hit
+    # area and callback but render the component used by the real gameplay root.
+    # Drop/Use are text in the game; Move is two layered sprites, not a D-pad.
+    live='UI_Elements/MainUIElements/'
+    mobile='UI_Elements/Mobile_Port/'
+    faces={
+        'Hand':[live+'DoorActionButton'], 'StandCrouch':[mobile+'CrouchButtonParent/CrouchyStuff/ButtonActionCrouch'],
+        'Drop':[live+'DropObjectAction/DropText'], 'UseShoot':[live+'RemoteUse/TextAction'],
+        'Joystick':[mobile+'JoystickParent/JoystickRing',mobile+'JoystickParent/JoystickRing/Joystick'],
+        'Settings':[live+'SettingsAction']}
+    def hud_face(selector,parent):
+        old=component(bank.existing(parent),'UnityEngine.UI.Image');bank.existing(old.path_id)['m_Color']['a']=0.
+        for path in faces[selector]:
+            native=bank.named(path);typ='TMPro.TextMeshProUGUI' if selector in ('Drop','UseShoot') else 'UnityEngine.UI.Image'
+            source=component(native.read_typetree(),typ);v=copy.deepcopy(level.typed(source))
+            w,h=(125,60) if typ.startswith('TMPro') else (60,60)
+            if path.endswith('/Joystick'):w=h=36
+            go,_=bank.trans('Live '+selector,parent,rect=True,layer=layer,m_AnchorMin=xy(.5,.5),m_AnchorMax=xy(.5,.5),m_Pivot=xy(.5,.5),m_SizeDelta=xy(w,h));bank.component(go,bank.body('CanvasRenderer',m_GameObject=ref(go),m_CullTransparentMesh=True))
+            v.update(m_GameObject=ref(go),m_RaycastTarget=False)
+            if typ.startswith('TMPro'):v.update(m_enableAutoSizing=True,m_fontSizeMin=16.,m_fontSizeMax=36.,m_HorizontalAlignment=2,m_VerticalAlignment=512)
+            else:v['m_PreserveAspect']=True
+            bank.component(go,bank.insert(source,v))
     for index,(name,label) in enumerate(SELECTORS):
         t=move('ButtonSelect_'+name);trid=bank.named(ROOT+'/ButtonSelect_'+name).path_id
         btn=component(t,'UnityEngine.UI.Button');calls=bank.existing(btn.path_id)['m_OnClick']['m_PersistentCalls']['m_Calls'];require([c['m_MethodName'] for c in calls]==['CustomizeUI'],'Unexpected selector action');calls.insert(0,copy.deepcopy(sound))
         t.update(m_AnchorMin=xy(.5,.5),m_AnchorMax=xy(.5,.5),m_AnchoredPosition=xy((index%3-1)*312,136 if index<3 else -56))
-        # Parent the caption to its selector so the native placement state also
-        # hides it. A decorative TMP child never receives pointer events.
-        title,_=bank.trans(label,trid,rect=True,layer=layer,m_AnchorMin=xy(.5,.5),m_AnchorMax=xy(.5,.5),m_Pivot=xy(.5,.5),m_AnchoredPosition=xy(0,-41),m_SizeDelta=xy(110,30));bank.component(title,bank.body('CanvasRenderer',m_GameObject=ref(title),m_CullTransparentMesh=True));v=copy.deepcopy(level.typed(font));v.update(m_GameObject=ref(title),m_text=label,m_RaycastTarget=False,m_fontSize=20.,m_fontSizeBase=20.,m_fontSizeMin=18.,m_fontSizeMax=20.,m_enableAutoSizing=True,m_enableWordWrapping=False);bank.component(title,bank.insert(font,v))
+        hud_face(name,trid)
     line=move('Line');line['m_AnchoredPosition']=xy(0,238)
     # Make the Pause entry explicitly activate the new picker as well as the
     # existing canvas. Never launch a preset Activity or ask to re-sign.

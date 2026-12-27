@@ -26,10 +26,12 @@ final class StartupScreen {
     private final long start=SystemClock.uptimeMillis();
     private final Runnable next=this::sample;
     private boolean finished;
-    StartupScreen(FrameLayout root, TextureView routed){
+    private final Runnable onScene;
+    StartupScreen(FrameLayout root, TextureView routed,Runnable onScene){
+        this.onScene=onScene;
         this.root=root;this.routed=routed;page=new TextView(root.getContext());
         page.setBackgroundColor(Color.BLACK);page.setTextColor(0xffcccccc);page.setGravity(Gravity.CENTER);
-        page.setTypeface(android.graphics.Typeface.MONOSPACE);page.setTextSize(16);page.setText("wait a sec.\n\n..\nw");page.setContentDescription("wait a sec. Tap to show game.");
+        page.setTypeface(android.graphics.Typeface.MONOSPACE);page.setTextSize(16);page.setText("wait a sec :3");page.setContentDescription("wait a sec :3. Tap to show game.");
         // An unsupported driver or an unusual scene must never lock the user out.
         page.setOnClickListener(v->finish());root.addView(page,new FrameLayout.LayoutParams(-1,-1));
         main.post(next);
@@ -51,7 +53,7 @@ final class StartupScreen {
         }
         for(int n:regions)if(n<4)return false;return true;
     }
-    private void checked(boolean valid){if(finished)return;if(valid && scene(sample))finish();else main.postDelayed(next,80);}
+    private void checked(boolean valid){if(finished)return;if(valid && scene(sample)){onScene.run();finish();}else main.postDelayed(next,80);}
     private void sample(){
         if(finished)return;if(SystemClock.uptimeMillis()-start>30_000){finish();return;}
         try{

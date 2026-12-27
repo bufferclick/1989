@@ -11,17 +11,6 @@ from local_game import title
 from limit_label import read_limit
 
 
-def numeric_row(raw):
-    # OCR only the button row. Running multithreaded full-screen OCR alongside the
-    # emulator sometimes exhausted its timeout without ever examining a result.
-    with Image.open(io.BytesIO(raw)) as im:
-        row = im.crop((218, 254, 1216, 348)).convert('L')
-    b = io.BytesIO(); row.save(b, 'PNG')
-    words = subprocess.run(['tesseract','stdin','stdout','--psm','6'], input=b.getvalue(),
-                           capture_output=True, check=True, timeout=5, env={**os.environ,'OMP_THREAD_LIMIT':'1'}).stdout.decode()
-    return 'FPS' in words and '30' in words and ('120' in words or '144' in words)
-
-
 def run():
     p = r.COPY
     assert r.M.endswith('.rehearsal'); r.install_stock(r.APK)
@@ -40,17 +29,20 @@ def run():
         tap(340,390); intro.frame(p,label+'-options',r.base.REFS/'after-play-8s.png',((815,222,941,253),(626,25,827,67)))
         time.sleep(1); tap(870,240); return intro.frame(p,label+'-visuals',vis,vbox)
     def more():
-        time.sleep(1.3); tap(720,674); end=time.monotonic()+30
+        time.sleep(1);tap(1274,64);end=time.monotonic()+24
         while time.monotonic()<end:
-            raw = r.base.snap(p)
+            raw=r.base.snap(p)
             if raw:
-                try:
-                    if numeric_row(raw):
-                        (r.OUT/'more-settings.png').write_bytes(raw); return
-                except subprocess.TimeoutExpired:
-                    pass
-            time.sleep(.5)
-        raise AssertionError('Named FPS choices did not appear in More settings')
+                with Image.open(io.BytesIO(raw)) as im:
+                    try:cap=read_limit(im)[0]
+                    except ValueError:continue
+                    # Heading and renderer button, not the similar slider on page 1.
+                    crop=im.crop((210,315,685,448)).convert('L');buf=io.BytesIO();crop.save(buf,'PNG')
+                text=subprocess.run(['tesseract','stdin','stdout','--psm','7'],input=buf.getvalue(),capture_output=True,timeout=5,env={**os.environ,'OMP_THREAD_LIMIT':'1'}).stdout.decode().lower()
+                if 'render' in text and 'auto' in text.lower():
+                    (r.OUT/'more-settings.png').write_bytes(raw);return cap
+            time.sleep(.35)
+        raise AssertionError('Stock limit slider and chosen API were not visible on page two')
 
     with Image.open(io.BytesIO(frame('game-title'))) as im: ink = title_ink(im)
     tap(340,490); click('Performance Stats  ·  1.2'); click('Position: Lower left'); node('Position: Lower right')
@@ -68,15 +60,15 @@ def run():
             with Image.open(fov_refs[deg]) as ref:
                 if abs((min(xs)+max(xs))/2-x)<4 and r.base.labels_match(raw,ref.convert('L'),((547,205,905,253),)):return deg
         raise AssertionError('Unrecognized FOV caption/handle in stock Visuals')
-    baseline=visuals('game');before_fov=fov(baseline);want_fov=85 if before_fov==65 else 65
+    baseline=visuals('game');before_fov=fov(baseline);want_fov=before_fov
     with Image.open(io.BytesIO(baseline)) as im: original, _ = read_limit(im)
-    more()
+    assert more()==original
     # Select a DIFFERENT limit. Inspect the stock caption and handle after leaving
     # our page, then on a cold launch. A stored value in our own UI isn't evidence.
-    fps, x = (144,1128) if original=='FPS Limit (30)' else (30,475)
-    tap(x,303); time.sleep(.5); tap(842 if want_fov==85 else 598,408); time.sleep(.5); tap(720,498); node('Rendering API'); click('OpenGL ES 3')
-    node('Current selection: OpenGL ES 3. Changes take effect next time the game starts.')
-    click('Close'); time.sleep(1); tap(720,659)
+    fps,x=(144,1126) if original=='FPS Limit (30)' else (30,962)
+    tap(x,384);time.sleep(.5);tap(445,384);node('Rendering API');click('OpenGL ES 3')
+    node('Selected: OpenGL ES 3');node('Selection applies on the next launch. Vulkan is not in this build of Granny: Legacy.')
+    click('Close');time.sleep(.5);tap(135,64)
     def verify(raw):
         with Image.open(io.BytesIO(raw)) as im: assert read_limit(im)[0]==f'FPS Limit ({fps})'
         assert fov(raw)==want_fov

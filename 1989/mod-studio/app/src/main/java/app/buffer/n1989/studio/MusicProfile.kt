@@ -18,9 +18,14 @@ internal class MusicProfile(c:Context,scope:String){
     fun enable(k:String,on:Boolean){require(k in tracks||k=="spider");check(pref.edit().putBoolean(k,on).commit())}
     fun stamp()=tracks.joinToString { "${it}:${id(it)}:${enabled(it)}" }+":spider="+enabled("spider")
     fun select(k:String,input:InputStream)=input.use { src->synchronized(lock){
-        require(k in tracks);check(dir.isDirectory || dir.mkdirs());val temp=File.createTempFile(".chosen",null,dir);val md=MessageDigest.getInstance("SHA-256")
-        try{temp.outputStream().use { out->val b=ByteArray(65536);var total=0L;while(true){val n=src.read(b);if(n<0)break;total+=n;require(n>0 && total<=PcmTrack.LIMIT){"Use a WAV up to 96 MiB"};md.update(b,0,n);out.write(b,0,n)} };val track=PcmTrack.inspect(temp);val digest=hex(md.digest());check(temp.renameTo(File(dir,digest)));check(pref.edit().putString("$k.file",digest).putBoolean(k,true).commit());val keep=tracks.mapNotNull(::id);dir.listFiles()?.filter{it.name !in keep}?.forEach{it.delete()};track.frames/track.rate
-        }finally{temp.delete()}
+        require(k in tracks);check(dir.isDirectory || dir.mkdirs());val temp=File.createTempFile(".chosen",null,dir);val decoded=File.createTempFile(".decoded",null,dir)
+        try{
+            temp.outputStream().buffered().use{out->val b=ByteArray(65536);while(true){val n=src.read(b);if(n<0)break;require(n>0);out.write(b,0,n)}}
+            val track=try{PcmTrack.inspect(temp)}catch(notBankReady:Exception){DecodedSong.convert(temp,decoded);PcmTrack.inspect(decoded)}
+            val md=MessageDigest.getInstance("SHA-256");track.file.inputStream().use{f->val b=ByteArray(65536);while(true){val n=f.read(b);if(n<0)break;md.update(b,0,n)}}
+            val digest=hex(md.digest());val dest=File(dir,digest);check(dest.isFile || track.file.renameTo(dest));check(pref.edit().putString("$k.file",digest).putBoolean(k,true).commit())
+            val keep=tracks.mapNotNull(::id);dir.listFiles()?.filter{it.name !in keep}?.forEach{it.delete()};track.frames/track.rate
+        }finally{decoded.delete();temp.delete()}
     }}
     // Hold open read descriptors for a sign? Instead serialize profile changes and
     // hash-check each immutable source when producing its staged resource. A concurrent

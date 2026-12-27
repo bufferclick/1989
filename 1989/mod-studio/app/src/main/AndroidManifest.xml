@@ -1,7 +1,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" tools:node="remove"/>
-    <queries><package android:name="com.OmegaMegaGigalIntel.GrannyLegacy"/></queries>
+    <queries>
+        <package android:name="com.OmegaMegaGigalIntel.GrannyLegacy"/>
+        <!-- Offer only local, same-signer game copies; no all-packages permission. -->
+        <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent>
+    </queries>
     <application android:label="1989" android:theme="@style/PlayerTheme" tools:replace="android:theme" android:networkSecurityConfig="${playerNetwork}">
         <activity android:name=".Desk" tools:node="remove"/>
         <service android:name=".UpdateJob" tools:node="remove"/>
@@ -11,6 +15,7 @@
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/signed_game_files"/>
         </provider>
         <provider android:name="rikka.shizuku.ShizukuProvider" tools:node="remove"/>
+        <provider android:name=".studio.GameDraftProvider" android:authorities="${applicationId}.game-drafts" android:exported="true"/>
         <activity android:name=".studio.DraftBridge" android:exported="true" android:excludeFromRecents="true" android:screenOrientation="behind" android:theme="@android:style/Theme.Material.Dialog.NoActionBar"/>
         <activity android:name=".studio.MusicActivity" android:theme="@android:style/Theme.Material.Dialog.NoActionBar" android:exported="false"/>
         <activity android:name=".studio.TexturesActivity" android:theme="@android:style/Theme.Material.Dialog.NoActionBar" android:exported="true">

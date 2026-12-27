@@ -45,13 +45,27 @@ def author(level,data):
     title_face(ui,play,quit)
     v=b.named('UI/PartVisuals');vg=v.read().m_GameObject.m_PathID;root=v.read().m_Father.m_PathID
     more,r=b.trans('1989 More Visuals',root,rect=True,layer=ui.layer,m_AnchorMin=xy(0,0),m_AnchorMax=xy(1,1),m_Pivot=xy(.5,.5));b.existing(more)['m_IsActive']=False
-    ui.control('More settings',v.path_id,0,75,416,88,[ui.active(vg,False),ui.active(more,True)],44,anchor=(.5,0))
-    _,heading=ui.rect('Page title',r,0,360,1250,100);ui.text('VISUALS  /  MORE SETTINGS',heading,59)
-    _,label=ui.rect('Frame rate',r,0,208,840,88);ui.text('Frame rate limit',label,47)
-    def preset(slider,n):return ui.call('set_value',ui.component('UI/PartVisuals/'+slider,'UnityEngine.UI.Slider').path_id,'UnityEngine.UI.Slider, UnityEngine.UI',4,float(n))
-    for i,name in enumerate(('V-Sync','30 FPS','60 FPS','90 FPS','120 FPS','144 FPS')):
-        # Feed the original slider. MainMenu persists and re-applies this setting across scenes.
-        ui.control(name,r,(i-2.5)*245,85,220,96,[preset('FPSSlider',i)],46)
-    for i,(name,slider,n) in enumerate([('FOV 65°','FOVSlider',1),('FOV 85°','FOVSlider',5)]):ui.control(name,r,(i-.5)*365,-72,325,92,[preset(slider,n)])
-    ui.control('Rendering API',r,0,-208,440,94,[ui.url('roto1989-game://settings/render')]);ui.control('Back to Visuals',r,0,92,485,96,[ui.active(more,False),ui.active(vg,True)],anchor=(.5,0))
+    # Keep the SAME native slider, caption, handle, sound and preference writer.
+    # Move it on entry and put it back on exit (the parents share canvas space).
+    # No FOV duplicate or six competing buttons. Preserve the rest of page one.
+    slider=b.named('UI/PartVisuals/FPSSlider')
+    def reparent(parent):
+        c=ui.call('SetParent',slider.path_id,'UnityEngine.Transform, UnityEngine.CoreModule',2)
+        c['m_Arguments'].update(m_ObjectArgument=ref(parent),m_ObjectArgumentAssemblyTypeName='UnityEngine.Transform, UnityEngine.CoreModule');return c
+    def navigation(label,parent,anchor,at,width,events,*,reverse=False,receiver=None):
+        template='UI/PartVisuals/Back'
+        go,rt=ui.rect(label,parent,*at,width,165,anchor)
+        b.existing(rt)['m_LocalScale']=dict(x=-.8 if reverse else .8,y=.4,z=1.)
+        ui.render(go)
+        def add(proto,values):
+            row=copy.deepcopy(level.typed(proto));row.update(values);idx=b.insert(proto,row);b.component(row['m_GameObject']['m_PathID'],idx);return idx
+        graphic=add(ui.component(template,'UnityEngine.UI.Image'),dict(m_GameObject=ref(go)))
+        add(ui.component(template,'UnityEngine.UI.Outline'),dict(m_GameObject=ref(go)))
+        button=ui.component(template,'UnityEngine.UI.Button');row=copy.deepcopy(level.typed(button));row.update(m_GameObject=ref(go),m_TargetGraphic=ref(graphic));row['m_OnClick']['m_PersistentCalls']['m_Calls']=copy.deepcopy(ui.sounds)+events;b.component(go,b.insert(button,row))
+        text,tr=ui.rect(receiver or 'Caption',rt,0,0,width*.82,92);b.existing(tr)['m_LocalScale']=dict(x=-1. if reverse else 1.,y=2.,z=1.);ui.render(text)
+        add(ui.component(template+'/BackT','TMPro.TextMeshProUGUI'),dict(m_GameObject=ref(text),m_text=label,m_RaycastTarget=False,m_enableAutoSizing=True,m_fontSizeMin=18.,m_HorizontalAlignment=2,m_VerticalAlignment=512))
+    navigation('More settings',v.path_id,(1,1),(-250,-94),430,[ui.active(more,True),reparent(r),ui.active(vg,False),ui.url('roto1989-game://settings/visuals')])
+    _,heading=ui.rect('Page title',r,0,-76,1250,100,anchor=(.5,1));ui.font=ui.component('UI/PartVisuals/VisualsT','TMPro.TextMeshProUGUI');ui.text('VISUALS  /  MORE SETTINGS',heading,54)
+    navigation('Rendering API',r,(.5,.5),(-400,-36),640,[ui.url('roto1989-game://settings/render')],receiver='1989 Renderer caption')
+    navigation('Back',r,(0,1),(213,-94),334,[ui.active(vg,True),reparent(v.path_id),ui.active(more,False)],reverse=True)
     return b.finish()

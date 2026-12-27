@@ -29,6 +29,7 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
     private GameSession game;
     private PlayerPanel panel;
     boolean quickTouch;
+    RendererChoice graphics;
     private long displayedFps; private double displayedMs;
     // Unity dispatches Application.OpenURL through the host Activity. Only our two
     // exact, argument-free actions stay inside the game. No mod-supplied callbacks.
@@ -37,7 +38,7 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
     // any Android UI work. Never create/make-current a context just to get GL_VERSION;
     // that would only measure our own test. The host does not retain or alter it.
     private void observeGameDrawContext(){
-        if(!Log.isLoggable("RotoGraphics",Log.DEBUG))return;
+
         if(android.os.Looper.myLooper()==android.os.Looper.getMainLooper()){
             Log.d("RotoGraphics","Title action arrived on Android UI thread; not measuring HWUI");return;
         }
@@ -50,15 +51,17 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         if(EGL14.eglQueryContext(display,context,EGL14.EGL_CONTEXT_CLIENT_VERSION,val,0) &&
            EGL14.eglQuerySurface(display,draw,EGL14.EGL_WIDTH,val,1) && EGL14.eglQuerySurface(display,draw,EGL14.EGL_HEIGHT,val,2)){
             String version=GLES20.glGetString(GLES20.GL_VERSION);
-            if(version!=null)Log.i("RotoGraphics","Current draw: client="+val[0]+" surface="+val[1]+"x"+val[2]+" GL_VERSION="+version);
+            if(version!=null && val[1]>1 && val[2]>1){graphics.observation=version;
+                if(Log.isLoggable("RotoGraphics",Log.DEBUG))Log.i("RotoGraphics","Current draw: client="+val[0]+" surface="+val[1]+"x"+val[2]+" GL_VERSION="+version);}
         }
     }
     private boolean gamePage(android.content.Intent i){
         if(panel==null || i==null || !android.content.Intent.ACTION_VIEW.equals(i.getAction()))return false;
         String u=i.getDataString();boolean mods="roto1989-game://settings/mods".equals(u);
-        if(!mods && !"roto1989-game://settings/render".equals(u))return false;
+        boolean page="roto1989-game://settings/visuals".equals(u);
+        if(!page && !mods && !"roto1989-game://settings/render".equals(u))return false;
         observeGameDrawContext();
-        runOnUiThread(()->{if(!isFinishing() && !isDestroyed()){if(mods)panel.mods();else panel.renderer();}});return true;
+        runOnUiThread(()->{if(!isFinishing() && !isDestroyed()){graphics.rendered();if(page)rendererCaption();else if(mods)panel.mods();else panel.renderer();}});return true;
     }
     @Override public void startActivity(android.content.Intent i){if(!gamePage(i))super.startActivity(i);}
     @Override public void startActivity(android.content.Intent i,Bundle options){if(!gamePage(i))super.startActivity(i,options);}
@@ -67,35 +70,36 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         android.net.Uri u=new android.net.Uri.Builder().scheme("roto1989").authority(game.manager).path("/"+page).appendQueryParameter("profile",game.profile).build();
         try{startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,u).setPackage(game.manager));}catch(android.content.ActivityNotFoundException e){android.widget.Toast.makeText(this,"The player is unavailable.",0).show();}
     }
-    private static final int DRAFT=19890,PICK=19891;
+    private static final int PICK=19891;
     private String trackKey, draftSection;
-    private boolean draftWrite;
+
     void draft(String section,String operation,String key,boolean on,android.net.Uri file){
         if(draftSection!=null)return;
-        android.content.Intent i=new android.content.Intent("app.buffer.n1989."+operation).setClassName(game.manager,"app.buffer.n1989.studio.DraftBridge");
-        i.putExtra("section",section).putExtra("control",key).putExtra("on",on);
-        if(file!=null){i.setData(file);i.setClipData(android.content.ClipData.newRawUri("Selected WAV",file));i.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);}
-        draftSection=section;draftWrite=!"READ_DRAFT".equals(operation);
-        try{startActivityForResult(i,DRAFT);}catch(android.content.ActivityNotFoundException e){draftSection=null;draftWrite=false;panel.message("Update the player to edit these settings.");}
+        draftSection=section;final Object ticket=panel.pageToken();
+        new Thread(()->{
+            android.os.Bundle answer=null;String error=null;
+            try(android.os.ParcelFileDescriptor fd=file==null?null:getContentResolver().openFileDescriptor(file,"r")){
+                Bundle request=new Bundle();request.putString("control",key);request.putBoolean("on",on);if(fd!=null)request.putParcelable("file",fd);
+                answer=getContentResolver().call(android.net.Uri.parse("content://"+game.manager+".game-drafts"),operation,section,request);
+                if(answer==null||!section.equals(answer.getString("section")))throw new IllegalStateException("No response from the player");
+            }catch(Exception e){error=e.getLocalizedMessage();}
+            final Bundle result=answer;final String why=error;
+            runOnUiThread(()->{draftSection=null;if(isDestroyed()||isFinishing()||ticket!=panel.pageToken())return;
+                if(result!=null && section.equals(result.getString("section")))panel.draftPage(new android.content.Intent().putExtras(result));
+                else panel.message(why==null?"Settings unchanged.":why);
+            });
+        },"1989 game setting").start();
     }
-    void chooseTrack(String key){trackKey=key;try{startActivityForResult(new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT).addCategory(android.content.Intent.CATEGORY_OPENABLE).setType("audio/*"),PICK);}catch(android.content.ActivityNotFoundException e){trackKey=null;panel.message("Files is unavailable.");}}
-    @Override protected void onSaveInstanceState(Bundle b){super.onSaveInstanceState(b);b.putString("1989.track",trackKey);b.putString("1989.section",draftSection);b.putBoolean("1989.write",draftWrite);}
+    void chooseTrack(String key){trackKey=key;try{startActivityForResult(new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT).addCategory(android.content.Intent.CATEGORY_OPENABLE).setType("*/*"),PICK);}catch(android.content.ActivityNotFoundException e){trackKey=null;panel.message("Files is unavailable.");}}
+    @Override protected void onSaveInstanceState(Bundle b){super.onSaveInstanceState(b);b.putString("1989.track",trackKey);}
     @Override protected void onActivityResult(int code,int result,android.content.Intent data){
         if(code==PICK){String key=trackKey;trackKey=null;if(result==RESULT_OK && key!=null && data!=null && data.getData()!=null && "content".equals(data.getData().getScheme()))draft("music","CHOOSE_TRACK",key,true,data.getData());else {panel.message("Cancelled. Previous track kept.");draft("music","READ_DRAFT",null,false,null);}return;}
-        if(code==DRAFT){
-            String section=draftSection;boolean refresh=draftWrite;draftSection=null;draftWrite=false;
-            if(result==RESULT_OK && data!=null && section!=null && section.equals(data.getStringExtra("section")))panel.draftPage(data);
-            else {panel.message(data==null?"Settings unchanged.":data.getStringExtra("error"));
-                // Restore the actual checked state after a refused write. Don't loop on a failed read.
-                if(section!=null && refresh)draft(section,"READ_DRAFT",null,false,null);
-            }return;
-        }
         super.onActivityResult(code,result,data);
     }
     void clickSound(){try{Class.forName("com.unity3d.player.UnityPlayer").getMethod("UnitySendMessage",String.class,String.class,String.class).invoke(null,"GameManager","OnClickSound","");}catch(ReflectiveOperationException ignored){}}
-    @Override protected String updateUnityCommandLineArguments(String args){String api=getSharedPreferences("1989.play.settings",0).getString("renderer","Auto");String flag="Vulkan".equals(api)?"-force-vulkan":"OpenGL ES 3".equals(api)?"-force-gles30":"";if(flag.isEmpty())return args;
-        if(Log.isLoggable("RotoGraphics",Log.DEBUG))Log.i("RotoGraphics","Requesting "+flag+" on Unity startup");
-        return ((args==null?"":args)+" "+flag).trim();}
+    void rendererCaption(){try{Class.forName("com.unity3d.player.UnityPlayer").getMethod("UnitySendMessage",String.class,String.class,String.class).invoke(null,"1989 Renderer caption","set_text","Rendering API: "+graphics.selected());}catch(ReflectiveOperationException ignored){}}
+    @Override protected String updateUnityCommandLineArguments(String args){return graphics.launch(args);}
+    @Override public void onBackPressed(){if(panel==null || !panel.back())super.onBackPressed();}
 
     private Object player;
     private Method displayChanged;
@@ -141,16 +145,16 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         // Games with a SurfaceView can render fine inside a software-composited Activity.
         // TextureView cannot: no available/updated callbacks are delivered in that case.
         // Request HWUI before the base activity installs its content, for this opt-in window only.
-        game=new GameSession(this);panel=new PlayerPanel(this,game);quickTouch=panel.prefs.getBoolean("quickTouch",true);
+        game=new GameSession(this);panel=new PlayerPanel(this,game);graphics=new RendererChoice(panel.prefs);quickTouch=panel.prefs.getBoolean("quickTouch",true);
         if(game.needsImage)getWindow().addFlags(WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED);
-        if(state!=null){trackKey=state.getString("1989.track");draftSection=state.getString("1989.section");draftWrite=state.getBoolean("1989.write");}
+        if(state!=null){trackKey=state.getString("1989.track");}
         super.onCreate(state);
         FrameLayout content=findViewById(android.R.id.content);
         // A held stick and a second finger on crouch must stay in the same Unity
         // MotionEvent stream. An optional Android view mustn't split off pointer 2.
         // No synthetic taps, sleeps or touch-to-mouse conversion.
         if(game.better)content.setMotionEventSplittingEnabled(false);
-        if(!game.needsImage){attachMenu(content);if(state==null)start=new StartupScreen(content,null);return;}
+        if(!game.needsImage){attachMenu(content);if(state==null)start=new StartupScreen(content,null,graphics::rendered);return;}
         meter=new TextView(this);meter.setTextColor(Color.WHITE);meter.setBackgroundColor(0xff141414);meter.setAlpha(0.5f);
         meter.setTextSize(10);meter.setIncludeFontPadding(false);meter.setTypeface(android.graphics.Typeface.MONOSPACE);int pad=Math.round(3*getResources().getDisplayMetrics().density);
         meter.setPadding(pad,pad/2,pad,pad/2);meter.setClickable(false);meter.setFocusable(false);meter.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);reset();
@@ -168,7 +172,7 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         meter.setVisibility(game.meter?View.VISIBLE:View.GONE);content.addView(meter,pos);
         heat=new DeviceHeat(this, content, pad);refreshMeter();
         attachMenu(content);
-        if(state==null)start=new StartupScreen(content,texture);
+        if(state==null)start=new StartupScreen(content,texture,graphics::rendered);
     }
     @Override protected void onDestroy(){if(start!=null)start.finish();if(panel!=null)panel.close();super.onDestroy();}
     void setSaturation(float amount){

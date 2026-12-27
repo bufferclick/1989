@@ -60,7 +60,7 @@ class ModBrowserActivity : Activity() {
         val results=FrameLayout(this);root.addView(results,LinearLayout.LayoutParams(-1,0,1f))
         list=ListView(this).apply { dividerHeight=ui.dp(1) };results.addView(list,-1,-1)
         empty=ui.text("",16,ui.muted).apply { gravity=Gravity.CENTER };results.addView(empty,-1,-1);list.emptyView=empty;list.adapter=adapter
-        val nav=ui.row();ui.pad(nav,16,8,12);root.addView(nav)
+        val nav=ui.row();ui.pad(nav,16,4,2);root.addView(nav)
         ui.button(nav,"Back",weight=true){finish()};ui.gap(nav,12);refresh=ui.button(nav,"Refresh",weight=true){load()}
         search.addTextChangedListener(object:TextWatcher{override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){};override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){showRows()};override fun afterTextChanged(e:Editable?){} })
         load()

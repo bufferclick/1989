@@ -138,13 +138,13 @@ def sensitivity(pkg,intro,label,change=False):
     return after
 
 
-# Better Controls' live chooser deliberately moved the stock art into two rows.
-# Test its six actual purple icon silhouettes (not its new heading alone). Canvas
-# space in the 1440x720 reference is 2/3 px per layout unit.
+# Actual live HUD faces. Captioned purple selector icons are a regression.
 LIVE_ICONS=[(x,y) for y in (269,397) for x in (512,720,928)]
 def live_choices(image):
-    def purple(x,y):return sum(r>92 and g<70 and b>145 for r,g,b in image.crop((x-34,y-22,x+34,y+22)).convert('RGB').getdata())
-    return all(purple(x,y)>110 for x,y in LIVE_ICONS)
+    def ink(x,y):
+        tile=image.crop((x-39,y-25,x+39,y+25)).convert('RGB');pixels=list(tile.getdata())
+        return sum(min(rgb)>110 and max(rgb)-min(rgb)<40 for rgb in pixels)>55 and sum(r>92 and g<70 and b>145 for r,g,b in pixels)<60
+    return all(ink(x,y) for x,y in LIVE_ICONS)
 
 def live_chooser(pkg,label):
     end=time.monotonic()+25
