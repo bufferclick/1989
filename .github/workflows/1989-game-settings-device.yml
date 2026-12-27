@@ -2,12 +2,16 @@ name: Try the built-in settings pages in a locally signed game
 on:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['1989/game-settings/menu_scene.py','1989/game-settings/check_menu.py','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/StudioPlan.kt','1989/performance-lab/android/src/app/buffer/n1989/game/PlayerPanel.java','.github/workflows/1989-game-settings-device.yml']
+    paths: ['1989/game-settings/menu_scene.py','1989/game-settings/check_menu.py','1989/game-settings/check_tracks.py','1989/world-settings/music_clips.py','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/StudioPlan.kt','1989/performance-lab/android/src/app/buffer/n1989/game/PlayerPanel.java','.github/workflows/1989-game-settings-device.yml']
 permissions: {contents: read}
 jobs:
   controls:
     if: github.repository == 'bufferclick/1989' && github.ref == 'refs/heads/arena/8537d727-captest'
     runs-on: ubuntu-24.04
+    name: Read back ${{ matrix.check }} on Android
+    strategy:
+      fail-fast: false
+      matrix: {check: [check_menu, check_tracks]}
     timeout-minutes: 38
     steps:
       - uses: actions/checkout@v4
@@ -44,10 +48,10 @@ jobs:
           disk-size: 9216M
           disable-animations: true
           emulator-options: -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -skin 720x1440
-          script: python 1989/game-settings/check_menu.py
+          script: python 1989/game-settings/${{ matrix.check }}.py
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
-          name: signed-settings-navigation
+          name: signed-settings-${{ matrix.check }}
           path: |
             ${{ runner.temp }}/studio/out/*.png
