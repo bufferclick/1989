@@ -30,7 +30,7 @@ def plan(raw, bank_ops, *, presentation=False):
             if d>r:edits.insert(0,(p+r,d-r,b''))
         if not selected:continue
         data=expand(raw[at:at+c],bits&63,n);out=apply_edits(data,selected)
-        require(0<len(out)<(512 if presentation else 256)*1024, 'Composed block outside budget')
+        require(0<len(out)<(5120 if presentation else 256)*1024, 'Composed block outside budget')
         blocks.append(dict(pos=pos,sourceAt=at,layout=[n,c,bits],before=sha(data),after=sha(out),size=len(out),edits=[[p,r,b64(s)] for p,r,s in selected]))
     require(not edits and sum(growth.values())==sum(r['size']-r['layout'][0] for r in blocks), 'Missing scene edits')
     return blocks,growth
@@ -55,7 +55,7 @@ def header(original, blocks, growth, *, partial=False):
     for i in range(len(rows)):
         record=table[20+i*10:30+i*10];n,c,bits=struct.unpack('>IIH',record)
         if n<=256*1024:records.append(record);continue
-        require(n==c and not bits&63 and n<512*1024,'Unexpected large non-stored block')
+        require(n==c and not bits&63 and n<5120*1024,'Unexpected large non-stored block')
         for a in range(0,n,128*1024):
             step=min(128*1024,n-a);records.append(struct.pack('>IIH',step,step,bits))
     table=table[:16]+struct.pack('>I',len(records))+b''.join(records)+table[20+10*len(rows):]

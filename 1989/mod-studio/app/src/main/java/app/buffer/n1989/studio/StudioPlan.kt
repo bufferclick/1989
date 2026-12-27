@@ -129,7 +129,7 @@ internal class StudioPlan(c:Context,private val stack:Stack,private val global:B
 
 /** Only the app supplies byte edits. The mod chooses a supported feature, never offsets or callbacks. */
 private fun sceneBlock(r:JSONObject, data:ByteArray, restore:Float, label:ReservedSubtitle?):ByteArray {
-    val limit=524288 // Built-in face or skin reservation; emitted as ordinary stored blocks.
+    val limit=5*1024*1024 // Includes at most one 1024-square RGBA atlas; emitted as ordinary stored blocks.
     val dest=ByteArray(r.getInt("size").also { require(it in 1..limit) });var from=0;var to=0
     val edits=r.getJSONArray("edits")
     for(i in 0 until edits.length()){

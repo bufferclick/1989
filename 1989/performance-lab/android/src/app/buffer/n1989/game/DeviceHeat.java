@@ -24,7 +24,7 @@ final class DeviceHeat {
     private String battery="—",thermal="unavailable";
     private Thermal29 listener;
     private boolean batteryOn=true,thermalOn=true; private int corner=0;private long lastChange;private boolean initial;private int stackedInset=-1;
-    private final Runnable age=new Runnable(){public void run(){if(visible){draw();label.postDelayed(this,30000);}}};
+    private final Runnable age=new Runnable(){public void run(){if(visible){try{readBattery(activity.registerReceiver(null,new IntentFilter(Intent.ACTION_BATTERY_CHANGED)));}catch(RuntimeException unavailable){readBattery(null);}label.postDelayed(this,30000);}}};
     void configure(boolean b,boolean t,int color,int n,int inset){stackedInset=inset;batteryOn=b;thermalOn=t;corner=n;label.setTextColor(color);place();draw();}
     private void place(){FrameLayout.LayoutParams lp=(FrameLayout.LayoutParams)label.getLayoutParams();if(lp==null)return;
         int side=(corner&1)==0?Gravity.RIGHT:Gravity.LEFT;
@@ -54,7 +54,7 @@ final class DeviceHeat {
         label.addOnLayoutChangeListener(place);parent.addOnLayoutChangeListener(place);
     }
     private void draw(){long mins=(android.os.SystemClock.elapsedRealtime()-lastChange)/60000;
-        String ageNote=battery.equals("unavailable")?"":initial?" (last reported)":mins>=1?" (unchanged "+mins+"m)":"";
+        String ageNote=battery.equals("unavailable")?"":mins>=1?" (unchanged "+mins+"m)":initial?" (last reported)":"";
         label.setText((batteryOn?"Battery: "+battery+ageNote:"")+(batteryOn&&thermalOn?" · ":"")+(thermalOn?"Thermal: "+thermal:""));}
     private void readBattery(Intent i){
         boolean valid=i!=null && i.getBooleanExtra(BatteryManager.EXTRA_PRESENT,true) && i.hasExtra(BatteryManager.EXTRA_TEMPERATURE);

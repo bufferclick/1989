@@ -18,6 +18,7 @@ from splices import compose, retained_interval
 
 # This compact sign-time profile is deliberately smaller than the editable runtime.
 VERTICES, INDICES = 4096, 24576
+ATLAS_BYTES = 1024*1024*4
 URI = 'roto1989://app.buffer.n1989.player/textures?profile=global&pad='.ljust(190, '0')
 
 
@@ -72,9 +73,19 @@ def buffers(common, data, mesh_id):
         v=holder[key];holder[key]=b'\x5a'+v[1:];other=encode(node,m,common.sf);holder[key]=v
         require(len(body)==len(other),'Different mesh encoding');return one((i for i,(a,b) in enumerate(zip(body,other)) if a!=b),key)
     ii=offset(m,'m_IndexBuffer');vi=offset(vv,'m_DataSize');sub=m['m_SubMeshes'][0];sub['indexCount']+=1;probe=encode(node,m,common.sf);sub['indexCount']-=1
-    count=one((i for i in range(0,len(body)-3,4) if body[i:i+4]!=probe[i:i+4]), 'Submesh draw range');idx=common.new();common.out.put(idx,original,body);ops=common.finish();out=read(bytes(apply_edits(data,ops)))
+    count=one((i for i in range(0,len(body)-3,4) if body[i:i+4]!=probe[i:i+4]), 'Submesh draw range');idx=common.new();common.out.put(idx,original,body);
+    # Private diffuse material + inline RGBA surface. The original asset, shader
+    # and every other renderer remain untouched. Only foreign-material selections
+    # get a different material pointer at sign time.
+    mproto=common.sf.objects[67];mat=mproto.read_typetree();require(mat['m_Name']=='GrannyBakeLight12','Unexpected actor material')
+    main=one((v for k,v in mat['m_SavedProperties']['m_TexEnvs'] if k=='_MainTex'),'Albedo map');require(main['m_Texture']==ref(187),'Unexpected actor albedo')
+    tproto=common.sf.objects[187];tex=tproto.read_typetree();tex.update(m_Name='1989 chosen albedo',m_Width=1024,m_Height=1024,m_TextureFormat=4,m_MipCount=1,m_CompleteImageSize=ATLAS_BYTES,m_IsReadable=False);tex['m_StreamData'].update(path='',size=0,offset=0);tex['image data']=bytes(ATLAS_BYTES)
+    if 'm_PlatformBlob' in tex:tex['m_PlatformBlob']=b''
+    texid=common.insert(tproto,tex);mat['m_Name']='1989 chosen surface';main['m_Texture']=ref(texid);matid=common.insert(mproto,mat);require(matid==idx+2,'Noncontiguous private visual objects')
+    ops=common.finish();out=read(bytes(apply_edits(data,ops)))
     require(out.objects[mesh_id].get_raw_data()==original.get_raw_data(),'Modified the shared original mesh');clone=out.objects[idx];require(clone.get_raw_data()==body and clone.peek_name()=='1989 chosen visual','Private mesh not appended')
-    return ops,idx,clone.byte_start+ii,clone.byte_start+vi,clone.byte_start+count
+    image=out.objects[texid];raw=image.get_raw_data();tex['image data']=b'\x5a'+bytes(ATLAS_BYTES-1);changed=encode(common.node(tproto),tex,common.sf);ta=next(i for i,(x,y) in enumerate(zip(raw,changed)) if x!=y);require(raw[:ta]+tex['image data']+raw[ta+ATLAS_BYTES:]==changed,'Albedo reservation not contiguous')
+    return ops,idx,clone.byte_start+ii,clone.byte_start+vi,clone.byte_start+count,image.byte_start+ta
 
 
 def mesh_reference(level,o,body):
@@ -84,7 +95,10 @@ def mesh_reference(level,o,body):
     node=normal(o);require(encode(node,v,level.sf)==src,'Renderer readback differs')
     v['m_Mesh']['m_PathID']=589;changed=encode(node,v,level.sf);old=struct.pack('<q',588);probe=struct.pack('<q',589)
     at=one((m.start() for m in re.finditer(re.escape(old),src) if src[:m.start()]+probe+src[m.end():]==changed),'Only mesh path may change')+o.byte_start
-    require(body[at:at+8]==old,'Wrong renderer address');return at,old
+    require(body[at:at+8]==old,'Wrong renderer address');
+    v['m_Mesh']['m_PathID']=588;require(v['m_Materials']==[{'m_FileID':3,'m_PathID':67}],'Unexpected material reference');v['m_Materials'][0]['m_PathID']=68;changed=encode(node,v,level.sf);before=struct.pack('<q',67);after=struct.pack('<q',68)
+    ma=one((m.start() for m in re.finditer(re.escape(before),src) if src[:m.start()]+after+src[m.end():]==changed),'Material pointer')+o.byte_start
+    return at,old,ma,before
 
 
 class ComposedSkin:
@@ -96,7 +110,7 @@ class ComposedSkin:
     def __init__(self,level,data):
         self.level,self.data,self.titles,self.meshes=level,data,{},{}
         obj=one((o for o in level.sf.objects.values() if o.type.name=='SkinnedMeshRenderer' and level.path(o.read().m_GameObject.m_PathID)==LIVE),'Living renderer')
-        self.ref,self.old=mesh_reference(level,obj,data['level1'])
+        self.ref,self.old,self.material,self.matold=mesh_reference(level,obj,data['level1'])
 
     def append(self,previous):
         from recipe import sha
@@ -105,11 +119,12 @@ class ComposedSkin:
         add_title,link=self.titles[key]
         common=bytes(apply_edits(self.data[COMMON],previous[COMMON]));key=sha(common)
         if key not in self.meshes:self.meshes[key]=buffers(Bank(read(common),self.level,scene=False),common,588)
-        add_mesh,new,ix,verts,count=self.meshes[key]
+        add_mesh,new,ix,verts,count,atlas=self.meshes[key]
         at=retained_interval(self.ref,len(self.old),previous['level1'])
-        extra={'level0':add_title,COMMON:add_mesh,'level1':[(at,len(self.old),self.old)]}
+        ma=retained_interval(self.material,8,previous['level1'])
+        extra={'level0':add_title,COMMON:add_mesh,'level1':sorted([(at,len(self.old),self.old),(ma,8,self.matold)])}
         ops={n:compose(len(self.data[n]),previous[n],extra[n]) for n in previous}
-        params=[('skinUri','level0',link,URI.encode()),('meshAt','level1',at,self.old),('drawCountAt',COMMON,count,struct.pack('<I',INDICES)),('indicesAt',COMMON,ix,bytes(INDICES*2)),('verticesAt',COMMON,verts,bytes(VERTICES*72))]
+        params=[('albedoAt',COMMON,atlas,bytes(ATLAS_BYTES)),('materialAt','level1',ma,self.matold),('skinUri','level0',link,URI.encode()),('meshAt','level1',at,self.old),('drawCountAt',COMMON,count,struct.pack('<I',INDICES)),('indicesAt',COMMON,ix,bytes(INDICES*2)),('verticesAt',COMMON,verts,bytes(VERTICES*72))]
         return ops,extra,new,params
 
 
@@ -121,14 +136,14 @@ def build(apk, world, dest, observe=False):
         title,link=button(level,data['level0']);sys.path.insert(0,str(HERE/'game-settings'));from menu_scene import author as menu_page
         level.title_common=read(data[COMMON]);menus=menu_page(level,bytes(apply_edits(data['level0'],title)));title=compose(len(data['level0']),title,menus);link=retained_interval(link,len(URI),menus)
         o=one((o for o in level.sf.objects.values() if o.type.name=='SkinnedMeshRenderer' and level.path(o.read().m_GameObject.m_PathID)==LIVE),'Live Granny renderer')
-        at,old=mesh_reference(level,o,level1)
-        common=Bank(read(data[COMMON]),level,scene=False);edits,new,i_at,v_at,count=buffers(common,data[COMMON],588);run=[]
+        at,old,ma,matold=mesh_reference(level,o,level1)
+        common=Bank(read(data[COMMON]),level,scene=False);edits,new,i_at,v_at,count,atlas=buffers(common,data[COMMON],588);run=[]
         if observe:
             require(os.environ.get('SKIN_DEVICE')=='non-shipping-observer','Test-only camera is not available to a normal build')
             from observe import add_camera
             run=add_camera(level,o)
-        mapped=retained_interval(at,8,run);ops={'level0':title,COMMON:edits,'level1':compose(len(level1),run,[(mapped,8,old)])};blocks,growth=plan(raw,ops,presentation=True);_,_,rows,banks=directory(raw);pos=starts(rows,blocks)
-        for name,bank,off,n in [('skinUri','level0',link,len(URI)),('meshAt','level1',mapped,8),('drawCountAt',COMMON,count,4),('indicesAt',COMMON,i_at,2*INDICES),('verticesAt',COMMON,v_at,72*VERTICES)]:
+        mapped=retained_interval(at,8,run);ma=retained_interval(ma,8,run);ops={'level0':title,COMMON:edits,'level1':compose(len(level1),run,sorted([(mapped,8,old),(ma,8,matold)]))};blocks,growth=plan(raw,ops,presentation=True);_,_,rows,banks=directory(raw);pos=starts(rows,blocks)
+        for name,bank,off,n in [('albedoAt',COMMON,atlas,ATLAS_BYTES),('materialAt','level1',ma,8),('skinUri','level0',link,len(URI)),('meshAt','level1',mapped,8),('drawCountAt',COMMON,count,4),('indicesAt',COMMON,i_at,2*INDICES),('verticesAt',COMMON,v_at,72*VERTICES)]:
             row,a=param(blocks,pos,bank_start(banks,bank,growth)+off,n);row[name]=a
         wake=json.loads((HERE/'mod-studio/app/src/main/recipes/wake.json').read_bytes());headers={}
         for w,g in ((False,False),(True,False),(False,True),(True,True)):

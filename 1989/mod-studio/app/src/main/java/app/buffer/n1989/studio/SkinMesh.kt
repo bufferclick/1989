@@ -10,49 +10,28 @@ import kotlin.math.sqrt
 /** Sign-time reader for a rigged GLB in the live stock bind space.
  * Produces vertex streams, not Unity object bytes. Nothing in a file selects a game object,
  * asset path, material, component, callback, bind matrix for the game, or code to execute. */
-internal class SkinMesh(val vertices:ByteArray, val indices:ByteArray, val count:Int, val triangles:Int, val inputVertices:Int, val inputTriangles:Int) {
+internal class SkinMesh(val vertices:ByteArray, val indices:ByteArray, val count:Int, val triangles:Int, val inputVertices:Int, val inputTriangles:Int,val albedo:ByteArray?=null) {
     companion object {
         const val NV=4096; const val NI=24576
-        private fun need(ok:Boolean,message:String){require(ok){message}}
-        private fun integer(v:Any?):Int {
-            need(v is Int || v is Long && v in 0L..Int.MAX_VALUE.toLong(),"Expected a non-negative integer")
-            return (v as Number).toInt().also{need(it>=0,"Negative accessor value")}
-        }
-        private fun JSONObject.n(key:String, fallback:Int?=null):Int=if(!has(key)&&fallback!=null)fallback else integer(get(key))
-        private fun JSONObject.one(key:String):JSONObject=getJSONArray(key).let{need(it.length()==1,"Expected one $key entry");it.getJSONObject(0)}
-        // Bound nesting before Android's recursive JSON decoder sees a user file.
-        private fun bounded(s:String){
-            var depth=0;var quote=false;var escaped=false
-            for(ch in s) if(quote){if(escaped)escaped=false else if(ch=='\\')escaped=true else if(ch=='"')quote=false}
-                else when(ch){'"'->quote=true;'[','{'->{depth++;need(depth<=32,"GLB metadata is too deeply nested")};']','}'->{depth--;need(depth>=0,"Invalid GLB metadata")}}
-            need(!quote&&depth==0,"Incomplete GLB metadata")
-        }
         internal class Column(val bytes:ByteBuffer,val start:Int,val count:Int,val stride:Int,val unit:Int, val normalized:Boolean=false){
             fun f(i:Int,c:Int)=if(normalized)u(i,c)/(if(unit==1)255f else 65535f) else bytes.getFloat(start+i*stride+c*4).also{need(it.isFinite(),"Non-finite skin value")}
-            fun u(i:Int,c:Int):Int {val at=start+i*stride+c*unit;return if(unit==1)bytes.get(at).toInt() and 255 else if(unit==2)bytes.getShort(at).toInt() and 65535 else bytes.getInt(at).also{need(it>=0,"Index out of range")}}
+            fun u(i:Int,c:Int):Int {if(unit==0)return i;val at=start+i*stride+c*unit;return if(unit==1)bytes.get(at).toInt() and 255 else if(unit==2)bytes.getShort(at).toInt() and 65535 else bytes.getInt(at).also{need(it>=0,"Index out of range")}}
         }
         fun decode(data:ByteArray,rig:JSONArray)=decode(ByteBuffer.wrap(data),rig)
-        fun decode(source:ByteBuffer,rig:JSONArray):SkinMesh {
-            val buf=source.slice().order(ByteOrder.LITTLE_ENDIAN); val size=buf.remaining()
-            need(size>=32,"Incomplete GLB")
-            need(buf.getInt(0)==0x46546c67 && buf.getInt(4)==2 && buf.getInt(8)==size,"Expected GLB 2.0")
-            val j=buf.getInt(12);need(j in 4..minOf(1024*1024,size-28) && j%4==0 && buf.getInt(16)==0x4e4f534a,"Invalid JSON chunk")
-            val bin=j+28;val length=buf.getInt(j+20);need(length>0 && length%4==0 && bin+length.toLong()==size.toLong() && buf.getInt(j+24)==0x004e4942,"Expected one embedded BIN chunk")
-            val text=Charsets.UTF_8.newDecoder().decode(buf.duplicate().apply{position(20);limit(20+j)}).toString();bounded(text);val doc=JSONObject(text)
-            val src=doc.one("buffers");val declared=src.n("byteLength");need(doc.getJSONObject("asset").getString("version")=="2.0" && !src.has("uri") && declared in length-3..length && (!doc.has("extensionsRequired")||doc.getJSONArray("extensionsRequired").length()==0),"Use an embedded, uncompressed GLB")
-            val access=doc.getJSONArray("accessors");val views=doc.getJSONArray("bufferViews");val nodes=doc.getJSONArray("nodes");need(access.length() in 7..1024 && views.length() in 1..1024 && nodes.length() in 1..2048,"Too many GLB tables")
-            fun read(id:Int,shape:String,width:Int,max:Int,vararg types:Int):Column {
-                val a=access.getJSONObject(id);val n=a.n("count");val fmt=a.n("componentType");need(a.getString("type")==shape && n in 1..max && fmt in types && !a.has("sparse") && (!a.optBoolean("normalized",false) || (fmt in listOf(5121,5123) && shape in listOf("VEC2","VEC4") && 5126 in types)) && (fmt==5126 || 5126 !in types || a.optBoolean("normalized",false)),"Unsupported $shape accessor or too many elements")
-                val v=views.getJSONObject(a.n("bufferView"));val off=v.n("byteOffset",0);val size=v.n("byteLength");val sub=a.n("byteOffset",0);val unit=when(fmt){5125,5126->4;5123->2;else->1};val stride=v.n("byteStride",unit*width)
-                need(v.n("buffer")==0 && size>0 && off.toLong()+size<=declared && stride in unit*width..252 && stride%unit==0 && (sub.toLong()+off)%unit==0L && sub.toLong()+(n-1L)*stride+unit*width<=size,"Accessor is outside its buffer view")
-                return Column(buf,bin+off+sub,n,stride,unit,a.optBoolean("normalized",false))
-            }
+        fun decode(source:ByteBuffer,rig:JSONArray,pixels:((ByteBuffer,Int)->IntArray)?=null):SkinMesh {
+            val data=GltfData(source);val doc=data.doc;val nodes=data.nodes
+            // Preserve canonical Granny exports and the streaming dense reducer. Never
+            // silently reinterpret a malformed canonical model as a different skeleton.
+            val names=doc.optJSONArray("skins")?.optJSONObject(0)?.optJSONArray("joints")
+            val stock=(0 until rig.length()).associateBy{rig.getJSONObject(it).getString("name")}
+            if(doc.getJSONArray("meshes").length()!=1 || doc.one("meshes").getJSONArray("primitives").length()!=1 || names==null || !(0 until names.length()).all{nodes.getJSONObject(integer(names.get(it))).optString("name") in stock} || (doc.optJSONArray("materials")?.length()?:0)>0)
+                return SceneSkin.fit(data,rig,pixels)
             val prim=doc.one("meshes").one("primitives");val skin=doc.one("skins");val a=prim.getJSONObject("attributes");need(prim.n("mode",4)==4,"Use indexed triangles")
             val ids=listOf(a.n("POSITION"),a.n("NORMAL"),a.n("TEXCOORD_0"),a.n("JOINTS_0"),a.n("WEIGHTS_0"),prim.n("indices"),skin.n("inverseBindMatrices"));need(ids.toSet().size==7,"Missing or aliased geometry columns")
-            val pos=read(ids[0],"VEC3",3,Int.MAX_VALUE,5126);val norm=read(ids[1],"VEC3",3,Int.MAX_VALUE,5126);val uv=read(ids[2],"VEC2",2,Int.MAX_VALUE,5126,5121,5123);val joints=read(ids[3],"VEC4",4,Int.MAX_VALUE,5121,5123);val weights=read(ids[4],"VEC4",4,Int.MAX_VALUE,5126,5121,5123)
-            val ix=read(ids[5],"SCALAR",1,Int.MAX_VALUE,5121,5123,5125);val inv=read(ids[6],"MAT4",16,39,5126);val names=skin.getJSONArray("joints");val n=pos.count
+            val pos=data.read(ids[0],"VEC3",3,Int.MAX_VALUE,5126);val norm=data.read(ids[1],"VEC3",3,Int.MAX_VALUE,5126);val uv=data.read(ids[2],"VEC2",2,Int.MAX_VALUE,5126,5121,5123);val joints=data.read(ids[3],"VEC4",4,Int.MAX_VALUE,5121,5123);val weights=data.read(ids[4],"VEC4",4,Int.MAX_VALUE,5126,5121,5123)
+            val ix=data.read(ids[5],"SCALAR",1,Int.MAX_VALUE,5121,5123,5125);val inv=data.read(ids[6],"MAT4",16,39,5126);val n=pos.count
             need(n>=3 && listOf(norm,joints,uv,weights).all{it.count==n} && ix.count%3==0 && inv.count==names.length() && rig.length()==39,"Inconsistent vertex or joint tables")
-            val stock=(0 until rig.length()).associateBy{rig.getJSONObject(it).getString("name")};val map=IntArray(names.length()){i->
+            val map=IntArray(names.length()){i->
                 val name=nodes.getJSONObject(integer(names.get(i))).getString("name");val k=requireNotNull(stock[name]){"Unknown stock joint"};val rest=rig.getJSONObject(k).getJSONArray("inverseBind")
                 for(jointValue in 0..15){val original=rest.getDouble(jointValue);need(abs(inv.f(i,jointValue)-original)<=.001*maxOf(1.0,abs(original)),"Visual has a different rest rig")};k
             };need(map.toSet().size==map.size,"Repeated joint reference")

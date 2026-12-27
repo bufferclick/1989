@@ -29,6 +29,15 @@ def installed(src,geometry):
     f=r.installed_copy(r.COPY);ident=r.identity(f);assert ident['package']==r.COPY and ident['signerSha256']!=[r.CERT]
     with zipfile.ZipFile(f) as z: raw=z.read(ASSET)
     data,_=select(raw,re.compile(r'level1|sharedassets0\.assets'));run=read(data['level1']);bank=read(data['sharedassets0.assets']);o=run.objects[src['actor']];visual=o.read_typetree();ptr=visual['m_Mesh'].copy();visual['m_Mesh']=src['ref']
+    if geometry=='grandpa':
+        mp,=visual['m_Materials'];assert mp=={'m_FileID':3,'m_PathID':ptr['m_PathID']+2};material=bank.objects[mp['m_PathID']].read_typetree();assert material['m_Name']=='1989 chosen surface'
+        tex,=[v['m_Texture'] for k,v in material['m_SavedProperties']['m_TexEnvs'] if k=='_MainTex'];assert tex=={'m_FileID':0,'m_PathID':mp['m_PathID']-1};atlas=bank.objects[tex['m_PathID']].read_typetree();assert atlas['m_Name']=='1989 chosen albedo' and len(atlas['image data'])==4*1024**2
+        from PIL import ImageStat
+        albedo=Image.frombytes('RGBA',(1024,1024),bytes(atlas['image data'])).transpose(Image.Transpose.FLIP_TOP_BOTTOM)
+        # The third material is the actual Santa hat: distinguish its red diffuse
+        # image from a white/empty atlas, the body texture or the stock Granny skin.
+        hat=albedo.crop((684,2,1018,338)).resize((64,64)).convert('RGB');assert sum(r>g*1.3 and r>b*1.3 and r>65 for r,g,b in hat.getdata())>=300,ImageStat.Stat(hat).mean
+        visual['m_Materials']=src['renderer']['m_Materials']
     assert visual==src['renderer'] and bank.objects[588].get_raw_data()==src['stockMesh'];assert ptr['m_FileID']==3
     if geometry=='disabled':
         assert ptr==src['ref'] and run.objects[src['holder']].read_typetree()==src['parent'] and all(hashlib.sha256(run.objects[i].get_raw_data()).digest()==digest for i,digest in src['unmodified'].items());return ident
@@ -48,6 +57,10 @@ def installed(src,geometry):
     else:
         assert ptr['m_PathID']!=588;m=bank.objects[ptr['m_PathID']].read_typetree();assert m['m_Name']=='1989 chosen visual' and m['m_BindPose']==src['bind'] and m['m_VertexData']['m_VertexCount']==4096
         verts=bytes(m['m_VertexData']['m_DataSize']);ix=bytes(m['m_IndexBuffer']);assert len(verts)==4096*72 and len(ix)==24576*2
+        if geometry=='grandpa':
+            used=struct.unpack_from('<'+str(m['m_SubMeshes'][0]['indexCount'])+'H',ix);assert len(set(used))>1700 and max(used)<4096 and len(used)>12000
+            bones={b for v in set(used) for a,b in zip(*[struct.unpack_from(q,verts,4096*40+32*v+d) for q,d in [('<4f',0),('<4i',16)]]) if a>0};assert len(bones)>=15 and all(0<=b<39 for b in bones)
+            return ident
         if len(geometry['vertices'])>65536:
             result=dense_probe.installed_mesh(m,geometry,src['names'])
             print('::notice title=Dense signed GLB::'+json.dumps(result),flush=True)
@@ -140,6 +153,7 @@ def check():
         f=d/name;f.write_bytes(data);r.ui.push(f,name)
         assert r.shell('sha256sum','/sdcard/Download/'+name).split()[0]==hashlib.sha256(data).hexdigest(), 'Incomplete fixture '+name
     print('::notice title=Skin documents staged::Verified narrow, wide, empty and invalid picker inputs in Downloads on the unlocked test device.',flush=True)
+    model=Path(os.environ['RUNNER_TEMP'])/'christmas-grandpa.glb';digest=hashlib.sha256(model.read_bytes()).hexdigest();assert digest=='eb55994258405808b362f47678079ee673c6f9606a5c36c210455ee2ee22a801';r.ui.push(model,model.name)
     pack=r.OUT/'TEXTURES.roto';r.ui.push(pack,pack.name);r.add(pack.name);r.own(r.count(1));pkg=r.COPY;intro=r.intro_tools()
     signs={};views={};overview={}
     def observe(key):
@@ -168,6 +182,9 @@ def check():
         if k=='wide':
             r.base.start(pkg,r.STATS_ACTIVITY);title(pkg);files();choose('wide.glb',True);r.click('Return to 1989');r.own(r.count(1));sign(1,'Update','wide',shapes[k])
         enter_hud(pkg,intro,'skin-'+k);observe(k)
+    r.base.start(pkg,r.STATS_ACTIVITY);title(pkg);files();choose(model.name,True);r.own('Selected 5338 vertices, 4606 triangles',how='prefix');r.click('Return to 1989');r.own(r.count(1));sign(1,'Update','grandpa','grandpa');enter_hud(pkg,intro,'grandpa');grandpa=silhouette('grandpa')
+    user_case=dict(input=digest,installed=signs.pop('grandpa')['sha256'],views=grandpa,stockShader=True,embeddedSantaHat=True)
+    print('::notice title=Installed diagnostic model::'+json.dumps(user_case),flush=True)
     # Blank is selected through the same Files route and installed through the
     # same confirmation as the real models. Do not change the GameObject's layer.
     r.base.start(pkg,r.STATS_ACTIVITY);title(pkg);files();choose('empty.glb',True);r.click('Return to 1989');r.own(r.count(1));sign(1,'Update','empty',shapes['empty']);enter_hud(pkg,intro,'skin-empty');observe('empty')
@@ -176,7 +193,7 @@ def check():
     assert max(overview['empty']['foregroundAreas']) < .65*min(median(overview[k]['foregroundAreas']) for k in ('narrow','wide')), 'Blank body did not separate in the overview'
     r.base.start(pkg,r.STATS_ACTIVITY);title(pkg);intro.tap(pkg,*BUTTON);r.click('Restore original');r.pos('Restore');r.own('Original selected.',how='prefix');r.click('Return to 1989');r.own(r.count(1));sign(1,'Update','restored',None);enter_hud(pkg,intro,'skin-restored');observe('restored')
     r.home();r.click('TEXTURES, By bufferclick, In use');r.click('Turn off');sign(0,'Update','disabled','disabled');assert len({tuple(s['signerSha256']) for s in signs.values()})==1
-    report=dict(edition=r.EDITION,scope='Android 14 side-by-side, private camera tracks living renderer; sign/install for each change, not hot reload. Original colliders and animation components byte-identical, not a physical reach trial.',source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']),views=views,isolatedView='upperBody',overview=overview,physicsAndAnimationObjects=behaviours,otherOriginalObjectsChecked=len(src['unmodified']),apks={n:s['sha256'] for n,s in signs.items()});(r.OUT/'skin-game.json').write_text(json.dumps(report,indent=2)+'\n')
+    report=dict(reportedModel=user_case,edition=r.EDITION,scope='Android 14 side-by-side, private camera tracks living renderer; sign/install for each change, not hot reload. Original colliders and animation components byte-identical, not a physical reach trial.',source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']),views=views,isolatedView='upperBody',overview=overview,physicsAndAnimationObjects=behaviours,otherOriginalObjectsChecked=len(src['unmodified']),apks={n:s['sha256'] for n,s in signs.items()});(r.OUT/'skin-game.json').write_text(json.dumps(report,indent=2)+'\n')
 if __name__=='__main__':
     try:check()
     except Exception:
