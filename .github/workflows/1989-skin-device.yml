@@ -1,8 +1,8 @@
-name: Select two original GLBs in Files and observe the signed living Granny
+name: Import the reported character and compare installed moving visuals in Granny
 on:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['1989/mod-studio/version.txt','1989/mod-studio/publish/retry.json','1989/mod-studio/ci/candidate-review.txt','1989/android/app/src/testModstudio/**','1989/skin-studio/**','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/Skin*.kt','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/TexturesActivity.kt','1989/mods/TEXTURES.roto','.github/workflows/1989-skin-device.yml']
+    paths: ['1989/mod-studio/version.txt','1989/mod-studio/publish/retry.json','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/GltfData.kt','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/GlbImage.kt','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/RigFit.kt','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/SceneSkin.kt','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/SurfaceAtlas.kt','1989/mod-studio/ci/candidate-review.txt','1989/android/app/src/testModstudio/**','1989/skin-studio/**','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/Skin*.kt','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/TexturesActivity.kt','1989/mods/TEXTURES.roto','.github/workflows/1989-skin-device.yml']
 permissions: {contents: read}
 jobs:
   skin:

@@ -17,6 +17,7 @@ def run():
     assert 'Success' in r.adb('install', r.MANAGER); r.home()
     for name in ['Performance-Stats','Double-Saturation','Better-Controls']:
         f=r.OUT/(name+'.roto'); r.ui.push(f, f.name); r.add(f.name)
+    r.shell('setprop','log.tag.RotoBench','DEBUG')
     r.ui.tap(r.tap_sign(3,'Install')); r.opened_game(p); title(p)
     intro = r.intro_tools(); vis = r.base.REFS/'after-visuals.png'; vbox = ((60,36,217,82),(621,24,831,72))
 
@@ -46,6 +47,15 @@ def run():
 
     with Image.open(io.BytesIO(frame('game-title'))) as im: ink = title_ink(im)
     tap(340,490); click('Performance Stats  ·  1.2'); click('Position: Lower left'); node('Position: Lower right')
+    # Observe Unity's own image timestamps while a stable settings page is visible.
+    # No page switches, AppOps changes, overlay redraws or screen captures contribute
+    # to these samples. This checks for suspension, not "zero lag" or a phone FPS.
+    pid=r.shell('pidof',p);assert re.fullmatch(r'\d+',pid)
+    r.shell('logcat','-c');time.sleep(3.5)
+    log=r.adb('logcat','-d','-v','raw','--pid',pid,'RotoBench:D','*:S')
+    stamps=[int(s) for row in log.splitlines() if re.fullmatch(r'(?:\d{8,}\s*)+',row.strip()) for s in row.split()]
+    assert r.base.foreground()==p and r.shell('pidof',p)==pid and len(stamps)>=8 and all(b>a for a,b in zip(stamps,stamps[1:])) and stamps[-1]-stamps[0]>1_500_000_000, 'Unity did not keep presenting frames behind the panel'
+    node('Position: Lower right');print(f'::notice title=Frames with Mod Menu open::{len(stamps)} distinct producer timestamps spanning {(stamps[-1]-stamps[0])/1e9:.2f} s in game process {pid}.',flush=True)
     click('Colour: Ivory'); click('Frame time'); frame('performance-settings'); click('Back'); click('Close'); title(p)
     print(f'::notice title=Mod Menu readback::Matched MOD MENU ink between Play/Quit ({ink}); the button opened the installed library. Stats position, colour and frame time responded.',flush=True)
 
