@@ -54,3 +54,6 @@ def faces(level,title,common):
     font=bank.objects.get(a['m_PathID']);print('::notice title=Font asset type::'+str((a,bank.name,font.type.name if font else None)),flush=True)
     if font and font.type.name=='MonoBehaviour':
         data=level.typed(font);print('::notice title=Font source::'+str({k:data[k] for k in data if k in ('m_Name','m_SourceFontFile','m_FaceInfo','m_AtlasWidth','m_AtlasHeight','m_AtlasTextures')})[:2000],flush=True)
+
+        for v in data.get('m_AtlasTextures',[]):
+            obj=bank.objects[v['m_PathID']];tex=obj.read_typetree();print('::notice title=Font atlas source::'+str((obj.path_id,tex['m_Name'],tex['m_Width'],tex['m_Height'],tex['m_TextureFormat'],tex['m_StreamData'],len(tex['image data']),list(data['m_GlyphTable'][0]),list(data['m_CharacterTable'][0]))),flush=True)
