@@ -37,10 +37,16 @@ public final class HeldGesture extends Instrumentation {
         }
         // Unity can expose a SurfaceView with no accessible root. Get the actual
         // focused window from WindowManager, not the last-resumed process or a PID.
+        // executeShellCommand starts a program with arguments, not a shell pipeline.
+        // Inspect the first focus record and fail closed if that isn't our activity.
         try(BufferedReader in=new BufferedReader(new InputStreamReader(new ParcelFileDescriptor.AutoCloseInputStream(
-                ui.executeShellCommand("dumpsys window | grep -m1 'mCurrentFocus='"))))){
-            String line=in.readLine();return line!=null && line.contains(" "+GAME+"/app.buffer.n1989.game.StatsActivity}");
-        }catch(IOException ignored){return false;}
+                ui.executeShellCommand("dumpsys window"))))){
+            String line;
+            while((line=in.readLine())!=null){
+                if(line.trim().startsWith("mCurrentFocus="))return line.contains(" "+GAME+"/app.buffer.n1989.game.StatsActivity}");
+            }
+        }catch(IOException ignored){}
+        return false;
     }
     private void requireGame(){if(!focusedGame())throw new IllegalStateException("Signed gameplay window is not focused");}
     private void event(int action,int count){

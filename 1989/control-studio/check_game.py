@@ -24,14 +24,15 @@ def check(*,held=False):
     def sign(n,kind):r.ui.tap(r.tap_sign(n,kind));r.opened_game(pkg);title(pkg)
     def play(label):intro.tap(pkg,*intro.start_to_tips(pkg,label));intro.frame(pkg,label+'-hud',intro.HUD,((136,96,194,228),))
     def pause(x,y,label):intro.tap(pkg,x,y);intro.frame(pkg,label+'-pause',intro.PAUSE,intro.OPTIONS)
-    sign(1,'Install');play('stock-layout')
+    sign(1,'Install')
     if held:
-        from held_gesture import check_held
-        try:check_held(pkg)
+        from held_gesture import start_room,check_held
+        try:start_room(r,pkg,intro);check_held(pkg,intro)
         except Exception as exc:
             held_failure=exc;r.screen('gesture-stopped.png');print('::error title=Held gesture::'+str(exc)[:1600],flush=True)
         # Fresh game session for the independent placement tests, no library edits.
         r.base.start(pkg,r.STATS_ACTIVITY);title(pkg);play('after-held-test')
+    else:play('stock-layout')
     on=r.identity(r.installed_copy(pkg));original,shifted=move_stock_stick(pkg,intro,'Left-Middle.roto','enabled-live',better=True)
     r.base.start(pkg,r.STATS_ACTIVITY);cold=_stick(enter_hud(pkg,intro,'enabled-live-cold'));assert math.dist(shifted,cold)<=6
     same=r.identity(r.installed_copy(pkg));assert on==same,'A setting edit changed the installed game'
