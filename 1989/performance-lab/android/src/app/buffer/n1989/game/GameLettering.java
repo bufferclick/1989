@@ -25,9 +25,10 @@ final class GameLettering {
         while(i<s.length()){while(i<s.length() && letters.get(s.charAt(i))==null)i++;int start=i;while(i<s.length() && letters.get(s.charAt(i))!=null)i++;if(i>start)s.setSpan(new Word(),start,i,Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);}
         return s;
     }
+    private final Paint ink=new Paint();private final RectF dst=new RectF();
     private final class Word extends ReplacementSpan {
         private float scale(Paint paint){return paint.getTextSize()/62f;}
         @Override public int getSize(Paint paint,CharSequence s,int a,int b,Paint.FontMetricsInt metrics){float w=0;for(int i=a;i<b;i++)w+=letters.get(s.charAt(i)).advance;return (int)Math.ceil(w*scale(paint));}
-        @Override public void draw(Canvas c,CharSequence s,int a,int b,float x,int top,int base,int bottom,Paint paint){float k=scale(paint),start=x;Paint ink=new Paint(paint);ink.setFilterBitmap(true);RectF dst=new RectF();for(int i=a;i<b;i++){Glyph g=letters.get(s.charAt(i));float l=x+g.left*k,t=base-g.top*k;dst.set(l,t,l+g.src.width()*k,t+g.src.height()*k);c.drawBitmap(atlas,g.src,dst,ink);x+=g.advance*k;}if(paint.isUnderlineText())c.drawRect(start,base+2,x,base+3,ink);}
+        @Override public void draw(Canvas c,CharSequence s,int a,int b,float x,int top,int base,int bottom,Paint paint){float k=scale(paint),start=x;ink.set(paint);ink.setFilterBitmap(true);for(int i=a;i<b;i++){Glyph g=letters.get(s.charAt(i));float l=x+g.left*k,t=base-g.top*k;dst.set(l,t,l+g.src.width()*k,t+g.src.height()*k);c.drawBitmap(atlas,g.src,dst,ink);x+=g.advance*k;}if(paint.isUnderlineText())c.drawRect(start,base+2,x,base+3,ink);}
     }
 }

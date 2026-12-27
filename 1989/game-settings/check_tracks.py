@@ -26,7 +26,9 @@ def run(*,playback=False):
     from imageio_ffmpeg import get_ffmpeg_exe
     chosen={};files={};lossy={'title','chase'}
     for k,rate,ch,hz in [('title',32000,2,680),('background',44100,1,330),('chase',24000,2,990)]:
-        f=r.D/(k+'.wav');chosen[k]=(rate,ch,tone(f,rate,ch,hz));encoded=f.with_suffix({'title':'.mp3','chase':'.m4a','background':'.flac'}[k]);subprocess.run([get_ffmpeg_exe(),'-loglevel','error','-i',str(f),'-y',str(encoded)],check=True);files[k]=encoded.name;r.ui.push(encoded,encoded.name)
+        # Leave headroom for the short UI sound over our title fixture. Still require
+        # both audible notes in the no-input control, and the entire stock cue after each tap.
+        f=r.D/(k+'.wav');chosen[k]=(rate,ch,tone(f,rate,ch,hz,gain=.25 if k=='title' else 1.));encoded=f.with_suffix({'title':'.mp3','chase':'.m4a','background':'.flac'}[k]);subprocess.run([get_ffmpeg_exe(),'-loglevel','error','-i',str(f),'-y',str(encoded)],check=True);files[k]=encoded.name;r.ui.push(encoded,encoded.name)
     # No extension or provider MIME hint: Files must still offer this genuine MP3.
     disguised='my-song.bin';r.ui.push(r.D/files['title'],disguised);files['title']=disguised
     bad=r.D/'not-a-song.bin';bad.write_bytes(b'Not audio.');r.ui.push(bad,bad.name)

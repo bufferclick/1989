@@ -33,6 +33,8 @@ From 26.18 a release selection additionally requires **same-source successful** 
 
 For a player **after 26.18**, the same-source selection also requires (1) the six-mod mixed Android game and its same-signer stock restore, (2) the native catalogue/private download and pre-retirement migration rehearsal, and (3) a game-owned control position moved, cold-loaded and reset on the same installed game. A build-preset screenshot or a fresh APK cannot stand in for this last observation. These checks do not certify live scale/opacity on the stock Mobile binary or publish the companion website.
 
+For **26.21**, the handoff also binds the populated public 26.20 game's Shop/export/reset readback to the actual candidate player, and requires the installed six original control faces, the recorded `wait a sec :3` lettering, menu tap transitions, restarted GLES3 draw and song Files/playback proof. The older 26.20 record does not retroactively require these fields. The separate public-game replay uses the real OTA before updating the same locally signed game. A matched hunt clip in installed data is not proof of an encounter; the separate regular pursuit trial retains its own outcome.
+
 ### Publish separate mods with the supporting player, or without a new player
 
 `official-batch.json` names the pack files and their minimum compatible players. For 26.18 all three genuinely need the new host: the real layout editor, living visual slot and quiet startup presentation respectively. The 26.18 request publishes this batch **after** the retained-key stable release and its verified public OTA, not as part of the APK. Every new pack or revision must go through publication; don't send an author project, working ZIP, or branch URL instead.

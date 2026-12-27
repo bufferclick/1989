@@ -1,15 +1,12 @@
 package app.buffer.n1989.game;
 
-import android.view.ViewGroup;
 import android.content.res.ColorStateList;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
-import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
-import android.view.Window;
 import android.widget.*;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -20,8 +17,8 @@ import org.json.JSONObject;
 final class PlayerPanel {
     static final String STORE="1989.play.settings";
     final StatsActivity host; final GameSession game; final SharedPreferences prefs;
-    private FrameLayout overlay; private boolean subPage; private LinearLayout sheet,body;private TextView heading;private ScrollView scroll;private String draftSection;
-    private static final int INK=Color.WHITE;private GameLettering lettering;
+    private FrameLayout overlay; private boolean open,subPage;private Button footer; private LinearLayout sheet,body;private TextView heading;private ScrollView scroll;private String draftSection;
+    private static final int INK=Color.WHITE;private static final ColorStateList BUTTON_INK=new ColorStateList(new int[][]{new int[]{android.R.attr.state_pressed},new int[]{}},new int[]{0xffb9ac98,INK});private GameLettering lettering;
     CharSequence face(String text){return lettering==null?text:lettering.face(text);}
     static final String STATS="overlay/hud/performance.json",SAT="overlay/visuals/saturation.json",SKIN="overlay/actors/granny-visual.json",HUD="overlay/controls/editor.json",ROOM="overlay/options/granny-spawn.json",MUSIC="overlay/audio/music.json";
     PlayerPanel(StatsActivity host,GameSession game){this.host=host;this.game=game;prefs=host.getSharedPreferences(STORE,0);try{lettering=new GameLettering(host);}catch(java.io.IOException unavailable){android.util.Log.w("RotoMenu","Menu typeface unavailable");}}
@@ -30,24 +27,29 @@ final class PlayerPanel {
     private TextView text(String value,int sp){TextView v=new TextView(host);v.setText(face(value));v.setTextSize(sp);v.setTextColor(INK);v.setGravity(Gravity.CENTER);v.setTypeface(Typeface.SERIF);v.setPadding(dp(8),dp(4),dp(8),dp(4));return v;}
     // Stay inside the existing Unity window: Dialog.show/dismiss changes focus and
     // can suspend rendering. Keep the same touch shield while replacing pages.
-    Object pageToken(){return overlay==null?null:body;}
-    void close(){if(overlay!=null){((ViewGroup)overlay.getParent()).removeView(overlay);overlay=null;host.readingMenu(false);}draftSection=null;}
-    boolean back(){if(overlay==null)return false;if(subPage)mods();else close();return true;}
+    Object pageToken(){return open?body:null;}
+    void close(){if(open){open=false;overlay.setVisibility(View.GONE);host.readingMenu(false);}draftSection=null;}
+    boolean back(){if(!open)return false;if(subPage)mods();else close();return true;}
     private void page(String title,boolean sub){
         subPage=sub;draftSection=null;
         if(overlay==null){
             FrameLayout root=host.findViewById(android.R.id.content);overlay=new FrameLayout(host);overlay.setClickable(true);
-            overlay.setBackgroundColor(0x62000000);overlay.setOnClickListener(v->close());root.addView(overlay,-1,-1);host.readingMenu(true);
+            overlay.setBackgroundColor(0x62000000);overlay.setOnClickListener(v->close());root.addView(overlay,-1,-1);
             sheet=new LinearLayout(host);sheet.setOrientation(1);sheet.setClickable(true);
             sheet.setBackground(surface(0xf6000000,true));sheet.setPadding(dp(12),dp(6),dp(12),dp(6));
             overlay.addView(sheet,new FrameLayout.LayoutParams(Math.min(dp(480),Math.round(root.getWidth()*.88f)),Math.round(root.getHeight()*.86f),Gravity.CENTER));
-        }else sheet.removeAllViews();
-        heading=text(title,23);heading.setTypeface(Typeface.SERIF,Typeface.BOLD_ITALIC);sheet.addView(heading,-1,-2);rule(sheet);
-        scroll=new ScrollView(host);body=new LinearLayout(host);body.setOrientation(1);scroll.addView(body);sheet.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        rule(sheet);sheet.addView(button(sub?"Back":"Close",sub?this::mods:this::close));
+            heading=text("",23);heading.setTypeface(Typeface.SERIF,Typeface.BOLD_ITALIC);sheet.addView(heading,-1,-2);rule(sheet);
+            scroll=new ScrollView(host);sheet.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+            rule(sheet);footer=button("Close",()->back());sheet.addView(footer);
+        }
+        // Keep the mask, header, divider, scroll viewport and navigation attached.
+        // A new body is also the generation token for asynchronous draft replies.
+        if(body!=null)scroll.removeView(body);body=new LinearLayout(host);body.setOrientation(1);scroll.addView(body);scroll.scrollTo(0,0);
+        heading.setText(face(title));footer.setText(face(sub?"Back":"Close"));
+        if(!open){open=true;overlay.setVisibility(View.VISIBLE);host.readingMenu(true);}
     }
     private void rule(LinearLayout parent){View line=new View(host);line.setBackgroundColor(0xbbece8dc);parent.addView(line,-1,dp(1));}
-    private Button button(String value,Runnable tap){Button v=new Button(host);v.setSoundEffectsEnabled(false);v.setAllCaps(false);v.setText(face(value));v.setTextColor(INK);v.setTypeface(Typeface.SERIF,Typeface.BOLD_ITALIC);v.setTextSize(17);v.setPaintFlags(v.getPaintFlags()|android.graphics.Paint.UNDERLINE_TEXT_FLAG);v.setMinHeight(dp(44));v.setStateListAnimator(null);v.setBackgroundColor(Color.TRANSPARENT);v.setTextColor(new ColorStateList(new int[][]{new int[]{android.R.attr.state_pressed},new int[]{}},new int[]{0xffb9ac98,INK}));v.setOnClickListener(w->{host.clickSound();tap.run();});return v;}
+    private Button button(String value,Runnable tap){Button v=new Button(host);v.setSoundEffectsEnabled(false);v.setAllCaps(false);v.setText(face(value));v.setTextColor(INK);v.setTypeface(Typeface.SERIF,Typeface.BOLD_ITALIC);v.setTextSize(17);v.setPaintFlags(v.getPaintFlags()|android.graphics.Paint.UNDERLINE_TEXT_FLAG);v.setMinHeight(dp(44));v.setStateListAnimator(null);v.setBackgroundColor(Color.TRANSPARENT);v.setTextColor(BUTTON_INK);v.setOnClickListener(w->{host.clickSound();tap.run();});return v;}
     private void action(String value,Runnable f){body.addView(button(value,f),-1,-2);}
     private void note(String value){body.addView(text(value,15),-1,-2);}
     private boolean has(JSONObject row,String key){JSONArray a=row.optJSONArray("slots");if(a!=null)for(int i=0;i<a.length();i++)if(key.equals(a.optString(i)))return true;return false;}

@@ -71,6 +71,7 @@ def observed(kind,row):
         s=row['sensitivity'];layout=row['layout'];require(s['group'] in ('integers','decimals') and abs(s['differentThumb']-s['importedThumb'])>60 and abs(s['importedThumb']-layout['sensitivityChosen'])<=2 and math.dist(row['differentStick'],row['restoredStick'])>120 and math.dist(row['restoredStick'],layout['movedAt'])<=6 and row['fullDocumentMatchedAfterColdLaunch'] and row['unknownKeyRejected'],'Missing independently changed and restored game controls')
     elif kind=='better-controls':
         if edition_code(row.get('edition','26.18'))>=26021:
+            require(set(row.get('liveSelectors',[]))=={'Hand','StandCrouch','Drop','UseShoot','Joystick','Settings'},'Missing installed selectors and original callbacks')
             faces=row.get('presetFaces',{});require(set(faces)=={'Main','Settings','Crouch','Drop','Use','Joystick'} and all(.78<=f['inkIoU']<=1 and 0<=f['inkError']<35 for f in faces.values()),'Missing rendered original HUD faces in build preset')
         require(all(row[k] is True for k in ('oldLocationIgnored','enlargedPauseResponded','stockEditorRestored','portableLayoutRestored')) and math.dist(row['original'],row['moved'])>200 and math.dist(row['moved'],row['coldEditor'])<4 and re.fullmatch(r'Scale: 1[4-9]\d%',row['scale']) and re.fullmatch(r'Opacity: [4-8]\d%',row['opacity']),'Missing effective Unity button and portable editor profile')
         if edition_code(row.get('edition','26.18'))>26018:

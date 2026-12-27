@@ -89,3 +89,31 @@ def output_pcm(clip,rate=RATE):
     if decode.returncode:raise RuntimeError('No emulator audio stream to decode: '+decode.stderr.decode(errors='replace')[-180:])
     if len(decode.stdout)<15*(rate//10)*2:raise RuntimeError('Too few emulator output samples')
     return decode.stdout
+
+
+def pulse_click_pcm(during=None):
+    """Lossless copy of the disposable emulator's dedicated output. The only
+    allowed source is this job's named null-sink monitor, never an input device.
+    Read the lead-in before dispatching, and bound both samples and wall clock.
+    """
+    import select,time
+    assert os.environ.get('RUNNER_ENVIRONMENT')=='github-hosted'
+    sink='roto_music_fixture';assert os.environ.get('PULSE_SINK')==sink
+    assert subprocess.check_output(['pactl','get-default-sink'],text=True).strip()==sink
+    source=sink+'.monitor'
+    proc=subprocess.Popen(['parec','--device='+source,'--format=s16le','--channels=1','--rate='+str(CUE_RATE),'--raw','--latency-msec=40'],stdout=subprocess.PIPE)
+    pcm=bytearray();limit=time.monotonic()+12
+    def read_to(n):
+        fd=proc.stdout.fileno()
+        while len(pcm)<n:
+            if not select.select([fd],[],[],max(0,limit-time.monotonic()))[0]:raise RuntimeError('Emulator sink stopped delivering samples')
+            data=os.read(fd,min(n-len(pcm),16384));
+            if not data:raise RuntimeError('Emulator sink closed')
+            pcm.extend(data)
+    try:
+        read_to(round(CUE_RATE*TAP_LEAD_IN)*2)
+        if during:during()
+        read_to(CUE_RATE*5*2)
+    finally:
+        proc.terminate();proc.wait(timeout=4);proc.stdout.close()
+    return bytes(pcm)

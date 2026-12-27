@@ -5,8 +5,9 @@ from music_clips import CLIPS
 from tone_monitor import sample
 
 
-def tone(path,rate,ch,hz):
-    pcm=b''.join(struct.pack('<'+'h'*ch,*[sample(hz,i,n/rate) for i in range(ch)]) for n in range(rate*2))
+def tone(path,rate,ch,hz,*,gain=1.):
+    assert 0<gain<=1
+    pcm=b''.join(struct.pack('<'+'h'*ch,*[round(gain*sample(hz,i,n/rate)) for i in range(ch)]) for n in range(rate*2))
     with wave.open(str(path),'wb') as w:w.setparams((ch,2,rate,0,'NONE','not compressed'));w.writeframes(pcm)
     return pcm
 

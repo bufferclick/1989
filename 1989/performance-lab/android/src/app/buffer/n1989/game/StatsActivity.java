@@ -60,7 +60,7 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         String u=i.getDataString();boolean mods="roto1989-game://settings/mods".equals(u);
         boolean page="roto1989-game://settings/visuals".equals(u);
         if(!page && !mods && !"roto1989-game://settings/render".equals(u))return false;
-        observeGameDrawContext();
+        if(graphics.observation==null)observeGameDrawContext();
         runOnUiThread(()->{if(!isFinishing() && !isDestroyed()){graphics.rendered();if(page)rendererCaption();else if(mods)panel.mods();else panel.renderer();}});return true;
     }
     @Override public void startActivity(android.content.Intent i){if(!gamePage(i))super.startActivity(i);}

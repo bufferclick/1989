@@ -61,7 +61,7 @@ def run():
     with Image.open(io.BytesIO(frame('game-title'))) as im: ink = title_ink(im)
     from menu_transition import press
     transitions={'Mod Menu':press(r,p,340,490,'open-mod-menu')}
-    stats=node('Performance Stats  ·  1.2');l,t,u,b=map(int,re.findall(r'\d+',stats['bounds']));transitions['Stats']=press(r,p,(l+u)//2,(t+b)//2,'open-stats'); click('Position: Lower left'); node('Position: Lower right')
+    stats=node('Performance Stats  ·  1.2');l,t,u,b=map(int,re.findall(r'\d+',stats.get('bounds')));transitions['Stats']=press(r,p,(l+u)//2,(t+b)//2,'open-stats'); click('Position: Lower left'); node('Position: Lower right')
     # Observe Unity's own image timestamps while a stable settings page is visible.
     # No page switches, AppOps changes, overlay redraws or screen captures contribute
     # to these samples. This checks for suspension, not "zero lag" or a phone FPS.

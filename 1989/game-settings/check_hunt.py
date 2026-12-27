@@ -98,6 +98,10 @@ def run():
             overlap = match_room(caption, 3)
         options = start_from_options(r, p, intro, label, granny=CASES[name])
         result = dict(install, pid=int(pid), captionIoU=overlap, handleX=knob, options=options, blocks=[])
+        # A HUD already appears during wake-up. Verify that the normal controls
+        # respond before starting the mixer observation. Do not touch AI or clocks.
+        intro.tap(p,63,60);intro.frame(p,label+'-ready-pause',intro.PAUSE,intro.OPTIONS)
+        intro.tap(p,945,493);intro.frame(p,label+'-ready-hud',intro.HUD,intro.STICK)
         trials[name] = result
         save()
 
@@ -109,7 +113,17 @@ def run():
         for i in range(BLOCKS):
             before, before_hud = frame()
             middle = []
-            counts = measure_output(lambda pcm: classify(pcm, pitches), lambda: middle.append(frame()))
+            def navigate():
+                raw,live=frame();middle.append((raw,live))
+                if not live or r.base.foreground()!=p:return
+                # Try the right-hand doorway instead of walking into the rear wall
+                # between recordings. All four cases use the same route and timing.
+                # Only tap the Interact control on a matched game HUD.
+                if i in (2,5,8):intro.tap(p,1281,243)
+                if i in (1,6):r.shell('input','swipe','840','309','1010','309','260')
+                dx,dy=((42,-43),(25,-55),(0,-58),(-18,-55))[i%4]
+                r.shell('input','swipe','209','522',str(209+dx),str(522+dy),'1100')
+            counts = measure_output(lambda pcm: classify(pcm, pitches), navigate)
             after, after_hud = frame()
             during, during_hud = middle[0]
             block = dict(beforeHUD=before_hud, duringHUD=during_hud, afterHUD=after_hud,
@@ -119,10 +133,6 @@ def run():
                 for suffix, image in (('-before-cue', before), ('-cue', during), ('-after-cue', after)):
                     (r.OUT / (label + suffix + '.png')).write_bytes(image)
             save()
-            # Same scheduled normal joystick movement in all four cases. Never
-            # input into a missed HUD, day transition, Android dialog or store.
-            if i in (0, 3, 6, 9) and after_hud and r.base.foreground() == p:
-                r.shell('input', 'swipe', '209', '522', '209', '466', '1800')
         print('::notice title=Hunt trial::' + json.dumps({'case': name, 'options': options, 'room': overlap,
               'longest': [b['chase'] for b in result['blocks']], 'audible': [b['audible'] for b in result['blocks']]}), flush=True)
 

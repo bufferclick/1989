@@ -54,6 +54,9 @@ def prep(build, clock, dest, *, prior=None):
     assert all(clocks['scoped'][r]['secondsLoadedToControl']<clocks['stock'][r]['secondsLoadedToControl'] for r in ('fresh','restart'))
     art=arts['mod-studio-output'];assert art['size_in_bytes']<64<<20
     prov=dict(run=build,attempt=attempt,clockComparison=clock,source=source,artifact=art['id'],archiveDigest=art['digest'],jobs=jobs,sha256={n:idx[n][1] for n in ('record.json','1989.apk')})
+    if edition=='26.21':
+        from retention_evidence import retention
+        prov['populatedSave']=retention(api,jobs['build'],arts['populated-save-retention'],source,build,old,m)
     receipt=dict(channel='stable',tag='1989-player-v'+edition,run=build,source=source,artifact=art['id'],apkSha256=m['sha256'],clockComparison=clock,tagTarget='reviewed-branch-head')
     features=None
     if edition_code(edition)>=26018:

@@ -15,7 +15,7 @@ def samples(frames,stamps,lo,hi):
     assert before and after,'No Unity frames bracketing the actual tap'
     trace=[before[-1],*[n for n in stamps if lo<=n<=hi],after[0]];gap=round(max(np.diff(trace))/1e6,1)
     assert gap<650,('Unity stopped presenting across the tap',gap)
-    return dict(displayFrames=len(frames),maxTapGapMs=gap,minBrightPercentile=round(float(min(high)),1))
+    return dict(displayFrames=len(frames),baselineMedianMs=round(float(np.median(np.diff(before)))/1e6,1) if len(before)>=2 else None,maxTapGapMs=gap,minBrightPercentile=round(float(min(high)),1))
 
 
 def press(r,p,x,y,name):

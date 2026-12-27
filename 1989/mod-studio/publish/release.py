@@ -144,6 +144,7 @@ def build_outputs(version):
     writers={'mod-studio-output':'build'}
     if has_library_art(version):writers['separate-mod-observations']='rooms / separate'
     if tuple(map(int,version.split('.'))) >= (26,17):writers['render-budget-benchmark']='rooms / budget'
+    if version=='26.21':writers['populated-save-retention']='build'
     return set(writers.values())|{'review'},writers
 
 
@@ -299,6 +300,11 @@ def main():
         from upgrade_pair import edition_code
         check(manager['versionCode']==edition_code(version),'Manager version code does not match the edition')
         check_player_proof(record)
+        if version=='26.21':
+            from retention_evidence import retention
+            results=HERE.parents[1]/'checks/results/mod-studio';old=json.loads((results/'v26.20/record.json').read_bytes())['manager']
+            proof=retention(api,jobs['build']['id'],artifacts['populated-save-retention'],src,run,old,manager)
+            check(json.loads((results/'v26.21/provenance.json').read_bytes())['populatedSave']==proof,'Populated device readback changed')
         check_standalone_player(data, requires_visual=tuple(map(int,version.split('.'))) >= (26,18))
         if rooms:
             job=jobs['rooms / separate']
