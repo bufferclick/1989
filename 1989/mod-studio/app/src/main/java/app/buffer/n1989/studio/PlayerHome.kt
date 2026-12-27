@@ -55,7 +55,7 @@ internal class PlayerHome(private val activity: Activity, private val artwork: M
             text="Global settings"; isChecked=global; isEnabled=!busy; minimumHeight=ui.dp(48)
             setOnCheckedChangeListener { _,on -> toggleGlobal(on) }
         },MATCH_PARENT,-2)
-        ui.body(body,if(global) "Keep control positions, sensitivity and game progress between signs." else "Next sign makes an isolated game. Your global game stays untouched.",13,ui.muted)
+        ui.body(body,if(global) "Target the same signed game for updates. Each copy has its own saves; this switch is not a backup." else "Next sign makes an isolated game. Your global game stays untouched.",13,ui.muted)
         val identity=ui.row().apply { ui.pad(this,0,6); minimumHeight=ui.dp(62) };body.addView(identity)
         identity.addView(ImageView(activity).apply {
             scaleType=ImageView.ScaleType.FIT_CENTER
