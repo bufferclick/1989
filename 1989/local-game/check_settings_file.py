@@ -61,13 +61,13 @@ def run(after_boot=False):
     assert r.M=='app.buffer.n1989.player.rehearsal'
     proofs={}
     if after_boot:
-        # Reuse the same manager, game installation, signer and two enabled packs; no reinstall or data clear.
+        # Reuse the same manager, game installation, signer and enabled Stats pack; no reinstall or data clear.
         assert (r.OUT/'boot-check.json').is_file()
         proofs['installedFixtureSha256']=installed_fixture()
-        r.home();r.own('2 mods loaded')
+        r.home();r.own('1 mod loaded')
         # The first half has already read the live meter. Stop its continuous text
         # updates before UIAutomator waits for the accessibility tree of the test wallet.
-        r.click('Performance Stats, By bufferclick, In use');r.click('Turn off');r.own(r.count(1))
+        r.click('Performance Stats, By bufferclick, In use');r.click('Turn off');r.own(r.count(0))
     else:
         r.install_stock(r.APK);assert 'Success' in r.adb('install',r.MANAGER);r.home()
         from audit_settings_names import read_coverage
@@ -85,7 +85,7 @@ def run(after_boot=False):
 
     from shop_probe import build
     pack=build(r.D);r.ui.push(pack,pack.name);r.add(pack.name)
-    r.ui.tap(r.tap_sign(2,'Update') if after_boot else r.tap_sign(1,'Install'))
+    r.ui.tap(r.tap_sign(1,'Update') if after_boot else r.tap_sign(1,'Install'))
     r.opened_game(r.COPY);shop(r.COPY,'before',0);award(r.COPY);shop(r.COPY,'buy',1000,buy=True)
     initial=visual(r.COPY,'chosen',True,r.STATS_ACTIVITY,True)
     intro=r.intro_tools();r.base.start(r.COPY,r.STATS_ACTIVITY);enter_hud(r.COPY,intro,'transfer-entry');layout=position(r.COPY,intro)

@@ -182,7 +182,7 @@ def clone_slider(bank):
     return sid,newroot,idx
 
 def calls(bank,proto,slider):
-    out=slider['m_OnValueChanged']['m_PersistentCalls']['m_Calls'];out.clear()
+    out=slider['m_OnValueChanged']['m_PersistentCalls']['m_Calls'];out[:]=[c for c in out if c['m_MethodName']=='OnClickSound']
     node=element(child(child(child(bank.node(proto),'m_OnValueChanged'),'m_PersistentCalls'),'m_Calls'))
     def listen(target):
         call=empty(node);call.update(m_Target=ref(target),m_TargetAssemblyTypeName=SLIDER_TYPE,m_MethodName='set_value',m_Mode=0,m_CallState=2);out.append(call)

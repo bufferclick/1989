@@ -92,11 +92,8 @@ def run():
     a=playlist(r.APK);assert a==(True,True,[('',2.0),('DVloperskylt3',2.0),('OmGiCredit_GrannyProjects',3.5)])
     stock,stock_s=capture(r.GAME,r.LAUNCH,'stock');r.shell('am','force-stop',r.GAME)
     assert 'Success' in r.adb('install',r.MANAGER);r.home()
-    old=ROOT/'1989/mod-studio/ci/fixtures/public-26.17/No-Start-Credits.roto';r.ui.push(old,'Published-Credits.roto');r.add('Published-Credits.roto');r.own(r.count(1))
-    for name in ('No-Start-Credits','Performance-Stats'):
-        f=r.OUT/(name+'.roto');r.ui.push(f,f.name);r.add(f.name)
-    r.own('1 mod updated');r.click('Details');r.own('No Start Credits: v1.0 → v1.1',how='prefix');r.click('OK');r.click('Dismiss')
-    r.ui.tap(r.tap_sign(2,'Install'));r.opened_game(r.COPY);installed=r.installed_copy(r.COPY);copy=playlist(installed);assert copy[:2]==a[:2] and len(copy[2])==1 and copy[2][0][0]=='' and abs(copy[2][0][1]-.04)<1e-6 and android_flag(r.APK) and android_flag(installed),copy;modified,signed_s=capture(r.COPY,r.STATS_ACTIVITY,'skipped')
+    f=r.OUT/'Performance-Stats.roto';r.ui.push(f,f.name);r.add(f.name)
+    r.ui.tap(r.tap_sign(1,'Install'));r.opened_game(r.COPY);installed=r.installed_copy(r.COPY);copy=playlist(installed);assert copy[:2]==a[:2] and len(copy[2])==1 and copy[2][0][0]=='' and abs(copy[2][0][1]-.04)<1e-6 and android_flag(r.APK) and android_flag(installed),copy;modified,signed_s=capture(r.COPY,r.STATS_ACTIVITY,'skipped')
     scores=[]
     for t in templates(r.APK):
         on=matching(stock,t);off=matching(modified,t);row={'stockPeak':round(float(on.max()),3),'stockMatches':int((on>.75).sum()),'signedPeak':round(float(off.max()),3)};scores.append(row)
@@ -105,17 +102,14 @@ def run():
     from game_settings import meter,battery_display
     unity=unity_comparison(stock,modified)
     samples=meter(r.COPY,'compact-stats.png');heat=battery_display(r.COPY)
-    # Restore on the SAME installed signed game and then exercise quietStart without
-    # Stats (the SurfaceView and TextureView presentation paths are different).
+    # Zero active mods must still produce the one-entry playlist and loading page.
     def flip(name,on):r.click(name+', By bufferclick, '+('Off' if on else 'In use'));r.click('Turn on' if on else 'Turn off')
-    r.home();flip('No Start Credits',False);r.ui.tap(r.tap_sign(1,'Update'));r.opened_game(r.COPY)
-    assert playlist(r.installed_copy(r.COPY))==a;again,off_s=capture(r.COPY,r.STATS_ACTIVITY,'restored');restored=unity_comparison(stock,again,visible=True)
-    r.home();flip('Performance Stats',False);flip('No Start Credits',True);r.ui.tap(r.tap_sign(1,'Update'));r.opened_game(r.COPY)
+    r.home();flip('Performance Stats',False);r.ui.tap(r.tap_sign(0,'Update'));r.opened_game(r.COPY);assert playlist(r.installed_copy(r.COPY))==copy
     alone,solo_s=capture(r.COPY,r.STATS_ACTIVITY,'without-stats');solo=unity_comparison(stock,alone)
     intro=r.intro_tools();intro.tap(r.COPY,340,390);intro.frame(r.COPY,'title-remains-interactive',r.base.REFS/'after-play-8s.png',((1170,628,1393,687),(626,25,827,67)))
     # The separate document test reuses these two library entries without clearing either app.
     r.home();flip('Performance Stats',True)
-    result={'creditsUpdate':['1.0','1.1'],'emulatedBatteryC':heat,'scope':'Isolated Android fixture; Unity wordmark compared with stock at 6 samples/s. Local loading presentation until Unity draws the coloured scene; no claim of accelerated engine loading. Both reached title.', 'secondsToMatchedTitle':{'stock':stock_s,'signed':signed_s,'signedOff':off_s,'signedWithoutStats':solo_s},'restored':restored,'withoutStats':solo,'stockPlaylist':a[2],'installedPlaylist':copy[2],'installedSplashFlags':copy[:2],'androidSplashEnable':True,'unity':unity,'scores':scores,'displayed':samples};result.update(edition=r.EDITION,source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']));(r.OUT/'boot-check.json').write_text(json.dumps(result,indent=2)+'\n');print('::notice title=Boot comparison::'+json.dumps(result))
+    result={'builtInWithZeroMods':True,'emulatedBatteryC':heat,'scope':'Isolated Android fixture; Unity wordmark compared with stock at 6 samples/s. Local loading presentation until Unity draws the coloured scene; no claim of accelerated engine loading. Both reached title.', 'secondsToMatchedTitle':{'stock':stock_s,'signed':signed_s,'signedWithoutStats':solo_s},'withoutStats':solo,'stockPlaylist':a[2],'installedPlaylist':copy[2],'installedSplashFlags':copy[:2],'androidSplashEnable':True,'unity':unity,'scores':scores,'displayed':samples};result.update(edition=r.EDITION,source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']));(r.OUT/'boot-check.json').write_text(json.dumps(result,indent=2)+'\n');print('::notice title=Boot comparison::'+json.dumps(result))
 if __name__=='__main__':
     try:run()
     except Exception:

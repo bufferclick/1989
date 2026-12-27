@@ -169,6 +169,7 @@ class ModStudio : Activity() {
     private fun controlScope(s:Stack)=if(global) "global" else s.branding.id
     private fun stamp(s: Stack) = hash(buildString {
         append("menu-v1/$version/global:$global\n");for(r in s.rows)append("${r.id}:${r.manifest.getString("version")}:${r.manifest.getString("title")}:${r.on}\n");append(uriString ?: "installed"); append("\n"); append(target(s))
+        if(MUSIC in s.winners)append(MusicProfile(this@ModStudio,controlScope(s)).stamp())
         if(s.textures)append("\nvisual:").append(SkinProfile.current(this@ModStudio,controlScope(s))?:"original")
         if(s.better)append(BetterLayout.read(this@ModStudio,controlScope(s)).encode())
         append("\nlabel:").append(s.branding.name);append("\nicon:").append(s.icon?.let(::hash))
@@ -344,6 +345,7 @@ class ModStudio : Activity() {
         if (s.rows.first().id != row.id) options.add("Move up")
         if (s.rows.last().id != row.id) options.add("Move down")
         if(s.winners[TEXTURES]==row.id)options.add("Choose Granny visual")
+        if(s.winners[MUSIC]==row.id)options.add("Edit music tracks")
         if(s.winners[BETTER]==row.id)options.addAll(listOf("Move controls in game", "Edit build preset"))
         options.add("Mod details"); options.add("Remove mod")
         AlertDialog.Builder(this).setTitle(row.manifest.getString("title")).setItems(options.toTypedArray()) { _, i ->
@@ -351,6 +353,7 @@ class ModStudio : Activity() {
                 "Remove mod" -> AlertDialog.Builder(this).setMessage("Remove this mod from 1989? Any original file you selected stays untouched.")
                     .setPositiveButton("Remove") { _, _ -> lib.edit(row.id, "remove"); live.say() }.setNegativeButton("Cancel", null).show()
                 "Move up", "Move down" -> { lib.edit(row.id,if(options[i]=="Move up")"up" else "down");live.say() }
+                "Edit music tracks" ->startActivity(Intent(this,MusicActivity::class.java).putExtra("profile",controlScope(s)))
                 "Choose Granny visual" ->startActivity(Intent(this,TexturesActivity::class.java).putExtra("profile",controlScope(s)))
                 "Move controls in game" ->detail("In the updated game, open Pause → Controls Positioning. Select a control, place it and confirm. The game saves the position immediately; there is no need to sign again for later moves. If this game was built with 26.18, update the game copy once to restore its built-in editor. Size and opacity are separate build presets.")
                 "Edit build preset" ->startActivity(Intent(this,ControlsActivity::class.java).putExtra("profile",controlScope(s)))
@@ -358,6 +361,7 @@ class ModStudio : Activity() {
                     val files = row.manifest.getJSONArray("files")
                     val lines = (0 until files.length()).map { files.getJSONObject(it).getString("path") }.map { path ->
                         if (reference) return@map "$path: for the separate reader, not applied to Granny"
+                        if (path == "overlay/start/credits.json") return@map "Quiet startup is now built in."
                         if (path == LIBRARY_ICON) return@map "Library icon (display only)"
                         val state = when { !row.on -> "Off"; s.winners[path] == row.id -> "In use"; else -> "Skipped — a higher mod sets this" }
                         "${slots.getValue(path)}: $state"

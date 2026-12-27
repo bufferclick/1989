@@ -27,9 +27,10 @@ def actor(scene):
 def installed(src,geometry):
     f=r.installed_copy(r.COPY);ident=r.identity(f);assert ident['package']==r.COPY and ident['signerSha256']!=[r.CERT]
     with zipfile.ZipFile(f) as z: raw=z.read(ASSET)
-    if geometry=='disabled':assert hashlib.sha256(raw).hexdigest()==src['bundle'];return ident
     data,_=select(raw,re.compile(r'level1|sharedassets0\.assets'));run=read(data['level1']);bank=read(data['sharedassets0.assets']);o=run.objects[src['actor']];visual=o.read_typetree();ptr=visual['m_Mesh'].copy();visual['m_Mesh']=src['ref']
     assert visual==src['renderer'] and bank.objects[588].get_raw_data()==src['stockMesh'];assert ptr['m_FileID']==3
+    if geometry=='disabled':
+        assert ptr==src['ref'] and run.objects[src['holder']].read_typetree()==src['parent'] and all(hashlib.sha256(run.objects[i].get_raw_data()).digest()==digest for i,digest in src['unmodified'].items());return ident
     # Byte-compare ALL original run objects (including scripts, layers, bones,
     # physics and animations). Exactly two old objects may differ: the checked
     # renderer pointer above and its nav parent's two extra test-camera children below.
@@ -53,34 +54,22 @@ def installed(src,geometry):
     return ident
 
 
-# The new button mirrors stock Play, whose centre is (340,390) on the
-# reviewed 1440×720 AVD. Check the real title *and* a separate caption region
-# before tapping. The old second PLAY, above this row, must not pass.
-BUTTON=(1440-340,390)
-CONTROL=(940,317,1332,458)
+# The authored Shop frame is at x≈274 in the 1440×720 reference. Its left
+# neighbour has its own lettering and click route, independent of the subtitle.
+BUTTON=(116,65)
+CONTROL=(22,32,193,99)
 
-def caption(pkg, label, present, region=CONTROL):
-    raw=r.base.snap(pkg);assert raw, 'Game left title before the TEXTURES observation'
+def caption(pkg,label,present,region=CONTROL):
+    raw=r.base.snap(pkg);assert raw,'Game left title';(r.OUT/('skin-'+label+'-title.png')).write_bytes(raw)
     with Image.open(io.BytesIO(raw)) as im:
-        assert im.size==(1440,720)
-        mask=im.crop(region).convert('L').point(lambda p:255 if p>=178 else 0,'1')
-    box=mask.getbbox();pixels=mask.histogram()[-1]
-    (r.OUT/('skin-'+label+'-title.png')).write_bytes(raw)
+        assert im.size==(1440,720);mask=im.crop(region).convert('L').point(lambda p:255 if p>=178 else 0,'1')
+    box=mask.getbbox()
     if present:
-        assert box, ('No control on the signed title',label)
-        x,y,right,bottom=box;w=right-x;h=bottom-y
-        assert x>0 and y>0 and right<mask.width and bottom<mask.height and w>=160 and h>=40, ('Title control clipped or undersized',box)
-        # Don't count the stock border or arrow as lettering. Keep the entire
-        # frame in the review image: the first fixed-width crop cut off the suffix.
-        ink=mask.crop((x+round(.06*w),y+round(.14*h),right-round(.16*w),bottom-round(.14*h)))
-        text=ink.getbbox();assert text and text[2]-text[0]>88 and text[3]-text[1]>=14 and ink.histogram()[-1]>=360, ('Missing distinct title caption',label,box)
+        assert box and mask.histogram()[-1]>=170 and box[2]-box[0]>=85 and box[3]-box[1]>=16, ('Missing left-of-Shop frame',box)
         if label=='original':
-            f=io.BytesIO();mask.crop(box).save(f,'PNG',optimize=True);assert len(f.getvalue())<=3000
-            print('::notice title=Signed TEXTURES control::'+base64.b64encode(f.getvalue()).decode(),flush=True)
+            f=io.BytesIO();mask.save(f,'PNG');print('::notice title=Signed TEXTURES control::'+base64.b64encode(f.getvalue()).decode(),flush=True)
     else:
-        with Image.open(r.base.REFS/'before-play.png') as stock:
-            expected=stock.crop(region).convert('L').point(lambda p:255 if p>=178 else 0,'1')
-        assert expected.histogram()[-1]<100 and pixels<100, ('Title did not restore',pixels)
+        assert mask.histogram()[-1]<130,('Unexpected caption left of Shop',box)
 
 
 def silhouette(label,blank=False):

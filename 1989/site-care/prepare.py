@@ -15,7 +15,7 @@ LAYOUT = {'index.html','mods/index.html','account/index.html','admin/index.html'
 PLAYER = {'index.html','mods/index.html','account/index.html','admin/index.html','app.js',
           'README.md','catalogue.json','ops/pack.py','web/page.html','web/check/root.mjs','web/src/first-party.js','web/check/returning.mjs','web/test/first-party.test.mjs','web/home.html','web/build.mjs','web/package.json','web/src/app.js','web/src/downloads.js','web/check/board-browser.mjs'}
 
-EXTRA_ROUTES = 'downloads downloads/android downloads/windows downloads/compiler guide guide/install guide/authoring guide/format guide/testing guide/publishing guide/ai guide/mobile-signing mods/fast-intro mods/performance-stats mods/no-start-credits mods/granny-spawn-selector mods/granny-optimized mods/better-controls mods/textures mods/double-saturation creators/bufferclick announcements account/submissions submit moderation moderation/submissions admin/announcements/new read'.split()
+EXTRA_ROUTES = 'downloads downloads/android downloads/windows downloads/compiler guide guide/install guide/authoring guide/format guide/testing guide/publishing guide/ai guide/mobile-signing mods/fast-intro mods/performance-stats mods/granny-spawn-selector mods/granny-optimized mods/better-controls mods/textures mods/double-saturation creators/bufferclick announcements account/submissions submit moderation moderation/submissions admin/announcements/new read'.split()
 COLLECTION=json.loads((SRC/'web/src/collection.json').read_bytes())
 assert all(re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', r['slug']) for r in COLLECTION)
 EXTRA_ROUTES.extend('mods/'+r['slug'] for r in COLLECTION)

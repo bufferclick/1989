@@ -11,9 +11,9 @@ class ModCatalogueTest {
     private val tag = "roto-mods-26.18"
     private val family = "9a541bb9-3688-46f3-9add-12e3051acc94"
     private val digest = "a".repeat(64)
-    private fun row() = JSONObject().put("id", "buffer.no-start-credits").put("bundleId",family)
+    private fun row() = JSONObject().put("id", "buffer.example-menu").put("bundleId",family)
         .put("version","1.1").put("bytes",562).put("sha256",digest).put("requiresPlayer","26.18")
-        .put("file","https://github.com/bufferclick/1989/releases/download/$tag/No-Start-Credits.roto").put("legacy",JSONArray())
+        .put("file","https://github.com/bufferclick/1989/releases/download/$tag/Example-Menu.roto").put("legacy",JSONArray())
     private fun feed(r:JSONObject) = JSONObject().put("schema",1).put("channel","stable").put("tag",tag).append("playerUpdates",r)
 
     @Test fun newerCompatibleRevisionOnlyEvenForAnOffRow() {
@@ -33,7 +33,7 @@ class ModCatalogueTest {
         assertThrows(Exception::class.java){ModUpdates.parse(feed(row()).append("playerUpdates",row()),"26.18")}
     }
     @Test fun browserAndHomeUseOnlyTheRevisionDisplayedOnTheWebsite(){
-        val j=row();val card=JSONObject().put("id",j.getString("id")).put("title","No Start Credits").put("github","bufferclick").put("category","Utilities").put("description","Skip credits").put("version","1.1").put("download",j.getString("file"))
+        val j=row();val card=JSONObject().put("id",j.getString("id")).put("title","Example Menu").put("github","bufferclick").put("category","Utilities").put("description","Example settings").put("version","1.1").put("download",j.getString("file"))
         val site=feed(j).append("standalone",card);val rows=ModUpdates.parse(site,"26.18")
         fun listed(player:String="26.18")=ModDirectory.cards(site,rows,JSONObject(),player).single()
         assertEquals(rows.single(),listed().release);assertEquals("Install",ModDirectory.action(listed(),emptyList()).label)
@@ -59,14 +59,14 @@ class ModCatalogueTest {
         }
     }
     @Test fun siteMirrorMustBeAnExactSameOriginDigestAndBasename(){
-        val j=row();val path="/packs/$digest/No-Start-Credits.roto";val sites=JSONObject().put(j.getString("id"),path);val f=feed(j).put("siteFiles",sites)
+        val j=row();val path="/packs/$digest/Example-Menu.roto";val sites=JSONObject().put(j.getString("id"),path);val f=feed(j).put("siteFiles",sites)
         assertEquals(path,ModUpdates.parse(f,"26.18").single().sitePath)
         for(unsafe in listOf("https://example.org"+path,"/packs/../"+path,path+"?track=1",path.replace(digest,"c".repeat(64)))){
             sites.put(j.getString("id"),unsafe);assertThrows(Exception::class.java){ModUpdates.parse(f,"26.18")}
         }
     }
     @Test fun siteOnlyFilesAreBoundToOneOriginOneFamilyAndNeverLeakIntoTheOldRegister() {
-        val j=row();val path="/packs/$digest/No-Start-Credits.roto"
+        val j=row();val path="/packs/$digest/Example-Menu.roto"
         val f=feed(row()).put("playerUpdates", JSONArray()).append("siteUpdates",j.put("file",path))
             .put("siteFiles",JSONObject().put(j.getString("id"),path))
         assertEquals(path,ModUpdates.parse(f,"26.18").single().sitePath)

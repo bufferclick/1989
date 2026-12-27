@@ -49,6 +49,8 @@ private fun crc(bytes:ByteArray)=CRC32().apply { update(bytes) }.value
 internal interface GameCopyPlan {
     val packageId:String
     val editBundle:Boolean
+    val extraAudio:Set<String> get()=emptySet()
+    fun appendAudio(name:String,oldSize:Long,out:OutputStream):Unit=error("No custom audio selected")
     val extraImages:Set<String> get()=emptySet()
     // Optional fixed, app-built display adapter. Never an executable supplied by an imported pack.
     val gameConfig:ByteArray? get()=null
@@ -103,16 +105,20 @@ internal object BuildCopy {
                 if(plan.editBundle) { status("Applying selected game data…");val sum=CRC32();zip.getInputStream(zip.getEntry("assets/bin/Data/data.unity3d")).use { src ->
                     CheckedOutputStream(bundle.outputStream().buffered(),sum).use { plan.bundle(src,it) }
                 };bundleCrc=sum.value }
+                val audio=plan.extraAudio.associateWith { name->
+                    require(name in setOf("assets/bin/Data/sharedassets0.resource","assets/bin/Data/sharedassets1.resource"));val original=requireNotNull(zip.getEntry(name));val f=File(stage,name.substringAfterLast('/'));val sum=CRC32()
+                    CheckedOutputStream(f.outputStream().buffered(131072),sum).use { dest->zip.getInputStream(original).use{check(it.copyTo(dest,131072)==original.size)};plan.appendAudio(name,original.size,dest) };f to sum.value
+                }
                 status("Packaging the side-by-side copy…")
                 val counter=Counting(unsigned.outputStream().buffered(128*1024));ZipOutputStream(counter).use { out ->
                     for(e in zip.entries().asSequence()) {
                         if(signatureEntry.matches(e.name))continue // Build new archive; do not carry the source signer's endorsements.
                         val z=ZipEntry(e.name);z.time=1_577_836_800_000L;z.method=e.method
                         val data=if(e.name=="AndroidManifest.xml" || e.name=="resources.arsc" || e.name in plan.extraImages) zip.getInputStream(e).use { plan.resource(e.name,it.readBytes()) } else null
-                        val edited=e.name=="assets/bin/Data/data.unity3d" && plan.editBundle
+                        val changed=if(e.name=="assets/bin/Data/data.unity3d" && plan.editBundle)bundle to bundleCrc else audio[e.name]
                         if(z.method==ZipEntry.STORED) {
-                            z.size=when{data!=null->data.size.toLong();edited->bundle.length();else->e.size};z.compressedSize=z.size
-                            z.crc=when{data!=null->crc(data);edited->bundleCrc;else->e.crc}
+                            z.size=when{data!=null->data.size.toLong();changed!=null->changed.first.length();else->e.size};z.compressedSize=z.size
+                            z.crc=when{data!=null->crc(data);changed!=null->changed.second;else->e.crc}
                             val boundary=if(z.name.startsWith("lib/") && z.name.endsWith(".so"))16384 else 4
                             val base=counter.n+30+z.name.toByteArray(Charsets.UTF_8).size
                             // ZIP extra ID 0xd935 contains the required alignment followed by padding.
@@ -120,7 +126,7 @@ internal object BuildCopy {
                                 .putShort(0xd935.toShort()).putShort((extra.size-4).toShort()).putShort(boundary.toShort());z.extra=extra
                         }
                         out.putNextEntry(z)
-                        when{data!=null->out.write(data);edited->bundle.inputStream().use{it.copyTo(out,131072)};else->zip.getInputStream(e).use{it.copyTo(out,131072)}};out.closeEntry()
+                        when{data!=null->out.write(data);changed!=null->changed.first.inputStream().use{it.copyTo(out,131072)};else->zip.getInputStream(e).use{it.copyTo(out,131072)}};out.closeEntry()
                     }
                     plan.gameConfig?.let { data ->
                         val name="assets/1989-game.properties";require(zip.getEntry(name)==null && data.size in 1..32768)

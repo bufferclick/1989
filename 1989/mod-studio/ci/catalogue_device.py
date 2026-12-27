@@ -18,13 +18,13 @@ D = Path(os.environ['RUNNER_TEMP']) / 'catalogue-test'
 PKG = ui.PKG = 'app.buffer.n1989.player.rehearsal'
 ACTIVITY = 'app.buffer.n1989.studio.ModStudio'
 STACK = ROOT / '1989/mods'
-OLD = ROOT / '1989/mod-studio/ci/fixtures/public-26.17/No-Start-Credits.roto'
-CREDITS = 'buffer.no-start-credits'
+OLD = ROOT / '1989/mod-studio/ci/fixtures/Performance-Stats-26.13.roto'
+STATS = 'buffer.performance-stats'
 BETTER = 'buffer.better-controls'
 DOUBLE = 'buffer.double-saturation'
 LEGACY_ROW = 'Legacy: Granny, By Buffer, In use'
 POCKET_ROW = 'Pocket Menu, By bufferclick, In use'
-OFF_ROW = 'No Start Credits, By bufferclick, Off'
+OFF_ROW = 'Performance Stats, By bufferclick, Off'
 BETTER_ROW = 'Better Controls, By bufferclick, In use'
 
 
@@ -48,9 +48,8 @@ class Website:
             self.assets[pack_path(r)] = data
         # Genuine, earlier pack in the same family, not an invented version/size/digest.
         old = OLD.read_bytes()
-        self.older = next(r for r in self.rows if r['id'] == CREDITS) | dict(
-            version='1.0', bytes=len(old), sha256=hashlib.sha256(old).hexdigest(), requiresPlayer='26.14',
-            file='https://github.com/bufferclick/1989/releases/download/roto-compiler-26.15/No-Start-Credits.roto')
+        self.older=json.loads((ROOT/'1989roto/web/src/legacy-stats.json').read_bytes())
+        assert hashlib.sha256(old).hexdigest()==self.older['sha256']
         self.assets[pack_path(self.older)] = old
         self.mode = 'current'
         self.damage = False
@@ -60,11 +59,11 @@ class Website:
         if path == '/catalogue.json':
             cards, rows, paths = self.cards, self.rows, self.paths
             if self.mode == 'mismatch':  # Display differs but the reviewed file does not match the displayed version.
-                cards = [m | {'version': '1.0'} if m['id'] == CREDITS else m for m in cards]
+                cards = [m | {'version': '1.1'} if m['id'] == STATS else m for m in cards]
             elif self.mode == 'older':  # A fully verified, downloadable OLDER revision must not replace 1.1.
-                cards = [m | {'version': '1.0', 'download': self.older['file']} if m['id'] == CREDITS else m for m in cards]
-                rows = [self.older if r['id'] == CREDITS else r for r in rows]
-                paths = paths | {CREDITS: pack_path(self.older)}
+                cards = [m | {'version': '1.1', 'download': self.older['file']} if m['id'] == STATS else m for m in cards]
+                rows = [self.older if r['id'] == STATS else r for r in rows]
+                paths = paths | {STATS: pack_path(self.older)}
             local = {r['id'] for r in self.extra}
             return json.dumps(dict(schema=1, mods=[m for m in cards if m['id'] not in local],
                                    siteMods=[m for m in cards if m['id'] in local], updates=[], siteUpdates=self.extra,
@@ -131,9 +130,9 @@ def check_order(rows):
 
 
 def downloads():
-    # Only the three test-owned Files inputs on this fresh AVD. Check the contents, too.
+    # Only the test-owned Files inputs on this fresh AVD. Check the contents, too.
     names = ui.shell('ls', '-1', '/sdcard/Download').decode().splitlines()
-    assert set(names) == {'Legacy-Granny.roto', 'Before-upgrade.roto', 'Prior-Credits.roto'}, names
+    assert set(names) == {'Legacy-Granny.roto', 'Before-upgrade.roto', 'Prior-Stats.roto','BuiltInNow.roto'}, names
     return {n: ui.shell('sha256sum', '/sdcard/Download/' + n).split()[0].decode() for n in names}
 
 
@@ -166,11 +165,12 @@ def check():
         node(LEGACY_ROW)
         imported(D / 'old-family.roto', 'Before-upgrade.roto')
         node(POCKET_ROW)
-        imported(OLD, 'Prior-Credits.roto')
-        tap('No Start Credits, By bufferclick, In use')
+        imported(OLD, 'Prior-Stats.roto')
+        tap('Performance Stats, By bufferclick, In use')
         tap('Turn off')
         node(OFF_ROW)
         check_order([OFF_ROW, POCKET_ROW, LEGACY_ROW])
+        imported(ROOT/'1989/mod-studio/ci/fixtures/public-26.17/No-Start-Credits.roto','BuiltInNow.roto')
 
         # No uninstall/clear and no edits to the private database. A real package update.
         assert b'Success' in ui.adb('install', '-r', D / 'current.apk')
@@ -180,7 +180,7 @@ def check():
         node('1 mod can be updated')
         node('2 mods loaded')
         check_order([OFF_ROW + ', update available', LEGACY_ROW])
-        assert all('Pocket Menu' not in ui.label(n) for n in ui.tree())
+        assert all(not any(x in ui.label(n) for x in ('Pocket Menu','No Start Credits')) for n in ui.tree())
         tap('1 mod can be updated')
         node('1 mod updated')
         check_order([OFF_ROW, LEGACY_ROW])
@@ -218,13 +218,13 @@ def check():
         for mode, reason in [('mismatch', 'No verified file'), ('older', 'Installed version kept')]:
             site.mode = mode
             start()
-            diff = f'{OFF_ROW}, Website v1.0 · {reason}'
+            diff = f'{OFF_ROW}, Website v1.1 · {reason}'
             node(diff)
             check_order([BETTER_ROW, diff, LEGACY_ROW])
             node('Website version differs for 1 installed mod. No automatic replacement.')
         browse(total)
-        search('Credits', total)
-        assert node('Newer version installed: No Start Credits').get('enabled') == 'false'
+        search('Performance', total)
+        assert node('Newer version installed: Performance Stats').get('enabled') == 'false'
         site.mode = 'current'
         start()
         browse(total)
@@ -235,10 +235,10 @@ def check():
         tap('Back')
         node('4 mods loaded')
         browse(total)
-        assert total==8
+        assert total==7
         ui.tap(ui.wait(lambda n:n.get('class')=='android.widget.EditText' and n.get('package')==PKG))
-        ui.shell('input','text','Lantern');node('0 of 8 mods');node('No matching mods')
-        expected = [CREDITS, BETTER, BETTER, DOUBLE]
+        ui.shell('input','text','Lantern');node(f'0 of {total} mods');node('No matching mods')
+        expected = [STATS, BETTER, BETTER, DOUBLE]
         assert site.gets == [site.paths[k] for k in expected], site.gets
         assert downloads() == before
         result = dict(source=os.environ['GITHUB_SHA'], edition=edition, run=int(os.environ['GITHUB_RUN_ID']),

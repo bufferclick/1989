@@ -9,7 +9,7 @@ import java.util.Properties;
 /** Only in the locally signed 1.3.3 game. No external storage, other app, account,
  * purchase flag, achievement or user-selected preference name is accessed here. */
 final class GameSession {
-    final boolean meter;
+    final boolean meter,better;
     final org.json.JSONArray catalogue;
     final String manager,profile;
     final float saturation;
@@ -39,6 +39,7 @@ final class GameSession {
         try (InputStream in = c.getAssets().open("1989-game.properties")) { config.load(in); }
         catch (IOException e) { throw new IllegalStateException("Missing signed game configuration", e); }
         manager=config.getProperty("manager", "");profile=config.getProperty("profile", "global");
+        better=Boolean.parseBoolean(config.getProperty("better","false"));
         meter = "true".equals(config.getProperty("meter"));
         saturation = Float.parseFloat(config.getProperty("saturation"));
         String encoded=config.getProperty("menu", "");

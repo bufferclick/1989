@@ -75,7 +75,8 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
     // Ask Android to deliver this touchscreen gesture without waiting for its next
     // input batch. Do not consume/replay events or start a high-frequency polling loop.
     @Override public boolean dispatchTouchEvent(android.view.MotionEvent event) {
-        if (event.getActionMasked()==android.view.MotionEvent.ACTION_DOWN
+        int action=event.getActionMasked();
+        if ((action==android.view.MotionEvent.ACTION_DOWN || action==android.view.MotionEvent.ACTION_POINTER_DOWN)
                 && event.isFromSource(android.view.InputDevice.SOURCE_TOUCHSCREEN)) {
             getWindow().getDecorView().requestUnbufferedDispatch(event);
         }
@@ -89,6 +90,10 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         if(game.needsImage)getWindow().addFlags(WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED);
         super.onCreate(state);
         FrameLayout content=findViewById(android.R.id.content);
+        // A held stick and a second finger on crouch must stay in the same Unity
+        // MotionEvent stream. An optional Android view mustn't split off pointer 2.
+        // No synthetic taps, sleeps or touch-to-mouse conversion.
+        if(game.better)content.setMotionEventSplittingEnabled(false);
         if(!game.needsImage){attachMenu(content);if(state==null)start=new StartupScreen(content,null);return;}
         meter=new TextView(this);meter.setTextColor(Color.WHITE);meter.setBackgroundColor(0xff141414);meter.setAlpha(0.5f);
         meter.setTextSize(10);meter.setIncludeFontPadding(false);meter.setTypeface(android.graphics.Typeface.MONOSPACE);int pad=Math.round(3*getResources().getDisplayMetrics().density);
@@ -125,7 +130,7 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
                 case "addGold":int n=button.optInt("value");boolean saved=game.awardGold(n);
                     android.widget.Toast.makeText(this,saved?"Added "+n+" gold":"Gold was not changed",android.widget.Toast.LENGTH_SHORT).show();break;
             }
-        });
+        },this::clickSound);
     }
     private boolean route(Surface to) {
         try {return !Boolean.FALSE.equals(displayChanged.invoke(player,0,to));}

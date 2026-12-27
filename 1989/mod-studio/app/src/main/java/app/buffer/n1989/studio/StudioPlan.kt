@@ -30,6 +30,9 @@ internal class StudioPlan(c:Context,private val stack:Stack,private val global:B
     override val packageId=stack.branding.id.also{require(studioPackage(it))}
     override val editBundle=true // Startup and the title/visuals menus belong to the game, not to a slot.
     private val world=read(c,"world.json").also { require(it.getString("stock")==STOCK_SHA && it.getInt("schema")==1) }
+    private val music=if(MUSIC in stack.winners)MusicProfile(c,scope).snapshot() else null
+    override val extraAudio=music?.members.orEmpty()
+    override fun appendAudio(name:String,oldSize:Long,out:OutputStream)=requireNotNull(music).append(name,oldSize,out)
     private val manager=c.packageName
     private val controls=if(stack.better)BetterLayout.read(c,scope) else null
     private val skin=if(stack.textures)SkinProfile.spec(c) else null
@@ -50,7 +53,7 @@ internal class StudioPlan(c:Context,private val stack:Stack,private val global:B
     private val catalogue=org.json.JSONArray().also { out->for(r in stack.rows){val capabilities=stack.winners.filterValues{it==r.id}.keys
         out.put(JSONObject().put("name",r.manifest.getString("title")).put("version",r.manifest.getString("version")).put("on",r.on).put("slots",org.json.JSONArray(capabilities.toList())))
     } }
-    override val gameConfig=("meter=${stack.stats}\ncatalogue=${encoded(catalogue.toString())}\nmanager=$manager\nprofile=$scope\noptimized=${stack.optimized}\nsaturation=${stack.saturation}\nmenu=${stack.menu?.let { android.util.Base64.encodeToString(it.toString().toByteArray(Charsets.UTF_8),android.util.Base64.NO_WRAP) } ?: ""}\n"+
+    override val gameConfig=("meter=${stack.stats}\ncatalogue=${encoded(catalogue.toString())}\nmanager=$manager\nprofile=$scope\nbetter=${stack.better}\noptimized=${stack.optimized}\nsaturation=${stack.saturation}\nmenu=${stack.menu?.let { android.util.Base64.encodeToString(it.toString().toByteArray(Charsets.UTF_8),android.util.Base64.NO_WRAP) } ?: ""}\n"+
             (if(global) "settingsManager=${c.packageName}\nsettingsSigner=${hash(requireNotNull(c.packageManager.getPackageInfo(c.packageName,android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES).signingInfo).apkContentsSigners.single().toByteArray())}\n" else "")).toByteArray(Charsets.US_ASCII)
     override val frameMeter= read(c,"frame-meter.json").let { spec ->
         val data=c.assets.open("frame-meter.bin").use { it.readBytes() };require(data.size==spec.getInt("bytes") && hash(data)==spec.getString("sha256"));spec.getString("member") to data
@@ -95,7 +98,7 @@ internal class StudioPlan(c:Context,private val stack:Stack,private val global:B
             require(hash(data)==r.getString("after")){"Wake curve validation failed."};data
         }
         world.let { bank->blocks(bank){r,data->
-            val b=le(data)
+            music?.apply(r,data);val b=le(data)
             // PlayerSettings may also be compacted by the credits recipe. Apply fixed-size
             // graphics edits first so its copy operation carries the new field values along.
             if(stack.optimized)r.optJSONArray("renderBudget")?.let { ops->for(k in 0 until ops.length()){

@@ -52,5 +52,11 @@
     "slug": "low-middle",
     "sha256": "7f01720dad4274baf163f5f7dbf10c457508b685dea5e842daa4362ceae1da6e",
     "filename": "Low-Middle.roto"
+  },
+  {
+    "id": "buffer.no-start-credits",
+    "slug": "no-start-credits",
+    "sha256": "a591e4d2f693fae20abd77349a2e8d9ec7fb8c381c6655383c43bd67c4e7cbb9",
+    "filename": "No-Start-Credits.roto"
   }
 ]

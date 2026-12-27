@@ -26,7 +26,7 @@ def collect(apk):
             for part in sf.objects[g].read_typetree()['m_Component']:
                 o=sf.objects[part['component']['m_PathID']];kind=o.type.name if o.type.name!='MonoBehaviour' else level.script(o)[1]
                 if kind=='ColorToyCapsule':
-                    t=level.typed(o);result['capsuleTargets']={k:[v,(b.path(b.tr[g2].path_id) if g2 in b.tr else '') if not v['m_FileID'] else target.peek_name(),target.type.name] for k in ('InvB','WPKey_Rainbow','CarKey_Pink','Pliers','Screwdriver','InsertCoin') for v in [t[k]] for target in [(sf if v['m_FileID']==0 else read(banks['sharedassets0.assets'])).objects[v['m_PathID']]] for g2 in [target.path_id if target.type.name=='GameObject' else (target.parse_monobehaviour_head() if target.type.name=='MonoBehaviour' else target.read()).m_GameObject.m_PathID]}
+                    t=level.typed(o);result['capsuleTargets']={k:[v,(b.path(b.tr[g2].path_id) if g2 in b.tr else '') if not v['m_FileID'] else target.peek_name(),target.type.name] for k in ('InvB','WPKey_Rainbow','CarKey_Pink','Pliers','Screwdriver','InsertCoin') for v in [t[k]] for target in [(sf if v['m_FileID']==0 else read(banks['sharedassets0.assets'])).objects[v['m_PathID']]] for g2 in [target.path_id if v['m_FileID'] or target.type.name=='GameObject' else (target.parse_monobehaviour_head() if target.type.name=='MonoBehaviour' else target.read()).m_GameObject.m_PathID]}
                 if kind=='AudioSource' and re.search(r'music|chase|theme|ambient|ambien|spider|button|click',path,re.I):
                     t=o.read_typetree();sounds.append([path,o.path_id,t['m_audioClip'] if 'm_audioClip' in t else t.get('m_Resource'),t.get('m_PlayOnAwake')])
                 if not match:continue

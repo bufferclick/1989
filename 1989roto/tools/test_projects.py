@@ -37,9 +37,9 @@ class ProjectTests(unittest.TestCase):
         by_id={r['id']:r for r in actual}
         previous_credits=by_id['buffer.no-start-credits']
         for name in ('Better-Controls','No-Start-Credits','TEXTURES'):
-            row=release(official/(name+'.roto'),[],'roto-mods-26.18')|{'requiresPlayer':'26.18'}
+            row=release(((fixtures/'public-26.19') if name=='No-Start-Credits' else official)/(name+'.roto'),[],'roto-mods-26.18')|{'requiresPlayer':'26.18'}
             by_id[row['id']]=row
-        credits=by_id['buffer.no-start-credits']
+        credits=by_id.pop('buffer.no-start-credits')
         self.assertEqual(previous_credits['bundleId'],credits['bundleId'])
         self.assertEqual((previous_credits['version'],credits['version']),('1.0','1.1'))
         self.assertEqual(list(by_id.values()),expected)
@@ -82,7 +82,7 @@ class ProjectTests(unittest.TestCase):
 
     def test_no_start_credits_project_uses_only_the_boot_playlist_slot(self):
         p.build(p.load(ROOT/'No-Start-Credits.1989project'), self.out)
-        with zipfile.ZipFile(ROOT.parent/'1989/mods/No-Start-Credits.roto') as ref, zipfile.ZipFile(self.out) as z:
+        with zipfile.ZipFile(ROOT.parent/'1989/mod-studio/ci/fixtures/public-26.19/No-Start-Credits.roto') as ref, zipfile.ZipFile(self.out) as z:
             self.assertEqual(z.namelist(), ['manifest.json', p.START_CREDITS])
             self.assertEqual(z.comment, ref.comment)
             for name in z.namelist():

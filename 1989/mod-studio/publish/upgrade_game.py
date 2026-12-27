@@ -149,10 +149,13 @@ def run(public):
         r.own('1 mod updated' if edition_code(NEW)>=26018 else '1 updated in place. Sign and install the game again to use updated mods.');check_details(r,stats(NEW),target);ui.control(fast(NEW,'Off'))
         unchanged_game('gameAfterPackUpdate')
     # Include the actual released/candidate credits pack; it does not control the meter.
-    credits=(TMP/'published-packs/No-Start-Credits.roto' if public else ROOT/'1989/mods/No-Start-Credits.roto')
-    candidate_sha=None if public else json.loads((RESULTS/f'v{NEW}/record.json').read_bytes())['sha256'][credits.name]
-    obs['creditsInput']=credits_input(credits,issued=public,candidate_sha=candidate_sha)
-    ui.push(credits,credits.name);r.add(credits.name);r.own(r.count(2));obs['after']=sign(r,2,'Update','after',TMP/('public-installed.apk' if public else 'reviewed-player.apk'))
+    if edition_code(NEW)<=26019:  # Replaying an already issued player uses its historical pack.
+        credits=(TMP/'published-packs/No-Start-Credits.roto' if public else ROOT/'1989/mod-studio/ci/fixtures/public-26.19/No-Start-Credits.roto')
+        candidate_sha=None if public else json.loads((RESULTS/f'v{NEW}/record.json').read_bytes())['sha256'][credits.name]
+        obs['creditsInput']=credits_input(credits,issued=public,candidate_sha=candidate_sha)
+        ui.push(credits,credits.name);r.add(credits.name);r.own(r.count(2));obs['after']=sign(r,2,'Update','after',TMP/('public-installed.apk' if public else 'reviewed-player.apk'))
+    else:
+        obs['creditsInput']='built-in';obs['after']=sign(r,1,'Update','after',TMP/('public-installed.apk' if public else 'reviewed-player.apk'))
     assert obs['after']['signerSha256']==obs['before']['signerSha256'] and obs['after']['sha256']!=obs['before']['sha256']
     if edition_code(OLD)<26015:
         assert obs['after']['hostSha256']!=obs['before']['hostSha256'],'The renderer was not replaced'

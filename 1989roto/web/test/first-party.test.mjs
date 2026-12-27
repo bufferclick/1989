@@ -2,10 +2,10 @@ import {test} from 'node:test';import assert from 'node:assert/strict';import {t
 const feed=curatedFeed(catalogue);
 test('each curated pack has its own page, author and immutable download',()=>{
   const rows=trustedRows(feed,'/');
-  assert.deepEqual(rows.map(pathForMod).sort(),['fast-intro','performance-stats','granny-spawn-selector','granny-optimized','no-start-credits','better-controls','textures','double-saturation'].map(s=>`/mods/${s}/`).sort());
-  assert.deepEqual(feed.standalone.map(m=>m.slug).sort(),['better-controls','granny-optimized','no-start-credits','textures']);
+  assert.deepEqual(rows.map(pathForMod).sort(),['fast-intro','performance-stats','granny-spawn-selector','granny-optimized','better-controls','textures','double-saturation'].map(s=>`/mods/${s}/`).sort());
+  assert.deepEqual(feed.standalone.map(m=>m.slug).sort(),['better-controls','granny-optimized','textures']);
   assert(rows.every(r=>r.github==='bufferclick'&&r.usesAI&&r.icon.endsWith('.svg')&&r.download.endsWith('/'+r.filename)));
-  for(const [slug,version] of [['no-start-credits','1.1'],['better-controls','1.0'],['textures','1.0']]){
+  for(const [slug,version] of [['better-controls','1.0'],['textures','1.0']]){
     const r=rows.find(v=>v.slug===slug);assert.equal(r.version,version);assert.match(r.description,/Requires 1989 player 26\.18/);assert(r.download.includes('/roto-mods-26.18/'));
   }
   const selector=rows.find(v=>v.slug==='granny-spawn-selector');assert.equal(selector.version,'1.1');assert.match(selector.description,/Requires 1989 player 26.15/);
@@ -34,7 +34,7 @@ test('standalone pack releases do not break clients that only read compiler-era 
 
 test('site-only files never expand a compiler-era or community download grant',()=>{
  const [local]=feed.siteMods;assert.equal(feed.siteMods.length,1);
- const clean=structuredClone(feed);delete clean.siteMods;assert.equal(trustedRows(clean).length,7);
+ const clean=structuredClone(feed);delete clean.siteMods;assert.equal(trustedRows(clean).length,6);
  for(const download of ['//example.org/Foo.roto',local.download+'?v=1',local.download.replace('/packs/','/other/'),local.download.replace(local.filename,'../'+local.filename)])
    assert.throws(()=>trustedRows({...feed,siteMods:[{...local,download}]}));
  assert.throws(()=>trustedRows({...feed,siteMods:[{...local,id:'buffer.pocket-menu'}]}));

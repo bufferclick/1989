@@ -24,16 +24,6 @@
     "requiresPlayer": "26.14"
   },
   {
-    "id": "buffer.no-start-credits",
-    "version": "1.1",
-    "bundleId": "9a541bb9-3688-46f3-9add-12e3051acc94",
-    "bytes": 562,
-    "sha256": "a591e4d2f693fae20abd77349a2e8d9ec7fb8c381c6655383c43bd67c4e7cbb9",
-    "file": "https://github.com/bufferclick/1989/releases/download/roto-mods-26.18/No-Start-Credits.roto",
-    "legacy": [],
-    "requiresPlayer": "26.18"
-  },
-  {
     "id": "buffer.granny-spawn-selector",
     "version": "1.1",
     "bundleId": "2eb0c1a6-69ec-4515-876b-db1c7f5c5829",
