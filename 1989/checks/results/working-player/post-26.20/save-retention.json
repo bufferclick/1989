@@ -1,0 +1,42 @@
+{
+  "source": "ce66956f6aacc578c62386cadcfc30cdbae2fc23",
+  "run": 52164516648,
+  "job": 161304931724,
+  "url": "https://github.com/bufferclick/1989/actions/runs/52164516648/job/161304931724",
+  "step": {
+    "name": "Retain a populated public save across both in-place updates",
+    "status": "completed",
+    "conclusion": "success",
+    "number": 14,
+    "started_at": "2026-12-27T20:13:21Z",
+    "completed_at": "2026-12-27T20:21:44Z"
+  },
+  "publicControl": {
+    "version": "26.20",
+    "sha256": "5787bdfc7b0252d6cb1205009859c67d63927e7c9e387847928308a3b5a6aaa2"
+  },
+  "tested": "1989/mod-studio/publish/repair_upgrade.py",
+  "scope": "One disposable Android 14 AVD. Same-version in-place manager install and signed-game Update, not a released OTA or inspection of the reported phone.",
+  "assertionsPassed": {
+    "oldGame": {
+      "shopCoins": 937,
+      "grandpaOwned": true,
+      "rendererSelection": "Vulkan"
+    },
+    "afterPlayerUpdate": {
+      "installedGameUnchanged": true,
+      "oldHostImportNotOffered": true
+    },
+    "afterGameUpdate": {
+      "samePackageAndGameSigner": true,
+      "coldPlayable": true,
+      "shopCoins": 937,
+      "grandpaOwned": true,
+      "rendererSelection": "Auto"
+    },
+    "afterOneKeyImport": {
+      "shopCoins": 852,
+      "grandpaOwned": true
+    }
+  }
+}

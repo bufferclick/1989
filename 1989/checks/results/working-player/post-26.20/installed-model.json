@@ -1,0 +1,154 @@
+{
+  "job": 161300066176,
+  "artifact": 17997404522,
+  "artifactDigest": "sha256:e997cc9690a69eea514d20f2efeae6d7cda51e466b2119f84e40e6496b094182",
+  "observation": {
+    "reportedModel": {
+      "input": "eb55994258405808b362f47678079ee673c6f9606a5c36c210455ee2ee22a801",
+      "installed": "7e9705dd7c08daf9e390d1bfcc9f3e8bce69ab6d16471acfc75e4e978b19bc57",
+      "views": {
+        "overview": {
+          "foregroundAreas": [
+            1882,
+            1845,
+            1822,
+            1796,
+            1835,
+            1833
+          ],
+          "frames": 6,
+          "changedShapePixels": 2138
+        },
+        "upperBody": {
+          "foregroundAreas": [
+            9680,
+            9831,
+            9665,
+            9652,
+            9780,
+            9659
+          ],
+          "frames": 6,
+          "changedShapePixels": 300
+        }
+      },
+      "stockShader": true,
+      "embeddedSantaHat": true
+    },
+    "edition": "26.20",
+    "scope": "Android 14 side-by-side, private camera tracks living renderer; sign/install for each change, not hot reload. Original colliders and animation components byte-identical, not a physical reach trial.",
+    "source": "922863242f0408dd8fa8e2e715c75458b52acd7d",
+    "run": 52162995542,
+    "views": {
+      "narrow": {
+        "foregroundAreas": [
+          2276,
+          1989,
+          2651,
+          2174,
+          2805,
+          2426
+        ],
+        "frames": 6,
+        "changedShapePixels": 1139
+      },
+      "wide": {
+        "foregroundAreas": [
+          6325,
+          5261,
+          4497,
+          6157,
+          5501,
+          4510
+        ],
+        "frames": 6,
+        "changedShapePixels": 1280
+      },
+      "empty": {
+        "foregroundAreas": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "frames": 6,
+        "samplePixels": 23040
+      },
+      "restored": {
+        "foregroundAreas": [
+          12668,
+          12234,
+          12297,
+          12533,
+          12314,
+          12665
+        ],
+        "frames": 6,
+        "changedShapePixels": 281
+      }
+    },
+    "isolatedView": "upperBody",
+    "overview": {
+      "narrow": {
+        "foregroundAreas": [
+          838,
+          863,
+          886,
+          881,
+          887,
+          866
+        ],
+        "frames": 6,
+        "changedShapePixels": 1612
+      },
+      "wide": {
+        "foregroundAreas": [
+          1652,
+          1562,
+          1577,
+          1651,
+          1603,
+          1581
+        ],
+        "frames": 6,
+        "changedShapePixels": 1120
+      },
+      "empty": {
+        "foregroundAreas": [
+          350,
+          354,
+          365,
+          356,
+          353,
+          363
+        ],
+        "frames": 6,
+        "samplePixels": 23040
+      },
+      "restored": {
+        "foregroundAreas": [
+          3388,
+          3367,
+          3307,
+          3403,
+          3357,
+          3367
+        ],
+        "frames": 6,
+        "changedShapePixels": 496
+      }
+    },
+    "physicsAndAnimationObjects": 2765,
+    "otherOriginalObjectsChecked": 27934,
+    "apks": {
+      "original": "1646fd8b654035f37176ba3aced46ad153a9f772eaf3bd41be1b01bd133c3f55",
+      "narrow": "a04a0d8ecfdde5e56d03507acada027c21eb437d5dbe43d297e8927683e8ff7f",
+      "wide": "9487f9d6369f54eed51725bddbb50be4efe45ba82c4485995f30ac98662de5f5",
+      "empty": "3f36f30bffeaecd3523f4b9fe6710bc493373a18f6b18e02e804b1c8990e0b63",
+      "restored": "e5228008cb20746d4e1dabec39742562d736dddcd1aed5e4dfabc3c72b8723b6",
+      "disabled": "f4191a3d46248484f43620d0920fd49a45b30683f696078e32cb19f2bde77a38"
+    }
+  }
+}
