@@ -64,9 +64,10 @@ def observed(kind,row):
         ids=[row[k] for k in ('game','hudSha256','pauseSha256')]
         require(len(set(ids))==3 and all(re.fullmatch(r'[a-f0-9]{64}',v) for v in ids),'Missing distinct installed game, HUD and Pause observations')
     elif kind=='native-catalogue':
-        folder=Path(__file__).resolve().parents[3]/'1989roto/web/src'
-        issued=json.loads((folder/'mod-releases.json').read_bytes());extras=json.loads((folder/'collection.json').read_bytes())
-        urls={r['id']:'/packs/'+r['sha256']+'/'+(r['filename'] if 'filename' in r else r['file'].rsplit('/',1)[1]) for r in issued+extras}
+        # The eight reviewed file URLs are the release contract of 26.19, not
+        # whatever happens to be listed on a future development website.
+        require(row.get('edition')=='26.19','No reviewed catalogue contract for this edition')
+        urls=json.loads((Path(__file__).resolve().parents[1]/'ci/fixtures/public-26.19/site-files.json').read_bytes())
         keys=['buffer.no-start-credits','buffer.better-controls','buffer.better-controls','buffer.double-saturation']
         require(row.get('unlistedLegacyKept') is True and row.get('publishedModDetails') is True and row['siteCards']==len(urls)==8 and row['verifiedPaths']==[urls[k] for k in keys], 'Missing published mod page or unexpected private transfer')
         require(all(row[k] is True for k in ('retiredRowRemoved','retiredImportRefused','retainedOff','privateInstall','corruptFileRejected','websiteOlderReported','verifiedDowngradeDisabled','sharedDownloadsUnchanged')) and

@@ -51,10 +51,8 @@ class Features(unittest.TestCase):
         observed('mixed-profiles',mixed)
         for patch in (dict(restoredBundle=False),dict(sameSigner=False),dict(titleMaskIoU=.4),dict(selectedMesh=588),dict(enabled=mixed['enabled'][:-1]),dict(pauseSha256=mixed['hudSha256'])):
             with self.assertRaises(ValueError):observed('mixed-profiles',mixed|patch)
-        register=json.loads((root/'1989roto/web/src/mod-releases.json').read_bytes());paths={r['id']:'/packs/'+r['sha256']+'/'+r['file'].split('/')[-1] for r in register}
-        rows=['Better Controls, By bufferclick, In use','No Start Credits, By bufferclick, Off','Legacy: Granny, By Buffer, In use']
-        extra=json.loads((root/'1989roto/web/src/collection.json').read_bytes());paths.update({r['id']:f"/packs/{r['sha256']}/{r['filename']}" for r in extra})
-        good=dict(edition='26.19',unlistedLegacyKept=True,publishedModDetails=True,siteCards=len(paths),verifiedPaths=[paths[k] for k in ['buffer.no-start-credits','buffer.better-controls','buffer.better-controls','buffer.double-saturation']],retainedOrder=rows,retiredRowRemoved=True,retiredImportRefused=True,retainedOff=True,privateInstall=True,corruptFileRejected=True,websiteOlderReported=True,verifiedDowngradeDisabled=True,sharedDownloadsUnchanged=True)
+        good=json.loads((root/'1989/checks/results/mod-studio/v26.19/new-features.json').read_bytes())['native-catalogue']['observation']
+        rows=good['retainedOrder']
         observed('native-catalogue',good)
         for patch in (dict(publishedModDetails=False),dict(unlistedLegacyKept=False),dict(verifiedPaths=good['verifiedPaths'][:1]),dict(retainedOrder=rows[::-1]),dict(retiredRowRemoved=False),dict(sharedDownloadsUnchanged=False),dict(websiteOlderReported=False),dict(verifiedDowngradeDisabled=False),dict(corruptFileRejected=False)):
             with self.assertRaises(ValueError):observed('native-catalogue',good|patch)

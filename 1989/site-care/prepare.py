@@ -26,10 +26,10 @@ BOOK={'web/handbook/restore_project.py','web/handbook/export.mjs','web/handbook/
 PLAYER.update(BOOK | {'web/src/appearance.js','web/src/guide-reader.js','web/check/reader-theme.mjs','guide/1989-guide.txt','guide/ai/author-prompt.txt','guide/authoring/offline-guide.txt','roto-mod-instructions.readme','web/check/submission.mjs','web/check/complete-guide.mjs','web/src/dom.js','web/src/account.js','functions/index.js','web/check/account-browser.mjs','web/check/account-emulators.mjs','ops/FIREBASE.md'})
 PLAYER.update({n+'/index.html' for n in EXTRA_ROUTES} | {'404.html','archive.css','web/public/archive.css','art/fast-intro.svg','art/performance-stats.svg','web/public/art/fast-intro.svg','web/public/art/performance-stats.svg','web/src/catalog.js','web/src/disclosure.js','web/src/routes.js','web/serve.mjs','web/guide.mjs','functions/policy.js','functions/test/policy.test.js','functions/test/handlers-emulators.mjs'})
 SUBMISSION_FILES = {'ops/SUBMISSIONS.md','ops/submission-status.py','ops/submissions.sh','functions/test/callable-http.mjs'}
-COMMUNITY_FILES={'functions/registration.js','ops/community-rules.py','ops/community-status.py','ops/rule-history/pr19.snapshot.json','ops/rule-history/pr18.snapshot.json','ops/rule-history/pr11.snapshot.json','ops/rule-history/pr12.snapshot.json','ops/rule-history/pr13.snapshot.json'}
+COMMUNITY_FILES={'functions/registration.js','ops/community-rules.py','ops/community-status.py','ops/rule-history/pr21.snapshot.json','ops/rule-history/pr19.snapshot.json','ops/rule-history/pr18.snapshot.json','ops/rule-history/pr11.snapshot.json','ops/rule-history/pr12.snapshot.json','ops/rule-history/pr13.snapshot.json'}
 PLAYER.update(COMMUNITY_FILES | {'database.rules.json','ops/profile-setup.sh','functions/profile-setup.js','functions/test/profile-setup.test.js','functions/test/upgrade-emulator-rules.mjs','web/src/community.js','web/src/hearts.js','web/src/moderation.js','web/check/rules.mjs','web/check/community-rules.mjs'})
-PLAYER.update({'web/src/navigation.js','web/src/like-cache.js','web/src/stable-player.js','web/test/entry.test.mjs','web/src/publication.js','web/test/publication.test.mjs','web/check/prepared.mjs','web/src/mod-releases.json','web/src/legacy-stats.json','art/better-controls.svg','web/public/art/better-controls.svg','art/textures.svg','web/public/art/textures.svg','art/granny-optimized.svg','web/public/art/granny-optimized.svg','art/no-start-credits.svg','art/granny-spawn-selector.svg','web/public/art/no-start-credits.svg','web/public/art/granny-spawn-selector.svg','art/double-saturation.svg','web/public/art/double-saturation.svg'})
-PLAYER.update(SUBMISSION_FILES | {'functions/package.json','functions/package-lock.json'})
+PLAYER.update({'web/src/navigation.js','web/src/like-cache.js','web/src/stable-player.js','web/test/entry.test.mjs','web/src/publication.js','web/test/publication.test.mjs','web/check/prepared.mjs','web/src/mod-releases.json','web/src/legacy-stats.json','art/better-controls.svg','web/public/art/better-controls.svg','art/textures.svg','web/public/art/textures.svg','art/granny-optimized.svg','web/public/art/granny-optimized.svg','art/granny-spawn-selector.svg','web/public/art/granny-spawn-selector.svg','art/double-saturation.svg','web/public/art/double-saturation.svg'})
+PLAYER.update(SUBMISSION_FILES | {'ops/test_pack.py','functions/package.json','functions/package-lock.json'})
 RETIRED_PAGES={'art/pocket-menu.svg','web/public/art/pocket-menu.svg','mods/pocket-menu/index.html'}
 # Only explicitly withdrawn first-party paths. The planner independently checks each
 # blob against the audited inventory and refuses upstream modifications.
@@ -52,7 +52,7 @@ def prepare(dist=SRC/'web/dist', *, layout_only=False, player_only=False):
     for pattern in ('web/build.mjs','web/guide.mjs','web/serve.mjs','web/package*.json','web/home.html','web/page.html','web/src/*.js','web/src/mod-releases.json','web/src/legacy-stats.json','web/src/collection.json','web/src/unlisted.json','web/public/*.css','web/public/public-config.js','web/public/art/*.svg','web/test/*.mjs','web/check/*.mjs'):
         for p in sorted(SRC.glob(pattern)):
             n=p.relative_to(SRC).as_posix()
-            if n in tracked:add(n,p)
+            if n in tracked and n not in RETIRED_PAGES:add(n,p)
     for n in sorted(BOOK):add(n,SRC/n)
     add('roto-mod-instructions.readme',dist/'guide/1989-guide.txt')
     # Binary exception: only released .roto entries named and hashed by the source
@@ -93,9 +93,10 @@ def prepare(dist=SRC/'web/dist', *, layout_only=False, player_only=False):
         files={n:files[n] for n in LAYOUT}
         delete=set()
     if player_only:
-        assert PLAYER <= files.keys()
+        assert PLAYER <= files.keys(), f'Missing player review input: {sorted(PLAYER-files.keys())}'
         files={n:files[n] for n in PLAYER|chunks|packs.keys()};delete=set()  # Keep old chunks for already-open tabs.
     if not layout_only:delete.update(RETIRED_PAGES & before)  # only the retired site listing/art, never a user library
+    assert not (set(files)&delete or set(guards)&delete), 'A retired path must not be written or protected'
     info={'retire':sorted(delete),'guard':guards,'files':{n:hashlib.sha256(files[n]).hexdigest() for n in sorted(files)}}
     with zipfile.ZipFile(HERE/'payload.zip','w') as z:
         for n,b in sorted(dict(files,**{'manifest.json':json.dumps(info,sort_keys=True).encode()}).items()):
