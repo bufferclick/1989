@@ -10,6 +10,7 @@ from recipe import ASSET,select,stock_zip,read
 
 def collect(apk):
     with stock_zip(apk) as z:
+        external=[(m.filename,m.file_size) for m in z.infolist() if m.filename.endswith(('.resource','.resS'))];
         raw=z.read(ASSET);level=Level(z,raw);banks,_=select(raw,re.compile(r'level0|sharedassets0\.assets|globalgamemanagers'))
     result={};basic={'UnityEngine.UI.Button','UnityEngine.UI.Slider','UnityEngine.UI.Toggle','UnityEngine.EventSystems.EventTrigger'}
     for scene,sf in [('title',read(banks['level0'])),('house',level.sf)]:
@@ -39,6 +40,12 @@ def collect(apk):
                 d=level.typed(o);extra[kind]=[b.path(b.tr[g].path_id),{k:v for k,v in d.items() if re.search('clip|music|sound|chase|skin|colou?r|purchas|usageUI|customized|stick',k,re.I) and len(str(v))<550},list(d)]
         result[scene]=dict(ui=rows,sounds=sounds,fields=extra)
     result['audioClips']={name:[[o.path_id,o.peek_name()] for o in sf.objects.values() if o.type.name=='AudioClip' and re.search('spider|music|chase|theme|ambient|ambien|button|click|grannymenu',o.peek_name() or '',re.I)] for name,sf in [('sharedassets0',read(banks['sharedassets0.assets'])),('sharedassets1',level.shared)]}
+    sys.path.insert(0,str(ROOT/'local-game'));from portable_keys import stock_names
+    result['localChoices']=sorted(k for k in stock_names(apk) if re.search('BOUGHT|rainbow|pink|brown|purple|gray|WPKey|CarKey_|Pliers_|ChainCutter_|Screwdriver_',k,re.I))
+    result['musicStorage']={'external':external,'clips':{}}
+    for bank,sf,ids in [('title',read(banks['sharedassets0.assets']),(696,701,707,699)),('house',level.shared,(1731,1782,1927,1977,1993,1998,2045,1665,1764,2016,1827,1817))]:
+        for i in ids:
+            clip=sf.objects[i].read_typetree();result['musicStorage']['clips'][clip['m_Name']]=[bank,i,clip.get('m_Resource'),clip['m_LoadType'],clip['m_CompressionFormat'],clip['m_Frequency'],clip['m_Channels'],clip['m_Length']]
     return result
 if __name__=='__main__':
     r=collect(Path(sys.argv[1]));b=base64.b64encode(zlib.compress(json.dumps(r,sort_keys=True,separators=(',',':')).encode())).decode();assert len(b)<84000
