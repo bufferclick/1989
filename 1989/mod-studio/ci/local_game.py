@@ -138,7 +138,25 @@ def sensitivity(pkg,intro,label,change=False):
     return after
 
 
-def move_stock_stick(pkg,intro,name,label):
+# Better Controls' live chooser deliberately moved the stock art into two rows.
+# Test its six actual purple icon silhouettes (not its new heading alone). Canvas
+# space in the 1440x720 reference is 2/3 px per layout unit.
+LIVE_ICONS=[(x,y) for y in (269,397) for x in (512,720,928)]
+def live_choices(image):
+    def purple(x,y):return sum(r>92 and g<70 and b>145 for r,g,b in image.crop((x-34,y-22,x+34,y+22)).convert('RGB').getdata())
+    return all(purple(x,y)>110 for x,y in LIVE_ICONS)
+
+def live_chooser(pkg,label):
+    end=time.monotonic()+25
+    while time.monotonic()<end:
+        raw=d.snap(pkg)
+        if raw and live_choices(Image.open(io.BytesIO(raw))):
+            (d.OUT/(label+'.png')).write_bytes(raw);return raw
+        time.sleep(.35)
+    if raw:(d.OUT/(label+'-unmatched.png')).write_bytes(raw)
+    raise AssertionError('Six live placement selectors did not appear')
+
+def move_stock_stick(pkg,intro,name,label,*,better=False):
     """Use the stock device check's tap/green-preview/shake sequence, in THIS signed game.
     Observe the white gameplay stick before the edit, after Resume, and on a cold start of
     the same generation. Merely moving a preview or resetting on every launch is not enough.
@@ -153,11 +171,17 @@ def move_stock_stick(pkg,intro,name,label):
         # Match the title, purple selector and the top of Back. The bottom of the
         # stock Back crop is occupied by the optional meter in signed game frames.
         chooser_boxes=(CHOOSER_BOXES[0],(28,622,165,667))
+        stick_button=LIVE_ICONS[4] if better else Probe.stick_button
+        def state(self,b):
+            if better and live_choices(Image.open(io.BytesIO(b))):return 'chooser'
+            return super().state(b)
         def frame(self):return d.snap(pkg)
         def tap(self,xy,description):intro.tap(pkg,*xy)
         def open_editor(self):
             intro.tap(pkg,63,60);intro.frame(pkg,'layout-options',intro.PAUSE,intro.OPTIONS)
-            intro.tap(pkg,719,383);intro.frame(pkg,'layout-select',ref,self.chooser_boxes)
+            intro.tap(pkg,719,383)
+            if better:live_chooser(pkg,'layout-select')
+            else:intro.frame(pkg,'layout-select',ref,self.chooser_boxes)
 
     original=_stick(intro.frame(pkg,label+'-original',intro.HUD,intro.STICK))
     probe=SignedProbe(d.OUT);profile=HERE/'packs'/name

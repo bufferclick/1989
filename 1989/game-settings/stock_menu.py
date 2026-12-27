@@ -63,6 +63,16 @@ def collect(apk):
     for bank,sf,ids in [('title',read(banks['sharedassets0.assets']),(696,701,707,699)),('house',level.shared,(1731,1782,1927,1977,1993,1998,2045,1665,1764,2016,1827,1817))]:
         for i in ids:
             clip=sf.objects[i].read_typetree();result['musicStorage']['clips'][clip['m_Name']]=[bank,i,clip.get('m_Resource'),clip['m_LoadType'],clip['m_CompressionFormat'],clip['m_Frequency'],clip['m_Channels'],clip['m_Length']]
+    common=read(banks['sharedassets0.assets']);clip=common.objects[699].read_typetree()['m_Resource']
+    with stock_zip(apk) as source:
+        with source.open('assets/bin/Data/'+clip['m_Source']) as inp:
+            inp.seek(clip['m_Offset']);sample=inp.read(clip['m_Size']);result['clickFormat']=[sample[:4].decode(),*struct.unpack_from('<6I',sample,4)]
+    result['titleFonts']=[o.peek_name() for bank in (read(banks['level0']),common,level.scripts) for o in bank.objects.values() if o.type.name=='Font']
+    result['titleArt']={}
+    for idx in (791,734):
+        sprite=common.objects[idx].read_typetree();rd=sprite['m_RD'];result['titleArt'][idx]=[sprite['m_Name'],sprite['m_Rect'],rd.get('textureRect'),rd.get('texture'),rd.get('settingsRaw')]
+    from check_inventory import verify
+    result["offlineInventory"]=verify(result)
     return result
 if __name__=='__main__':
     r=collect(Path(sys.argv[1]));b=base64.b64encode(zlib.compress(json.dumps(r,sort_keys=True,separators=(',',':')).encode())).decode();assert len(b)<84000

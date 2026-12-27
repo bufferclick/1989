@@ -46,9 +46,18 @@ final class PlayerPanel {
         if(has(row,SKIN)){settings=true;action("Choose Granny visual",()->host.managerPage("textures"));}
         if(has(row,HUD)){settings=true;note("During a run, use Pause → Controls Positioning to move any of the six controls. No install is needed.");}
         if(has(row,ROOM)){settings=true;note("Choose the starting room in Play → Options → Granny spawn before starting the run.");}
+        if(has(row,LocalInventory.SLOT)){
+            settings=true;note("Unlock missing items in this game copy. Coins, equipped colours and already owned items stay as they are.");
+            CheckBox colours=option("Inventory colours",true),shop=option("Coin-shop purchases",true);
+            TextView result=text("",15);action("Unlock missing items",()->{
+                if(!colours.isChecked() && !shop.isChecked()){result.setText("Select an item group first.");return;}
+                int n=LocalInventory.apply(GameSession.unityStore(host,false),colours.isChecked(),shop.isChecked());
+                result.setText(n<0?"Couldn't update the local inventory.":n==0?"Already owned. Nothing changed.":"Unlocked "+n+" missing items. Reopen the Shop or Inventory to see them.");});body.addView(result);
+        }
         if(has(row,MUSIC)){settings=true;action("Tracks and spider chase",()->host.managerPage("music"));}
         if(!settings)note("This mod has no adjustable game settings.");
     }
+    private CheckBox option(String label,boolean on){CheckBox v=new CheckBox(host);v.setText(label);v.setTextColor(INK);v.setChecked(on);v.setOnClickListener(w->host.clickSound());body.addView(v);return v;}
     void renderer(){page("Rendering API",false);String stored=prefs.getString("renderer","Auto");note("Current selection: "+stored+". Changes take effect next time the game starts.");for(String api:new String[]{"Auto","OpenGL ES 3","Vulkan"}){
             if(api.equals("Vulkan") && !host.getPackageManager().hasSystemFeature("android.hardware.vulkan.level"))continue;
             action(api,()->{prefs.edit().putString("renderer",api).apply();renderer();});}}

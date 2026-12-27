@@ -1,0 +1,8 @@
+{
+  "id": "buffer.unlock-all",
+  "title": "Unlock All",
+  "creator": "bufferclick",
+  "version": "1.0",
+  "target": "granny-legacy-android",
+  "bundleUuid": "8875e11d-5a4b-4656-aa0a-7b8d7c1f12e4"
+}

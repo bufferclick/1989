@@ -38,6 +38,7 @@ def references():
 
 class Probe:
     chooser_boxes = CHOOSER_BOXES
+    stick_button = (832,221)
 
     def __init__(self, out):
         self.out=out;self.ref=references();self.events=[];self.last=None
@@ -149,7 +150,7 @@ class Probe:
             if green_marker(view) is not None and not purple_choice(view):
                 active=True;self.save(label+'-selected.png',b);break
             if self.state(b)=='chooser' and sent<2 and time.monotonic()-last_sent>3:
-                self.tap((832,221),'Select movement stick');sent+=1;last_sent=time.monotonic()
+                self.tap(self.stick_button,'Select movement stick');sent+=1;last_sent=time.monotonic()
             time.sleep(.18)
         if not active:raise RuntimeError('No visibly active stick editor after matched selection')
         self.tap(xy,'Position the selected stick');self.preview(xy,label+'-preview.png');self.sensor_shake()

@@ -3,7 +3,7 @@ import json,math,os,re,sys,time,traceback,zipfile
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2];sys.path.insert(0,str(ROOT/'1989/mod-studio/ci'))
 import device_studio as r
-from local_game import title,move_stock_stick,_stick,enter_hud
+from local_game import title,move_stock_stick,_stick,enter_hud,live_chooser
 
 
 def check():
@@ -20,15 +20,13 @@ def check():
     def sign(n,kind):r.ui.tap(r.tap_sign(n,kind));r.opened_game(pkg);title(pkg)
     def play(label):intro.tap(pkg,*intro.start_to_tips(pkg,label));intro.frame(pkg,label+'-hud',intro.HUD,((136,96,194,228),))
     def pause(x,y,label):intro.tap(pkg,x,y);intro.frame(pkg,label+'-pause',intro.PAUSE,intro.OPTIONS)
-    sign(1,'Install');play('stock-layout');on=r.identity(r.installed_copy(pkg));original,shifted=move_stock_stick(pkg,intro,'Left-Middle.roto','enabled-live')
+    sign(1,'Install');play('stock-layout');on=r.identity(r.installed_copy(pkg));original,shifted=move_stock_stick(pkg,intro,'Left-Middle.roto','enabled-live',better=True)
     r.base.start(pkg,r.STATS_ACTIVITY);cold=_stick(enter_hud(pkg,intro,'enabled-live-cold'));assert math.dist(shifted,cold)<=6
     same=r.identity(r.installed_copy(pkg));assert on==same,'A setting edit changed the installed game'
     print('::notice title=Same installed game position::'+json.dumps(dict(apk=on['sha256'],original=original,moved=shifted,cold=cold)),flush=True)
     # Explicitly reset stock settings on THIS fresh emulator before testing a seeded build preset.
-    from layout_experiment import CHOOSER_BOXES
-    ref=r.base.REFS.parent/'layout-menu/layout-after-7s.png';chooser=(CHOOSER_BOXES[0],(28,622,165,667))
-    def options(label):intro.tap(pkg,719,383);intro.frame(pkg,label,ref,chooser);assert r.base.foreground()==pkg
-    pause(63,60,'original');options('enabled-game-owned-editor');intro.tap(pkg,959,130);intro.frame(pkg,'enabled-game-reset',ref,chooser);intro.tap(pkg,99,655);intro.frame(pkg,'after-reset-options',intro.PAUSE,intro.OPTIONS);intro.tap(pkg,945,493)
+    def options(label):intro.tap(pkg,719,383);live_chooser(pkg,label)
+    pause(63,60,'original');options('enabled-game-owned-editor');intro.tap(pkg,720,512);live_chooser(pkg,'enabled-game-reset');intro.tap(pkg,99,655);intro.frame(pkg,'after-reset-options',intro.PAUSE,intro.OPTIONS);intro.tap(pkg,945,493)
     reset=_stick(intro.frame(pkg,'after-reset-hud',intro.HUD,intro.STICK));assert math.dist(original,reset)<=8
     r.home();r.click('Better Controls, By bufferclick, In use');r.click('Edit build preset')
     def node(text):return r.ui.wait(lambda n:n.get('package')==r.M and text in (n.get('text'),n.get('content-desc')),timeout=25)
@@ -54,7 +52,7 @@ def check():
     intro.tap(pkg,63,60);time.sleep(.7);frame=intro.frame(pkg,'old-location-still-hud',intro.HUD,((136,96,194,228),))
     from PIL import Image
     assert not r.base.labels_match(frame,Image.open(intro.PAUSE).convert('L'),intro.OPTIONS),'Old gear still opened Pause'
-    stock_radius=44;pause(moved[0]+stock_radius+6,moved[1],'enlarged-hit');options('preset-kept-stock-editor');r.home();r.click('Better Controls, By bufferclick, In use');r.click('Edit build preset');node('Save build preset');again=center(node('Pause control'));assert max(abs(a-b) for a,b in zip(moved,again))<=2
+    stock_radius=44;pause(moved[0]+stock_radius+6,moved[1],'enlarged-hit');options('preset-kept-live-editor');r.home();r.click('Better Controls, By bufferclick, In use');r.click('Edit build preset');node('Save build preset');again=center(node('Pause control'));assert max(abs(a-b) for a,b in zip(moved,again))<=2
     print('::notice title=Signed control hit targets::'+json.dumps(dict(former=before,formerIgnored=True,center=moved,enlargedHit=[moved[0]+stock_radius+6,moved[1]],openedPause=True,persisted=again)),flush=True)
     r.ui.tap(node('Cancel'));r.own(r.count(1))
     r.home();r.click('Better Controls, By bufferclick, In use');r.click('Turn off');sign(0,'Update');play('stock-restored');pause(63,60,'restored');intro.tap(pkg,719,383)
