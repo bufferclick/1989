@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PROFILES = {
     'skin': ('1989-skin-device', 'skin', 'installed-skin-observations'),
     'budget': ('1989-mod-studio', 'rooms / budget', 'render-budget-benchmark'),
+    'retention': ('1989-mod-studio', 'build', 'populated-save-retention'),
 }
 REPO = 'bufferclick/1989'
 BRANCH = 'arena/8537d727-captest'
@@ -37,6 +38,9 @@ def verified_archive(row):
         REPO, BRANCH, row['source'], f'.github/workflows/{workflow}.yml', 'push', conclusion)
     job, = [j for j in json.loads(get(f'{route}/attempts/{attempt}/jobs'))['jobs'] if j['id'] == row['job']]
     assert job['head_sha'] == row['source'] and job['name'] == name and job['conclusion'] == conclusion
+    if row['profile']=='retention':
+        step,=[s for s in job['steps'] if s['name']=='Retain a populated public save across both in-place updates']
+        assert step['conclusion']=='failure' and kind=='last-frame'
     a, = [a for a in json.loads(get(route+'/artifacts'))['artifacts'] if a['id'] == row['archive']]
     assert (a['name'], a['digest']) == (archive, row['digest']) and not a['expired']
     assert job['started_at'] <= a['created_at'] <= job['completed_at'] and 0 < a['size_in_bytes'] < 32 << 20

@@ -1,10 +1,10 @@
 {
-  "profile": "skin",
-  "inspection": "paired-models",
-  "run": 51855269888,
-  "job": 160317327760,
-  "source": "606e89e7c4242b6a44d184815506e8ded3146f2d",
-  "archive": 17876805235,
-  "digest": "sha256:fcda0cdc2bf592c634cbe097792b11cc7a98b8c593c58d10ae4fb6011c7afd93",
-  "stage": "Successful same-source installed visual check. Recount the first narrow, wide and restored insets and final blank from the original captures before making thumbnails."
+  "profile": "retention",
+  "inspection": "last-frame",
+  "run": 52167284659,
+  "job": 161313882718,
+  "source": "1934d92a8d63d873ca320487fda58c71cc5cc783",
+  "archive": 17998634813,
+  "digest": "sha256:9672a89f4a3820c50c13639dc17f14eb2971e6f403489274b0b084c863ee82e6",
+  "stage": "The updated game was foreground but its title was not matched. Inspect the actual failed AVD frame; do not infer a driver error or missing progress from the package name."
 }
