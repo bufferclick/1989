@@ -34,3 +34,10 @@ def inspect(level, globals_file, title_assets):
     for sf in (read(title_assets),level.shared):
         choices=Counter(tuple(o.read_typetree().get('platforms',[])) for o in sf.objects.values() if o.type.name=='Shader')
         print('::notice title=Compiled shader platforms::'+str(choices)[:1500],flush=True)
+
+
+def skin_material(level,common):
+    go=next(o for o in level.sf.objects.values() if o.type.name=='SkinnedMeshRenderer' and level.path(o.read().m_GameObject.m_PathID).endswith('/GrannyTest6/Granny'));m,=go.read_typetree()['m_Materials'];print('::notice title=Live actor material::'+str((m,level.sf.externals[m['m_FileID']-1].path if m['m_FileID'] else 'level1')),flush=True)
+    bank={'sharedassets0.assets':common,'sharedassets1.assets':level.shared}.get(level.sf.externals[m['m_FileID']-1].path) if m['m_FileID'] else level.sf
+    if bank:
+        v=bank.objects[m['m_PathID']].read_typetree();print('::notice title=Live material inputs::'+str((v['m_Name'],v['m_Shader'],v['m_SavedProperties']['m_TexEnvs'],[e.path for e in bank.externals]))[:3400],flush=True)

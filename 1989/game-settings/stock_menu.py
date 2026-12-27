@@ -27,6 +27,8 @@ def collect(apk):
         raw=z.read(ASSET);level=Level(z,raw);banks,_=select(raw,re.compile(r'level0|sharedassets0\.assets|globalgamemanagers'))
     from stock_controls import inspect
     inspect(level,banks['globalgamemanagers'],banks['sharedassets0.assets'])
+    from stock_controls import skin_material
+    skin_material(level,read(banks['sharedassets0.assets']))
     result={};basic={'UnityEngine.UI.Button','UnityEngine.UI.Slider','UnityEngine.UI.Toggle','UnityEngine.EventSystems.EventTrigger'}
     for scene,sf in [('title',read(banks['level0'])),('house',level.sf)]:
         b=Bank(sf,level);rows=[];sounds=[]
