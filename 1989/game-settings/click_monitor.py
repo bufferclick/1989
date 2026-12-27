@@ -4,7 +4,7 @@ import re
 import subprocess
 import zipfile
 import numpy as np
-from tone_monitor import RATE, measure_output
+from tone_monitor import CHANNEL_STEP, PILOT, RATE, TONES, classify, measure_output
 
 
 def reference(apk, title_clips):
@@ -28,12 +28,26 @@ def reference(apk, title_clips):
     return pcm
 
 
+def fixture_notches():
+    # Reject *only* the four known notes of our own stereo title WAV. The filter
+    # is fixed before listening. It is applied to both the microphone-free mix
+    # and the independently decoded cue; no sound is changed in the game.
+    i=np.arange(-384,385);band=2*16/RATE*np.sinc(2*16/RATE*i)*np.hanning(len(i));band/=band.sum()
+    h=np.zeros_like(band);h[len(h)//2]=1
+    for channel in (0,1):
+        for delta in (0,PILOT):
+            freq=TONES['title']+CHANNEL_STEP*channel+delta
+            h-=2*band*np.cos(2*np.pi*freq/RATE*i)
+    return h
+
+
 def match(pcm, cue):
     # First differences suppress the underlying title score. Compare the entire
     # click, normalized for mixer volume, not a single loud peak after a press.
     x,t=(np.diff(np.frombuffer(p,dtype='<i2').astype(np.float64)) for p in (pcm,cue))
-    n=t.size;assert RATE//12<n<RATE//2 and x.size>=RATE*3//2
-    t-=t.mean();energy=np.dot(t,t);assert energy>0
+    assert RATE//12<t.size<RATE//2 and x.size>=RATE*3//2
+    h=fixture_notches();original=np.dot(t,t);t=np.convolve(t,h);x=np.convolve(x,h);n=t.size
+    t-=t.mean();energy=np.dot(t,t);assert energy>.5*original>0, 'Fixture notes overlap too much of the stock cue'
     def sums(v):
         cs=np.r_[0.,np.cumsum(v)];return cs[n:]-cs[:-n]
     norm=sums(x*x)-sums(x)**2/n
@@ -45,14 +59,19 @@ def match(pcm, cue):
 
 def passed(scores):
     return (scores.keys()=={'noTap','Play','Mod Menu','Close'} and scores['noTap']['peak']<.35 and
+            scores['noTap'].get('fixtureTitleWindows',0)>=5 and
             all(scores[k]['beforeTap']<.35 and scores[k]['peak']>=.65 and scores[k]['atMs']>=650 for k in ('Play','Mod Menu','Close')))
 
 
-def observe(r,p,title_clips,title):
+def observe(r,p,title_clips,title,pitches):
     cue=reference(r.APK,title_clips);scores={};intro=r.intro_tools()
     def take(name,press=None):
         assert r.base.foreground()==p
-        scores[name]=measure_output(lambda pcm:match(pcm,cue),press)
+        def measure(pcm):
+            score=match(pcm,cue)
+            if name=='noTap':score['fixtureTitleWindows']=classify(pcm,pitches)['longest']['title']
+            return score
+        scores[name]=measure_output(measure,press)
         assert r.base.foreground()==p
         print('::notice title=Game click sample::'+name+' '+json.dumps(scores[name]),flush=True)
     title(p);take('noTap');take('Play',lambda:intro.tap(p,340,390))

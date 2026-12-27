@@ -92,11 +92,6 @@ def run(*,playback=False):
     if playback:r.shell('cmd','media_session','volume','--stream','3','--set','10')
     listen('originalTitle')
     if playback:
-        from click_monitor import observe as observe_clicks, passed as clicks_passed
-        try:clicks=observe_clicks(r,p,base[0],title)
-        except (ValueError,RuntimeError,AssertionError,OSError,subprocess.SubprocessError) as exc:
-            clicks={'unavailable':str(exc)};r.base.start(p,r.STATS_ACTIVITY);title(p)
-        (r.OUT/'title-cue-output.json').write_text(json.dumps(clicks,indent=2)+'\n')
         check_bedroom('originalBedroom');r.base.start(p,r.STATS_ACTIVITY);title(p)
     open_mod('Unlock All');click('Coin-shop purchases');click('Unlock missing items');node('Unlocked 50 missing items. Reopen the Shop or Inventory to see them.')
     click('Coin-shop purchases');click('Unlock missing items');node('Unlocked 12 missing items. Reopen the Shop or Inventory to see them.');click('Unlock missing items');node('Already owned. Nothing changed.');click('Back');click('Close');shop(p,'all-owned-zero-coins',0,unlocked=True)
@@ -109,6 +104,11 @@ def run(*,playback=False):
     print('::notice title=Installed music readback::Title, ordinary gameplay, normal/alternate Granny hunt clips and opted-in spider hunt resolved to the selected PCM through FMOD. All unrelated clips and original sample data matched stock.',flush=True)
     listen('customTitle')
     if playback:
+        from click_monitor import observe as observe_clicks, passed as clicks_passed
+        try:clicks=observe_clicks(r,p,base[0],title,pitches)
+        except (ValueError,RuntimeError,AssertionError,OSError,subprocess.SubprocessError) as exc:
+            clicks={'unavailable':str(exc)};r.base.start(p,r.STATS_ACTIVITY);title(p)
+        (r.OUT/'title-cue-output.json').write_text(json.dumps(clicks,indent=2)+'\n')
         check_bedroom('customBedroom');r.base.start(p,r.STATS_ACTIVITY);title(p)
     # A cold restart/update is not evidence of ownership by itself. Check the visible
     # Shop and ask the missing-only action about both groups again in the new process.

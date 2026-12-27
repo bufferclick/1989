@@ -13,12 +13,14 @@ import sys
 RATE=8000
 WINDOW=RATE//10
 TONES={'title':680,'background':330,'chase':990}
+CHANNEL_STEP=64
+PILOT=203
 
 
 def sample(hz,channel,t):
     # A quiet pilot note distinguishes our WAV from a similar pitch in the real score.
-    a=2*math.pi*(hz+64*channel)*t
-    return round(4100*math.sin(a)+2500*math.sin(a+2*math.pi*203*t))
+    a=2*math.pi*(hz+CHANNEL_STEP*channel)*t
+    return round(4100*math.sin(a)+2500*math.sin(a+2*math.pi*PILOT*t))
 
 
 def classify(pcm, pitches):
@@ -27,7 +29,7 @@ def classify(pcm, pitches):
     # Preserve the scene's pitch for the carrier AND the pilot. Never tune
     # either frequency to the observed output.
     assert pitches.keys()==TONES.keys()
-    pairs={k:(hz*pitches[k],(hz+203)*pitches[k]) for k,hz in TONES.items()}
+    pairs={k:(hz*pitches[k],(hz+PILOT)*pitches[k]) for k,hz in TONES.items()}
     basis={f:([math.cos(i*f*2*math.pi/RATE) for i in range(WINDOW)],
               [math.sin(i*f*2*math.pi/RATE) for i in range(WINDOW)])
            for pair in pairs.values() for f in pair}

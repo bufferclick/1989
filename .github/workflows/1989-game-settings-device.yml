@@ -66,6 +66,19 @@ jobs:
           disable-animations: true
           emulator-options: -no-window ${{ matrix.check == 'check_menu' && '-noaudio' || '-audio pa' }} -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -skin 720x1440
           script: python 1989/game-settings/${{ matrix.check }}.py ${{ matrix.check == 'check_tracks' && '--playback' || '' }}
+      - name: Retain the complete output counts independently of the emulator step’s notice limit
+        if: ${{ !cancelled() && matrix.check == 'check_tracks' }}
+        run: |
+          python - <<'PYTHON'
+          import json, os
+          from pathlib import Path
+          out=Path(os.environ['RUNNER_TEMP'])/'studio/out'
+          for name in ('music-output','title-cue-output'):
+              path=out/(name+'.json')
+              if path.is_file():
+                  assert path.stat().st_size<16000
+                  print('::notice title='+name+'::'+json.dumps(json.loads(path.read_bytes()),separators=(',',':')))
+          PYTHON
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
