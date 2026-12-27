@@ -8,6 +8,9 @@ from selector import Bank
 from survey import Level
 from recipe import ASSET,select,stock_zip,read
 
+def one_name(z,suffix):
+    name,=[n for n in z.namelist() if n.endswith(suffix)];return name
+
 def collect(apk):
     with stock_zip(apk) as z:
         external=[(m.filename,m.file_size) for m in z.infolist() if m.filename.endswith(('.resource','.resS'))];
@@ -17,7 +20,7 @@ def collect(apk):
         b=Bank(sf,level);rows=[];sounds=[]
         for g,tr in b.tr.items():
             name=b.names[g];path=b.path(tr.path_id)
-            match= (scene=='title' and (path.startswith('UI/FirstPart/') and path.count('/')<=3 or ('visual' in path.lower() and path.count('/')<=5))) or (scene=='house' and ('ControlsManagement' in path or 'Pause' in path) and path.count('/')<=5)
+            match= (scene=='title' and (path.startswith('UI/FirstPart/') and path.count('/')<=3 or ('visual' in path.lower() and path.count('/')<=5))) or (scene=='house' and ('ControlsManagement' in path or 'Pause' in path or re.search('Joystick|CrouchStand|Crouching|MoveStick',path,re.I)) and path.count('/')<=5)
             parts=[]
             for part in sf.objects[g].read_typetree()['m_Component']:
                 o=sf.objects[part['component']['m_PathID']];kind=o.type.name if o.type.name!='MonoBehaviour' else level.script(o)[1]
@@ -42,6 +45,12 @@ def collect(apk):
     result['audioClips']={name:[[o.path_id,o.peek_name()] for o in sf.objects.values() if o.type.name=='AudioClip' and re.search('spider|music|chase|theme|ambient|ambien|button|click|grannymenu',o.peek_name() or '',re.I)] for name,sf in [('sharedassets0',read(banks['sharedassets0.assets'])),('sharedassets1',level.shared)]}
     sys.path.insert(0,str(ROOT/'local-game'));from portable_keys import stock_names
     result['localChoices']=sorted(k for k in stock_names(apk) if re.search('BOUGHT|rainbow|pink|brown|purple|gray|WPKey|CarKey_|Pliers_|ChainCutter_|Screwdriver_',k,re.I))
+    # Only adjacent stock, offline inventory wording. Colour keys may be composed, not literals.
+    import struct
+    with stock_zip(apk) as z:
+        md=z.read(one_name(z,'/global-metadata.dat'));table,n,chars,size=struct.unpack_from('<4I',md,8);literals=[md[chars+o:chars+o+k].decode('utf8','replace') for k,o in struct.iter_unpack('<II',md[table:table+n])]
+    result['colourWords']=[s for s in literals if len(s)<90 and re.search('Unlock|Owned|WeaponKey|_Color|Color_|Capsule|Cutter_|_Obtained|Inventory',s,re.I)]
+    result['colourNeighbors']=[literals[max(i-4,0):i+5] for i,s in enumerate(literals) if s in ('WPKey','Rainbow','CarKey','Pliers','ChainCutter','Brown')]
     result['musicStorage']={'external':external,'clips':{}}
     for bank,sf,ids in [('title',read(banks['sharedassets0.assets']),(696,701,707,699)),('house',level.shared,(1731,1782,1927,1977,1993,1998,2045,1665,1764,2016,1827,1817))]:
         for i in ids:
