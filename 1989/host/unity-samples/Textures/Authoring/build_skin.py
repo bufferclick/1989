@@ -59,7 +59,7 @@ def probe(bones,world,style):
 
 
 def encode(bones,geo):
-    v=geo['vertices'];faces=geo['triangles'];need(3<=len(v)<=500000 and 0<len(faces)<=1000000,'Geometry exceeds import limits');indices={b['name']:i for i,b in enumerate(bones)}
+    v=geo['vertices'];faces=geo['triangles'];need(3<=len(v) and len(faces)>0,'Expected vertices and indexed triangles');indices={b['name']:i for i,b in enumerate(bones)}
     bin_=bytearray();views=[];access=[]
     def col(fmt,comp,typ,rows,**extras):
         count=0;bin_.extend(bytes(-len(bin_)%4));at=len(bin_);packer=struct.Struct('<'+fmt)
@@ -78,7 +78,7 @@ def encode(bones,geo):
         if b['parent']<0:roots.append(i)
         else:nodes[b['parent']].setdefault('children',[]).append(i)
     roots.append(len(nodes));nodes.append(dict(name='Custom visual',mesh=0,skin=0));doc=dict(asset=dict(version='2.0',generator='1989 original skin author'),scene=0,scenes=[dict(nodes=roots)],nodes=nodes,meshes=[dict(primitives=[dict(mode=4,indices=ix,attributes=attrs)])],skins=[dict(joints=list(range(len(bones))),inverseBindMatrices=ib)],buffers=[dict(byteLength=n)],accessors=access,bufferViews=views)
-    text=json.dumps(doc,separators=(',',':'),allow_nan=False).encode();text+=b' '*(-len(text)%4);size=28+len(text)+len(bin_);need(size<=64*1024*1024,'GLB exceeds 64 MiB');return struct.pack('<4sIIII',b'glTF',2,size,len(text),0x4e4f534a)+text+struct.pack('<II',len(bin_),0x004e4942)+bin_
+    text=json.dumps(doc,separators=(',',':'),allow_nan=False).encode();text+=b' '*(-len(text)%4);size=28+len(text)+len(bin_);need(size<2**31,'GLB exceeds the Android addressable range');return struct.pack('<4sIIII',b'glTF',2,size,len(text),0x4e4f534a)+text+struct.pack('<II',len(bin_),0x004e4942)+bin_
 
 
 def main():

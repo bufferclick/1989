@@ -76,6 +76,15 @@ class ModCatalogueTest {
         }
         j.put("file",path);f.append("playerUpdates",row());assertThrows(Exception::class.java){ModUpdates.parse(f,"26.18")}
     }
+    @Test fun editionPacksRequireIssuedFamilyAndNeverOverrideASiteDecision(){
+        val r=ModUpdates.parse(feed(row()),"26.20",tag).single().copy(id="buffer.custom-music",minimum="26.20",bundle="5ad68a54-02c9-4141-ad86-cec58771c4dd")
+        fun cards(p:String, vararg packs:ModUpdates.Release)=EditionMods.join(emptyList(),packs.toList(),p)
+        assertTrue(cards("26.20").isEmpty());assertTrue(cards("26.20",r.copy(bundle=family),r.copy(minimum="26.19")).isEmpty())
+        val current=cards("26.20",r).single();assertEquals(r,current.release);assertEquals("Custom Music",current.title)
+        assertNull(cards("26.19",r).single().release)
+        val mismatch=current.copy(release=null,unavailable="No verified file")
+        assertEquals(listOf(mismatch),EditionMods.join(listOf(mismatch),listOf(r),"26.20"))
+    }
     @Test fun modTagDiscoveryDoesNotSelectPlayerOrCompilerTags() {
         fun packet(s:String)="%04x".format(s.length+4)+s
         val ad=packet("# service=git-upload-pack\n")+"0000"+listOf("1989-player-v26.99","roto-compiler-26.99",tag,tag+"^{}","roto-mods-preview-26.19").joinToString("") {

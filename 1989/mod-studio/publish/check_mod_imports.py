@@ -75,6 +75,7 @@ def run(mode):
         assert credits_input(OLD,issued=True)['version']=='1.0';ui.push(OLD,'Issued-Credits-1.0.roto');open_files();ui.file_row('Issued-Credits-1.0.roto');ui.own('1 mod loaded')
         ui.tap(ui.control('No Start Credits, By bufferclick, In use'));ui.tap(ui.control('Turn off'))
         details('No Start Credits','bufferclick','Off',dict(id='buffer.no-start-credits',bundleId=CREDITS_FAMILY,version='1.0'))
+    new_names=[n for n in names if n!=CREDITS_NAME]
     if mode=='files':
         select_together(names)
         if has_credits:ui.own('1 mod updated');ui.tap(ui.control('Dismiss'))
@@ -85,28 +86,42 @@ def run(mode):
             assert time.monotonic()<deadline, 'Android did not regain a default network'
             time.sleep(.4)
         go_home();ui.own(sel['player'])
-        if has_credits:
-            # Enable neither the mod nor a manual catalogue override. The production app must discover 1.1 itself.
-            ui.wait(lambda n:n.get('package')==PKG and ui.label(n)=='1 mod can be updated',timeout=100)
-            ui.control('No Start Credits, By bufferclick, Off, update available');photo('public-offer.png')
-            ui.tap(ui.control('1 mod can be updated',down=False));ui.own('1 mod updated');ui.tap(ui.control('Details'))
-            new=rows[names.index(CREDITS_NAME)]['version'];ui.wait(lambda n:n.get('package')==PKG and f'No Start Credits: v1.0 → v{new}' in ui.label(n));ui.tap(ui.control('OK'));ui.tap(ui.control('Dismiss'))
+        if edition_code(sel['player'])>=26020:
+            # Use the shipping catalogue to download both *public* packs into an empty library.
+            # No sideloaded fallback here: the previous job already covered the Files picker.
+            for n,row in zip(names,rows,strict=True):
+                title=Path(n).stem.replace('-',' ')
+                ui.tap(ui.control('Add mod',down=False));ui.tap(ui.control('Published mods'))
+                edit=ui.wait(lambda x:x.get('package')==PKG and x.get('class')=='android.widget.EditText')
+                ui.tap(edit);ui.shell('input','text',title.split()[0]);
+                if b'mInputShown=true' in ui.shell('dumpsys','input_method'):ui.shell('input','keyevent','KEYCODE_BACK')
+                def control(label):return ui.wait(lambda x:x.get('package')==PKG and label in (x.get('text'),x.get('content-desc')),timeout=90)
+                ui.tap(control('Details: '+title));control('Requires player '+row['requiresPlayer']+' or later');photo(n+'.png')
+                ui.tap(control('Install: '+title));control(title+': Added to your library.');assert control('In library: '+title).get('enabled')=='false'
+                ui.tap(control('Back to published mods'));ui.tap(control('Back'))
         else:
-            ui.tap(ui.control('More options'));ui.tap(ui.control('Check mod updates'))
-            ui.wait(lambda n:n.get('package')==PKG and ui.label(n)=='No newer catalogue versions for your mods.',timeout=80)
-        # Also find each actual compatible public download in Add mod, including packs not installed yet.
-        ui.tap(ui.control('Add mod',down=False));ui.tap(ui.control('Download published mods'))
-        for n,r in zip(names,rows,strict=True):ui.control(Path(n).stem.replace('-',' ')+' · v'+r['version'])
-        photo('published-downloads.png');ui.tap(ui.wait(closes_download_list))
-        new_names=[n for n in names if n!=CREDITS_NAME]
-        if new_names:select_together(new_names)
+            if has_credits:
+                # Enable neither the mod nor a manual catalogue override. The production app must discover 1.1 itself.
+                ui.wait(lambda n:n.get('package')==PKG and ui.label(n)=='1 mod can be updated',timeout=100)
+                ui.control('No Start Credits, By bufferclick, Off, update available');photo('public-offer.png')
+                ui.tap(ui.control('1 mod can be updated',down=False));ui.own('1 mod updated');ui.tap(ui.control('Details'))
+                new=rows[names.index(CREDITS_NAME)]['version'];ui.wait(lambda n:n.get('package')==PKG and f'No Start Credits: v1.0 → v{new}' in ui.label(n));ui.tap(ui.control('OK'));ui.tap(ui.control('Dismiss'))
+            else:
+                ui.tap(ui.control('More options'));ui.tap(ui.control('Check mod updates'))
+                ui.wait(lambda n:n.get('package')==PKG and ui.label(n)=='No newer catalogue versions for your mods.',timeout=80)
+            # Also find each actual compatible public download in Add mod, including packs not installed yet.
+            ui.tap(ui.control('Add mod',down=False));ui.tap(ui.control('Download published mods'))
+            for n,r in zip(names,rows,strict=True):ui.control(Path(n).stem.replace('-',' ')+' · v'+r['version'])
+            photo('published-downloads.png');ui.tap(ui.wait(closes_download_list))
+            new_names=[n for n in names if n!=CREDITS_NAME]
+            if new_names:select_together(new_names)
     ui.own('1 mod loaded' if len(names)==1 else f'{len(names)} mods loaded')
     actual=[]
     for name,row in zip(names,rows,strict=True):
         assert hashlib.sha256((D/name).read_bytes()).hexdigest()==row['sha256']
         with zipfile.ZipFile(D/name) as z:m=json.loads(z.read('manifest.json'))
         actual.append(details(m['title'],m['creator'],'Off' if name==CREDITS_NAME else 'In use',row))
-    photo('imported-library.png');result=dict(mode=mode,selection=sel,observed=actual,retainedOff=has_credits,selectedTogether=len(names) if mode=='files' else len(new_names))
+    photo('imported-library.png');result=dict(mode=mode,selection=sel,observed=actual,retainedOff=has_credits,selectedTogether=len(names) if mode=='files' else 0 if edition_code(sel['player'])>=26020 else len(new_names))
     (OUT/'imports.json').write_text(json.dumps(result,indent=2)+'\n');print('::notice title=Verified mod imports '+mode+'::'+json.dumps(result,separators=(',',':')),flush=True)
 
 if __name__=='__main__':

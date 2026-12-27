@@ -24,7 +24,9 @@ START_CREDITS = "overlay/start/credits.json"
 ROOM_SELECTOR = 'overlay/options/granny-spawn.json'
 ROOMS = ['basement','living-room','bedroom','middle-floor']
 LIBRARY_ICON = 'overlay/library/icon.png'  # presentation only; never a launcher or a winning game slot
-SLOTS = {TEXTURES,BETTER,OPTIMIZED,ROOM_SELECTOR,LIBRARY_ICON,START_CREDITS,TITLE,WAKE,EXPORT,ICON,STATS,SATURATION,MENU,*WORLD}
+MUSIC = 'overlay/audio/music.json'
+UNLOCK = 'overlay/inventory/unlock.json'
+SLOTS = {MUSIC,UNLOCK,TEXTURES,BETTER,OPTIMIZED,ROOM_SELECTOR,LIBRARY_ICON,START_CREDITS,TITLE,WAKE,EXPORT,ICON,STATS,SATURATION,MENU,*WORLD}
 
 def new():
     bundle=compiler.new_bundle()
@@ -83,6 +85,9 @@ def check_slots(parts):
             if type(x) not in (float,int) or v.keys()!={'multiplier'} or not 0<=x<=3:raise ValueError('Saturation multiplier must be between 0 and 3 (2 doubles saturation).')
         elif key==MENU:
             menu(json.loads(b.decode()))
+        elif key in (MUSIC,UNLOCK):
+            expected={'tracks':'stock-music'} if key==MUSIC else {'inventory':'local-coin-shop'}
+            if json.loads(b.decode())!=expected:raise ValueError('Use the built-in music or local inventory profile.')
         elif key==TEXTURES:
             if json.loads(b.decode())!={'profile':'living-granny'}:raise ValueError('Use the living Granny visual profile.')
         elif key==BETTER:

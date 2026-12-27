@@ -36,7 +36,7 @@ class TexturesActivity : Activity(){
         scroll.addView(body);panel.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
         info=TextView(this).apply{textSize=16f;setPadding(0,dp(4),0,dp(6))}
         body.addView(info);info.text=if(SkinProfile.current(this,profile)==null)"Original Granny visual" else "Custom Granny visual selected"
-        body.addView(TextView(this).apply{text="Choose one indexed, rigged GLB up to 64 MiB. Larger meshes are simplified on this device. Granny keeps the original skeleton, animation and hitbox. Sign and install again to apply."})
+        body.addView(TextView(this).apply{text="Choose an indexed GLB rigged for Granny. Large models are optimized here once; only the game-ready mesh is saved. Granny keeps the original skeleton, animation and hitbox. Sign and install again to apply."})
         fun button(name:String,tap:()->Unit)=Button(this).also { b->
             b.text=name;b.isAllCaps=false;b.setOnClickListener{tap()};actions.add(b)
         }
@@ -63,7 +63,7 @@ class TexturesActivity : Activity(){
         super.onActivityResult(request,result,data);if(request!=1)return
         val uri=data?.data
         if(result!=RESULT_OK || uri?.scheme!="content"){info.text="Cancelled. Your previous visual is unchanged.";return}
-        actions.forEach{it.isEnabled=false};info.text="Checking the visual against Granny’s rig…"
+        actions.filter{it.text!="Close"}.forEach{it.isEnabled=false};info.text="Optimizing the model for Granny…"
         val c=applicationContext
         Thread({
             val selected=runCatching{SkinProfile.select(c,profile,requireNotNull(c.contentResolver.openInputStream(uri)))}

@@ -78,7 +78,7 @@ jobs:
           python 1989/mod-studio/publish/release_mods.py live ${{ inputs.automatic && '--automatic' || '' }}
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm; sudo udevadm settle
-      - name: Open the public player online with credits 1.0, accept the real offer and read all three versions
+      - name: Discover the issued downloads in the public player and read every installed version
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34

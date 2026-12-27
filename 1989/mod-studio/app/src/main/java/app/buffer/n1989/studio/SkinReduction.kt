@@ -1,35 +1,43 @@
 package app.buffer.n1989.studio
 
-/** Input and runtime budgets are independent. Cluster referenced positions in bind space,
- * not consecutive triangle numbers (dropping every nth face leaves holes). Keep different
- * dominant bones separate, and use an actual vertex's UV, normal and four weights.
- * A bounded search retains the finest successful grid; never truncate an index stream. */
+import java.util.BitSet
+
+/** Only the *output* has a triangle budget. Read the source index stream in place;
+ * even a dense GLB doesn't need a second copy of its faces or a boxed vertex map.
+ * Representatives are real vertices in the same bone group, not every nth face. */
 internal object SkinReduction {
-    data class Mesh(val vertices:IntArray,val indices:IntArray)
-    fun fit(p:SkinMesh.Companion.Column,bone:ByteArray,indices:IntArray,maxV:Int,maxI:Int):Mesh {
-        if(p.count<=maxV && indices.size<=maxI)return Mesh(IntArray(p.count){it},indices)
+    data class Mesh(val vertices:IntArray, val indices:IntArray)
+    fun fit(p:SkinMesh.Companion.Column, ix:SkinMesh.Companion.Column, bone:(Int)->Int, maxV:Int, maxI:Int):Mesh {
+        val used=BitSet(p.count)
+        fun index(i:Int)=ix.u(i,0).also { require(it<p.count){"Missing triangle vertex"} }
+        for(i in 0 until ix.count)used.set(index(i))
+        if(p.count<=maxV && ix.count<=maxI)return Mesh(IntArray(p.count){it},IntArray(ix.count,::index))
         val lo=FloatArray(3){Float.POSITIVE_INFINITY};val hi=FloatArray(3){Float.NEGATIVE_INFINITY}
-        val used=BooleanArray(p.count);for(i in indices)used[i]=true
-        for(i in used.indices)if(used[i])for(c in 0..2){val v=p.f(i,c);lo[c]=minOf(lo[c],v);hi[c]=maxOf(hi[c],v)}
+        var v=used.nextSetBit(0)
+        while(v>=0){for(c in 0..2){val f=p.f(v,c);lo[c]=minOf(lo[c],f);hi[c]=maxOf(hi[c],f)};v=used.nextSetBit(v+1)}
         val span=(0..2).maxOf{(hi[it]-lo[it]).toDouble()}.coerceAtLeast(1e-20)
-        val remap=IntArray(p.count);val representative=IntArray(maxV);val distance=DoubleArray(maxV)
+        val rep=IntArray(maxV);val dist=DoubleArray(maxV)
+        // Direct-mapped cache: a collision only costs a lookup, never correctness.
+        val tags=IntArray(65536);val ids=IntArray(tags.size)
         fun attempt(grid:Int):Mesh? {
             val cells=HashMap<Long,Int>();val factor=grid/span
-            for(i in used.indices)if(used[i]){
-                var key=bone[i].toLong();var error=0.0
-                for(c in 0..2){val scaled=(p.f(i,c)-lo[c])*factor;val j=scaled.toInt().coerceIn(0,grid-1);key=(key shl 12) or j.toLong();val d=scaled-(j+.5);error+=d*d}
-                val existing=cells[key];val to=existing ?: cells.size
-                if(existing==null){if(to==maxV)return null;cells[key]=to;distance[to]=Double.POSITIVE_INFINITY}
-                if(error<distance[to]){distance[to]=error;representative[to]=i};remap[i]=to
-            }
+            var error=0.0
+            fun key(i:Int):Long {var k=bone(i).toLong();error=0.0
+                for(c in 0..2){val t=(p.f(i,c)-lo[c])*factor;val j=t.toInt().coerceIn(0,grid-1);k=(k shl 12) or j.toLong();val d=t-(j+.5);error+=d*d};return k}
+            var i=used.nextSetBit(0)
+            while(i>=0){val k=key(i);val prev=cells[k];val id=prev?:cells.size
+                if(prev==null){if(id==maxV)return null;cells[k]=id;dist[id]=Double.POSITIVE_INFINITY}
+                if(error<dist[id]){rep[id]=i;dist[id]=error};i=used.nextSetBit(i+1)}
+            tags.fill(-1)
+            fun vertex(at:Int):Int {val src=index(at);val s=src and (tags.size-1)
+                if(tags[s]!=src){ids[s]=cells.getValue(key(src));tags[s]=src};return ids[s]}
             val out=IntArray(maxI);var count=0;val seen=HashSet<Long>()
-            for(t in indices.indices step 3){val a=remap[indices[t]];val b=remap[indices[t+1]];val c=remap[indices[t+2]]
+            for(t in 0 until ix.count step 3){val a=vertex(t);val b=vertex(t+1);val c=vertex(t+2)
                 if(a==b||b==c||a==c)continue
-                val u=minOf(a,b,c);val v=if(u==a)b else if(u==b)c else a;val w=a+b+c-u-v
-                if(!seen.add((u.toLong() shl 32) or (v.toLong() shl 16) or w.toLong()))continue
-                if(count+3>maxI)return null;out[count++]=a;out[count++]=b;out[count++]=c
-            }
-            return Mesh(representative.copyOf(cells.size),out.copyOf(count))
+                val u=minOf(a,b,c);val v2=if(u==a)b else if(u==b)c else a;val w=a+b+c-u-v2
+                if(!seen.add((u.toLong() shl 32) or (v2.toLong() shl 16) or w.toLong()))continue
+                if(count+3>maxI)return null;out[count++]=a;out[count++]=b;out[count++]=c}
+            return Mesh(rep.copyOf(cells.size),out.copyOf(count))
         }
         var low=1;var high=4095;var best:Mesh?=null
         while(low<=high){val grid=(low+high)/2;val m=attempt(grid);if(m==null)high=grid-1 else {if(m.indices.isNotEmpty())best=m;low=grid+1}}

@@ -13,7 +13,7 @@ import subprocess
 import tempfile
 import zipfile
 
-from upgrade_pair import mod_update_badge
+from upgrade_pair import mod_update_badge, edition_code
 
 REPO = 'bufferclick/1989'
 BRANCH = 'arena/8537d727-captest'
@@ -99,10 +99,14 @@ def check_room_proof(room, manager, source, run, pack):
           'Selector did not use the selected player and separate pack')
     on,off=room['enabled'],room['disabled']
     handles=room['handleStopAndX']
+    if edition_code(manager['versionName'])>=26020:
+        summary='All logical banks match built-in menus and quiet boot'
+        verified=(on['verified']==summary+' plus the observer-free selector' and off['verified']==summary+'; no selector' and
+                  all(r.get('banks')==16 and re.fullmatch('[0-9a-f]{64}',r.get('logicalSha256','')) for r in (on,off)) and on['logicalSha256']!=off['logicalSha256'])
+    else:verified=(on['verified']=='Three installed banks byte-exact, no observer' and off['verified']=='Entire installed bundle identical to stock')
     check(on['package']==off['package']=='app.buffer.n1989.grannylegacy.modded' and len(on['signer'])==1 and on['signer']==off['signer'] and on['apk']!=off['apk'] and
-          on['verified']=='Three installed banks byte-exact, no observer' and on['bundleSha256']!=off['bundleSha256'] and
+          verified and on['bundleSha256']!=off['bundleSha256'] and
           [n for n,_ in handles]==[3,1,4,2] and all(b[1]-a[1]>25 for a,b in zip(sorted(handles),sorted(handles)[1:])) and
-          off['verified']=='Entire installed bundle identical to stock' and
           [r['stop'] for r in room['playedStops']]==[3,1,4,2] and
           all(re.fullmatch('[0-9a-f]{64}',r[k]) for r in room['playedStops']+[room['restoredPlay']] for k in ('hudSha256','pauseSha256')),
           'Selector playthroughs or disabled-game restore missing')
@@ -200,10 +204,14 @@ def check_player_proof(record):
           'Missing observed gold, rendered colour, whole FPS or in-place library verification')
     if record['manager']['versionName']=='26.14' or art:
         update=record['update']
+        hashes=record['sha256']
+        if edition_code(record['manager']['versionName'])>=26020:
+            pack_inputs='No-Start-Credits.roto' not in hashes and all(hashes.get(n)==sha((HERE.parents[1]/'mods'/n).read_bytes()) for n in ('Custom-Music.roto','Unlock-All.roto'))
+        else:pack_inputs='No-Start-Credits.roto' in hashes
         check(update.get('from')=='26.13' and update.get('to')==record['manager']['versionName'] and update.get('statsFrom')=='1.1' and
               update.get('markedBeforeUpdate')==[label+', '+mod_update_badge(record['manager']['versionName']) for label in order[:2]] and
               update['updatedBundles'][-1]=='16978da8-36a3-4a52-a854-3304743086b3' and
-              'mod-update-badges.png' in record['sha256'] and 'No-Start-Credits.roto' in record['sha256'],
+              'mod-update-badges.png' in record['sha256'] and pack_inputs,
               'Missing the 26.13 library, distinct update notices or retained meter family')
     if tuple(map(int, record['manager']['versionName'].split('.'))) >= (26,16):
         check('available-before-download.png' in record['sha256'] and
@@ -327,6 +335,15 @@ def main():
             edition_notes+=('Use **Add mod → Published mods** to browse, see details, and install directly in your private library. Previous imports stay in place when a listing is withdrawn.\n' if tuple(map(int,version.split('.'))) > (26,18) else 'Use **Add mod → Download published mods** for first installs, then choose the individual `.roto` files in Android Files.\n')
             skin_run=features['skin-device']['run']
             edition_notes+=f'- **TEXTURES support:** a compatible pack can open Android Files from the title and select a rigged GLB for the living Granny visual. Sign again and confirm the game update after choosing or restoring. This is not hot reload and does not replace the material or hitbox. [Installed visual and restoration check](https://github.com/{REPO}/actions/runs/{skin_run}). The player download contains neither the pack nor a model.\n'
+        startup_line=f'The optional, separately downloaded **No Start Credits** mod {credits_note}.'
+        stats_line='If you use the separately downloaded **Performance Stats**, its display is 10sp at **50% opacity**, bottom left.'
+        if edition_code(version)>=26020:
+            startup_line='**Quiet startup is built in**, including with no mods enabled. No Start Credits is retired. The upward-facing cat and “wait a sec.” cover the normal Unity startup, not an instant-load promise.'
+            stats_line='In **Mod Menu → Performance Stats** choose the corner, colour and fields, including the last battery reading and Android thermal status.'
+            edition_notes="""- After updating the player, leave Global settings on, tap **Sign Granny**, then approve Android’s **Update** for the game. Do not uninstall either app. Even an empty library now builds the title **Mod Menu** between Play and Quit and **Options → Visuals → More settings** (V-Sync, 30–144 FPS presets, FOV and rendering API on supported hardware).
+- With **Better Controls**, Pause → Controls Positioning opens the six actual game controls; drag and resume without rebuilding. With **TEXTURES**, the button left of Shop opens a centered chooser. Large compatible rigged GLBs are optimized on import; sign again after choosing or restoring. Published mods puts Back and Refresh below the list.
+- **Custom Music** and **Unlock All** are separate 1.0 mods for this player. Use Add mod → Published mods after the compatible pack batch is issued, or import the individual .roto files. Choose title, regular or chase WAVs (including the spider option) in Mod Menu and sign once more. Unlock missing local colours and coin purchases in Mod Menu → Unlock All; no currency or online purchases are granted.
+"""
         notes=d/'notes.md'
         notes.write_text(f'''[**Download 1989.apk**]({url}) · Android 9+. **Player only: no game and no mods are included.** A new installation starts with an empty mod library. An in-place update keeps the library you already have.
 
@@ -335,8 +352,8 @@ To use a mod, download its `.roto` separately from the [mods site](https://1989.
 **What changed in {version}**
 
 {edition_notes}- Each eligible mod shows **{mod_update_badge(version)}**. Tap **1 mod can be updated** (or the plural count) to replace those versions in place, then **Sign Granny** and confirm Android's game **Update**. The player update alone does not rebuild an already installed game.
-- If you use the separately downloaded **Performance Stats**, its display is 10sp at **50% opacity**, bottom left. It displays FPS and milliseconds per delivered game frame, not network latency. Keep your existing pack family and library order.
-- The optional, separately downloaded **No Start Credits** mod {credits_note}. **More options → Global settings file** exports/imports the supported local preferences as readable `global.settings`. It is not a complete save backup.
+- {stats_line} It displays FPS and milliseconds per delivered game frame, not network latency. Keep your existing pack family and library order.
+- {startup_line} **More options → Global settings file** exports/imports the supported local preferences as readable `global.settings`. It is not a complete save backup.
 - Leave **Global settings** on to keep using the same signed game. Do not uninstall the game or 1989 to update.
 
 [Community mods](https://1989.ro.to/mods/) · [Compiler, mods and guide releases](https://github.com/{REPO}/releases). Mods are separate downloads. Tap a library entry to move it up/down. On Home, **Advanced settings → Edit** changes the game name and icon. Under **⋯**: Appearance, Updates, game file and links.

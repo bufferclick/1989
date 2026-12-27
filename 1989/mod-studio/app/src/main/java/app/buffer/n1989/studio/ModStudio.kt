@@ -194,7 +194,10 @@ class ModStudio : Activity() {
         }
         val audit=ModDirectory.compare(live.cards,s.rows)
         val differences=audit.filter { it.different && !it.canUpdate }.associate { it.row.id to "Website v${it.website} · ${it.reason}" }
-        home.show(s, source, next, live.catalogueHint ?: live.note, prefs.getString("modReceipt",null),
+        val installedId=prefs.getString("lastInstalledGame",null)
+        val updateHint=if(global && installedId!=null && installedId==target(s) &&
+            prefs.getString("signedBy:$installedId",null)!=version) "To use the new game features, tap Sign Granny and confirm Android’s Update. Keep your existing game installed." else ""
+        home.show(s, source, next, live.catalogueHint ?: live.note.ifBlank { updateHint }, prefs.getString("modReceipt",null),
             { detail(prefs.getString("modReceiptDetails",null).orEmpty()) },
             { prefs.edit().remove("modReceipt").remove("modReceiptDetails").apply(); draw() },global,{ on->prefs.edit().putBoolean("globalSettings",on).remove("builtFor").apply();live.say() },audit.filter { it.canUpdate }.map { it.row.id }.toSet(),differences,::updateMods, ::addMod, { manage(it, s) }, { menu(it, s) }, version, originalIcon.drawable(s.icon,uriString!=null), ::advanced, ::browseMods, { open(PLAYER_REPO) }, ::detail) {
             when (next) { Next.CHOOSE_GAME -> pick(SOURCE); Next.SIGN -> sign(s); Next.INSTALL -> requestInstall("game"); Next.WORKING -> Unit }
@@ -444,7 +447,7 @@ class ModStudio : Activity() {
         }
         if(code==INSTALL_GAME){resultPending=false;installKind=null
             val id=prefs.getString("installTarget",null);prefs.edit().remove("installTarget").apply()
-            if(result==RESULT_OK){if(id!=null && studioPackage(id)){if(id==prefs.getString("isolatedTarget",null))prefs.edit().remove("isolatedTarget").apply() else prefs.edit().putString("lastInstalledGame",id).remove("sessionTarget").apply()};GameFiles.apk(this).delete();prefs.edit().remove("builtFor").apply();gameToOpen=id;live.say("Game copy installed.");window.decorView.post {launchInstalledGame()}}
+            if(result==RESULT_OK){if(id!=null && studioPackage(id)){if(id==prefs.getString("isolatedTarget",null))prefs.edit().remove("isolatedTarget").apply() else prefs.edit().putString("lastInstalledGame",id).putString("signedBy:$id",version).remove("sessionTarget").apply()};GameFiles.apk(this).delete();prefs.edit().remove("builtFor").apply();gameToOpen=id;live.say("Game copy installed.");window.decorView.post {launchInstalledGame()}}
             else live.say("Installation not completed. Tap Install game to try again.");return
         }
         if (result != RESULT_OK || data == null) return

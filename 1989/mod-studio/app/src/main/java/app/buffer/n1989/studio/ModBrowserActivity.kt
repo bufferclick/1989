@@ -38,7 +38,13 @@ class ModBrowserActivity : Activity() {
     }
     override fun onCreate(saved:Bundle?){
         super.onCreate(saved)
-        frame=FrameLayout(this).apply { fitsSystemWindows=true;setBackgroundColor(ui.pageColor) };setContentView(frame)
+        frame=FrameLayout(this).apply {
+            setBackgroundColor(ui.pageColor)
+            if(android.os.Build.VERSION.SDK_INT>=35)setOnApplyWindowInsetsListener { view,insets ->
+                val edges=insets.getInsets(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout() or android.view.WindowInsets.Type.ime())
+                view.setPadding(edges.left,edges.top,edges.right,edges.bottom);insets
+            } else fitsSystemWindows=true
+        };setContentView(frame)
         browse=ui.col().apply { isFocusableInTouchMode=true };frame.addView(browse,-1,-1)
         selected=saved?.getString("detail");val root=browse
         val header=ui.row();ui.pad(header,16,16,4);root.addView(header)
@@ -63,7 +69,7 @@ class ModBrowserActivity : Activity() {
         if(busy)return;busy=true;notice="Checking the website…";showRows();val edition=version
         io.execute {
             val result=runCatching { ModUpdates.check(edition) }
-            runOnUiThread { if(!isDestroyed && !isFinishing){busy=false;cards=result.getOrNull()?.cards.orEmpty();notice=when {result.isFailure->"Couldn't load the catalogue. Check your connection, then refresh.";result.getOrNull()?.complete!=true->"Community listings unavailable. Showing verified website mods.";else->""};rows=library.items();showRows();selected?.let { key -> cards.singleOrNull { it.key==key }?.let(::openDetails) ?: closeDetails() }} }
+            runOnUiThread { if(!isDestroyed && !isFinishing){busy=false;cards=result.getOrNull()?.cards.orEmpty();notice=when {result.isFailure->"Couldn't load the catalogue. Check your connection, then refresh.";result.getOrNull()?.complete!=true->"Some listings unavailable. Showing the mods we could verify.";else->""};rows=library.items();showRows();selected?.let { key -> cards.singleOrNull { it.key==key }?.let(::openDetails) ?: closeDetails() }} }
         }
     }
     private fun install(card:ModDirectory.Card,action:ModDirectory.Action){

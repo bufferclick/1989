@@ -30,6 +30,7 @@ def require(ok,why):
 
 
 def observed(kind,row):
+    built_in=edition_code(row.get('edition','26.18'))>=26020
     if kind=='skin-device':
         views=row['views'];overview=row['overview'];apks=row['apks'];cases={'empty','narrow','wide','restored'}
         require(row['isolatedView']=='upperBody' and set(views)==set(overview)==cases and set(apks)=={'original','empty','narrow','wide','restored','disabled'},'Missing installed visual case')
@@ -44,7 +45,12 @@ def observed(kind,row):
         require(row['otherOriginalObjectsChecked']>=row['physicsAndAnimationObjects']>10 and len({apks[k] for k in ('narrow','wide','empty')})==3 and all(re.fullmatch(r'[a-f0-9]{64}',h) for h in apks.values()),'Missing installed comparison, original bindings or restoration')
     elif kind=='boot-check':
         def cold(r,visible):return r['sampleHz']==6 and r['stockMatches']>=2 and r['signedFrames']>=2 and (r['signedMatches']>=2 if visible else r['signedMatches']==0)
-        require(cold(row['unity'],False) and cold(row['withoutStats'],False) and cold(row['restored'],True) and row['emulatedBatteryC']==[31.6,35.7] and row['creditsUpdate']==['1.0','1.1'],'Missing cold-launch on, off, solo, updated mod or visible battery readings')
+        require(cold(row['unity'],False) and cold(row['withoutStats'],False) and row['emulatedBatteryC']==[31.6,35.7],'Missing cold comparison or visible battery readings')
+        if built_in:
+            require(row.get('builtInWithZeroMods') is True and row['stockPlaylist']==[['',2.0],['DVloperskylt3',2.0],['OmGiCredit_GrannyProjects',3.5]] and
+                    row['installedSplashFlags']==[True,True] and len(row['installedPlaylist'])==1 and row['installedPlaylist'][0][0]=='' and abs(row['installedPlaylist'][0][1]-.04)<1e-6 and
+                    len(row['scores'])==2 and all(s['stockMatches']>=2 and s['signedPeak']<.70 for s in row['scores']),'Missing mandatory quiet boot with zero enabled mods')
+        else:require(cold(row['restored'],True) and row['creditsUpdate']==['1.0','1.1'],'Missing historical Credits pack update and off control')
     elif kind=='settings-file':
         s=row['sensitivity'];layout=row['layout'];require(s['group'] in ('integers','decimals') and abs(s['differentThumb']-s['importedThumb'])>60 and abs(s['importedThumb']-layout['sensitivityChosen'])<=2 and math.dist(row['differentStick'],row['restoredStick'])>120 and math.dist(row['restoredStick'],layout['movedAt'])<=6 and row['fullDocumentMatchedAfterColdLaunch'] and row['unknownKeyRejected'],'Missing independently changed and restored game controls')
     elif kind=='better-controls':
@@ -58,20 +64,27 @@ def observed(kind,row):
             stock,moved,cold,reset=points
             require(math.dist(stock,moved)>120 and math.dist(cold,moved)<=6 and math.dist(reset,stock)<=8,'Position failed to move, persist or reset in the same installed game')
     elif kind=='mixed-profiles':
-        require(row['enabled']==['Legacy-Granny','Fast-Intro','Granny-Spawn-Selector','Better-Controls','No-Start-Credits','TEXTURES'] and
-                row['restoredBundle'] is True and row['sameSigner'] is True and type(row['selectedMesh']) is int and row['selectedMesh']>0 and row['selectedMesh']!=588 and
-                .82<row['titleMaskIoU']<=1 and row['roomStop']==3 and 1220<row['x']<1245,'Missing mixed sign, picker, room selection or original asset restore')
+        require(row['sameSigner'] is True and type(row['selectedMesh']) is int and row['selectedMesh']>0 and row['selectedMesh']!=588 and row['roomStop']==3 and 1220<row['x']<1245,'Missing installed mixed game or selector')
+        if built_in:
+            require(row['enabled']==['Custom-Music','Classic-Wake','Low-gravity','GrannyOptimized','Legacy-Granny','Fast-Intro','Granny-Spawn-Selector','Better-Controls','TEXTURES'] and
+                    all(row.get(k) is True for k in ('leftOfShop','restoredActorAndRun','nextSignModesRestored')) and row['wakeClips']==3 and row['selectedTracks']==['title','chase'],'Missing nine-pack composition, retained sounds or next-sign restore')
+        else:require(row['enabled']==['Legacy-Granny','Fast-Intro','Granny-Spawn-Selector','Better-Controls','No-Start-Credits','TEXTURES'] and
+                     row['restoredBundle'] is True and .82<row['titleMaskIoU']<=1,'Missing historical mixed sign, picker or original asset restore')
         ids=[row[k] for k in ('game','hudSha256','pauseSha256')]
         require(len(set(ids))==3 and all(re.fullmatch(r'[a-f0-9]{64}',v) for v in ids),'Missing distinct installed game, HUD and Pause observations')
     elif kind=='native-catalogue':
-        # The eight reviewed file URLs are the release contract of 26.19, not
-        # whatever happens to be listed on a future development website.
-        require(row.get('edition')=='26.19','No reviewed catalogue contract for this edition')
-        urls=json.loads((Path(__file__).resolve().parents[1]/'ci/fixtures/public-26.19/site-files.json').read_bytes())
-        keys=['buffer.no-start-credits','buffer.better-controls','buffer.better-controls','buffer.double-saturation']
-        require(row.get('unlistedLegacyKept') is True and row.get('publishedModDetails') is True and row['siteCards']==len(urls)==8 and row['verifiedPaths']==[urls[k] for k in keys], 'Missing published mod page or unexpected private transfer')
+        edition=row.get('edition');require(edition in ('26.19','26.20'),'No reviewed catalogue contract for this edition')
+        folder='catalogue-26.20' if built_in else 'public-26.19'
+        urls=json.loads((Path(__file__).resolve().parents[1]/'ci/fixtures'/folder/'site-files.json').read_bytes())
+        first='buffer.performance-stats' if built_in else 'buffer.no-start-credits'
+        paths=[urls[k] for k in (first,'buffer.better-controls','buffer.better-controls','buffer.double-saturation')]
+        off='Performance Stats' if built_in else 'No Start Credits'
+        if built_in:
+            require(row.get('publishedCards')==9 and row.get('editionFiles')==['Custom-Music.roto','Unlock-All.roto'],'Missing optional edition releases')
+            paths += ['/'+n for n in row['editionFiles']]
+        require(row.get('unlistedLegacyKept') is True and row.get('publishedModDetails') is True and row['siteCards']==len(urls)==(7 if built_in else 8) and row['verifiedPaths']==paths, 'Missing published mod page or unexpected private transfer')
         require(all(row[k] is True for k in ('retiredRowRemoved','retiredImportRefused','retainedOff','privateInstall','corruptFileRejected','websiteOlderReported','verifiedDowngradeDisabled','sharedDownloadsUnchanged')) and
-                row['retainedOrder']==['Better Controls, By bufferclick, In use','No Start Credits, By bufferclick, Off','Legacy: Granny, By Buffer, In use'], 'Missing native library migration, private install or downgrade refusal')
+                row['retainedOrder']==['Better Controls, By bufferclick, In use',off+', By bufferclick, Off','Legacy: Granny, By Buffer, In use'], 'Missing native library migration, private install or downgrade refusal')
     else:raise ValueError('Unknown fixture')
 
 

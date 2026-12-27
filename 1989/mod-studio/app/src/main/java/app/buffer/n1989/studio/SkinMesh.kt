@@ -12,7 +12,7 @@ import kotlin.math.sqrt
  * asset path, material, component, callback, bind matrix for the game, or code to execute. */
 internal class SkinMesh(val vertices:ByteArray, val indices:ByteArray, val count:Int, val triangles:Int, val inputVertices:Int, val inputTriangles:Int) {
     companion object {
-        const val MAX_BYTES=64*1024*1024; private const val MAX_VERTICES=500_000; private const val MAX_INDICES=3_000_000; const val NV=4096; const val NI=24576
+        const val NV=4096; const val NI=24576
         private fun need(ok:Boolean,message:String){require(ok){message}}
         private fun integer(v:Any?):Int {
             need(v is Int || v is Long && v in 0L..Int.MAX_VALUE.toLong(),"Expected a non-negative integer")
@@ -34,7 +34,7 @@ internal class SkinMesh(val vertices:ByteArray, val indices:ByteArray, val count
         fun decode(data:ByteArray,rig:JSONArray)=decode(ByteBuffer.wrap(data),rig)
         fun decode(source:ByteBuffer,rig:JSONArray):SkinMesh {
             val buf=source.slice().order(ByteOrder.LITTLE_ENDIAN); val size=buf.remaining()
-            need(size in 32..MAX_BYTES,"Use a GLB up to 64 MiB")
+            need(size>=32,"Incomplete GLB")
             need(buf.getInt(0)==0x46546c67 && buf.getInt(4)==2 && buf.getInt(8)==size,"Expected GLB 2.0")
             val j=buf.getInt(12);need(j in 4..minOf(1024*1024,size-28) && j%4==0 && buf.getInt(16)==0x4e4f534a,"Invalid JSON chunk")
             val bin=j+28;val length=buf.getInt(j+20);need(length>0 && length%4==0 && bin+length.toLong()==size.toLong() && buf.getInt(j+24)==0x004e4942,"Expected one embedded BIN chunk")
@@ -49,8 +49,8 @@ internal class SkinMesh(val vertices:ByteArray, val indices:ByteArray, val count
             }
             val prim=doc.one("meshes").one("primitives");val skin=doc.one("skins");val a=prim.getJSONObject("attributes");need(prim.n("mode",4)==4,"Use indexed triangles")
             val ids=listOf(a.n("POSITION"),a.n("NORMAL"),a.n("TEXCOORD_0"),a.n("JOINTS_0"),a.n("WEIGHTS_0"),prim.n("indices"),skin.n("inverseBindMatrices"));need(ids.toSet().size==7,"Missing or aliased geometry columns")
-            val pos=read(ids[0],"VEC3",3,MAX_VERTICES,5126);val norm=read(ids[1],"VEC3",3,MAX_VERTICES,5126);val uv=read(ids[2],"VEC2",2,MAX_VERTICES,5126,5121,5123);val joints=read(ids[3],"VEC4",4,MAX_VERTICES,5121,5123);val weights=read(ids[4],"VEC4",4,MAX_VERTICES,5126,5121,5123)
-            val ix=read(ids[5],"SCALAR",1,MAX_INDICES,5121,5123,5125);val inv=read(ids[6],"MAT4",16,39,5126);val names=skin.getJSONArray("joints");val n=pos.count
+            val pos=read(ids[0],"VEC3",3,Int.MAX_VALUE,5126);val norm=read(ids[1],"VEC3",3,Int.MAX_VALUE,5126);val uv=read(ids[2],"VEC2",2,Int.MAX_VALUE,5126,5121,5123);val joints=read(ids[3],"VEC4",4,Int.MAX_VALUE,5121,5123);val weights=read(ids[4],"VEC4",4,Int.MAX_VALUE,5126,5121,5123)
+            val ix=read(ids[5],"SCALAR",1,Int.MAX_VALUE,5121,5123,5125);val inv=read(ids[6],"MAT4",16,39,5126);val names=skin.getJSONArray("joints");val n=pos.count
             need(n>=3 && listOf(norm,joints,uv,weights).all{it.count==n} && ix.count%3==0 && inv.count==names.length() && rig.length()==39,"Inconsistent vertex or joint tables")
             val stock=(0 until rig.length()).associateBy{rig.getJSONObject(it).getString("name")};val map=IntArray(names.length()){i->
                 val name=nodes.getJSONObject(integer(names.get(i))).getString("name");val k=requireNotNull(stock[name]){"Unknown stock joint"};val rest=rig.getJSONObject(k).getJSONArray("inverseBind")
@@ -59,17 +59,16 @@ internal class SkinMesh(val vertices:ByteArray, val indices:ByteArray, val count
             val vb=ByteBuffer.allocate(NV*72).order(ByteOrder.LITTLE_ENDIAN);val ib=ByteBuffer.allocate(NI*2).order(ByteOrder.LITTLE_ENDIAN)
             // Validate all source attributes, even on vertices later removed by the reducer.
             // No arrays of objects proportional to the number of high-resolution vertices.
-            val bone=ByteArray(n)
             for(i in 0 until n){
-                var length2=0f;var normal2=0f;var sum=0f;var strongest=-1f
+                var length2=0f;var normal2=0f;var sum=0f
                 for(c in 0..2){val p=pos.f(i,c);length2+=p*p;val v=norm.f(i,c);normal2+=v*v}
                 need(length2<=1e6f && sqrt(normal2) in .9f..1.1f,"Check the mesh units and normals")
                 need(abs(uv.f(i,0))<=1e4f && abs(1f-uv.f(i,1))<=1e4f,"UV outside visual profile")
-                for(c in 0..3){val w=weights.f(i,c);val joint=joints.u(i,c);need(w>=0 && joint in map.indices,"Invalid skin influence");sum+=w;if(w>strongest){strongest=w;bone[i]=map[joint].toByte()}}
+                for(c in 0..3){val w=weights.f(i,c);val joint=joints.u(i,c);need(w>=0 && joint in map.indices,"Invalid skin influence");sum+=w}
                 need(abs(sum-1f)<.002f,"Use normalized bone weights")
             }
-            val sourceIndices=IntArray(ix.count){ix.u(it,0).also{k->need(k<n,"Missing triangle vertex")}}
-            val mesh=SkinReduction.fit(pos,bone,sourceIndices,NV,NI)
+            fun dominant(i:Int):Int {var best=0;for(c in 1..3)if(weights.f(i,c)>weights.f(i,best))best=c;return map[joints.u(i,best)]}
+            val mesh=SkinReduction.fit(pos,ix,::dominant,NV,NI)
             for((i,srcVertex) in mesh.vertices.withIndex()){
                 var mag=0f;for(c in 0..2){val v=norm.f(srcVertex,c);mag+=v*v};mag=sqrt(mag)
                 for(c in 0..2){val sign=if(c==2)-1 else 1;vb.putFloat(i*24+c*4,pos.f(srcVertex,c)*sign);vb.putFloat(i*24+12+c*4,norm.f(srcVertex,c)*sign/mag)}

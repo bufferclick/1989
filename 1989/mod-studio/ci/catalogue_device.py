@@ -38,6 +38,11 @@ class Website:
         self.rows = json.loads((ROOT / '1989roto/web/src/mod-releases.json').read_bytes())
         self.extra = json.loads((D / 'site-updates.json').read_bytes())
         self.rows += self.extra
+        sys.path.insert(0,str(ROOT/'1989roto/tools'))
+        from catalogue import release
+        self.edition='26.20'; tag='roto-mods-'+self.edition
+        self.edition_files=['Custom-Music.roto','Unlock-All.roto']
+        self.batch=[release(STACK/name,tag=tag)|{'requiresPlayer':self.edition} for name in self.edition_files]
         self.cards = json.loads((D / 'cards.json').read_bytes())
         assert {m['id'] for m in self.cards} == {r['id'] for r in self.rows}
         self.paths = {r['id']: pack_path(r) for r in self.rows}
@@ -68,6 +73,10 @@ class Website:
             return json.dumps(dict(schema=1, mods=[m for m in cards if m['id'] not in local],
                                    siteMods=[m for m in cards if m['id'] in local], updates=[], siteUpdates=self.extra,
                                    playerUpdates=[r for r in rows if r['id'] not in local], siteFiles=paths)).encode()
+        if path=='/official-mods.json':
+            return json.dumps(dict(schema=1,tag='roto-mods-'+self.edition,channel='stable',playerUpdates=self.batch)).encode()
+        if path.lstrip('/') in self.edition_files:
+            self.gets.append(path);return (STACK/path[1:]).read_bytes()
         if path in self.assets:
             self.gets.append(path)
             data = self.assets[path]
@@ -190,7 +199,7 @@ def check():
         node('2 mods loaded')
 
         before = downloads()
-        total = len(site.cards)
+        total = len(site.cards)+len(site.batch)
         browse(total)
         tap('Filter by category')
         tap('Gameplay')
@@ -235,14 +244,20 @@ def check():
         tap('Back')
         node('4 mods loaded')
         browse(total)
-        assert total==7
+        assert total==9
+        for name in site.edition_files:
+            title=Path(name).stem.replace('-',' ')
+            search(title.replace(' ','%s'),total);tap('Details: '+title);node('Requires player 26.20 or later')
+            tap('Install: '+title);node(title+': Added to your library.');node('In library: '+title)
+            tap('Back to published mods');tap('Back');browse(total)
+        tap('Back');node('6 mods loaded');browse(total)
         ui.tap(ui.wait(lambda n:n.get('class')=='android.widget.EditText' and n.get('package')==PKG))
         ui.shell('input','text','Lantern');node(f'0 of {total} mods');node('No matching mods')
         expected = [STATS, BETTER, BETTER, DOUBLE]
-        assert site.gets == [site.paths[k] for k in expected], site.gets
+        assert site.gets == [site.paths[k] for k in expected]+['/'+n for n in site.edition_files], site.gets
         assert downloads() == before
         result = dict(source=os.environ['GITHUB_SHA'], edition=edition, run=int(os.environ['GITHUB_RUN_ID']),
-                      siteCards=total, unlistedLegacyKept=True, publishedModDetails=True, retiredRowRemoved=True, retiredImportRefused=True, retainedOrder=retained,
+                      siteCards=len(site.cards),publishedCards=total,editionFiles=site.edition_files,unlistedLegacyKept=True, publishedModDetails=True, retiredRowRemoved=True, retiredImportRefused=True, retainedOrder=retained,
                       retainedOff=True, privateInstall=True, corruptFileRejected=True, websiteOlderReported=True,
                       verifiedDowngradeDisabled=True, sharedDownloadsUnchanged=True, verifiedPaths=site.gets)
         (D / 'catalogue-device.json').write_text(json.dumps(result, indent=2) + '\n')

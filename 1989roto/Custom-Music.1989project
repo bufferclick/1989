@@ -1,0 +1,13 @@
+{
+  "schema": 2,
+  "bundleUuid": "5ad68a54-02c9-4141-ad86-cec58771c4dd",
+  "modId": "buffer.custom-music",
+  "creator": "bufferclick",
+  "version": "1.0",
+  "apkName": "MyCoolMod.apk",
+  "appName": "",
+  "bundleId": "app.buffer.n1989.grannylegacy.modded",
+  "iconFile": "",
+  "modFolder": "mods-src/custom-music",
+  "modTitle": "Custom Music"
+}

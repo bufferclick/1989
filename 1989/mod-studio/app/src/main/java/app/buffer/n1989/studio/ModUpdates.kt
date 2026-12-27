@@ -3,6 +3,7 @@ package app.buffer.n1989.studio
 import android.content.Context
 import app.buffer.n1989.GitHubManager
 import app.buffer.n1989.publicModListings
+import app.buffer.n1989.readOfficialMods
 import app.buffer.n1989.readModRelease
 import app.buffer.n1989.ManagerOffer
 import app.buffer.n1989.Library
@@ -79,12 +80,15 @@ internal object ModUpdates {
         val releases get()=cards.mapNotNull { it.release }
     }
     fun check(playerEdition:String):CheckResult {
-        val feed=get(modCatalogueOrigin+"catalogue.json") { stream ->
+        val site=runCatching { get(modCatalogueOrigin+"catalogue.json") { stream ->
             val out=ByteArrayOutputStream();PackageFormat.transfer(stream,out,256*1024L);JSONObject(out.toString("UTF-8"))
-        }
-        val rows=parse(feed,playerEdition,includingNewerPlayers=true)
+        } }
+        val batch=runCatching { readOfficialMods()?.let{(tag,text)->parse(JSONObject(text),playerEdition,tag,includingNewerPlayers=true)}.orEmpty() }
         val community=runCatching { published() }
-        return CheckResult(ModDirectory.cards(feed,rows,community.getOrNull() ?: JSONObject(),playerEdition),community.isSuccess)
+        val siteCards=site.getOrNull()?.let{feed->ModDirectory.cards(feed,parse(feed,playerEdition,includingNewerPlayers=true),community.getOrNull() ?: JSONObject(),playerEdition)}.orEmpty()
+        val cards=EditionMods.join(siteCards,batch.getOrNull().orEmpty(),playerEdition)
+        require(site.isSuccess || cards.isNotEmpty()){ "Mod catalogue unavailable." }
+        return CheckResult(cards,site.isSuccess && batch.isSuccess && community.isSuccess)
     }
     private fun <T> verified(c:Context,r:Release,save:(File)->T):T {
         val file=File.createTempFile("catalogue-",".roto",c.cacheDir)

@@ -27,21 +27,26 @@ class SkinMeshTest {
         assertEquals(listOf(0,2,1),(0..2).map{ix.getShort(it*2).toInt()});assertTrue(m.indices.drop(6).all{it==0.toByte()})
     }
     @Test fun dense32BitGridIsReducedNotRejectedOrTruncated(){
-        val side=257;val n=side*side;val data=ByteBuffer.allocate(n*70).order(ByteOrder.LITTLE_ENDIAN)
+        val steps=1024;val side=steps+1;val n=side*side;val jsonSize=4096
+        // >64 MiB of actual positions, weights and faces, not a padded tiny triangle.
+        val glb=ByteBuffer.allocateDirect(28+jsonSize+n*70).order(ByteOrder.LITTLE_ENDIAN)
+        glb.position(28+jsonSize);val data=glb.slice().order(ByteOrder.LITTLE_ENDIAN)
         val views=JSONArray();val access=JSONArray()
         fun column(count:Int,type:String,fmt:Int,write:()->Unit):Int {while(data.position()%4!=0)data.put(0);val start=data.position();write();views.put(JSONObject().put("buffer",0).put("byteOffset",start).put("byteLength",data.position()-start));access.put(JSONObject().put("bufferView",views.length()-1).put("count",count).put("type",type).put("componentType",fmt));return access.length()-1}
-        val attrs=JSONObject();attrs.put("POSITION",column(n,"VEC3",5126){repeat(n){data.putFloat((it%side)/256f).putFloat((it/side)/256f).putFloat(0f)}})
+        val attrs=JSONObject();attrs.put("POSITION",column(n,"VEC3",5126){repeat(n){data.putFloat((it%side)/steps.toFloat()).putFloat((it/side)/steps.toFloat()).putFloat(0f)}})
         attrs.put("NORMAL",column(n,"VEC3",5126){repeat(n){data.putFloat(0f).putFloat(0f).putFloat(1f)}})
         attrs.put("TEXCOORD_0",column(n,"VEC2",5126){repeat(n){data.putFloat(0f).putFloat(0f)}})
         attrs.put("JOINTS_0",column(n,"VEC4",5121){repeat(n){data.putInt(0)}})
         attrs.put("WEIGHTS_0",column(n,"VEC4",5121){repeat(n){data.putInt(255)}});access.getJSONObject(4).put("normalized",true)
-        val ix=column(6*256*256,"SCALAR",5125){for(y in 0 until 256)for(x in 0 until 256){val i=y*side+x;data.putInt(i).putInt(i+1).putInt(i+side).putInt(i+1).putInt(i+side+1).putInt(i+side)}}
+        val ix=column(6*steps*steps,"SCALAR",5125){for(y in 0 until steps)for(x in 0 until steps){val i=y*side+x;data.putInt(i).putInt(i+1).putInt(i+side).putInt(i+1).putInt(i+side+1).putInt(i+side)}}
         val bind=column(1,"MAT4",5126){for(i in 0..15)data.putFloat(if(i%5==0)1f else 0f)}
         val doc=JSONObject().put("asset",JSONObject().put("version","2.0")).put("buffers",JSONArray().put(JSONObject().put("byteLength",data.position()))).put("accessors",access).put("bufferViews",views)
             .put("meshes",JSONArray().put(JSONObject().put("primitives",JSONArray().put(JSONObject().put("attributes",attrs).put("indices",ix)))))
             .put("nodes",JSONArray().put(JSONObject().put("name","Root"))).put("skins",JSONArray().put(JSONObject().put("inverseBindMatrices",bind).put("joints",JSONArray().put(0))))
-        var json=doc.toString();while(json.length%4!=0)json+=" ";val glb=ByteBuffer.allocate(28+json.length+data.position()).order(ByteOrder.LITTLE_ENDIAN);glb.putInt(0x46546c67).putInt(2).putInt(glb.capacity()).putInt(json.length).putInt(0x4e4f534a).put(json.toByteArray()).putInt(data.position()).putInt(0x004e4942).put(data.array(),0,data.position());val m=SkinMesh.decode(glb.array(),rig())
-        assertEquals(66049,m.inputVertices);assertEquals(131072,m.inputTriangles);assertTrue(m.triangles in 7000..8192);assertTrue(m.count in 3500..4096)
+        val json=doc.toString().toByteArray();check(json.size<=jsonSize);val end=28+jsonSize+data.position();check(end>64*1024*1024)
+        glb.position(0);glb.limit(end);glb.putInt(0x46546c67).putInt(2).putInt(end).putInt(jsonSize).putInt(0x4e4f534a).put(json);repeat(jsonSize-json.size){glb.put(32.toByte())}
+        glb.putInt(data.position()).putInt(0x004e4942);glb.position(0);val m=SkinMesh.decode(glb,rig())
+        assertEquals(n,m.inputVertices);assertEquals(2*steps*steps,m.inputTriangles);assertTrue(m.triangles in 7000..8192);assertTrue(m.count in 3500..4096)
         val v=le(m.vertices);val ids=le(m.indices);val used=(0 until m.triangles*3).map{ids.getShort(2*it).toInt()};assertTrue(used.all{it in 0 until m.count});assertTrue(used.maxOf{v.getFloat(24*it)}>0.95f && used.minOf{v.getFloat(24*it)}<0.05f)
     }
     private fun refused(bytes:ByteArray,rig:JSONArray=rig()){assertTrue("incompatible model accepted",runCatching{SkinMesh.decode(bytes,rig)}.isFailure)}

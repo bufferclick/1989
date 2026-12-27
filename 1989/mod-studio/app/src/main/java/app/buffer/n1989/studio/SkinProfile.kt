@@ -5,8 +5,7 @@ import java.security.MessageDigest
 import java.nio.channels.FileChannel
 import app.buffer.n1989.title.STOCK_SHA
 import app.buffer.n1989.title.hex
-import java.io.File
-import java.io.InputStream
+import java.io.*
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import org.json.JSONObject
@@ -19,24 +18,42 @@ internal object SkinProfile {
     fun current(c:Context,scope:String)=store(c).getString(scope,null)?.also{require(it.matches(Regex("[0-9a-f]{64}")))}
     fun spec(c:Context)=c.assets.open("textures.json").bufferedReader().use{JSONObject(it.readText())}.also{require(it.getString("stock")==STOCK_SHA && it.getInt("schema")==1 && (!it.getBoolean("observer") || c.packageName=="app.buffer.n1989.player.rehearsal"))}
     private fun decode(file:File,spec:JSONObject)=file.inputStream().channel.use { channel ->
-        require(channel.size() in 32L..SkinMesh.MAX_BYTES.toLong()){"Use an embedded GLB up to 64 MiB"}
+        require(channel.size() in 32L..Int.MAX_VALUE.toLong()){"This GLB exceeds Android's single-buffer address range"}
         SkinMesh.decode(channel.map(FileChannel.MapMode.READ_ONLY,0,channel.size()),spec.getJSONArray("bones"))
+    }
+    private const val CACHE=0x534B4E32
+    private fun hash(file:File):String {
+        val md=MessageDigest.getInstance("SHA-256");file.inputStream().use{src->val b=ByteArray(65536);while(true){val n=src.read(b);if(n<0)break;md.update(b,0,n)}};return hex(md.digest())
     }
     @Synchronized fun select(c:Context,scope:String,src:InputStream):SkinMesh = src.use { input ->
         val folder=dir(c,scope);check(folder.isDirectory||folder.mkdirs());val temp=File.createTempFile("import-",null,folder)
         try {
-            val md=MessageDigest.getInstance("SHA-256");val chunk=ByteArray(64*1024);var total=0L
-            temp.outputStream().use { out->while(true){val n=input.read(chunk);if(n<0)break;total+=n;require(n>0 && total<=SkinMesh.MAX_BYTES){"Use a GLB up to 64 MiB"};md.update(chunk,0,n);out.write(chunk,0,n)} }
-            val mesh=decode(temp,spec(c));val digest=hex(md.digest());check(temp.renameTo(File(folder,digest)))
-            check(store(c).edit().putString(scope,digest).commit());folder.listFiles()?.filter{it.name!=digest}?.forEach{it.delete()};mesh
+            val header=ByteArray(12);val stream=DataInputStream(input);stream.readFully(header)
+            val h=ByteBuffer.wrap(header).order(ByteOrder.LITTLE_ENDIAN)
+            require(h.int==0x46546c67 && h.int==2){"Expected a GLB 2.0 model"};val length=h.int.toLong() and 0xffffffffL
+            require(length in 32L..Int.MAX_VALUE.toLong()){"This GLB exceeds Android's single-buffer address range"}
+            require(folder.usableSpace>=length+4L*1024*1024){"Not enough free space to optimize this model"}
+            temp.outputStream().buffered().use { out->out.write(header);val b=ByteArray(65536);var left=length-header.size
+                while(left>0){val n=stream.read(b,0,minOf(left,b.size.toLong()).toInt());require(n>0){"Incomplete GLB"};out.write(b,0,n);left-=n};require(stream.read()==-1){"Unexpected trailing GLB data"} }
+            val mesh=decode(temp,spec(c));val cache=File.createTempFile("optimized-",null,folder)
+            try {
+                DataOutputStream(cache.outputStream().buffered()).use{out->for(i in intArrayOf(CACHE,mesh.count,mesh.triangles,mesh.inputVertices,mesh.inputTriangles))out.writeInt(i);out.write(mesh.vertices);out.write(mesh.indices)}
+                val id=hash(cache);val dest=File(folder,id);check(cache.renameTo(dest));check(store(c).edit().putString(scope,id).commit())
+                folder.listFiles()?.filter{it!=dest}?.forEach{it.delete()};mesh
+            }finally{cache.delete()}
         } finally { temp.delete() }
     }
     @Synchronized fun restore(c:Context,scope:String){val folder=dir(c,scope);check(store(c).edit().remove(scope).commit());folder.listFiles()?.forEach{it.delete()}}
     @Synchronized fun selected(c:Context,scope:String,spec:JSONObject):SkinMesh? {
         val digest=current(c,scope)?:return null;val f=File(dir(c,scope),digest)
-        require(f.length() in 32L..SkinMesh.MAX_BYTES.toLong());val md=MessageDigest.getInstance("SHA-256")
-        f.inputStream().use { input->val chunk=ByteArray(64*1024);while(true){val n=input.read(chunk);if(n<0)break;md.update(chunk,0,n)} }
-        check(hex(md.digest())==digest){"Chosen visual changed; choose the file again"};return decode(f,spec)
+        check(hash(f)==digest){"Chosen visual changed; choose the file again"}
+        // Old releases stored the original validated GLB. Never delete a user's
+        // working selection during an app update. New picks need no second reduction.
+        DataInputStream(f.inputStream().buffered()).use { src->if(src.readInt()==CACHE){
+            val n=src.readInt();val t=src.readInt();val ni=src.readInt();val ti=src.readInt()
+            check(n in 1..SkinMesh.NV && t in 1..SkinMesh.NI/3 && ni>=n && ti>=t && f.length()==20L+SkinMesh.NV*72+SkinMesh.NI*2)
+            return SkinMesh(ByteArray(SkinMesh.NV*72).also(src::readFully),ByteArray(SkinMesh.NI*2).also(src::readFully),n,t,ni,ti)
+        }};return decode(f,spec)
     }
     fun apply(block:JSONObject,data:ByteArray,mesh:SkinMesh?,id:Long,manager:String,profile:String){
         fun url(m:String,p:String)="roto1989://$m/textures?profile=$p&pad=".padEnd(190,'0').toByteArray(Charsets.US_ASCII)

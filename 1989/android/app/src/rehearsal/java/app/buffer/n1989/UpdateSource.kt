@@ -36,7 +36,7 @@ internal fun readOfficialMods(): Pair<String,String>? {
         if(c.responseCode==404)return null
         require(c.responseCode==200)
         return c.inputStream.use { src -> java.io.ByteArrayOutputStream().use { out ->
-            PackageFormat.transfer(src,out,256*1024L);"roto-mods-26.18" to out.toString("UTF-8")
+            PackageFormat.transfer(src,out,256*1024L);out.toString("UTF-8").let { org.json.JSONObject(it).getString("tag") to it }
         } }
     } finally { c.disconnect() }
 }

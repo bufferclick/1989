@@ -29,7 +29,7 @@ final class StartupScreen {
     StartupScreen(FrameLayout root, TextureView routed){
         this.root=root;this.routed=routed;page=new TextView(root.getContext());
         page.setBackgroundColor(Color.BLACK);page.setTextColor(0xffcccccc);page.setGravity(Gravity.CENTER);
-        page.setTypeface(android.graphics.Typeface.MONOSPACE);page.setTextSize(16);page.setText("..\nw\n\nwait a sec.");page.setContentDescription("wait a sec. Tap to show game.");
+        page.setTypeface(android.graphics.Typeface.MONOSPACE);page.setTextSize(16);page.setText("wait a sec.\n\n..\nw");page.setContentDescription("wait a sec. Tap to show game.");
         // An unsupported driver or an unusual scene must never lock the user out.
         page.setOnClickListener(v->finish());root.addView(page,new FrameLayout.LayoutParams(-1,-1));
         main.post(next);
