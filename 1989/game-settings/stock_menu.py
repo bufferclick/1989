@@ -25,6 +25,11 @@ def collect(apk):
             if scene=='title' and re.search(r'Inventory|ItemSkins|InvB$|SkinInv|/WPKey|/CarKey',path,re.I) and not re.search('TextMesh|/Label|Background|Checkmark',path,re.I):match=True
             for part in sf.objects[g].read_typetree()['m_Component']:
                 o=sf.objects[part['component']['m_PathID']];kind=o.type.name if o.type.name!='MonoBehaviour' else level.script(o)[1]
+                if scene=='title' and kind=='ToggleOn_CertainColor' and '/InventorySkins/' in path:
+                    t=level.typed(o);result.setdefault('inventoryOptions',[]).append([path,t['ItemColoredPref'],t['PrefIntSpecific'],t['SpecificNameForColorPref']])
+                if scene=='title' and path.startswith('UI/Shop/') and kind=='UnityEngine.UI.Button':
+                    for c in level.typed(o)['m_OnClick']['m_PersistentCalls']['m_Calls']:
+                        if 'Buy' in c['m_MethodName']:result.setdefault('coinOptions',[]).append([path,c['m_MethodName']])
                 if kind=='ColorToyCapsule':
                     t=level.typed(o);result['capsuleTargets']={k:[v,(b.path(b.tr[g2].path_id) if g2 in b.tr else '') if not v['m_FileID'] else target.peek_name(),target.type.name] for k in ('InvB','WPKey_Rainbow','CarKey_Pink','Pliers','Screwdriver','InsertCoin') for v in [t[k]] for target in [(sf if v['m_FileID']==0 else read(banks['sharedassets0.assets'])).objects[v['m_PathID']]] for g2 in [target.path_id if v['m_FileID'] or target.type.name=='GameObject' else (target.parse_monobehaviour_head() if target.type.name=='MonoBehaviour' else target.read()).m_GameObject.m_PathID]}
                 if kind=='AudioSource' and re.search(r'music|chase|theme|ambient|ambien|spider|button|click',path,re.I):

@@ -71,7 +71,7 @@ class ModCatalogueTest {
             .put("siteFiles",JSONObject().put(j.getString("id"),path))
         assertEquals(path,ModUpdates.parse(f,"26.18").single().sitePath)
         assertThrows(Exception::class.java){ModUpdates.parse(f,"26.18",tag)}
-        for (bad in listOf("//example.org"+path,path+"?x",path.replace("/packs/","/else/"),path.replace(digest,"b".repeat(64)),path.replace("No-Start-Credits","../other"))) {
+        for (bad in listOf("//example.org"+path,path+"?x",path.replace("/packs/","/else/"),path.replace(digest,"b".repeat(64)),path.replace("Example-Menu","../other"))) {
             j.put("file",bad);assertThrows(Exception::class.java){ModUpdates.parse(f,"26.18")}
         }
         j.put("file",path);f.append("playerUpdates",row());assertThrows(Exception::class.java){ModUpdates.parse(f,"26.18")}
