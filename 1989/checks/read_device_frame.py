@@ -26,24 +26,32 @@ def get(route):
 def verified_archive(row):
     workflow, name, archive = PROFILES[row['profile']]
     kind = row.get('inspection', 'last-frame')
-    assert kind in ('last-frame', 'whole-body', 'paired-models')
-    assert kind == 'last-frame' or row['profile'] == 'skin'
+    assert kind in ('last-frame', 'whole-body', 'paired-models','retention-stop')
+    assert kind=='last-frame' or row['profile']==('retention' if kind=='retention-stop' else 'skin')
     # Only the complete paired visual report can select a *successful* test.
     conclusion = 'success' if kind == 'paired-models' else 'failure'
     assert type(row['run']) is int and type(row['job']) is int and type(row['archive']) is int
     assert re.fullmatch('[a-f0-9]{40}', row['source']) and re.fullmatch('sha256:[a-f0-9]{64}', row['digest'])
     route = f"actions/runs/{row['run']}"
     run = json.loads(get(route)); attempt = run['run_attempt']
-    assert (run['head_repository']['full_name'], run['head_branch'], run['head_sha'], run['path'], run['event'], run['conclusion']) == (
-        REPO, BRANCH, row['source'], f'.github/workflows/{workflow}.yml', 'push', conclusion)
+    assert (run['head_repository']['full_name'], run['head_branch'], run['head_sha'], run['path'], run['event']) == (
+        REPO, BRANCH, row['source'], f'.github/workflows/{workflow}.yml', 'push')
+    # The ordinary build uses a separate AVD and can run for another half hour.
+    # A completed failed retention step cannot turn into a passing receipt.
+    running=kind=='retention-stop' and run['status']=='in_progress'
+    assert running or run['conclusion']==conclusion
     job, = [j for j in json.loads(get(f'{route}/attempts/{attempt}/jobs'))['jobs'] if j['id'] == row['job']]
-    assert job['head_sha'] == row['source'] and job['name'] == name and job['conclusion'] == conclusion
+    assert job['head_sha'] == row['source'] and job['name'] == name and (job['conclusion']==conclusion or running and job['status']=='in_progress')
     if row['profile']=='retention':
         step,=[s for s in job['steps'] if s['name']=='Retain a populated public save across both in-place updates']
-        assert step['conclusion']=='failure' and kind=='last-frame'
+        assert step['conclusion']=='failure' and kind in ('last-frame','retention-stop')
+        if kind=='retention-stop':
+            upload,=[s for s in job['steps'] if s['name']=='Keep the retention result and Shop frames (no APK or settings documents)'];assert upload['conclusion']=='success'
     a, = [a for a in json.loads(get(route+'/artifacts'))['artifacts'] if a['id'] == row['archive']]
     assert (a['name'], a['digest']) == (archive, row['digest']) and not a['expired']
-    assert job['started_at'] <= a['created_at'] <= job['completed_at'] and 0 < a['size_in_bytes'] < 32 << 20
+    if kind=='retention-stop':assert step['completed_at']<=a['created_at']<=upload['completed_at']
+    else:assert job['started_at']<=a['created_at']<=job['completed_at']
+    assert 0<a['size_in_bytes']<32<<20
     data = get(f"actions/artifacts/{a['id']}/zip")
     assert len(data) == a['size_in_bytes'] and 'sha256:'+hashlib.sha256(data).hexdigest() == row['digest']
     return data
@@ -165,7 +173,14 @@ def main():
                 for offset in range(0,len(payload),2700):
                     print(f'::notice title=Whole-body crop {choice}::{offset} '+payload[offset:offset+2700],flush=True)
             return
-        if kind != 'last-frame':raise ValueError('Unknown inspection')
+        if kind=='retention-stop':
+            images=('old-owned.png','new-owned.png','partial-retained-purchase.png','last-frame.png')
+            summary_row={'retainedCaptures':{n:hashlib.sha256(member(z,n,4<<20)).hexdigest() for n in images if n in z.namelist()}}
+            for fname in ('retention-install-startup.json','retention-update-startup.json','unmatched-title-export.json'):
+                if fname in z.namelist():summary_row[fname]=json.loads(member(z,fname,16<<10))
+            print('::notice title=Stopped retention stage::'+json.dumps(summary_row,separators=(',',':')),flush=True)
+            if 'last-frame.png' not in summary_row['retainedCaptures']:return
+        elif kind!='last-frame':raise ValueError('Unknown inspection')
         data = member(z,'last-frame.png',4 << 20)
     with Image.open(io.BytesIO(data)) as im:
         assert im.format == 'PNG' and im.size in ((1440,720),(720,1440)); im.verify()

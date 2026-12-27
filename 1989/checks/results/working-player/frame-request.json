@@ -1,10 +1,10 @@
 {
-  "profile": "skin",
-  "inspection": "last-frame",
-  "run": 52187038160,
-  "job": 161377721562,
-  "source": "f044f2b4059c8c2dbc96e555298596ffad5b23e0",
-  "archive": 18006892014,
-  "digest": "sha256:a7478ea67f41f84590be6e7aa098ccf8822a303eaaa817b164612129f61d9f13",
-  "stage": "After Android Update from the in-game TEXTURES picker, the signed game was foreground but its title did not match. Inspect the stopped frame before attributing this to model import, a dialog, or an emulator timeout."
+  "profile": "retention",
+  "inspection": "retention-stop",
+  "run": 52189086964,
+  "job": 161384275729,
+  "source": "68025f604884c7bdcb73391e013206bbbb4394a6",
+  "archive": 18008247302,
+  "digest": "sha256:5adadbfc1d21b46bc68be3317d65dec4228a3fc8a62e5dd8c7c092d54a6c1f90",
+  "stage": "The populated retention step failed. Inspect only its named observation and game captures, independently of the ongoing ordinary build. No handset or post-update result can be inferred from the failed step."
 }
