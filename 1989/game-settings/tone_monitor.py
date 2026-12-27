@@ -47,7 +47,7 @@ def classify(pcm, pitches, rate=RATE):
             # mixes down to mono; never require identical bytes after the OS mixer.
             found=signal and power(x,hz)>.10*energy and power(x,pilot)>.035*energy
             current[key]=current[key]+1 if found else 0;longest[key]=max(current[key],longest[key])
-    return dict(windows=len(data)//window,audible=audible,longest=longest)
+    return dict(windows=len(data)//window,audible=audible,longest=longest,peakPcm=max(map(abs,data),default=0))
 
 
 def capture(pitches):
@@ -89,6 +89,21 @@ def output_pcm(clip,rate=RATE):
     if decode.returncode:raise RuntimeError('No emulator audio stream to decode: '+decode.stderr.decode(errors='replace')[-180:])
     if len(decode.stdout)<15*(rate//10)*2:raise RuntimeError('Too few emulator output samples')
     return decode.stdout
+
+
+def fixture_volume(r):
+    """Hold and verify the same AVD media stream level after each installation.
+    This is not a shipped volume setting or a measurement of a phone speaker.
+    """
+    import re
+    assert os.environ.get('RUNNER_ENVIRONMENT')=='github-hosted' and r.shell('getprop','ro.kernel.qemu')=='1'
+    command=('cmd','media_session','volume','--stream','3')
+    r.shell(*command,'--set','10')
+    for _ in range(6):
+        out=r.shell(*command,'--get')
+        if re.search(r'volume is 10 in range \[0\.\.15\]',out):return
+        time.sleep(.25)
+    raise RuntimeError('Could not establish the same 10/15 AVD media level: '+out[-200:])
 
 
 def pulse_click_pcm(during=None):

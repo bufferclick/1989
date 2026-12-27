@@ -91,7 +91,7 @@ def check(*,held=False):
     assert export(custom=True)['betterControls']==rows,'Not all six draft rows survived the round trip'
     out=dict(portableLayoutRestored=True,presetFaces=faces,liveSelectors=selectors,sameApkPosition=dict(apk=on['sha256'],coldApk=same['sha256'],stock=original,moved=shifted,cold=cold,reset=reset),scope='Game-owned position on the same installed APK, separately tested build preset and disable',original=before,moved=moved,coldEditor=again,scale=scale,opacity=alpha,oldLocationIgnored=True,enlargedPauseResponded=True,stockEditorRestored=True)
     out.update(edition=r.EDITION,source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']))
-    print('::notice title=Better Controls in game::'+json.dumps(out));(r.OUT/'better-controls.json').write_text(json.dumps(out,indent=2)+'\n')
+    (r.OUT/'better-controls.json').write_text(json.dumps(out,indent=2)+'\n')
     if held_failure is not None:raise AssertionError('Held-gesture regression did not pass') from held_failure
 if __name__=='__main__':
     try:check(held=sys.argv[1:]==['--held-gesture'])

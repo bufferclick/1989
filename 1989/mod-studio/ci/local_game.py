@@ -185,7 +185,7 @@ def move_stock_stick(pkg,intro,name,label,*,better=False):
 
     original=_stick(intro.frame(pkg,label+'-original',intro.HUD,intro.STICK))
     probe=SignedProbe(d.OUT);profile=HERE/'packs'/name
-    frame=probe.profile(label,profile);(d.OUT/(label+'-moved.png')).write_bytes(frame);moved=_stick(frame)
+    frame=probe.profile(label,profile,repeat_if_active=True);(d.OUT/(label+'-moved.png')).write_bytes(frame);moved=_stick(frame)
     assert math.dist(original,moved)>120 and math.dist(point(profile),moved)<40,(original,moved)
     return original,moved
 

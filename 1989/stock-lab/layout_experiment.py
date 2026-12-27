@@ -80,7 +80,7 @@ class Probe:
             time.sleep(.25)
         raise RuntimeError('No bright green placement preview at '+str(p))
 
-    def sensor_shake(self):
+    def sensor_shake(self,hold=.14):
         initial=adb('emu','sensor','get','acceleration');m=SENSORS.search(initial)
         if not m or 'OK' not in initial:raise RuntimeError('No ordinary emulated accelerometer available')
         base=tuple(map(float,m.groups()))
@@ -90,9 +90,9 @@ class Probe:
             if 'OK' not in s:raise RuntimeError('Virtual accelerometer did not accept the motion')
         try:
             for delta in (24,-24,24,-24,24,-24):
-                set_accel((base[0]+delta,base[1],base[2]));time.sleep(.14)
+                set_accel((base[0]+delta,base[1],base[2]));time.sleep(hold)
         finally:set_accel(base)
-        self.events.append({'gesture':'physical-device shake via emulator accelerometer','baselineMps2':base,'xDeltaMps2':[24,-24]*3,'restoredSensor':True})
+        self.events.append({'gesture':'physical-device shake via emulator accelerometer','baselineMps2':base,'xDeltaMps2':[24,-24]*3,'restoredSensor':True,'secondsPerPosition':hold})
 
     def exit_to_game(self):
         state,b=self.wait({'hud','pause','chooser'})
@@ -138,7 +138,7 @@ class Probe:
         b,_=editor(self.out)
         if self.state(b)!='chooser':raise RuntimeError('Did not reach the purple control chooser')
 
-    def profile(self,label,path):
+    def profile(self,label,path,*,repeat_if_active=False):
         xy=point(path);self.open_editor()
         # On re-entry the green marker may start at its old position. Never
         # mistake a closed chooser or the old grey disk for the edit state.
@@ -156,6 +156,13 @@ class Probe:
         self.tap(xy,'Position the selected stick');self.preview(xy,label+'-preview.png');self.sensor_shake()
         time.sleep(.6);b=self.frame()
         if b:self.save(label+'-after-motion.png',b)
+        # Slow AVDs can miss the brief acceleration change. Only repeat the
+        # physical gesture if the selected marker is STILL at the requested
+        # position. Never shake an unrelated screen or write a saved point.
+        if repeat_if_active and b and self.state(b)=='other' and green_at(image(b),xy):
+            time.sleep(1.5);b=self.frame()
+            if b and self.state(b)=='other' and green_at(image(b),xy):
+                self.sensor_shake(hold=.45)
         return self.exit_to_game()
 
 

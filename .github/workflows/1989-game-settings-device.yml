@@ -69,6 +69,11 @@ jobs:
           disable-animations: true
           emulator-options: -no-window ${{ env.OBSERVE == 'check_menu' && '-noaudio' || '-audio pa' }} -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -skin 720x1440
           script: python "1989/game-settings/$OBSERVE.py" ${{ env.OBSERVE == 'check_tracks' && '--playback' || '' }}
+      - name: Record the verified feature separately from per-tap diagnostics
+        if: env.OBSERVE != 'check_hunt'
+        run: |
+          case "$OBSERVE" in check_menu) kind=menu-interaction ;; check_tracks) kind=song-files ;; *) exit 2 ;; esac
+          python 1989/mod-studio/publish/feature_evidence.py "$kind" "$RUNNER_TEMP/studio/out/tested-feature.json"
       - name: Retain the complete output counts independently of the emulator step’s notice limit
         if: ${{ !cancelled() && env.OBSERVE == 'check_tracks' }}
         run: |

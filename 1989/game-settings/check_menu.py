@@ -120,7 +120,7 @@ def run():
     (r.OUT/'menu-transitions.json').write_text(json.dumps(transitions,indent=2)+'\n')
     assert not caption_errors,('Unverified selected renderer caption',caption_errors)
     result=dict(transitions=transitions,captions=['Auto','OpenGL ES 3'],coldGles3=True,inactiveFov=before_fov,fpsLimits=[original,f'FPS Limit ({fps})'],openFrames=len(stamps),edition=r.EDITION,source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']))
-    (r.OUT/'tested-feature.json').write_text(json.dumps(result,indent=2)+'\n');print('::notice title=Menu transitions and selected graphics::'+json.dumps(result),flush=True)
+    (r.OUT/'tested-feature.json').write_text(json.dumps(result,indent=2)+'\n')
 
 
 if __name__=='__main__':

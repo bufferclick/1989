@@ -101,7 +101,13 @@ def match(pcm, cue):
         pre = max(pre, float(scores[:round(TAP_LEAD_IN * CUE_RATE) - n].max()))
         if scores[idx] > peak:
             peak, when = float(scores[idx]), idx + shift
-    return dict(rate=CUE_RATE, peak=round(peak, 4), atMs=round(1000 * when / CUE_RATE), beforeTap=round(pre, 4))
+            # Diagnostics only: locate where the full-cue match was lost, at
+            # the SAME alignment (not a separate best fit for each segment).
+            boundaries=np.searchsorted(np.cumsum(ref*ref), np.dot(ref,ref)*np.array([.25,.5,.75]))
+            quarters=[]
+            for a,b in zip([0,*boundaries],[*boundaries,len(ref)]):
+                y=x[idx+a:idx+b];q=ref[a:b];quarters.append(round(float(np.dot(y,q)/max(1.,np.linalg.norm(y)*np.linalg.norm(q))),3))
+    return dict(rate=CUE_RATE, peak=round(peak, 4), atMs=round(1000 * when / CUE_RATE), beforeTap=round(pre, 4),quarters=quarters)
 
 
 def passed(scores):
@@ -114,12 +120,12 @@ def passed(scores):
 
 
 def observe(r,p,title_clips,title,pitches):
-    from tone_monitor import pulse_click_pcm
+    from tone_monitor import fixture_volume, pulse_click_pcm
     cue=reference(r.APK,title_clips);scores={};intro=r.intro_tools()
     # Pick ONE backend from a no-tap calibration, before testing any button. No
     # taking the better score per tap. Avoid the lossy video/audio encoder where
     # the real virtual output is available and demonstrably playing the title.
-    title(p)
+    title(p);fixture_volume(r)
     pulse_ok=False
     try:pulse_ok=classify(pulse_click_pcm(),pitches,CUE_RATE)['longest']['title']>=5
     except (OSError,RuntimeError,subprocess.SubprocessError):pass
@@ -131,6 +137,7 @@ def observe(r,p,title_clips,title,pitches):
             score=match(pcm,cue)
             if name=='noTap':score['fixtureTitleWindows']=classify(pcm,pitches,CUE_RATE)['longest']['title']
             return score
+        fixture_volume(r)
         scores[name]=measure(pulse_click_pcm(press)) if pulse_ok else measure_output(measure,press,rate=CUE_RATE)
         assert r.base.foreground()==p
         print('::notice title=Game click sample::'+name+' '+json.dumps(scores[name]),flush=True)
