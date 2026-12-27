@@ -38,5 +38,27 @@
       "shopCoins": 852,
       "grandpaOwned": true
     }
+  },
+  "deviceNotice": {
+    "beforeBalance": 937,
+    "beforeOwned": true,
+    "oldSavedRenderer": "Vulkan",
+    "afterBalance": 937,
+    "afterOwned": true,
+    "newSelectedRenderer": "Auto",
+    "coldPlayable": true,
+    "source": "ce66956f6aacc578c62386cadcfc30cdbae2fc23",
+    "run": 52164516648,
+    "oldPlayer": "5787bdfc7b0252d6cb1205009859c67d63927e7c9e387847928308a3b5a6aaa2",
+    "devPlayer": "d301fcdd338287065b6efd7b0d74bcf40ac63accc36a4c5344aa5c3a9c63806f",
+    "oldGame": "a20ca4f68b627379798e772a327b09ef0e11b3c9fac4cd3868ac04244b373e7c",
+    "newGame": "48a1b239f1ff01a65d9f57fc162fadfd3d0d313325f302a72d85f66c5aea2f35",
+    "gamePackage": "app.buffer.n1989.grannylegacy.modded",
+    "gameSigner": [
+      "e7a0f232f7e30bd3f9836b8370f44ff79121d46c8ddd850aff92b76f3c6fde0c"
+    ],
+    "partialBalance": 852,
+    "partialKeptOwnership": true,
+    "scope": "Non-publishing same-version Android -r from public 26.20 on a disposable device. Not an OTA or an observation of the reported handset."
   }
 }

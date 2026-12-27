@@ -1,0 +1,50 @@
+{
+  "source": "906ff6d9b27c9456db82510ccd5c81d62fd9150e",
+  "job": 161312633282,
+  "run": 52166896949,
+  "url": "https://github.com/bufferclick/1989/actions/runs/52166896949/job/161312633282",
+  "step": {
+    "name": "Retain a populated public save across both in-place updates",
+    "status": "completed",
+    "conclusion": "success",
+    "number": 14,
+    "started_at": "2026-12-27T20:32:08Z",
+    "completed_at": "2026-12-27T20:44:35Z"
+  },
+  "artifact": 18000005203,
+  "artifactName": "populated-save-retention",
+  "artifactDigest": "sha256:022cbb2f4dc7cb2452764dd5fe23d7861fecf09be1b66d21d5081a33cd547b17",
+  "scope": "Assertions in the passing repair_upgrade.py step. Test data from a disposable Android 14 device, not a handset backup or a public OTA.",
+  "checks": {
+    "publicPlayerAndOldGame": {
+      "exportToNewFilename": true,
+      "exactShopCoins": 937,
+      "grandpaOwned": true,
+      "settingsActivityObservedWithoutUnity": true
+    },
+    "updatedPlayerWithOldGame": {
+      "sameInstalledGameApk": true,
+      "allExportedEntriesMatched": true,
+      "stagedOldInstallerNotReused": true,
+      "importNotOffered": true,
+      "unsupportedResetRefused": true
+    },
+    "updatedGame": {
+      "samePackageAndSigner": true,
+      "coldPlayable": true,
+      "afterShopCoins": 937,
+      "grandpaOwned": true,
+      "renderer": "Auto"
+    },
+    "explicitRendererReset": {
+      "from": "OpenGL ES 3",
+      "to": "Auto",
+      "withoutUnity": true,
+      "allExportedEntriesUnchanged": true
+    },
+    "oneKeyDocument": {
+      "shopCoins": 852,
+      "grandpaOwned": true
+    }
+  }
+}

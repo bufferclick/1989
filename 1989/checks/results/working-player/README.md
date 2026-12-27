@@ -1,6 +1,6 @@
 # Working Android player checks — not a release
 
-[Post-26.20 repair checks](post-26.20/README.md): an existing 26.20 game's **937 coins and Grandpa purchase survived both in-place updates** on a disposable device. A separate Android test displayed the reported Christmas Grandpa model on the moving actor. These are development observations, not an update to download.
+[Post-26.20 repair checks](post-26.20/README.md): an existing 26.20 game's **937 coins and Grandpa purchase survived both in-place updates** on a disposable device. A later replay timed out at the updated game title; this is not a general recovery guarantee. A separate Android test displayed the reported Christmas Grandpa model on the moving actor. These are development observations, not an update to download.
 
 [Development checks after 26.19](post-26.19/README.md) cover the in-game menu, music output, held controls, mixed installs, four playable stops and the catalogue draft. The measurements below are historical, not downloadable APKs. For the current public APK and in-place update, use the [issued 26.20 player](../mod-studio/v26.20/README.md). The [26.18 release and import checks](../mod-studio/v26.18/README.md) cover the three packs issued with that earlier player. Keep your existing installation and its data.
 

@@ -96,5 +96,49 @@
     },
     "installedAudio": "Title, ordinary gameplay, normal/alternate Granny hunt clips and opted-in spider hunt resolved to the selected PCM through FMOD. All unrelated clips and original sample data matched stock.",
     "inventory": "Mod Menu added 50 missing colours, then 12 missing local purchases. Repeat added none. Shop showed the Grandpa prerequisite unlocked and still zero coins."
+  },
+  "laterMenu": {
+    "source": "f64b9b353c6d34a0c3428ab8190ef79c53fede09",
+    "run": 52167066402,
+    "job": 161313202341,
+    "conclusion": "success",
+    "notices": {
+      "Restarted graphics device": "PID 7986, UnityMain 8007: Current draw: client=3 surface=1440x720 GL_VERSION=OpenGL ES 3.0 (OpenGL ES 3.0 SwiftShader 4.0.0.1)",
+      "Installed FPS limit": "FPS Limit (60) \u2192 30. FOV 65\u00b0 \u2192 65\u00b0. Matched both stock captions and handles after Back and a cold launch; not measured frame rate.",
+      "Mod Menu readback": "Matched MOD MENU ink between Play/Quit (0.896); the button opened the installed library. Stats position, colour and frame time responded.",
+      "Frames with Mod Menu open": "36 distinct producer timestamps spanning 3.85 s in game process 6990."
+    },
+    "artifact": 17998782463,
+    "artifactDigest": "sha256:bd34c3b7b3ca0ffbaa2f875b19b32edfe9dc42a1af9d7b2dc67ce40c045c65d4"
+  },
+  "hunt": {
+    "job": 161307331947,
+    "conclusion": "failure",
+    "trials": {
+      "restored": {
+        "musicOn": true,
+        "grannyOn": true,
+        "testedBlocks": 12,
+        "longestChaseWindows": 0
+      },
+      "customOpponent": {
+        "musicOn": true,
+        "grannyOn": true,
+        "testedBlocks": 12,
+        "longestChaseWindows": 0
+      },
+      "customAlone": {
+        "musicOn": true,
+        "grannyOn": false,
+        "testedBlocks": 12,
+        "longestChaseWindows": 0
+      },
+      "stock": {
+        "musicOn": true,
+        "grannyOn": true,
+        "testedBlocks": 12,
+        "longestChaseWindows": 0
+      }
+    }
   }
 }

@@ -4,7 +4,7 @@
 
 ## Did an existing game keep its progress?
 
-**Yes, in the [populated-save test on Android 14](https://github.com/bufferclick/1989/actions/runs/52164516648/job/161304931724).** The [retention step](save-retention.json) passed on `ce66956`. This was a test of two updates, not a restore from backup:
+**Yes, in the [populated-save test on Android 14](https://github.com/bufferclick/1989/actions/runs/52164516648/job/161304931724).** The [retention step](save-retention.json) passed on `ce66956`, and an expanded check passed on `906ff6d`. A [later replay stopped at a dim title](#why-this-is-not-a-repair-release) and did **not** confirm playable progress. The successful tests used two updates, not a restore from backup:
 
 | Stage | What the test verified |
 | --- | --- |
@@ -14,6 +14,16 @@
 | Import a file containing *only* a new balance, on this test device | The Shop showed **852 coins**; the purchase absent from that document was **still owned**. This last check used the **new** game host. Do not try a partial import on a public 26.20 game. |
 
 The [test](../../../../mod-studio/publish/repair_upgrade.py) started with the production 26.20 APK and used Android's same-version `-r` mechanism to install the development player on a disposable emulator. It did not reproduce a crash on the old Vulkan selection, establish the cause of any handset error, check every kind of save, or test public update discovery. There is **no repair release** in this result.
+
+### Can the old game export without starting Unity?
+
+**Yes, for the initialized test save.** In a [second retention step on `906ff6d`](https://github.com/bufferclick/1989/actions/runs/52166896949/job/161312633282), the **public 26.20 player and a game signed by that player** exported to a new filename after the game was stopped with Vulkan selected. The document contained the 937 balance and Grandpa ownership. Android's activity events showed the settings activity, **not** the Unity launcher. The test kept its earlier file.
+
+Updating only the player left the game APK intact, discarded the *option to install* an obsolete staged build, and produced an identical supported-settings export from the old game. The old host was not offered Import and the unsupported reset was refused. After Android updated the same game, the fuller test repeated the Shop and cold-start checks. It also explicitly changed GLES3 back to Auto from the player without starting Unity: the supported documents before and after this reset matched, and the game's menu confirmed Auto on the next cold start. [Step receipt](export-and-reset.json) · [Shop frames and machine result](https://github.com/bufferclick/1989/actions/runs/52166896949/artifacts/18000005203). The in-player renderer reset is a **development feature**, not something the public 26.20 host can do.
+
+### Why this is not a repair release
+
+A [later replay on `1934d92`](https://github.com/bufferclick/1989/actions/runs/52167284659/job/161313882718) **failed after the game update**. The previous export checks completed, but the updated game never produced a normally visible title during the test. A [review of the saved frame](https://github.com/bufferclick/1989/actions/runs/52169132522/job/161319823668) showed a very dim *Granny Legacy* title with Play, Mod Menu and Quit, **not** the reported handset’s Gfx API dialog. The test did not reach the post-update Shop on that run, so it cannot establish whether that run's wallet was intact or missing. [Failure receipt](title-timeout.json). Subsequent checks retain the original startup failure and, independently, try a settings-only export on the disposable device. A successful export cannot pass the gameplay check.
 
 ## Reported character model on Android
 
@@ -27,8 +37,12 @@ A [second Android run at `3d9d4bc`](https://github.com/bufferclick/1989/actions/
 
 The [stock survey](https://github.com/bufferclick/1989/actions/runs/52161748922) read `BuildSettings.m_GraphicsAPIs = [11]` (OpenGL ES 3). Both surveyed shader banks also target GLES. A Vulkan-capable Android phone does not add Vulkan to this game build. The repair removes the obsolete override before Unity receives its arguments. The text of a Unity initialization error alone does not establish which API failed on a particular phone.
 
+The [later menu test on `f64b9b3`](https://github.com/bufferclick/1989/actions/runs/52167066402/job/161313202341) **passed**. It read both **Rendering API: Auto** and **Rendering API: OpenGL ES 3** on the game page. After a cold restart the Unity rendering thread reported an active **OpenGL ES 3.0 SwiftShader** context on its 1440×720 draw surface. The stock FPS limit changed from **60 to 30** and survived the restart; FOV stayed at 65°. Its settings sheet stayed open across 36 advancing frame timestamps spanning 3.85 seconds. These are results for a software-rendered Android fixture, not a diagnosis of the reported phone’s GPU.
+
 ## What the menu and audio tests established
 
 On `3d9d4bc`, the [menu job](https://github.com/bufferclick/1989/actions/runs/52165257728/job/161307332286) matched the title button, changed Stats position, colour and frame time, and observed **25 advancing Unity frame timestamps spanning 3.18 seconds** while the settings sheet stayed open. That rules out a suspended game in this sample; it isn't a handset frame-rate guarantee. The **job failed later** trying to read the selected API and limit on the More settings page, so it did not verify the cold renderer.
 
 The [audio job](https://github.com/bufferclick/1989/actions/runs/52165257728/job/161307332133) passed. All 49 output windows matched the chosen track in each of custom title, custom bedroom and retained title. The original/restored controls did not contain the custom signals. Correlation with the game's click sound was .0234 with no tap, .9564 on Play, .9565 on Mod Menu and .9592 on Close. The in-game picker, install/update, and the local Unlock All controls worked in this run. Reading the installed chase and spider clip bindings is **not** the same as hearing them in an encounter. [Numbers and scope](menu-and-audio.json).
+
+The [regular hunt trial](https://github.com/bufferclick/1989/actions/runs/52165257728/job/161307331947) **failed** its playback check. Music was enabled, the bedroom caption matched, and ordinary output was audible, but none of the 12 sampled blocks with Granny enabled matched the custom chase cue. This neither proves a pursuit occurred nor verifies spider playback. The [separate mixed-install job](https://github.com/bufferclick/1989/actions/runs/52166896841/job/161312633018) passed with nine packs, next-sign intro/budget changes and restoration; it checked installed bindings, not an encounter.
