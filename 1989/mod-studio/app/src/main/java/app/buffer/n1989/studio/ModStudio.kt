@@ -121,14 +121,34 @@ class ModStudio : Activity() {
         val ids=visibleGames();if(ids.isEmpty()){detail("No installed 1989 game copy was found. Nothing was changed. The original game has separate storage.");return}
         val owned=ids.filter{BuildCopy.localGame(this,it)!=null}.toSet()
         val labels=ids.map{id->val label=packageManager.getApplicationLabel(packageManager.getApplicationInfo(id,0));"$label\n$id"+when{ id !in owned->"  ·  different signer";id==prefs.getString("lastInstalledGame",null)->"  ·  selected";else->"" }}
-        AlertDialog.Builder(this).setTitle("Installed game copies").setItems(labels.toTypedArray()){_,i->val id=ids[i]
-            if(id !in owned){detail("$id is not signed by this installation of 1989. Keep it installed. Its data is separate; this player cannot update it or export its saves.");return@setItems}
-            AlertDialog.Builder(this).setTitle("Use this game for Global settings?").setMessage("$id\n\nEach copy has its own saves. This selects the existing copy for exports and future Android updates. Nothing is copied, erased, opened or installed.")
-                .setPositiveButton("Select copy"){_,_->if(runCatching{BuildCopy.localGame(this,id)!=null}.getOrDefault(false)){
-                    prefs.edit().putString("lastInstalledGame",id).putBoolean("globalSettings",true).remove("sessionTarget").remove("builtFor").apply();live.say("Existing game selected: $id")
-                }else detail("The installed game changed. No copy was selected.")}.setNegativeButton("Cancel",null).show()
-        }.setNegativeButton("Close",null).show()
+        AlertDialog.Builder(this).setTitle("Installed game copies").setItems(labels.toTypedArray()){_,i->inspectCopy(ids[i])}
+            .setNegativeButton("Close",null).show()
     }.onFailure{detail("Could not identify your installed copies. No game was changed.")}}
+
+    /** Android package metadata only. Opening details must never launch a game,
+     * read a save or choose a new target (including when only one row matches). */
+    private fun inspectCopy(id:String){runCatching{
+        require(studioPackage(id))
+        val info=packageManager.getPackageInfo(id,0)
+        val owned=BuildCopy.localGame(this,id)!=null
+        val selected=global && id==prefs.getString("lastInstalledGame",null)
+        val dates=java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM,java.text.DateFormat.SHORT)
+        fun time(value:Long)=if(value>0) dates.format(java.util.Date(value)) else "Unknown"
+        val state=when {
+            !owned -> "Different signer. Keep this copy installed. This player cannot select, update or export from it."
+            selected -> "Selected for Global settings. No change is needed to keep this target."
+            else -> "Signed by this player. Select this copy only if it is the one you played. This changes the target for future updates and supported exports; it does not move saves."
+        }
+        val dialog=AlertDialog.Builder(this).setTitle("Game copy details")
+            .setMessage("Game copy ID: $id\nFirst installed: ${time(info.firstInstallTime)}\nLast app update: ${time(info.lastUpdateTime)}\n\nThese are Android install dates, not save dates.\n\n$state")
+            .setNegativeButton("Close",null)
+        if(owned && !selected)dialog.setPositiveButton("Select copy"){_,_->
+            if(runCatching{BuildCopy.localGame(this,id)!=null}.getOrDefault(false)){
+                prefs.edit().putString("lastInstalledGame",id).putBoolean("globalSettings",true).remove("sessionTarget").remove("builtFor").apply();live.say("Existing game selected: $id")
+            }else detail("The installed game changed. No copy was selected.")
+        }
+        dialog.show()
+    }.onFailure{detail("This copy could not be identified. No game was selected or opened.")}}
     private fun checkMods(manual:Boolean=false){
         if (manual) live.manualCatalogueResult = true // A check on entry may already be in flight.
         if (live.catalogueBusy) return
