@@ -46,6 +46,15 @@ def observed(kind,row):
         if edition_code(row.get('edition','26.18'))>26020 or 'reportedModel' in row:
             g=row['reportedModel'];require(g['input']=='eb55994258405808b362f47678079ee673c6f9606a5c36c210455ee2ee22a801' and re.fullmatch(r'[a-f0-9]{64}',g['installed']) and g['installed'] not in apks.values() and g['embeddedSantaHat'] and g['stockShader'],'Missing installed reported character and material check')
             require(all(g['views'][v]['frames']>=4 and g['views'][v]['changedShapePixels']>60 for v in ('upperBody','overview')),'Reported model did not animate in both views')
+            # Preserve historical 26.20 receipts. A future issue must also carry
+            # the separate atlas-region and attachment readback from the signed APK.
+            if edition_code(row['edition'])>26020 or 'parts' in g:
+                parts=g.get('parts',{});expected={'body':'skinned','eyes':'Bip01 Head','hat':'Bip01 Head','key':'Bip01 Neck','rope':'Bip01 Neck','prop':'Bip01 R Hand'}
+                require(isinstance(parts,dict) and set(parts)==set(expected),'Missing reported model parts')
+                for part,bone in expected.items():
+                    record=parts[part]
+                    require(isinstance(record,dict) and record.get('attachment')==bone and all(type(record.get(k)) is int and record[k]>0 for k in ('vertices','triangles')) and record['vertices']>=20,'Missing installed geometry or incorrect attachment: '+part)
+                require(1700<sum(r['vertices'] for r in parts.values())<=4096 and 4000<sum(r['triangles'] for r in parts.values())<=8192,'Installed reported geometry outside its verified slot')
     elif kind=='boot-check':
         def cold(r,visible):return r['sampleHz']==6 and r['stockMatches']>=2 and r['signedFrames']>=2 and (r['signedMatches']>=2 if visible else r['signedMatches']==0)
         require(cold(row['unity'],False) and cold(row['withoutStats'],False) and row['emulatedBatteryC']==[31.6,35.7],'Missing cold comparison or visible battery readings')

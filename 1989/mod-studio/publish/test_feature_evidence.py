@@ -16,6 +16,21 @@ class Features(unittest.TestCase):
         for v in [dict(foregroundAreas=[23040]*4),dict(changedShapePixels=6401),dict(foregroundAreas=[395.5]*4)]:
             with self.assertRaises(ValueError):observed('skin-device',e|dict(views=e['views']|dict(narrow=narrow|v)))
 
+    def test_repair_evidence_needs_the_installed_attachments(self):
+        records=Path(__file__).resolve().parents[2]/'checks/results/working-player/post-26.20'
+        older=json.loads((records/'installed-model.json').read_bytes())['observation']
+        newer=json.loads((records/'installed-six-parts.json').read_bytes())['reportedModel']
+        observed('skin-device',older)  # Do not rewrite the evidence from the first run.
+        future=older|dict(edition='26.21')
+        with self.assertRaises(ValueError):observed('skin-device',future)
+        observed('skin-device',older|dict(reportedModel=newer))
+        parts=newer['parts']
+        for bad in ({k:v for k,v in parts.items() if k!='eyes'},
+                    parts|dict(prop=parts['prop']|dict(attachment='Bip01 Head')),
+                    parts|dict(hat=parts['hat']|dict(vertices=0)),
+                    parts|dict(body=parts['body']|dict(triangles=8192))):
+            with self.assertRaises(ValueError):observed('skin-device',future|dict(reportedModel=newer|dict(parts=bad)))
+
     def test_same_source_offline_selection(self):
         source='b'*40;edition='26.18'
         rows={k:dict(run=n,job=10+n,artifact=20+n,digest='sha256:'+f'{n:064x}',observation=dict(run=n,source=source,edition=edition)) for n,k in enumerate(CHECKS,1)}
