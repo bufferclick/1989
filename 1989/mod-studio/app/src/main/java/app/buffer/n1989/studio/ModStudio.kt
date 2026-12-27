@@ -35,6 +35,9 @@ class ModStudio : Activity() {
     private val originalIcon by lazy { OriginalIcon(applicationContext) }
     private var documentGame: String? = null
     private var gameToOpen: String? = null
+    // Only a just-returned successful installer may discard a stale activity stack.
+    // A restored instance-state bundle is not another installation confirmation.
+    private var justInstalled: String? = null
     private var active = false
     private var installKind: String? = null
     private var resultPending = false
@@ -388,10 +391,19 @@ class ModStudio : Activity() {
         // Hand off to the game once, after both events, rather than racing the installer.
         if(!active || !hasWindowFocus() || isFinishing || isDestroyed)return
         gameToOpen=null
+        val fresh=justInstalled==id;justInstalled=null
         runCatching {
-            require(studioPackage(id) && !BuildCopy.otherGameSigner(this,id))
+            require(studioPackage(id) && BuildCopy.localGame(this,id)!=null)
             val launch=requireNotNull(packageManager.getLaunchIntentForPackage(id))
-            require(launch.component?.packageName==id);startActivity(launch)
+            val component=requireNotNull(launch.component);require(component.packageName==id)
+            // Package replacement kills the old process, but a launcher intent
+            // can restore its old task, including a suspended Unity activity.
+            // Only reset the activity stack of THIS confirmed, privately signed
+            // game, and only when its affinity is its own package. No app data,
+            // saved preferences, installed package or other task is removed.
+            if(fresh && packageManager.getActivityInfo(component,0).taskAffinity==id)
+                launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+            startActivity(launch)
         }.onFailure { live.say("Game installed. Open the signed game from your launcher.") }
     }
     private fun gameFile(s: Stack) {
@@ -521,7 +533,7 @@ class ModStudio : Activity() {
         }
         if(code==INSTALL_GAME){resultPending=false;installKind=null
             val id=prefs.getString("installTarget",null);val shared=prefs.getBoolean("installGlobal",global && id!=prefs.getString("isolatedTarget",null));prefs.edit().remove("installTarget").remove("installGlobal").apply()
-            if(result==RESULT_OK && id!=null && studioPackage(id) && runCatching{BuildCopy.localGame(this,id)!=null}.getOrDefault(false)){if(shared)prefs.edit().putString("lastInstalledGame",id).putString("signedBy:$id",version).remove("sessionTarget").apply() else if(id==prefs.getString("isolatedTarget",null))prefs.edit().remove("isolatedTarget").apply();GameFiles.apk(this).delete();prefs.edit().remove("builtFor").apply();gameToOpen=id;live.say("Game copy installed.");window.decorView.post {launchInstalledGame()}}
+            if(result==RESULT_OK && id!=null && studioPackage(id) && runCatching{BuildCopy.localGame(this,id)!=null}.getOrDefault(false)){if(shared)prefs.edit().putString("lastInstalledGame",id).putString("signedBy:$id",version).remove("sessionTarget").apply() else if(id==prefs.getString("isolatedTarget",null))prefs.edit().remove("isolatedTarget").apply();GameFiles.apk(this).delete();prefs.edit().remove("builtFor").apply();justInstalled=id;gameToOpen=id;live.say("Game copy installed.");window.decorView.post {launchInstalledGame()}}
             else live.say("Installation not completed. Tap Install game to try again.");return
         }
         if (result != RESULT_OK || data == null) return

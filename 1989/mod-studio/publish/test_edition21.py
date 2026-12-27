@@ -13,6 +13,17 @@ class Edition21(unittest.TestCase):
             with self.assertRaises(ValueError):observed(kind,row|dict(edition='26.21'))
         with self.assertRaises(ValueError):observed('native-catalogue',old|dict(edition='26.21',editionFiles=[]))
 
+    def test_song_gate_uses_downmix_and_audible_no_input_control(self):
+        press={'rate':44100,'peak':.91,'beforeTap':.04,'atMs':1700,'rightChannelPeak':.98}
+        c={k:dict(press) for k in ('Play','Mod Menu','Close')};c['noTap']={'peak':.06,'fixtureTitleWindows':43}
+        r=dict(edition='26.21',clicks=c,clickChannel='stereo downmix',mediaLevel=[5,15],
+            selected=dict(title='MP3 in .bin',background='FLAC',chase='AAC in M4A'),
+            cancelAndBadKeptTitle=True,spiderClipRestored=True,allClicksMatched=True,
+            audible=dict(customTitle=43,customBedroom=46,retainedTitle=40))
+        observed('song-files',r)
+        for change in [dict(clicks=c|{'Play':press|{'peak':.44}}),dict(clicks=c|{'noTap':{'peak':.04,'fixtureTitleWindows':0}}),dict(mediaLevel=[0,15])]:
+            with self.assertRaises(ValueError):observed('song-files',r|change)
+
     def test_historical_archive_contract_and_new_reader(self):
         from retention_evidence import retention
         from release import build_outputs

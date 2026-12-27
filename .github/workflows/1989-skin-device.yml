@@ -59,3 +59,4 @@ jobs:
           path: |
             ${{ runner.temp }}/studio/out/*.png
             ${{ runner.temp }}/studio/out/skin-game.json
+            ${{ runner.temp }}/studio/out/skin-*-startup.json

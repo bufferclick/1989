@@ -53,7 +53,7 @@ class TexturesActivity : Activity(){
         val footer=LinearLayout(this);panel.addView(footer,-1,-2)
         footer.addView(button("Close"){finish()},LinearLayout.LayoutParams(0,-2,1f))
         footer.addView(button("Return to 1989"){
-            startActivity(Intent(this,ModStudio::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP));finish()
+            startActivity(playerHomeIntent(this));finish()
         },LinearLayout.LayoutParams(0,-2,1.5f))
         setContentView(panel);window.setGravity(Gravity.CENTER)
         window.setLayout(minOf(dp(470),(dm.widthPixels*.90f).toInt()),minOf(dp(338),(dm.heightPixels*.90f).toInt()))

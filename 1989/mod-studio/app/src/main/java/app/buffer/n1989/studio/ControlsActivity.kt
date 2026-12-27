@@ -68,7 +68,7 @@ class ControlsActivity : Activity() {
         all=CheckBox(this).apply{text="Apply to all buttons";setTextColor(Color.WHITE);isChecked=saved?.getBoolean("all")==true};tray.addView(all);all.setOnCheckedChangeListener{_,checked->if(checked){val p=model.pads[selected];setAmount(if(opacity)p.alpha else p.size);refresh()}}
         val footer=LinearLayout(this);field.addView(footer,pin(-2,-2,Gravity.BOTTOM or Gravity.LEFT));footer.addView(action("Cancel"){finish()});footer.addView(action("Reset layout"){AlertDialog.Builder(this).setMessage("Reset all six controls? Changes are only kept if you save.").setNegativeButton("Cancel",null).setPositiveButton("Reset"){_,_->model.pads.clear();model.pads.addAll(BetterLayout.defaults);refresh()}.show()});footer.addView(action("Save build preset"){
             if(!model.save(this)){Toast.makeText(this,"Layout was not saved",Toast.LENGTH_LONG).show();return@action}
-            Toast.makeText(this,"Build preset saved. To move controls during play, use Pause → Controls Positioning.",Toast.LENGTH_LONG).show();if(external)startActivity(Intent(this,ModStudio::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP));finish()
+            Toast.makeText(this,"Build preset saved. To move controls during play, use Pause → Controls Positioning.",Toast.LENGTH_LONG).show();if(external)startActivity(playerHomeIntent(this));finish()
         })
         val app=applicationContext
         Thread({val loaded=runCatching{ControlFaces.load(app)}.getOrNull();runOnUiThread { if(!isDestroyed&&!isFinishing){if(loaded!=null){faces=loaded;place()}else Toast.makeText(this,"Choose the original Mobile 1.3.3 game file to see its control artwork.",Toast.LENGTH_LONG).show()} }},"1989 control faces").start()

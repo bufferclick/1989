@@ -14,6 +14,7 @@ from build_skin import rig,probe,encode
 from viewports import CAMERAS,VIEWS,pixel_box
 import dense_probe
 from reported_model import INPUT, fitted_parts
+from picker_task import task_of
 
 
 def actor(scene):
@@ -156,12 +157,22 @@ def check():
     print('::notice title=Skin documents staged::Verified narrow, wide, empty and invalid picker inputs in Downloads on the unlocked test device.',flush=True)
     model=Path(os.environ['RUNNER_TEMP'])/'christmas-grandpa.glb';digest=hashlib.sha256(model.read_bytes()).hexdigest();assert digest==INPUT;r.ui.push(model,model.name)
     pack=r.OUT/'TEXTURES.roto';r.ui.push(pack,pack.name);r.add(pack.name);r.own(r.count(1));pkg=r.COPY;intro=r.intro_tools()
-    signs={};views={};overview={}
+    r.shell('dumpsys','SurfaceFlinger','--timestats','-enable')
+    def resumed(app):return task_of(r.shell('dumpsys','activity','activities'),app)
+    route={'playerTask':resumed(r.M)};signs={};views={};overview={}
     def observe(key):
         both=silhouette(key,blank=key=='empty');views[key]=both['upperBody'];overview[key]=both['overview']
         print('::notice title=Paired installed actor views::'+json.dumps({'choice':key,**both}),flush=True)
     def sign(n,op,key,geo):
-        r.ui.tap(r.tap_sign(n,op));r.opened_game(pkg);title(pkg);caption(pkg,key,key!='disabled');signs[key]=installed(src,geo)
+        r.ui.tap(r.tap_sign(n,op));r.opened_game(pkg)
+        try:title(pkg)
+        except RuntimeError:
+            # Keep a foreground-but-stopped title as a failure. Read the current
+            # windows and live surface without waking, restarting or tapping it.
+            sys.path.insert(0,str(HERE/'spawn-build'))
+            from title_observation import record
+            record(r,pkg,'skin-'+key,False);raise
+        caption(pkg,key,key!='disabled');signs[key]=installed(src,geo)
         print('Installed skin asset readback: '+json.dumps({'choice':key,'apk':signs[key]['sha256'],'scope':'Installed bytes and title, not a moving silhouette'}),flush=True)
     def open_picker():
         r.click('Choose GLB in Files')
@@ -173,12 +184,17 @@ def check():
     def files():intro.tap(pkg,*BUTTON);r.own('Choose GLB in Files');open_picker()
     def choose(name,ok):r.ui.file_row(name);r.own(('Selected ' if ok else 'File not accepted.'),how='prefix')
     sign(1,'Install','original',None)
+    route.update(gameTask=resumed(pkg),originalPid=int(r.shell('pidof',pkg)))
     intro.tap(pkg,*BUTTON);r.own('Original Granny visual');r.click('Close');r.opened_game(pkg);title(pkg)
     files();choose('narrow.glb',True);r.screen('skin-files-selection.png')
     # Neither a cancelled choice nor a rejected document may replace that mesh.
     # The following sign checks the narrow vertex/index streams and animated shape.
     open_picker();r.shell('input','keyevent','KEYCODE_BACK');r.own('Cancelled.',how='prefix')
-    open_picker();choose('invalid.glb',False);r.click('Return to 1989');r.own(r.count(1));sign(1,'Update','narrow',shapes['narrow'])
+    open_picker();choose('invalid.glb',False);r.click('Return to 1989');r.own(r.count(1))
+    route['returnedTask']=resumed(r.M)
+    assert route['returnedTask']==route['playerTask']!=route['gameTask'],('Player Home nested inside the signed game',route)
+    sign(1,'Update','narrow',shapes['narrow']);route['updatedPid']=int(r.shell('pidof',pkg))
+    assert route['originalPid']!=route['updatedPid'],('Game process did not restart after package replacement',route)
     for k in ('narrow','wide'):
         if k=='wide':
             r.base.start(pkg,r.STATS_ACTIVITY);title(pkg);files();choose('wide.glb',True);r.click('Return to 1989');r.own(r.count(1));sign(1,'Update','wide',shapes[k])
@@ -195,7 +211,7 @@ def check():
     assert max(overview['empty']['foregroundAreas']) < .65*min(median(overview[k]['foregroundAreas']) for k in ('narrow','wide')), 'Blank body did not separate in the overview'
     r.base.start(pkg,r.STATS_ACTIVITY);title(pkg);intro.tap(pkg,*BUTTON);r.click('Restore original');r.pos('Restore');r.own('Original selected.',how='prefix');r.click('Return to 1989');r.own(r.count(1));sign(1,'Update','restored',None);enter_hud(pkg,intro,'skin-restored');observe('restored')
     r.home();r.click('TEXTURES, By bufferclick, In use');r.click('Turn off');sign(0,'Update','disabled','disabled');assert len({tuple(s['signerSha256']) for s in signs.values()})==1
-    report=dict(reportedModel=user_case,edition=r.EDITION,scope='Android 14 side-by-side, private camera tracks living renderer; sign/install for each change, not hot reload. Original colliders and animation components byte-identical, not a physical reach trial.',source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']),views=views,isolatedView='upperBody',overview=overview,physicsAndAnimationObjects=behaviours,otherOriginalObjectsChecked=len(src['unmodified']),apks={n:s['sha256'] for n,s in signs.items()});(r.OUT/'skin-game.json').write_text(json.dumps(report,indent=2)+'\n')
+    report=dict(pickerHandoff=route,reportedModel=user_case,edition=r.EDITION,scope='Android 14 side-by-side, private camera tracks living renderer; sign/install for each change, not hot reload. Original colliders and animation components byte-identical, not a physical reach trial.',source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']),views=views,isolatedView='upperBody',overview=overview,physicsAndAnimationObjects=behaviours,otherOriginalObjectsChecked=len(src['unmodified']),apks={n:s['sha256'] for n,s in signs.items()});(r.OUT/'skin-game.json').write_text(json.dumps(report,indent=2)+'\n')
 if __name__=='__main__':
     try:check()
     except Exception:

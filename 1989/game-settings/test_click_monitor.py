@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
-from click_monitor import match, passed
+from click_monitor import click_channels, match, passed
 from tone_monitor import CUE_RATE as RATE, TONES, classify, output_pcm
 
 
@@ -42,6 +42,10 @@ class ClickMonitorTest(unittest.TestCase):
         self.assertFalse(passed(scores | {'noTap': press}))
         self.assertFalse(passed(scores | {'noTap': no_tap | {'fixtureTitleWindows': 0}}))
         self.assertFalse(passed({'unavailable': 'not measured'}))
+
+    def test_one_stereo_take_has_a_fixed_feedback_channel(self):
+        left=np.array([32000, -32000, -40]);right=np.array([10000, -10000, 70]);mix,selected=click_channels(pcm(np.stack((left,right),axis=1)))
+        np.testing.assert_array_equal(np.frombuffer(mix,dtype='<i2'),[21000,-21000,15]);self.assertEqual(selected,pcm(right))
 
     def test_recognizes_full_band_transient_after_mixer_resample_and_codec(self):
         from imageio_ffmpeg import get_ffmpeg_exe

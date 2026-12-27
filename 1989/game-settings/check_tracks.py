@@ -26,12 +26,16 @@ def run(*,playback=False):
     from imageio_ffmpeg import get_ffmpeg_exe
     chosen={};files={};lossy={'title','chase'}
     for k,rate,ch,hz in [('title',32000,2,680),('background',44100,1,330),('chase',24000,2,990)]:
-        f=r.D/(k+'.wav');chosen[k]=(rate,ch,tone(f,rate,ch,hz));encoded=f.with_suffix({'title':'.mp3','chase':'.m4a','background':'.flac'}[k]);subprocess.run([get_ffmpeg_exe(),'-loglevel','error','-i',str(f),'-y',str(encoded)],check=True);files[k]=encoded.name;r.ui.push(encoded,encoded.name)
+        # An identifiable stereo title stays present throughout the button test.
+        # The left channel carries the foreground melody and the right has a
+        # quieter, independent part. Both must round-trip in the installed MP3.
+        gains=(2.,.25) if k=='title' else None
+        f=r.D/(k+'.wav');chosen[k]=(rate,ch,tone(f,rate,ch,hz,gains));encoded=f.with_suffix({'title':'.mp3','chase':'.m4a','background':'.flac'}[k]);subprocess.run([get_ffmpeg_exe(),'-loglevel','error','-i',str(f),'-y',str(encoded)],check=True);files[k]=encoded.name;r.ui.push(encoded,encoded.name)
     # No extension or provider MIME hint: Files must still offer this genuine MP3.
     disguised='my-song.bin';r.ui.push(r.D/files['title'],disguised);files['title']=disguised
     bad=r.D/'not-a-song.bin';bad.write_bytes(b'Not audio.');r.ui.push(bad,bad.name)
     assert r.shell('getprop','ro.kernel.qemu')=='1'  # never operate the media volume of a phone
-    measured={}
+    measured={};level=None
     if playback:
         pitches=source_pitches(r.APK)
         print('::notice title=Stock playback pitches::'+json.dumps(pitches),flush=True)
@@ -42,7 +46,7 @@ def run(*,playback=False):
             # Preserve independent installed-clip / restore results even if the
             # runner lacks a functioning audio backend. Fail playback at the end.
             try:
-                fixture_volume(r)
+                assert fixture_volume(r)==level,'AVD volume changed between stock and updated game'
                 measured[label]=capture(pitches)
             except (OSError,subprocess.SubprocessError,RuntimeError,AssertionError) as error:measured[label]={'unavailable':str(error)}
             assert r.base.foreground()==p
@@ -69,6 +73,9 @@ def run(*,playback=False):
             # gameplay measurement still fails the output assertion below.
 
     sign('Install');base=clips(r.APK)
+    if playback:
+        from tone_monitor import fixture_volume
+        level=fixture_volume(r)
     listen('originalTitle')
     if playback:
         check_bedroom('originalBedroom');r.base.start(p,r.STATS_ACTIVITY);title(p)
@@ -88,7 +95,7 @@ def run(*,playback=False):
     listen('customTitle')
     if playback:
         from click_monitor import observe as observe_clicks, passed as clicks_passed
-        try:clicks=observe_clicks(r,p,base[0],title,pitches)
+        try:clicks=observe_clicks(r,p,base[0],title,pitches,level)
         except (ValueError,RuntimeError,AssertionError,OSError,subprocess.SubprocessError) as exc:
             clicks={'unavailable':str(exc)};r.base.start(p,r.STATS_ACTIVITY);title(p)
         (r.OUT/'title-cue-output.json').write_text(json.dumps(clicks,indent=2)+'\n')
@@ -110,7 +117,7 @@ def run(*,playback=False):
         assert all(not heard(label,'background' if label.endswith('Title') else 'title') for label in measured),measured
         print('::notice title=Game output readback::Heard the two-note fixture signature at the title and in the ordinary Day 1 bedroom, then only at title after disabling background. No pursuit or physical speaker claim.',flush=True)
         assert clicks_passed(clicks),('Stock button sound not established at all three controls',clicks)
-        result=dict(selected=dict(title='MP3 in .bin',background='FLAC',chase='AAC in M4A'),cancelAndBadKeptTitle=True,spiderClipRestored=True,allClicksMatched=True,audible={k:measured[k]['longest'][t] for k,t in (('customTitle','title'),('retainedTitle','title'),('customBedroom','background'))},edition=r.EDITION,source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']))
+        result=dict(selected=dict(title='MP3 in .bin',background='FLAC',chase='AAC in M4A'),cancelAndBadKeptTitle=True,spiderClipRestored=True,allClicksMatched=True,clicks=clicks,clickChannel='stereo downmix',mediaLevel=level,audible={k:measured[k]['longest'][t] for k,t in (('customTitle','title'),('retainedTitle','title'),('customBedroom','background'))},edition=r.EDITION,source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']))
         (r.OUT/'tested-feature.json').write_text(json.dumps(result,indent=2)+'\n')
         print('::notice title=Title click output::Matched the stock click in Play, Mod Menu and its Close action; absent in the untapped control.',flush=True)
 

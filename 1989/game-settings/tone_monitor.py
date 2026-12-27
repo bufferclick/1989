@@ -54,7 +54,7 @@ def capture(pitches):
     return measure_output(lambda pcm:classify(pcm,pitches))
 
 
-def measure_output(measure, during=None, *, rate=RATE):
+def measure_output(measure, during=None, *, rate=RATE, channels=1):
     """Tap the disposable emulator's mixed *output* before the host sound driver.
     No microphone or default recording source. The console produces WebM; keep it
     only in a private RAM-backed directory, decode only the audio, return counts.
@@ -74,36 +74,33 @@ def measure_output(measure, during=None, *, rate=RATE):
             else:
                 time.sleep(TAP_LEAD_IN);during();time.sleep(3.5)
         finally:console('screenrecord','stop')
-        return measure(output_pcm(clip,rate))
+        return measure(output_pcm(clip,rate,channels))
 
 
 def read_output(clip,pitches):return classify(output_pcm(clip),pitches)
 
 
-def output_pcm(clip,rate=RATE):
-    assert rate in (RATE,CUE_RATE)
+def output_pcm(clip,rate=RATE,channels=1):
+    assert rate in (RATE,CUE_RATE) and channels in (1,2)
     from imageio_ffmpeg import get_ffmpeg_exe
     if not clip.is_file() or not 0<clip.stat().st_size<8*1024*1024:raise RuntimeError('No bounded emulator output received')
     decode=subprocess.run([get_ffmpeg_exe(),'-nostdin','-loglevel','error','-i',str(clip),'-map','0:a:0',
-                           '-t','8','-ac','1','-ar',str(rate),'-f','s16le','pipe:1'],capture_output=True,timeout=12)
+                           '-t','8','-ac',str(channels),'-ar',str(rate),'-f','s16le','pipe:1'],capture_output=True,timeout=12)
     if decode.returncode:raise RuntimeError('No emulator audio stream to decode: '+decode.stderr.decode(errors='replace')[-180:])
-    if len(decode.stdout)<15*(rate//10)*2:raise RuntimeError('Too few emulator output samples')
+    if len(decode.stdout)<15*(rate//10)*2*channels:raise RuntimeError('Too few emulator output samples')
     return decode.stdout
 
 
 def fixture_volume(r):
-    """Hold and verify the same AVD media stream level after each installation.
-    This is not a shipped volume setting or a measurement of a phone speaker.
+    """Read the actual media level. Some system images accept a media_session
+    --set command without changing the route. Never change a device's volume.
     """
     import re
     assert os.environ.get('RUNNER_ENVIRONMENT')=='github-hosted' and r.shell('getprop','ro.kernel.qemu')=='1'
-    command=('cmd','media_session','volume','--stream','3')
-    r.shell(*command,'--set','10')
-    for _ in range(6):
-        out=r.shell(*command,'--get')
-        if re.search(r'volume is 10 in range \[0\.\.15\]',out):return
-        time.sleep(.25)
-    raise RuntimeError('Could not establish the same 10/15 AVD media level: '+out[-200:])
+    out=r.shell('cmd','media_session','volume','--stream','3','--get')
+    level=re.search(r'volume is (\d+) in range \[0\.\.(\d+)\]',out)
+    if not level or not 0<int(level[1])<=int(level[2]):raise RuntimeError('No non-muted emulator media route: '+out[-200:])
+    return tuple(map(int,level.groups()))
 
 
 def pulse_click_pcm(during=None):
@@ -116,7 +113,7 @@ def pulse_click_pcm(during=None):
     sink='roto_music_fixture';assert os.environ.get('PULSE_SINK')==sink
     assert subprocess.check_output(['pactl','get-default-sink'],text=True).strip()==sink
     source=sink+'.monitor'
-    proc=subprocess.Popen(['parec','--device='+source,'--format=s16le','--channels=1','--rate='+str(CUE_RATE),'--raw','--latency-msec=40'],stdout=subprocess.PIPE)
+    proc=subprocess.Popen(['parec','--device='+source,'--format=s16le','--channels=2','--rate='+str(CUE_RATE),'--raw','--latency-msec=40'],stdout=subprocess.PIPE)
     pcm=bytearray();limit=time.monotonic()+12
     def read_to(n):
         fd=proc.stdout.fileno()
@@ -126,9 +123,9 @@ def pulse_click_pcm(during=None):
             if not data:raise RuntimeError('Emulator sink closed')
             pcm.extend(data)
     try:
-        read_to(round(CUE_RATE*TAP_LEAD_IN)*2)
+        read_to(round(CUE_RATE*TAP_LEAD_IN)*4)
         if during:during()
-        read_to(CUE_RATE*5*2)
+        read_to(CUE_RATE*5*4)
     finally:
         proc.terminate();proc.wait(timeout=4);proc.stdout.close()
     return bytes(pcm)

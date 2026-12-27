@@ -46,6 +46,9 @@ def observed(kind,row):
         require(overview['empty']['frames']==views['empty']['frames'] and max(overview['empty']['foregroundAreas'])<.65*min(median(overview[k]['foregroundAreas']) for k in ('narrow','wide')),'Unrelated geometry dominates the whole-body measurement')
         require(row['otherOriginalObjectsChecked']>=row['physicsAndAnimationObjects']>10 and len({apks[k] for k in ('narrow','wide','empty')})==3 and all(re.fullmatch(r'[a-f0-9]{64}',h) for h in apks.values()),'Missing installed comparison, original bindings or restoration')
         if edition_code(row.get('edition','26.18'))>26020 or 'reportedModel' in row:
+            if edition_code(row['edition'])>=26021:
+                tasks=row.get('pickerHandoff',{});require(tasks.get('playerTask',0)>0 and tasks['playerTask']==tasks.get('returnedTask')!=tasks.get('gameTask') and tasks.get('gameTask',0)>0 and
+                    tasks.get('originalPid',0)>0 and tasks.get('updatedPid',0)>0 and tasks['originalPid']!=tasks['updatedPid'],'Missing independent player task and cold updated game after picker')
             g=row['reportedModel'];require(g['input']=='eb55994258405808b362f47678079ee673c6f9606a5c36c210455ee2ee22a801' and re.fullmatch(r'[a-f0-9]{64}',g['installed']) and g['installed'] not in apks.values() and g['embeddedSantaHat'] and g['stockShader'],'Missing installed reported character and material check')
             require(all(g['views'][v]['frames']>=4 and g['views'][v]['changedShapePixels']>60 for v in ('upperBody','overview')),'Reported model did not animate in both views')
             # Preserve historical 26.20 receipts. A future issue must also carry
@@ -95,6 +98,10 @@ def observed(kind,row):
         moves=row['transitions'];require(set(moves)=={'Mod Menu','Stats','More settings','Rendering API'} and all(t['displayFrames']>=6 and 0<t['maxTapGapMs']<650 and t['minBrightPercentile']>27 for t in moves.values()),'No verified transitions')
         require(row['captions']==['Auto','OpenGL ES 3'] and row['inactiveFov']==65 and len(set(row['fpsLimits']))==2 and row['coldGles3'] and row['openFrames']>=8,'Missing cold settings or advancing frames')
     elif kind=='song-files':
+        c=row.get('clicks',{});level=row.get('mediaLevel',[])
+        require(row.get('clickChannel')=='stereo downmix' and len(level)==2 and 0<level[0]<=level[1], 'Missing fixed emulator media level and output')
+        require(set(c)=={'noTap','Play','Mod Menu','Close'} and c['noTap']['peak']<.35 and c['noTap'].get('fixtureTitleWindows',0)>=5 and
+                all(c[k]['rate']==44100 and c[k]['beforeTap']<.35 and .65<=c[k]['peak']<=1. and c[k]['atMs']>=1200 for k in ('Play','Mod Menu','Close')), 'Missing full-cue match or audible no-tap control')
         require(row['selected']==dict(title='MP3 in .bin',background='FLAC',chase='AAC in M4A') and row['cancelAndBadKeptTitle'] and row['spiderClipRestored'] and row['allClicksMatched'],'Missing Files, kept track or restore check')
         require(all(v>=5 for v in row['audible'].values()) and set(row['audible'])=={'customTitle','retainedTitle','customBedroom'},'Missing title or gameplay output')
     elif kind=='native-catalogue':

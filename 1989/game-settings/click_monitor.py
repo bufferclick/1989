@@ -119,26 +119,36 @@ def passed(scores):
                 scores[k]['atMs'] >= TAP_LEAD_IN * 1000 for k in ('Play', 'Mod Menu', 'Close')))
 
 
-def observe(r,p,title_clips,title,pitches):
+def click_channels(pcm):
+    """One stereo output take. Music and the original full-cue gate both use the
+    downmix. Return a fixed second channel for diagnostics, not a best-of-two.
+    """
+    both=np.frombuffer(pcm,dtype='<i2').reshape(-1,2)
+    mix=(both.astype(np.int32).sum(axis=1)//2).astype('<i2').tobytes()
+    return mix,both[:,1].tobytes()
+
+
+def observe(r,p,title_clips,title,pitches,level):
     from tone_monitor import fixture_volume, pulse_click_pcm
     cue=reference(r.APK,title_clips);scores={};intro=r.intro_tools()
     # Pick ONE backend from a no-tap calibration, before testing any button. No
     # taking the better score per tap. Avoid the lossy video/audio encoder where
     # the real virtual output is available and demonstrably playing the title.
-    title(p);fixture_volume(r)
+    title(p);assert fixture_volume(r)==level
     pulse_ok=False
-    try:pulse_ok=classify(pulse_click_pcm(),pitches,CUE_RATE)['longest']['title']>=5
+    try:pulse_ok=classify(click_channels(pulse_click_pcm())[0],pitches,CUE_RATE)['longest']['title']>=5
     except (OSError,RuntimeError,subprocess.SubprocessError):pass
     backend='dedicated PulseAudio output' if pulse_ok else 'emulator console output'
     print('::notice title=Click output route::'+backend,flush=True)
     def take(name,press=None):
         assert r.base.foreground()==p
         def measure(pcm):
-            score=match(pcm,cue)
-            if name=='noTap':score['fixtureTitleWindows']=classify(pcm,pitches,CUE_RATE)['longest']['title']
+            mix,right=click_channels(pcm);score=match(mix,cue)
+            score['rightChannelPeak']=match(right,cue)['peak']
+            if name=='noTap':score['fixtureTitleWindows']=classify(mix,pitches,CUE_RATE)['longest']['title']
             return score
-        fixture_volume(r)
-        scores[name]=measure(pulse_click_pcm(press)) if pulse_ok else measure_output(measure,press,rate=CUE_RATE)
+        assert fixture_volume(r)==level,'AVD volume changed during a button take'
+        scores[name]=measure(pulse_click_pcm(press)) if pulse_ok else measure_output(measure,press,rate=CUE_RATE,channels=2)
         assert r.base.foreground()==p
         print('::notice title=Game click sample::'+name+' '+json.dumps(scores[name]),flush=True)
     title(p);take('noTap');take('Play',lambda:intro.tap(p,340,390))
