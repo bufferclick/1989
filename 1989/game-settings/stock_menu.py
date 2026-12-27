@@ -22,11 +22,11 @@ def collect(apk):
             name=b.names[g];path=b.path(tr.path_id)
             match= (scene=='title' and (path.startswith('UI/FirstPart/') and path.count('/')<=3 or ('visual' in path.lower() and path.count('/')<=5))) or (scene=='house' and ('ControlsManagement' in path or 'Pause' in path or re.search('Joystick|CrouchStand|Crouching|MoveStick',path,re.I)) and path.count('/')<=5)
             parts=[]
-            if scene=='title' and re.search(r'InvB$|/Inventory(/|$)|/WeaponKey|/WPKey|/CarKey',path,re.I) and not re.search('TextMesh|/Label|Background|Checkmark',path,re.I):match=True
+            if scene=='title' and re.search(r'Inventory|ItemSkins|InvB$|SkinInv|/WPKey|/CarKey',path,re.I) and not re.search('TextMesh|/Label|Background|Checkmark',path,re.I):match=True
             for part in sf.objects[g].read_typetree()['m_Component']:
                 o=sf.objects[part['component']['m_PathID']];kind=o.type.name if o.type.name!='MonoBehaviour' else level.script(o)[1]
                 if kind=='ColorToyCapsule':
-                    t=level.typed(o);result['capsuleTargets']={k:[v,b.path(b.tr[g2].path_id) if g2 in b.tr else '',target.type.name] for k in ('InvB','WPKey_Rainbow','CarKey_Pink','Pliers','Screwdriver','InsertCoin') for v in [t[k]] for target in [sf.objects[v['m_PathID']]] for g2 in [target.path_id if target.type.name=='GameObject' else (target.parse_monobehaviour_head() if target.type.name=='MonoBehaviour' else target.read()).m_GameObject.m_PathID]}
+                    t=level.typed(o);result['capsuleTargets']={k:[v,(b.path(b.tr[g2].path_id) if g2 in b.tr else '') if not v['m_FileID'] else target.peek_name(),target.type.name] for k in ('InvB','WPKey_Rainbow','CarKey_Pink','Pliers','Screwdriver','InsertCoin') for v in [t[k]] for target in [(sf if v['m_FileID']==0 else read(banks['sharedassets0.assets'])).objects[v['m_PathID']]] for g2 in [target.path_id if target.type.name=='GameObject' else (target.parse_monobehaviour_head() if target.type.name=='MonoBehaviour' else target.read()).m_GameObject.m_PathID]}
                 if kind=='AudioSource' and re.search(r'music|chase|theme|ambient|ambien|spider|button|click',path,re.I):
                     t=o.read_typetree();sounds.append([path,o.path_id,t['m_audioClip'] if 'm_audioClip' in t else t.get('m_Resource'),t.get('m_PlayOnAwake')])
                 if not match:continue
@@ -42,8 +42,8 @@ def collect(apk):
         for o in sf.objects.values():
             if o.type.name!='MonoBehaviour':continue
             kind=level.script(o)[1];g=o.parse_monobehaviour_head().m_GameObject.m_PathID
-            if kind in ('ColorToyCapsule','ControlsAndShit','MainMenu') or re.search(r'^((Item)?Colou?r|ChaseMusic|Inventory|MusicManager)',kind,re.I):
-                d=level.typed(o);extra[kind]=[b.path(b.tr[g].path_id),{k:v for k,v in d.items() if re.search('clip|music|sound|chase|skin|colou?r|purchas|usageUI|customized|stick',k,re.I) and len(str(v))<550},list(d)]
+            if kind in ('ColorToyCapsule','ControlsAndShit','MainMenu') or re.search('skin|capsule|toy|colou?r|joystick|crouch',kind,re.I) or re.search(r'^((Item)?Colou?r|ChaseMusic|Inventory|MusicManager)',kind,re.I):
+                d=level.typed(o);extra[kind]=[b.path(b.tr[g].path_id),{k:v for k,v in d.items() if re.search('clip|music|sound|chase|skin|colou?r|purchas|usageUI|customized|stick|pref|itemName',k,re.I) and len(str(v))<550},list(d)]
         result[scene]=dict(ui=rows,sounds=sounds,fields=extra)
     result['audioClips']={name:[[o.path_id,o.peek_name()] for o in sf.objects.values() if o.type.name=='AudioClip' and re.search('spider|music|chase|theme|ambient|ambien|button|click|grannymenu',o.peek_name() or '',re.I)] for name,sf in [('sharedassets0',read(banks['sharedassets0.assets'])),('sharedassets1',level.shared)]}
     sys.path.insert(0,str(ROOT/'local-game'));from portable_keys import stock_names
@@ -52,7 +52,7 @@ def collect(apk):
     import struct
     with stock_zip(apk) as z:
         md=z.read(one_name(z,'/global-metadata.dat'));table,n,chars,size=struct.unpack_from('<4I',md,8);literals=[md[chars+o:chars+o+k].decode('utf8','replace') for k,o in struct.iter_unpack('<II',md[table:table+n])]
-    result['colourWords']=[s for s in literals if len(s)<90 and re.search('Unlock|Owned|WeaponKey|_Color|Color_|Capsule|Cutter_|_Obtained|Inventory',s,re.I)]
+    result['colourWords']=[s for s in literals if len(s)<90 and re.search('unlock|skin|owned|weaponkey|_color|color_|capsule|cutter_|_obtained|inventory',s,re.I)]
     result['colourNeighbors']=[literals[max(i-4,0):i+5] for i,s in enumerate(literals) if s in ('WPKey','Rainbow','CarKey','Pliers','ChainCutter','Brown')]
     result['musicStorage']={'external':external,'clips':{}}
     for bank,sf,ids in [('title',read(banks['sharedassets0.assets']),(696,701,707,699)),('house',level.shared,(1731,1782,1927,1977,1993,1998,2045,1665,1764,2016,1827,1817))]:
