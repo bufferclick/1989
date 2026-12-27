@@ -5,6 +5,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import sys
 import traceback
@@ -24,7 +25,11 @@ def doc_button(name):
     r.ui.tap(r.ui.wait(lambda n:n.get('package')==r.M and r.ui.label(n).casefold()==name.casefold()))
 
 
-def export(*,custom=False):
+def export(*,custom=False,name='global.settings'):
+    # Only the disposable fixture's Downloads directory. Never confirm an
+    # overwrite, or read an older same-name document as the result of this export.
+    assert re.fullmatch(r'[a-z][a-z0-9-]*[.]settings',name)
+    assert name not in r.shell('ls','-1','/sdcard/Download').splitlines(), name
     doc_button('Export')
     r.ui.wait(lambda n:r.ui.files(n) and n.get('text')=='global.settings')
     in_downloads=any(r.ui.files(n) and (r.ui.label(n)=='Files in Downloads' or
@@ -32,10 +37,16 @@ def export(*,custom=False):
     if not in_downloads:
         r.ui.tap(r.ui.wait(lambda n:r.ui.files(n) and n.get('content-desc') in ('Show roots','Open navigation drawer','Show locations')))
         r.ui.tap(r.ui.wait(lambda n:r.ui.files(n) and n.get('text')=='Downloads' and n.get('resource-id','').endswith('/title')))
+    if name != 'global.settings':
+        field=lambda n:r.ui.files(n) and n.get('class')=='android.widget.EditText'
+        r.ui.tap(r.ui.wait(lambda n:field(n) and n.get('text')=='global.settings'))
+        r.shell('input','keycombination','KEYCODE_CTRL_LEFT','KEYCODE_A');r.shell('input','text',name)
+        r.ui.wait(lambda n:field(n) and n.get('text')==name)
+        if 'mInputShown=true' in r.shell('dumpsys','input_method'):r.shell('input','keyevent','KEYCODE_BACK')
     r.ui.tap(r.ui.wait(lambda n:r.ui.files(n) and r.ui.label(n).casefold()=='save' and n.get('enabled')=='true'))
     r.own('Saved global.settings.',how='prefix')
-    dst=r.D/'global.settings'
-    r.adb('pull','/sdcard/Download/global.settings',dst)
+    dst=r.D/name
+    r.adb('pull','/sdcard/Download/'+name,dst)
     text=dst.read_text(encoding='utf-8');assert '\n  "game"' in text
     doc=json.loads(text);assert set(doc)=={'format','game',*GROUPS}|({'betterControls'} if custom else set());assert doc['format']=='1989.global.settings/'+('2' if custom else '1')
     return doc

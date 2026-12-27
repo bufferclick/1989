@@ -18,7 +18,7 @@ internal class PlayerHome(private val activity: Activity, private val artwork: M
 
     fun show(stack: Stack, source: String, next: Next, message: String,
              receipt:String?, receiptDetails:()->Unit, dismissReceipt:()->Unit,
-             global:Boolean, toggleGlobal:(Boolean)->Unit, updatableIds:Set<String>, differences:Map<String,String>, applyUpdates:()->Unit,
+             global:Boolean, selectedGame:String?, toggleGlobal:(Boolean)->Unit, updatableIds:Set<String>, differences:Map<String,String>, applyUpdates:()->Unit,
              add: () -> Unit, manage: (Library.Item) -> Unit, more: (View) -> Unit,
              version: String, preview: android.graphics.drawable.Drawable?, editBrand: () -> Unit, browse: () -> Unit, viewRepo: () -> Unit, details: (String) -> Unit, proceed: () -> Unit) {
         val previousY = activity.findViewById<ScrollView>(android.R.id.list)?.scrollY ?: 0
@@ -55,7 +55,11 @@ internal class PlayerHome(private val activity: Activity, private val artwork: M
             text="Global settings"; isChecked=global; isEnabled=!busy; minimumHeight=ui.dp(48)
             setOnCheckedChangeListener { _,on -> toggleGlobal(on) }
         },MATCH_PARENT,-2)
-        ui.body(body,if(global) "Target the same signed game for updates. Each copy has its own saves; this switch is not a backup." else "Next sign makes an isolated game. Your global game stays untouched.",13,ui.muted)
+        ui.body(body,when {
+            !global -> "Next sign makes an isolated game. Your global game stays untouched."
+            selectedGame == null -> "No signed game is selected. A first Install starts with separate saves; it cannot copy progress from the original game. This switch is not a backup."
+            else -> "Selected: $selectedGame\nTo keep this copy’s progress, Android must say Update. If it says Install, cancel. This switch is not a backup."
+        },13,ui.muted)
         val identity=ui.row().apply { ui.pad(this,0,6); minimumHeight=ui.dp(62) };body.addView(identity)
         identity.addView(ImageView(activity).apply {
             scaleType=ImageView.ScaleType.FIT_CENTER

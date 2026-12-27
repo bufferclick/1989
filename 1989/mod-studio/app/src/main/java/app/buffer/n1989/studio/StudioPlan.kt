@@ -58,7 +58,7 @@ internal class StudioPlan(c:Context,private val stack:Stack,private val global:B
         out.put(JSONObject().put("name",r.manifest.getString("title")).put("version",r.manifest.getString("version")).put("on",r.on).put("slots",org.json.JSONArray(capabilities.toList())))
     } }
     override val gameConfig=("meter=${stack.stats}\ncatalogue=${encoded(catalogue.toString())}\nmanager=$manager\nprofile=$scope\nbetter=${stack.better}\noptimized=$optimized\nsaturation=${stack.saturation}\nmenu=${stack.menu?.let { android.util.Base64.encodeToString(it.toString().toByteArray(Charsets.UTF_8),android.util.Base64.NO_WRAP) } ?: ""}\n"+
-            (if(global) "settingsTransfer=merge/1\nsettingsManager=${c.packageName}\nsettingsSigner=${hash(requireNotNull(c.packageManager.getPackageInfo(c.packageName,android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES).signingInfo).apkContentsSigners.single().toByteArray())}\n" else "")).toByteArray(Charsets.US_ASCII)
+            (if(global) "settingsTransfer=merge/1\nrendererReset=auto/1\nsettingsManager=${c.packageName}\nsettingsSigner=${hash(requireNotNull(c.packageManager.getPackageInfo(c.packageName,android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES).signingInfo).apkContentsSigners.single().toByteArray())}\n" else "")).toByteArray(Charsets.US_ASCII)
     override val frameMeter= read(c,"frame-meter.json").let { spec ->
         val data=c.assets.open("frame-meter.bin").use { it.readBytes() };require(data.size==spec.getInt("bytes") && hash(data)==spec.getString("sha256"));spec.getString("member") to data
     }

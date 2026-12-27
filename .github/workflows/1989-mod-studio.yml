@@ -65,6 +65,19 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -feature Vulkan -camera-back none -skin 720x1440
           script: python3 1989/mod-studio/publish/repair_upgrade.py
+      - name: Keep the retention result and Shop frames (no APK or settings documents)
+        if: ${{ !cancelled() && steps.repair.outputs.test == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: populated-save-retention
+          retention-days: 30
+          if-no-files-found: warn
+          path: |
+            ${{ runner.temp }}/retention/frames/save-retention.json
+            ${{ runner.temp }}/retention/frames/old-owned.png
+            ${{ runner.temp }}/retention/frames/new-owned.png
+            ${{ runner.temp }}/retention/frames/partial-retained-purchase.png
+            ${{ runner.temp }}/retention/frames/last-frame.png
       - name: Build, sign and export from the actual manager; install and compare both games
         uses: reactivecircus/android-emulator-runner@v2
         with:

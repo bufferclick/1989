@@ -29,7 +29,8 @@ class ModStudio : Activity() {
     private val home by lazy { PlayerHome(this, ModArtwork(this, lib)) }
     private val prefs by lazy { getSharedPreferences("studio", 0) }
     private val identity by lazy { BrandChoices(applicationContext) }
-    private val version by lazy { packageManager.getPackageInfo(packageName,0).versionName.orEmpty() }
+    private val installedPlayer by lazy { packageManager.getPackageInfo(packageName,0) }
+    private val version get() = installedPlayer.versionName.orEmpty()
     private fun stack() = identity.apply(Packs.stack(lib))
     private val originalIcon by lazy { OriginalIcon(applicationContext) }
     private var documentGame: String? = null
@@ -187,7 +188,9 @@ class ModStudio : Activity() {
     }
     private fun controlScope(s:Stack)=if(global) "global" else s.branding.id
     private fun stamp(s: Stack) = hash(buildString {
-        append("menu-v2/$version/global:$global\n");for(r in s.rows)append("${r.id}:${r.manifest.getString("version")}:${r.manifest.getString("title")}:${r.on}\n");append(uriString ?: "installed"); append("\n"); append(target(s))
+        // Never hand off a staged game from before a player update, including a
+        // same-version repair. This invalidates only our cache, not an installed game.
+        append("menu-v2/$version/${installedPlayer.lastUpdateTime}/global:$global\n");for(r in s.rows)append("${r.id}:${r.manifest.getString("version")}:${r.manifest.getString("title")}:${r.on}\n");append(uriString ?: "installed"); append("\n"); append(target(s))
         val options=BuildOptions(this@ModStudio,controlScope(s));if(s.intro)append("/intro:"+options.use("intro"));if(s.optimized)append("/budget:"+options.use("budget"))
         if(MUSIC in s.winners)append(MusicProfile(this@ModStudio,controlScope(s)).stamp())
         if(s.textures)append("\nvisual:").append(SkinProfile.current(this@ModStudio,controlScope(s))?:"original")
@@ -218,7 +221,7 @@ class ModStudio : Activity() {
             prefs.getString("signedBy:$installedId",null)!=version) "To use the new game features, tap Sign Granny and confirm Android’s Update. Keep your existing game installed." else ""
         home.show(s, source, next, live.catalogueHint ?: live.note.ifBlank { updateHint }, prefs.getString("modReceipt",null),
             { detail(prefs.getString("modReceiptDetails",null).orEmpty()) },
-            { prefs.edit().remove("modReceipt").remove("modReceiptDetails").apply(); draw() },global,{ on->prefs.edit().putBoolean("globalSettings",on).remove("builtFor").apply();live.say() },audit.filter { it.canUpdate }.map { it.row.id }.toSet(),differences,::updateMods, ::addMod, { manage(it, s) }, { menu(it, s) }, version, originalIcon.drawable(s.icon,uriString!=null), ::advanced, ::browseMods, { open(PLAYER_REPO) }, ::detail) {
+            { prefs.edit().remove("modReceipt").remove("modReceiptDetails").apply(); draw() },global,installedId,{ on->prefs.edit().putBoolean("globalSettings",on).remove("builtFor").apply();live.say() },audit.filter { it.canUpdate }.map { it.row.id }.toSet(),differences,::updateMods, ::addMod, { manage(it, s) }, { menu(it, s) }, version, originalIcon.drawable(s.icon,uriString!=null), ::advanced, ::browseMods, { open(PLAYER_REPO) }, ::detail) {
             when (next) { Next.CHOOSE_GAME -> pick(SOURCE); Next.SIGN -> sign(s); Next.INSTALL -> requestInstall("game"); Next.WORKING -> Unit }
         }
         if(active && !live.busy && !resultPending) window.decorView.post {
@@ -249,15 +252,22 @@ class ModStudio : Activity() {
     }
     // The GAME interprets the file, not the player. A new player must not promise
     // merge semantics when the installed host still treats absent entries as defaults.
-    private fun supportsMerge(id:String)=runCatching {
+    private fun supports(id:String,feature:String,value:String)=runCatching {
         val info=requireNotNull(BuildCopy.localGame(this,id)?.applicationInfo)
         packageManager.getResourcesForApplication(info).assets.open("1989-game.properties").use { stream ->
-            java.util.Properties().apply { load(stream) }.getProperty("settingsTransfer")=="merge/1"
+            java.util.Properties().apply { load(stream) }.getProperty(feature)==value
         }
     }.getOrDefault(false)
+    private fun supportsMerge(id:String)=supports(id,"settingsTransfer","merge/1")
+    private fun supportsReset(id:String)=supports(id,"rendererReset","auto/1")
     private fun resetRenderer(){runCatching{
-        val id=settingsGame();AlertDialog.Builder(this).setTitle("Reset renderer to Auto?").setMessage("Only the renderer choice in $id will change. This does not open Unity, import a document or change your saves.")
-            .setPositiveButton("Reset renderer"){_,_->runCatching{startActivityForResult(Intent("app.buffer.n1989.RESET_RENDERER").setClassName(id,SETTINGS_ACTIVITY),GRAPHICS_RESET)}.onFailure{detail("Could not open the selected game’s repair screen.")}}.setNegativeButton("Cancel",null).show()
+        val id=settingsGame()
+        require(supportsReset(id)){"This installed game cannot reset its renderer from 1989. Keep it installed. Nothing was opened or changed."}
+        AlertDialog.Builder(this).setTitle("Reset renderer to Auto?").setMessage("Only the renderer choice in $id will change. This does not open Unity, import a document or change your saves.")
+            .setPositiveButton("Reset renderer"){_,_->runCatching{
+                require(settingsGame()==id && supportsReset(id)){"The selected game changed. Nothing was reset."}
+                startActivityForResult(Intent("app.buffer.n1989.RESET_RENDERER").setClassName(id,SETTINGS_ACTIVITY),GRAPHICS_RESET)
+            }.onFailure{detail(it.localizedMessage?:"Could not open the selected game’s repair screen.")}}.setNegativeButton("Cancel",null).show()
     }.onFailure{detail(it.localizedMessage?:"No global game selected.")}}
     private fun settingsFile(){
         val id=runCatching{settingsGame()}.getOrElse{detail(it.localizedMessage?:"Global game unavailable.");return}
@@ -481,7 +491,7 @@ class ModStudio : Activity() {
                 val saved=runCatching{require(profile.length<=2048);BetterLayout.read(this,"global",profile).save(this)}.getOrDefault(false)
                 live.say(if(saved) "$message Better Controls restored; sign again to apply the layout." else "$message The Better Controls layout could not be saved.")
             }else if(result==RESULT_OK && message.startsWith("Saved global.settings.") && data?.getBooleanExtra("exportedBetterControls",false)!=true && BetterLayout.savedGlobal(this)!=null){
-                live.say("Only stock settings were exported. Re-sign and install the global game with this player, then export again to include Better Controls.")
+                live.say("Supported game settings were exported. This file does not include the separate Better Controls build preset. Keep your earlier exports.")
             }else live.say(message)
             return
         }
