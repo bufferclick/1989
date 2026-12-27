@@ -1,16 +1,15 @@
 """Installed Mod Menu → Files → sign → real Unity AudioClip readback.
 Only fixture tones, no stock or user audio leaves the test device/runner.
 """
-import io, json, re, subprocess, sys, time, traceback
+import json, re, subprocess, sys, traceback
 from pathlib import Path
-from PIL import Image
 ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'mod-studio/ci'), str(ROOT/'world-settings'), str(ROOT/'optimization-lab')]
 import device_studio as r
 from local_game import title,shop
 from music_readback import clips, source_pitches, tone, verify
 from settings_controls import game_control
-from opponent import MUSIC, GRANNY, checked
+from day_one import start_from_options
 
 
 def run(*,playback=False):
@@ -51,34 +50,9 @@ def run(*,playback=False):
     def bedroom(label):
         # The normal background source is separate from room ambience and chase.
         # Use actual game checkboxes, not prefs or forced playback on a test source.
-        intro=r.intro_tools();intro.tap(p,340,390);options=r.base.REFS/'after-play-8s.png'
-        boxes=((1170,628,1393,687),(626,25,827,67))
-        with Image.open(options) as src:ref=src.convert('L')
-        intro.frame(p,label+'-options',options,boxes)
-        def wait_checks(suffix,wanted):
-            # A freshly pressed toggle can still be tinted. Wait for a readable
-            # result of that one tap, without trusting a gray square or re-tapping.
-            deadline=time.monotonic()+15;last='No matching Options page'
-            while time.monotonic()<deadline:
-                raw=r.base.snap(p);assert raw, 'Game left the foreground during Options'
-                if r.base.labels_match(raw,ref,boxes):
-                    try:
-                        with Image.open(io.BytesIO(raw)) as im:state={xy:checked(im,xy) for xy in (MUSIC,GRANNY)}
-                        if all(state[k]==v for k,v in wanted.items()):
-                            (r.OUT/(label+suffix+'.png')).write_bytes(raw);return state
-                        last=str(state)
-                    except ValueError as exc:last=str(exc)
-                time.sleep(.35)
-            (r.OUT/(label+suffix+'-unmatched.png')).write_bytes(raw)
-            raise ValueError(label+' Options: '+last)
-        state=wait_checks('-before',{});wanted={}
-        for xy,on in ((MUSIC,True),(GRANNY,False)):
-            wanted[xy]=on
-            if state[xy]!=on:
-                intro.tap(p,*xy);state=wait_checks('-ready',wanted)
-        assert state==wanted
-        intro.tap(p,1280,657);ref,regions,point=intro.SPECS['tips'];intro.frame(p,label+'-tips',ref,regions);time.sleep(1);intro.tap(p,*point)
-        intro.frame(p,label+'-hud',intro.HUD,intro.STICK);listen(label);intro.frame(p,label+'-after',intro.HUD,intro.STICK)
+        intro=r.intro_tools();intro.tap(p,340,390)
+        start_from_options(r,p,intro,label,granny=False)
+        listen(label);intro.frame(p,label+'-after',intro.HUD,intro.STICK)
 
     def check_bedroom(label):
         try:bedroom(label)

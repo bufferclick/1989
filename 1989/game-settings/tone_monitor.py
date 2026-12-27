@@ -54,10 +54,11 @@ def capture(pitches):
     return measure_output(lambda pcm:classify(pcm,pitches))
 
 
-def measure_output(measure, tap=None, *, rate=RATE):
+def measure_output(measure, during=None, *, rate=RATE):
     """Tap the disposable emulator's mixed *output* before the host sound driver.
     No microphone or default recording source. The console produces WebM; keep it
     only in a private RAM-backed directory, decode only the audio, return counts.
+    An optional callback can press a visible control or observe the current frame.
     """
     assert os.environ.get('RUNNER_ENVIRONMENT')=='github-hosted'
     def console(*args):
@@ -69,9 +70,9 @@ def measure_output(measure, tap=None, *, rate=RATE):
         clip=Path(tmp)/'output.webm'
         console('screenrecord','start','--size','160x80','--fps','3','--time-limit','9',str(clip))
         try:
-            if tap is None:time.sleep(5)
+            if during is None:time.sleep(5)
             else:
-                time.sleep(TAP_LEAD_IN);tap();time.sleep(3.5)
+                time.sleep(TAP_LEAD_IN);during();time.sleep(3.5)
         finally:console('screenrecord','stop')
         return measure(output_pcm(clip,rate))
 

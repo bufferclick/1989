@@ -30,4 +30,18 @@ The [installed track and inventory check](https://github.com/bufferclick/1989/ac
 
 **Title and bedroom playback:** the [emulator mixer check](https://github.com/bufferclick/1989/actions/runs/52126925725/job/161184522539) detected the selected tone pairs at title and in the Day 1 bedroom. With background disabled and the game updated, the bedroom pair was absent and the custom title still played. Both scenes had audible stock controls. The ordinary bedroom source plays at its authored 1.3× pitch, so both notes move together. These are measurements from the running game, not just the installed banks. Neither an actual hunt nor speaker output on a phone was measured.
 
-That job failed its **separate click test**, after the track assertions passed. The untapped title, stock Play, Mod Menu and Close scored .058, .538, .641 and .365 against the decoded stock click; even Play missed the .65 acceptance score over the stock music. A [repeat over the known four-note title fixture](https://github.com/bufferclick/1989/actions/runs/52129044994/job/161191307911) measured .037 untapped, .501 for stock Play, **.786 for Mod Menu** and **.820 for Close**. Both new buttons matched; the stock positive control still missed .65. The same run found the background signature in **42 consecutive 100 ms windows** in the custom bedroom, versus zero in the audible original and restored bedrooms. The click check now compares the entire original 44.1 kHz cue at its own sample rate, rather than downsampling it to the 8 kHz monitor used for the music notes. It still requires a quiet negative, a post-press match of at least .65 at **all three** controls, and a visible response to each action. No click or background sound is synthesized into the output being measured.
+### Button sound: two matches, one failed positive control
+
+The [stock scene](https://github.com/bufferclick/1989/actions/runs/52131220564/job/161198307569) connects Play, Shop and Quit to `GameManager.OnClickSound` and sets the `SoundClick` volume to 1. The output checks compare the **entire** decoded `ButtonClick` to the running game’s mixer, not to a simulated press. All three pressed controls must score at least **.65**, following the press; the untapped control must stay below **.35**.
+
+| Signed-game output | No tap | Stock Play | Mod Menu | Close |
+| --- | ---: | ---: | ---: | ---: |
+| [Stock title music, 8 kHz analysis](https://github.com/bufferclick/1989/actions/runs/52126925725/job/161184522539) | .058 | .538 | .641 | .365 |
+| [Known title notes, 8 kHz](https://github.com/bufferclick/1989/actions/runs/52129044994/job/161191307911) | .037 | .501 | .786 | .820 |
+| [Known title notes, native 44.1 kHz](https://github.com/bufferclick/1989/actions/runs/52131220569/job/161198308673) | .023 | .443 | **.969** | **.958** |
+
+Both new buttons matched the original sound in the last two measurements. The game's own Play action did not meet the same criterion, so the combined click check **failed**. No button, threshold or stock sound was changed to pass it. In the full-rate job, the independent music assertions passed: the custom bedroom pair lasted 49 consecutive 100 ms windows, and was absent in the audible original and restored bedrooms.
+
+### Checking a hunt separately
+
+`check_hunt.py` selects only the regular chase WAV and uses the separate room selector to choose Bedroom. It reads the stock Music and Granny checkboxes, starts the run normally, and records twelve short mixer measurements per condition: stock hunt data, custom data with Granny off, the **same installed game** with Granny on, and restored stock data. Only a continuous second of the authored tone pair bracketed by matched gameplay frames can qualify; none of the controls may match for half a second. This trial never invokes an enemy method or plays a sound directly. Installing the right file, starting in the same room or merely surviving the observation window does not establish a pursuit.
