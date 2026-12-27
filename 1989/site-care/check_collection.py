@@ -23,11 +23,14 @@ def check():
     metas = [compiler.read_meta(p.parent) for p in source.glob('*/roto.json')]
     unlisted = json.loads((SOURCE/'web/src/unlisted.json').read_bytes())
     historical = {row['id'] for row in unlisted}
-    assert not historical.intersection(registry) and set(registry) | historical == {m['id'] for m in metas}
+    # Locally importable development examples have no public release or old bookmark.
+    drafts = {'buffer.custom-music', 'buffer.unlock-all'}
+    assert not drafts.intersection(set(registry) | historical) and historical.isdisjoint(registry)
+    assert set(registry) | historical | drafts == {m['id'] for m in metas}
     assert len(registry) == len(issued) + len(collection) and len(historical) == len(unlisted)
     assert not any('pocket-menu' in r['id'] for r in registry.values())
     for m in metas:
-        if m['id'] in historical:continue  # author example, not a publication
+        if m['id'] in historical or m['id'] in drafts:continue  # author example, not a publication
         assert registry[m['id']]['bundleId'] == m['bundleUuid']
         assert m['version'] == registry[m['id']]['version'] or (m['id'], m['version']) == ('buffer.speedrun', '1.0')
     with tempfile.TemporaryDirectory() as tmp:

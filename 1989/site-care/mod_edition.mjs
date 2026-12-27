@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import {catalogue,downloads} from '../../1989roto/web/src/downloads.js';
 
-export async function checkModEdition(page, edition, pr) {
+export async function checkModEdition(page, edition, pr, {retiredCredits=false} = {}) {
   const mirrored=['26.18','26.19'].includes(edition);
   const origin = new URL(page.url()).origin;
   const card = title => page.getByRole('article').filter({has:page.getByRole('heading',{name:title,exact:true})});
@@ -50,7 +50,8 @@ export async function checkModEdition(page, edition, pr) {
     }
     await page.goBack();await expectPath('/mods/');
   }
-  await card('No Start Credits').waitFor();assert.equal(await page.evaluate(()=>window.__editionVisit),true);
+  if(retiredCredits)assert.equal(await card('No Start Credits').count(),0);else await card('No Start Credits').waitFor();
+  assert.equal(await page.evaluate(()=>window.__editionVisit),true);
   for (const [slug,title] of [['pocket-menu','Pocket Menu'],['double-saturation','Double Saturation']]) {
     if (mirrored && slug==='double-saturation') continue;
     // Both list removal and a useful, non-downloadable old bookmark matter.
@@ -74,11 +75,15 @@ export async function checkModEdition(page, edition, pr) {
   assert.equal(prior.bundleId,next.bundleId);assert.notEqual(prior.sha256,next.sha256);
   assert.equal(next.file,downloads.stats);assert(!feed.updates.some(r=>r.id==='buffer.no-start-credits'));
   if(mirrored) {
-    const issued=[['buffer.no-start-credits','1.1',downloads.credits],['buffer.better-controls','1.0',downloads.controls],['buffer.granny-textures','1.0',downloads.textures]];
+    const issued=[['buffer.better-controls','1.0',downloads.controls],['buffer.granny-textures','1.0',downloads.textures]];
+    if(retiredCredits){
+      for(const rows of [feed.mods,feed.standalone,feed.playerUpdates,feed.siteUpdates])assert(!rows.some(r=>r.id==='buffer.no-start-credits'));
+      assert(!Object.hasOwn(feed.siteFiles,'buffer.no-start-credits'));
+    }else issued.push(['buffer.no-start-credits','1.1','https://github.com/bufferclick/1989/releases/download/roto-mods-26.18/No-Start-Credits.roto']);
     assert.equal(feed.mods.length,3);assert.deepEqual(feed.preview,[]);
-    assert.equal(feed.standalone.length,4);assert.equal(feed.playerUpdates.length,7);
+    assert.equal(feed.standalone.length,retiredCredits?3:4);assert.equal(feed.playerUpdates.length,retiredCredits?6:7);
     assert.equal(feed.siteUpdates.length,1);assert.equal(feed.siteMods.length,1);
-    assert.equal(Object.keys(feed.siteFiles).length,catalogue.length);
+    assert.equal(Object.keys(feed.siteFiles).length,retiredCredits?7:8);
     for(const [id,version,file] of issued){
       const [row]=feed.playerUpdates.filter(r=>r.id===id);
       assert.equal(feed.playerUpdates.filter(r=>r.id===id).length,1);

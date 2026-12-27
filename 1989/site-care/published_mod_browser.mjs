@@ -19,7 +19,7 @@ try {
   for (const javaScriptEnabled of live?[false]:[true,false]) {
     const ctx=await browser.newContext({javaScriptEnabled,viewport:{width:390,height:844}}),p=await ctx.newPage();
     if (!live) await ctx.route('https://**/*',r=>r.abort());
-    if(javaScriptEnabled){await p.goto(origin);await checkModEdition(p,playerEdition,sitePullRequest);}
+    if(javaScriptEnabled){await p.goto(origin);await checkModEdition(p,playerEdition,sitePullRequest,{retiredCredits:true});}
     else {
       const old=JSON.parse(await readFile(new URL('../../1989roto/web/src/unlisted.json',import.meta.url),'utf8'));
       await p.goto(origin+'/downloads/android/');

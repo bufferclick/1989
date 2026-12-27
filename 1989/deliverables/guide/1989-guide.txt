@@ -403,8 +403,8 @@ Player 26.17+: {"profile":"mobile"} selects the reversible, lower-detail render 
 overlay/library/icon.png
 Player 26.15+: optional 256 × 256 still PNG for this library row. Not the signed game icon. The byline uses the creator field.
 
-overlay/start/credits.json
-{"skip":true} — player 26.14+. Omit the DVloper and OmGi startup presentations; keep the Unity splash. No Start Credits 1.1 adds "presentation":"loading-until-title" on player 26.18+ to show a local loading screen. Use the 1.0 file on older players. No timing or scene name may be supplied.
+Startup
+In development builds, quiet startup is part of every signed game, including copies with no mods. The old credits slot was used by released players up to 26.19; it is not a setting on new copies.
 
 overlay/visuals/saturation.json
 {"multiplier":2} doubles saturation of the rendered game. Range 0 (greyscale) to 3; 1 is neutral. Player 26.13+.
