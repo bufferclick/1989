@@ -11,6 +11,16 @@ from recipe import ASSET,select,stock_zip,read
 def one_name(z,suffix):
     name,=[n for n in z.namelist() if n.endswith(suffix)];return name
 
+def source_settings(bank, go, source, tree):
+    """Static source controls, not proof of a playing clip in the bedroom."""
+    tr=bank.tr[go].path_id;inactive=[]
+    while tr:
+        t=bank.sf.objects[tr].read();g=t.m_GameObject.m_PathID
+        if not bank.sf.objects[g].read_typetree()['m_IsActive']:inactive.append(bank.names[g])
+        tr=t.m_Father.m_PathID
+    fields={k:tree[k] for k in ('m_Enabled','m_PlayOnAwake','m_Volume','m_Pitch','Loop','Mute','OutputAudioMixerGroup') if k in tree}
+    return dict(path=bank.path(bank.tr[go].path_id),source=source.path_id,clip=tree.get('m_audioClip',tree.get('m_Resource')),inactive=inactive,fields=fields)
+
 def collect(apk):
     with stock_zip(apk) as z:
         external=[(m.filename,m.file_size) for m in z.infolist() if m.filename.endswith(('.resource','.resS'))];
@@ -34,6 +44,8 @@ def collect(apk):
                     t=level.typed(o);result['capsuleTargets']={k:[v,(b.path(b.tr[g2].path_id) if g2 in b.tr else '') if not v['m_FileID'] else target.peek_name(),target.type.name] for k in ('InvB','WPKey_Rainbow','CarKey_Pink','Pliers','Screwdriver','InsertCoin') for v in [t[k]] for target in [(sf if v['m_FileID']==0 else read(banks['sharedassets0.assets'])).objects[v['m_PathID']]] for g2 in [target.path_id if v['m_FileID'] or target.type.name=='GameObject' else (target.parse_monobehaviour_head() if target.type.name=='MonoBehaviour' else target.read()).m_GameObject.m_PathID]}
                 if kind=='AudioSource' and re.search(r'music|chase|theme|ambient|ambien|spider|button|click',path,re.I):
                     t=o.read_typetree();sounds.append([path,o.path_id,t['m_audioClip'] if 'm_audioClip' in t else t.get('m_Resource'),t.get('m_PlayOnAwake')])
+                    if path.endswith(('/BG_Musik','/BG_Musik_SpiderCellar','/GrannyHuntMusic','/MomSpiderHuntSound')) or scene=='title' and o.path_id==2098:
+                        result.setdefault('musicSources',[]).append(source_settings(b,g,o,t))
                 if not match:continue
                 info=None
                 if kind in basic:
@@ -82,4 +94,5 @@ def collect(apk):
     return result
 if __name__=='__main__':
     r=collect(Path(sys.argv[1]));b=base64.b64encode(zlib.compress(json.dumps(r,sort_keys=True,separators=(',',':')).encode())).decode();assert len(b)<84000
+    for row in r['musicSources']:print('::notice title=Authored music source::'+json.dumps(row,separators=(',',':')))
     for i in range(0,len(b),3000):print('::notice title=Stock menu layout::'+str(i)+' '+b[i:i+3000])
