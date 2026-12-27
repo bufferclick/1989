@@ -1,6 +1,6 @@
 # Working Android player checks — not a release
 
-These are historical development checks, not downloadable APKs. For the issued player, the three separate `.roto` files and the actual public Android update, use the [26.18 release and import checks](../mod-studio/v26.18/README.md). Keep your existing installation and its data.
+[Development checks after 26.19](post-26.19/README.md) cover the in-game menu, music output, held controls, mixed installs, four playable stops and the catalogue draft. The measurements below are historical, not downloadable APKs. For the current public APK and in-place update, use the [issued 26.19 player](../mod-studio/v26.19/README.md). The [26.18 release and import checks](../mod-studio/v26.18/README.md) cover the three packs issued with that earlier player. Keep your existing installation and its data.
 
 [Post-26.18 device and guide checks](post-26.18/README.md) distinguish the live game-owned position, the separate build preset, mixed TEXTURES sign, private catalogue rehearsal and the Pages review plan.
 

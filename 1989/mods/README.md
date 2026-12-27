@@ -1,8 +1,34 @@
 # 1989 mod downloads
 
-## Using the released player 26.18
+## Public: player 26.19
 
-**Update the 1989 app you already use before importing these files.** Player 26.17 cannot read the new controls, visual or startup settings. In **⋯ → Updates → Check now**, confirm the Android **Update**. Do not uninstall 1989, clear storage or delete a library entry. [Stable player APK](https://github.com/bufferclick/1989/releases/download/1989-player-v26.18/1989.apk) · [Verified Files and online updates](../checks/results/mod-studio/v26.18/README.md).
+[Download the signed 26.19 player](https://github.com/bufferclick/1989/releases/download/1989-player-v26.19/1989.apk) · [Verified in-place update](../checks/results/mod-studio/v26.19/README.md). Keep your existing installation, library and settings; do not uninstall or clear data.
+
+In **Add mod → Published mods**, search for a mod and choose **Details → Install**. This verifies the file into the player's private library. It doesn't write to shared Downloads or update the installed game. To use a file you already have, choose **Add mod → Choose .roto files** instead. In both cases, enable the mods you want, choose **Sign Granny**, and accept Android's game Install or Update prompt.
+
+The issued catalogue contains **eight** mods: Fast Intro, Performance Stats, Granny Spawn Selector, GrannyOptimized, Better Controls, TEXTURES, No Start Credits and Double Saturation. [Public site and transfer checks](../checks/results/website/26.19/pages.json).
+
+## Development only: in-game settings and two separate packs
+
+These files need a **development player built from this branch**. They are not downloads in the live 26.19 catalogue or additions to the seven-card site draft. Try them on a spare emulator or test device; do not uninstall your public player or its signed game to try a different signer.
+
+| File to import through Files | What to do in the signed game |
+| --- | --- |
+| [Custom-Music.roto](Custom-Music.roto) | **Mod Menu → Custom Music → Tracks and spider chase**. Choose a PCM16 WAV, then re-sign and accept Android's update. Title, ordinary play and chase are independent. Uncheck a track and update to restore that part. |
+| [Unlock-All.roto](Unlock-All.roto) | **Mod Menu → Unlock All**. Select the local item groups, then press **Unlock missing items**. This does not spend coins or change the equipped colour; repeat use leaves owned items alone. |
+
+Quiet startup is built into newly signed development copies, even without mods. The **draft** catalogue therefore omits standalone No Start Credits; it does not remove a pack from anyone's library or alter an already installed game. The eight issued downloads and their release history have not been changed. See the [in-game settings and device results](../game-settings/README.md), the [nine-mod sign and restore](../skin-studio/README.md) and [live controls vs. build presets](../control-studio/README.md).
+
+To rebuild just the two pack files from the repository root (no game, WAV, account or signing key needed), use new output filenames:
+
+```sh
+python 1989roto/tools/compiler.py 1989roto/mods-src/custom-music My-Custom-Music.roto
+python 1989roto/tools/compiler.py 1989roto/mods-src/unlock-all My-Unlock-All.roto
+```
+
+## Historical: using player 26.18
+
+**Update the 1989 app you already use before importing these files.** Player 26.17 cannot read the new controls, visual or startup settings. In **⋯ → Updates → Check now**, confirm the Android **Update**. Do not uninstall 1989, clear storage or delete a library entry. [Archived 26.18 APK](https://github.com/bufferclick/1989/releases/download/1989-player-v26.18/1989.apk) · [Verified Files and online updates](../checks/results/mod-studio/v26.18/README.md).
 
 | Individual download | What to do after import |
 | --- | --- |
@@ -19,13 +45,3 @@ You can keep both TEXTURES and Better Controls in the library, but **enable only
 ## Still on player 26.17?
 
 [No Start Credits 1.0](https://github.com/bufferclick/1989/releases/download/roto-compiler-26.15/No-Start-Credits.roto) is unchanged for players 26.14–26.17. It skips the two game-credit slides, not the Unity wordmark. [GrannyOptimized 1.0](https://github.com/bufferclick/1989/releases/download/roto-mods-26.17/GrannyOptimized.roto) works on 26.17+. See the [public catalogue](https://1989.ro.to/mods/) for other released packs.
-
-## Development changes (not an OTA)
-
-In the development player use **Add mod → Published mods → Install**. Search or filter by category. The button verifies the file into the private library: it does not open Files, write a shared download, or apply the mod to an installed game. An installed row can show **Update**, **In library**, **Newer version installed** or a reason it cannot be replaced. The check includes mods that are off.
-
-The catalogue offers eight game mods: Fast Intro, Performance Stats, Granny Spawn Selector, GrannyOptimized, Better Controls, TEXTURES, No Start Credits and Double Saturation. Delisting a mod removes its website download and its offer in the app. It does not remove an existing Files import or modify the game. Older authoring examples in the field guide are not catalogue listings.
-
-[Catalogue source](../../1989roto/web/src/collection.json) · [Cross-check all authored families](../site-care/check_collection.py) · [Complete offline author guide](../deliverables/guide/1989-guide.txt). The older release feeds and their immutable downloads have not been repurposed.
-
-The [mixed Android check](../checks/results/working-player/controls-and-startup/mixed-layout.json) exercised TEXTURES alongside five other mods and restored stock with the same signer. [Control positions in the game vs. build presets](../control-studio/README.md) explains the change to Pause → Controls Positioning. Neither changing a website listing nor installing a mod into the library updates an already installed 26.18 game.

@@ -1,0 +1,956 @@
+{
+  "scope": "Android 14 development observations, at the separate commits shown. Includes both the failed full-rate click control and the later passing run. Not a release qualification or a publication.",
+  "checks": {
+    "twoFingerWalk": {
+      "commit": "91a24541db334049b78196c40b4ea37a37feec3b",
+      "run": 52126545105,
+      "job": 161183347428,
+      "url": "https://github.com/bufferclick/1989/actions/runs/52126545105/job/161183347428",
+      "conclusion": "success",
+      "readback": {
+        "Walking through a second-finger crouch": {
+          "grannyEnabled": false,
+          "centres": {
+            "soloStand": [
+              210,
+              522
+            ],
+            "soloCrouch": [
+              209,
+              522
+            ],
+            "soloCrouchStill": [
+              209,
+              522
+            ],
+            "soloRestored": [
+              210,
+              522
+            ],
+            "idle": [
+              210,
+              522
+            ],
+            "still": [
+              210,
+              522
+            ],
+            "walk": [
+              209,
+              493
+            ],
+            "crouch": [
+              209,
+              493
+            ],
+            "reverse": [
+              209,
+              551
+            ],
+            "moving": [
+              209,
+              493
+            ],
+            "released": [
+              209,
+              522
+            ]
+          },
+          "standingOverlap": {
+            "soloStand": 1.0,
+            "soloCrouch": 0.31,
+            "soloCrouchStill": 0.31,
+            "soloRestored": 1.0,
+            "idle": 1.0,
+            "still": 1.0,
+            "walk": 0.999,
+            "crouch": 0.31,
+            "reverse": 0.309,
+            "moving": 0.309,
+            "released": 0.31
+          },
+          "idleScaleAndInliers": [
+            1.00008,
+            232
+          ],
+          "stationaryCrouchScaleAndInliers": [
+            0.99945,
+            184
+          ],
+          "heldForwardScaleAndInliers": [
+            1.1242,
+            77
+          ],
+          "scope": "One API 34 emulator, stock Day 1 HUD with the opponent checkbox off. No touch latency or physical device performance measurement."
+        },
+        "Better Controls in game": {
+          "portableLayoutRestored": true,
+          "sameApkPosition": {
+            "apk": "bd7af0e079275b3d285a9b9c1694e896870461f79f6a15a78f6f1b9e85e792a6",
+            "coldApk": "bd7af0e079275b3d285a9b9c1694e896870461f79f6a15a78f6f1b9e85e792a6",
+            "stock": [
+              210,
+              522
+            ],
+            "moved": [
+              414,
+              462
+            ],
+            "cold": [
+              414,
+              462
+            ],
+            "reset": [
+              210,
+              522
+            ]
+          },
+          "scope": "Game-owned position on the same installed APK, separately tested build preset and disable",
+          "original": [
+            63,
+            60
+          ],
+          "moved": [
+            1070,
+            455
+          ],
+          "coldEditor": [
+            1070,
+            454
+          ],
+          "scale": "Scale: 163%",
+          "opacity": "Opacity: 70%",
+          "oldLocationIgnored": true,
+          "enlargedPauseResponded": true,
+          "stockEditorRestored": true,
+          "edition": "26.19",
+          "source": "91a24541db334049b78196c40b4ea37a37feec3b",
+          "run": 52126545105
+        }
+      }
+    },
+    "modMenuAndRenderer": {
+      "commit": "0cb50c7564355af7a8805248b0a4c6a4782eb493",
+      "run": 52131220569,
+      "job": 161198308257,
+      "url": "https://github.com/bufferclick/1989/actions/runs/52131220569/job/161198308257",
+      "conclusion": "success",
+      "readback": {
+        "Mod Menu readback": "Matched MOD MENU ink between Play/Quit (0.896); the button opened the installed library. Stats position, colour and frame time responded.",
+        "Installed FPS limit": "FPS Limit (60) → 30. FOV 65° → 85°. Matched both stock captions and handles after Back and a cold launch; not measured frame rate.",
+        "Restarted graphics device": "PID 7744, UnityMain 7766: Current draw: client=3 surface=1440x720 GL_VERSION=OpenGL ES 3.0 (OpenGL ES 3.0 SwiftShader 4.0.0.1)"
+      }
+    },
+    "musicAndButtonSound": {
+      "commit": "0cb50c7564355af7a8805248b0a4c6a4782eb493",
+      "run": 52131220569,
+      "job": 161198308673,
+      "url": "https://github.com/bufferclick/1989/actions/runs/52131220569/job/161198308673",
+      "conclusion": "failure",
+      "readback": {
+        "music-output": {
+          "originalTitle": {
+            "windows": 50,
+            "audible": 50,
+            "longest": {
+              "title": 0,
+              "background": 0,
+              "chase": 0
+            }
+          },
+          "originalBedroom": {
+            "windows": 49,
+            "audible": 46,
+            "longest": {
+              "title": 0,
+              "background": 0,
+              "chase": 0
+            }
+          },
+          "customTitle": {
+            "windows": 49,
+            "audible": 49,
+            "longest": {
+              "title": 17,
+              "background": 0,
+              "chase": 0
+            }
+          },
+          "customBedroom": {
+            "windows": 49,
+            "audible": 49,
+            "longest": {
+              "title": 0,
+              "background": 49,
+              "chase": 0
+            }
+          },
+          "retainedTitle": {
+            "windows": 49,
+            "audible": 49,
+            "longest": {
+              "title": 49,
+              "background": 0,
+              "chase": 0
+            }
+          },
+          "restoredBedroom": {
+            "windows": 49,
+            "audible": 47,
+            "longest": {
+              "title": 0,
+              "background": 0,
+              "chase": 0
+            }
+          }
+        },
+        "title-cue-output": {
+          "noTap": {
+            "rate": 44100,
+            "peak": 0.0233,
+            "atMs": 4631,
+            "beforeTap": 0.019,
+            "fixtureTitleWindows": 49
+          },
+          "Play": {
+            "rate": 44100,
+            "peak": 0.4427,
+            "atMs": 1920,
+            "beforeTap": 0.0232
+          },
+          "Mod Menu": {
+            "rate": 44100,
+            "peak": 0.9693,
+            "atMs": 1854,
+            "beforeTap": 0.0228
+          },
+          "Close": {
+            "rate": 44100,
+            "peak": 0.9577,
+            "atMs": 1738,
+            "beforeTap": 0.0981
+          }
+        }
+      }
+    },
+    "denseMesh": {
+      "commit": "cdef164351fb0d5529ddc5aa405481a572ca3a75",
+      "run": 52120260703,
+      "job": 161163243017,
+      "url": "https://github.com/bufferclick/1989/actions/runs/52120260703/job/161163243017",
+      "conclusion": "success",
+      "readback": {
+        "Dense signed GLB": {
+          "inputVertices": 72072,
+          "inputTriangles": 124800,
+          "drawnVertices": 3992,
+          "drawnTriangles": 8122,
+          "bonesDrawn": 38
+        },
+        "Installed Granny visuals": {
+          "edition": "26.19",
+          "scope": "Android 14 side-by-side, private camera tracks living renderer; sign/install for each change, not hot reload. Original colliders and animation components byte-identical, not a physical reach trial.",
+          "source": "cdef164351fb0d5529ddc5aa405481a572ca3a75",
+          "run": 52120260703,
+          "views": {
+            "narrow": {
+              "foregroundAreas": [
+                2941,
+                2791,
+                2164,
+                1985,
+                2670,
+                2186
+              ],
+              "frames": 6,
+              "changedShapePixels": 1021
+            },
+            "wide": {
+              "foregroundAreas": [
+                5906,
+                4940,
+                6431,
+                5518,
+                6191,
+                4999
+              ],
+              "frames": 6,
+              "changedShapePixels": 1073
+            },
+            "empty": {
+              "foregroundAreas": [
+                0,
+                0,
+                0,
+                13,
+                0,
+                0
+              ],
+              "frames": 6,
+              "samplePixels": 23040
+            },
+            "restored": {
+              "foregroundAreas": [
+                12773,
+                12309,
+                12655,
+                12388,
+                12638,
+                12228
+              ],
+              "frames": 6,
+              "changedShapePixels": 242
+            }
+          },
+          "isolatedView": "upperBody",
+          "overview": {
+            "narrow": {
+              "foregroundAreas": [
+                896,
+                885,
+                886,
+                865,
+                882,
+                885
+              ],
+              "frames": 6,
+              "changedShapePixels": 1599
+            },
+            "wide": {
+              "foregroundAreas": [
+                1707,
+                1622,
+                1659,
+                1630,
+                1644,
+                1618
+              ],
+              "frames": 6,
+              "changedShapePixels": 1245
+            },
+            "empty": {
+              "foregroundAreas": [
+                350,
+                350,
+                366,
+                407,
+                354,
+                363
+              ],
+              "frames": 6,
+              "samplePixels": 23040
+            },
+            "restored": {
+              "foregroundAreas": [
+                3383,
+                3350,
+                3374,
+                3358,
+                3367,
+                3387
+              ],
+              "frames": 6,
+              "changedShapePixels": 510
+            }
+          },
+          "physicsAndAnimationObjects": 2765,
+          "otherOriginalObjectsChecked": 27934,
+          "apks": {
+            "original": "56e0c535e6faa8fe60d5ddd0aa8947f3b1b58a6fa7b7a04b9296833ffcabe6d6",
+            "narrow": "c81efaaa9316645cc542043fea5756aa8875f083611b768c71682936bca39732",
+            "wide": "1a4eb45532b3b05fd85a58c832f6e6f91324133c35be81a2baf8d510f85c3687",
+            "empty": "69f2937f28cbcb7b6664fb1a7fb9c0fc30e951b82a1c710404852341e21202a1",
+            "restored": "f2173f91b6c4d903405a088da892ed969befe1b755394bb433b97ae28e84e83e",
+            "disabled": "47b3d2f1d17b4b7df5491788f5a8ddddc445108fa5a8c6e396c20ffb1de3550e"
+          }
+        }
+      }
+    },
+    "combinedInstallation": {
+      "commit": "97dbea57071e868a10437d545dd7a566e57ede41",
+      "run": 52123930364,
+      "job": 161174942628,
+      "url": "https://github.com/bufferclick/1989/actions/runs/52123930364/job/161174942628",
+      "conclusion": "success",
+      "readback": {
+        "Mixed visual and controls game": {
+          "source": "97dbea57071e868a10437d545dd7a566e57ede41",
+          "edition": "26.19",
+          "run": 52123930364,
+          "enabled": [
+            "Custom-Music",
+            "Classic-Wake",
+            "Low-gravity",
+            "GrannyOptimized",
+            "Legacy-Granny",
+            "Fast-Intro",
+            "Granny-Spawn-Selector",
+            "Better-Controls",
+            "TEXTURES"
+          ],
+          "game": "b445b58c41f0447412f6e518c600dabe86618f9fd99860b015faae8982ab692c",
+          "selectedMesh": 881,
+          "roomStop": 3,
+          "x": 1232.5,
+          "leftOfShop": true,
+          "restoredActorAndRun": true,
+          "sameSigner": true,
+          "wakeClips": 3,
+          "selectedTracks": [
+            "title",
+            "chase"
+          ],
+          "nextSignModesRestored": true,
+          "hudSha256": "e064209e6ddcbd1367e6cd43d671a40c2a3e8e4c8295cd6fd86a8243bf3a0998",
+          "pauseSha256": "23da818953f4b76e3bc926d09518f3b825d0ef58469d24bcdffd6857d299caa9"
+        },
+        "Independent next-sign choices": "Same installed APK while editing. Next sign restored normal intro and stock graphics without dropping the GLB, wake, gravity or custom music."
+      }
+    },
+    "ordinaryRoomSelector": {
+      "commit": "72596b275e3af99e7b188dcf8fcff94851a428fb",
+      "run": 52125382501,
+      "job": 161190294162,
+      "url": "https://github.com/bufferclick/1989/actions/runs/52125382501/job/161190294162",
+      "conclusion": "success",
+      "readback": {
+        "Four reviewed caption matches": [
+          0.991,
+          0.995,
+          0.992,
+          0.996
+        ],
+        "Standalone room mod": {
+          "captionSha256": [
+            "530e4183c5f798a2dec8140e77f9d0e5632a02fde7bb1ae6eaac1aa8c06504ef",
+            "08f0ef03c34c6552609a5b5f1e967eac7cd190b27b32dc2fb8eed006548b82a4",
+            "7257e4211fb3710d37068fb7cd17f27c6fc060ec53e377515494e4e466fe0239",
+            "4f9310248748bdeb152df71803a4cdbf46459f0e52b6afb80ae20318fdcd1d59"
+          ],
+          "stockControlTitle": true,
+          "stockControl": {
+            "attempt": 1,
+            "scores": [
+              1.0,
+              0.994,
+              1.0,
+              1.0
+            ],
+            "sha256": "5af7250275916412632e6cb73b613ddf6006d92aba4c7f4e17cd29b5ca37b863"
+          },
+          "titleFocusReturns": [],
+          "mod": "Granny-Spawn-Selector.roto",
+          "sha256": "d826ac5479b1c284dd47ab5190c14a7dbe7a98bd3802648fa9913874d4f6717b",
+          "bytes": 8062,
+          "source": "72596b275e3af99e7b188dcf8fcff94851a428fb",
+          "run": 52125382501,
+          "host": "app.buffer.n1989.player",
+          "emptyBeforeImport": true,
+          "handleStopAndX": [
+            [
+              3,
+              1232.5
+            ],
+            [
+              1,
+              1119.5
+            ],
+            [
+              4,
+              1289.25
+            ],
+            [
+              2,
+              1175.75
+            ]
+          ],
+          "playedStops": [
+            {
+              "stop": 3,
+              "hudSha256": "63eecf368460dc06faa923feefa7cac3b45d15fce7cf18c30381f8984fe75f7c",
+              "pauseSha256": "48e423c0ea2fb801da207b1d9ec684dfb48869188f0d233ea0880d6c226f39f0"
+            },
+            {
+              "stop": 1,
+              "hudSha256": "0ad1ae59fb2d344e2e8e2bab98a8d82222349ba27b6c5c39cf5d1d0f9240af51",
+              "pauseSha256": "3f8012f9b4f01b43a403db90b9a0b95b5a96abdc7472c0bb86baf22686cf4e3e"
+            },
+            {
+              "stop": 4,
+              "hudSha256": "63eecf368460dc06faa923feefa7cac3b45d15fce7cf18c30381f8984fe75f7c",
+              "pauseSha256": "1f643c13a9a428d7b32616e5be66a77c5c485aeca7c4ff9cea708c36a6f8ed72"
+            },
+            {
+              "stop": 2,
+              "hudSha256": "da490fc06ef120d50169444311187e601be7a872e632706af6c7c8a2c379b492",
+              "pauseSha256": "aae22d422a2e97c434559b6f4f47192b79ac2927ed6fd2354f74a693166904e3"
+            }
+          ],
+          "openedPause": true,
+          "enabled": {
+            "package": "app.buffer.n1989.grannylegacy.modded",
+            "apk": "81a92c187e1e5a37ee0119b0bf54b48f245729c45154ae6f7af3465e695e5511",
+            "signer": [
+              "5f1caf664da7031c8513f66c1f109251dd1a35991239286d4337373e8a9df8a6"
+            ],
+            "bundleSha256": "3896af8fa7bb6f62fd25508db7bf11c9cea6c1bb6578bb77166d48cae3681dda",
+            "verified": "All logical banks match built-in menus and quiet boot plus the observer-free selector",
+            "banks": 16,
+            "logicalSha256": "719f4047b81a3912f3575e08ba0ff20689205173c15257b85d7224e7eccf454f"
+          },
+          "disabled": {
+            "package": "app.buffer.n1989.grannylegacy.modded",
+            "apk": "d5c83fcc8236343341ed9c4cd9ae61bd53cb03700154e53113bec5d8a98c89ab",
+            "signer": [
+              "5f1caf664da7031c8513f66c1f109251dd1a35991239286d4337373e8a9df8a6"
+            ],
+            "bundleSha256": "0bfd10985a3d5a20f4dd8d15bca96514e44c59b0e385ca3333a608a2e996baa4",
+            "verified": "All logical banks match built-in menus and quiet boot; no selector",
+            "banks": 16,
+            "logicalSha256": "942f685abcb8d88c495df501215504970809abd3c6ac32e78062c69808c4b04a"
+          },
+          "restoredPlay": {
+            "hudSha256": "3c78bd7c0a37d0601b2602585826e3ce33fe1051a015a1062986a6792583a804",
+            "pauseSha256": "7b4c859d344ebf5acf7628d6c91425a9e1569eb33ad2646f50cf3bc7cced40e6"
+          },
+          "playerSha256": "750518859b40fb8b59084a4a35750278078c1307be355323700e9585b7240bfc",
+          "playerVersion": "26.19",
+          "releaseCompatibility": "Ordinary candidate player; separate mod imported through Files. Not a publication test."
+        }
+      }
+    },
+    "ordinaryRenderBudget": {
+      "commit": "72596b275e3af99e7b188dcf8fcff94851a428fb",
+      "run": 52125382501,
+      "job": 161190293818,
+      "url": "https://github.com/bufferclick/1989/actions/runs/52125382501/job/161190293818",
+      "conclusion": "success",
+      "readback": {
+        "GrannyOptimized benchmark": {
+          "managerPackage": "app.buffer.n1989.player",
+          "player": "750518859b40fb8b59084a4a35750278078c1307be355323700e9585b7240bfc",
+          "pack": "9d28c4acfadd76e94943ca4fac33a8f1ff4eab04081e60d119727dbaa89ab5ff",
+          "stats": "29bd15a96f37deec9ea3ee2befcac6203184793d85305e231a4b79fb103b7822",
+          "source": "72596b275e3af99e7b188dcf8fcff94851a428fb",
+          "run": 52125382501,
+          "scope": "API 34 software-rendered AVD. Same Performance Stats pack and FPS setting; each take starts at Day 1 with the stock Granny checkbox off. Thermal and physical touch latency not measured.",
+          "conditions": {
+            "A1": {
+              "intervals": 68,
+              "seconds": 23.589,
+              "fps": 2.88,
+              "medianMs": 346.22,
+              "p95Ms": 382.21,
+              "longestMs": 389.22,
+              "over33ms": 68,
+              "displayed": [
+                [
+                  3.0,
+                  331.3
+                ],
+                [
+                  1.0,
+                  842.5
+                ],
+                [
+                  1.0,
+                  939.6
+                ]
+              ],
+              "grannyEnabled": false,
+              "limit": "finite 144",
+              "limitText": "FPS Limit (144)",
+              "captionIoU": 0.996,
+              "optionsIoU": {
+                "heading": 1.0,
+                "continueButton": 0.999
+              },
+              "pauseObservedMs": [
+                3103.3,
+                3068.7,
+                3120.4
+              ]
+            },
+            "B1": {
+              "intervals": 77,
+              "seconds": 24.551,
+              "fps": 3.14,
+              "medianMs": 316.49,
+              "p95Ms": 349.98,
+              "longestMs": 368.31,
+              "over33ms": 77,
+              "displayed": [
+                [
+                  3.0,
+                  314.9
+                ],
+                [
+                  1.0,
+                  842.7
+                ],
+                [
+                  3.0,
+                  372.3
+                ]
+              ],
+              "grannyEnabled": false,
+              "limit": "finite 144",
+              "limitText": "FPS Limit (144)",
+              "captionIoU": 0.817,
+              "optionsIoU": {
+                "heading": 0.969,
+                "continueButton": 0.879
+              },
+              "pauseObservedMs": [
+                3382.4,
+                3329.1,
+                3313.1
+              ]
+            },
+            "B2": {
+              "intervals": 74,
+              "seconds": 23.198,
+              "fps": 3.19,
+              "medianMs": 312.64,
+              "p95Ms": 338.68,
+              "longestMs": 374.19,
+              "over33ms": 74,
+              "displayed": [
+                [
+                  3.0,
+                  310.0
+                ],
+                [
+                  3.0,
+                  362.9
+                ],
+                [
+                  1.0,
+                  830.0
+                ]
+              ],
+              "grannyEnabled": false,
+              "limit": "finite 144",
+              "limitText": "FPS Limit (144)",
+              "captionIoU": 0.821,
+              "optionsIoU": {
+                "heading": 0.969,
+                "continueButton": 0.88
+              },
+              "pauseObservedMs": [
+                3315.5,
+                3335.8,
+                3251.6
+              ]
+            },
+            "A2": {
+              "intervals": 68,
+              "seconds": 23.819,
+              "fps": 2.85,
+              "medianMs": 348.1,
+              "p95Ms": 380.74,
+              "longestMs": 387.22,
+              "over33ms": 68,
+              "displayed": [
+                [
+                  3.0,
+                  353.7
+                ],
+                [
+                  2.0,
+                  433.0
+                ],
+                [
+                  2.0,
+                  544.8
+                ]
+              ],
+              "grannyEnabled": false,
+              "limit": "finite 144",
+              "limitText": "FPS Limit (144)",
+              "captionIoU": 0.996,
+              "optionsIoU": {
+                "heading": 1.0,
+                "continueButton": 0.997
+              },
+              "pauseObservedMs": [
+                3075.3,
+                3102.8,
+                3098.7
+              ]
+            }
+          },
+          "signs": {
+            "A1": {
+              "apk": "7d206799187ae871696fd06a0787f7a99c739b9027a860a8d34f501dff7fd97c",
+              "signer": [
+                "1dff84f7805167fce2bea3aae4881e16fb25438214c6852013ab723f3b376067"
+              ]
+            },
+            "B1": {
+              "apk": "7a5128e1a749b870ad029a1fb7d35739d6b061bb92e279e242d02652240bc224",
+              "signer": [
+                "1dff84f7805167fce2bea3aae4881e16fb25438214c6852013ab723f3b376067"
+              ]
+            },
+            "A2": {
+              "apk": "7ae25dfe5242fdb5716c3bb7725562da0d564276266baa94f3443eacf0a16a88",
+              "signer": [
+                "1dff84f7805167fce2bea3aae4881e16fb25438214c6852013ab723f3b376067"
+              ]
+            }
+          },
+          "restored": true
+        }
+      }
+    },
+    "musicAndButtonSoundRepeat": {
+      "commit": "f78629eadfc106a045da2a1e77c2e2eff47135c9",
+      "run": 52136060670,
+      "job": 161213818592,
+      "url": "https://github.com/bufferclick/1989/actions/runs/52136060670/job/161213818592",
+      "conclusion": "success",
+      "readback": {
+        "music-output": {
+          "originalTitle": {
+            "windows": 49,
+            "audible": 49,
+            "longest": {
+              "title": 0,
+              "background": 0,
+              "chase": 0
+            }
+          },
+          "originalBedroom": {
+            "windows": 49,
+            "audible": 49,
+            "longest": {
+              "title": 0,
+              "background": 0,
+              "chase": 0
+            }
+          },
+          "customTitle": {
+            "windows": 49,
+            "audible": 49,
+            "longest": {
+              "title": 44,
+              "background": 0,
+              "chase": 0
+            }
+          },
+          "customBedroom": {
+            "windows": 49,
+            "audible": 49,
+            "longest": {
+              "title": 0,
+              "background": 49,
+              "chase": 0
+            }
+          },
+          "retainedTitle": {
+            "windows": 49,
+            "audible": 49,
+            "longest": {
+              "title": 37,
+              "background": 0,
+              "chase": 0
+            }
+          },
+          "restoredBedroom": {
+            "windows": 49,
+            "audible": 45,
+            "longest": {
+              "title": 0,
+              "background": 0,
+              "chase": 0
+            }
+          }
+        },
+        "title-cue-output": {
+          "noTap": {
+            "rate": 44100,
+            "peak": 0.0624,
+            "atMs": 1122,
+            "beforeTap": 0.0169,
+            "fixtureTitleWindows": 32
+          },
+          "Play": {
+            "rate": 44100,
+            "peak": 0.9642,
+            "atMs": 1911,
+            "beforeTap": 0.0155
+          },
+          "Mod Menu": {
+            "rate": 44100,
+            "peak": 0.9469,
+            "atMs": 1767,
+            "beforeTap": 0.0418
+          },
+          "Close": {
+            "rate": 44100,
+            "peak": 0.9669,
+            "atMs": 1641,
+            "beforeTap": 0.0216
+          }
+        }
+      }
+    },
+    "huntOnly": {
+      "commit": "f78629eadfc106a045da2a1e77c2e2eff47135c9",
+      "run": 52136060670,
+      "job": 161213818855,
+      "url": "https://github.com/bufferclick/1989/actions/runs/52136060670/job/161213818855",
+      "conclusion": "failure",
+      "reason": "No chosen hunt signature observed on the gameplay HUD. This trial did not independently establish an encounter.",
+      "trials": {
+        "stock": {
+          "options": {
+            "music": true,
+            "granny": true
+          },
+          "room": 0.98,
+          "longest": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "audible": [
+            53,
+            55,
+            55,
+            56,
+            55,
+            55,
+            55,
+            51,
+            54,
+            54,
+            54,
+            54
+          ]
+        },
+        "customAlone": {
+          "options": {
+            "music": true,
+            "granny": false
+          },
+          "room": 0.98,
+          "longest": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "audible": [
+            55,
+            54,
+            55,
+            56,
+            55,
+            55,
+            55,
+            54,
+            54,
+            55,
+            54,
+            55
+          ]
+        },
+        "customOpponent": {
+          "options": {
+            "music": true,
+            "granny": true
+          },
+          "room": 0.982,
+          "longest": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "audible": [
+            53,
+            56,
+            56,
+            57,
+            56,
+            56,
+            56,
+            53,
+            55,
+            55,
+            55,
+            54
+          ]
+        },
+        "restored": {
+          "options": {
+            "music": true,
+            "granny": true
+          },
+          "room": 0.996,
+          "longest": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "audible": [
+            53,
+            55,
+            56,
+            55,
+            56,
+            55,
+            54,
+            53,
+            55,
+            55,
+            53,
+            55
+          ]
+        }
+      },
+      "artifact": {
+        "id": 17987533548,
+        "name": "signed-settings-check_hunt",
+        "bytes": 12699607,
+        "digest": "sha256:2803d57c75366dbe24210787bb6e9e2cedd0e72b5b735cfb4d6d6135e8b1d801"
+      }
+    }
+  }
+}
