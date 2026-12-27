@@ -102,10 +102,11 @@ def preflight():
     import os,sys,zipfile
     from pathlib import Path
     root=Path(__file__).resolve().parents[2]
-    sys.path[:0]=[str(root/d) for d in ('local-game','mod-studio/ci')]
+    sys.path[:0]=[str(root/d) for d in ('local-game','mod-studio/ci','spawn-build')]
     import device_studio as r
     from local_game import title,enter_hud,shop
     from check_settings_file import export,select,GROUPS
+    from title_observation import record as record_title
     temp=Path(os.environ['RUNNER_TEMP']);previous=temp/'issued-26.20/1989.apk';candidate=r.MANAGER
     assert r.M=='app.buffer.n1989.player' and r.EDITION=='26.20'
     assert os.environ.get('RUNNER_ENVIRONMENT')=='github-hosted' and r.shell('getprop','ro.kernel.qemu')=='1'
@@ -117,13 +118,36 @@ def preflight():
     r.D=r.base.D=temp/'retention';r.OUT=r.base.OUT=r.D/'frames';r.OUT.mkdir(parents=True)
     r.install_stock(r.APK);r.shell('svc','wifi','disable');r.shell('svc','data','disable')
     assert 'Success' in r.adb('install',previous);r.home()
-    def sign(action):
-        r.ui.tap(plain_prompt(r));r.ui.tap(r.consent(action,allow=True));r.opened_game(r.COPY);title(r.COPY)
+    r.shell('dumpsys','SurfaceFlinger','--timestats','-enable')
+    def installed(action):
         apk=r.installed_copy(r.COPY);identity=r.identity(apk)
         with zipfile.ZipFile(apk) as game, zipfile.ZipFile(candidate if action=='Update' else previous) as manager:
             member=json.loads(manager.read('assets/frame-meter.json'))['member'];assert game.read(member)==manager.read('assets/frame-meter.bin')
         assert identity['package']==r.COPY and identity['launcher']==r.STATS_ACTIVITY and identity['signerSha256'] not in ([r.CERT],issued['signerSha256'])
         return identity
+    def sign(action, prior=None):
+        r.ui.tap(plain_prompt(r));r.ui.tap(r.consent(action,allow=True))
+        try:
+            r.opened_game(r.COPY);title(r.COPY)
+        except (AssertionError,RuntimeError):
+            # A package can be foreground with a dim/frozen title or an error
+            # dialog. Neither is a playable Shop. Preserve that failure EVEN IF
+            # the game's settings-only activity can still read its old balance.
+            record_title(r,r.COPY,'retention-'+action.lower(),False)
+            if prior is not None:
+                evidence={'playableVerified':False,'source':os.environ['GITHUB_SHA'],'run':int(os.environ['GITHUB_RUN_ID'])}
+                try:
+                    current=installed(action)
+                    assert current['signerSha256']==prior['signerSha256'] and current['sha256']!=prior['sha256']
+                    evidence.update(samePackageAndSigner=True,installedGame=current['sha256'])
+                    r.home();readback=without_unity(r,lambda:export(name='after-unmatched-title.settings'))
+                    evidence.update(exportedWithoutUnity=True,coins=readback['decimals'].get('goldCoins'),grandpaOption=readback['integers'].get('grandpaOptionPurchased'))
+                except Exception as err:
+                    evidence['settingsCheckIncomplete']=type(err).__name__
+                (r.OUT/'unmatched-title-export.json').write_text(json.dumps(evidence,indent=2)+'\n')
+                print('::notice title=Save readback after an unmatched title::'+json.dumps(evidence),flush=True)
+            raise
+        return installed(action)
     before=sign('Install');enter_hud(r.COPY,r.intro_tools(),'before-update');r.shell('input','keyevent','KEYCODE_HOME');time.sleep(1.5)
     populated=seed(r)
     # Leave a staged (but NOT installed) old game, like a cancelled installer.
@@ -135,7 +159,7 @@ def preflight():
     assert without_unity(r,lambda:export(name='after-player-update.settings'))==populated
     r.more('Reset game renderer');r.own('This installed game cannot reset its renderer',how='prefix');r.pos('OK')
     obs=dict(beforeBalance=937,beforeOwned=True,oldSavedRenderer='Vulkan',publicExportWithoutUnity=True,oldHostUnchanged=True,staleInstallerRejected=True,oldHostExportOnly=True,matchingExportedEntries=sum(len(populated[g]) for g in GROUPS))
-    after=sign('Update');assert before['sha256']!=after['sha256'] and before['signerSha256']==after['signerSha256']
+    after=sign('Update',before);assert before['sha256']!=after['sha256'] and before['signerSha256']==after['signerSha256']
     restored(r,obs)
     # A partial document must not reset the unrelated option we populated earlier.
     r.home();partial=dict(format='1989.global.settings/1',game='Granny: Legacy Mobile 1.3.3',decimals={'goldCoins':852.},integers={},switches={},text={})

@@ -78,7 +78,13 @@ jobs:
             ${{ runner.temp }}/retention/frames/new-owned.png
             ${{ runner.temp }}/retention/frames/partial-retained-purchase.png
             ${{ runner.temp }}/retention/frames/last-frame.png
+            ${{ runner.temp }}/retention/frames/retention-*-startup.json
+            ${{ runner.temp }}/retention/frames/unmatched-title-export.json
+      # Separate AVD and save: still exercise target selection and the ordinary
+      # build after an unsuccessful retention replay. Its failed step above is
+      # NOT allowed to continue-on-error and still blocks release qualification.
       - name: Build, sign and export from the actual manager; install and compare both games
+        if: ${{ !cancelled() && steps.repair.outcome == 'success' }}
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
