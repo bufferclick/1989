@@ -37,6 +37,9 @@ def collect(apk):
                 o=sf.objects[part['component']['m_PathID']];kind=o.type.name if o.type.name!='MonoBehaviour' else level.script(o)[1]
                 if scene=='title' and kind=='ToggleOn_CertainColor' and '/InventorySkins/' in path:
                     t=level.typed(o);result.setdefault('inventoryOptions',[]).append([path,t['ItemColoredPref'],t['PrefIntSpecific'],t['SpecificNameForColorPref']])
+                if scene=='title' and path in ('UI/FirstPart/PlayB','UI/FirstPart/QuitB','UI/FirstPart/ShopB') and kind=='UnityEngine.UI.Button':
+                    calls=level.typed(o)['m_OnClick']['m_PersistentCalls']['m_Calls']
+                    result.setdefault('titleFeedback',{})[name]=[[c['m_MethodName'],c['m_Target']['m_PathID'],c['m_Mode'],c['m_Arguments']['m_FloatArgument']] for c in calls if c['m_MethodName'] in ('OnClickSound','set_volume')]
                 if scene=='title' and path.startswith('UI/Shop/') and kind=='UnityEngine.UI.Button':
                     for c in level.typed(o)['m_OnClick']['m_PersistentCalls']['m_Calls']:
                         if 'Buy' in c['m_MethodName']:result.setdefault('coinOptions',[]).append([path,c['m_MethodName']])
@@ -94,5 +97,6 @@ def collect(apk):
     return result
 if __name__=='__main__':
     r=collect(Path(sys.argv[1]));b=base64.b64encode(zlib.compress(json.dumps(r,sort_keys=True,separators=(',',':')).encode())).decode();assert len(b)<84000
+    print('::notice title=Stock title click bindings::'+json.dumps(r['titleFeedback'],separators=(',',':')))
     for row in r['musicSources']:print('::notice title=Authored music source::'+json.dumps(row,separators=(',',':')))
     for i in range(0,len(b),3000):print('::notice title=Stock menu layout::'+str(i)+' '+b[i:i+3000])

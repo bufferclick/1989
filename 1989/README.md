@@ -10,6 +10,8 @@
 | Code compiled into the separate game copy | [Java adapter and its build script](performance-lab/android/) |
 | Generated game profiles | [Build pipeline](mod-studio/ci/build.sh): [wake](wake-lab/), [world](world-settings/), [intro](intro-lab/), [rooms and controls](spawn-build/), [visuals](skin-studio/) and [portable settings](local-game/) |
 
+For the **development player**, the [in-game settings guide](game-settings/README.md) explains which changes are live and which need another sign and Android update. It includes the installed-game results for music, local inventory and rendering; [Better Controls](control-studio/README.md) covers two-finger movement, and [TEXTURES](skin-studio/README.md) covers rigged models and mixed installs. These checks are separate from the [issued 26.19 APK](checks/results/mod-studio/v26.19/README.md).
+
 ## Build an unsigned player
 
 Use a clean checkout on Linux with Bash, JDK 17, Gradle 8.9, Python 3.11 and Android SDK platform 35 / build-tools 35.0.0. Set `JAVA_HOME` and `ANDROID_HOME`. Run from the **repository root**:

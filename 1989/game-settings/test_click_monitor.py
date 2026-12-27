@@ -1,27 +1,66 @@
+"""Calibration with original synthetic signals only; no device-audio claims here."""
+import subprocess
+import tempfile
 import unittest
+from pathlib import Path
+
 import numpy as np
+
 from click_monitor import match, passed
-from tone_monitor import RATE
+from tone_monitor import CUE_RATE as RATE, TONES, classify, output_pcm
+
+
+def pcm(x):
+    return np.asarray(x, dtype='<i2').tobytes()
 
 
 class ClickMonitorTest(unittest.TestCase):
     def test_shape_not_just_a_loud_sound_or_a_tap(self):
-        rng=np.random.default_rng(109)
-        duration=RATE//5;cue=rng.normal(0,1100,duration)*np.exp(-np.arange(duration)/650)
-        t=np.arange(RATE*3)*2*np.pi/RATE
-        ambient=1000*np.sin(t*220)+rng.normal(0,35,RATE*3)
-        # Full-volume known title fixture over a much quieter transient.
-        for f in (680,744,883,947):ambient+=1800*np.sin(t*f)
-        pcm=lambda x:x.astype('<i2').tobytes()
-        ref=pcm(cue);no_tap=match(pcm(ambient),ref)|{'fixtureTitleWindows':25}
-        start=RATE*3//2
-        def take(clip,at):
-            x=ambient.copy();x[at:at+duration]+=.6*clip;return match(pcm(x),ref)
-        press=take(cue,start)
-        scores=dict(noTap=no_tap,Play=press,Close=press);scores['Mod Menu']=press
-        self.assertTrue(passed(scores));self.assertEqual(press['atMs'],1500)
-        self.assertFalse(passed(scores|{'Close':take(cue[::-1],start)}))
-        self.assertFalse(passed(scores|{'Play':take(cue,RATE//5)}))
-        self.assertFalse(passed(scores|{'noTap':press}))
-        self.assertFalse(passed(scores|{'noTap':no_tap|{'fixtureTitleWindows':0}}))
-        self.assertFalse(passed({'unavailable':'not measured'}))
+        rng = np.random.default_rng(109)
+        duration = RATE // 5
+        cue = rng.normal(0, 1100, duration) * np.exp(-np.arange(duration) / (.08 * RATE))
+        t = np.arange(RATE * 3) * 2 * np.pi / RATE
+        ambient = 1000 * np.sin(t * 220) + rng.normal(0, 35, RATE * 3)
+        for f in (680, 744, 883, 947):  # loud title fixture over a quieter transient
+            ambient += 1800 * np.sin(t * f)
+        ref = pcm(cue)
+        no_tap = match(pcm(ambient), ref)
+        no_tap['fixtureTitleWindows'] = classify(pcm(ambient), dict.fromkeys(TONES, 1.), RATE)['longest']['title']
+
+        def take(clip, start):
+            x = ambient.copy()
+            x[start:start + duration] += .6 * clip
+            return match(pcm(x), ref)
+
+        when = RATE * 3 // 2
+        press = take(cue, when)
+        scores = {'noTap': no_tap, 'Play': press, 'Mod Menu': press, 'Close': press}
+        self.assertTrue(passed(scores))
+        self.assertEqual(press['atMs'], 1500)
+        self.assertFalse(passed(scores | {'Close': take(cue[::-1], when)}))
+        self.assertFalse(passed(scores | {'Play': take(cue, RATE)}))  # before input
+        self.assertFalse(passed(scores | {'noTap': press}))
+        self.assertFalse(passed(scores | {'noTap': no_tap | {'fixtureTitleWindows': 0}}))
+        self.assertFalse(passed({'unavailable': 'not measured'}))
+
+    def test_recognizes_full_band_transient_after_mixer_resample_and_codec(self):
+        from imageio_ffmpeg import get_ffmpeg_exe
+
+        def chirp(t):
+            return 6800 * np.sin(2 * np.pi * (4500 * t + 12500 * t**2)) * np.sin(np.pi * t / .2)**2
+
+        # No useful signal below 4 kHz. Put the event between sample boundaries
+        # on the mixer's clock and encode it through the real WebM output reader.
+        mixer = 48000
+        x = np.zeros(3 * mixer)
+        x[72000:81600] = chirp((np.arange(9600) - .4) / mixer)
+        cue = pcm(chirp(np.arange(RATE // 5) / RATE))
+        with tempfile.TemporaryDirectory() as tmp:
+            webm = Path(tmp) / 'synthetic.webm'
+            subprocess.run([get_ffmpeg_exe(), '-loglevel', 'error', '-f', 's16le', '-ac', '1', '-ar',
+                            str(mixer), '-i', 'pipe:0', '-c:a', 'libvorbis', str(webm)],
+                           input=pcm(x), check=True, timeout=10)
+            readback = match(output_pcm(webm, RATE), cue)
+        self.assertGreaterEqual(readback['peak'], .65)
+        self.assertLess(readback['beforeTap'], .35)
+        self.assertAlmostEqual(readback['atMs'], 1500, delta=20)

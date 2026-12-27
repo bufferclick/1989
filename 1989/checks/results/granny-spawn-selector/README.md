@@ -15,6 +15,12 @@ The public 26.15 player includes the tested recipe; there is no special selector
 
 **[Download selector 1.1](https://github.com/bufferclick/1989/releases/download/roto-compiler-26.15/Granny-Spawn-Selector.roto)** or visit the [live mod page](https://1989.ro.to/mods/granny-spawn-selector/). **Verified on the ordinary player:** [actual APK, separate mod, and instructions](../mod-studio/v26.15/README.md). [Android run](https://github.com/bufferclick/1989/actions/runs/51676194470): one sign, four plays in the order **3 → 1 → 4 → 2**, then off → sign → update → stock slider and stock bundle. [On/off receipts](../mod-studio/v26.15/selector.json). This is not an update for 26.14 itself.
 
+### Development player with the built-in Mod Menu
+
+The [ordinary candidate at `72596b2`](https://github.com/bufferclick/1989/actions/runs/52125382501/job/161190294162) matched the unmodified title on its first attempt, imported the separate pack, and played **3 → 1 → 4 → 2** through to Pause. All four captions matched their reviewed labels (overlap .991–.996). Disabling the selector, signing and accepting Android’s update removed its rail and the game still played. The full contents and offsets of all **16** logical bundle members matched expectations derived from stock in both installs. The disabled baseline retains the built-in menus and quiet startup; unlike the historical player, it is not byte-identical to the stock game.
+
+An [earlier run](https://github.com/bufferclick/1989/actions/runs/52123930350/job/161185001145) reached Pause at stop 3, then stalled at a dim title on the next cold launch. That was a failure, not a successful title match. The four-stop run completed without a focus-recovery return; one pass does not rule out an intermittent startup stall. Neither run issued an APK.
+
 ### Reproduce v1.1 from source
 
 From the repository root, using Python 3.11+ and a new output filename:

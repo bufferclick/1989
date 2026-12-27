@@ -4,7 +4,7 @@ import re
 import subprocess
 import zipfile
 import numpy as np
-from tone_monitor import CHANNEL_STEP, PILOT, RATE, TONES, classify, measure_output
+from tone_monitor import CHANNEL_STEP, CUE_RATE, PILOT, TAP_LEAD_IN, TONES, classify, measure_output
 
 
 def reference(apk, title_clips):
@@ -23,44 +23,94 @@ def reference(apk, title_clips):
     wav,=raw_to_wav(raw,'cue',1,44100).values()
     pitch=source['m_Pitch'];assert .5<=pitch<=2.
     pcm=subprocess.run([get_ffmpeg_exe(),'-loglevel','error','-f','wav','-i','pipe:0','-af',f'asetrate={round(44100*pitch)}',
-                        '-ar',str(RATE),'-ac','1','-f','s16le','pipe:1'],input=wav,capture_output=True,check=True,timeout=8).stdout
-    assert .1<len(pcm)/(2*RATE)<.45
+                        '-ar',str(CUE_RATE),'-ac','1','-f','s16le','pipe:1'],input=wav,capture_output=True,check=True,timeout=8).stdout
+    assert .1<len(pcm)/(2*CUE_RATE)<.45
     return pcm
 
 
 def fixture_notches():
-    # Reject *only* the four known notes of our own stereo title WAV. The filter
-    # is fixed before listening. It is applied to both the microphone-free mix
-    # and the independently decoded cue; no sound is changed in the game.
-    i=np.arange(-384,385);band=2*16/RATE*np.sinc(2*16/RATE*i)*np.hanning(len(i));band/=band.sum()
-    h=np.zeros_like(band);h[len(h)//2]=1
-    for channel in (0,1):
-        for delta in (0,PILOT):
-            freq=TONES['title']+CHANNEL_STEP*channel+delta
-            h-=2*band*np.cos(2*np.pi*freq/RATE*i)
+    # Remove only the four known notes of our own title fixture from BOTH
+    # signals during analysis. This filter never runs in the game.
+    radius = round(.048 * CUE_RATE)
+    i = np.arange(-radius, radius + 1)
+    bandwidth = 32 / CUE_RATE
+    band = bandwidth * np.sinc(bandwidth * i) * np.hanning(len(i))
+    band /= band.sum()
+    h = np.zeros_like(band)
+    h[radius] = 1
+    for channel in (0, 1):
+        for delta in (0, PILOT):
+            freq = TONES['title'] + CHANNEL_STEP * channel + delta
+            h -= 2 * band * np.cos(2 * np.pi * freq / CUE_RATE * i)
     return h
 
 
+def fft_length(n):
+    return 1 << (n - 1).bit_length()
+
+
+def convolve(a, b):
+    n = len(a) + len(b) - 1
+    m = fft_length(n)
+    return np.fft.irfft(np.fft.rfft(a, m) * np.fft.rfft(b, m), m)[:n]
+
+
+def window_sums(v, n):
+    cs = np.r_[0., np.cumsum(v)]
+    return cs[n:] - cs[:-n]
+
+
+def shifted_references(template):
+    # A real click need not begin exactly on the recorder's sample boundary.
+    # Interpolate only its delay, not its pitch or duration. Use zero padding
+    # rather than wrapping the end of the click into the start.
+    pad = 64
+    size = fft_length(len(template) + 2 * pad)
+    spectrum = np.fft.rfft(np.pad(template, pad), size)
+    freq = np.fft.rfftfreq(size)
+    for shift in (0., .25, .5, .75):
+        shifted = np.fft.irfft(spectrum * np.exp(-2j * np.pi * shift * freq), size)
+        ref = shifted[pad:pad + len(template)]
+        yield shift, ref - ref.mean()
+
+
 def match(pcm, cue):
-    # First differences suppress the underlying title score. Compare the entire
-    # click, normalized for mixer volume, not a single loud peak after a press.
-    x,t=(np.diff(np.frombuffer(p,dtype='<i2').astype(np.float64)) for p in (pcm,cue))
-    assert RATE//12<t.size<RATE//2 and x.size>=RATE*3//2
-    h=fixture_notches();original=np.dot(t,t);t=np.convolve(t,h);x=np.convolve(x,h);n=t.size
-    t-=t.mean();energy=np.dot(t,t);assert energy>.5*original>0, 'Fixture notes overlap too much of the stock cue'
-    def sums(v):
-        cs=np.r_[0.,np.cumsum(v)];return cs[n:]-cs[:-n]
-    norm=sums(x*x)-sums(x)**2/n
-    scores=np.correlate(x,t,'valid')/np.sqrt(energy*np.maximum(norm,1.))
-    samples=int(np.argmax(scores))
-    return dict(peak=round(float(scores[samples]),4),atMs=round(1000*samples/RATE),
-                beforeTap=round(float(scores[:RATE//2].max()),4))
+    # 8 kHz suffices for low test notes, but loses most of a 44.1 kHz click's
+    # bandwidth. Compare the entire stock cue at its own sample rate. First
+    # differences suppress rumble; normalization is independent of volume.
+    x, t = (np.diff(np.frombuffer(p, dtype='<i2').astype(np.float64)) for p in (pcm, cue))
+    assert CUE_RATE // 12 < t.size < CUE_RATE // 2 and x.size >= CUE_RATE * 3 // 2
+    h = fixture_notches()
+    original = np.dot(t, t)
+    t = convolve(t, h)
+    x = convolve(x, h)
+    assert np.dot(t, t) > .5 * original > 0, 'Fixture notes overlap too much of the stock cue'
+
+    n = len(t)
+    denom = np.sqrt(np.maximum(window_sums(x * x, n) - window_sums(x, n)**2 / n, 1.))
+    size = fft_length(len(x) + n - 1)
+    spectrum = np.fft.rfft(x, size)
+    peak = pre = -1.
+    when = 0
+    for shift, ref in shifted_references(t):
+        # Valid lags only. Normalize each shifted template and every output window.
+        cross = np.fft.irfft(spectrum * np.conj(np.fft.rfft(ref, size)), size)[:len(denom)]
+        scores = cross / (np.linalg.norm(ref) * denom)
+        idx = int(np.argmax(scores))
+        # Include only windows wholly inside the no-input lead-in.
+        pre = max(pre, float(scores[:round(TAP_LEAD_IN * CUE_RATE) - n].max()))
+        if scores[idx] > peak:
+            peak, when = float(scores[idx]), idx + shift
+    return dict(rate=CUE_RATE, peak=round(peak, 4), atMs=round(1000 * when / CUE_RATE), beforeTap=round(pre, 4))
 
 
 def passed(scores):
-    return (scores.keys()=={'noTap','Play','Mod Menu','Close'} and scores['noTap']['peak']<.35 and
-            scores['noTap'].get('fixtureTitleWindows',0)>=5 and
-            all(scores[k]['beforeTap']<.35 and scores[k]['peak']>=.65 and scores[k]['atMs']>=650 for k in ('Play','Mod Menu','Close')))
+    if scores.keys() != {'noTap', 'Play', 'Mod Menu', 'Close'}:
+        return False
+    negative = scores['noTap']
+    return (negative['peak'] < .35 and negative.get('fixtureTitleWindows', 0) >= 5 and
+            all(scores[k]['beforeTap'] < .35 and scores[k]['peak'] >= .65 and
+                scores[k]['atMs'] >= TAP_LEAD_IN * 1000 for k in ('Play', 'Mod Menu', 'Close')))
 
 
 def observe(r,p,title_clips,title,pitches):
@@ -69,9 +119,9 @@ def observe(r,p,title_clips,title,pitches):
         assert r.base.foreground()==p
         def measure(pcm):
             score=match(pcm,cue)
-            if name=='noTap':score['fixtureTitleWindows']=classify(pcm,pitches)['longest']['title']
+            if name=='noTap':score['fixtureTitleWindows']=classify(pcm,pitches,CUE_RATE)['longest']['title']
             return score
-        scores[name]=measure_output(measure,press)
+        scores[name]=measure_output(measure,press,rate=CUE_RATE)
         assert r.base.foreground()==p
         print('::notice title=Game click sample::'+name+' '+json.dumps(scores[name]),flush=True)
     title(p);take('noTap');take('Play',lambda:intro.tap(p,340,390))
