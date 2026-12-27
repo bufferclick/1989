@@ -36,12 +36,17 @@ def room_scale(before,after):
     return round(math.hypot(*affine[:,0]),5),int(inliers.sum())
 
 
+def install_probe():
+    import device_studio as r
+    assert r.M.endswith('.rehearsal') and r.shell('getprop','ro.kernel.qemu')=='1'
+    assert 'Success' in r.adb('install','-t',Path(os.environ['RUNNER_TEMP'])/'input-check.apk')
+
+
 def check_held(pkg):
     import device_studio as r
     from layout_vision import white_disk
     probe='app.buffer.n1989.inputcheck'
     assert r.M.endswith('.rehearsal') and pkg==r.COPY and r.base.foreground()==pkg and r.shell('getprop','ro.kernel.qemu')=='1'
-    assert 'Success' in r.adb('install','-t',Path(os.environ['RUNNER_TEMP'])/'input-check.apk')
     pid=r.shell('pidof',pkg);assert re.fullmatch(r'\d+',pid)
     try:
         out=r.adb('shell','am','instrument','-w',probe+'/.HeldGesture',timeout=65)

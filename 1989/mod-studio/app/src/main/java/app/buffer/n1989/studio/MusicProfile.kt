@@ -29,13 +29,36 @@ internal class MusicProfile(c:Context,scope:String){
     companion object{private val lock=Any()}
 }
 internal class AudioPlan(private val chosen:Map<String,PcmTrack>,private val spider:Boolean){
-    private val entries=listOf("assets/bin/Data/sharedassets0.resource","assets/bin/Data/sharedassets1.resource")
-    private val stock=listOf(3666048L,43460113L)
-    private fun keys(i:Int)=(if(i==0)listOf("title") else listOf("background","chase")).filter{it in chosen}
-    val members=entries.indices.filter{keys(it).isNotEmpty()}.map{entries[it]}.toSet()
-    private val offsets=buildMap<String,Long>{for(i in entries.indices){var pos=stock[i];for(k in keys(i)){pos=(pos+31) and -32L;put(k,pos);pos+=chosen.getValue(k).bankSize}}}
-    fun append(name:String,oldSize:Long,out:OutputStream){val i=entries.indexOf(name);require(i>=0&&oldSize==stock[i]);var pos=oldSize;for(k in keys(i)){val track=chosen.getValue(k);val md=MessageDigest.getInstance("SHA-256");track.file.inputStream().use{input->val b=ByteArray(65536);while(true){val n=input.read(b);if(n<0)break;md.update(b,0,n)}};check(hex(md.digest())==track.file.name){"Chosen music changed. Pick the track again."};val at=offsets.getValue(k);out.write(ByteArray((at-pos).toInt()));track.bank(out);pos=at+track.bankSize}}
+    private data class Stream(val member:String,val stockBytes:Long,val tracks:List<String>)
+    private val streams=listOf(
+        Stream("assets/bin/Data/sharedassets0.resource",3666048L,listOf("title")),
+        Stream("assets/bin/Data/sharedassets1.resource",43460113L,listOf("background","chase"))
+    )
+    private data class Bank(val track:PcmTrack,val offset:Long)
+    // Assign exactly one location per active track, even if several AudioClips use
+    // it. The metadata writer and the resource appender share this same schedule.
+    private val banks=buildMap<String,Bank> {
+        for(stream in streams){
+            var end=stream.stockBytes
+            for(key in stream.tracks){
+                val track=chosen[key]?:continue
+                val offset=(end+31) and -32L
+                put(key,Bank(track,offset));end=offset+track.bankSize
+            }
+        }
+    }
+    val members=streams.filter{stream->stream.tracks.any{it in banks}}.map{it.member}.toSet()
+    fun append(name:String,oldSize:Long,out:OutputStream){
+        val stream=streams.single{it.member==name};require(name in members && oldSize==stream.stockBytes)
+        var end=oldSize
+        for(key in stream.tracks){
+            val bank=banks[key]?:continue;val track=bank.track;val md=MessageDigest.getInstance("SHA-256")
+            track.file.inputStream().use{input->val buf=ByteArray(65536);while(true){val n=input.read(buf);if(n<0)break;md.update(buf,0,n)}}
+            check(hex(md.digest())==track.file.name){"Chosen music changed. Pick the track again."}
+            val pad=bank.offset-end;check(pad in 0L..31L);out.write(ByteArray(pad.toInt()));track.bank(out);end=bank.offset+track.bankSize
+        }
+    }
     fun apply(row:JSONObject,data:ByteArray){val ops=row.optJSONArray("music")?:return;val b=ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN)
-        for(i in 0 until ops.length()){val op=ops.getJSONArray(i);val tag=op.getString(1);val k=if(tag=="spider"&&spider)"chase" else tag;val t=chosen[k]?:continue;val at=op.getInt(0);check(b.getInt(at)==op.getInt(3));b.putInt(at,when(op.getString(2)){"m_Offset"->offsets.getValue(k).toInt();"m_Size"->t.bankSize;"m_Length"->(t.frames.toFloat()/t.rate).toRawBits();"m_Frequency"->t.rate;"m_Channels"->t.channels;"m_BitsPerSample"->16;"m_LoadType"->2;"m_CompressionFormat"->0;else->error("Unknown clip parameter")})}
+        for(i in 0 until ops.length()){val op=ops.getJSONArray(i);val tag=op.getString(1);val k=if(tag=="spider"&&spider)"chase" else tag;val bank=banks[k]?:continue;val t=bank.track;val at=op.getInt(0);check(b.getInt(at)==op.getInt(3));b.putInt(at,when(op.getString(2)){"m_Offset"->bank.offset.toInt();"m_Size"->t.bankSize;"m_Length"->(t.frames.toFloat()/t.rate).toRawBits();"m_Frequency"->t.rate;"m_Channels"->t.channels;"m_BitsPerSample"->16;"m_LoadType"->2;"m_CompressionFormat"->0;else->error("Unknown clip parameter")})}
     }
 }

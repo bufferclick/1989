@@ -8,6 +8,10 @@ from local_game import title,move_stock_stick,_stick,enter_hud,live_chooser
 
 def check(*,held=False):
     assert r.M=='app.buffer.n1989.player.rehearsal';r.install_stock(r.APK);assert 'Success' in r.adb('install',r.MANAGER);r.home()
+    held_failure=None
+    if held:
+        from held_gesture import install_probe
+        install_probe()  # no package installer/verification window during a held gesture
     f=r.OUT/'Better-Controls.roto';old=r.D/'Before-Controls.roto'
     with zipfile.ZipFile(f) as src,zipfile.ZipFile(old,'w') as dst:
         dst.comment=src.comment
@@ -23,7 +27,9 @@ def check(*,held=False):
     sign(1,'Install');play('stock-layout')
     if held:
         from held_gesture import check_held
-        check_held(pkg)
+        try:check_held(pkg)
+        except Exception as exc:
+            held_failure=exc;r.screen('gesture-stopped.png');print('::error title=Held gesture::'+str(exc)[:1600],flush=True)
         # Fresh game session for the independent placement tests, no library edits.
         r.base.start(pkg,r.STATS_ACTIVITY);title(pkg);play('after-held-test')
     on=r.identity(r.installed_copy(pkg));original,shifted=move_stock_stick(pkg,intro,'Left-Middle.roto','enabled-live',better=True)
@@ -82,6 +88,7 @@ def check(*,held=False):
     out=dict(portableLayoutRestored=True,sameApkPosition=dict(apk=on['sha256'],coldApk=same['sha256'],stock=original,moved=shifted,cold=cold,reset=reset),scope='Game-owned position on the same installed APK, separately tested build preset and disable',original=before,moved=moved,coldEditor=again,scale=scale,opacity=alpha,oldLocationIgnored=True,enlargedPauseResponded=True,stockEditorRestored=True)
     out.update(edition=r.EDITION,source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']))
     print('::notice title=Better Controls in game::'+json.dumps(out));(r.OUT/'better-controls.json').write_text(json.dumps(out,indent=2)+'\n')
+    if held_failure is not None:raise AssertionError('Held-gesture regression did not pass') from held_failure
 if __name__=='__main__':
     try:check(held=sys.argv[1:]==['--held-gesture'])
     except Exception:

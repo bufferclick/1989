@@ -2,7 +2,7 @@ name: Try the built-in settings pages in a locally signed game
 on:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['1989/game-settings/menu_scene.py','1989/game-settings/title*','1989/game-settings/check_menu.py','1989/game-settings/test_*.py','1989/game-settings/music_readback.py','1989/game-settings/settings_controls.py','1989/game-settings/tone_monitor.py','1989/game-settings/check_tracks.py','1989/apk-check/ci/device.py','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/DraftBridge.kt','1989/world-settings/music_clips.py','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/StudioPlan.kt','1989/performance-lab/android/src/app/buffer/n1989/game/PlayerPanel.java','1989/performance-lab/android/src/app/buffer/n1989/game/StatsActivity.java','1989/title-build/app/src/main/java/app/buffer/n1989/title/BuildCopy.kt','.github/workflows/1989-game-settings-device.yml']
+    paths: ['1989/game-settings/menu_scene.py','1989/game-settings/title*','1989/game-settings/check_menu.py','1989/game-settings/test_*.py','1989/game-settings/music_readback.py','1989/game-settings/renderer_readback.py','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/MusicProfile.kt','1989/android/app/src/testModstudio/java/app/buffer/n1989/studio/PcmTrackTest.kt','1989/game-settings/settings_controls.py','1989/game-settings/tone_monitor.py','1989/game-settings/check_tracks.py','1989/apk-check/ci/device.py','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/DraftBridge.kt','1989/world-settings/music_clips.py','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/StudioPlan.kt','1989/performance-lab/android/src/app/buffer/n1989/game/PlayerPanel.java','1989/performance-lab/android/src/app/buffer/n1989/game/StatsActivity.java','1989/title-build/app/src/main/java/app/buffer/n1989/title/BuildCopy.kt','.github/workflows/1989-game-settings-device.yml']
 permissions: {contents: read}
 jobs:
   controls:
@@ -34,6 +34,9 @@ jobs:
         with: {packages: 'platforms;android-35 build-tools;35.0.0'}
       - uses: gradle/actions/setup-gradle@v4
         with: {gradle-version: '8.9'}
+      - name: Test WAV offsets and installed-profile selection
+        if: matrix.check == 'check_tracks'
+        run: gradle -p 1989/android :app:testModstudioUnitTest -PplayerTrack=fixture --tests app.buffer.n1989.studio.PcmTrackTest --tests app.buffer.n1989.studio.InstalledDraftTest --console plain
       - name: Assemble a non-shipping device fixture
         run: |
           set -o pipefail
@@ -47,7 +50,11 @@ jobs:
           pulseaudio --start --exit-idle-time=-1
           pactl load-module module-null-sink sink_name=roto_music_fixture rate=44100 channels=2
           pactl set-default-sink roto_music_fixture
-          echo PULSE_SINK=roto_music_fixture >> "$GITHUB_ENV"
+          # Keep the server alive without a client during AVD boot. Explicitly route
+          # the emulator's output, not ALSA's default (often a silent CI device).
+          pactl set-sink-mute roto_music_fixture 0
+          pactl set-sink-volume roto_music_fixture 100%
+          printf '%s\n' PULSE_SINK=roto_music_fixture QEMU_AUDIO_OUT_DRV=pa QEMU_AUDIO_IN_DRV=none SDL_AUDIODRIVER=pulseaudio >> "$GITHUB_ENV"
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -66,3 +73,4 @@ jobs:
           path: |
             ${{ runner.temp }}/studio/out/*.png
             ${{ runner.temp }}/studio/out/music-output.json
+            ${{ runner.temp }}/studio/out/graphics-device.txt

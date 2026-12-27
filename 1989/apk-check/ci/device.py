@@ -51,7 +51,7 @@ def file_row(name, *, return_to=None):
     # Tap the actual list item, not the preview icon/name in a changing Recents grid. Some
     # Files layouts stay in a selection mode that needs the visible Open/Select action.
     owner = PKG if return_to is None else return_to  # An in-game picker returns to Unity, not the manager.
-    attempts=0;nodes=[];end=time.monotonic()+50
+    attempts=0;scrolls=0;nodes=[];end=time.monotonic()+65
     while time.monotonic()<end:
         nodes=tree(); fs=[n for n in nodes if files(n)]
         if not fs:
@@ -72,6 +72,19 @@ def file_row(name, *, return_to=None):
             else:
                 x,y,xx,yy=map(int,re.findall(r'-?\d+',hit.get('bounds')));x=str((x+xx)//2);y=str((y+yy)//2);shell('input','swipe',x,y,x,y,'800')
             attempts+=1;time.sleep(.45);continue
+        # A long Downloads directory is virtualized. Reopening its drawer over and
+        # over never exposes a file below the fold. Scroll only the document list,
+        # never a storage-root drawer, another app or one of the category chips.
+        in_downloads=any(n.get('text')=='Files in Downloads' or n.get('content-desc')=='Files in Downloads' or
+                         (n.get('text')=='Downloads' and n.get('resource-id','').endswith('/breadcrumb_text')) for n in fs)
+        if not attempts and in_downloads:
+            listing=find(fs,lambda n:n.get('scrollable')=='true' and (n.get('resource-id','').endswith('/dir_list') or 'RecyclerView' in n.get('class','') or n.get('class')=='android.widget.ListView'))
+            if listing is not None:
+                l,t,u,b=map(int,re.findall(r'-?\d+',listing.get('bounds')))
+                if b-t>190:
+                    x=(l+u)//2;y1=t+(b-t)*4//5;y2=t+(b-t)//5
+                    if scrolls//4%2:y1,y2=y2,y1
+                    shell('input','swipe',str(x),str(y1),str(x),str(y2),'300');scrolls+=1;continue
         downloads=find(fs,lambda n:n.get('text')=='Downloads' and n.get('resource-id','').endswith('/title'))
         if downloads is not None:tap(downloads);continue
         drawer=find(fs,lambda n:n.get('content-desc') in ('Show roots','Open navigation drawer','Show locations'))

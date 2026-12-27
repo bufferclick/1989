@@ -66,7 +66,9 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         super.onActivityResult(code,result,data);
     }
     void clickSound(){try{Class.forName("com.unity3d.player.UnityPlayer").getMethod("UnitySendMessage",String.class,String.class,String.class).invoke(null,"GameManager","OnClickSound","");}catch(ReflectiveOperationException ignored){}}
-    @Override protected String updateUnityCommandLineArguments(String args){String api=getSharedPreferences("1989.play.settings",0).getString("renderer","Auto");String flag="Vulkan".equals(api)?"-force-vulkan":"OpenGL ES 3".equals(api)?"-force-gles30":"";return flag.isEmpty()?args:((args==null?"":args)+" "+flag).trim();}
+    @Override protected String updateUnityCommandLineArguments(String args){String api=getSharedPreferences("1989.play.settings",0).getString("renderer","Auto");String flag="Vulkan".equals(api)?"-force-vulkan":"OpenGL ES 3".equals(api)?"-force-gles30":"";if(flag.isEmpty())return args;
+        if(Log.isLoggable("RotoGraphics",Log.DEBUG))Log.i("RotoGraphics","Requesting "+flag+" on Unity startup");
+        return ((args==null?"":args)+" "+flag).trim();}
 
     private Object player;
     private Method displayChanged;

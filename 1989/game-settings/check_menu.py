@@ -84,13 +84,16 @@ def run():
     # Leave Visuals normally to let the game's options writer save its settings.
     tap(130,65); intro.frame(p,'saved-options',r.base.REFS/'after-play-8s.png',((815,222,941,253),(626,25,827,67)))
     r.shell('input','keyevent','KEYCODE_HOME'); time.sleep(1.5); r.shell('logcat','-c')
+    for tag in ('Unity','EGL_emulation','RotoGraphics'):r.shell('setprop','log.tag.'+tag,'VERBOSE')
     r.base.start(p,r.STATS_ACTIVITY); title(p)
+    # Read startup immediately: later UIAutomator and renderer activity can evict
+    # initialization messages. Keep FPS/FOV readback independent of this result.
+    from renderer_readback import check as graphics_device
+    try:device=graphics_device(r,p)
+    except (ValueError,AssertionError) as exc:device=exc
     verify(visuals('cold'))
     print(f'::notice title=Installed FPS limit::{original} → {fps}. FOV {before_fov}° → {want_fov}°. Matched both stock captions and handles after Back and a cold launch; not measured frame rate.',flush=True)
-    pid=r.shell('pidof',p); assert re.fullmatch(r'\d+',pid)
-    log=r.adb('logcat','-d','-v','raw','--pid',pid,'Unity:V','*:S')
-    device=next((s.strip() for s in log.splitlines() if re.search(r'\bVersion:\s*OpenGL ES\s+3\.',s,re.I)),None)
-    if not device: raise AssertionError('No Unity OpenGL ES 3 device readback for the restarted process; a saved preference is not a renderer')
+    if isinstance(device,Exception):raise device
     print('::notice title=Restarted graphics device::'+device[:180],flush=True)
 
 

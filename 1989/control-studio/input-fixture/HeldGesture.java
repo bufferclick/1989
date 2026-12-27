@@ -6,12 +6,17 @@ import android.app.UiAutomation;
 import android.graphics.Bitmap;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.os.ParcelFileDescriptor;
+import android.accessibilityservice.AccessibilityServiceInfo;
+import android.view.accessibility.AccessibilityWindowInfo;
 import android.view.InputDevice;
 import android.view.MotionEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
 
 /** Fixed two-finger regression on the default 1440×720 gameplay HUD. Exercise public
  * OS input, not a Unity method or a preference write. Frame times here include capture
@@ -25,11 +30,19 @@ public final class HeldGesture extends Instrumentation {
     private final Bundle result=new Bundle();
 
     @Override public void onCreate(Bundle unused){super.onCreate(unused);start();}
-    private void requireGame(){
-        AccessibilityNodeInfo root=ui.getRootInActiveWindow();
-        if(root==null || !GAME.contentEquals(String.valueOf(root.getPackageName())))
-            throw new IllegalStateException("Not the signed game window");
+    private boolean focusedGame(){
+        for(AccessibilityWindowInfo w:ui.getWindows())if(w.isFocused()){
+            AccessibilityNodeInfo root=w.getRoot();
+            if(root!=null && root.getPackageName()!=null)return GAME.contentEquals(root.getPackageName());
+        }
+        // Unity can expose a SurfaceView with no accessible root. Get the actual
+        // focused window from WindowManager, not the last-resumed process or a PID.
+        try(BufferedReader in=new BufferedReader(new InputStreamReader(new ParcelFileDescriptor.AutoCloseInputStream(
+                ui.executeShellCommand("dumpsys window | grep -m1 'mCurrentFocus='"))))){
+            String line=in.readLine();return line!=null && line.contains(" "+GAME+"/app.buffer.n1989.game.StatsActivity}");
+        }catch(IOException ignored){return false;}
     }
+    private void requireGame(){if(!focusedGame())throw new IllegalStateException("Signed gameplay window is not focused");}
     private void event(int action,int count){
         requireGame();
         MotionEvent.PointerProperties[] ids=new MotionEvent.PointerProperties[count];
@@ -56,7 +69,11 @@ public final class HeldGesture extends Instrumentation {
     @Override public void onStart(){
         int status=Activity.RESULT_CANCELED;
         try{
-            ui=getUiAutomation();snap("idle");SystemClock.sleep(700);snap("still");
+            ui=getUiAutomation();AccessibilityServiceInfo info=ui.getServiceInfo();
+            info.flags|=AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS | AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS;ui.setServiceInfo(info);
+            // Connecting an accessibility client doesn't synchronously populate windows.
+            long end=SystemClock.uptimeMillis()+6000;while(!focusedGame() && SystemClock.uptimeMillis()<end)SystemClock.sleep(100);
+            snap("idle");SystemClock.sleep(700);snap("still");
             down=SystemClock.uptimeMillis();event(MotionEvent.ACTION_DOWN,1);aim(494);
             SystemClock.sleep(500);snap("walk");
             // Finger 0 stays down at the same deflection on both sides of the posture tap.
