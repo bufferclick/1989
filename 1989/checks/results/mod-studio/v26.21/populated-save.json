@@ -1,0 +1,33 @@
+{
+  "originalNeededColdLaunch": false,
+  "beforeBalance": 937,
+  "beforeOwned": true,
+  "oldSavedRenderer": "Vulkan",
+  "publicExportWithoutUnity": true,
+  "oldHostUnchanged": true,
+  "staleInstallerRejected": true,
+  "oldHostExportOnly": true,
+  "matchingExportedEntries": 38,
+  "afterBalance": 937,
+  "afterOwned": true,
+  "newSelectedRenderer": "Auto",
+  "coldPlayable": true,
+  "resetFrom": "OpenGL ES 3",
+  "resetTo": "Auto",
+  "resetKeptExport": true,
+  "source": "2c0e5ff62872822e7dd4018c212147ec7337b691",
+  "run": 52191364783,
+  "oldPlayer": "5787bdfc7b0252d6cb1205009859c67d63927e7c9e387847928308a3b5a6aaa2",
+  "devPlayer": "1bbf48168c37c26c2d76188797088aee4ee54e4062b5b372657d821dd4ece729",
+  "oldGame": "8c65709577d0c3ec6137e911c131af2a0a5e2d35b69305ccd7ff03eb070b43e3",
+  "newGame": "122ecdc6543fd3100083ee86264b67e3ddc2b4177b298c926697e2fe39e61958",
+  "gamePackage": "app.buffer.n1989.grannylegacy.modded",
+  "gameSigner": [
+    "272859fccf0a75b4d2d3d8227fc25582879a85087a5cc1d23bcb36d6251481b0"
+  ],
+  "partialBalance": 852,
+  "partialKeptOwnership": true,
+  "fromEdition": "26.20",
+  "toEdition": "26.21",
+  "scope": "Staged Android -r from public 26.20 on a disposable device. Not an OTA or an observation of the reported handset."
+}

@@ -1,0 +1,19 @@
+{
+  "previous": "5787bdfc7b0252d6cb1205009859c67d63927e7c9e387847928308a3b5a6aaa2",
+  "installed": "1bbf48168c37c26c2d76188797088aee4ee54e4062b5b372657d821dd4ece729",
+  "package": "app.buffer.n1989.player",
+  "previousVersion": "26.20",
+  "version": "26.21",
+  "versionCode": 26021,
+  "source": "Production stable channel on entry; no account, manual check, loopback server or injected APK.",
+  "automaticDownload": true,
+  "offerUi": "Automatic New update available dialog on entry.",
+  "androidConsent": true,
+  "sha256": {
+    "public-discovery.png": "4d60e506874f04b892bfc0fb4c5a0ffab04c2fdab3499dca0483ab685e6b23db",
+    "public-offer.png": "4d60e506874f04b892bfc0fb4c5a0ffab04c2fdab3499dca0483ab685e6b23db",
+    "android-confirm.png": "f660862a889b8c35ac5b0c2e640a303c5aa6f3f0cf416b9e3295d6d9c7d67d51",
+    "updated-player.png": "176594b1bfe2b543b853e4e538eed4d9695215952aea46219b7786ec688b72c6",
+    "published-mod-details.png": "28b1d8f9581192ddb905e3291afd13237c4a14630f521cf2c2eaf791eaa1f0f5"
+  }
+}

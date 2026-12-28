@@ -1,0 +1,176 @@
+{
+  "managerPackage": "app.buffer.n1989.player",
+  "player": "1bbf48168c37c26c2d76188797088aee4ee54e4062b5b372657d821dd4ece729",
+  "pack": "9d28c4acfadd76e94943ca4fac33a8f1ff4eab04081e60d119727dbaa89ab5ff",
+  "stats": "29bd15a96f37deec9ea3ee2befcac6203184793d85305e231a4b79fb103b7822",
+  "source": "2c0e5ff62872822e7dd4018c212147ec7337b691",
+  "run": 52191364783,
+  "scope": "API 34 software-rendered AVD. Same Performance Stats pack and FPS setting; each take starts at Day 1 with the stock Granny checkbox off. Thermal and physical touch latency not measured.",
+  "conditions": {
+    "A1": {
+      "intervals": 53,
+      "seconds": 22.71,
+      "fps": 2.33,
+      "medianMs": 426.48,
+      "p95Ms": 455.81,
+      "longestMs": 482.97,
+      "over33ms": 53,
+      "displayed": [
+        [
+          2.0,
+          428.4
+        ],
+        [
+          1.0,
+          1161.5
+        ],
+        [
+          2.0,
+          557.9
+        ]
+      ],
+      "grannyEnabled": false,
+      "limit": "finite 144",
+      "limitText": "FPS Limit (144)",
+      "captionIoU": 0.999,
+      "optionsIoU": {
+        "heading": 1.0,
+        "continueButton": 0.996
+      },
+      "pauseObservedMs": [
+        3340.9,
+        3381.9,
+        3301.7
+      ]
+    },
+    "B1": {
+      "intervals": 59,
+      "seconds": 23.259,
+      "fps": 2.54,
+      "medianMs": 387.51,
+      "p95Ms": 445.54,
+      "longestMs": 452.54,
+      "over33ms": 59,
+      "displayed": [
+        [
+          3.0,
+          382.7
+        ],
+        [
+          1.0,
+          1147.7
+        ],
+        [
+          2.0,
+          539.2
+        ]
+      ],
+      "grannyEnabled": false,
+      "limit": "finite 144",
+      "limitText": "FPS Limit (144)",
+      "captionIoU": 0.825,
+      "optionsIoU": {
+        "heading": 0.969,
+        "continueButton": 0.88
+      },
+      "pauseObservedMs": [
+        3648.2,
+        3771.4,
+        3591.6
+      ]
+    },
+    "B2": {
+      "intervals": 59,
+      "seconds": 23.206,
+      "fps": 2.54,
+      "medianMs": 391.32,
+      "p95Ms": 420.02,
+      "longestMs": 494.24,
+      "over33ms": 59,
+      "displayed": [
+        [
+          3.0,
+          392.9
+        ],
+        [
+          2.0,
+          486.2
+        ],
+        [
+          1.0,
+          833.6
+        ]
+      ],
+      "grannyEnabled": false,
+      "limit": "finite 144",
+      "limitText": "FPS Limit (144)",
+      "captionIoU": 0.817,
+      "optionsIoU": {
+        "heading": 0.969,
+        "continueButton": 0.88
+      },
+      "pauseObservedMs": [
+        3756.1,
+        3678.0,
+        3642.9
+      ]
+    },
+    "A2": {
+      "intervals": 56,
+      "seconds": 24.116,
+      "fps": 2.32,
+      "medianMs": 427.93,
+      "p95Ms": 463.43,
+      "longestMs": 495.98,
+      "over33ms": 56,
+      "displayed": [
+        [
+          2.0,
+          435.6
+        ],
+        [
+          2.0,
+          526.2
+        ],
+        [
+          1.0,
+          1155.9
+        ]
+      ],
+      "grannyEnabled": false,
+      "limit": "finite 144",
+      "limitText": "FPS Limit (144)",
+      "captionIoU": 0.999,
+      "optionsIoU": {
+        "heading": 1.0,
+        "continueButton": 0.996
+      },
+      "pauseObservedMs": [
+        3141.8,
+        3172.8,
+        3326.8
+      ]
+    }
+  },
+  "signs": {
+    "A1": {
+      "apk": "a0765cf45645754f450a120f80a738a7bd083e6ba25363d3b0802f1f18580d71",
+      "signer": [
+        "b2bed5396d419ef7237d03d15618e3e72036da258d87d91d47b59a2de20685e7"
+      ]
+    },
+    "B1": {
+      "apk": "9d60d9e1626f70a33419a1665942ea71833ea4f6d25e471c0a4992bf0921ef0a",
+      "signer": [
+        "b2bed5396d419ef7237d03d15618e3e72036da258d87d91d47b59a2de20685e7"
+      ]
+    },
+    "A2": {
+      "apk": "a685bf2acfb388cc2732d668fd86e7e7a3b2e2d9f3c5053c1b7e458fdd4dbcb6",
+      "signer": [
+        "b2bed5396d419ef7237d03d15618e3e72036da258d87d91d47b59a2de20685e7"
+      ]
+    }
+  },
+  "restored": true
+}

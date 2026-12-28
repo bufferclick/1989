@@ -1,0 +1,503 @@
+{
+  "shopProbeSha256": "1103d0b308abc75d432b2ccd3d200e8c8cc174851ae5b7ac7c1f6bb665a64360",
+  "controlPosition": {
+    "control": "movement stick",
+    "stockAt": [
+      210,
+      522
+    ],
+    "movedAt": [
+      414,
+      462
+    ],
+    "sameSignCold": [
+      414,
+      462
+    ],
+    "sensitivityChosen": 566,
+    "sensitivityCold": 566,
+    "afterSign": [
+      414,
+      462
+    ],
+    "sensitivityAfterSign": 566
+  },
+  "isolatedPackage": "app.buffer.n1989.mods.local.p1119d708965340e4847724b4",
+  "copySelection": {
+    "inspectKeptTarget": true,
+    "explicitSwitches": [
+      "app.buffer.n1989.mods.local.p1119d708965340e4847724b4",
+      "app.buffer.n1989.grannylegacy.modded"
+    ],
+    "differentSignerBlocked": true,
+    "unchangedGameApks": {
+      "app.buffer.n1989.grannylegacy.modded": "9d3f4ff4c3404f423b6a5aed5be0bd60c8f2593cd04b1f2ed5b3da580a72f7f4",
+      "app.buffer.n1989.mods.local.p1119d708965340e4847724b4": "91910328a6a75f27f5f1fca8cafae3d9c18dea5061ebe13eabe7990674969380"
+    }
+  },
+  "saturation": {
+    "pixels": 2577,
+    "off": 0,
+    "vsDouble": 0.625,
+    "vsUnchanged": 39
+  },
+  "goldMenu": {
+    "from": [
+      1265,
+      403
+    ],
+    "to": [
+      896,
+      370
+    ],
+    "amount": 1000
+  },
+  "shopBalances": [
+    0,
+    1000,
+    995,
+    995
+  ],
+  "purchase": {
+    "item": "Grandpa Option",
+    "cost": 5,
+    "restoredBalance": 995
+  },
+  "statsSamples": [
+    [
+      3.0,
+      371.2
+    ],
+    [
+      2.0,
+      630.4
+    ],
+    [
+      1.0,
+      1013.9
+    ]
+  ],
+  "menuStatsSamples": [
+    [
+      8.0,
+      119.0
+    ],
+    [
+      9.0,
+      112.4
+    ],
+    [
+      8.0,
+      120.6
+    ]
+  ],
+  "savedFov": {
+    "chosen": {
+      "before": 648,
+      "after": 765,
+      "screen": "chosen-fov.png",
+      "fpsLimitKnob": 1004
+    },
+    "afterUpdate": {
+      "before": 765,
+      "after": 765,
+      "screen": "after-sign-fov.png",
+      "fpsLimitKnob": 1004
+    }
+  },
+  "resumeKeptClock": true,
+  "signedGameHUD": {
+    "secondsEntryToControl": 5.136,
+    "pid": "10887",
+    "initiatedBy": [
+      806,
+      657
+    ],
+    "matchedHUDSeconds": 20.02,
+    "foreground": "app.buffer.n1989.grannylegacy.modded",
+    "afterGear": "signed-fresh-gear.png",
+    "recording": "signed-fresh.mp4",
+    "frames": 396,
+    "hud": 273,
+    "upright": 254,
+    "dayCard": null,
+    "lastLoading": null,
+    "introFrame": null,
+    "landmark": null,
+    "secondsDayToHUD": null,
+    "secondsIntroToHUD": null,
+    "signals": [
+      [
+        1798417254.727,
+        "loaded"
+      ],
+      [
+        1798417255.736,
+        "day"
+      ],
+      [
+        1798417259.863,
+        "control"
+      ]
+    ],
+    "gearResponded": true
+  },
+  "restartGameHUD": {
+    "secondsEntryToControl": 2.076,
+    "pid": "10887",
+    "initiatedBy": [
+      621,
+      377
+    ],
+    "matchedHUDSeconds": 6.03,
+    "foreground": "app.buffer.n1989.grannylegacy.modded",
+    "afterGear": "signed-restart-gear.png",
+    "recording": "signed-restart.mp4",
+    "frames": 187,
+    "hud": 95,
+    "upright": 36,
+    "dayCard": null,
+    "lastLoading": null,
+    "introFrame": null,
+    "landmark": null,
+    "secondsDayToHUD": null,
+    "secondsIntroToHUD": null,
+    "signals": [
+      [
+        1798417288.187,
+        "loaded"
+      ],
+      [
+        1798417289.067,
+        "day"
+      ],
+      [
+        1798417290.263,
+        "control"
+      ]
+    ],
+    "gearResponded": true
+  },
+  "api": 34,
+  "run": 52191364783,
+  "source": "2c0e5ff62872822e7dd4018c212147ec7337b691",
+  "manager": {
+    "package": "app.buffer.n1989.player",
+    "versionCode": 26021,
+    "versionName": "26.21",
+    "bytes": 8229940,
+    "sha256": "1bbf48168c37c26c2d76188797088aee4ee54e4062b5b372657d821dd4ece729",
+    "signerSha256": [
+      "daae45e497b57f124ac5ab5cca1a355c18e8d0e757a5520a118d0516f362917d"
+    ],
+    "label": "1989",
+    "minSdk": "28",
+    "targetSdk": "35",
+    "launcher": "app.buffer.n1989.studio.ModStudio",
+    "packagedAbis": [],
+    "unityLibrary": false,
+    "il2cppLibrary": false,
+    "rotoMetadataNamePresent": false,
+    "menuSubtitleMetadataNamePresent": false
+  },
+  "stockStillExact": true,
+  "noPublicGameApk": true,
+  "themeModes": [
+    "Dark",
+    "Light",
+    "System"
+  ],
+  "systemFollowsNight": true,
+  "priorityMoves": [
+    "up",
+    "down"
+  ],
+  "builds": [
+    {
+      "frameMeter": true,
+      "introClocks": {
+        "GameManager/Days": 20.0,
+        "UI_Elements/DaysUITexts/Day1Text": 20.0,
+        "UI_Elements/MainUIElements": 1
+      },
+      "gravityY": -9.8100004196167,
+      "apk": {
+        "package": "app.buffer.n1989.grannylegacy.modded",
+        "versionCode": 1,
+        "versionName": "1.3.3",
+        "bytes": 302148522,
+        "sha256": "fdf389377fa3801fb5da1e5e7f0af7b8b49aa5a86ec3858086a29295b8f12a08",
+        "signerSha256": [
+          "3e521ba749e86514cb1c4726bbd175eb84ee5d51d70ce4b430d53e7d044836ee"
+        ],
+        "label": "Fast Intro",
+        "minSdk": "22",
+        "targetSdk": "36",
+        "launcher": "app.buffer.n1989.game.StatsActivity",
+        "packagedAbis": [
+          "arm64-v8a",
+          "armeabi-v7a"
+        ],
+        "unityLibrary": true,
+        "il2cppLibrary": true,
+        "rotoMetadataNamePresent": false,
+        "menuSubtitleMetadataNamePresent": false
+      },
+      "title": {
+        "label": "Legacy: Granny",
+        "existing": "LEGACY",
+        "parent": "FirstPart",
+        "type": "RotoSubtitle"
+      },
+      "clips": [
+        {
+          "clip": "PlayerInBed",
+          "keys": 762,
+          "original": 12.483333587646484,
+          "exported": 12.483333587646484,
+          "sampleRate": 60.0
+        },
+        {
+          "clip": "PlayerInBed2",
+          "keys": 761,
+          "original": 12.483333587646484,
+          "exported": 12.483333587646484,
+          "sampleRate": 60.0
+        },
+        {
+          "clip": "PlayerInBed3",
+          "keys": 761,
+          "original": 12.483333587646484,
+          "exported": 12.483333587646484,
+          "sampleRate": 60.0
+        }
+      ],
+      "timeScale": 1,
+      "icons": "mod",
+      "autoOpened": true
+    },
+    {
+      "frameMeter": false,
+      "introClocks": {},
+      "gravityY": -4.90500020980835,
+      "apk": {
+        "package": "app.buffer.n1989.grannylegacy.modded",
+        "versionCode": 1,
+        "versionName": "1.3.3",
+        "bytes": 301857706,
+        "sha256": "18c12a3592cafb1e843d35aafff4eb249f96cdb0e19feb21ac37354ce367b082",
+        "signerSha256": [
+          "3e521ba749e86514cb1c4726bbd175eb84ee5d51d70ce4b430d53e7d044836ee"
+        ],
+        "label": "NightRun",
+        "minSdk": "22",
+        "targetSdk": "36",
+        "launcher": "app.buffer.n1989.game.StatsActivity",
+        "packagedAbis": [
+          "arm64-v8a",
+          "armeabi-v7a"
+        ],
+        "unityLibrary": true,
+        "il2cppLibrary": true,
+        "rotoMetadataNamePresent": false,
+        "menuSubtitleMetadataNamePresent": false
+      },
+      "title": {
+        "label": "Legacy: Granny",
+        "existing": "LEGACY",
+        "parent": "FirstPart",
+        "type": "RotoSubtitle"
+      },
+      "clips": [
+        {
+          "clip": "PlayerInBed",
+          "keys": 762,
+          "original": 12.483333587646484,
+          "exported": 12.483333587646484,
+          "sampleRate": 60.0
+        },
+        {
+          "clip": "PlayerInBed2",
+          "keys": 761,
+          "original": 12.483333587646484,
+          "exported": 12.483333587646484,
+          "sampleRate": 60.0
+        },
+        {
+          "clip": "PlayerInBed3",
+          "keys": 761,
+          "original": 12.483333587646484,
+          "exported": 12.483333587646484,
+          "sampleRate": 60.0
+        }
+      ],
+      "timeScale": 1,
+      "icons": "red",
+      "autoOpened": true
+    },
+    {
+      "frameMeter": false,
+      "introClocks": {},
+      "gravityY": -9.8100004196167,
+      "apk": {
+        "package": "app.buffer.n1989.grannylegacy.modded",
+        "versionCode": 1,
+        "versionName": "1.3.3",
+        "bytes": 301968289,
+        "sha256": "9d3f4ff4c3404f423b6a5aed5be0bd60c8f2593cd04b1f2ed5b3da580a72f7f4",
+        "signerSha256": [
+          "3e521ba749e86514cb1c4726bbd175eb84ee5d51d70ce4b430d53e7d044836ee"
+        ],
+        "label": "Granny: Legacy",
+        "minSdk": "22",
+        "targetSdk": "36",
+        "launcher": "app.buffer.n1989.game.StatsActivity",
+        "packagedAbis": [
+          "arm64-v8a",
+          "armeabi-v7a"
+        ],
+        "unityLibrary": true,
+        "il2cppLibrary": true,
+        "rotoMetadataNamePresent": false,
+        "menuSubtitleMetadataNamePresent": false
+      },
+      "title": {
+        "label": null,
+        "existing": "LEGACY"
+      },
+      "clips": [
+        {
+          "clip": "PlayerInBed",
+          "keys": 762,
+          "original": 12.483333587646484,
+          "exported": 12.483333587646484,
+          "sampleRate": 60.0
+        },
+        {
+          "clip": "PlayerInBed2",
+          "keys": 761,
+          "original": 12.483333587646484,
+          "exported": 12.483333587646484,
+          "sampleRate": 60.0
+        },
+        {
+          "clip": "PlayerInBed3",
+          "keys": 761,
+          "original": 12.483333587646484,
+          "exported": 12.483333587646484,
+          "sampleRate": 60.0
+        }
+      ],
+      "timeScale": 1,
+      "icons": "stock",
+      "autoOpened": true
+    }
+  ],
+  "update": {
+    "optOutAndManual": true,
+    "announcedBeforeApk": true,
+    "installDisabledUntilVerified": true,
+    "knownOfferOnColdEntry": true,
+    "modOrderAfterUpdate": [
+      "Performance Stats, By bufferclick, In use",
+      "Fast Intro mod, By bufferclick, Off",
+      "Legacy: Granny, By Buffer, In use"
+    ],
+    "updatedBundles": [
+      "ab106454-62d5-439d-a57a-405263128337",
+      "16978da8-36a3-4a52-a854-3304743086b3"
+    ],
+    "markedBeforeUpdate": [
+      "Performance Stats, By bufferclick, In use, update available",
+      "Fast Intro mod, By bufferclick, Off, update available"
+    ],
+    "modOfferCounts": [
+      "1 mod can be updated",
+      "2 mods can be updated"
+    ],
+    "statsFrom": "1.1",
+    "from": "26.13",
+    "to": "26.21",
+    "downloads": 1,
+    "userConfirmed": true,
+    "libraryPreserved": true,
+    "source": "runner-owned HTTP fixture; real package verifier and Android installer"
+  },
+  "sha256": {
+    "signed-options.png": "8ee4bb771076cc70cfb83efb1edec6c4c9ca4ee299db834a306603b3a7bf52c3",
+    "Fast-Intro.roto": "a49d0baefc9163d6e74e226874b1041f51ad6ff05be932a6bce0e4344789ec37",
+    "layout-restored-options.png": "0bbfa864413d3d81c570284313b4164e32545e063d582688550d15b48e4c7a0b",
+    "after-sign-fov-before.png": "6ea936b1a5a43067cac634a7ba3cb326e2795e176e5302b37e52da677bb3074d",
+    "shop-off.png": "e8f2c3a1140a6e69ef0026a193ab75e378a1c8f0029edd8be267bcbbdfd01fbb",
+    "layout-saved.png": "20ffd8b8066609c91f8703394ce619b5d2debde4a0d7df1fb66708f2a4bc0ab6",
+    "chosen-fov.png": "6cef8d0e1850934334f7d5547b9bc65965025c422dd6b34c995226091afb8e15",
+    "1989.apk": "1bbf48168c37c26c2d76188797088aee4ee54e4062b5b372657d821dd4ece729",
+    "no-game.png": "8931a3a706fa38f9e3db4eca7fd87c3696cfc509f6b29bcb4f8629062cd1881d",
+    "layout-selected.png": "ff0362b32461f579752e53986f5c905e2ee7a06a102906e603bcb5f009f28dda",
+    "current-title.png": "b6fa3a14537f79b0df0a327c71f36884934cf726f3445a853c2900c88f47edf0",
+    "shop-awarded.png": "0710e0293ea67d8d0a24d5d4af1333511d31dc13c1f2a800fecfeeadf7bf5f56",
+    "Better-Controls.roto": "cd1d68e378d250ae8b3362ee564aa5da0d66228b8ddea65988a94ee4d6a7a7e0",
+    "chosen-fov-before.png": "15b49eb0c69969b6ca633b3d829147150f28e61143ab3492f9057518efa6dc89",
+    "Custom-Music.roto": "ea79ff1b87fc71a9751d22c4864c1a73d7f2052562ebf58919e3f6e928983b76",
+    "installer.png": "1bd48e08a4b7b70a2738d0ecadda3fc4f53515b1bd6b1581527c6df8a89359f0",
+    "after-sign-fov.png": "d7efab7e5913864d0f17ac66fd846d4eb7befaade82b88b788dd1eaa2b45fa7e",
+    "shop-restored.png": "61b62b860584e24e025c97392a9fae457f012f4dd8d97d390a962152e59460cb",
+    "shop-isolated.png": "accc53c77713404515395588366dd9a4bba1ba7cd013f018ad871bf6a3694a29",
+    "dark.png": "fe6028de795020761131196dd496b46a7e5986689a9c5459cebc49c579c843e1",
+    "sensitivity-after-sign-resumed.png": "8668e415f8bfa4fc7a78cc00f0836a2b47f7cb49c3a46f4f04a9094f082aee29",
+    "mod-update-badges.png": "5ddc54aa4e8b2fdfcdd11e8479a629d66682993aecb829ef89a6372d180c348e",
+    "chosen-fov-options.png": "6e63166116dcfe134c48d2dc0646d6477d8bc0713e4ccc77be6324a514cae945",
+    "signed-reopened.png": "0f3cfbb08bd0b6b2446b036bbcc9e7602620b656cc239d491c7b2c01e6bb3991",
+    "sensitivity-cold-resumed.png": "d899cb284fd2146d6cb0f8b90e7ee26e800387e97e9ada78d0c7ad258b4f0566",
+    "TEXTURES.roto": "312bedb6f7cd252be3972104c92d3b0d0e916731e2f024e356c7bb0dd9b6095f",
+    "shop-saturated.png": "cf74e0cd368bdb8a4ae1fd84a45ca8ecfb36cc6381b1c1f3f2c1db666e3898af",
+    "layout-saved-options.png": "08d0cebe090362587fc58e51993c96dc36f0e341e632698da2bad844fcafeeca",
+    "layout-restored.png": "2193f7605d789e681a77e398c3aee641246d554f5833fd907258a9e2429010bf",
+    "installer-update.png": "f4727a59835e9fa14d70289fc0de108b7d18df16020e2fa4711190d748cee2dd",
+    "loaded.png": "631e5a909f20c34493e53f6e50b49f71705bbeebf6752ea3d41c20916fa194ef",
+    "stats-gameplay-hud.png": "4647e2d4ae9bd01bad2796adb6920b01dab1afcd585142cded243222d0e685af",
+    "native-catalogue.png": "91506b66e9431e9df76b71fa44bdbec77ffac22cb986a04e1893944807bb2f1e",
+    "layout-restored-tips.png": "e9b057707a7fa0478c40220638c938e5c7a24505af18c872227b27f79fa29f0d",
+    "after-sign-fov-options.png": "91da2630280290560f0e20bb029b3cff7a58ba9028a9953f43b998f2e4d53d8f",
+    "Legacy-Granny.roto": "828f4d82e60c96d6617f10b2dbce904761fc91791812db885967b256d62c5c1f",
+    "layout-select.png": "301bf66509fc47c4ce5b431db9441afe08c97904c148dcb54fb5b06dc86d25b5",
+    "shop-global-again.png": "0150eac5a9d9c32ab957d730fd7e7be66b1e7ac83fdaac2c3a777f2a95ed37ab",
+    "layout-saved-tips.png": "c4353c1b6b6975cf45e187e2e79dc0bf54d84a915b8fede05e05895f53031f0e",
+    "signed-tips.png": "6134e96e4bb7d1fa35e79cdca84051821fa665ce4d016ca65ad37805f0fa67b5",
+    "sensitivity-cold-before.png": "704c0e02d5faec9eb13cfa73a25312a4b3f7587544a74bb3a1ecfddec6138061",
+    "performance-stats.png": "a982d58abad6ce43aec7fd6ec192b234fe1dd7e3c891e377343da3b1cb69016f",
+    "chosen-fov-title.png": "e5ea9f33c5e82e8c65032bef83e1df5416a1b7e65cfa7473415c914674d57e50",
+    "available-before-download.png": "528cfec07d3720e062ad5f6e0601c11c15d1adbb5fd30e180ec603bf416e428d",
+    "Double-Saturation.roto": "262fda7c2120c6fd92881aae387d1511366ce7d639c1fba822d61964caaf4963",
+    "game-two.png": "e05ccfb9fcc39a9b9a4d18c047e32fd8c400ebabde49cc6f356441d700d7ccf6",
+    "after-sign-fov-title.png": "6cdafac23c79334539d9c1a64ad5c1d6a85bf5a03927ef76a5e73afe8b687333",
+    "performance-menu.png": "1c55331155a66741ffc5a843f7939ab7098883b64daa233ee4f0ed2e4cd19ed6",
+    "published-mod-details.png": "6c64d5790ebee707c0d0e1a37e4bbdfdb97a679f815a949ebc0c689787b8e5b9",
+    "layout-original.png": "56f8654dce935d8489c9c93fe546c1b0be78eee21d92afe51b7154401968a8a5",
+    "layout-moved.png": "4875d86d04ed81361d4e8d3763c62098be53d5e3585f723c7b436019cb233e70",
+    "signed-restart.mp4": "39fa7ba8184a58a48c04261163bef3d5c2a11b99244df162145fb1d05ef8155b",
+    "after-self-update.png": "c37cfe339a12c6b3d62681e2f100795d5909caef23dde0b6820e8c7e97109844",
+    "signed-pause.png": "93d61835124619af67032672aef94abcebecb07b1ef92691f90662341e33c067",
+    "sensitivity-before.png": "f2f885697613ea288ad7bcaf2a5be40261caebafed4aa519d8161bf9d5f05295",
+    "shop-purchased.png": "8c7ab4d243dbd67766d9ee8a3b08c48c30d053a0b4e1a5fca1ea1c585d2308ad",
+    "signed-restart-gear.png": "9a2bb325ef8297c4e885b928924d66f15f612fe7646929568931153ba1a5d7cd",
+    "sensitivity-resumed.png": "43fa7fe930f63cb71bff16b72dfd80e488aefa204486b5c21b92f9e4f53242f6",
+    "signed-resumed.png": "181579f221f7d86881ac154e52d87a3d550ec60e36709e106c9efb8fee0c2204",
+    "signed-fresh-hud.png": "d18222f86ded9602bd8a510ebead67e55ea799832847e791a3ddc90093da3933",
+    "signed-fresh.mp4": "01345646eae4e0fae89c4ede04485e09fd9e3a3fc39902a3733e9d0cc9a4d665",
+    "add.png": "2e832c6029639b3c2c90cb2f6a491f35c7a7369fb9668fa5f147e0a59dfaeaa3",
+    "signed-restart-hud.png": "e8b723bba0ee250a3ee76830ea155526df83827213a25011b64b64c66ed61ecb",
+    "sensitivity-changed.png": "54e1b9fb7181dc26ea7448527fd36bfdbd571122c8f1db79f764a4451743d795",
+    "Performance-Stats.roto": "29bd15a96f37deec9ea3ee2befcac6203184793d85305e231a4b79fb103b7822",
+    "sensitivity-after-sign-before.png": "e14a5deead6f27acf0a89e7a1291466f22acd4f0eedc79c7a60b186bbacff065",
+    "signed-confirm.png": "d1ea7db8f854b66b62f0df7a09b7c360d60fd69d78e769ee66b24e7ceb7e2611",
+    "layout-options.png": "f2950d02f491dd896e6160e8d6d885e0ead2fa5154c9b7e3c82b77a07bd3faa2",
+    "layout-after-motion.png": "f3f90871d12ad07ef01f10dbc8b85bd95e9b2685aa99d886e7cbd8d73442d557",
+    "mods-updated.png": "8afc65673e801fb3d283b8acde79d88f2cebd68df2d5901a9105aae741d8a593",
+    "signed-fresh-gear.png": "c381f54ccded05c7a9f606b89f28ce232792700b3fbe860ba7ff1870156b71d0",
+    "Unlock-All.roto": "cf4f465ab461d79fb96786c5e91141220ae8c6efa81385e66473bdb0df60d832",
+    "advanced.png": "ff27a7719872c284d339aaf22dcc1168f1c8abe20646ae83009bd6ea7dd327ee",
+    "Low-gravity.roto": "b5e772a110464c97faea747244ca35fbf56e44cc9ec5a2c6d4e52ebcd2bc22b0",
+    "layout-preview.png": "6d8f4e42614642cb8e876a689df1a8c086985c10738485a6fda2e980b611896e"
+  }
+}

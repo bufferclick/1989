@@ -1,0 +1,31 @@
+{
+  "source": "2c0e5ff62872822e7dd4018c212147ec7337b691",
+  "run": 52191364807,
+  "assets": {
+    "1989.apk": {
+      "id": 960540727,
+      "digest": "sha256:1bbf48168c37c26c2d76188797088aee4ee54e4062b5b372657d821dd4ece729",
+      "size": 8229940,
+      "browser_download_url": "https://github.com/bufferclick/1989/releases/download/1989-player-v26.21/1989.apk"
+    },
+    "latest.json": {
+      "id": 960540734,
+      "digest": "sha256:f375e798d904446cedf179b10bc6e9a74a5ae48e1c752daa7600d8725fd88581",
+      "size": 344,
+      "browser_download_url": "https://github.com/bufferclick/1989/releases/download/1989-player-v26.21/latest.json"
+    },
+    "tested-player.json": {
+      "id": 960540730,
+      "digest": "sha256:58234521d7982ac0f454393626752924307d07aea826c8820c132d16d5e71f72",
+      "size": 17480,
+      "browser_download_url": "https://github.com/bufferclick/1989/releases/download/1989-player-v26.21/tested-player.json"
+    }
+  },
+  "deviceJobs": {
+    "release / recordings / recordings": 161412034034,
+    "release / recordings / game": 161984399818,
+    "release / publish": 161990879809,
+    "public-update / public-update": 161991197608,
+    "public-game / public-game": 161991197563
+  }
+}

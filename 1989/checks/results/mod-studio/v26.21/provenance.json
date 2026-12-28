@@ -1,0 +1,56 @@
+{
+  "run": 52191364783,
+  "attempt": 1,
+  "clockComparison": 52191364755,
+  "source": "2c0e5ff62872822e7dd4018c212147ec7337b691",
+  "artifact": 18010311690,
+  "archiveDigest": "sha256:7113a92f7357820af56dd716b2acf745ab6d292cec1915f9e8d7efc1a611b347",
+  "jobs": {
+    "build": 161391619831,
+    "review": 161405540213,
+    "rooms / separate": 161405540280,
+    "rooms / budget": 161405540302
+  },
+  "sha256": {
+    "record.json": "58234521d7982ac0f454393626752924307d07aea826c8820c132d16d5e71f72",
+    "1989.apk": "1bbf48168c37c26c2d76188797088aee4ee54e4062b5b372657d821dd4ece729"
+  },
+  "populatedSave": {
+    "job": 161391619831,
+    "artifact": 18009122111,
+    "digest": "sha256:888ae90c62344a6908d26ffc5cef7933cc244bdfdbdb521ba9d932d98058da42",
+    "observation": {
+      "originalNeededColdLaunch": false,
+      "beforeBalance": 937,
+      "beforeOwned": true,
+      "oldSavedRenderer": "Vulkan",
+      "publicExportWithoutUnity": true,
+      "oldHostUnchanged": true,
+      "staleInstallerRejected": true,
+      "oldHostExportOnly": true,
+      "matchingExportedEntries": 38,
+      "afterBalance": 937,
+      "afterOwned": true,
+      "newSelectedRenderer": "Auto",
+      "coldPlayable": true,
+      "resetFrom": "OpenGL ES 3",
+      "resetTo": "Auto",
+      "resetKeptExport": true,
+      "source": "2c0e5ff62872822e7dd4018c212147ec7337b691",
+      "run": 52191364783,
+      "oldPlayer": "5787bdfc7b0252d6cb1205009859c67d63927e7c9e387847928308a3b5a6aaa2",
+      "devPlayer": "1bbf48168c37c26c2d76188797088aee4ee54e4062b5b372657d821dd4ece729",
+      "oldGame": "8c65709577d0c3ec6137e911c131af2a0a5e2d35b69305ccd7ff03eb070b43e3",
+      "newGame": "122ecdc6543fd3100083ee86264b67e3ddc2b4177b298c926697e2fe39e61958",
+      "gamePackage": "app.buffer.n1989.grannylegacy.modded",
+      "gameSigner": [
+        "272859fccf0a75b4d2d3d8227fc25582879a85087a5cc1d23bcb36d6251481b0"
+      ],
+      "partialBalance": 852,
+      "partialKeptOwnership": true,
+      "fromEdition": "26.20",
+      "toEdition": "26.21",
+      "scope": "Staged Android -r from public 26.20 on a disposable device. Not an OTA or an observation of the reported handset."
+    }
+  }
+}

@@ -1,6 +1,6 @@
 # Post-26.20 repair checks (not a release)
 
-**If a save appears missing, stop before signing or importing.** See the [non-destructive checks](../../../../mod-studio/README.md#if-progress-is-missing-or-unity-reports-unable-to-initialize-the-unity-engine-gfx-api). Global settings selects a game, not a shared store across different Android packages. These tests neither accessed the reported phone nor recovered its data. The [issued APK](../../mod-studio/v26.20/README.md) is still 26.20; it does not contain these repairs.
+**If a save appears missing, stop before signing or importing.** See the [non-destructive checks](../../../../mod-studio/README.md#if-progress-is-missing-or-unity-reports-unable-to-initialize-the-unity-engine-gfx-api). Global settings selects a game, not a shared store across different Android packages. These tests neither accessed the reported phone nor recovered its data. At the time of these checks the issued APK was [26.20](../../mod-studio/v26.20/README.md) and did not contain these repairs. For the subsequent public release and its independent OTA checks, see [26.21](../../mod-studio/v26.21/README.md).
 
 ## Did an existing game keep its progress?
 

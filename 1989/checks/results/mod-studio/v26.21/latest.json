@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "channel": "stable",
+  "package": "app.buffer.n1989.player",
+  "version": "26.21",
+  "versionCode": 26021,
+  "bytes": 8229940,
+  "apk": "downloads/1989.apk",
+  "sha256": "1bbf48168c37c26c2d76188797088aee4ee54e4062b5b372657d821dd4ece729",
+  "signerSha256": "daae45e497b57f124ac5ab5cca1a355c18e8d0e757a5520a118d0516f362917d"
+}

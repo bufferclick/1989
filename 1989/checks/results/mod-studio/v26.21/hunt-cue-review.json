@@ -1,0 +1,64 @@
+{
+  "sourceSelection": {
+    "profile": "hunt",
+    "inspection": "hunt-cue",
+    "run": 52191364773,
+    "job": 161391619768,
+    "source": "2c0e5ff62872822e7dd4018c212147ec7337b691",
+    "archive": 18008149773,
+    "digest": "sha256:c99d65cd9acf8b4e2c7837f49c2333a25c79351dcce800459fbcad25bfdf9ade",
+    "stage": "Inspect the saved before, during and after frames from the first regular hunt cue on the release source. Check their HUD states independently; do not promote an inconclusive trial to a verified pursuit."
+  },
+  "review": {
+    "run": 52372872013,
+    "job": 161993340401,
+    "source": "f3b7b6104c09c28511adde351bca4ebf0bda3f99"
+  },
+  "signal": {
+    "block": 4,
+    "output": {
+      "beforeHUD": true,
+      "duringHUD": true,
+      "afterHUD": false,
+      "windows": 69,
+      "audible": 69,
+      "chase": 66
+    },
+    "longestByCase": {
+      "stock": 0,
+      "customAlone": 0,
+      "customOpponent": 66,
+      "restored": 0
+    }
+  },
+  "frames": {
+    "beforeHUD": {
+      "pngSHA256": "fe35a564874ef626c5fb7a9e9c9b259872413ba3d3f69f5d6cfe4bdf7188cbcf",
+      "matchedHUD": true,
+      "thumbnailSHA256": "003c1d9f5ccfddac5c22baa055223d66dcc2c000388dbbdffbd509a66298a251",
+      "thumbnailPixels": [
+        288,
+        144
+      ]
+    },
+    "duringHUD": {
+      "pngSHA256": "1038d166ad99533cf419430433544ca6defaaf7ee164e24d7fd17907b05a435d",
+      "matchedHUD": true,
+      "thumbnailSHA256": "ac1e2c3d87935d25881c1e4d5703ee0a297029f2bb27b537d5fb2a4b21e4edaa",
+      "thumbnailPixels": [
+        288,
+        144
+      ]
+    },
+    "afterHUD": {
+      "pngSHA256": "ed486e6dd02fa0f424cb1ef0b29d4561747c4e36462f007ed64a973864de00ee",
+      "matchedHUD": false,
+      "thumbnailSHA256": "ffa0e208b26fb002237026dcee2d3375e19ee21d6a7afeba0917033de7b1b5b4",
+      "thumbnailPixels": [
+        288,
+        144
+      ]
+    }
+  },
+  "visualReadback": "Granny is visible at the right-hand doorway before and during the sampled cue. In the last frame her face and raised weapon fill the view; the movement controls are no longer visible. The original uninterrupted-HUD trial remains failed."
+}

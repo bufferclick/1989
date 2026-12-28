@@ -1,0 +1,103 @@
+{
+  "captionSha256": [
+    "5e7ad65fde152263c89b7031d8a94ef9d97c1634a8ada5d9d41632ec5eed4274",
+    "ebc96909dc927d0a08a7cdc652ff745ac39048cfec7efeb47b16a834e531020c",
+    "f2ac01d0b95a7146222f45d6cd8d1afaed6c95a1ae267d5c2966e047c4da1184",
+    "93bc305843d05791712db59094efd2f60410c12079bed6589d2778a8a7d2e0c6"
+  ],
+  "stockControlTitle": true,
+  "stockControl": {
+    "attempt": 1,
+    "scores": [
+      1.0,
+      0.994,
+      1.0,
+      1.0
+    ],
+    "sha256": "d83ff4be6639501d5aab7a9e45b54da4a194db3f98c645d2df88fa2d6b86ca89"
+  },
+  "titleFocusReturns": [],
+  "mod": "Granny-Spawn-Selector.roto",
+  "sha256": "d826ac5479b1c284dd47ab5190c14a7dbe7a98bd3802648fa9913874d4f6717b",
+  "bytes": 8062,
+  "source": "2c0e5ff62872822e7dd4018c212147ec7337b691",
+  "run": 52191364783,
+  "host": "app.buffer.n1989.player",
+  "emptyBeforeImport": true,
+  "handleStopAndX": [
+    [
+      3,
+      1232.5
+    ],
+    [
+      1,
+      1119.5
+    ],
+    [
+      4,
+      1289.25
+    ],
+    [
+      2,
+      1175.75
+    ]
+  ],
+  "playedStops": [
+    {
+      "stop": 3,
+      "hudSha256": "d243d12a191a7cf137afaf36d9f48cb9856628bf27fb14523c226f0156db701a",
+      "pauseSha256": "0cbf4a5fda9d3e537978dac22bc6a9013863a85f548a3d8ef4bbba472d4df302"
+    },
+    {
+      "stop": 1,
+      "hudSha256": "d243d12a191a7cf137afaf36d9f48cb9856628bf27fb14523c226f0156db701a",
+      "pauseSha256": "bfc3b919947cb21efa7479fcc468c869f0c96863c9e46283f4a98aef481973bd"
+    },
+    {
+      "stop": 4,
+      "hudSha256": "3fd1ebde9a6d4e8c18b4d3f9e7d08571b7602207d3b504954e57f0d13f9f4f42",
+      "pauseSha256": "a648009788e99302cf6b2a59c3e82ee94de7f63a7ee76a6f91cde49eba2222b2"
+    },
+    {
+      "stop": 2,
+      "hudSha256": "95aba9fd814de3b9a46b578a098382fd6b76e2f0c8c34601ac35414e02e44545",
+      "pauseSha256": "65fdef0b4bdbe50186385ce17dba0ef42a296f064c55d9d301993e5de6799921"
+    }
+  ],
+  "openedPause": true,
+  "enabled": {
+    "package": "app.buffer.n1989.grannylegacy.modded",
+    "apk": "2ed0379ad3ed373bdcb99501b912bd1ebf8dc8c0eda5dcbdb8c7fe5c050b4dd5",
+    "signer": [
+      "a3251e393860d1c08b5910110610c597c50b868bfaa97a730b91b2011b6e7c19"
+    ],
+    "bundleSha256": "3ceee6318bd9797886ff3c879c2288417d0f34cfaa44d479455b387333e985a1",
+    "verified": "All logical banks match built-in menus and quiet boot plus the observer-free selector",
+    "banks": 16,
+    "logicalSha256": "8c3de6682b0768d67e381faa0fda7000a9eaac18a7f12496f0125563a3087759"
+  },
+  "disabled": {
+    "package": "app.buffer.n1989.grannylegacy.modded",
+    "apk": "47d9f49ee30bfbc07892f064f03fb602b990fdff8786c397ee91ddd91b5cb70d",
+    "signer": [
+      "a3251e393860d1c08b5910110610c597c50b868bfaa97a730b91b2011b6e7c19"
+    ],
+    "bundleSha256": "b20ebe820d40f9cd022740c6d5041eb2cfddf1cbc96fabe82b8d70254066b27f",
+    "verified": "All logical banks match built-in menus and quiet boot; no selector",
+    "banks": 16,
+    "logicalSha256": "00c71734649dc3f2c32863d6483081df2fa8e00d3bc0cf60a9781179daa4dfae"
+  },
+  "restoredPlay": {
+    "hudSha256": "d243d12a191a7cf137afaf36d9f48cb9856628bf27fb14523c226f0156db701a",
+    "pauseSha256": "2e5b7b695d7e7b89e05365d86835cabdfd50923bee4e19a3abd87f76c240de34"
+  },
+  "playerSha256": "1bbf48168c37c26c2d76188797088aee4ee54e4062b5b372657d821dd4ece729",
+  "playerVersion": "26.21",
+  "releaseCompatibility": "Ordinary candidate player; separate mod imported through Files. Not a publication test.",
+  "captionMatches": [
+    1.0,
+    0.996,
+    0.999,
+    0.993
+  ]
+}

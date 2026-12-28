@@ -1,0 +1,123 @@
+{
+  "statsFrom": "1.2",
+  "before": {
+    "package": "app.buffer.n1989.grannylegacy.modded",
+    "sha256": "8c11946f672a0aac81602f05b05cf13c7873c86699b838d16eb1d24726bbf275",
+    "signerSha256": [
+      "2197cb120811e64469908153a48d75e8139ea0592496cb3e4b7f7f5c74f21182"
+    ],
+    "launcher": "app.buffer.n1989.game.StatsActivity",
+    "hostSha256": "f15f6f4b95d183da0fd62414c2e0f09bc261a7a61d64baf620bb0070833e15c9",
+    "playlist": [
+      [
+        "",
+        0.03999999910593033
+      ]
+    ]
+  },
+  "oldSamples": [
+    [
+      8.0,
+      117.9
+    ],
+    [
+      10.0,
+      104.4
+    ],
+    [
+      9.0,
+      107.6
+    ]
+  ],
+  "repair": {
+    "beforeBalance": 937.0,
+    "beforeOwned": true,
+    "oldSavedRenderer": "Vulkan",
+    "publicExportWithoutUnity": true,
+    "afterBalance": 937,
+    "afterOwned": true,
+    "newSelectedRenderer": "Auto",
+    "coldPlayable": true,
+    "resetFrom": "OpenGL ES 3",
+    "resetTo": "Auto",
+    "resetKeptExport": true
+  },
+  "gameAfterPlayerUpdate": "8c11946f672a0aac81602f05b05cf13c7873c86699b838d16eb1d24726bbf275",
+  "creditsInput": "built-in",
+  "after": {
+    "package": "app.buffer.n1989.grannylegacy.modded",
+    "sha256": "2648d6ea701b52e2fc6f55e7feae6fe60ee6c5fbedb65a8cccc52be1eed34782",
+    "signerSha256": [
+      "2197cb120811e64469908153a48d75e8139ea0592496cb3e4b7f7f5c74f21182"
+    ],
+    "launcher": "app.buffer.n1989.game.StatsActivity",
+    "hostSha256": "c0027e5c9fa728b48f7373beff6846dc2ccae67003058f3b67a42f3a36baf638",
+    "playlist": [
+      [
+        "",
+        0.03999999910593033
+      ]
+    ]
+  },
+  "newSamples": [
+    [
+      8.0,
+      124.2
+    ],
+    [
+      10.0,
+      96.7
+    ],
+    [
+      8.0,
+      118.6
+    ]
+  ],
+  "fonts": {
+    "old": {
+      "glyphRows": 13,
+      "contrastP98": 117
+    },
+    "new": {
+      "glyphRows": 13,
+      "contrastP98": 117
+    }
+  },
+  "position": {
+    "dxPixels": 0,
+    "dyPixels": 0,
+    "glyphMaskIoU": 1.0,
+    "referenceBox": [
+      37,
+      688,
+      72,
+      705
+    ]
+  },
+  "gameplaySamples": [
+    [
+      2.0,
+      457.6
+    ],
+    [
+      1.0,
+      927.7
+    ],
+    [
+      1.0,
+      991.0
+    ]
+  ],
+  "credits": "Installed playlist contains only the blank entry; this readback does not measure wordmark visibility.",
+  "channel": "Prepublication same-key Android replacement; original pack retained, not a public mod download",
+  "previous": "26.20",
+  "edition": "26.21",
+  "statsTo": "1.2",
+  "family": "16978da8-36a3-4a52-a854-3304743086b3",
+  "screens": {
+    "old-meter.png": "20474ec32e52a33457e18ab10c74689147e26278b46412954ab20e085c27032a",
+    "new-meter.png": "fe0304e1cafbee3f6ea3a67461125830399952ce5f335f89ff425783dd42e07b",
+    "new-gameplay-meter.png": "4ef2b756574916a72e9b3e18512bb893fcf0421e350e93a2ca063cc4388a42b8",
+    "updated-pause.png": "6a509d1cbb437c864098b41cbdf9a528b224e770eef0731788ae7d2f812ea00d"
+  }
+}

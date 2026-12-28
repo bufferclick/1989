@@ -1,0 +1,123 @@
+{
+  "statsFrom": "1.2",
+  "before": {
+    "package": "app.buffer.n1989.grannylegacy.modded",
+    "sha256": "907f0b11a444718715bb5a93f829a24f71639316a4d6425b435c37c9b5c035c9",
+    "signerSha256": [
+      "f8fb65b9986cf17339ef9b347269dfccbd7613fb94dcfb4a368744d9c643c22e"
+    ],
+    "launcher": "app.buffer.n1989.game.StatsActivity",
+    "hostSha256": "f15f6f4b95d183da0fd62414c2e0f09bc261a7a61d64baf620bb0070833e15c9",
+    "playlist": [
+      [
+        "",
+        0.03999999910593033
+      ]
+    ]
+  },
+  "oldSamples": [
+    [
+      6.0,
+      160.2
+    ],
+    [
+      6.0,
+      159.5
+    ],
+    [
+      5.0,
+      187.2
+    ]
+  ],
+  "repair": {
+    "beforeBalance": 937.0,
+    "beforeOwned": true,
+    "oldSavedRenderer": "Vulkan",
+    "publicExportWithoutUnity": true,
+    "afterBalance": 937,
+    "afterOwned": true,
+    "newSelectedRenderer": "Auto",
+    "coldPlayable": true,
+    "resetFrom": "OpenGL ES 3",
+    "resetTo": "Auto",
+    "resetKeptExport": true
+  },
+  "gameAfterPlayerUpdate": "907f0b11a444718715bb5a93f829a24f71639316a4d6425b435c37c9b5c035c9",
+  "creditsInput": "built-in",
+  "after": {
+    "package": "app.buffer.n1989.grannylegacy.modded",
+    "sha256": "e6d598d96fd8b6486649b3b6733d5e5495914eb06acb10aa89412b5dbd8ea2c6",
+    "signerSha256": [
+      "f8fb65b9986cf17339ef9b347269dfccbd7613fb94dcfb4a368744d9c643c22e"
+    ],
+    "launcher": "app.buffer.n1989.game.StatsActivity",
+    "hostSha256": "c0027e5c9fa728b48f7373beff6846dc2ccae67003058f3b67a42f3a36baf638",
+    "playlist": [
+      [
+        "",
+        0.03999999910593033
+      ]
+    ]
+  },
+  "newSamples": [
+    [
+      7.0,
+      137.6
+    ],
+    [
+      8.0,
+      118.7
+    ],
+    [
+      6.0,
+      175.9
+    ]
+  ],
+  "fonts": {
+    "old": {
+      "glyphRows": 13,
+      "contrastP98": 117
+    },
+    "new": {
+      "glyphRows": 13,
+      "contrastP98": 117
+    }
+  },
+  "position": {
+    "dxPixels": 0,
+    "dyPixels": 0,
+    "glyphMaskIoU": 1.0,
+    "referenceBox": [
+      37,
+      688,
+      72,
+      705
+    ]
+  },
+  "gameplaySamples": [
+    [
+      2.0,
+      490.5
+    ],
+    [
+      1.0,
+      910.9
+    ],
+    [
+      1.0,
+      1006.5
+    ]
+  ],
+  "credits": "Installed playlist contains only the blank entry; this readback does not measure wordmark visibility.",
+  "channel": "public OTA and production mod catalogue",
+  "previous": "26.20",
+  "edition": "26.21",
+  "statsTo": "1.2",
+  "family": "16978da8-36a3-4a52-a854-3304743086b3",
+  "screens": {
+    "old-meter.png": "463f8c3fc2cdecd15b1197a7ec34c773dbd67966644931491812cd1543c7e8e1",
+    "new-meter.png": "fd2a028042ba537d44d81d43497310115c0c4eccc75562e09b7b2f842e653760",
+    "new-gameplay-meter.png": "bcaa6ed70ff57ca6cfcfccb983bca6596d954ccc931eff3590fc6bd7f3fdd250",
+    "updated-pause.png": "f21afa9036ff58d5967bbcd0249d8fd8e8702b5ad36ecd5d03b10e84f091accd"
+  }
+}

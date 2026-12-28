@@ -1,0 +1,735 @@
+{
+  "skin-device": {
+    "run": 52191364759,
+    "job": 161391619960,
+    "artifact": 18009447650,
+    "digest": "sha256:7696e1953c06c8afa85f69de3c77af9b1b12136f66bf0f80f546266546c9fbad",
+    "observation": {
+      "pickerHandoff": {
+        "playerTask": 8,
+        "gameTask": 9,
+        "originalPid": 6672,
+        "returnedTask": 8,
+        "updatedPid": 7963
+      },
+      "reportedModel": {
+        "input": "eb55994258405808b362f47678079ee673c6f9606a5c36c210455ee2ee22a801",
+        "installed": "237d8bb8b3254485f9b1ac0ece1fd1270bfbc7d729d5b92c04e5e31f7829320c",
+        "parts": {
+          "body": {
+            "vertices": 1531,
+            "triangles": 3054,
+            "attachment": "skinned"
+          },
+          "eyes": {
+            "vertices": 151,
+            "triangles": 238,
+            "attachment": "Bip01 Head"
+          },
+          "hat": {
+            "vertices": 164,
+            "triangles": 324,
+            "attachment": "Bip01 Head"
+          },
+          "key": {
+            "vertices": 108,
+            "triangles": 212,
+            "attachment": "Bip01 Neck"
+          },
+          "rope": {
+            "vertices": 60,
+            "triangles": 120,
+            "attachment": "Bip01 Neck"
+          },
+          "prop": {
+            "vertices": 288,
+            "triangles": 588,
+            "attachment": "Bip01 R Hand"
+          }
+        },
+        "views": {
+          "overview": {
+            "foregroundAreas": [
+              1825,
+              1836,
+              1826,
+              1833,
+              1830,
+              1827
+            ],
+            "frames": 6,
+            "changedShapePixels": 1781
+          },
+          "upperBody": {
+            "foregroundAreas": [
+              9675,
+              9835,
+              9745,
+              9824,
+              9661,
+              9739
+            ],
+            "frames": 6,
+            "changedShapePixels": 342
+          }
+        },
+        "stockShader": true,
+        "embeddedSantaHat": true
+      },
+      "edition": "26.21",
+      "scope": "Android 14 side-by-side, private camera tracks living renderer; sign/install for each change, not hot reload. Original colliders and animation components byte-identical, not a physical reach trial.",
+      "source": "2c0e5ff62872822e7dd4018c212147ec7337b691",
+      "run": 52191364759,
+      "views": {
+        "narrow": {
+          "foregroundAreas": [
+            2698,
+            2342,
+            2422,
+            2620,
+            2440,
+            1995
+          ],
+          "frames": 6,
+          "changedShapePixels": 936
+        },
+        "wide": {
+          "foregroundAreas": [
+            5217,
+            4487,
+            6144,
+            4989,
+            6453,
+            5545
+          ],
+          "frames": 6,
+          "changedShapePixels": 1656
+        },
+        "empty": {
+          "foregroundAreas": [
+            0,
+            0,
+            20,
+            0,
+            0,
+            0
+          ],
+          "frames": 6,
+          "samplePixels": 23040
+        },
+        "restored": {
+          "foregroundAreas": [
+            12677,
+            12238,
+            12291,
+            12648,
+            12227,
+            12288
+          ],
+          "frames": 6,
+          "changedShapePixels": 257
+        }
+      },
+      "isolatedView": "upperBody",
+      "overview": {
+        "narrow": {
+          "foregroundAreas": [
+            873,
+            855,
+            871,
+            866,
+            872,
+            868
+          ],
+          "frames": 6,
+          "changedShapePixels": 1353
+        },
+        "wide": {
+          "foregroundAreas": [
+            1557,
+            1579,
+            1644,
+            1614,
+            1663,
+            1626
+          ],
+          "frames": 6,
+          "changedShapePixels": 1728
+        },
+        "empty": {
+          "foregroundAreas": [
+            350,
+            367,
+            406,
+            355,
+            394,
+            355
+          ],
+          "frames": 6,
+          "samplePixels": 23040
+        },
+        "restored": {
+          "foregroundAreas": [
+            3386,
+            3358,
+            3308,
+            3372,
+            3383,
+            3307
+          ],
+          "frames": 6,
+          "changedShapePixels": 507
+        }
+      },
+      "physicsAndAnimationObjects": 2765,
+      "otherOriginalObjectsChecked": 27934,
+      "apks": {
+        "original": "cc0671cba41e49a9a7c90d63b7956a6fb263c4355616397c4cbcee203a608808",
+        "narrow": "23a1f7339f05c9e008aef8fb5d589513a028cce46aefdabfc392b4b7d2f05cd6",
+        "wide": "3ecb12a1f0bebbc8208cf39dbc67945355e794a04e755e0f3f8008ac088299fc",
+        "empty": "8e35a95268d4747572ec188d43fd02a90b5e33d471dfc3b8f1c4c9ad3773051b",
+        "restored": "df69f4fd82e09cc8a9043099cc77d6f0a9961d27a86aba5f84e513c9724dce6d",
+        "disabled": "f6f4cbf4243c164c485d742ea09853bc3db493052423885c0fe541cbda72fe07"
+      }
+    }
+  },
+  "better-controls": {
+    "run": 52191364774,
+    "job": 161391619945,
+    "artifact": 18008947088,
+    "digest": "sha256:eeef64b29cd4b3c57d7599ee6f33e1032063b621d1fcaa5f0c3fc33692d16b33",
+    "observation": {
+      "portableLayoutRestored": true,
+      "presetFaces": {
+        "Joystick": {
+          "inkIoU": 0.978,
+          "inkError": 4.25
+        },
+        "Settings": {
+          "inkIoU": 0.965,
+          "inkError": 9.33
+        },
+        "Crouch": {
+          "inkIoU": 0.921,
+          "inkError": 15.33
+        },
+        "Main": {
+          "inkIoU": 0.969,
+          "inkError": 5.27
+        },
+        "Drop": {
+          "inkIoU": 0.829,
+          "inkError": 29.16
+        },
+        "Use": {
+          "inkIoU": 0.929,
+          "inkError": 14.92
+        }
+      },
+      "liveSelectors": [
+        "Drop",
+        "Hand",
+        "Joystick",
+        "Settings",
+        "StandCrouch",
+        "UseShoot"
+      ],
+      "sameApkPosition": {
+        "apk": "e88571de49f5456c2ab41e5123c72c6f23183b7d69ac1d37008bae35ae005f1d",
+        "coldApk": "e88571de49f5456c2ab41e5123c72c6f23183b7d69ac1d37008bae35ae005f1d",
+        "stock": [
+          210,
+          522
+        ],
+        "moved": [
+          414,
+          462
+        ],
+        "cold": [
+          414,
+          462
+        ],
+        "reset": [
+          210,
+          522
+        ]
+      },
+      "scope": "Game-owned position on the same installed APK, separately tested build preset and disable",
+      "original": [
+        63,
+        60
+      ],
+      "moved": [
+        1070,
+        455
+      ],
+      "coldEditor": [
+        1070,
+        454
+      ],
+      "scale": "Scale: 163%",
+      "opacity": "Opacity: 70%",
+      "oldLocationIgnored": true,
+      "enlargedPauseResponded": true,
+      "stockEditorRestored": true,
+      "edition": "26.21",
+      "source": "2c0e5ff62872822e7dd4018c212147ec7337b691",
+      "run": 52191364774
+    }
+  },
+  "settings-file": {
+    "run": 52191364761,
+    "job": 161391619779,
+    "artifact": 18009292387,
+    "digest": "sha256:6fe14b5e09394650d68ab3ce615efa73550867799d70045d817c18f555d10ab9",
+    "observation": {
+      "scope": "Android Files and signed-out game UI on an isolated test fixture; only settings initialized on this device.",
+      "exported": "global.settings",
+      "backupKeys": [
+        "Arachno",
+        "CURVERSION",
+        "Chase",
+        "CustomizedJoystick",
+        "Dark",
+        "Diff",
+        "EFFECT_CC",
+        "EL",
+        "Extras",
+        "FlashL",
+        "Grandpa",
+        "Granny",
+        "GrannyWP",
+        "Holiday",
+        "JoystickX",
+        "JoystickY",
+        "LightsHouse",
+        "Limping",
+        "MoreTraps",
+        "Music",
+        "NewPlayerJoin",
+        "NewPlayerJoinMobileUpdate",
+        "OcclusionCullingOP",
+        "Outlines",
+        "PoisonTrap",
+        "Preset",
+        "PresetChoosin",
+        "Quality",
+        "RandomSeed",
+        "RoboDesigns",
+        "SPE",
+        "SlendrinaEnemy",
+        "SmoothM",
+        "Textures",
+        "V",
+        "cameraSmoothness",
+        "fieldOfViewDegrees",
+        "fpsLimitSetting",
+        "glitchesSetting",
+        "goldCoins",
+        "grandpaOptionPurchased",
+        "sensitivity"
+      ],
+      "balance": [
+        995,
+        937
+      ],
+      "FOV": [
+        85,
+        65
+      ],
+      "knobs": [
+        765,
+        648
+      ],
+      "layout": {
+        "control": "movement stick",
+        "stockAt": [
+          209,
+          522
+        ],
+        "movedAt": [
+          414,
+          462
+        ],
+        "sameSignCold": [
+          414,
+          462
+        ],
+        "sensitivityChosen": 566,
+        "sensitivityCold": 566
+      },
+      "differentStick": [
+        553,
+        549
+      ],
+      "restoredStick": [
+        414,
+        462
+      ],
+      "sensitivity": {
+        "group": "decimals",
+        "value": 6.2789288,
+        "differentThumb": 464,
+        "importedThumb": 566
+      },
+      "purchaseRetained": true,
+      "unknownKeyRejected": true,
+      "fullDocumentMatchedAfterColdLaunch": true,
+      "firstCoverage": {
+        "exportedCount": 42,
+        "excludedCount": 12,
+        "engineNamespaceCount": 4,
+        "otherTextCount": 0,
+        "otherNonTextCount": 8,
+        "unmappedStockNumericNames": [
+          "GameTimer",
+          "LavaFrance",
+          "Teddied"
+        ],
+        "unmappedStockTextNames": [],
+        "intentionallyNotPortable": [
+          "GameTimer",
+          "LavaFrance",
+          "Teddied"
+        ]
+      },
+      "secondCoverage": {
+        "exportedCount": 42,
+        "excludedCount": 12,
+        "engineNamespaceCount": 4,
+        "otherTextCount": 0,
+        "otherNonTextCount": 8,
+        "unmappedStockNumericNames": [
+          "GameTimer",
+          "LavaFrance",
+          "Teddied"
+        ],
+        "unmappedStockTextNames": [],
+        "intentionallyNotPortable": [
+          "GameTimer",
+          "LavaFrance",
+          "Teddied"
+        ]
+      },
+      "edition": "26.21",
+      "source": "2c0e5ff62872822e7dd4018c212147ec7337b691",
+      "run": 52191364761
+    }
+  },
+  "boot-check": {
+    "run": 52191364751,
+    "job": 161391619686,
+    "artifact": 18008582978,
+    "digest": "sha256:027c325e10835eafddfc0fe70eea5fe59e105e7d2db852f21af5c95b0b692c58",
+    "observation": {
+      "renderedCaption": {
+        "skipped": "wait a sec :3",
+        "without-stats": "wait a sec :3"
+      },
+      "builtInWithZeroMods": true,
+      "emulatedBatteryC": [
+        31.6,
+        35.7
+      ],
+      "scope": "Isolated Android fixture; Unity wordmark compared with stock at 6 samples/s. Local loading presentation until Unity draws the coloured scene; no claim of accelerated engine loading. Both reached title.",
+      "secondsToMatchedTitle": {
+        "stock": 21.994,
+        "signed": 15.17,
+        "signedWithoutStats": 12.524
+      },
+      "withoutStats": {
+        "stockBox": [
+          166,
+          71,
+          212,
+          90
+        ],
+        "stockMatches": 6,
+        "signedMatches": 0,
+        "signedPeak": 0.29,
+        "signedFrames": 80,
+        "sampleHz": 6,
+        "stockMatchedSeconds": 1.0,
+        "signedMatchedSeconds": 0.0
+      },
+      "stockPlaylist": [
+        [
+          "",
+          2.0
+        ],
+        [
+          "DVloperskylt3",
+          2.0
+        ],
+        [
+          "OmGiCredit_GrannyProjects",
+          3.5
+        ]
+      ],
+      "installedPlaylist": [
+        [
+          "",
+          0.03999999910593033
+        ]
+      ],
+      "installedSplashFlags": [
+        true,
+        true
+      ],
+      "androidSplashEnable": true,
+      "unity": {
+        "stockBox": [
+          166,
+          71,
+          212,
+          90
+        ],
+        "stockMatches": 6,
+        "signedMatches": 0,
+        "signedPeak": 0.289,
+        "signedFrames": 97,
+        "sampleHz": 6,
+        "stockMatchedSeconds": 1.0,
+        "signedMatchedSeconds": 0.0
+      },
+      "scores": [
+        {
+          "stockPeak": 0.873,
+          "stockMatches": 7,
+          "signedPeak": 0.416
+        },
+        {
+          "stockPeak": 0.993,
+          "stockMatches": 21,
+          "signedPeak": 0.655
+        }
+      ],
+      "displayed": [
+        [
+          4.0,
+          283.2
+        ],
+        [
+          6.0,
+          161.1
+        ],
+        [
+          4.0,
+          266.5
+        ]
+      ],
+      "edition": "26.21",
+      "source": "2c0e5ff62872822e7dd4018c212147ec7337b691",
+      "run": 52191364751
+    }
+  },
+  "mixed-profiles": {
+    "run": 52191364753,
+    "job": 161391619714,
+    "artifact": 18009665482,
+    "digest": "sha256:262d33c991256df268a4ecbb6389d33a02d24e8b03832f96aab7024782648cab",
+    "observation": {
+      "source": "2c0e5ff62872822e7dd4018c212147ec7337b691",
+      "edition": "26.21",
+      "run": 52191364753,
+      "enabled": [
+        "Custom-Music",
+        "Classic-Wake",
+        "Low-gravity",
+        "GrannyOptimized",
+        "Legacy-Granny",
+        "Fast-Intro",
+        "Granny-Spawn-Selector",
+        "Better-Controls",
+        "TEXTURES"
+      ],
+      "game": "6b90a2cd429492e0da76dd57687d7cf1e842619bafa1ff40b54c7b652e95085a",
+      "selectedMesh": 881,
+      "roomStop": 3,
+      "x": 1232.5,
+      "leftOfShop": true,
+      "restoredActorAndRun": true,
+      "sameSigner": true,
+      "wakeClips": 3,
+      "selectedTracks": [
+        "title",
+        "chase"
+      ],
+      "nextSignModesRestored": true,
+      "hudSha256": "c49e11964370d480bece403b30ca5660e9423169d01d56c940804911547b9e05",
+      "pauseSha256": "566485381394b2d3fc5db9c10af5c2690f2d440a8a86f3f19c1c9f00fce48fa7"
+    }
+  },
+  "native-catalogue": {
+    "run": 52191364814,
+    "job": 161391620060,
+    "artifact": 18007819206,
+    "digest": "sha256:5a785079a16b9ef1af86f6e8fa05ec002947833458257d3bb19756e25c5c39d4",
+    "observation": {
+      "source": "2c0e5ff62872822e7dd4018c212147ec7337b691",
+      "edition": "26.21",
+      "run": 52191364814,
+      "siteCards": 7,
+      "publishedCards": 9,
+      "editionFiles": [
+        "Custom-Music.roto",
+        "Unlock-All.roto"
+      ],
+      "unlistedLegacyKept": true,
+      "publishedModDetails": true,
+      "retiredRowRemoved": true,
+      "retiredImportRefused": true,
+      "retainedOrder": [
+        "Better Controls, By bufferclick, In use",
+        "Performance Stats, By bufferclick, Off",
+        "Legacy: Granny, By Buffer, In use"
+      ],
+      "retainedOff": true,
+      "privateInstall": true,
+      "corruptFileRejected": true,
+      "websiteOlderReported": true,
+      "verifiedDowngradeDisabled": true,
+      "sharedDownloadsUnchanged": true,
+      "verifiedPaths": [
+        "/packs/29bd15a96f37deec9ea3ee2befcac6203184793d85305e231a4b79fb103b7822/Performance-Stats.roto",
+        "/packs/cd1d68e378d250ae8b3362ee564aa5da0d66228b8ddea65988a94ee4d6a7a7e0/Better-Controls.roto",
+        "/packs/cd1d68e378d250ae8b3362ee564aa5da0d66228b8ddea65988a94ee4d6a7a7e0/Better-Controls.roto",
+        "/packs/262fda7c2120c6fd92881aae387d1511366ce7d639c1fba822d61964caaf4963/Double-Saturation.roto",
+        "/Custom-Music.roto",
+        "/Unlock-All.roto"
+      ]
+    }
+  },
+  "menu-interaction": {
+    "run": 52191364754,
+    "job": 161391619712,
+    "artifact": 18009350745,
+    "digest": "sha256:fd6e21613395b088508129eb3cc6ba93a6d911fa5568fb384b64e42f2fb3f120",
+    "observation": {
+      "transitions": {
+        "Mod Menu": {
+          "displayFrames": 42,
+          "baselineMedianMs": 151.4,
+          "maxTapGapMs": 428.4,
+          "minBrightPercentile": 124.0
+        },
+        "Stats": {
+          "displayFrames": 39,
+          "baselineMedianMs": 105.8,
+          "maxTapGapMs": 218.9,
+          "minBrightPercentile": 119.0
+        },
+        "More settings": {
+          "displayFrames": 20,
+          "baselineMedianMs": 272.2,
+          "maxTapGapMs": 291.1,
+          "minBrightPercentile": 135.0
+        },
+        "Rendering API": {
+          "displayFrames": 32,
+          "baselineMedianMs": 280.4,
+          "maxTapGapMs": 303.0,
+          "minBrightPercentile": 119.0
+        }
+      },
+      "captions": [
+        "Auto",
+        "OpenGL ES 3"
+      ],
+      "coldGles3": true,
+      "inactiveFov": 65,
+      "fpsLimits": [
+        "FPS Limit (60)",
+        "FPS Limit (30)"
+      ],
+      "openFrames": 37,
+      "edition": "26.21",
+      "source": "2c0e5ff62872822e7dd4018c212147ec7337b691",
+      "run": 52191364754
+    }
+  },
+  "song-files": {
+    "run": 52191364803,
+    "job": 161391619876,
+    "artifact": 18008614270,
+    "digest": "sha256:ee72fb01963ef9bccdbb05a9afecd5de40ba954f2886f5408c212af18bf8677a",
+    "observation": {
+      "selected": {
+        "title": "MP3 in .bin",
+        "background": "FLAC",
+        "chase": "AAC in M4A"
+      },
+      "cancelAndBadKeptTitle": true,
+      "spiderClipRestored": true,
+      "allClicksMatched": true,
+      "clicks": {
+        "noTap": {
+          "rate": 44100,
+          "peak": 0.0278,
+          "atMs": 1292,
+          "beforeTap": 0.026,
+          "quarters": [
+            0.011,
+            0.473,
+            0.151,
+            0.024
+          ],
+          "rightChannelPeak": 0.0229,
+          "fixtureTitleWindows": 49
+        },
+        "Play": {
+          "rate": 44100,
+          "peak": 0.9651,
+          "atMs": 1855,
+          "beforeTap": 0.0257,
+          "quarters": [
+            0.945,
+            0.997,
+            0.995,
+            0.926
+          ],
+          "rightChannelPeak": 0.9713
+        },
+        "Mod Menu": {
+          "rate": 44100,
+          "peak": 0.9642,
+          "atMs": 1878,
+          "beforeTap": 0.0257,
+          "quarters": [
+            0.949,
+            0.997,
+            0.993,
+            0.923
+          ],
+          "rightChannelPeak": 0.9723
+        },
+        "Close": {
+          "rate": 44100,
+          "peak": 0.9647,
+          "atMs": 1741,
+          "beforeTap": 0.1092,
+          "quarters": [
+            0.947,
+            0.999,
+            0.995,
+            0.924
+          ],
+          "rightChannelPeak": 0.9728
+        }
+      },
+      "clickChannel": "stereo downmix",
+      "mediaLevel": [
+        5,
+        15
+      ],
+      "audible": {
+        "customTitle": 42,
+        "retainedTitle": 50,
+        "customBedroom": 49
+      },
+      "edition": "26.21",
+      "source": "2c0e5ff62872822e7dd4018c212147ec7337b691",
+      "run": 52191364803
+    }
+  }
+}

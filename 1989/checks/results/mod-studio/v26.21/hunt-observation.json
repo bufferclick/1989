@@ -1,0 +1,153 @@
+{
+  "run": 52191364773,
+  "job": 161391619768,
+  "source": "2c0e5ff62872822e7dd4018c212147ec7337b691",
+  "conclusion": "failure",
+  "trials": {
+    "restored": {
+      "case": "restored",
+      "options": {
+        "music": true,
+        "granny": true
+      },
+      "room": 0.985,
+      "longest": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "audible": [
+        70,
+        72,
+        71,
+        70,
+        69,
+        69,
+        71,
+        69,
+        71,
+        68,
+        69,
+        66
+      ]
+    },
+    "customOpponent": {
+      "case": "customOpponent",
+      "options": {
+        "music": true,
+        "granny": true
+      },
+      "room": 0.992,
+      "longest": [
+        0,
+        0,
+        0,
+        66,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "audible": [
+        69,
+        72,
+        70,
+        69,
+        60,
+        51,
+        49,
+        59,
+        58,
+        69,
+        68,
+        68
+      ]
+    },
+    "customAlone": {
+      "case": "customAlone",
+      "options": {
+        "music": true,
+        "granny": false
+      },
+      "room": 0.992,
+      "longest": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "audible": [
+        70,
+        73,
+        71,
+        70,
+        69,
+        68,
+        73,
+        70,
+        71,
+        68,
+        68,
+        65
+      ]
+    },
+    "stock": {
+      "case": "stock",
+      "options": {
+        "music": true,
+        "granny": true
+      },
+      "room": 0.992,
+      "longest": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "audible": [
+        69,
+        72,
+        71,
+        70,
+        68,
+        68,
+        72,
+        71,
+        72,
+        70,
+        69,
+        68
+      ]
+    }
+  },
+  "matchedPursuit": false
+}

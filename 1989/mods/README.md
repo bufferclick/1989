@@ -1,15 +1,15 @@
 # 1989 mod downloads
 
-## Public: player 26.20
+## Public: player 26.21
 
-[**Update the 1989 player**](https://github.com/bufferclick/1989/releases/download/1989-player-v26.20/1989.apk) · [Installation and game settings](../mod-studio/26.20.md) · [Verified Android upgrade and downloads](../checks/results/mod-studio/v26.20/README.md). Keep both installed apps and their data.
+[**Update the 1989 player**](https://github.com/bufferclick/1989/releases/download/1989-player-v26.21/1989.apk) · [Installation and game settings](../mod-studio/26.21.md) · [Verified Android upgrade and downloads](../checks/results/mod-studio/v26.21/README.md). Keep both installed apps and their data.
 
 These two 1.0 mods require **26.20 or later**. In **Add mod → Published mods**, find each one, open **Details** and tap **Install**. Alternatively, download either or both files and use **Add mod → Choose .roto files**. Leave Global settings on, tap **Sign Granny** and accept Android’s game **Update**.
 
 | Individual download | What to do in the signed game |
 | --- | --- |
 | [Unlock-All.roto](https://github.com/bufferclick/1989/releases/download/roto-mods-26.20/Unlock-All.roto) | **Mod Menu → Unlock All → Unlock missing items**. Choose inventory colours, coin-shop purchases, or both. Already owned items, coins and equipped colours stay unchanged. |
-| [Custom-Music.roto](https://github.com/bufferclick/1989/releases/download/roto-mods-26.20/Custom-Music.roto) | **Mod Menu → Custom Music → Tracks and spider chase**. Choose a PCM16 WAV for title, ordinary gameplay or chase. Optionally apply the chase track to the spider. Sign again and accept Android’s Update to apply or restore tracks. |
+| [Custom-Music.roto](https://github.com/bufferclick/1989/releases/download/roto-mods-26.20/Custom-Music.roto) | **Mod Menu → Custom Music → Tracks and spider chase**. In 26.21 use Files to choose a supported song (including MP3, FLAC or AAC/M4A); on 26.20 choose a PCM16 WAV for title, ordinary gameplay or chase. Optionally apply the chase track to the spider. Sign again and accept Android’s Update to apply or restore tracks. |
 
 The title Mod Menu, quiet start and More Visuals page are built into newly signed games, not separate packs. No Start Credits is retired in 26.20. With Better Controls installed, use the six real selectors in Pause → Controls Positioning. With TEXTURES installed, use the centered chooser left of Shop. Historical releases have not been removed.
 

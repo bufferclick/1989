@@ -1,0 +1,101 @@
+{
+  "run": 52191364807,
+  "source": "2c0e5ff62872822e7dd4018c212147ec7337b691",
+  "observations": [
+    {
+      "attempt": 1,
+      "job": 161413377941,
+      "conclusion": "failure",
+      "stoppedAt": "Final cold title after matching the post-update Shop, renderer reset exports and Auto selection.",
+      "lastError": "RuntimeError: No matched in-game screen: current-title.png; foreground app.buffer.n1989.grannylegacy.modded",
+      "installedAtStages": {
+        "after": {
+          "stage": "after",
+          "package": "app.buffer.n1989.grannylegacy.modded",
+          "sha256": "2ba937a9a8c61d77db5249fe17c66a976392704072e753c2ac631be6a06cfdad",
+          "signerSha256": [
+            "0c0abfb17334fb5de4d9cb21143195a61de2b5709e9f4b890febc96a413efd36"
+          ],
+          "launcher": "app.buffer.n1989.game.StatsActivity",
+          "hostSha256": "c0027e5c9fa728b48f7373beff6846dc2ccae67003058f3b67a42f3a36baf638",
+          "playlist": [
+            [
+              "",
+              0.03999999910593033
+            ]
+          ]
+        },
+        "before": {
+          "stage": "before",
+          "package": "app.buffer.n1989.grannylegacy.modded",
+          "sha256": "f789fe1c2e6e0beb72c629e5e9bb51989717fae6f1579d8bed4129f23efae972",
+          "signerSha256": [
+            "0c0abfb17334fb5de4d9cb21143195a61de2b5709e9f4b890febc96a413efd36"
+          ],
+          "launcher": "app.buffer.n1989.game.StatsActivity",
+          "hostSha256": "f15f6f4b95d183da0fd62414c2e0f09bc261a7a61d64baf620bb0070833e15c9",
+          "playlist": [
+            [
+              "",
+              0.03999999910593033
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "attempt": 2,
+      "job": 161418637476,
+      "conclusion": "failure",
+      "stoppedAt": "Old public game on the clean AVD before the player update. No populated trial save or candidate installation yet.",
+      "lastError": "RuntimeError: No matched in-game screen: before-title.png; foreground app.buffer.n1989.grannylegacy.modded",
+      "installedAtStages": {
+        "before": {
+          "stage": "before",
+          "package": "app.buffer.n1989.grannylegacy.modded",
+          "sha256": "c4f41c57a2ef6a539adf42c5ae7b4c6060e192522330ccf77e74b066784801a0",
+          "signerSha256": [
+            "29b2228a133434ced839cae27e8592a7cdec95c77130315dd3a4d49b0d5364be"
+          ],
+          "launcher": "app.buffer.n1989.game.StatsActivity",
+          "hostSha256": "f15f6f4b95d183da0fd62414c2e0f09bc261a7a61d64baf620bb0070833e15c9",
+          "playlist": [
+            [
+              "",
+              0.03999999910593033
+            ]
+          ]
+        }
+      },
+      "display": {
+        "stage": "before",
+        "pid": "6085",
+        "foreground": true,
+        "awake": true,
+        "displayOn": false,
+        "hwui": true,
+        "routed": true,
+        "receivedBuffer": false
+      },
+      "unmatchedFrame": {
+        "screen": [
+          1440,
+          720
+        ],
+        "sha256": "85ea0e66a3b36511403601785a8e51a17c1a8b386e9823b3dfc16dc0fc2f93c8",
+        "averageRGB": [
+          1.4,
+          2.0,
+          1.3
+        ],
+        "titleBoxLumaErrors": [
+          115.6,
+          71.4,
+          60.6,
+          60.0
+        ]
+      }
+    }
+  ],
+  "scope": "Failed, non-public rehearsals. Neither is evidence of deleted data on a handset or a completed gameplay upgrade."
+}
