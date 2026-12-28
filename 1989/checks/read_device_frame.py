@@ -14,6 +14,7 @@ PROFILES = {
     'skin': ('1989-skin-device', 'skin', 'installed-skin-observations'),
     'budget': ('1989-mod-studio', 'rooms / budget', 'render-budget-benchmark'),
     'retention': ('1989-mod-studio', 'build', 'populated-save-retention'),
+    'hunt': ('1989-game-settings-device', 'device', 'signed-settings-check_hunt'),
 }
 REPO = 'bufferclick/1989'
 BRANCH = 'arena/8537d727-captest'
@@ -26,8 +27,9 @@ def get(route):
 def verified_archive(row):
     workflow, name, archive = PROFILES[row['profile']]
     kind = row.get('inspection', 'last-frame')
-    assert kind in ('last-frame', 'whole-body', 'paired-models','retention-stop')
-    assert kind=='last-frame' or row['profile']==('retention' if kind=='retention-stop' else 'skin')
+    inspections = {'skin': {'last-frame', 'whole-body', 'paired-models'},
+                   'retention': {'last-frame', 'retention-stop'}, 'budget': {'last-frame'}, 'hunt': {'hunt-cue'}}
+    assert kind in inspections[row['profile']]
     # Only the complete paired visual report can select a *successful* test.
     conclusion = 'success' if kind == 'paired-models' else 'failure'
     assert type(row['run']) is int and type(row['job']) is int and type(row['archive']) is int
@@ -147,12 +149,53 @@ def paired(z, selection, target):
     return result
 
 
+def hunt_cue(z, row):
+    """Inspect the three frames the runner saved around its first audible cue.
+    Reuse the original HUD matcher at native resolution. Don't turn a diagnostic
+    image or an audio-only hit into a passing encounter test.
+    """
+    import base64
+    from PIL import Image
+    from play_menu import labels_match
+    report = json.loads(member(z, 'hunt-output.json', 128 << 10))
+    assert (report['source'], report['run']) == (row['source'], row['run'])
+    trials = report['trials']; opponent = trials['customOpponent']
+    assert set(trials) == {'stock', 'customAlone', 'customOpponent', 'restored'}
+    assert opponent['apk'] == trials['customAlone']['apk'] and opponent['options'] == {'granny': True, 'music': True}
+    maxima = {k: max(b['chase'] for b in t['blocks']) for k,t in trials.items()}
+    # check_hunt.py saves exactly the first block with at least five consecutive
+    # matches. Never pick a nicer image from a later block or a negative control.
+    index, block = next((i,b) for i,b in enumerate(opponent['blocks'], 1) if b['chase'] >= 5)
+    print('::notice title=Hunt cue block::'+json.dumps(dict(block=index, output=block, longestByCase=maxima)),flush=True)
+    with Image.open(ROOT/'checks/results/mobile-1.3.3/catalog-pages/after-tips-50.png') as reference:
+        hud = reference.convert('L')
+    for state, suffix in [('beforeHUD','before-cue'), ('duringHUD','cue'), ('afterHUD','after-cue')]:
+        raw = member(z, 'hunt-customOpponent-'+suffix+'.png', 4 << 20)
+        with Image.open(io.BytesIO(raw)) as frame:
+            assert frame.format == 'PNG' and frame.size == (1440,720)
+            assert bool(labels_match(raw, hud, ((32,32,94,92),(136,96,194,228)))) is block[state]
+            small = frame.convert('RGB')
+        for width in (352,288,224,160,112):
+            small.thumbnail((width,width//2))
+            buf = io.BytesIO(); small.save(buf,'JPEG',quality=56); jpeg = buf.getvalue()
+            if len(jpeg) <= 5700: break
+        payload = base64.b64encode(jpeg).decode(); assert len(payload) <= 7600
+        info = dict(matchedHUD=block[state], pngSHA256=hashlib.sha256(raw).hexdigest(), thumbnailSHA256=hashlib.sha256(jpeg).hexdigest())
+        for n in range(0,len(payload),2700):
+            # At most nine notices plus the block summary; no full-size image or audio.
+            metadata = info if n == 0 else {}
+            print('::notice title=Hunt frame '+state+'::'+json.dumps(dict(metadata,offset=n,jpeg=payload[n:n+2700]),separators=(',',':')),flush=True)
+
+
 def main():
     from PIL import Image
     root = ROOT/'checks/results/working-player'
     row = json.loads((root/'frame-request.json').read_bytes())
     kind = row.get('inspection','last-frame')
     with zipfile.ZipFile(io.BytesIO(verified_archive(row))) as z:
+        if kind == 'hunt-cue':
+            hunt_cue(z, row)
+            return
         if kind == 'paired-models':
             selection=json.loads((root/'feature-review.json').read_bytes())
             for key,message in paired(z,selection,row).items():

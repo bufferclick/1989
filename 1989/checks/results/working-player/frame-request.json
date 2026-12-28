@@ -1,10 +1,10 @@
 {
-  "profile": "retention",
-  "inspection": "retention-stop",
-  "run": 52189086964,
-  "job": 161384275729,
-  "source": "68025f604884c7bdcb73391e013206bbbb4394a6",
-  "archive": 18008247302,
-  "digest": "sha256:5adadbfc1d21b46bc68be3317d65dec4228a3fc8a62e5dd8c7c092d54a6c1f90",
-  "stage": "The populated retention step failed. Inspect only its named observation and game captures, independently of the ongoing ordinary build. No handset or post-update result can be inferred from the failed step."
+  "profile": "hunt",
+  "inspection": "hunt-cue",
+  "run": 52191364773,
+  "job": 161391619768,
+  "source": "2c0e5ff62872822e7dd4018c212147ec7337b691",
+  "archive": 18008149773,
+  "digest": "sha256:c99d65cd9acf8b4e2c7837f49c2333a25c79351dcce800459fbcad25bfdf9ade",
+  "stage": "Inspect the saved before, during and after frames from the first regular hunt cue on the release source. Check their HUD states independently; do not promote an inconclusive trial to a verified pursuit."
 }
