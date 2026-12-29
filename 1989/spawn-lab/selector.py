@@ -100,7 +100,17 @@ class Bank:
     def component(self,go,idx): self.existing(go)['m_Component'].append({'component':ref(idx)})
     def native_index(self,proto):
         t=proto.serialized_type
-        require(proto.class_id in (1,4,224,28,213) and t.script_type_index==-1 and not self.sf._enable_type_tree,'Unexpected cross-bank component')
+        if proto.type.name=='MonoBehaviour':
+            require(self.level.script(proto)==('UnityEngine.UI','UnityEngine.UI.InputField'),'Unexpected cross-bank script')
+            ptr=proto.parse_monobehaviour_head().m_Script;file=ext(self.sf,proto.assets_file.externals[ptr.m_FileID-1].path,ptr.m_PathID)['m_FileID']
+            index=(file,ptr.m_PathID);registered=[(v.local_serialized_file_index,v.local_identifier_in_file) for v in self.sf.script_types]+self.out.new_scripts
+            if index not in registered:self.out.new_scripts.append(index);registered.append(index)
+            t=copy.copy(t);t.script_type_index=registered.index(index)
+            for i,other in enumerate(self.sf.types+self.out.new_types):
+                if other.class_id==114 and other.script_type_index==t.script_type_index:
+                    require(other.old_type_hash==t.old_type_hash and other.script_id==t.script_id,'Different UI receiver layout');return i
+            self.out.new_types.append(t);return len(self.sf.types)+len(self.out.new_types)-1
+        require(proto.class_id in (1,4,224,28,213,225) and t.script_type_index==-1 and not self.sf._enable_type_tree,'Unexpected cross-bank component')
         for i,other in enumerate(self.sf.types+self.out.new_types):
             if other.class_id==t.class_id:
                 require(t.old_type_hash==other.old_type_hash,'Different native type layout');return i

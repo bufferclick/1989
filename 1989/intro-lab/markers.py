@@ -63,7 +63,7 @@ def pulse_clip(sf, schedule, name):
 class Append:
     """Append rows/bodies in a v22 stripped bank without reserializing unrelated objects."""
     def __init__(self, sf):
-        self.sf = sf; self.next = max(sf.objects)+1; self.bodies = {}; self.new_types = []
+        self.sf = sf; self.next = max(sf.objects)+1; self.bodies = {}; self.new_types = []; self.new_scripts = []
 
     def reserve(self, n):
         start=self.next; self.next+=n; return range(start, start+n)
@@ -107,10 +107,18 @@ class Append:
         added=EndianBinaryWriter(endian='<')
         for typ in self.new_types: typ.write(sf,added,False)
         prefix=added.bytes+u32(len(objs)+extra//24); prefix+=bytes(-(count+len(prefix))%4)
-        meta_delta=len(prefix)-(start-count)+extra; data_delta=align(h.data_offset+meta_delta,16)-h.data_offset
+        # New first-party UI relays may reuse a MonoScript already compiled into
+        # the other stock scene. Append its remapped reference after existing ones.
+        script_extra=b''.join(struct.pack('<iq',file,idx) for file,idx in self.new_scripts)
+        script_at=start+len(table)
+        if script_extra:
+            old=b''.join(struct.pack('<iq',v.local_serialized_file_index,v.local_identifier_in_file) for v in sf.script_types)
+            require(bank[script_at:script_at+4+len(old)]==u32(len(sf.script_types))+old,'Unexpected scene script table')
+            ops.append((script_at+4+len(old),0,script_extra))
+        meta_delta=len(prefix)-(start-count)+extra+len(script_extra); data_delta=align(h.data_offset+meta_delta,16)-h.data_offset
         ops += [(20,20,struct.pack('>IQQ',h.metadata_size+meta_delta,len(bank)+data_delta+len(tail),h.data_offset+data_delta)),
                 (at,4,u32(len(sf.types)+len(self.new_types))), (count,start-count,prefix),
-                (start+len(table),0,bytes(rows)),(len(bank),0,bytes(tail))]
+                (script_at,4,bytes(rows)+u32(len(sf.script_types)+len(self.new_scripts))),(len(bank),0,bytes(tail))]
         if data_delta!=meta_delta:ops.append((h.data_offset,0,bytes(data_delta-meta_delta)))
         new=read(bytes(apply_edits(bank,ops)))
         require(len(new.objects)==len(objs)+extra//24 and all(new.objects[i].get_raw_data()==b for i,(_,b) in self.bodies.items()), 'Invalid appended objects')

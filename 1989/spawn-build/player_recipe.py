@@ -28,7 +28,7 @@ def build(apk,world,existing_intro,hud_out=None,skin_dir=None):
         ib=existing_intro['blocks'];restore=one((r for r in ib if 'restoreAt'in r),'Missing restore parameter');restore_offset=starts(rows,ib)[restore['sourceAt']]+restore['restoreAt']-banks['level1'][0]
         variants={};controls={};plain={};menus={}
         if hud_out:
-            level.title_common=read(data[COMMON])
+            level.title_common=read(data[COMMON]);level.title_ui=read(data['level0'])
             sys.path.insert(0,str(HERE/'game-settings'));from menu_scene import author as menu_page
             from bundle import pack_reservation
         if skin_dir:
