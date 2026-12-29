@@ -1,10 +1,10 @@
 {
-  "profile": "controls",
-  "inspection": "save-handoff",
-  "run": 52567191971,
-  "job": 162649469354,
-  "source": "73fb8406781c863a0174c9494a1244605a05d4eb",
-  "archive": 18163828733,
-  "digest": "sha256:49972766827cde1c3d7a12c936bdb13e969e0c9019d5ad3fa82524c24b91ceaa",
-  "stage": "Check the real stick during Test and which screen was displayed immediately after Save before deciding how to handle the handoff."
+  "profile": "menu",
+  "inspection": "library-screen",
+  "run": 52568910232,
+  "job": 162655471757,
+  "source": "66cfd4212867a3d6b6a49e9908969f0b34cfa960",
+  "archive": 18166700131,
+  "digest": "sha256:0afee6b31eab5ed675892f4cf60b02264fbd3a20799ca286985daba3508da939",
+  "stage": "Show the in-game white browser after independently observing visible Settings and Close lettering on the Android test target."
 }
