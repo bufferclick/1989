@@ -28,10 +28,11 @@ final class PlayerPanel {
     // Stay inside the existing Unity window: Dialog.show/dismiss changes focus and
     // can suspend rendering. Keep the same touch shield while replacing pages.
     Object pageToken(){return open?body:null;}
-    void close(){host.stopPreview();if(open){open=false;overlay.setVisibility(View.GONE);host.readingMenu(false);}draftSection=null;}
+    void close(){host.compareSongs(false);if(open){open=false;overlay.setVisibility(View.GONE);host.readingMenu(false);}draftSection=null;}
     boolean back(){if(!open)return false;if((draftSection!=null || fromRenderer) && selected!=null){details(selected);return true;}if(subPage)mods();else close();return true;}
-    private void page(String title,boolean sub){
-        host.stopPreview();if(browsing && library!=null)listY=library.getScrollY();browsing=false;
+    private void page(String title,boolean sub){page(title,sub,false);}
+    private void page(String title,boolean sub,boolean music){
+        host.compareSongs(music);if(browsing && library!=null)listY=library.getScrollY();browsing=false;
         subPage=sub;draftSection=null;fromRenderer=false;
         if(overlay==null){
             FrameLayout root=host.findViewById(android.R.id.content);overlay=new FrameLayout(host);overlay.setClickable(true);
@@ -141,9 +142,9 @@ final class PlayerPanel {
         String section=state.getStringExtra("section");boolean music="music".equals(section),intro="intro".equals(section);
         if(!music&&!intro&&!"budget".equals(section))return;
         int previous=section.equals(draftSection) && scroll!=null ? scroll.getScrollY() : 0;
-        page(music?"Custom Music":intro?"Intro speed":"Graphics budget",true);draftSection=section;
+        page(music?"Custom Music":intro?"Intro speed":"Graphics budget",true,music);draftSection=section;
         if(music){
-            trackState=state;fileResults.clear();note("Choose an audio file for each part of the game. Android decodes supported songs, including MP3 and M4A. Without a custom track the original plays.");
+            trackState=state;fileResults.clear();note("Compare Selected and Original here without the title music playing over them. Stop ends the preview; Back returns to the game score.");
             for(String[] item:new String[][]{{"title","Title menu"},{"background","Ordinary gameplay"},{"chase","Chase"}}){String k=item[0];boolean chosen=state.getBooleanExtra(k+".chosen",false);
                 draftToggle(item[1],k,state.getBooleanExtra(k,false)).setEnabled(chosen);
                 Button pick=button(chosen?"Replace track":"Add track",()->host.chooseTrack(k));pick.setContentDescription("Choose "+k+" track");body.addView(pick);note(state.getStringExtra(k+".file"));note(state.getStringExtra(k+".state"));

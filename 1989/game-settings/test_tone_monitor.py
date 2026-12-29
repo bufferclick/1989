@@ -28,6 +28,10 @@ class MonitorTest(unittest.TestCase):
         self.assertEqual(self.reading(lambda t:sample(330,0,t),pitches),dict.fromkeys(TONES,0))
         self.assertEqual(self.reading(lambda t:3000*math.sin(2*math.pi*429*t),pitches),dict.fromkeys(TONES,0))
 
+    def test_selected_over_a_still_playing_title_is_not_an_isolated_preview(self):
+        raw=b''.join(struct.pack('<h',sample(680,0,i/RATE)+sample(330,0,i/RATE)) for i in range(RATE))
+        self.assertEqual(classify(raw,NATURAL,compare_title=True)['mixedWindows'],10)
+
     def test_reads_only_the_audio_stream_of_a_webm(self):
         from imageio_ffmpeg import get_ffmpeg_exe
         pcm=b''.join(struct.pack('<hh',sample(680,0,i/32000),sample(680,1,i/32000)) for i in range(64000))

@@ -91,16 +91,17 @@ def run(*,playback=False):
     control('Needs game update · In this game: Original')
     auditions={}
     if playback:
-        from tone_monitor import measure_output,classify,TAP_LEAD_IN,RATE
-        from audition_output import reference,match
-        original=reference(r.APK)
+        from tone_monitor import classify,TAP_LEAD_IN,RATE
+        from audition_output import reference,match,original_window,audition_pcm
+        original,offset=reference(r.APK)
         def audition(which):
             button=control('Preview '+which+' title')
-            def measure(pcm):
-                pre=classify(pcm[:2*round(RATE*TAP_LEAD_IN)],dict.fromkeys(chosen,1.))
-                post=pcm[2*round(RATE*(TAP_LEAD_IN+.45)):]
-                return classify(post,dict.fromkeys(chosen,1.))|{'stock':match(pcm,original),'before':pre['longest']}
-            auditions[which]=measure_output(measure,during=lambda:r.ui.tap(button))
+            pcm=audition_pcm(lambda:r.ui.tap(button));cut=2*round(RATE*TAP_LEAD_IN);pitches=dict.fromkeys(chosen,1.)
+            pre=classify(pcm[:cut],pitches);stock=match(pcm,original)
+            if which=='original':
+                start,part=original_window(pcm,stock['atMs'],offset)
+            else:start,part=round(TAP_LEAD_IN*1000),pcm[cut:]
+            auditions[which]=classify(pcm[cut:],pitches,compare_title=True)|{'stock':stock,'before':pre['longest'],'fromMs':start,'playing':classify(part,pitches)}
             print('::notice title=Audition output::'+which+' '+json.dumps(auditions[which]),flush=True)
     # Attempt both replacements on a slot that already contains a valid song.
     # The later installed FMOD/title-output comparison proves the same song survived.
@@ -121,6 +122,7 @@ def run(*,playback=False):
     # Shop and ask the missing-only action about both groups again in the new process.
     open_mod('Unlock All');click('Unlock missing items');node('Already owned. Nothing changed.');click('Back');click('Close');shop(p,'cold-unlock',0,unlocked=True)
     print('::notice title=Cold local ownership::Both local groups already owned after update. Grandpa prerequisite still unlocked in the game shop at zero coins.',flush=True)
+    if playback:listen('beforeCompareTitle')  # active title on this installation BEFORE opening the quiet page
     music();control('Active in this game: '+disguised+' · 0:02')
     if playback:
         # Three independently identifiable sounds on the SAME installation and
@@ -129,9 +131,14 @@ def run(*,playback=False):
         def replace_title(name):
             r.ui.tap(control('Choose title track'));r.ui.file_row(name,return_to=p);control(name+' · 0:02')
         replace_title(files['background']);control('Needs game update · In this game: '+disguised+' · 0:02')
-        audition('selected');a=auditions['selected'];assert a['before']['background']==0 and a['longest']['background']>=5 and a['stock']['peak']<.35,a
-        audition('original');b=auditions['original'];assert b['longest']['title']==0 and b['longest']['background']==0 and b['stock']['peak']>=.65 and b['stock']['beforeTap']<.35 and b['stock']['atMs']>=1200,b
-        r.ui.tap(control('Stop'));replace_title(disguised);control('Active in this game: '+disguised+' · 0:02')
+        audition('selected');a=auditions['selected'];assert a['before']['title']==0 and a['before']['background']==0 and a['mixedWindows']==0 and a['longest']['background']>=5 and a['stock']['peak']<.35,a
+        audition('original');b=auditions['original'];assert b['playing']['windows']==20 and b['playing']['longest']['title']==0 and b['playing']['longest']['background']==0 and b['before']['title']==0 and b['fromMs']>=1200 and b['longest']['title']==0 and b['longest']['background']==0 and b['stock']['peak']>=.65 and b['stock']['beforeTap']<.35 and b['stock']['atMs']>=1200,b
+        r.ui.tap(control('Stop'));silent=audition_pcm(None);post=classify(silent,dict.fromkeys(chosen,1.));stopped=match(silent,original)
+        assert max(post['longest'].values())==0 and stopped['peak']<.35,(post,stopped)
+        back_from_music();listen('afterCompareTitle');music()
+        auditions['titleAroundPage']=[measured[k]['longest']['title'] for k in ('beforeCompareTitle','afterCompareTitle')]
+        assert min(auditions['titleAroundPage'])>=5;auditions['stopStockPeak']=stopped['peak']
+        replace_title(disguised);control('Active in this game: '+disguised+' · 0:02')
     r.ui.tap(control('Ordinary gameplay'));control('Ordinary gameplay',checked='false');r.ui.tap(control(spider));control(spider,checked='false');back_from_music();r.home();sign('Update');verify(r.APK,r.installed_copy(p),base,{k:v for k,v in chosen.items() if k!='background'},False,lossy)
     print('::notice title=Independent restore::Turning off ordinary gameplay and spider coverage restored their stock clip metadata and audio while leaving title and regular chase custom.',flush=True)
 

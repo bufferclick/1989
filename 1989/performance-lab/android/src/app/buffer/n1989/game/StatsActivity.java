@@ -66,6 +66,8 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         if(game.better && "roto1989-game://runtime/controls".equals(u)){runOnUiThread(()->editHud(true));return true;}
         int pad="roto1989-game://runtime/hud-ready".equals(u)?-1:"roto1989-game://runtime/stick-ready".equals(u)?0:"roto1989-game://runtime/crouch-ready".equals(u)?2:-2;
         if(game.better && pad!=-2){runOnUiThread(()->{if(hud!=null)hud.atCanvas(pad);});return true;}
+        boolean quiet="roto1989-game://runtime/audition-muted".equals(u);
+        if(quiet || "roto1989-game://runtime/audition-restored".equals(u)){runOnUiThread(()->auditionGate.acknowledged(quiet));return true;}
         boolean mods="roto1989-game://settings/mods".equals(u);
         boolean page="roto1989-game://settings/visuals".equals(u);
         if(!page && !mods && !"roto1989-game://settings/render".equals(u))return false;
@@ -82,23 +84,37 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
     private static final int PICK=19891;
     private String trackKey, previousSong, draftSection;
     private final TrackPreview audition=new TrackPreview();private int previewEpoch;private String launchedApi;
-    private boolean auditionMuted;private final boolean[] mutePulse=new boolean[2];
-    private void muteAudition(boolean on){if(auditionMuted==on)return;auditionMuted=on;int i=on?1:0;mutePulse[i]=!mutePulse[i];unity("1989 audition "+(on?"on":"off"),"set_text",mutePulse[i]?"a":"b");}
-    void stopPreview(){previewEpoch++;audition.stop();muteAudition(false);}
+    private final boolean[] mutePulse=new boolean[2];
+    private final AuditionMute auditionGate=new AuditionMute(this::sendMute,this::playWhenQuiet);
+    private final android.os.Handler previewUi=new android.os.Handler(android.os.Looper.getMainLooper());
+    private android.os.ParcelFileDescriptor pendingAudio;private boolean comparingSongs;
+    private final Runnable unavailable=()->{stopPreview();panel.message("Preview unavailable. Kept the track selection.");};
+    private void sendMute(boolean on){int i=on?1:0;mutePulse[i]=!mutePulse[i];unity("1989 audition "+(on?"on":"off"),"set_text",mutePulse[i]?"a":"b");}
+    private static void closeAudio(android.os.ParcelFileDescriptor file){if(file!=null)try{file.close();}catch(java.io.IOException ignored){}}
+    private void cancelClip(){previewEpoch++;previewUi.removeCallbacks(unavailable);audition.stop();closeAudio(pendingAudio);pendingAudio=null;}
+    void compareSongs(boolean open){cancelClip();comparingSongs=open;if(open && foreground)auditionGate.start();else auditionGate.stop();}
+    // Stop leaves the comparison page quiet. Back/Close or backgrounding the
+    // activity restores Unity, without writing a single game volume preference.
+    void stopPreview(){cancelClip();if(!comparingSongs || !foreground)auditionGate.stop();}
+    private void playWhenQuiet(){
+        if(!auditionGate.quiet() || pendingAudio==null)return;
+        android.os.ParcelFileDescriptor file=pendingAudio;pendingAudio=null;previewUi.removeCallbacks(unavailable);
+        try{audition.play(file,unavailable,this::stopPreview);}catch(Exception e){unavailable.run();}
+    }
     void preview(String key,boolean original){
-        // Quiet the installed title on the tap, not after the provider has opened
-        // or rebuilt the original clip. Switching A/B should not briefly unmute it.
-        int token=++previewEpoch;audition.stop();muteAudition(true);
+        if(!comparingSongs || !foreground)return;cancelClip();int token=previewEpoch;
+        previewUi.removeCallbacks(unavailable);previewUi.postDelayed(unavailable,20000);auditionGate.start();
         new Thread(()->{
-        android.os.ParcelFileDescriptor fd=null;try{Bundle req=new Bundle();req.putString("control",key);req.putBoolean("on",original);
-            Bundle b=getContentResolver().call(android.net.Uri.parse("content://"+game.manager+".game-drafts"),"PREVIEW","music",req);if(b!=null)fd=b.getParcelable("audio");
-        }catch(Exception ignored){}final android.os.ParcelFileDescriptor file=fd;runOnUiThread(()->{
-            if(token!=previewEpoch||isDestroyed()||isFinishing()){if(file!=null)try{file.close();}catch(java.io.IOException ignored){}return;}
-            if(file==null){muteAudition(false);panel.message("Preview unavailable.");return;}
-            try{audition.play(file,()->{muteAudition(false);panel.message("Could not play preview.");},()->muteAudition(false));}
-            catch(Exception e){muteAudition(false);panel.message("Could not play preview.");}
-        });
-    },"Song preview").start();}
+            android.os.ParcelFileDescriptor fd=null;
+            try{Bundle req=new Bundle();req.putString("control",key);req.putBoolean("on",original);
+                Bundle b=getContentResolver().call(android.net.Uri.parse("content://"+game.manager+".game-drafts"),"PREVIEW","music",req);if(b!=null)fd=b.getParcelable("audio");
+            }catch(Exception ignored){}
+            final android.os.ParcelFileDescriptor file=fd;runOnUiThread(()->{
+                if(token!=previewEpoch || isDestroyed() || isFinishing()){closeAudio(file);return;}
+                if(file==null){unavailable.run();return;}pendingAudio=file;playWhenQuiet();
+            });
+        },"Song preview").start();
+    }
     void reviewUpdate(){
         android.content.Intent i=getPackageManager().getLaunchIntentForPackage(game.manager);
         if(i==null){panel.message("The player is unavailable.");return;}
@@ -255,8 +271,8 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
     private void drawMeter(){if(meter==null||readingMenu)return;boolean fps=panel.prefs.getBoolean("fps",true),ms=panel.prefs.getBoolean("ms",true);meter.setText((fps?(displayedFps==0?"—":String.valueOf(displayedFps))+" FPS":"")+(fps&&ms?" · ":"")+(ms?(displayedFps==0?"—":String.format(Locale.ROOT,"%.1f",displayedMs))+" ms":""));meter.setAlpha(fps||ms?.5f:0f);}
     private void reset(){if(traceFrames)stamps.setLength(0);first=last=displayedFps=0;intervals=0;drawMeter();}
     private void watchHeat(){if(heat!=null){heat.configure(panel.prefs.getBoolean("battery",true),panel.prefs.getBoolean("thermal",true),panel.color(),panel.prefs.getInt("corner",0),panel.prefs.contains("corner")?panel.dp(5)+(meter.getAlpha()>0?meter.getLineHeight()+panel.dp(5):0):-1);heat.show(foreground && meter.getVisibility()==View.VISIBLE);}}
-    @Override protected void onResume(){super.onResume();foreground=true;reset();watchHeat();}
-    @Override protected void onPause(){stopPreview();foreground=false;watchHeat();reset();super.onPause();}
+    @Override protected void onResume(){super.onResume();foreground=true;if(comparingSongs)auditionGate.start();reset();watchHeat();}
+    @Override protected void onPause(){foreground=false;stopPreview();watchHeat();reset();super.onPause();}
     @Override public void onSurfaceTextureAvailable(SurfaceTexture s,int w,int h){
         s.setDefaultBufferSize(w,h);output=new Surface(s);connected=route(output);Log.i("RotoFrameStats", "Output "+w+"x"+h+"; routed="+connected);
         if(!connected){route(null);meter.setText("Frame stats unavailable");texture.post(()->texture.setVisibility(View.GONE));}

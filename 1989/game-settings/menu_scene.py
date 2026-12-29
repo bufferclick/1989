@@ -54,6 +54,9 @@ def author(level,data):
         for target,clip in ((2095,696),(2098,707),(2105,701)):
             audio=b.sf.objects[target].read_typetree();require(audio.get('m_audioClip',audio.get('m_Resource'))=={'m_FileID':2,'m_PathID':clip} and not audio['Mute'],'Unexpected title audition source')
             v[field]['m_PersistentCalls']['m_Calls'].append(ui.call('set_mute',target,'UnityEngine.AudioSource, UnityEngine.AudioModule',6,on))
+        # Fixed local acknowledgement AFTER the three real sources have been
+        # muted/restored. Never call an address supplied by the input field.
+        v[field]['m_PersistentCalls']['m_Calls'].append(ui.url('roto1989-game://runtime/audition-'+('muted' if on else 'restored')))
         b.component(go,b.insert(inp,v))
     from title_face import add as title_face
     title_face(ui,play,quit)

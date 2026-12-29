@@ -46,7 +46,13 @@ def survey(apk):
             tr=host.named(path);obj=title.objects[tr.read().m_GameObject.m_PathID]
             for row in obj.read_typetree()['m_Component']:
                 comp=title.objects[row['component']['m_PathID']]
-                if comp.type.name=='MonoBehaviour':assert level.script(comp)[1] in ('UnityEngine.UI.Slider','UnityEngine.UI.InputField')
+                if comp.type.name!='MonoBehaviour':continue
+                cls=level.script(comp)[1];assert cls in ('UnityEngine.UI.Slider','UnityEngine.UI.InputField')
+                if 'audition' in path:
+                    v=level.typed(comp);on=path.endswith(' on');field=next(k for k in ('m_OnValueChanged','m_OnValueChange') if k in v)
+                    one,two,three,ack=v[field]['m_PersistentCalls']['m_Calls']
+                    assert [(c['m_Target']['m_PathID'],c['m_MethodName'],bool(c['m_Arguments']['m_BoolArgument'])) for c in (one,two,three)]==[(i,'set_mute',on) for i in (2095,2098,2105)]
+                    assert ack['m_MethodName']=='OpenURL' and ack['m_Arguments']['m_StringArgument']=='roto1989-game://runtime/audition-'+('muted' if on else 'restored')
         print('::notice title=Title host asset::Read back Play readiness and both local audition receivers.',flush=True)
 if __name__=='__main__':
     try:survey(Path(sys.argv[1]))

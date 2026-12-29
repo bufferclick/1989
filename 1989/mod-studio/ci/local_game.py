@@ -118,34 +118,40 @@ def sensitivity(pkg,intro,label,change=False):
     """Read the actual Pause sensitivity thumb; volume is a separate rail at the right."""
     from statistics import median
     intro.tap(pkg,63,60)
-    def read(suffix, expected=None):
-        b=intro.frame(pkg,label+suffix,intro.PAUSE,intro.OPTIONS);end=time.monotonic()+7;last=None
+    def thumb(frame,left,right):
+        im=Image.open(io.BytesIO(frame)).convert('L');assert im.size==(1440,720)
+        xs=[x for x in range(left,right) if min(im.getpixel((x,y)) for y in (212,224))>=110]
+        return round(median(xs)) if 6<=len(xs)<=24 and xs[-1]-xs[0]<24 else None
+    def read(suffix,expected=None):
+        raw=intro.frame(pkg,label+suffix,intro.PAUSE,intro.OPTIONS);end=time.monotonic()+7
         while True:
-            im=Image.open(io.BytesIO(b)).convert('L');assert im.size==(1440,720)
-            # On this black panel the thumb is the only tall light shape above AND
-            # below the thin rail. A focused/pressed thumb need not be pure white.
-            xs=[x for x in range(416,621) if min(im.getpixel((x,y)) for y in (212,224))>=110]
-            if 6<=len(xs)<=24 and xs[-1]-xs[0]<24:
-                last=round(median(xs))
-                if expected is None or abs(last-expected)<14:
-                    (d.OUT/(label+suffix+'.png')).write_bytes(b);return last
+            value=thumb(raw,416,621)
+            if value is not None and (expected is None or abs(value-expected)<14):
+                (d.OUT/(label+suffix+'.png')).write_bytes(raw);return value,raw
             if time.monotonic()>end:
-                (d.OUT/(label+suffix+'-unchanged.png')).write_bytes(b)
-                # Detect a draggable Android reward menu over the actual thumb,
-                # without logging the rest of the accessibility tree or tapping
-                # other controls in an attempt to make this check green.
+                (d.OUT/(label+suffix+'-unchanged.png')).write_bytes(raw)
                 handles=[n.get('bounds') for n in d.ui.tree() if n.get('package')==pkg and n.get('content-desc')=='Mod menu']
-                raise AssertionError(('Sensitivity thumb did not reach requested position',last,expected,'reward handle',handles))
-            time.sleep(.25);b=d.snap(pkg);assert b
+                raise AssertionError(('Sensitivity thumb did not reach requested position',value,expected,'reward handle',handles))
+            time.sleep(.25);raw=d.snap(pkg);assert raw
 
-    before=after=read('-before')
+    before,frame=read('-before');after=before
     if change:
         target=567 if before<521 else 464
-        # Start *on* the observed thumb. Some stock Pause frames draw the rail
-        # before a tap on its empty end will move the control. Use one drag and
-        # require the actual rendered change; don't retry guessed taps or use prefs.
-        assert d.foreground()==pkg;d.shell('input','swipe',str(before),'218',str(target),'218','420')
-        after=read('-changed',target);assert abs(before-after)>60 and abs(after-target)<14,(before,after,target)
+        # On this 1.3.3 rail, the visible thumb and the thin track are separate
+        # uGUI graphics. Check the actual hit pixel and the *other* knob before
+        # sending one stationary finger press on the track. Read both during
+        # contact and after release (a transient pressed tint isn't a saved value).
+        def rail(frame):
+            im=Image.open(io.BytesIO(frame)).convert('L');return max(im.getpixel((target,y)) for y in (217,218,219))>=170
+        assert rail(frame);volume=thumb(frame,808,1032);assert volume is not None
+        time.sleep(.65);still=d.snap(pkg);assert still and rail(still) and thumb(still,416,621)==before
+        assert d.foreground()==pkg
+        with subprocess.Popen(['adb','shell','input','touchscreen','swipe',str(target),'218',str(target),'218','2200']) as contact:
+            time.sleep(.45);held=d.snap(pkg);assert held and contact.wait(timeout=8)==0
+            (d.OUT/(label+'-contact.png')).write_bytes(held)
+        print('::notice title=Native Pause rail::'+str(dict(before=before,wanted=target,contact=thumb(held,416,621),otherBefore=volume,otherContact=thumb(held,808,1032))),flush=True)
+        after,released=read('-changed',target)
+        assert abs(before-after)>60 and abs(after-target)<14 and thumb(released,808,1032)==volume,(before,after,target)
     intro.tap(pkg,945,493);intro.frame(pkg,label+'-resumed',intro.HUD,intro.STICK)
     return after
 

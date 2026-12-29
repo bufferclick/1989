@@ -24,7 +24,7 @@ def sample(hz,channel,t):
     return round(4100*math.sin(a)+2500*math.sin(a+2*math.pi*PILOT*t))
 
 
-def classify(pcm, pitches, rate=RATE):
+def classify(pcm, pitches, rate=RATE, *, compare_title=False):
     assert rate in (RATE,CUE_RATE)
     window=rate//10
     data=array.array('h',pcm[:len(pcm)//2*2]);
@@ -39,7 +39,7 @@ def classify(pcm, pitches, rate=RATE):
     def power(x,f):
         c,s=basis[f]
         return (sum(a*b for a,b in zip(x,c))**2+sum(a*b for a,b in zip(x,s))**2)*2/window
-    current=dict.fromkeys(TONES,0);longest=current.copy();audible=0
+    current=dict.fromkeys(TONES,0);longest=current.copy();audible=0;both=0
     for start in range(0,len(data)-window+1,window):
         x=data[start:start+window];energy=sum(n*n for n in x);signal=energy>window*12**2;audible+=int(signal)
         for key,(hz,pilot) in pairs.items():
@@ -47,7 +47,10 @@ def classify(pcm, pitches, rate=RATE):
             # mixes down to mono; never require identical bytes after the OS mixer.
             found=signal and power(x,hz)>.10*energy and power(x,pilot)>.035*energy
             current[key]=current[key]+1 if found else 0;longest[key]=max(current[key],longest[key])
-    return dict(windows=len(data)//window,audible=audible,longest=longest,peakPcm=max(map(abs,data),default=0))
+        if compare_title and current['title'] and current['background']:both+=1
+    result=dict(windows=len(data)//window,audible=audible,longest=longest,peakPcm=max(map(abs,data),default=0))
+    if compare_title:result['mixedWindows']=both
+    return result
 
 
 def capture(pitches):
