@@ -64,7 +64,8 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         if(panel==null || i==null || !android.content.Intent.ACTION_VIEW.equals(i.getAction()))return false;
         String u=i.getDataString();if("roto1989-game://runtime/title-ready".equals(u)){runOnUiThread(()->{graphics.rendered();titleReady=true;if(hud!=null)hud.atTitle();if(start!=null)start.ready();});return true;}
         if(game.better && "roto1989-game://runtime/controls".equals(u)){runOnUiThread(()->editHud(true));return true;}
-        if(game.better && "roto1989-game://runtime/hud-ready".equals(u)){runOnUiThread(()->{if(hud!=null)hud.atHud();});return true;}
+        int pad="roto1989-game://runtime/hud-ready".equals(u)?-1:"roto1989-game://runtime/stick-ready".equals(u)?0:"roto1989-game://runtime/crouch-ready".equals(u)?2:-2;
+        if(game.better && pad!=-2){runOnUiThread(()->{if(hud!=null)hud.atCanvas(pad);});return true;}
         boolean mods="roto1989-game://settings/mods".equals(u);
         boolean page="roto1989-game://settings/visuals".equals(u);
         if(!page && !mods && !"roto1989-game://settings/render".equals(u))return false;

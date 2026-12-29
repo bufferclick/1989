@@ -30,7 +30,10 @@ def build(bank,level,entry,roots):
     def clip(name,props,path='',scale=None):
         idx=bank.new();bank.out.bodies[idx]=(clip_type,curve_clip(sf,name,props,path,scale));return ref(idx)
     grid=256
-    axis={a:[clip(a+str(i),[('m_Anchor'+m+'.'+a,i/grid,224) for m in ('Min','Max')]) for i in range(grid+1)] for a in ('x','y')}
+    # Translate a full-size play rectangle; never collapse the stick's parent
+    # to zero width/height. Its input math and the CanvasScaler still need the
+    # real rect even after its centre has moved. At 128 the wrapper is identity.
+    axis={a:[clip(a+str(i),[('m_AnchorMin.'+a,i/grid-.5,224),('m_AnchorMax.'+a,i/grid+.5,224)]) for i in range(grid+1)] for a in ('x','y')}
     alpha=[clip('a'+str(i),[('m_Alpha',i/100,225)]) for i in range(0,101,5)]
     def anim(go,clips):
         obj=bank.body('Animation',m_GameObject=ref(go),m_Enabled=1,m_Animations=clips,m_PlayAutomatically=False,m_WrapMode=8,m_CullingType=0);bank.component(go,obj);return obj
@@ -60,10 +63,22 @@ def build(bank,level,entry,roots):
                     val=copy.deepcopy(group.read_typetree());val.update(m_GameObject=ref(go),m_Alpha=1.,m_Interactable=True,m_BlocksRaycasts=True,m_IgnoreParentGroups=False,m_Enabled=1);bank.component(go,bank.insert(group,val));clips=alpha
                 elif d=='s':
                     scale=t['m_LocalScale'];clips=[clip('s'+str(i),[],path='1989 '+key+'z/'+name,scale={a:scale[a]*(i/100 if a in 'xy' else 1.) for a in 'xyz'}) for i in range(50,201,5)]
-                else:clips=[clip('align',[('m_AnchoredPosition.'+a,0.,224) for a in 'xy'],name)]
+                else:
+                    # The centre of the translated play area is the requested
+                    # screen point. Only an explicitly positioned pad uses it.
+                    attrs=[(field+'.'+a,value,224) for a in 'xy' for field,value in [('m_AnchorMin',.5),('m_AnchorMax',.5),('m_AnchoredPosition',0.)]]
+                    restore=[(field+'.'+a,t[field][a],224) for a in 'xy' for field in ('m_AnchorMin','m_AnchorMax','m_AnchoredPosition')]
+                    clips=[clip('align',attrs,name),clip('authored',restore,name)]
                 targets[d].append(anim(go,clips))
             bank.existing(cur)['m_Children'].append(ref(rt.path_id));t['m_Father']=ref(cur)
         for d,values in targets.items():receive('1989 '+key+' '+d,values)
     # Keep Pause open behind the touch shield. Resume remains the real game's action.
     e=bank.existing(entry.path_id);calls=e['m_OnClick']['m_PersistentCalls']['m_Calls'];c=copy.deepcopy(calls[-1]);c.update(m_Target=ref(0),m_TargetAssemblyTypeName='UnityEngine.Application, UnityEngine.CoreModule',m_MethodName='OpenURL',m_Mode=5,m_CallState=2);c['m_Arguments']['m_StringArgument']='roto1989-game://runtime/controls';e['m_OnClick']['m_PersistentCalls']['m_Calls']=[x for x in calls if x['m_MethodName']=='Play']+[c]
-    signal(bank,level,bank.named('UI_Elements/MainUIElements').path_id,'1989 HUD input','hud-ready',sf.objects[27883]);return bank.finish()
+    # These are three separately activated root Canvases, NOT children of the
+    # MainUIElements Canvas. A Play signal on the button canvas doesn't mean
+    # that either mobile control can accept animation messages yet.
+    for path,route in [('MainUIElements','hud-ready'),('Mobile_Port/JoystickParent','stick-ready'),('Mobile_Port/CrouchButtonParent','crouch-ready')]:
+        tr=bank.named('UI_Elements/'+path);parent=sf.objects[tr.read().m_GameObject.m_PathID]
+        require(any(sf.objects[row['component']['m_PathID']].type.name=='Canvas' for row in parent.read_typetree()['m_Component']),'Missing input canvas '+path)
+        signal(bank,level,tr.path_id,'1989 '+route,route,sf.objects[27883])
+    return bank.finish()

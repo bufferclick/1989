@@ -72,11 +72,28 @@ def check(r,pkg,intro,on,initial):
     # Keep a second independent bright stick and stock crouch witness for gameplay matching.
     for n in ('Move','Crouch'):
         tap(n+' control');assert slider('Scale',.34)==100;assert slider('Opacity',1.)==100
-    r.screen('live-drag-and-appearance.png');tap('Test in game');intro.frame(pkg,'test-back-in-pause',intro.PAUSE,intro.OPTIONS);resume('test-running');time.sleep(1)
-    raw=r.base.snap(pkg);(r.OUT/'live-before-save.png').write_bytes(raw);moved=_stick(raw);assert math.dist(moved,stick)<=8 and math.dist(original,moved)>150,(original,moved,stick);first=gear(raw,initial,target,base['size']*s/100);assert abs(first['alpha']-a/100)<.19,(a,first)
+    stick_errors={}
+    def read_stick(label,wanted,tolerance):
+        # A mobile canvas may re-enable independently of the Pause button
+        # canvas. Require two matching observations, not a fixed sleep or one
+        # intermediate frame. Keep separate hit/Save/cold observations on a miss.
+        end=time.monotonic()+9;prior=None;last=None
+        while time.monotonic()<end:
+            raw=r.base.snap(pkg);assert raw
+            try:last=_stick(raw)
+            except ValueError:last=None
+            if last is not None and math.dist(wanted,last)<=tolerance:
+                if prior is not None and math.dist(last,prior)<=4:break
+                prior=last
+            else:prior=None
+            time.sleep(.4)
+        else:stick_errors[label]={'expected':wanted,'last':last}
+        (r.OUT/(label+'.png')).write_bytes(raw);return last,raw
+    r.screen('live-drag-and-appearance.png');tap('Test in game');intro.frame(pkg,'test-back-in-pause',intro.PAUSE,intro.OPTIONS);resume('test-running')
+    moved,raw=read_stick('live-before-save',stick,8);first=gear(raw,initial,target,base['size']*s/100);assert abs(first['alpha']-a/100)<.19,(a,first)
     intro.tap(pkg,63,60);intro.frame(pkg,'old-gear-ignored',intro.HUD,((136,96,194,228),));hit=(target[0]+base['size']//2+5,target[1]);pause(*hit,'new-enlarged-hit');editor();tap('Save');resume('saved-resume');oldpid=r.shell('pidof',pkg)
     r.base.start(pkg,r.STATS_ACTIVITY);title(pkg);pid=r.shell('pidof',pkg);assert int(pid)!=int(oldpid);intro.tap(pkg,340,390);start_from_options(r,pkg,intro,'cold-live',granny=False,hud_boxes=((136,96,194,228),))
-    time.sleep(1);raw=r.base.snap(pkg);cold=_stick(raw);assert math.dist(cold,moved)<=6;second=gear(raw,initial,target,base['size']*s/100);assert abs(second['alpha']-a/100)<.19 and abs(first['size']-second['size'])<6;pause(*hit,'cold-enlarged-hit');(r.OUT/'cold-layout.png').write_bytes(raw)
+    cold,raw=read_stick('live-after-cold',stick,8);second=gear(raw,initial,target,base['size']*s/100);assert abs(second['alpha']-a/100)<.19 and abs(first['size']-second['size'])<6;pause(*hit,'cold-enlarged-hit');(r.OUT/'cold-layout.png').write_bytes(raw)
     installed=r.identity(r.installed_copy(pkg));assert installed==on
     r.home();r.own('Play installed game');doc=export(custom=True);saved=doc['betterControls'];assert saved['Settings'][2:]==[s,a,True] and list(saved['Joystick'][2:])==[100,100,True]
     for name,k in [('Move','Joystick'),('Pause','Settings'),('Interact','Main'),('Drop','Drop'),('Use','Use')]:
@@ -86,7 +103,9 @@ def check(r,pkg,intro,on,initial):
     # Explicit export/import must carry the live rows, and reject invalid replacement.
     bad=json.loads(json.dumps(doc));bad['betterControls']['Settings'][3]=101;select(bad,'invalid-layout.settings');r.own('Not a compatible global.settings',how='prefix');imported=json.loads(json.dumps(doc));imported['betterControls']['Joystick'][:2]=[.42,.60]
     select(imported,'saved-layout.settings');r.own('Imported global.settings.',how='prefix')
-    r.base.start(pkg,r.STATS_ACTIVITY);title(pkg);intro.tap(pkg,340,390);start_from_options(r,pkg,intro,'import-live',granny=False,hud_boxes=((136,96,194,228),));time.sleep(1)
-    imported_stick=_stick(r.base.snap(pkg));assert math.dist(imported_stick,[.42*1440,.60*720])<=8 and math.dist(imported_stick,cold)>120
+    r.base.start(pkg,r.STATS_ACTIVITY);title(pkg);intro.tap(pkg,340,390);start_from_options(r,pkg,intro,'import-live',granny=False,hud_boxes=((136,96,194,228),))
+    imported_stick,_=read_stick('live-after-import',[.42*1440,.60*720],8)
     r.home();r.own('Play installed game');restored=export(custom=True,name='import-readback.settings');assert restored['betterControls']==imported['betterControls']
+    print('::notice title=Saved layout readbacks::'+json.dumps(dict(savedRows=len(saved),pids=[oldpid,pid],unchangedApk=installed==on,stockStick=original,testStick=moved,coldStick=cold,importedStick=imported_stick,testGear=first,coldGear=second,stickErrors=stick_errors)),flush=True)
+    assert not stick_errors and math.dist(moved,original)>150 and math.dist(cold,moved)<=6 and math.dist(imported_stick,cold)>120,(stick_errors,original,moved,cold,imported_stick)
     return dict(liveRuntime=True,editorDrags=moves,importedStick=imported_stick,presetFaces=inks,stockGear=base,testGear=first,coldGear=second,stockStick=original,testStick=moved,coldStick=cold,scale=s,opacity=a,oldLocationIgnored=True,enlargedHit=list(hit),coldHit=True,applyAllKeptCenters=True,portableLayoutRestored=True,apk=on['sha256'],coldApk=installed['sha256'],pids=[int(oldpid),int(pid)])

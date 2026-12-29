@@ -18,14 +18,15 @@ final class LiveHud {
     private static final float[][] STOCK={{.146f,.725f,.255f,.255f},{.044f,.083f,.119f,.119f},{.115f,.230f,.19f,.205f},{.89f,.338f,.19f,.19f},{.5f,.863f,.17f,.073f},{.882f,.665f,.17f,.073f}};
     private final StatsActivity host;private final FrameLayout root;private final Bitmap[] images=new Bitmap[6];
     private static final class Pad {float x,y;int size,alpha;boolean moved;}
-    private Pad[] draft,trial;private boolean inRoom,fromPause,sync;private final boolean[] positioned=new boolean[6];private int selected;
+    private Pad[] draft,trial;private boolean inRoom,fromPause,sync;private final boolean[] positioned=new boolean[6],scaled=new boolean[6],faded=new boolean[6];private int selected;
     private LinearLayout page;private FrameLayout viewport,field;private final HudFace[] tiles=new HudFace[6];private SeekBar size,alpha;private TextView label;
     LiveHud(StatsActivity h,FrameLayout root){host=h;this.root=root;}
     String status(){if(trial!=null)return "Controls: testing, not saved";
         return host.getSharedPreferences(PlayerPanel.STORE,0).contains(STORE_KEY)?"Controls: saved for gameplay":"Controls: installed layout";}
     boolean open(){return page!=null;}
-    void atTitle(){inRoom=false;java.util.Arrays.fill(positioned,false);}
-    void atHud(){inRoom=true;apply(trial==null?saved():trial);}
+    void atTitle(){inRoom=false;for(boolean[] changed:new boolean[][]{positioned,scaled,faded})java.util.Arrays.fill(changed,false);}
+    void atCanvas(int pad){inRoom=true;Pad[] layout=trial==null?saved():trial;
+        if(pad>=0)applyOne(pad,layout[pad]);else for(int i:new int[]{1,3,4,5})applyOne(i,layout[i]);}
     private Pad[] saved(){return decode(host.getSharedPreferences(PlayerPanel.STORE,0).getString(STORE_KEY,host.hudSeed()));}
     private static Pad[] decode(String text){
         Pad[] p=new Pad[6];JSONArray rows=null;try{if(text!=null&&!text.isEmpty())rows=new JSONArray(text);}catch(JSONException ignored){}
@@ -36,10 +37,16 @@ final class LiveHud {
     private static String encode(Pad[] pads){JSONArray a=new JSONArray();try{for(Pad p:pads)a.put(new JSONArray().put((double)p.x).put((double)p.y).put(p.size).put(p.alpha).put(p.moved));}catch(JSONException invalid){throw new IllegalStateException(invalid);}return a.toString();}
     private static int step(int n){return Math.round(n/5f)*5;}
     private void send(int i,String axis,String value){String target="1989 "+KEYS[i]+" "+axis;host.unity(target,"SetTextWithoutNotify","_");host.unity(target,"set_text",value);}
-    private void apply(Pad[] p){if(!inRoom)return;
-        for(int i=0;i<p.length;i++){Pad v=p[i];if(v.moved||positioned[i]){send(i,"x","x"+Math.round(v.x*256));send(i,"y","y"+Math.round((1-v.y)*256));send(i,"z","align");positioned[i]=true;}
-            send(i,"s","s"+step(v.size));send(i,"a","a"+step(v.alpha));}
+    private void applyOne(int i,Pad v){
+        if(v.moved){send(i,"x","x"+Math.round(v.x*256));send(i,"y","y"+Math.round((1-v.y)*256));send(i,"z","align");}
+        else if(positioned[i]){send(i,"x","x128");send(i,"y","y128");send(i,"z","authored");}
+        // Don't start an animation on untouched stock appearance. In particular
+        // an identity stick must remain the game's own visible, sized touch disk.
+        if(v.size!=100||scaled[i])send(i,"s","s"+step(v.size));
+        if(v.alpha!=100||faded[i])send(i,"a","a"+step(v.alpha));
+        positioned[i]=v.moved;scaled[i]=v.size!=100;faded[i]=v.alpha!=100;
     }
+    private void apply(Pad[] p){if(inRoom)for(int i=0;i<p.length;i++)applyOne(i,p[i]);}
     private int dp(int n){return host.panelDp(n);}
     private Button button(LinearLayout bar,String name,Runnable fn){Button b=new Button(host);b.setAllCaps(false);b.setTextSize(14);b.setText(name);b.setMinimumHeight(0);b.setMinHeight(0);b.setPadding(dp(8),0,dp(8),0);b.setOnClickListener(v->fn.run());bar.addView(b,new LinearLayout.LayoutParams(0,-1,1));return b;}
     private static float clamp(float x,float a,float b){return Math.max(a,Math.min(x,b));}
@@ -87,7 +94,7 @@ final class LiveHud {
         LinearLayout bar=new LinearLayout(host);page.addView(bar,-1,dp(40));button(bar,"Discard",this::cancel);button(bar,"Apply to all",()->{for(Pad p:draft){p.size=draft[selected].size;p.alpha=draft[selected].alpha;}refresh();});
         button(bar,"Test in game",()->{
             trial=decode(encode(draft));boolean paused=fromPause;closeEditor(false);apply(trial);
-            host.toast(paused?"Resume to test. Return here to Save or Discard.":"Start a run to test. Open Pause → Controls Positioning to Save or Discard.");
+            if(!paused)host.toast("Start a run to test. Open Pause → Controls Positioning to Save or Discard.");
         });
         button(bar,"Save",()->{String value=encode(draft);if(!host.getSharedPreferences(PlayerPanel.STORE,0).edit().putString(STORE_KEY,value).commit()){host.toast("Layout was not saved.");return;}trial=null;apply(draft);dismiss();host.toast("Saved in this game.");});
         refresh();
