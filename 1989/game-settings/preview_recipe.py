@@ -1,6 +1,6 @@
 """Make an Ogg *framing recipe*. No music sample/packet is a player asset.
 On the phone the original packets come from the verified base game's resource.
-The three Xiph headers are generated with libvorbis, not copied from the game.
+Ogg headers use the pinned MIT python-fsb5 codec setup table, not the game audio.
 """
 import base64,hashlib,json,struct,sys,zipfile
 from pathlib import Path
@@ -11,7 +11,7 @@ CLIPS={'title':(0,3038144,627904),'background':(1,9072032,467168),'chase':(1,280
 def spec(raw):
     import fsb5
     bank=fsb5.FSB5(raw);s,=bank.samples;assert bank.header.mode==fsb5.SoundFormat.VORBIS
-    ogg=bytes(bank.rebuild_sample(s));start=len(raw)-len(s.data);assert raw[start:]==s.data
+    ogg=bytes(bank.rebuild_sample(s));start=bank.header.size+bank.header.sampleHeadersSize+bank.header.nameTableSize;assert raw[start:start+len(s.data)]==s.data
     pos=0;src=start;pages=[];out=bytearray();audio=False
     while pos<len(ogg):
         assert ogg[pos:pos+4]==b'OggS';head=ogg[pos:pos+27+ogg[pos+26]];laces=head[27:];data=ogg[pos+len(head):pos+len(head)+sum(laces)];pos+=len(head)+len(data)
