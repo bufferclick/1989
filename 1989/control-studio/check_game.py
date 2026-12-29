@@ -49,4 +49,11 @@ def check(*,held=False):
 if __name__=='__main__':
     try:check(held=sys.argv[1:]==['--held-gesture'])
     except Exception:
-        print('::error title=Better Controls check::'+' | '.join(traceback.format_exc(limit=6).splitlines())[-2300:],flush=True);r.screen('controls-failure.png');raise
+        print('::error title=Better Controls check::'+' | '.join(traceback.format_exc(limit=6).splitlines())[-2300:],flush=True);r.screen('controls-failure.png')
+        # Fixed counters, no private logcat contents. Distinguish a missing text
+        # receiver/animation from a correctly dispatched but misplaced control.
+        pid=r.shell('pidof',r.COPY)
+        if re.fullmatch(r'\d+',pid):
+            logs=r.adb('logcat','--pid',pid,'-d','-v','raw','Unity:V','RotoControls:W','*:S');patterns={'missingReceiver':r'SendMessage.*(?:not found|no receiver|not present)', 'missingClip':r'animation (?:state|clip).*?(?:not found|could not be played)', 'missingMethod':r'MissingMethod|InvalidOperationException', 'nullReference':r'NullReferenceException'}
+            print('::notice title=Stopped gameplay layout::'+json.dumps({k:len(re.findall(v,logs,re.I)) for k,v in patterns.items()}),flush=True)
+        raise

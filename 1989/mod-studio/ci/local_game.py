@@ -129,7 +129,13 @@ def sensitivity(pkg,intro,label,change=False):
                 last=round(median(xs))
                 if expected is None or abs(last-expected)<14:
                     (d.OUT/(label+suffix+'.png')).write_bytes(b);return last
-            if time.monotonic()>end:raise AssertionError(('Sensitivity thumb did not reach requested position',last,expected))
+            if time.monotonic()>end:
+                (d.OUT/(label+suffix+'-unchanged.png')).write_bytes(b)
+                # Detect a draggable Android reward menu over the actual thumb,
+                # without logging the rest of the accessibility tree or tapping
+                # other controls in an attempt to make this check green.
+                handles=[n.get('bounds') for n in d.ui.tree() if n.get('package')==pkg and n.get('content-desc')=='Mod menu']
+                raise AssertionError(('Sensitivity thumb did not reach requested position',last,expected,'reward handle',handles))
             time.sleep(.25);b=d.snap(pkg);assert b
 
     before=after=read('-before')
@@ -198,8 +204,11 @@ def move_stock_stick(pkg,intro,name,label,*,better=False):
 
 def position(pkg,intro):
     import math
-    original,moved=move_stock_stick(pkg,intro,'Left-Middle.roto','layout')
+    # Set the slider in the initial Pause before entering the stock joystick
+    # placement/accelerometer mode. Later change it again with the custom
+    # layout loaded. These are two separate controls, both must survive cold.
     chosen=sensitivity(pkg,intro,'sensitivity',True)
+    original,moved=move_stock_stick(pkg,intro,'Left-Middle.roto','layout')
     d.shell('input','keyevent','KEYCODE_HOME');time.sleep(2);d.start(pkg,'app.buffer.n1989.game.StatsActivity')
     saved=_stick(enter_hud(pkg,intro,'layout-saved'))
     assert math.dist(saved,moved)<=6,('Not saved by the game before signing',moved,saved)

@@ -10,7 +10,7 @@ import android.widget.*;
 /** Progress follows actual producer milestones. The final edge comes from the signed
  * scene's active Play button, not screen brightness, a countdown or an Android timer. */
 final class StartupScreen {
-    private final FrameLayout root,page;private final View fill;
+    private final FrameLayout root,page;private final View rail;
     private final Handler main=new Handler(Looper.getMainLooper());
     private final Runnable timeout=()->{debug("Fail open without Play signal");finish();};
     private static void debug(String s){if(android.util.Log.isLoggable("RotoStartup",android.util.Log.DEBUG))android.util.Log.d("RotoStartup",s);}
@@ -30,18 +30,23 @@ final class StartupScreen {
         page=new FrameLayout(c);page.setBackgroundColor(0xfe000000);page.setFocusable(false);page.setClickable(false);
         LinearLayout box=new LinearLayout(c);box.setOrientation(1);box.setGravity(Gravity.CENTER);page.addView(box,new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER));
         TextView caption=new TextView(c);caption.setText("wait a sec :3");caption.setTextColor(0xffcccccc);caption.setTypeface(Typeface.MONOSPACE);caption.setTextSize(22);caption.setGravity(Gravity.CENTER);box.addView(caption);
-        FrameLayout rail=new FrameLayout(c);rail.setBackgroundColor(0xff474747);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(Math.round(172*d),Math.max(3,Math.round(3*d)));lp.topMargin=Math.round(4*d);box.addView(rail,lp);
-        fill=new View(c){@Override public void draw(Canvas canvas){super.draw(canvas);
-            if(fraction==1f && !done)post(()->{if(!done){finish();debug("Play branch ready");}});}};fill.setBackgroundColor(Color.WHITE);fill.setPivotX(0);rail.addView(fill,-1,-1);progress(.08f);
-        root.addView(page,-1,-1);main.post(next);main.post(work);main.postDelayed(timeout,30000); // fail open, never label a timeout as a ready title
+        // Draw both colours in one view. A transform-only update to a cached
+        // background child need not re-enter View.draw on every renderer.
+        rail=new View(c){private final Paint paint=new Paint();private boolean sent;
+            @Override protected void onDraw(Canvas canvas){
+                paint.setColor(0xff474747);canvas.drawRect(0,0,getWidth(),getHeight(),paint);paint.setColor(Color.WHITE);canvas.drawRect(0,0,getWidth()*fraction,getHeight(),paint);
+                if(fraction==1f && !done && !sent){sent=true;post(()->{if(!done){finish();debug("Play branch ready");}});}
+            }
+        };rail.setWillNotDraw(false);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(Math.round(172*d),Math.max(3,Math.round(3*d)));lp.topMargin=Math.round(4*d);box.addView(rail,lp);progress(.08f);
+        root.addView(page,-1,-1);debug("Loading strip attached");main.post(next);main.post(work);main.postDelayed(timeout,30000); // fail open, never label a timeout as a ready title
     }
-    private void progress(float value){if(!done && value>fraction){fraction=value;fill.setScaleX(value);}}
+    private void progress(float value){if(!done && value>fraction){fraction=value;rail.invalidate();}}
     private static SurfaceView surface(View v){if(v instanceof SurfaceView && ((SurfaceView)v).getHolder().getSurface().isValid())return (SurfaceView)v;
         if(v instanceof ViewGroup){ViewGroup g=(ViewGroup)v;for(int i=0;i<g.getChildCount();i++){SurfaceView s=surface(g.getChildAt(i));if(s!=null)return s;}}return null;}
     private void probe(){if(done)return;try{
         if(texture!=null && texture.isAvailable() && texture.isShown()){progress(.15f);if(texture.getBitmap(pixel)!=null){progress(.22f);return;}}
         SurfaceView s=surface(root);if(s!=null){progress(.15f);PixelCopy.request(s,pixel,r->{if(done)return;if(r==PixelCopy.SUCCESS)progress(.22f);else main.postDelayed(next,120);},main);return;}
     }catch(IllegalStateException|IllegalArgumentException ignored){}main.postDelayed(next,120);}
-    void ready(){if(done)return;progress(1f);main.removeCallbacks(next);fill.invalidate();}
+    void ready(){if(done)return;debug("Play branch signalled");progress(1f);main.removeCallbacks(next);}
     void finish(){if(done)return;done=true;main.removeCallbacks(work);main.removeCallbacks(next);main.removeCallbacks(timeout);root.removeView(page);}
 }

@@ -107,7 +107,7 @@ final class PlayerPanel {
                 public void onProgressChanged(SeekBar s,int n,boolean user){if(user){float v=n/10f;host.setSaturation(v);label.setText("Saturation: "+v+"×");if(!dragging)commit(v);}}
             });}
         if(has(row,SKIN)){settings=true;action("Choose Granny visual",()->host.managerPage("textures"));}
-        if(has(row,HUD)){settings=true;action("Edit live layout",()->host.editHud(false));note("Drag a face, adjust scale or opacity, then Save. To test in gameplay before saving, open Pause → Controls Positioning.");}
+        if(has(row,HUD)){settings=true;action("Edit live layout",()->host.editHud(false));note("Drag a face, adjust scale or opacity, then Save. Test in game tries the draft without saving. Save or discard it in Pause → Controls Positioning.");}
         boolean budget=has(row,"overlay/graphics/render-budget.json");
         if(budget||has(row,HUD)){settings=true;CheckBox fast=option("Immediate touch delivery",host.quickTouch);fast.setOnCheckedChangeListener((b,on)->{host.quickTouch=on;prefs.edit().putBoolean("quickTouch",on).apply();});}
         if(budget){settings=true;action("Graphics budget",()->host.draft("budget","READ_DRAFT",null,false,null));action("Rendering API",()->renderer(true));}
@@ -125,9 +125,17 @@ final class PlayerPanel {
         if(!settings)note(!row.optBoolean("on")?"This mod is off in the installed game.":row.optJSONArray("conflicts")!=null && row.optJSONArray("conflicts").length()>0?"Another enabled mod supplies these settings.":"This mod has no adjustable game settings.");
     }
     private android.content.Intent trackState;
-    private String kept(String k){return trackState==null?"previous selection":trackState.getStringExtra(k+".name");}
-    void songError(String k){String msg="Could not use that file. Kept: "+kept(k);if("music".equals(draftSection))heading.setText(face(msg));else message(msg);}
-    void songCancelled(String k){String msg="Cancelled. Kept: "+kept(k);if("music".equals(draftSection))heading.setText(face(msg));else message(msg);}
+    private final java.util.Map<String,TextView> fileResults=new java.util.HashMap<>();
+    String kept(String k){String name=trackState==null?null:trackState.getStringExtra(k+".name");return name==null?"previous selection":name;}
+    // Keep Files feedback beside the slot and leave the title and its installed
+    // receipt intact. If Android recreated the activity, use the name captured
+    // when opening the picker, not another slot's current label.
+    void fileResult(String k,String msg){
+        TextView result="music".equals(draftSection)?fileResults.get(k):null;
+        if(result==null){message(msg);return;}
+        result.setVisibility(View.VISIBLE);result.setText(face(msg));
+        result.post(()->result.requestRectangleOnScreen(new android.graphics.Rect(0,0,result.getWidth(),result.getHeight()),false));
+    }
     void message(String s){android.widget.Toast.makeText(host,s==null?"Setting unchanged":s,android.widget.Toast.LENGTH_LONG).show();}
     void draftPage(android.content.Intent state){
         String section=state.getStringExtra("section");boolean music="music".equals(section),intro="intro".equals(section);
@@ -135,10 +143,11 @@ final class PlayerPanel {
         int previous=section.equals(draftSection) && scroll!=null ? scroll.getScrollY() : 0;
         page(music?"Custom Music":intro?"Intro speed":"Graphics budget",true);draftSection=section;
         if(music){
-            trackState=state;note("Choose an audio file for each part of the game. Android decodes supported songs, including MP3 and M4A. Without a custom track the original plays.");
+            trackState=state;fileResults.clear();note("Choose an audio file for each part of the game. Android decodes supported songs, including MP3 and M4A. Without a custom track the original plays.");
             for(String[] item:new String[][]{{"title","Title menu"},{"background","Ordinary gameplay"},{"chase","Chase"}}){String k=item[0];boolean chosen=state.getBooleanExtra(k+".chosen",false);
                 draftToggle(item[1],k,state.getBooleanExtra(k,false)).setEnabled(chosen);
                 Button pick=button(chosen?"Replace track":"Add track",()->host.chooseTrack(k));pick.setContentDescription("Choose "+k+" track");body.addView(pick);note(state.getStringExtra(k+".file"));note(state.getStringExtra(k+".state"));
+                TextView result=text("",15);result.setVisibility(View.GONE);result.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);body.addView(result,-1,-2);fileResults.put(k,result);
                 LinearLayout ab=new LinearLayout(host);body.addView(ab);Button custom=button("Selected",()->host.preview(k,false));custom.setContentDescription("Preview selected "+k);custom.setEnabled(chosen);ab.addView(custom,new LinearLayout.LayoutParams(0,-2,1));Button orig=button("Original",()->host.preview(k,true));orig.setContentDescription("Preview original "+k);ab.addView(orig,new LinearLayout.LayoutParams(0,-2,1));ab.addView(button("Stop",host::stopPreview));}
             draftToggle("Use the chase selection for spider encounters","spider",state.getBooleanExtra("spider",false));note(state.getStringExtra("spider.state"));
         }else{

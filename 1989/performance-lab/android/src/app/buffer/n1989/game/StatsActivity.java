@@ -30,7 +30,7 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
     private PlayerPanel panel;private LiveHud hud;
     int panelDp(int n){return panel.dp(n);}void toast(String s){panel.message(s);}String hudSeed(){return game.layout;}
     void editHud(boolean pause){if(hud!=null){panel.close();readingMenu(true);hud.edit(pause);}}
-    void leaveHud(boolean pause){readingMenu(false);if(!pause)panel.resumeControlsPage();}
+    void leaveHud(boolean returnToSettings){readingMenu(false);if(returnToSettings)panel.resumeControlsPage();}
     void unity(String object,String method,String value){try{Class.forName("com.unity3d.player.UnityPlayer").getMethod("UnitySendMessage",String.class,String.class,String.class).invoke(null,object,method,value);}catch(ReflectiveOperationException unavailable){Log.w("RotoControls","Unity message unavailable");}}
 
     boolean quickTouch;
@@ -79,18 +79,24 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         try{startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,u).setPackage(game.manager));}catch(android.content.ActivityNotFoundException e){android.widget.Toast.makeText(this,"The player is unavailable.",0).show();}
     }
     private static final int PICK=19891;
-    private String trackKey, draftSection;
+    private String trackKey, previousSong, draftSection;
     private final TrackPreview audition=new TrackPreview();private int previewEpoch;private String launchedApi;
-    private boolean auditionMuted;
-    private void muteAudition(boolean on){if(auditionMuted==on)return;auditionMuted=on;String target="1989 audition "+(on?"on":"off");unity(target,"SetTextWithoutNotify","");unity(target,"set_text","go");}
+    private boolean auditionMuted;private final boolean[] mutePulse=new boolean[2];
+    private void muteAudition(boolean on){if(auditionMuted==on)return;auditionMuted=on;int i=on?1:0;mutePulse[i]=!mutePulse[i];unity("1989 audition "+(on?"on":"off"),"set_text",mutePulse[i]?"a":"b");}
     void stopPreview(){previewEpoch++;audition.stop();muteAudition(false);}
-    void preview(String key,boolean original){stopPreview();int token=previewEpoch;new Thread(()->{
+    void preview(String key,boolean original){
+        // Quiet the installed title on the tap, not after the provider has opened
+        // or rebuilt the original clip. Switching A/B should not briefly unmute it.
+        int token=++previewEpoch;audition.stop();muteAudition(true);
+        new Thread(()->{
         android.os.ParcelFileDescriptor fd=null;try{Bundle req=new Bundle();req.putString("control",key);req.putBoolean("on",original);
             Bundle b=getContentResolver().call(android.net.Uri.parse("content://"+game.manager+".game-drafts"),"PREVIEW","music",req);if(b!=null)fd=b.getParcelable("audio");
-        }catch(Exception ignored){}final android.os.ParcelFileDescriptor file=fd;runOnUiThread(()->{try{
-            if(token!=previewEpoch||isDestroyed()||isFinishing()){if(file!=null)file.close();return;}if(file==null){panel.message("Preview unavailable.");return;}
-            muteAudition(true);audition.play(file,()->{muteAudition(false);panel.message("Could not play preview.");},()->muteAudition(false));
-        }catch(Exception e){muteAudition(false);panel.message("Could not play preview.");}});
+        }catch(Exception ignored){}final android.os.ParcelFileDescriptor file=fd;runOnUiThread(()->{
+            if(token!=previewEpoch||isDestroyed()||isFinishing()){if(file!=null)try{file.close();}catch(java.io.IOException ignored){}return;}
+            if(file==null){muteAudition(false);panel.message("Preview unavailable.");return;}
+            try{audition.play(file,()->{muteAudition(false);panel.message("Could not play preview.");},()->muteAudition(false));}
+            catch(Exception e){muteAudition(false);panel.message("Could not play preview.");}
+        });
     },"Song preview").start();}
     void reviewUpdate(){
         android.content.Intent i=getPackageManager().getLaunchIntentForPackage(game.manager);
@@ -115,7 +121,7 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
 
     void draft(String section,String operation,String key,boolean on,android.net.Uri file){
         if(draftSection!=null)return;
-        draftSection=section;final Object ticket=panel.pageToken();
+        draftSection=section;final Object ticket=panel.pageToken();final String kept=previousSong;
         new Thread(()->{
             android.os.Bundle answer=null;String error=null;
             try(android.os.ParcelFileDescriptor fd=file==null?null:getContentResolver().openFileDescriptor(file,"r")){
@@ -127,14 +133,14 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
             runOnUiThread(()->{draftSection=null;if(isDestroyed()||isFinishing()||ticket!=panel.pageToken())return;
                 if("status".equals(section)){java.util.ArrayList<String> changes=result==null?null:result.getStringArrayList("changes");panel.showStatus("Needs game update · "+(changes==null?"Player unavailable; pending changes unknown":changes.isEmpty()?"Nothing pending":android.text.TextUtils.join(", ",changes)+". Apply together with one game Update."));if(changes!=null && !changes.isEmpty())panel.offerGameUpdate();}
                 else if(result!=null && section.equals(result.getString("section")))panel.draftPage(new android.content.Intent().putExtras(result));
-                else if("CHOOSE_TRACK".equals(operation))panel.songError(key);else panel.message(why==null?"Settings unchanged.":why);
+                else if("CHOOSE_TRACK".equals(operation))panel.fileResult(key,"Could not use that file. Kept: "+kept);else panel.message(why==null?"Settings unchanged.":why);
             });
         },"1989 game setting").start();
     }
-    void chooseTrack(String key){if(draftSection!=null){panel.message("Finishing the previous change.");return;}trackKey=key;try{startActivityForResult(new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT).addCategory(android.content.Intent.CATEGORY_OPENABLE).setType("*/*"),PICK);}catch(android.content.ActivityNotFoundException e){trackKey=null;panel.message("Files is unavailable.");}}
-    @Override protected void onSaveInstanceState(Bundle b){super.onSaveInstanceState(b);b.putString("1989.track",trackKey);}
+    void chooseTrack(String key){if(draftSection!=null){panel.message("Finishing the previous change.");return;}trackKey=key;previousSong=panel.kept(key);try{startActivityForResult(new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT).addCategory(android.content.Intent.CATEGORY_OPENABLE).setType("*/*"),PICK);}catch(android.content.ActivityNotFoundException e){trackKey=null;panel.fileResult(key,"Files is unavailable. Kept: "+previousSong);previousSong=null;}}
+    @Override protected void onSaveInstanceState(Bundle b){super.onSaveInstanceState(b);b.putString("1989.track",trackKey);if(trackKey!=null)b.putString("1989.previousSong",previousSong);b.putLong("1989.engine.process",android.os.Process.getStartElapsedRealtime());b.putBoolean("1989.title.seen",titleReady);}
     @Override protected void onActivityResult(int code,int result,android.content.Intent data){
-        if(code==PICK){String key=trackKey;trackKey=null;if(result==RESULT_OK && key!=null && data!=null && data.getData()!=null && "content".equals(data.getData().getScheme()))draft("music","CHOOSE_TRACK",key,true,data.getData());else {panel.songCancelled(key);}return;}
+        if(code==PICK){String key=trackKey;trackKey=null;if(key==null)return;if(result==RESULT_OK && data!=null && data.getData()!=null && "content".equals(data.getData().getScheme()))draft("music","CHOOSE_TRACK",key,true,data.getData());else panel.fileResult(key,"Cancelled. Kept: "+previousSong);previousSong=null;return;}
         super.onActivityResult(code,result,data);
     }
     void clickSound(){try{Class.forName("com.unity3d.player.UnityPlayer").getMethod("UnitySendMessage",String.class,String.class,String.class).invoke(null,"GameManager","OnClickSound","");}catch(ReflectiveOperationException ignored){}}
@@ -188,14 +194,18 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         // Request HWUI before the base activity installs its content, for this opt-in window only.
         game=new GameSession(this);panel=new PlayerPanel(this,game);graphics=new RendererChoice(panel.prefs);quickTouch=panel.prefs.getBoolean("quickTouch",true);
         if(game.needsImage)getWindow().addFlags(WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED);
-        if(state!=null){trackKey=state.getString("1989.track");}
+        if(state!=null){trackKey=state.getString("1989.track");previousSong=state.getString("1989.previousSong","previous selection");}
+        // Android can restore a Bundle into a newly created process. It is not
+        // evidence that this Unity instance has ever rendered an interactive title.
+        boolean loading=state==null || state.getLong("1989.engine.process",-1)!=android.os.Process.getStartElapsedRealtime() || !state.getBoolean("1989.title.seen");
+        titleReady=!loading;
         super.onCreate(state);
         FrameLayout content=findViewById(android.R.id.content);
         // A held stick and a second finger on crouch must stay in the same Unity
         // MotionEvent stream. An optional Android view mustn't split off pointer 2.
         // No synthetic taps, sleeps or touch-to-mouse conversion.
         if(game.better){content.setMotionEventSplittingEnabled(false);hud=new LiveHud(this,content);}
-        if(!game.needsImage){attachMenu(content);if(state==null&&!titleReady)start=new StartupScreen(content,null);return;}
+        if(!game.needsImage){attachMenu(content);if(loading)attachLoading(content,null);return;}
         meter=new TextView(this);meter.setTextColor(Color.WHITE);meter.setBackgroundColor(0xff141414);meter.setAlpha(0.5f);
         meter.setTextSize(10);meter.setIncludeFontPadding(false);meter.setTypeface(android.graphics.Typeface.MONOSPACE);int pad=Math.round(3*getResources().getDisplayMetrics().density);
         meter.setPadding(pad,pad/2,pad,pad/2);meter.setClickable(false);meter.setFocusable(false);meter.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);reset();
@@ -213,8 +223,9 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         meter.setVisibility(game.meter?View.VISIBLE:View.GONE);content.addView(meter,pos);
         heat=new DeviceHeat(this, content, pad);refreshMeter();
         attachMenu(content);
-        if(state==null&&!titleReady)start=new StartupScreen(content,texture);
+        if(loading)attachLoading(content,texture);
     }
+    private void attachLoading(FrameLayout root,TextureView view){start=new StartupScreen(root,view);if(titleReady)start.ready();}
     @Override protected void onDestroy(){if(start!=null)start.finish();if(panel!=null)panel.close();super.onDestroy();}
     void setSaturation(float amount){
         if(texture==null)return;

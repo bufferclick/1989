@@ -77,6 +77,7 @@ def observed(kind,row):
     elif kind=='better-controls' and edition_code(row.get('edition','26.18'))>=26022:
         require(row['liveRuntime'] and row['coldApk']==row['apk'] and re.fullmatch('[a-f0-9]{64}',row['apk']) and len(set(row['pids']))==2,'Missing cold live-control application on identical installed bytes')
         require(all(row[k] for k in ('oldLocationIgnored','coldHit','applyAllKeptCenters','portableLayoutRestored','stockEditorRestored')) and math.dist(row['stockStick'],row['testStick'])>150 and math.dist(row['testStick'],row['coldStick'])<=6 and math.dist(row['importedStick'],[.42*1440,.60*720])<=8 and math.dist(row['importedStick'],row['coldStick'])>120,'Missing saved/input/portable live layout')
+        require(set(row['editorDrags'])=={'Move','Pause','Crouch','Interact','Drop','Use'} and all(len(xy)==2 and 0<xy[0]<1440 and 0<xy[1]<720 for xy in row['editorDrags'].values()),'Missing independent six-control drag observations')
         require(set(row['presetFaces'])=={'Joystick','Settings','Crouch','Main','Drop','Use'} and all(f['inkIoU']>=.78 and f['inkError']<35 for f in row['presetFaces'].values()),'Missing all six rendered faces')
         for k in ('testGear','coldGear'):
             g=row[k];require(g['match']>.62 and abs(g['alpha']-row['opacity']/100)<.19 and abs(g['size']/row['stockGear']['size']-row['scale']/100)<.25 and math.dist(g['center'],row['stockGear']['center'])>200,'Missing size, opacity or position in gameplay')

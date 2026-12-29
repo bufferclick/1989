@@ -445,7 +445,7 @@ class ModStudio : Activity() {
                 "Choose Granny visual" ->startActivity(Intent(this,TexturesActivity::class.java).putExtra("profile",controlScope(s)))
                 "Edit controls in game" -> {
                     val id=target(s);val props=installedProps(this,id)
-                    if(props?.getProperty("better")=="true" && !props.getProperty("hudSeed").isNullOrEmpty()){gameToOpen=id;launchInstalledGame()}
+                    if(props?.getProperty("format")=="runtime/2" && props.getProperty("better")=="true"){gameToOpen=id;launchInstalledGame()}
                     else detail("Update this game once with Better Controls enabled. Then use Mod Menu → Better Controls → Settings, or Pause → Controls Positioning. Later layout saves do not need signing.")
                 }
                 "Mod details" -> {

@@ -20,31 +20,41 @@ def android_flag(file):
     val,=re.findall(r'android:name[^\n]*="unity[.]splash-enable"[^\n]*\n[^\n]*android:value[^\n]*=\(type 0x12\)0x([0-9a-f]+)',tree)
     return int(val,16)!=0
 
-def capture(pkg,activity,label):
-    r.shell('am','force-stop',pkg);remote='/sdcard/1989-boot-'+label+'.mp4';local=r.OUT/('boot-'+label+'.mp4');proc=subprocess.Popen(['adb','shell','screenrecord','--size','720x360','--bit-rate','2500000','--time-limit','110',remote]);time.sleep(1)
-    started=time.monotonic()
+def capture(pkg,activity,label,*,tap_on_ready=False):
+    # Record the *same* cold launch on which the immediate first Play is tested.
+    # In particular, don't kill the game a second time after the recording and
+    # attribute a later launch's tap to the strip we saw on the first one.
+    r.shell('am','force-stop',pkg)
+    if tap_on_ready:
+        r.shell('setprop','log.tag.RotoStartup','DEBUG');r.adb('logcat','-c');r.shell('dumpsys','SurfaceFlinger','--timestats','-enable')
+    remote='/sdcard/1989-boot-'+label+'.mp4';local=r.OUT/('boot-'+label+'.mp4')
+    proc=subprocess.Popen(['adb','shell','screenrecord','--size','720x360','--bit-rate','2500000','--time-limit','110',remote]);time.sleep(1)
+    tap=None;started=time.monotonic();timing={}
     try:
-        r.base.start(pkg,activity);r.base.get_frame(pkg,label+'-menu.png',r.base.REFS/'before-play.png',r.base.TITLE)
-        title_seconds=round(time.monotonic()-started,3)
+        if tap_on_ready:
+            tap=subprocess.Popen(['adb','shell',"logcat -v raw -m 1 -e '^Play branch ready$' -s RotoStartup:D '*:S' && input tap 340 390"],stdout=subprocess.PIPE,text=True)
+        # Already force-stopped, so only start the ordinary launcher intent here.
+        assert 'Status: ok' in r.adb('shell','am','start','-W','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER','-f','0x10200000','-n',pkg+'/'+activity,timeout=100)
+        if tap is None:
+            r.base.get_frame(pkg,label+'-menu.png',r.base.REFS/'before-play.png',r.base.TITLE);timing['matchedTitle']=round(time.monotonic()-started,3)
+        else:
+            log=tap.communicate(timeout=75)[0];assert tap.returncode==0 and 'Play branch ready' in log
+            timing['readyAndTap']=round(time.monotonic()-started,3)
+            r.base.get_frame(pkg,label+'-first-play.png',r.base.REFS/'after-play-8s.png',((1170,628,1393,687),(626,25,827,67)))
+            timing['matchedOptions']=round(time.monotonic()-started,3)
+    except Exception:
+        if tap_on_ready:
+            lines=r.adb('logcat','-d','-v','raw','-s','RotoStartup:D','*:S').splitlines();allowed={'Loading strip attached','Play branch signalled','Play branch ready','Fail open without Play signal'}
+            print('::notice title=Loading handoff stage::'+json.dumps([line for line in lines if line in allowed][-8:]),flush=True)
+            sys.path.insert(0,str(ROOT/'1989/spawn-build'));from title_observation import record
+            record(r,pkg,'loading-'+label,False)
+        raise
     finally:
-        # A stock startup failure must not be masked by an already-finished recorder.
+        if tap is not None and tap.poll() is None:tap.kill();tap.wait()
         pid=subprocess.run(['adb','shell','pidof','screenrecord'],capture_output=True,text=True).stdout.strip()
         if re.fullmatch(r'\d+',pid):r.shell('kill','-2',pid)
         proc.wait(timeout=20);r.adb('pull',remote,local,timeout=80);r.shell('rm','-f',remote)
-    raw=subprocess.check_output([get_ffmpeg_exe(),'-loglevel','error','-i',local,'-an','-vf','fps=6,scale=320:160','-f','rawvideo','-pix_fmt','gray','pipe:1']);return np.frombuffer(raw,np.uint8).reshape(-1,160,320),title_seconds
-
-def first_tap(pkg, label):
-    """One tap on the handoff, sent on the AVD. A later successful Play tap,
-    a matched screenshot or the loader fail-open timeout cannot pass this test."""
-    r.shell('am','force-stop',pkg);r.shell('setprop','log.tag.RotoStartup','DEBUG');r.adb('logcat','-c')
-    cmd="logcat -v raw -m 1 -e '^Play branch ready$' -s RotoStartup:D '*:S' && input tap 340 390"
-    tap=subprocess.Popen(['adb','shell',cmd],stdout=subprocess.PIPE,text=True)
-    try:
-        r.base.start(pkg,r.STATS_ACTIVITY);log=tap.communicate(timeout=75)[0];assert tap.returncode==0 and 'Play branch ready' in log
-        r.base.get_frame(pkg,label+'-first-play.png',r.base.REFS/'after-play-8s.png',((1170,628,1393,687),(626,25,827,67)))
-    finally:
-        if tap.poll() is None:tap.kill();tap.wait()
-    return True
+    raw=subprocess.check_output([get_ffmpeg_exe(),'-loglevel','error','-i',local,'-an','-vf','fps=6,scale=320:160','-f','rawvideo','-pix_fmt','gray','pipe:1']);return np.frombuffer(raw,np.uint8).reshape(-1,160,320),timing
 
 def templates(apk):
     import UnityPy
@@ -106,7 +116,7 @@ def run():
     stock,stock_s=capture(r.GAME,r.LAUNCH,'stock');r.shell('am','force-stop',r.GAME)
     assert 'Success' in r.adb('install',r.MANAGER);r.home()
     f=r.OUT/'Performance-Stats.roto';r.ui.push(f,f.name);r.add(f.name)
-    r.ui.tap(r.tap_sign(1,'Install'));r.opened_game(r.COPY);installed=r.installed_copy(r.COPY);copy=playlist(installed);assert copy[:2]==a[:2] and len(copy[2])==1 and copy[2][0][0]=='' and abs(copy[2][0][1]-.04)<1e-6 and android_flag(r.APK) and android_flag(installed),copy;modified,signed_s=capture(r.COPY,r.STATS_ACTIVITY,'skipped')
+    r.ui.tap(r.tap_sign(1,'Install'));r.opened_game(r.COPY);installed=r.installed_copy(r.COPY);copy=playlist(installed);assert copy[:2]==a[:2] and len(copy[2])==1 and copy[2][0][0]=='' and abs(copy[2][0][1]-.04)<1e-6 and android_flag(r.APK) and android_flag(installed),copy;modified,signed_s=capture(r.COPY,r.STATS_ACTIVITY,'skipped',tap_on_ready=True)
     scores=[]
     for t in templates(r.APK):
         on=matching(stock,t);off=matching(modified,t);row={'stockPeak':round(float(on.max()),3),'stockMatches':int((on>.75).sum()),'signedPeak':round(float(off.max()),3)};scores.append(row)
@@ -114,17 +124,17 @@ def run():
     assert all(x['stockMatches']>=2 and x['signedPeak']<.70 for x in scores),scores
     from game_settings import meter,battery_display
     unity=unity_comparison(stock,modified)
-    samples=meter(r.COPY,'compact-stats.png');heat=battery_display(r.COPY);play={'skipped':first_tap(r.COPY,'with-stats')}
+    samples=meter(r.COPY,'compact-stats.png');heat=battery_display(r.COPY);play={'skipped':'matchedOptions' in signed_s}
     # Zero active mods must still produce the one-entry playlist and loading page.
     def flip(name,on):r.click(name+', By bufferclick, '+('Off' if on else 'In use'));r.click('Turn on' if on else 'Turn off')
     r.home();flip('Performance Stats',False);r.ui.tap(r.tap_sign(0,'Update'));r.opened_game(r.COPY);assert playlist(r.installed_copy(r.COPY))==copy
-    alone,solo_s=capture(r.COPY,r.STATS_ACTIVITY,'without-stats');solo=unity_comparison(stock,alone)
-    play['without-stats']=first_tap(r.COPY,'without-stats')
+    alone,solo_s=capture(r.COPY,r.STATS_ACTIVITY,'without-stats',tap_on_ready=True);solo=unity_comparison(stock,alone)
+    play['without-stats']='matchedOptions' in solo_s
     # The separate document test reuses these two library entries without clearing either app.
     r.home();flip('Performance Stats',True)
     from loading_caption import caption
     captions={k:caption(r.OUT/('boot-'+k+'.mp4'),r.OUT/('loading-'+k+'.png')) for k in ('skipped','without-stats')}
-    result={'firstPlayAtReady':play,'renderedCaption':{k:v[0] for k,v in captions.items()},'loadingStrip':{k:v[1] for k,v in captions.items()},'builtInWithZeroMods':True,'emulatedBatteryC':heat,'scope':'Isolated Android fixture; Unity wordmark compared with stock at 6 samples/s. Local loading presentation until the Play branch signals readiness; no claim of accelerated engine loading. Both reached title.', 'secondsToMatchedTitle':{'stock':stock_s,'signed':signed_s,'signedWithoutStats':solo_s},'withoutStats':solo,'stockPlaylist':a[2],'installedPlaylist':copy[2],'installedSplashFlags':copy[:2],'androidSplashEnable':True,'unity':unity,'scores':scores,'displayed':samples};result.update(edition=r.EDITION,source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']));(r.OUT/'boot-check.json').write_text(json.dumps(result,indent=2)+'\n');print('::notice title=Boot comparison::'+json.dumps(result))
+    result={'firstPlayAtReady':play,'renderedCaption':{k:v[0] for k,v in captions.items()},'loadingStrip':{k:v[1] for k,v in captions.items()},'builtInWithZeroMods':True,'emulatedBatteryC':heat,'scope':'Isolated Android fixture; Unity wordmark compared with stock at 6 samples/s. Local loading presentation until the Play branch signals readiness; no claim of accelerated engine loading. Both reached title.', 'coldObservations':{'stock':stock_s,'signed':signed_s,'signedWithoutStats':solo_s},'withoutStats':solo,'stockPlaylist':a[2],'installedPlaylist':copy[2],'installedSplashFlags':copy[:2],'androidSplashEnable':True,'unity':unity,'scores':scores,'displayed':samples};result.update(edition=r.EDITION,source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']));(r.OUT/'boot-check.json').write_text(json.dumps(result,indent=2)+'\n');print('::notice title=Boot comparison::'+json.dumps(result))
 if __name__=='__main__':
     try:run()
     except Exception:

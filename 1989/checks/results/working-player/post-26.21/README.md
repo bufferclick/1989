@@ -9,3 +9,11 @@
 - The separate [settings-transfer check](https://github.com/bufferclick/1989/actions/runs/52511359911) saw the Pause sensitivity thumb stay at x=476 after a rail tap targeting 567. No transfer success was claimed. The next fixture drags the observed thumb and still requires both a measured move and the cold restore.
 
 None of these results is a 26.22 release, a handset measurement or a substitute for the complete new-source checks. Keep the [public 26.21 receipts](../../mod-studio/v26.21/README.md) separate.
+
+## Second 26.22 candidate — also held
+
+At [`138c8c6`](https://github.com/bufferclick/1989/commit/138c8c66eaf8f8928cc78a20113a84289eeaf0ad), the [white browser](https://github.com/bufferclick/1989/actions/runs/52514147186/job/162466996849) passed again, including Back, both conflict directions and unchanged installed bytes. The [control faces](https://github.com/bufferclick/1989/actions/runs/52514147267/job/162466996688) all matched (ink overlap .997–1.000). The check dragged Move and Pause and observed the copied appearance on Crouch; its 100% opacity tap landed at the right-exclusive edge of the SeekBar. It did **not** reach the saved-layout test.
+
+The [music job](https://github.com/bufferclick/1989/actions/runs/52514147287/job/162466997116) identified the installed FMOD selections after Files, Cancel and an invalid replacement. It reached the distinct A/B test. Original matched the stock recording (.9959, pre-tap .0596), but two post-tap windows still matched the installed title. The next host mutes at the request, before opening the preview file. No isolation threshold was lowered. The [boot check](https://github.com/bufferclick/1989/actions/runs/52514147199/job/162466996919) stopped on its second launch without a ready handoff. [Transfer](https://github.com/bufferclick/1989/actions/runs/52514147263/job/162466997269) again found the Pause thumb at 476, not 567. Neither was passed off as a success.
+
+The [populated in-place upgrade step](https://github.com/bufferclick/1989/actions/runs/52514147276/job/162466996769) kept the 937-coin balance, Grandpa ownership and GLES3 choice across the staged upgrade from the public 26.21. Its enclosing build failed later on the independent sensitivity check. The [release request](https://github.com/bufferclick/1989/actions/runs/52514147399) failed; no 26.22 OTA was issued from this source.

@@ -45,10 +45,30 @@ def check(r,pkg,intro,on,initial):
         area=bounds(node('HUD play area'));l,t,u,v=area;src=center(node(name+' control'));dest=tuple(round(x) for x in (l+(u-l)*xy[0],t+(v-t)*xy[1]));r.shell('input','swipe',*map(str,(*src,*dest,450)));after=center(node(name+' control'));assert math.dist(dest,after)<=4,(name,src,dest,after)
         return [round(1440*(after[0]-l)/(u-l)),round(720*(after[1]-t)/(v-t))]
     def slider(name,fraction):
-        n=r.ui.wait(lambda n:n.get('package')==pkg and n.get('content-desc','').startswith(name+':'));x,y,u,v=bounds(n);r.shell('input','tap',str(round(x+(u-x)*fraction)),str((y+v)//2));time.sleep(.18)
-        q=r.ui.wait(lambda n:n.get('package')==pkg and n.get('content-desc','').startswith(name+':'));return int(re.search(r'\d+',q.get('content-desc'))[0])
-    stick=drag('Move',(.30,.65));target=drag('Pause',(.74,.61));crouch=center(node('Crouch control'));s=slider('Scale',.69);a=slider('Opacity',.63);assert 145<=s<=170 and 50<=a<=80
-    tap('Apply to all');tap('Crouch control');assert center(node('Crouch control'))==crouch;node(f'Scale: {s}%');node(f'Opacity: {a}%')
+        desc=name+':'
+        which=lambda n:n.get('package')==pkg and n.get('content-desc','').startswith(desc)
+        n=r.ui.wait(which);x,y,u,v=bounds(n)
+        # Android Rects are right-exclusive: (right, centreY) is outside the
+        # SeekBar. Stay inside even when requesting its maximum; read back what
+        # the actual control accepted, never assign a value by instrumentation.
+        at=max(x,min(u-min(6,max(1,(u-x)//32)),round(x+(u-x)*fraction)));r.shell('input','tap',str(at),str((y+v)//2))
+        result=int(re.search(r'\d+',r.ui.wait(which).get('content-desc'))[0])
+        if fraction==1.:assert result==100,(name,(x,u),at,result)
+        return result
+    # Exercise Crouch, Discard, and check that the draft did not move it.
+    # Keep that stock silhouette independent of the controls whose new gameplay
+    # locations are under test. The other five drags stay in the saved draft.
+    crouch=center(node('Crouch control'));moves={'Crouch':drag('Crouch',(.21,.35))}
+    tap('Discard');intro.frame(pkg,'discarded-in-pause',intro.PAUSE,intro.OPTIONS);editor();assert center(node('Crouch control'))==crouch
+    for name,xy in [('Interact',(.82,.29)),('Drop',(.55,.82)),('Use',(.84,.74)),('Move',(.30,.65)),('Pause',(.74,.61))]:
+        moves[name]=drag(name,xy)
+    stick=moves['Move'];target=moves['Pause'];s=slider('Scale',.69);a=slider('Opacity',.63);assert 145<=s<=170 and 50<=a<=80,(s,a)
+    def centers():
+        ns=r.ui.tree();return {k:center(next(n for n in ns if n.get('package')==pkg and n.get('content-desc')==k+' control')) for k in moves}
+    before=centers();tap('Apply to all');after=centers()
+    # A half-pixel centre will round to the next pixel when its extent changes parity.
+    assert all(max(abs(a-b) for a,b in zip(before[k],after[k]))<=1 for k in before),(before,after)
+    tap('Crouch control');node(f'Scale: {s}%');node(f'Opacity: {a}%')
     # Keep a second independent bright stick and stock crouch witness for gameplay matching.
     for n in ('Move','Crouch'):
         tap(n+' control');assert slider('Scale',.34)==100;assert slider('Opacity',1.)==100
@@ -59,6 +79,9 @@ def check(r,pkg,intro,on,initial):
     time.sleep(1);raw=r.base.snap(pkg);cold=_stick(raw);assert math.dist(cold,moved)<=6;second=gear(raw,initial,target,base['size']*s/100);assert abs(second['alpha']-a/100)<.19 and abs(first['size']-second['size'])<6;pause(*hit,'cold-enlarged-hit');(r.OUT/'cold-layout.png').write_bytes(raw)
     installed=r.identity(r.installed_copy(pkg));assert installed==on
     r.home();r.own('Play installed game');doc=export(custom=True);saved=doc['betterControls'];assert saved['Settings'][2:]==[s,a,True] and list(saved['Joystick'][2:])==[100,100,True]
+    for name,k in [('Move','Joystick'),('Pause','Settings'),('Interact','Main'),('Drop','Drop'),('Use','Use')]:
+        x,y,_,_,edited=saved[k];assert edited and math.dist([1440*x,720*y],moves[name])<5,(name,saved[k],moves[name])
+    assert saved['Crouch'][2:]==[100,100,False],saved['Crouch']
     assert math.dist([1440*saved['Settings'][0],720*saved['Settings'][1]],target)<5
     # Explicit export/import must carry the live rows, and reject invalid replacement.
     bad=json.loads(json.dumps(doc));bad['betterControls']['Settings'][3]=101;select(bad,'invalid-layout.settings');r.own('Not a compatible global.settings',how='prefix');imported=json.loads(json.dumps(doc));imported['betterControls']['Joystick'][:2]=[.42,.60]
@@ -66,4 +89,4 @@ def check(r,pkg,intro,on,initial):
     r.base.start(pkg,r.STATS_ACTIVITY);title(pkg);intro.tap(pkg,340,390);start_from_options(r,pkg,intro,'import-live',granny=False,hud_boxes=((136,96,194,228),));time.sleep(1)
     imported_stick=_stick(r.base.snap(pkg));assert math.dist(imported_stick,[.42*1440,.60*720])<=8 and math.dist(imported_stick,cold)>120
     r.home();r.own('Play installed game');restored=export(custom=True,name='import-readback.settings');assert restored['betterControls']==imported['betterControls']
-    return dict(liveRuntime=True,importedStick=imported_stick,presetFaces=inks,stockGear=base,testGear=first,coldGear=second,stockStick=original,testStick=moved,coldStick=cold,scale=s,opacity=a,oldLocationIgnored=True,enlargedHit=list(hit),coldHit=True,applyAllKeptCenters=True,portableLayoutRestored=True,apk=on['sha256'],coldApk=installed['sha256'],pids=[int(oldpid),int(pid)])
+    return dict(liveRuntime=True,editorDrags=moves,importedStick=imported_stick,presetFaces=inks,stockGear=base,testGear=first,coldGear=second,stockStick=original,testStick=moved,coldStick=cold,scale=s,opacity=a,oldLocationIgnored=True,enlargedHit=list(hit),coldHit=True,applyAllKeptCenters=True,portableLayoutRestored=True,apk=on['sha256'],coldApk=installed['sha256'],pids=[int(oldpid),int(pid)])
