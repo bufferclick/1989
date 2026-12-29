@@ -16,7 +16,10 @@ def trial(level, title):
     for key in KEYS:
         for d in 'xyasz':
             tr=sprites.named('UI_Elements/1989 layout signals/1989 '+key+' '+d);g=tr.read().m_GameObject.m_PathID
-            o,=[built.objects[p['component']['m_PathID']] for p in built.objects[g].read_typetree()['m_Component'] if built.objects[p['component']['m_PathID']].type.name=='MonoBehaviour'];v=level.typed(o);assert level.script(o)[1]=='UnityEngine.UI.InputField'
+            o,=[built.objects[p['component']['m_PathID']] for p in built.objects[g].read_typetree()['m_Component'] if built.objects[p['component']['m_PathID']].type.name=='MonoBehaviour']
+            if not o.parse_monobehaviour_head().m_Script.m_PathID:
+                source=title.objects[4542];expected=level.typed(source);actual=o.read_typetree(nodes=level.node(source));raise ValueError(('UI relay header',o.get_raw_data()[:36].hex(),source.get_raw_data()[:36].hex(),list(expected)[:10],expected['m_Script'],actual['m_Script']))
+            v=level.typed(o);assert level.script(o)[1]=='UnityEngine.UI.InputField'
             for c in v['m_OnValueChanged']['m_PersistentCalls']['m_Calls']:
                 assert c['m_MethodName']=='CrossFade' and built.objects[c['m_Target']['m_PathID']].type.name=='Animation'
     print('::notice title=HUD host asset::Verified six families in the serialized house; game interaction still needs a device.',flush=True)
