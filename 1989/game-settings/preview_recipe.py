@@ -38,4 +38,8 @@ def write(apk,path):
             with z.open(member) as f:f.seek(off);raw=f.read(n)
             result[k]=dict(member=member,offset=off,bytes=n,**spec(raw));print('::notice title=Original preview framing::'+k+' '+str(result[k]['ms'])+' ms; '+str(len(result[k]['pages']))+' pages',flush=True)
     path.write_text(json.dumps(result,separators=(',',':')))
-if __name__=='__main__':write(Path(sys.argv[1]),Path(sys.argv[2]))
+if __name__=='__main__':
+    try:write(Path(sys.argv[1]),Path(sys.argv[2]))
+    except Exception:
+        import traceback
+        print('::error title=Original preview recipe::'+' | '.join(traceback.format_exc(limit=5).splitlines())[-1600:]);raise
