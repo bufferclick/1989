@@ -91,7 +91,15 @@ def check(r,pkg,intro,on,initial):
         (r.OUT/(label+'.png')).write_bytes(raw);return last,raw
     r.screen('live-drag-and-appearance.png');tap('Test in game');intro.frame(pkg,'test-back-in-pause',intro.PAUSE,intro.OPTIONS);resume('test-running')
     moved,raw=read_stick('live-before-save',stick,8);first=gear(raw,initial,target,base['size']*s/100);assert abs(first['alpha']-a/100)<.19,(a,first)
-    intro.tap(pkg,63,60);intro.frame(pkg,'old-gear-ignored',intro.HUD,((136,96,194,228),));hit=(target[0]+base['size']//2+5,target[1]);pause(*hit,'new-enlarged-hit');editor();tap('Save');resume('saved-resume');oldpid=r.shell('pidof',pkg)
+    intro.tap(pkg,63,60);intro.frame(pkg,'old-gear-ignored',intro.HUD,((136,96,194,228),))
+    hit=(target[0]+base['size']//2+5,target[1]);pause(*hit,'new-enlarged-hit')
+    print('::notice title=Tested live layout::'+json.dumps(dict(stick=moved,requested=stick,defaultStick=original,gear=first,oldIgnored=True,enlargedHit=hit)),flush=True)
+    oldpid=r.shell('pidof',pkg);assert re.fullmatch(r'\d+',oldpid);editor();tap('Save')
+    # Don't send Resume while Android is still handing focus back from Save.
+    # Match the real Pause in the *same* game process; never relaunch to obtain it.
+    intro.frame(pkg,'saved-back-in-pause',intro.PAUSE,intro.OPTIONS)
+    assert r.shell('pidof',pkg)==oldpid,'Save left the original game process'
+    resume('saved-resume')
     r.base.start(pkg,r.STATS_ACTIVITY);title(pkg);pid=r.shell('pidof',pkg);assert int(pid)!=int(oldpid);intro.tap(pkg,340,390);start_from_options(r,pkg,intro,'cold-live',granny=False,hud_boxes=((136,96,194,228),))
     cold,raw=read_stick('live-after-cold',stick,8);second=gear(raw,initial,target,base['size']*s/100);assert abs(second['alpha']-a/100)<.19 and abs(first['size']-second['size'])<6;pause(*hit,'cold-enlarged-hit');(r.OUT/'cold-layout.png').write_bytes(raw)
     installed=r.identity(r.installed_copy(pkg));assert installed==on
