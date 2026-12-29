@@ -16,6 +16,7 @@ PROFILES = {
     'retention': ('1989-mod-studio', 'build', 'populated-save-retention'),
     'hunt': ('1989-game-settings-device', 'device', 'signed-settings-check_hunt'),
     'settings': ('1989-settings-file', 'settings', 'observed-settings-file'),
+    'controls': ('1989-better-controls', 'controls', 'better-controls-gameplay'),
 }
 REPO = 'bufferclick/1989'
 BRANCH = 'arena/8537d727-captest'
@@ -29,7 +30,7 @@ def verified_archive(row):
     workflow, name, archive = PROFILES[row['profile']]
     kind = row.get('inspection', 'last-frame')
     inspections = {'skin': {'last-frame', 'whole-body', 'paired-models'},
-                   'retention': {'last-frame', 'retention-stop'}, 'budget': {'last-frame'}, 'hunt': {'hunt-cue'}, 'settings': {'pause-slider'}}
+                   'retention': {'last-frame', 'retention-stop'}, 'budget': {'last-frame'}, 'hunt': {'hunt-cue'}, 'settings': {'pause-slider'}, 'controls': {'live-hud'}}
     assert kind in inspections[row['profile']]
     # Only the complete paired visual report can select a *successful* test.
     conclusion = 'success' if kind == 'paired-models' else 'failure'
@@ -209,12 +210,33 @@ def pause_slider(z):
     print('::notice title=Pause drag comparison::'+json.dumps({key:round(ImageStat.Stat(diff.crop(box)).mean[0],3) for key,box in [('sensitivity',(413,198,623,239)),('volume',(809,198,1030,239)),('panel',(350,130,1090,275)),('room',(1150,40,1390,310))]}),flush=True)
 
 
+def live_hud(z):
+    """Three named gameplay/editor images around Test; no custom file paths or saved documents."""
+    import base64
+    from PIL import Image
+    for name in ('original-controls.png','live-drag-and-appearance.png','live-before-save.png'):
+        data=member(z,name,4<<20)
+        with Image.open(io.BytesIO(data)) as im:
+            assert im.format=='PNG' and im.size==(1440,720)
+            image=im.convert('RGB')
+        for width in (512,432,352,288,224,160):
+            thumb=image.resize((width,width//2),Image.Resampling.LANCZOS);stream=io.BytesIO();thumb.save(stream,'JPEG',quality=55)
+            jpeg=stream.getvalue()
+            if len(jpeg)<=5750:break
+        payload=base64.b64encode(jpeg).decode();assert len(payload)<=7800
+        for at in range(0,len(payload),2700):
+            meta={} if at else dict(pngSHA256=hashlib.sha256(data).hexdigest(),thumbnailSHA256=hashlib.sha256(jpeg).hexdigest())
+            print('::notice title=Live layout '+name+'::'+json.dumps(dict(meta,offset=at,jpeg=payload[at:at+2700]),separators=(',',':')),flush=True)
+
+
 def main():
     from PIL import Image
     root = ROOT/'checks/results/working-player'
     row = json.loads((root/'frame-request.json').read_bytes())
     kind = row.get('inspection','last-frame')
     with zipfile.ZipFile(io.BytesIO(verified_archive(row))) as z:
+        if kind == 'live-hud':
+            live_hud(z);return
         if kind == 'pause-slider':
             pause_slider(z);return
         if kind == 'hunt-cue':

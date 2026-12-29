@@ -1,10 +1,10 @@
 {
-  "profile": "settings",
-  "inspection": "pause-slider",
-  "run": 52563781470,
-  "job": 162637587471,
+  "profile": "controls",
+  "inspection": "live-hud",
+  "run": 52563781519,
+  "job": 162637586167,
   "source": "f31dc0c67a64f21099d0943b7a98fca3d14be258",
-  "archive": 18161763637,
-  "digest": "sha256:2a8a48a45eeff20ff3dd0582d8693268a73a656e5ae604ac40e8802755e765b3",
-  "stage": "Inspect only the two actual signed Pause panels captured around the failed sensitivity drag. This review is diagnostic, not a settings or release pass."
+  "archive": 18163283773,
+  "digest": "sha256:bc634d7b8bbc4b1638b5ce21ef48c924a4d2885dbf26e6883bd7691697f47e63",
+  "stage": "Compare the three retained Android captures around Test in game. Locate the actual controls, without assuming the editor coordinates equal the rendered gameplay result."
 }
