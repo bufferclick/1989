@@ -85,6 +85,14 @@ class ModCatalogueTest {
         val mismatch=current.copy(release=null,unavailable="No verified file")
         assertEquals(listOf(mismatch),EditionMods.join(listOf(mismatch),listOf(r),"26.20"))
     }
+    @Test fun liveHostDirectionsAreBoundToTheIssuedControlsFamily(){
+        val r=ModUpdates.parse(feed(row()),"26.22",tag).single().copy(id="buffer.better-controls",version="1.0",bundle="bb038577-0a46-4b75-baa8-6a6459fca4dd")
+        val old=ModDirectory.Card(r.id,"Better Controls","bufferclick","Gameplay","Build a preset and sign",r.version,null,"No verified file",r)
+        fun show(card:ModDirectory.Card,edition:String)=EditionMods.join(listOf(card),emptyList(),edition).single()
+        assertEquals(old,show(old,"26.21"));val updated=show(old,"26.22")
+        assertTrue(updated.description.contains("Test or Save"));assertEquals(old,updated.copy(description=old.description))
+        val unrelated=old.copy(family=r.copy(bundle=family));assertEquals(unrelated,show(unrelated,"26.22"))
+    }
     @Test fun modTagDiscoveryDoesNotSelectPlayerOrCompilerTags() {
         fun packet(s:String)="%04x".format(s.length+4)+s
         val ad=packet("# service=git-upload-pack\n")+"0000"+listOf("1989-player-v26.99","roto-compiler-26.99",tag,tag+"^{}","roto-mods-preview-26.19").joinToString("") {

@@ -30,4 +30,11 @@ def add(ui,play,quit):
     edge,_=bank.trans('Original Play border',rt,rect=True,layer=ui.layer,m_AnchorMin=xy(0,0),m_AnchorMax=xy(1,1),m_Pivot=xy(.5,.5));ui.render(edge);t=copy.deepcopy(base);t.update(m_GameObject=ref(edge),m_Sprite=ref(border_id),m_Type=1,m_FillCenter=False,m_RaycastTarget=False);bank.component(edge,bank.insert(image,t))
     outline=ui.component(path,'UnityEngine.UI.Outline');t=copy.deepcopy(ui.level.typed(outline));t['m_GameObject']=ref(back);bank.component(back,bank.insert(outline,t))
     fg,_=bank.trans('Lettering',rt,rect=True,layer=ui.layer,m_AnchorMin=xy(0,0),m_AnchorMax=xy(1,1),m_Pivot=xy(.5,.5));ui.render(fg);t=copy.deepcopy(base);t.update(m_GameObject=ref(fg),m_Sprite=ref(sprite),m_UseSpriteMesh=False,m_PreserveAspect=False,m_RaycastTarget=False);bank.component(fg,bank.insert(image,t))
-    t=copy.deepcopy(ui.level.typed(button));t.update(m_GameObject=ref(g),m_TargetGraphic=ref(graphic));t['m_Navigation']['m_Mode']=0;t['m_OnClick']['m_PersistentCalls']['m_Calls']=[copy.deepcopy(c) for c in ui.level.typed(button)['m_OnClick']['m_PersistentCalls']['m_Calls'] if c['m_MethodName'] in ('OnClickSound','set_volume')]+[ui.url('roto1989-game://settings/mods')];bank.component(g,bank.insert(button,t))
+    # Play and Mod Menu each open a large UI surface. Start the actual stock
+    # click at its authored volume BEFORE the OpenURL callback builds the page.
+    # Don't stack a second click, turn up the music or delay the new surface.
+    from play_feedback import title_cue
+    t=copy.deepcopy(ui.level.typed(button));t.update(m_GameObject=ref(g),m_TargetGraphic=ref(graphic));t['m_Navigation']['m_Mode']=0
+    events=t['m_OnClick']['m_PersistentCalls']
+    events['m_Calls']=title_cue(events['m_Calls'],ui.call('Play',2102,'UnityEngine.AudioSource, UnityEngine.AudioModule',1))+[ui.url('roto1989-game://settings/mods')]
+    bank.component(g,bank.insert(button,t))

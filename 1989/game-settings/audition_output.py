@@ -42,11 +42,8 @@ def original_window(raw,peak_ms,source_offset):
 
 
 def audition_pcm(tap):
-    from tone_monitor import CUE_RATE,pulse_click_pcm
-    from imageio_ffmpeg import get_ffmpeg_exe
-    # Exactly TAP_LEAD_IN worth of samples from the dedicated output sink have
-    # already been read when tap runs. No microphone, wall-clock/WebM offset,
-    # best channel, repeated tap or recording of the user's music.
-    stereo=np.frombuffer(pulse_click_pcm(tap),'<i2').reshape(-1,2).astype(np.int32)
-    mono=(stereo.sum(1)//2).astype('<i2').tobytes()
-    return subprocess.run([get_ffmpeg_exe(),'-nostdin','-loglevel','error','-f','s16le','-ar',str(CUE_RATE),'-ac','1','-i','pipe:0','-ar',str(RATE),'-f','s16le','pipe:1'],input=mono,capture_output=True,check=True,timeout=10).stdout
+    # beforeCompareTitle and afterCompareTitle use this very same emulator
+    # console route. A named host Pulse sink can exist yet contain only digital
+    # silence. Never switch backend based on the preview we want to verify.
+    from tone_monitor import measure_output
+    return measure_output(lambda pcm:pcm,tap)

@@ -2,15 +2,20 @@
 Keep the authored clip, volume, source, page transitions and GameManager.OnClickPlay.
 """
 
-def prioritize(calls,direct):
-    def unique(name,target):
-        indexes=[i for i,c in enumerate(calls) if c['m_MethodName']==name]
-        if len(indexes)!=1:raise ValueError('Expected one stock Play '+name)
-        i=indexes[0]
-        if calls[i]['m_Target']!={'m_FileID':0,'m_PathID':target}:raise ValueError('Wrong Play '+name+' target')
-        return i
-    callback=unique('OnClickSound',4240);volume=unique('set_volume',2102);unique('OnClickPlay',4240)
-    v=calls[volume]
+def unique(calls,name,target):
+    hits=[c for c in calls if c['m_MethodName']==name]
+    if len(hits)!=1 or hits[0]['m_Target']!={'m_FileID':0,'m_PathID':target}:
+        raise ValueError('Missing or ambiguous title '+name)
+    return hits[0]
+
+
+def title_cue(calls,direct):
+    unique(calls,'OnClickSound',4240);v=unique(calls,'set_volume',2102)
     if (v['m_Mode'],v['m_Arguments']['m_FloatArgument'])!=(4,1.) or direct['m_MethodName']!='Play' or direct['m_Target']!=v['m_Target'] or direct['m_Mode']!=1:
         raise ValueError('Unknown stock title feedback')
-    return [v,direct]+[c for i,c in enumerate(calls) if i not in (callback,volume)]
+    return [v,direct]
+
+
+def prioritize(calls,direct):
+    unique(calls,'OnClickPlay',4240)
+    return title_cue(calls,direct)+[c for c in calls if c['m_MethodName'] not in ('OnClickSound','set_volume')]

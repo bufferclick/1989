@@ -1,7 +1,7 @@
 """An issued 26.21 receipt cannot certify a live layout or v26.22 playback."""
 import json, unittest
 from pathlib import Path
-from feature_evidence import observed
+from feature_evidence import observed, audition_comparison
 from repair_upgrade import check_players
 from retention_evidence import retention
 
@@ -14,6 +14,18 @@ class Edition22(unittest.TestCase):
             public=rows[kind]['observation'];observed(kind,public)
             with self.subTest(kind=kind),self.assertRaises((ValueError,KeyError)):
                 observed(kind,public|dict(edition='26.22'))
+
+    def test_silent_or_partly_mixed_output_is_not_a_working_original(self):
+        quiet=dict(title=0,background=0)
+        choice=dict(before=quiet,mixedWindows=0,longest=dict(title=0,background=19),stock=dict(peak=.08))
+        original=dict(before=quiet,longest=quiet,audible=26,stock=dict(peak=.98,beforeTap=.03,atMs=2300),fromMs=1410,playing=dict(windows=20,longest=quiet))
+        ab=dict(selected=choice,original=original,titleAroundPage=[39,42],stopStockPeak=.03)
+        def check(**change):audition_comparison(dict(installedAndPendingLabels=True,auditions=ab|change))
+        check()
+        for change in (dict(original=original|dict(audible=0)),dict(original=original|dict(longest=quiet|dict(title=2))),
+                       dict(original=original|dict(playing=dict(windows=18,longest=quiet))),dict(selected=choice|dict(mixedWindows=1)),
+                       dict(titleAroundPage=[42,0]),dict(stopStockPeak=.96)):
+            with self.subTest(change=change),self.assertRaises(ValueError):check(**change)
 
     def test_requires_actual_public_predecessor_and_retained_gles_choice(self):
         public=json.loads((ROOT/'record.json').read_bytes())['manager']

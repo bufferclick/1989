@@ -134,7 +134,7 @@ def run(*,playback=False):
         audition('selected');a=auditions['selected'];assert a['before']['title']==0 and a['before']['background']==0 and a['mixedWindows']==0 and a['longest']['background']>=5 and a['stock']['peak']<.35,a
         audition('original');b=auditions['original'];assert b['playing']['windows']==20 and b['playing']['longest']['title']==0 and b['playing']['longest']['background']==0 and b['before']['title']==0 and b['fromMs']>=1200 and b['longest']['title']==0 and b['longest']['background']==0 and b['stock']['peak']>=.65 and b['stock']['beforeTap']<.35 and b['stock']['atMs']>=1200,b
         r.ui.tap(control('Stop'));silent=audition_pcm(None);post=classify(silent,dict.fromkeys(chosen,1.));stopped=match(silent,original)
-        assert max(post['longest'].values())==0 and stopped['peak']<.35,(post,stopped)
+        assert max(post['longest'].values())==0 and classify(silent[-4*RATE:],dict.fromkeys(chosen,1.))['audible']==0 and stopped['peak']<.35,(post,stopped)
         back_from_music();listen('afterCompareTitle');music()
         auditions['titleAroundPage']=[measured[k]['longest']['title'] for k in ('beforeCompareTitle','afterCompareTitle')]
         assert min(auditions['titleAroundPage'])>=5;auditions['stopStockPeak']=stopped['peak']

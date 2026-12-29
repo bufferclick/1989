@@ -31,6 +31,19 @@ def require(ok,why):
     if not ok:raise ValueError(why)
 
 
+def audition_comparison(row):
+    ab=row['auditions'];chosen,original=ab['selected'],ab['original'];playing=original['playing']
+    require(row.get('installedAndPendingLabels') and len(ab['titleAroundPage'])==2 and min(ab['titleAroundPage'])>=5,
+            'Missing installed/pending labels or audible title before and after the quiet comparison page')
+    require(chosen['before']['title']==chosen['before']['background']==0 and chosen['mixedWindows']==0 and
+            chosen['longest']['background']>=5 and chosen['stock']['peak']<.35, 'Selected did not play the distinct draft by itself')
+    require(original['before']['title']==0 and original['longest']['title']==original['longest']['background']==0 and
+            original['audible']>=5 and original['stock']['peak']>=.65 and original['stock']['beforeTap']<.35 and
+            original['stock']['atMs']>=1200 and original['fromMs']>=1200, 'Original was silent, mixed or already playing')
+    require(playing['windows']==20 and playing['longest']['title']==playing['longest']['background']==0 and ab['stopStockPeak']<.35,
+            'Missing complete isolated Original onset or Stop')
+
+
 def observed(kind,row):
     built_in=edition_code(row.get('edition','26.18'))>=26020
     if kind=='skin-device':
@@ -110,7 +123,7 @@ def observed(kind,row):
         require(row['captions']==['Auto','OpenGL ES 3'] and row['inactiveFov']==65 and len(set(row['fpsLimits']))==2 and row['coldGles3'] and row['openFrames']>=8,'Missing cold settings or advancing frames')
     elif kind=='song-files':
         if edition_code(row.get('edition','26.18'))>=26022:
-            ab=row['auditions'];require(len(ab['titleAroundPage'])==2 and min(ab['titleAroundPage'])>=5 and ab['stopStockPeak']<.35 and ab['selected']['before']['title']==0 and ab['selected']['mixedWindows']==0 and ab['original']['playing']['windows']==20 and ab['original']['playing']['longest']['title']==ab['original']['playing']['longest']['background']==0 and ab['original']['before']['title']==0 and ab['original']['fromMs']>=1200 and row['installedAndPendingLabels'] and ab['selected']['before']['background']==0 and ab['selected']['longest']['background']>=5 and ab['original']['longest']['background']==0 and ab['original']['longest']['title']==0 and ab['original']['audible']>=5 and ab['selected']['stock']['peak']<.35 and ab['original']['stock']['peak']>=.65 and ab['original']['stock']['beforeTap']<.35 and ab['original']['stock']['atMs']>=1200,'Missing active/pending or audible A/B comparison')
+            audition_comparison(row)
         c=row.get('clicks',{});level=row.get('mediaLevel',[])
         require(row.get('clickChannel')=='stereo downmix' and len(level)==2 and 0<level[0]<=level[1], 'Missing fixed emulator media level and output')
         require(set(c)=={'noTap','Play','Mod Menu','Close'} and c['noTap']['peak']<.35 and c['noTap'].get('fixtureTitleWindows',0)>=5 and
