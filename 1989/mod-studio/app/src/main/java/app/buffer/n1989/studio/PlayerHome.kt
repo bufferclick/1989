@@ -10,7 +10,7 @@ import app.buffer.n1989.DeskUi
 import app.buffer.n1989.Library
 import app.buffer.n1989.R
 
-internal enum class Next { CHOOSE_GAME, SIGN, WORKING, INSTALL }
+internal enum class Next { CHOOSE_GAME, SIGN, WORKING, INSTALL, PLAY }
 
 /** The player sees a library and one next step. Pickers and advanced actions live off this screen. */
 internal class PlayerHome(private val activity: Activity, private val artwork: ModArtwork) {
@@ -158,6 +158,7 @@ internal class PlayerHome(private val activity: Activity, private val artwork: M
         } else {
             val label = when (next) {
                 Next.CHOOSE_GAME -> "Choose original APK"
+                Next.PLAY -> "Play installed game"
                 Next.INSTALL -> "Install game"
                 Next.SIGN -> "Sign Granny with ${stack.countText}"
                 Next.WORKING -> error("No action while working")

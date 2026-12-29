@@ -24,7 +24,7 @@ private fun poolString(src:ByteArray,old:String,fresh:String,utf8:Boolean):ByteA
     if(utf8){dst[end]=fresh.length.toByte();dst[end+1]=text.size.toByte()} else out.putShort(end,fresh.length.toShort())
     text.copyInto(dst,end+2);out.putInt(4,dst.size);out.putInt(pool+4,end-pool+extra);out.putInt(pool+16,flags and 1.inv());out.putInt(pool+h+idx*4,end-first);return dst
 }
-internal class StudioPlan(c:Context,private val stack:Stack,private val global:Boolean,private val scope:String):GameCopyPlan {
+internal class StudioPlan(c:Context,private val stack:Stack,private val global:Boolean,private val scope:String,private val buildStamp:String,cards:List<ModDirectory.Card>):GameCopyPlan {
     private fun read(c:Context,n:String)=JSONObject(c.assets.open(n).bufferedReader().use{it.readText()})
     private val title=Scene(read(c,"profile.json"));private val spec=read(c,"wake.json").also{require(it.getString("stock")==STOCK_SHA && it.getInt("schema")==1)}
     override val packageId=stack.branding.id.also{require(studioPackage(it))}
@@ -54,10 +54,10 @@ internal class StudioPlan(c:Context,private val stack:Stack,private val global:B
     }
     override val extraImages=if(stack.icon==null) emptySet() else spec.getJSONObject("icons").keys().asSequence().toSet()
     private fun encoded(value:String)=android.util.Base64.encodeToString(value.toByteArray(Charsets.UTF_8),android.util.Base64.NO_WRAP)
-    private val catalogue=org.json.JSONArray().also { out->for(r in stack.rows){val capabilities=stack.winners.filterValues{it==r.id}.keys
-        out.put(JSONObject().put("name",r.manifest.getString("title")).put("version",r.manifest.getString("version")).put("on",r.on).put("slots",org.json.JSONArray(capabilities.toList())))
-    } }
-    override val gameConfig=("meter=${stack.stats}\ncatalogue=${encoded(catalogue.toString())}\nmanager=$manager\nprofile=$scope\nbetter=${stack.better}\noptimized=$optimized\nsaturation=${stack.saturation}\nmenu=${stack.menu?.let { android.util.Base64.encodeToString(it.toString().toByteArray(Charsets.UTF_8),android.util.Base64.NO_WRAP) } ?: ""}\n"+
+    private val context=c
+    private val catalogue=GameCatalogue(c,stack,cards)
+    override fun presentation(stock:java.util.zip.ZipFile)=catalogue.art.toMutableMap().also { out->if(stack.better)for((key,bmp) in ControlFaces.read(context,stock)){val bytes=ByteArrayOutputStream();try{check(bmp.compress(Bitmap.CompressFormat.PNG,100,bytes))}finally{bmp.recycle()};out["pad-$key.png"]=bytes.toByteArray()} }
+    override val gameConfig=("hudSeed=${controls?.encode().orEmpty()}\nedition=${c.packageManager.getPackageInfo(c.packageName,0).versionName}\nlibraryStamp=${GameChanges.library(stack)}\nvisual=${if(stack.textures)SkinProfile.current(c,scope).orEmpty() else ""}\nbuildStamp=$buildStamp\ntracks=${encoded((music?.installed ?: JSONObject()).toString())}\nintroMode=${stack.intro && modes.use("intro")}\nmeter=${stack.stats}\ncatalogue=${encoded(catalogue.rows.toString())}\nmanager=$manager\nprofile=$scope\nbetter=${stack.better}\noptimized=$optimized\nsaturation=${stack.saturation}\nmenu=${stack.menu?.let { android.util.Base64.encodeToString(it.toString().toByteArray(Charsets.UTF_8),android.util.Base64.NO_WRAP) } ?: ""}\n"+
             (if(global) "settingsTransfer=merge/1\nrendererReset=auto/1\nsettingsManager=${c.packageName}\nsettingsSigner=${hash(requireNotNull(c.packageManager.getPackageInfo(c.packageName,android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES).signingInfo).apkContentsSigners.single().toByteArray())}\n" else "")).toByteArray(Charsets.US_ASCII)
     override val frameMeter= read(c,"frame-meter.json").let { spec ->
         val data=c.assets.open("frame-meter.bin").use { it.readBytes() };require(data.size==spec.getInt("bytes") && hash(data)==spec.getString("sha256"));spec.getString("member") to data

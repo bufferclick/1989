@@ -31,8 +31,8 @@ internal class ModArtwork(private val context: Context, private val library: Lib
             "buffer.stick-left" to R.drawable.mod_left_middle,
             "buffer.stick-low" to R.drawable.mod_low_middle)
         fun catalogueArt(id:String)=official[id]
-    }
-    private val curated=mapOf("ab106454-62d5-439d-a57a-405263128337" to "buffer.speedrun","16978da8-36a3-4a52-a854-3304743086b3" to "buffer.performance-stats",
+        fun known(r:Library.Item)=r.bundle?.let(curated::get)?.let(::catalogueArt)
+        private val curated=mapOf("ab106454-62d5-439d-a57a-405263128337" to "buffer.speedrun","16978da8-36a3-4a52-a854-3304743086b3" to "buffer.performance-stats",
         "9a541bb9-3688-46f3-9add-12e3051acc94" to "buffer.no-start-credits","2eb0c1a6-69ec-4515-876b-db1c7f5c5829" to "buffer.granny-spawn-selector",
         "86bf0f8c-f696-418f-9223-5fd033a7d70b" to "buffer.granny-optimized","bb038577-0a46-4b75-baa8-6a6459fca4dd" to "buffer.better-controls",
         "3f3e4fe0-aedb-4f38-abaa-56c411b30e18" to "buffer.granny-textures","c92504d8-b1c5-4b35-aec2-6f8bd419963b" to "buffer.double-saturation",
@@ -46,10 +46,12 @@ internal class ModArtwork(private val context: Context, private val library: Lib
         "c46976f2-0daa-46fc-9790-7c99ce7d9c66" to "buffer.stick-left",
         "a83fee52-f9e4-4830-8214-d23d592b433c" to "buffer.stick-low")
 
+    }
+
     fun badge(row: Library.Item, ui: DeskUi): View {
         val files = row.manifest.getJSONArray("files")
         val entries = (0 until files.length()).map(files::getJSONObject).associateBy { it.getString("path") }
-        val known = row.bundle?.let(curated::get)?.let(::catalogueArt)
+        val known = known(row)
         val path = when { LIBRARY_ICON in entries -> LIBRARY_ICON; known == null && ICON in entries -> ICON; else -> null }
         val bitmap = path?.let {
             val digest = entries.getValue(it).getString("sha256")

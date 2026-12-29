@@ -75,7 +75,7 @@ final class GlobalSettings {
         ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] buf=new byte[4096];int n;
         while((n=in.read(buf))!=-1){check(n>0&&out.size()+n<=LIMIT);out.write(buf,0,n);}String[] layout=supportsLayout?new String[1]:null;Map<String,Object> v=parse(out.toByteArray(),layout);
         for(Map.Entry<String,?> e:player.getAll().entrySet())if(v.containsKey(e.getKey()))check(group(v.get(e.getKey()))==group(e.getValue()));
-        check(c.getSharedPreferences(PENDING,0).edit().putString("document",new String(format(v,null),StandardCharsets.UTF_8)).putString("id",UUID.randomUUID().toString()).commit());return layout==null?null:layout[0];
+        check(c.getSharedPreferences(PENDING,0).edit().putString("document",new String(format(v,null),StandardCharsets.UTF_8)).putString("layout",layout==null?null:layout[0]).putString("id",UUID.randomUUID().toString()).commit());return layout==null?null:layout[0];
     }
     static void applyPending(Context c,SharedPreferences player){
         if(player==null)return;SharedPreferences p=c.getSharedPreferences(PENDING,0);String doc=p.getString("document",null),id=p.getString("id",null);
@@ -85,6 +85,6 @@ final class GlobalSettings {
             for(Map.Entry<String,Object> row:v.entrySet()){String k=row.getKey();Object val=row.getValue();switch(group(val)){
                 case 0:e.putInt(k,(Integer)val);break;case 1:e.putFloat(k,(Float)val);break;case 2:e.putBoolean(k,(Boolean)val);break;case 3:e.putString(k,(String)val);break;default:throw new IOException();}}
             if(!e.putString(APPLIED,id).commit())return;
-        }p.edit().remove("document").remove("id").commit();}catch(IOException|RuntimeException invalid){android.util.Log.w("RotoGlobalSettings","Saved import was not applied");}
+        }String pads=p.getString("layout",null);if(pads!=null && !c.getSharedPreferences(PlayerPanel.STORE,0).edit().putString(LiveHud.STORE_KEY,pads).commit())return;p.edit().remove("document").remove("layout").remove("id").commit();}catch(IOException|RuntimeException invalid){android.util.Log.w("RotoGlobalSettings","Saved import was not applied");}
     }
 }

@@ -2,9 +2,7 @@
 Only the first-party recipe knows these fields. Imported packs select the editor;
 they cannot provide offsets, callback names, intent targets or executable members.
 """
-import struct
 from selector import Bank
-from markers import encode
 from recipe import one,require,read
 from scene import ref
 
@@ -13,9 +11,9 @@ NAMES=('Main','Drop','Crouch','Use','Joystick','Settings')
 def author(level,body):
     bank=Bank(read(body),level);sf=bank.sf;control=sf.objects[26978]
     require(level.script(control)[1]=='ControlsAndShit','Different positioning component')
-    controls=level.typed(control);records=[]
-    # Preserve the real Pause -> Controls Positioning button, ALL its listeners and
-    # the game-owned preference writer. Appearance presets are separate build defaults.
+    controls=level.typed(control)
+    # Reuse the real Pause entry and identify the original input families from
+    # the serialized stock preference reader, not the names of pictured faces.
     panel=bank.named('UI_Elements/ControlsManagement').read().m_GameObject.m_PathID
     def opens(o):
         if o.type.name!='MonoBehaviour' or level.script(o)[1]!='UnityEngine.UI.Button':return False

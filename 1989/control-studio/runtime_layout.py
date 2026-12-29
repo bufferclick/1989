@@ -6,7 +6,6 @@ Until a live edit these parents are identity transforms. Unity still owns the re
 Button, Joystick, Image, TMP text, original preference reader, and touch stream.
 """
 import copy
-from functools import lru_cache
 from selector import ref,xy,ext
 from recipe import one,require
 from markers import empty,encode,child,element

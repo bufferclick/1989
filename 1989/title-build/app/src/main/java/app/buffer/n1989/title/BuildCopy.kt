@@ -55,6 +55,7 @@ internal interface GameCopyPlan {
     val extraImages:Set<String> get()=emptySet()
     // Optional fixed, app-built display adapter. Never an executable supplied by an imported pack.
     fun lettering(stock:ZipFile):ByteArray?=null
+    fun presentation(stock:ZipFile):Map<String,ByteArray> = emptyMap()
     val gameConfig:ByteArray? get()=null
     val frameMeter:Pair<String,ByteArray>? get()=null
     fun resource(name:String,input:ByteArray):ByteArray
@@ -135,8 +136,13 @@ internal object BuildCopy {
                         when{data!=null->out.write(data);changed!=null->changed.first.inputStream().use{it.copyTo(out,131072)};else->zip.getInputStream(e).use{it.copyTo(out,131072)}};out.closeEntry()
                     }
                     plan.lettering(zip)?.let{bytes->val name="assets/1989-menu-face.bin";require(zip.getEntry(name)==null && bytes.size in 262145..524288);out.putNextEntry(ZipEntry(name));out.write(bytes);out.closeEntry()}
+                    val art=plan.presentation(zip);require(art.size<=38)
+                    for((leaf,bytes) in art){
+                        require(leaf.matches(Regex("mod-(?:[0-9]|[12][0-9]|3[01])[.]png|pad-(?:Joystick|Settings|Crouch|Main|Drop|Use)[.]png")) && bytes.size in 1..262144)
+                        val name="assets/1989-ui/$leaf";require(zip.getEntry(name)==null);out.putNextEntry(ZipEntry(name));out.write(bytes);out.closeEntry()
+                    }
                     plan.gameConfig?.let { data ->
-                        val name="assets/1989-game.properties";require(zip.getEntry(name)==null && data.size in 1..32768)
+                        val name="assets/1989-game.properties";require(zip.getEntry(name)==null && data.size in 1..262144)
                         out.putNextEntry(ZipEntry(name));out.write(data);out.closeEntry()
                     }
                     plan.frameMeter?.let { (member, bytes) ->

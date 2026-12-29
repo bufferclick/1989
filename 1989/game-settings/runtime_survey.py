@@ -39,6 +39,15 @@ def survey(apk):
     inspect(level,data['globalgamemanagers'],data['sharedassets0.assets'])
     if '--trial' in sys.argv:
         sys.path.insert(0,str(ROOT/'control-studio'));trial(level,read(data['level0']))
+        from menu_scene import author
+        from scene import apply_edits
+        level.title_common=read(data['sharedassets0.assets']);title=read(bytes(apply_edits(data['level0'],author(level,data['level0']))));host=Bank(title,level)
+        for path in ('UI/FirstPart/PlayB/1989 title input','UI/FirstPart/1989 audition off','UI/FirstPart/1989 audition on'):
+            tr=host.named(path);obj=title.objects[tr.read().m_GameObject.m_PathID]
+            for row in obj.read_typetree()['m_Component']:
+                comp=title.objects[row['component']['m_PathID']]
+                if comp.type.name=='MonoBehaviour':assert level.script(comp)[1] in ('UnityEngine.UI.Slider','UnityEngine.UI.InputField')
+        print('::notice title=Title host asset::Read back Play readiness and both local audition receivers.',flush=True)
 if __name__=='__main__':
     try:survey(Path(sys.argv[1]))
     except Exception:

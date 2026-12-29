@@ -14,19 +14,20 @@ import org.json.JSONObject
 /** Pixels come from the original APK on THIS device. Read only the reviewed ranges
  * in one forward pass. Never ship, download or invent replacement button art. */
 internal object ControlFaces {
-    fun load(c:Context):Map<String,Bitmap> {
+    fun load(c:Context):Map<String,Bitmap> = original(c) { read(c,it) }
+    fun <T> original(c:Context,block:(ZipFile)->T):T {
         val uri=c.getSharedPreferences("studio",0).getString("uri",null)
-        if(uri==null)return ZipFile(c.packageManager.getApplicationInfo(STOCK,0).sourceDir).use { read(c,it) }
+        if(uri==null)return ZipFile(c.packageManager.getApplicationInfo(STOCK,0).sourceDir).use(block)
         val doc=Uri.parse(uri);require(doc.scheme=="content")
         val zip=runCatching {c.contentResolver.openFileDescriptor(doc,"r")?.use { ZipFile("/proc/self/fd/${it.fd}") }}.getOrNull()
-        if(zip!=null)return zip.use { read(c,it) }
+        if(zip!=null)return zip.use(block)
         // Streaming document providers need not provide a seekable descriptor.
         val temp=File.createTempFile("controls-",".apk",c.cacheDir)
         try {requireNotNull(c.contentResolver.openInputStream(doc)).use{src->temp.outputStream().buffered().use { require(PackageFormat.transfer(src,it,301250979L)==301250979L) }}
-            return ZipFile(temp).use{read(c,it)}
+            return ZipFile(temp).use(block)
         }finally{temp.delete()}
     }
-    private fun read(c:Context,z:ZipFile):Map<String,Bitmap> {
+    fun read(c:Context,z:ZipFile):Map<String,Bitmap> {
         val spec=JSONObject(c.assets.open("control-faces.json").bufferedReader().use{it.readText()})
         data class Slice(val key:String,val start:Int,val end:Int,val n:Int,val used:Int,val kind:Int)
         val blocks=sortedMapOf<Long,MutableList<Slice>>();val textures=mutableMapOf<String,ByteArrayOutputStream>()

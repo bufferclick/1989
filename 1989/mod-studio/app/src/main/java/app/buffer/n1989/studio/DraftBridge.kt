@@ -73,7 +73,7 @@ class DraftBridge:Activity(){
                         }
                         CHOOSE->{
                             require(key in music.tracks && selected?.scheme=="content" && grantRead)
-                            music.select(requireNotNull(key),requireNotNull(c.contentResolver.openInputStream(requireNotNull(selected))))
+                            music.select(requireNotNull(key),requireNotNull(c.contentResolver.openInputStream(requireNotNull(selected))),pickedName(c,selected))
                         }
                         else->error("Unknown music control")
                     }

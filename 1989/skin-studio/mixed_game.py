@@ -89,7 +89,7 @@ def run():
     def click(label):r.ui.tap(game_control(r,p,label))
     for row,section,old,new in [('Fast Intro mod  ·  3.2','Intro speed','Intro: 20×','Intro: normal'),
                                 ('GrannyOptimized  ·  1.0','Graphics budget','Graphics: lower detail','Graphics: original detail')]:
-        intro.tap(p,340,490);click(row);click(section);click(old);game_control(r,p,new);click('Back');click('Close');title(p)
+        intro.tap(p,340,490);click(row);click('Settings');click(section);click(old);game_control(r,p,new);click('Back');click('Back');click('Close');title(p)
     installed=r.shell('pm','path',p).removeprefix('package:');assert installed.startswith('/data/app/') and r.shell('sha256sum',installed).split()[0]==on['sha256']
     r.home();file=sign(len(PACKS),'Update');assert state(file,mixed=True,fast=False,budget=False)==mesh
     verify_clips(r.APK,file,True);verify_music(r.APK,file,baseline,chosen,False)

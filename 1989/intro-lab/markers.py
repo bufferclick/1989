@@ -76,7 +76,7 @@ class Append:
         typ = source.serialized_type
         require(typ.class_id == 74 and typ.script_type_index == -1 and not self.sf._enable_type_tree,
                 'Expected an ordinary native legacy clip type')
-        for i, other in enumerate(self.sf.types):
+        for i, other in enumerate(self.sf.types+self.new_types):
             if other.class_id == typ.class_id:
                 require(other.old_type_hash == typ.old_type_hash, 'Different clip layout'); return i
         self.new_types.append(typ)

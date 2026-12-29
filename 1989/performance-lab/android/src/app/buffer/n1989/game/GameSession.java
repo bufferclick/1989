@@ -11,7 +11,7 @@ import java.util.Properties;
 final class GameSession {
     final boolean meter,better;
     final org.json.JSONArray catalogue;
-    final String manager,profile;
+    final String manager,profile,layout;
     final float saturation;
     final org.json.JSONObject menu;
     final boolean needsImage;
@@ -39,7 +39,7 @@ final class GameSession {
         try (InputStream in = c.getAssets().open("1989-game.properties")) { config.load(in); }
         catch (IOException e) { throw new IllegalStateException("Missing signed game configuration", e); }
         manager=config.getProperty("manager", "");profile=config.getProperty("profile", "global");
-        better=Boolean.parseBoolean(config.getProperty("better","false"));
+        layout=config.getProperty("hudSeed","");better=Boolean.parseBoolean(config.getProperty("better","false"));
         meter = "true".equals(config.getProperty("meter"));
         saturation = Float.parseFloat(config.getProperty("saturation"));
         String encoded=config.getProperty("menu", "");

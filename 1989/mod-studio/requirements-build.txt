@@ -4,3 +4,5 @@ lz4==4.4.5
 Pillow==11.3.0
 imageio-ffmpeg==0.6.0
 TypeTreeGeneratorAPI==0.0.10
+# Builder only: remux recipe headers for original song previews. No track is bundled.
+fsb5 @ git+https://github.com/HearthSim/python-fsb5@5acfaed9b44167eeebbd5f0414745cc23a2104a7

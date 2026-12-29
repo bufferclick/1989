@@ -15,6 +15,8 @@ python 1989/wake-lab/recipe.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" 1989/titl
 cmp "$d/wake.json" "$s/app/src/main/recipes/wake.json"
 world=1989/android/app/build/generated/player-world; mkdir -p "$world"
 bash 1989/performance-lab/android/build.sh "$world"
+python -m pip install -q -r 1989/mod-studio/requirements-build.txt
+python 1989/game-settings/preview_recipe.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" "$world/song-previews.json"
 python 1989/game-settings/menu_lettering.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" "$world/menu-lettering.json"
 face_args=(); if [[ "$track" == fixture ]]; then face_args+=("$RUNNER_TEMP/control-references"); fi
 python 1989/game-settings/control_faces.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" "$world/control-faces.json" "${face_args[@]}"

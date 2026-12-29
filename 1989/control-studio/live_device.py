@@ -1,0 +1,59 @@
+"""Observe the Unity result, not just the editor: same APK, independent old/new
+hit regions, gear size and opacity on the gameplay image, then a new process."""
+import io,json,math,os,re,sys,time
+from pathlib import Path
+import cv2,numpy as np
+from PIL import Image
+
+def gear(raw,empty,point,nominal):
+    def gray(b):return np.asarray(Image.open(io.BytesIO(b)).convert('L'))
+    ref=Image.open(Path(os.environ['RUNNER_TEMP'])/'control-references/Settings.png').convert('RGBA');p=np.asarray(ref).astype(float)/255
+    ink=(255*p[:,:,3]*p[:,:,:3].mean(2)).astype(np.uint8);x,y=point;im=gray(raw);best=None
+    for sz in range(round(nominal*.82),round(nominal*1.18)+1,2):
+        tile=cv2.resize(ink,(sz,sz));l,t=max(0,x-sz//2-10),max(0,y-sz//2-10);area=im[t:min(im.shape[0],y+sz//2+12),l:min(im.shape[1],x+sz//2+12)];
+        if min(area.shape)<sz:continue
+        _,score,_,(dx,dy)=cv2.minMaxLoc(cv2.matchTemplate(area,tile,cv2.TM_CCOEFF_NORMED));candidate=(score,sz,l+dx,t+dy)
+        if best is None or score>best[0]:best=candidate
+    score,sz,l,t=best;assert score>.62,(point,best);cx=l+sz//2;cy=t+sz//2;assert math.dist(point,(cx,cy))<10,(point,best)
+    result={'size':sz,'center':[cx,cy],'match':round(score,3)}
+    if empty:
+        base=gray(empty)[t:t+sz,l:l+sz].astype(float);actual=im[t:t+sz,l:l+sz].astype(float);model=cv2.resize(ink,(sz,sz)).astype(float);mask=(model>235)&(base<165);assert mask.sum()>30
+        result['alpha']=round(float(np.median((actual[mask]-base[mask])/(model[mask]-base[mask]))),3)
+    return result
+
+def check(r,host,pkg,intro,on,initial):
+    from local_game import _stick,title
+    from day_one import start_from_options
+    from preset_faces import check as faces
+    root=Path(__file__).resolve().parents[1];sys.path.insert(0,str(root/'local-game'));from check_settings_file import export,select
+    def node(text):return r.ui.wait(lambda n:n.get('package')==pkg and text in (n.get('text'),n.get('content-desc')),timeout=25)
+    def tap(text):r.ui.tap(node(text))
+    def bounds(n):return tuple(map(int,re.findall(r'-?\d+',n.get('bounds'))))
+    def center(n):x,y,u,v=bounds(n);return ((x+u)//2,(y+v)//2)
+    original=_stick(initial);base=gear(initial,None,(63,60),85)
+    def pause(x,y,label):intro.tap(pkg,x,y);intro.frame(pkg,label,intro.PAUSE,intro.OPTIONS)
+    def editor():intro.tap(pkg,719,383);node('Save')
+    def resume(label):intro.tap(pkg,945,493);return intro.frame(pkg,label,intro.HUD,((136,96,194,228),))
+    pause(63,60,'live-pause');editor();inks=faces(r,package=pkg)
+    def drag(name,xy):
+        area=bounds(node('HUD play area'));l,t,u,v=area;src=center(node(name+' control'));dest=tuple(round(x) for x in (l+(u-l)*xy[0],t+(v-t)*xy[1]));r.shell('input','swipe',*map(str,(*src,*dest,450)));after=center(node(name+' control'));assert math.dist(dest,after)<=4,(name,src,dest,after)
+        return [round(1440*(after[0]-l)/(u-l)),round(720*(after[1]-t)/(v-t))]
+    def slider(name,fraction):
+        n=r.ui.wait(lambda n:n.get('package')==pkg and n.get('content-desc','').startswith(name+':'));x,y,u,v=bounds(n);r.shell('input','tap',str(round(x+(u-x)*fraction)),str((y+v)//2));time.sleep(.18)
+        q=r.ui.wait(lambda n:n.get('package')==pkg and n.get('content-desc','').startswith(name+':'));return int(re.search(r'\d+',q.get('content-desc'))[0])
+    stick=drag('Move',(.30,.65));target=drag('Pause',(.74,.61));crouch=center(node('Crouch control'));s=slider('Scale',.69);a=slider('Opacity',.63);assert 145<=s<=170 and 50<=a<=80
+    tap('Apply to all');tap('Crouch control');assert center(node('Crouch control'))==crouch;node(f'Scale: {s}%');node(f'Opacity: {a}%')
+    # Keep a second independent bright stick and stock crouch witness for gameplay matching.
+    for n in ('Move','Crouch'):
+        tap(n+' control');assert slider('Scale',.34)==100;assert slider('Opacity',1.)==100
+    r.screen('live-drag-and-appearance.png');tap('Test in game');intro.frame(pkg,'test-back-in-pause',intro.PAUSE,intro.OPTIONS);resume('test-running');time.sleep(1)
+    raw=r.base.snap(pkg);moved=_stick(raw);assert math.dist(moved,stick)<=8 and math.dist(original,moved)>150,(original,moved,stick);first=gear(raw,initial,target,base['size']*s/100);assert abs(first['alpha']-a/100)<.19,(a,first);(r.OUT/'live-before-save.png').write_bytes(raw)
+    intro.tap(pkg,63,60);intro.frame(pkg,'old-gear-ignored',intro.HUD,((136,96,194,228),));hit=(target[0]+base['size']//2+5,target[1]);pause(*hit,'new-enlarged-hit');editor();tap('Save');resume('saved-resume');oldpid=r.shell('pidof',pkg)
+    r.base.start(pkg,r.STATS_ACTIVITY);title(pkg);pid=r.shell('pidof',pkg);assert int(pid)!=int(oldpid);intro.tap(pkg,340,390);start_from_options(r,pkg,intro,'cold-live',granny=False,hud_boxes=((136,96,194,228),))
+    time.sleep(1);raw=r.base.snap(pkg);cold=_stick(raw);assert math.dist(cold,moved)<=6;second=gear(raw,initial,target,base['size']*s/100);assert abs(second['alpha']-a/100)<.19 and abs(first['size']-second['size'])<6;pause(*hit,'cold-enlarged-hit');(r.OUT/'cold-layout.png').write_bytes(raw)
+    installed=r.identity(r.installed_copy(pkg));assert installed==on
+    r.home();r.own('Play installed game');doc=export(custom=True);saved=doc['betterControls'];assert saved['Settings'][2:]==[s,a,True] and list(saved['Joystick'][2:])==[100,100,True]
+    assert math.dist([1440*saved['Settings'][0],720*saved['Settings'][1]],target)<5
+    # Explicit export/import must carry the live rows, and reject invalid replacement.
+    bad=json.loads(json.dumps(doc));bad['betterControls']['Settings'][3]=101;select(bad,'invalid-layout.settings');r.own('Not a compatible global.settings',how='prefix');select(doc,'saved-layout.settings');r.own('Imported global.settings.',how='prefix')
+    return dict(liveRuntime=True,presetFaces=inks,stockGear=base,testGear=first,coldGear=second,stockStick=original,testStick=moved,coldStick=cold,scale=s,opacity=a,oldLocationIgnored=True,enlargedHit=list(hit),coldHit=True,applyAllKeptCenters=True,portableLayoutRestored=True,apk=on['sha256'],coldApk=installed['sha256'],pids=[int(oldpid),int(pid)])

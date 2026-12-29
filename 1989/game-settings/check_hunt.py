@@ -72,7 +72,7 @@ def run():
         restart()
         intro.tap(p, 340, 490)
         control = lambda label, **want: game_control(r, p, label, **want)
-        for label in ('Custom Music  ·  1.0', 'Tracks and spider chase'):
+        for label in ('Custom Music  ·  1.0', 'Settings', 'Tracks and spider chase'):
             r.ui.tap(control(label))
         if on:
             r.ui.tap(control('Choose chase track'))
@@ -80,7 +80,7 @@ def run():
         else:
             r.ui.tap(control('Chase', checked='true'))
         control('Chase', checked=str(on).lower())
-        r.ui.tap(control('Back'))
+        r.ui.tap(control('Back'));r.ui.tap(control('Back'))
         r.ui.tap(control('Close'))
         title(p)
         r.home()

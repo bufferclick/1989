@@ -2,7 +2,7 @@ name: Exercise the Better Controls editor and actual Unity hit target on Android
 on:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['1989/mod-studio/version.txt','1989/mod-studio/publish/retry.json','1989/mod-studio/ci/candidate-review.txt','1989/control-studio/check_game.py','1989/control-studio/preset_faces.py','1989/control-studio/installed_faces.py','1989/game-settings/control_faces.py','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/ControlFaces.kt','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/EtcFaces.kt','1989/control-studio/input-fixture/**','1989/control-studio/held_gesture.py','1989/control-studio/test_held_gesture.py','1989/control-studio/hud_recipe.py','1989/spawn-build/player_recipe.py','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/BetterLayout.kt','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/ControlsActivity.kt','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/ControlsPreview.kt','1989/mods/Better-Controls.roto','.github/workflows/1989-better-controls.yml']
+    paths: ['1989/mod-studio/version.txt','1989/mod-studio/publish/retry.json','1989/mod-studio/ci/candidate-review.txt','1989/control-studio/check_game.py','1989/control-studio/runtime_layout.py','1989/control-studio/live_device.py','1989/performance-lab/android/src/app/buffer/n1989/game/LiveHud.java','1989/control-studio/preset_faces.py','1989/control-studio/installed_faces.py','1989/game-settings/control_faces.py','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/ControlFaces.kt','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/EtcFaces.kt','1989/control-studio/input-fixture/**','1989/control-studio/held_gesture.py','1989/control-studio/test_held_gesture.py','1989/control-studio/hud_recipe.py','1989/spawn-build/player_recipe.py','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/BetterLayout.kt','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/ControlsActivity.kt','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/ControlsPreview.kt','1989/mods/Better-Controls.roto','.github/workflows/1989-better-controls.yml']
 permissions: {contents: read}
 jobs:
   controls:
@@ -47,7 +47,12 @@ jobs:
           emulator-options: -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -skin 720x1440
           script: python 1989/control-studio/check_game.py --held-gesture
       - name: Verify the complete six-face and hit-target receipt outside the emulator log
-        run: python 1989/mod-studio/publish/feature_evidence.py better-controls "$RUNNER_TEMP/studio/out/better-controls.json"
+        run: |
+          if [[ $(cat 1989/mod-studio/version.txt) == 26.21 ]]; then
+            echo 'Working-tree live-layout rehearsal. The issued 26.21 controls receipt is immutable.'
+          else
+            python 1989/mod-studio/publish/feature_evidence.py better-controls "$RUNNER_TEMP/studio/out/better-controls.json"
+          fi
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:

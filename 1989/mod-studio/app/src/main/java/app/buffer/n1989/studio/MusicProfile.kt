@@ -16,24 +16,31 @@ internal class MusicProfile(c:Context,scope:String){
     fun id(k:String)=pref.getString("$k.file",null)?.also{require(it.matches(Regex("[a-f0-9]{64}")))}
     fun enabled(k:String)=pref.getBoolean(k,false)
     fun enable(k:String,on:Boolean){require(k in tracks||k=="spider");check(pref.edit().putBoolean(k,on).commit())}
-    fun stamp()=tracks.joinToString { "${it}:${id(it)}:${enabled(it)}" }+":spider="+enabled("spider")
-    fun select(k:String,input:InputStream)=input.use { src->synchronized(lock){
+    fun label(k:String)=pref.getString("$k.name",null) ?: if(id(k)==null) "Original" else "Previously selected song (filename unavailable)"
+    fun file(k:String)=File(dir,requireNotNull(id(k)))
+    fun millis(k:String)=if(pref.contains("$k.ms"))pref.getLong("$k.ms",0) else PcmTrack.inspect(file(k)).let { it.frames*1000L/it.rate }
+    fun stamp()=tracks.joinToString { "$it:${id(it).takeIf { _->enabled(it) }}" }+":spider="+(enabled("spider") && enabled("chase") && id("chase")!=null)
+    fun select(k:String,input:InputStream,name:String?=null)=input.use { src->synchronized(lock){
         require(k in tracks);check(dir.isDirectory || dir.mkdirs());val temp=File.createTempFile(".chosen",null,dir);val decoded=File.createTempFile(".decoded",null,dir)
         try{
             temp.outputStream().buffered().use{out->val b=ByteArray(65536);var total=0L;while(true){val n=src.read(b);if(n<0)break;require(n>0);total+=n;require(total<=512L*1024*1024){"Song file exceeds the 512 MiB input limit. Previous track kept."};out.write(b,0,n)}}
             val track=try{PcmTrack.inspect(temp)}catch(notBankReady:Exception){DecodedSong.convert(temp,decoded);PcmTrack.inspect(decoded)}
             val md=MessageDigest.getInstance("SHA-256");track.file.inputStream().use{f->val b=ByteArray(65536);while(true){val n=f.read(b);if(n<0)break;md.update(b,0,n)}}
-            val digest=hex(md.digest());val dest=File(dir,digest);check(dest.isFile || track.file.renameTo(dest));check(pref.edit().putString("$k.file",digest).putBoolean(k,true).commit())
+            val digest=hex(md.digest());val dest=File(dir,digest);check(dest.isFile || track.file.renameTo(dest));check(pref.edit().putString("$k.file",digest).putString("$k.name",songLabel(name)).putLong("$k.ms",track.frames*1000L/track.rate).putBoolean(k,true).commit())
             val keep=tracks.mapNotNull(::id);dir.listFiles()?.filter{it.name !in keep}?.forEach{it.delete()};track.frames/track.rate
         }finally{decoded.delete();temp.delete()}
     }}
     // Hold open read descriptors for a sign? Instead serialize profile changes and
     // hash-check each immutable source when producing its staged resource. A concurrent
     // replacement can fail the sign; it can never silently substitute another track.
-    fun snapshot():AudioPlan=synchronized(lock){AudioPlan(tracks.filter{enabled(it)}.mapNotNull { k->id(k)?.let { k to PcmTrack.inspect(File(dir,it)) } }.toMap(),enabled("spider"))}
+    fun snapshot():AudioPlan=synchronized(lock){AudioPlan(tracks.filter{enabled(it)}.mapNotNull { k->id(k)?.let { k to PcmTrack.inspect(File(dir,it)) } }.toMap(),enabled("spider"),tracks.associateWith(::label))}
     companion object{private val lock=Any()}
 }
-internal class AudioPlan(private val chosen:Map<String,PcmTrack>,private val spider:Boolean){
+internal class AudioPlan(private val chosen:Map<String,PcmTrack>,private val spider:Boolean,labels:Map<String,String> = emptyMap()){
+    val installed=JSONObject().apply {
+        for((k,t) in chosen)put(k,JSONObject().put("id",t.file.name).put("name",labels[k]).put("ms",t.frames*1000L/t.rate))
+        put("spider",spider && "chase" in chosen)
+    }
     private data class Stream(val member:String,val stockBytes:Long,val tracks:List<String>)
     private val streams=listOf(
         Stream("assets/bin/Data/sharedassets0.resource",3666048L,listOf("title")),

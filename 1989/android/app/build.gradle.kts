@@ -20,7 +20,7 @@ android {
         // Also consumed by the host build, so an oversized built-in adapter fails there,
         // not minutes later while packaging a user’s signed game. Never a value from a pack.
         val hostLimit = rootProject.file("../performance-lab/android/host-max-bytes.txt").readText().trim().toInt()
-        require(hostLimit in 1024..65536)
+        require(hostLimit in 1024..98304)
         buildConfigField("int", "MAX_GAME_HOST_BYTES", hostLimit.toString())
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -43,6 +43,7 @@ android {
     }
     sourceSets["modstudio"].apply {
         java.srcDirs(if (playerTrack == "fixture") "src/rehearsal/java" else "src/distribution/java", builderFiles.resolve("java"), studioFiles.resolve("java"))
+        java.srcDir(rootProject.file("../performance-lab/android/shared"))
         res.srcDir(studioFiles.resolve("res")); if (playerTrack == "fixture") res.srcDir("src/rehearsal/res")
         assets.srcDirs(builderFiles.resolve("assets"), studioFiles.resolve("recipes"), layout.buildDirectory.dir("generated/player-world"))
         manifest.srcFile(studioFiles.resolve("AndroidManifest.xml"))

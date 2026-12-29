@@ -61,7 +61,7 @@ def run():
     with Image.open(io.BytesIO(frame('game-title'))) as im: ink = title_ink(im)
     from menu_transition import press
     transitions={'Mod Menu':press(r,p,340,490,'open-mod-menu')}
-    stats=node('Performance Stats  ·  1.2');l,t,u,b=map(int,re.findall(r'\d+',stats.get('bounds')));transitions['Stats']=press(r,p,(l+u)//2,(t+b)//2,'open-stats'); click('Position: Lower left'); node('Position: Lower right')
+    click('Performance Stats  ·  1.2');node('By bufferclick  ·  Version 1.2');stats=node('Settings');l,t,u,b=map(int,re.findall(r'\d+',stats.get('bounds')));transitions['Stats']=press(r,p,(l+u)//2,(t+b)//2,'open-stats'); click('Position: Lower left'); node('Position: Lower right')
     # Observe Unity's own image timestamps while a stable settings page is visible.
     # No page switches, AppOps changes, overlay redraws or screen captures contribute
     # to these samples. This checks for suspension, not "zero lag" or a phone FPS.
@@ -71,7 +71,7 @@ def run():
     stamps=[int(s) for row in log.splitlines() if re.fullmatch(r'(?:\d{8,}\s*)+',row.strip()) for s in row.split()]
     assert r.base.foreground()==p and r.shell('pidof',p)==pid and len(stamps)>=8 and all(b>a for a,b in zip(stamps,stamps[1:])) and stamps[-1]-stamps[0]>1_500_000_000, 'Unity did not keep presenting frames behind the panel'
     node('Position: Lower right');print(f'::notice title=Frames with Mod Menu open::{len(stamps)} distinct producer timestamps spanning {(stamps[-1]-stamps[0])/1e9:.2f} s in game process {pid}.',flush=True)
-    click('Colour: Ivory'); click('Frame time'); frame('performance-settings'); click('Back'); click('Close'); title(p)
+    click('Colour: Ivory'); click('Frame time'); frame('performance-settings'); click('Back');node('By bufferclick  ·  Version 1.2');frame('white-two-pane-browser');click('Application status');node('Needs game update · Nothing pending');click('Back');click('Close'); title(p)
     print(f'::notice title=Mod Menu readback::Matched MOD MENU ink between Play/Quit ({ink}); the button opened the installed library. Stats position, colour and frame time responded.',flush=True)
 
     # Independently captured stock 65° and installed 85° captions/handles (v26.13).
@@ -119,7 +119,7 @@ def run():
     print('::notice title=Restarted graphics device::'+device[:180],flush=True)
     (r.OUT/'menu-transitions.json').write_text(json.dumps(transitions,indent=2)+'\n')
     assert not caption_errors,('Unverified selected renderer caption',caption_errors)
-    result=dict(transitions=transitions,captions=['Auto','OpenGL ES 3'],coldGles3=True,inactiveFov=before_fov,fpsLimits=[original,f'FPS Limit ({fps})'],openFrames=len(stamps),edition=r.EDITION,source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']))
+    result=dict(browserDetailBack=True,unchangedStatus=True,transitions=transitions,captions=['Auto','OpenGL ES 3'],coldGles3=True,inactiveFov=before_fov,fpsLimits=[original,f'FPS Limit ({fps})'],openFrames=len(stamps),edition=r.EDITION,source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']))
     (r.OUT/'tested-feature.json').write_text(json.dumps(result,indent=2)+'\n')
 
 

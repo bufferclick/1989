@@ -41,6 +41,20 @@ def author(level,data):
     ui=Page(level,data);b=ui.bank
     rect=lambda p:b.named(p).read_typetree()
     play=rect('UI/FirstPart/PlayB');quit=rect('UI/FirstPart/QuitB');at=play['m_AnchoredPosition'];q=quit['m_AnchoredPosition'];require(at['x']==q['x'] and at['y']-q['y']>280,'Unexpected Play/Quit spacing')
+    from scene_signal import signal
+    play_button=ui.component('UI/FirstPart/PlayB','UnityEngine.UI.Button');play_state=level.typed(play_button)
+    require(play_state['m_Enabled'] and play_state['m_Interactable'],'Expected the active Play input component')
+    signal(b,level,b.named('UI/FirstPart/PlayB').path_id,'1989 title input','title-ready',ui.component('UI/PartVisuals/FPSSlider','UnityEngine.UI.Slider'))
+    # Audition A/B without mixing the menu score into it. Restore as soon as
+    # playback finishes, fails, loses the page or goes into the background.
+    inp=b.sf.objects[4542];src=level.typed(inp);n=level.node(inp);field=next(k for k in ('m_OnValueChanged','m_OnValueChange') if k in src)
+    for on in (False,True):
+        go,_=ui.rect('1989 audition '+('on' if on else 'off'),b.named('UI/FirstPart').path_id,0,0,1,1)
+        v=empty(n);v.update(m_GameObject=ref(go),m_Enabled=1,m_Script=src['m_Script'],m_ReadOnly=True,m_CharacterLimit=4)
+        for target,clip in ((2095,696),(2098,707),(2105,701)):
+            audio=b.sf.objects[target].read_typetree();require(audio.get('m_audioClip',audio.get('m_Resource'))=={'m_FileID':2,'m_PathID':clip} and not audio['Mute'],'Unexpected title audition source')
+            v[field]['m_PersistentCalls']['m_Calls'].append(ui.call('set_mute',target,'UnityEngine.AudioSource, UnityEngine.AudioModule',6,on))
+        b.component(go,b.insert(inp,v))
     from title_face import add as title_face
     title_face(ui,play,quit)
     # Play is the only title control which activates the whole Options hierarchy.

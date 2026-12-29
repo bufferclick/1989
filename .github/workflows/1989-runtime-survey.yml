@@ -2,7 +2,7 @@ name: Check Mobile runtime inputs for the live editor
 on:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['1989/game-settings/runtime_survey.py', '1989/game-settings/preview_recipe.py', '.github/workflows/1989-runtime-survey.yml']
+    paths: ['1989/game-settings/runtime_survey.py', '1989/game-settings/preview_recipe.py', '1989/game-settings/menu_scene.py', '1989/control-studio/runtime_layout.py', '.github/workflows/1989-runtime-survey.yml']
 permissions: {contents: read}
 jobs:
   inspect:
@@ -18,5 +18,4 @@ jobs:
           gh release download v1.3.3 -p granny-legacy-v1.3.3.apk -D "$RUNNER_TEMP"
           python -m pip install -q -r 1989/mod-studio/requirements-build.txt
           python 1989/game-settings/runtime_survey.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" --trial
-          python -m pip install -q git+https://github.com/HearthSim/python-fsb5@5acfaed9b44167eeebbd5f0414745cc23a2104a7
           python 1989/game-settings/preview_recipe.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" "$RUNNER_TEMP/preview.json"

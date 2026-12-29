@@ -6,12 +6,13 @@ from pathlib import Path
 from PIL import Image, ImageChops, ImageStat
 
 
-def check(r):
+def check(r,package=None):
+    package=package or r.M
     refs=Path(os.environ['RUNNER_TEMP'])/'control-references';names={'Joystick':'Move','Settings':'Pause','Crouch':'Crouch','Main':'Interact','Drop':'Drop','Use':'Use'};areas={}
     for key,title in names.items():
-        tag=title+' control';tile=r.ui.wait(lambda n:n.get('package')==r.M and n.get('content-desc')==tag and not n.get('text'),timeout=35)
+        tag=title+' control';tile=r.ui.wait(lambda n:n.get('package')==package and n.get('content-desc')==tag and not n.get('text'),timeout=35)
         areas[key]=tuple(map(int,re.findall(r'-?\d+',tile.get('bounds'))))
-    raw=r.base.snap(r.M);assert raw;(r.OUT/'original-preset-faces.png').write_bytes(raw);shot=Image.open(io.BytesIO(raw)).convert('RGB');result={}
+    raw=r.base.snap(package);assert raw;(r.OUT/'original-preset-faces.png').write_bytes(raw);shot=Image.open(io.BytesIO(raw)).convert('RGB');result={}
     for key,(x,y,u,v) in areas.items():
         base=Image.new('RGBA',(u-x,v-y),(32,36,42,255));src=Image.open(refs/(key+'.png')).convert('RGBA');k=min(base.width/src.width,base.height/src.height);face=src.resize((round(src.width*k),round(src.height*k)),Image.Resampling.BILINEAR);base.alpha_composite(face,((base.width-face.width)//2,(base.height-face.height)//2))
         # Ignore the selection border and boundary rounding. Compare visible ink,

@@ -20,19 +20,22 @@ class GameDraftProvider : ContentProvider() {
         val info=requireNotNull(BuildCopy.localGame(c,caller)) { "Unrecognized game signer" }
         val section=requireNotNull(arg);val props=Properties().apply {
             c.packageManager.getResourcesForApplication(requireNotNull(info.applicationInfo)).assets.open("1989-game.properties").use(::load)
-        };val scope=installedDraftScope(props,c.packageName,section)
+        }
+        if(section=="status" && method=="READ_DRAFT")return Bundle().apply { putString("section",section);putStringArrayList("changes",ArrayList(GameChanges.pending(c,props))) }
+        val scope=installedDraftScope(props,c.packageName,section)
         val reply=Bundle();reply.putString("section",section)
         if(section=="music"){
             val p=MusicProfile(c,scope);val key=extras?.getString("control");val on=extras?.getBoolean("on")?:false
             when(method){
+                "PREVIEW" -> {require(key in p.tracks);val k=requireNotNull(key);val f=if(on) OriginalPreview.file(c,k,info.applicationInfo?.sourceDir) else p.file(k);reply.putParcelable("audio",ParcelFileDescriptor.open(f,ParcelFileDescriptor.MODE_READ_ONLY));return reply}
                 "READ_DRAFT" -> Unit
                 "SET_DRAFT" -> {require(key=="spider" || key in p.tracks && (!on || p.id(requireNotNull(key))!=null));p.enable(requireNotNull(key),on)}
-                "CHOOSE_TRACK" -> {require(key in p.tracks);@Suppress("DEPRECATION") val fd=requireNotNull(extras?.getParcelable<ParcelFileDescriptor>("file"));p.select(requireNotNull(key),ParcelFileDescriptor.AutoCloseInputStream(fd))}
+                "CHOOSE_TRACK" -> {require(key in p.tracks);@Suppress("DEPRECATION") val fd=requireNotNull(extras?.getParcelable<ParcelFileDescriptor>("file"));p.select(requireNotNull(key),ParcelFileDescriptor.AutoCloseInputStream(fd),extras?.getString("name"))}
                 else -> throw IllegalArgumentException("Unknown music action")
             }
-            for(k in p.tracks){reply.putBoolean("$k.chosen",p.id(k)!=null);reply.putBoolean(k,p.enabled(k))};reply.putBoolean("spider",p.enabled("spider"))
+            songState(p,installedTracks(props),reply)
         }else{
-            val modes=BuildOptions(c,scope);when(method){"SET_DRAFT"->modes.set(section,requireNotNull(extras).getBoolean("on"));"READ_DRAFT"->Unit;else->error("Unknown setting")};reply.putBoolean("on",modes.use(section))
+            val modes=BuildOptions(c,scope);when(method){"SET_DRAFT"->modes.set(section,requireNotNull(extras).getBoolean("on"));"READ_DRAFT"->Unit;else->error("Unknown setting")};reply.putBoolean("on",modes.use(section));reply.putBoolean("pending",modes.use(section)!=props.getProperty(if(section=="intro")"introMode" else "optimized")?.toBoolean())
         };return reply
     }
     override fun query(uri:Uri,projection:Array<out String>?,selection:String?,selectionArgs:Array<out String>?,sortOrder:String?):Cursor?=null

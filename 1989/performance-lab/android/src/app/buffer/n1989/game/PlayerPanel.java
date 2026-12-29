@@ -17,46 +17,80 @@ import org.json.JSONObject;
 final class PlayerPanel {
     static final String STORE="1989.play.settings";
     final StatsActivity host; final GameSession game; final SharedPreferences prefs;
-    private FrameLayout overlay; private boolean open,subPage;private Button footer; private LinearLayout sheet,body;private TextView heading;private ScrollView scroll;private String draftSection;
-    private static final int INK=Color.WHITE;private static final ColorStateList BUTTON_INK=new ColorStateList(new int[][]{new int[]{android.R.attr.state_pressed},new int[]{}},new int[]{0xffb9ac98,INK});private GameLettering lettering;
+    private FrameLayout overlay; private boolean open,subPage;private Button footer; private LinearLayout sheet,body;private TextView heading;private ScrollView scroll;private String draftSection; private LinearLayout panes,rows,detail;private ScrollView library;private JSONObject selected;private int listY;private boolean browsing,fromMod,fromRenderer;
+    private static final int INK=0xff28231e;private static final ColorStateList BUTTON_INK=new ColorStateList(new int[][]{new int[]{android.R.attr.state_pressed},new int[]{}},new int[]{0xff79674e,INK});private GameLettering lettering;
     CharSequence face(String text){return lettering==null?text:lettering.face(text);}
     static final String STATS="overlay/hud/performance.json",SAT="overlay/visuals/saturation.json",SKIN="overlay/actors/granny-visual.json",HUD="overlay/controls/editor.json",ROOM="overlay/options/granny-spawn.json",MUSIC="overlay/audio/music.json";
     PlayerPanel(StatsActivity host,GameSession game){this.host=host;this.game=game;prefs=host.getSharedPreferences(STORE,0);try{lettering=new GameLettering(host);}catch(java.io.IOException unavailable){android.util.Log.w("RotoMenu","Menu typeface unavailable");}}
     int dp(float n){return Math.round(host.getResources().getDisplayMetrics().density*n);}
-    private GradientDrawable surface(int color,boolean edge){GradientDrawable d=new GradientDrawable();d.setColor(color);if(edge)d.setStroke(dp(1),0xffe1ddd1);return d;}
+    private GradientDrawable surface(int color,boolean edge){GradientDrawable d=new GradientDrawable();d.setColor(color);if(edge)d.setStroke(dp(1),0xff8c8170);return d;}
     private TextView text(String value,int sp){TextView v=new TextView(host);v.setText(face(value));v.setTextSize(sp);v.setTextColor(INK);v.setGravity(Gravity.CENTER);v.setTypeface(Typeface.SERIF);v.setPadding(dp(8),dp(4),dp(8),dp(4));return v;}
     // Stay inside the existing Unity window: Dialog.show/dismiss changes focus and
     // can suspend rendering. Keep the same touch shield while replacing pages.
     Object pageToken(){return open?body:null;}
-    void close(){if(open){open=false;overlay.setVisibility(View.GONE);host.readingMenu(false);}draftSection=null;}
-    boolean back(){if(!open)return false;if(subPage)mods();else close();return true;}
+    void close(){host.stopPreview();if(open){open=false;overlay.setVisibility(View.GONE);host.readingMenu(false);}draftSection=null;}
+    boolean back(){if(!open)return false;if((draftSection!=null || fromRenderer) && selected!=null){details(selected);return true;}if(subPage)mods();else close();return true;}
     private void page(String title,boolean sub){
-        subPage=sub;draftSection=null;
+        host.stopPreview();if(browsing && library!=null)listY=library.getScrollY();browsing=false;
+        subPage=sub;draftSection=null;fromRenderer=false;
         if(overlay==null){
             FrameLayout root=host.findViewById(android.R.id.content);overlay=new FrameLayout(host);overlay.setClickable(true);
             overlay.setBackgroundColor(0x62000000);overlay.setOnClickListener(v->close());root.addView(overlay,-1,-1);
             sheet=new LinearLayout(host);sheet.setOrientation(1);sheet.setClickable(true);
-            sheet.setBackground(surface(0xf6000000,true));sheet.setPadding(dp(12),dp(6),dp(12),dp(6));
-            overlay.addView(sheet,new FrameLayout.LayoutParams(Math.min(dp(480),Math.round(root.getWidth()*.88f)),Math.round(root.getHeight()*.86f),Gravity.CENTER));
+            sheet.setBackground(surface(0xfffaf8f3,true));sheet.setPadding(dp(12),dp(6),dp(12),dp(6));
+            overlay.addView(sheet,new FrameLayout.LayoutParams(Math.min(dp(880),Math.round(root.getWidth()*.94f)),Math.round(root.getHeight()*.94f),Gravity.CENTER));
             heading=text("",23);heading.setTypeface(Typeface.SERIF,Typeface.BOLD_ITALIC);sheet.addView(heading,-1,-2);rule(sheet);
             scroll=new ScrollView(host);sheet.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
             rule(sheet);footer=button("Close",()->back());sheet.addView(footer);
         }
         // Keep the mask, header, divider, scroll viewport and navigation attached.
         // A new body is also the generation token for asynchronous draft replies.
+        if(panes!=null){sheet.removeView(panes);panes=null;}scroll.setVisibility(View.VISIBLE);
         if(body!=null)scroll.removeView(body);body=new LinearLayout(host);body.setOrientation(1);scroll.addView(body);scroll.scrollTo(0,0);
         heading.setText(face(title));footer.setText(face(sub?"Back":"Close"));
         if(!open){open=true;overlay.setVisibility(View.VISIBLE);host.readingMenu(true);}
     }
-    private void rule(LinearLayout parent){View line=new View(host);line.setBackgroundColor(0xbbece8dc);parent.addView(line,-1,dp(1));}
+    private void rule(LinearLayout parent){View line=new View(host);line.setBackgroundColor(0xffb7ae9e);parent.addView(line,-1,dp(1));}
     private Button button(String value,Runnable tap){Button v=new Button(host);v.setSoundEffectsEnabled(false);v.setAllCaps(false);v.setText(face(value));v.setTextColor(INK);v.setTypeface(Typeface.SERIF,Typeface.BOLD_ITALIC);v.setTextSize(17);v.setPaintFlags(v.getPaintFlags()|android.graphics.Paint.UNDERLINE_TEXT_FLAG);v.setMinHeight(dp(44));v.setStateListAnimator(null);v.setBackgroundColor(Color.TRANSPARENT);v.setTextColor(BUTTON_INK);v.setOnClickListener(w->{host.clickSound();tap.run();});return v;}
     private void action(String value,Runnable f){body.addView(button(value,f),-1,-2);}
     private void note(String value){body.addView(text(value,15),-1,-2);}
     private boolean has(JSONObject row,String key){JSONArray a=row.optJSONArray("slots");if(a!=null)for(int i=0;i<a.length();i++)if(key.equals(a.optString(i)))return true;return false;}
-    void mods(){page("Mod Menu",false);if(game.catalogue.length()==0)note("No mods in this game copy.");
-        for(int i=0;i<game.catalogue.length();i++){JSONObject row=game.catalogue.optJSONObject(i);if(row==null)continue;String name=row.optString("name")+"  ·  "+row.optString("version");if(!row.optBoolean("on")){note(name+"  ·  Off");continue;}action(name,()->details(row));}
+    private LinearLayout column(){LinearLayout col=new LinearLayout(host);col.setOrientation(1);return col;}
+    private TextView label(String value,int sp){TextView v=text(value,sp);v.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);v.setText(value);return v;}
+    void mods(){
+        page("Mod Menu",false);fromMod=false;browsing=true;scroll.setVisibility(View.GONE);
+        panes=new LinearLayout(host);sheet.addView(panes,sheet.indexOfChild(scroll),new LinearLayout.LayoutParams(-1,0,1));
+        library=new ScrollView(host);library.setFillViewport(false);panes.addView(library,new LinearLayout.LayoutParams(0,-1,0.43f));rows=column();library.addView(rows);
+        View line=new View(host);line.setBackgroundColor(0xffb7ae9e);panes.addView(line,dp(1),-1);
+        ScrollView info=new ScrollView(host);panes.addView(info,new LinearLayout.LayoutParams(0,-1,.57f));detail=column();detail.setPadding(dp(8),0,dp(4),0);info.addView(detail);
+        if(selected==null)selected=game.catalogue.optJSONObject(0);
+        for(int i=0;i<game.catalogue.length();i++){
+            JSONObject row=game.catalogue.optJSONObject(i);if(row==null)continue;
+            String name=row.optString("name");LinearLayout tile=new LinearLayout(host);tile.setGravity(Gravity.CENTER_VERTICAL);tile.setPadding(dp(5),dp(3),dp(3),dp(3));tile.setMinimumHeight(dp(54));
+            tile.setTag(row);tile.setFocusable(true);tile.setContentDescription(name+"  ·  "+row.optString("version"));
+            android.graphics.Bitmap art=null;String img=row.optString("image");if(img.matches("mod-[0-9]{1,2}[.]png"))try(java.io.InputStream in=host.getAssets().open("1989-ui/"+img)){art=android.graphics.BitmapFactory.decodeStream(in);}catch(java.io.IOException ignored){}
+            if(art!=null){ImageView v=new ImageView(host);v.setImageBitmap(art);tile.addView(v,dp(38),dp(38));}else {TextView initial=text(name.isEmpty()?"·":name.substring(0,name.offsetByCodePoints(0,1)),22);initial.setBackground(surface(0xffe0dacf,true));tile.addView(initial,dp(38),dp(38));}
+            LinearLayout copy=column();tile.addView(copy,new LinearLayout.LayoutParams(0,-2,1));TextView title=label(name,16);title.setTypeface(Typeface.SERIF,Typeface.BOLD);copy.addView(title);
+            TextView shortText=label(row.optString("description"),13);shortText.setMaxLines(2);shortText.setEllipsize(android.text.TextUtils.TruncateAt.END);copy.addView(shortText);
+            tile.setOnClickListener(v->{host.clickSound();selected=row;showSelected();info.scrollTo(0,0);});rows.addView(tile,-1,-2);rule(rows);
+        }
+        showSelected();final int at=listY;library.post(()->library.scrollTo(0,at));
     }
-    private void details(JSONObject row){page(row.optString("name"),true);boolean settings=false;
+    private void showSelected(){
+        detail.removeAllViews();for(int i=0;i<rows.getChildCount();i++){View r=rows.getChildAt(i);if(r.getTag()!=null){boolean chosen=r.getTag()==selected;r.setSelected(chosen);r.setBackgroundColor(chosen?0xffe4ded2:Color.TRANSPARENT);}}
+        if(selected==null){detail.addView(label("No mods in this game copy.",17));}else{
+            JSONObject row=selected;detail.addView(text(row.optString("name"),24));rule(detail);
+            detail.addView(label("By "+row.optString("author")+"  ·  Version "+row.optString("version"),15));detail.addView(label(row.optString("description"),16));
+            JSONArray conflicts=row.optJSONArray("conflicts");if(conflicts!=null)for(int j=0;j<conflicts.length();j++)detail.addView(label(conflicts.optString(j),14));
+            boolean on=row.optBoolean("on");if(!on)detail.addView(label("Off in this game copy",15));
+            Button edit=button("Settings",()->details(row));edit.setEnabled(on);detail.addView(edit);
+        }
+        detail.addView(button("Application status",this::status));
+    }
+    void resumeControlsPage(){if(selected!=null)details(selected);else mods();}
+    private void status(){page("Application status",true);host.applicationStatus();}
+    void showStatus(String state){note(state);}
+    private void details(JSONObject row){fromMod=true;page(row.optString("name"),true);boolean settings=false;
         if(has(row,STATS)){settings=true;for(String[] pair:new String[][]{{"fps","FPS"},{"ms","Frame time"},{"battery","Battery temperature"},{"thermal","Thermal status"}}){String key=pair[0];CheckBox c=new CheckBox(host);c.setSoundEffectsEnabled(false);c.setText(face(pair[1]));c.setTextColor(INK);c.setButtonTintList(ColorStateList.valueOf(INK));c.setChecked(prefs.getBoolean(key,true));c.setOnCheckedChangeListener((b,on)->{host.clickSound();prefs.edit().putBoolean(key,on).apply();host.refreshMeter();});body.addView(c);}
             String[] places={"Lower left","Lower right","Upper left","Upper right"};int corner=prefs.getInt("corner",0);action("Position: "+places[corner],()->{prefs.edit().putInt("corner",(corner+1)%4).apply();host.refreshMeter();details(row);});String[] names={"Ivory","Amber","Mint","Ice blue"};int color=prefs.getInt("colour",0);action("Colour: "+names[color],()->{prefs.edit().putInt("colour",(color+1)%4).apply();host.refreshMeter();details(row);});}
         if(has(row,SAT)){settings=true;TextView label=text("",16);body.addView(label);SeekBar slider=new SeekBar(host);slider.setProgressTintList(ColorStateList.valueOf(INK));slider.setThumbTintList(ColorStateList.valueOf(INK));slider.setMax(30);slider.setProgress(Math.round(prefs.getFloat("saturation",game.saturation)*10));label.setText("Saturation: "+slider.getProgress()/10f+"×");body.addView(slider,-1,dp(44));slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){private boolean dragging;
@@ -66,7 +100,7 @@ final class PlayerPanel {
                 public void onProgressChanged(SeekBar s,int n,boolean user){if(user){float v=n/10f;host.setSaturation(v);label.setText("Saturation: "+v+"×");if(!dragging)commit(v);}}
             });}
         if(has(row,SKIN)){settings=true;action("Choose Granny visual",()->host.managerPage("textures"));}
-        if(has(row,HUD)){settings=true;action("Edit size and opacity preset",()->host.managerPage("controls"));note("During a run, use Pause → Controls Positioning to move any of the six controls. No install is needed.");}
+        if(has(row,HUD)){settings=true;action("Edit live layout",()->host.editHud(false));note("Drag a face, adjust scale or opacity, then Save. To test in gameplay before saving, open Pause → Controls Positioning.");}
         boolean budget=has(row,"overlay/graphics/render-budget.json");
         if(budget||has(row,HUD)){settings=true;CheckBox fast=option("Immediate touch delivery",host.quickTouch);fast.setOnCheckedChangeListener((b,on)->{host.quickTouch=on;prefs.edit().putBoolean("quickTouch",on).apply();});}
         if(budget){settings=true;action("Graphics budget",()->host.draft("budget","READ_DRAFT",null,false,null));action("Rendering API",this::renderer);}
@@ -83,7 +117,10 @@ final class PlayerPanel {
         if(has(row,MUSIC)){settings=true;action("Tracks and spider chase",()->host.draft("music","READ_DRAFT",null,false,null));}
         if(!settings)note("This mod has no adjustable game settings.");
     }
-    void songError(){String text="No replacement saved. Previous track kept.";if("music".equals(draftSection))heading.setText(face(text));else message(text);}
+    private android.content.Intent trackState;
+    private String kept(String k){return trackState==null?"previous selection":trackState.getStringExtra(k+".name");}
+    void songError(String k){String msg="Could not use that file. Kept: "+kept(k);if("music".equals(draftSection))heading.setText(face(msg));else message(msg);}
+    void songCancelled(String k){String msg="Cancelled. Kept: "+kept(k);if("music".equals(draftSection))heading.setText(face(msg));else message(msg);}
     void message(String s){android.widget.Toast.makeText(host,s==null?"Setting unchanged":s,android.widget.Toast.LENGTH_LONG).show();}
     void draftPage(android.content.Intent state){
         String section=state.getStringExtra("section");boolean music="music".equals(section),intro="intro".equals(section);
@@ -91,16 +128,17 @@ final class PlayerPanel {
         int previous=section.equals(draftSection) && scroll!=null ? scroll.getScrollY() : 0;
         page(music?"Custom Music":intro?"Intro speed":"Graphics budget",true);draftSection=section;
         if(music){
-            note("Choose an audio file for each part of the game. Android decodes supported songs, including MP3 and M4A. Without a custom track the original plays.");
+            trackState=state;note("Choose an audio file for each part of the game. Android decodes supported songs, including MP3 and M4A. Without a custom track the original plays.");
             for(String[] item:new String[][]{{"title","Title menu"},{"background","Ordinary gameplay"},{"chase","Chase"}}){String k=item[0];boolean chosen=state.getBooleanExtra(k+".chosen",false);
                 draftToggle(item[1],k,state.getBooleanExtra(k,false)).setEnabled(chosen);
-                Button pick=button(chosen?"Replace track":"Add track",()->host.chooseTrack(k));pick.setContentDescription("Choose "+k+" track");body.addView(pick);}
-            draftToggle("replace current chase music with the spider chase music?","spider",state.getBooleanExtra("spider",false));note("When checked, the spider also uses your chase track.");
+                Button pick=button(chosen?"Replace track":"Add track",()->host.chooseTrack(k));pick.setContentDescription("Choose "+k+" track");body.addView(pick);note(state.getStringExtra(k+".file"));note(state.getStringExtra(k+".state"));
+                LinearLayout ab=new LinearLayout(host);body.addView(ab);Button custom=button("Selected",()->host.preview(k,false));custom.setContentDescription("Preview selected "+k);custom.setEnabled(chosen);ab.addView(custom,new LinearLayout.LayoutParams(0,-2,1));Button orig=button("Original",()->host.preview(k,true));orig.setContentDescription("Preview original "+k);ab.addView(orig,new LinearLayout.LayoutParams(0,-2,1));ab.addView(button("Stop",host::stopPreview));}
+            draftToggle("replace current chase music with the spider chase music?","spider",state.getBooleanExtra("spider",false));note(state.getStringExtra("spider.state"));
         }else{
             boolean on=state.getBooleanExtra("on",true);action(intro?(on?"Intro: 20×":"Intro: normal"):(on?"Graphics: lower detail":"Graphics: original detail"),()->host.draft(section,"SET_DRAFT",null,!on,null));
         }
-        note("Sign and install the game again to apply these build settings.");
-        action("Open player to sign",()->{try{host.startActivity(new android.content.Intent().setClassName(game.manager,"app.buffer.n1989.studio.ModStudio"));}catch(android.content.ActivityNotFoundException e){message("The player is unavailable.");}});
+        boolean pending=state.getBooleanExtra("pending",false);note(pending?"Needs game update · Apply pending changes together.":"No game update needed for these settings.");
+        if(pending)action("Open player to update",()->{try{host.startActivity(new android.content.Intent().setClassName(game.manager,"app.buffer.n1989.studio.ModStudio"));}catch(android.content.ActivityNotFoundException e){message("The player is unavailable.");}});
         if(previous>0){ScrollView page=scroll;page.post(()->page.scrollTo(0,previous));}
     }
     // The checkbox reflects the last acknowledged state. An unavailable player or a
@@ -109,7 +147,7 @@ final class PlayerPanel {
         CheckBox c=option(label,current);c.setOnClickListener(v->{c.setChecked(current);host.clickSound();host.draft("music","SET_DRAFT",key,!current,null);});return c;
     }
     private CheckBox option(String label,boolean on){CheckBox v=new CheckBox(host);v.setSoundEffectsEnabled(false);v.setText(face(label));v.setTextColor(INK);v.setButtonTintList(ColorStateList.valueOf(INK));v.setChecked(on);v.setOnClickListener(w->host.clickSound());body.addView(v);return v;}
-    void renderer(){page("Rendering API",false);RendererChoice gfx=host.graphics;
+    void renderer(){boolean backToMod=open && fromMod;page("Rendering API",backToMod);fromRenderer=backToMod;RendererChoice gfx=host.graphics;
         note("Selected: "+gfx.selected());note(gfx.observation==null?"Active renderer has not been reported by Unity.":"Active: "+gfx.observation);
         for(String api:new String[]{RendererChoice.AUTO,RendererChoice.GLES})action(api,()->{gfx.choose(api);host.rendererCaption();renderer();});
         note("Selection applies on the next launch. Vulkan is not in this build of Granny: Legacy.");}

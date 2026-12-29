@@ -9,7 +9,7 @@ from opponent import GRANNY, MUSIC, checked
 OPTIONS = ((1170, 628, 1393, 687), (626, 25, 827, 67))
 
 
-def start_from_options(r, p, intro, label, *, granny):
+def start_from_options(r, p, intro, label, *, granny, hud_boxes=None):
     options = r.base.REFS / 'after-play-8s.png'
     intro.frame(p, label + '-options', options, OPTIONS)
     with Image.open(options) as src:
@@ -50,5 +50,5 @@ def start_from_options(r, p, intro, label, *, granny):
     intro.frame(p, label + '-tips', ref, regions)
     time.sleep(1)
     intro.tap(p, *point)
-    intro.frame(p, label + '-hud', intro.HUD, intro.STICK)
+    intro.frame(p, label + '-hud', intro.HUD, hud_boxes or intro.STICK)
     return {'music': state[MUSIC], 'granny': state[GRANNY]}

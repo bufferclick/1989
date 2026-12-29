@@ -217,7 +217,7 @@ class ModStudio : Activity() {
         val options=BuildOptions(this@ModStudio,controlScope(s));if(s.intro)append("/intro:"+options.use("intro"));if(s.optimized)append("/budget:"+options.use("budget"))
         if(MUSIC in s.winners)append(MusicProfile(this@ModStudio,controlScope(s)).stamp())
         if(s.textures)append("\nvisual:").append(SkinProfile.current(this@ModStudio,controlScope(s))?:"original")
-        if(s.better)append(BetterLayout.read(this@ModStudio,controlScope(s)).encode())
+        // The six live rows belong to the installed game, not a pending APK edit.
         append("\nlabel:").append(s.branding.name);append("\nicon:").append(s.icon?.let(::hash))
         for ((path, id) in s.winners) {
             val files = s.rows.single { it.id == id }.manifest.getJSONArray("files")
@@ -233,8 +233,9 @@ class ModStudio : Activity() {
         val source = when { uriString != null -> "Game APK selected"; hasInstalled -> "Granny found on this phone"; else -> "Original game needed" }
         val next = when {
             live.busy -> Next.WORKING
-            uriString == null && !hasInstalled -> Next.CHOOSE_GAME
+            global && installedProps(this,target(s))?.getProperty("buildStamp")==stamp(s) -> Next.PLAY
             ready(s) -> Next.INSTALL
+            uriString == null && !hasInstalled -> Next.CHOOSE_GAME
             else -> Next.SIGN
         }
         val audit=ModDirectory.compare(live.cards,s.rows)
@@ -245,7 +246,7 @@ class ModStudio : Activity() {
         home.show(s, source, next, live.catalogueHint ?: live.note.ifBlank { updateHint }, prefs.getString("modReceipt",null),
             { detail(prefs.getString("modReceiptDetails",null).orEmpty()) },
             { prefs.edit().remove("modReceipt").remove("modReceiptDetails").apply(); draw() },global,installedId,{ on->prefs.edit().putBoolean("globalSettings",on).remove("builtFor").apply();live.say() },audit.filter { it.canUpdate }.map { it.row.id }.toSet(),differences,::updateMods, ::addMod, { manage(it, s) }, { menu(it, s) }, version, originalIcon.drawable(s.icon,uriString!=null), ::advanced, ::browseMods, { open(PLAYER_REPO) }, ::detail) {
-            when (next) { Next.CHOOSE_GAME -> pick(SOURCE); Next.SIGN -> sign(s); Next.INSTALL -> requestInstall("game"); Next.WORKING -> Unit }
+            when (next) { Next.PLAY -> {gameToOpen=target(s);launchInstalledGame()}; Next.CHOOSE_GAME -> pick(SOURCE); Next.SIGN -> sign(s); Next.INSTALL -> requestInstall("game"); Next.WORKING -> Unit }
         }
         if(active && !live.busy && !resultPending) window.decorView.post {
             if(!active || live.busy || resultPending || isDestroyed || isFinishing)return@post
@@ -428,17 +429,20 @@ class ModStudio : Activity() {
         if (s.rows.last().id != row.id) options.add("Move down")
         if(s.winners[TEXTURES]==row.id)options.add("Choose Granny visual")
         if(s.winners[MUSIC]==row.id)options.add("Edit music tracks")
-        if(s.winners[BETTER]==row.id)options.addAll(listOf("Move controls in game", "Edit build preset"))
+        if(s.winners[BETTER]==row.id)options.add("Edit controls in game")
         options.add("Mod details"); options.add("Remove mod")
         AlertDialog.Builder(this).setTitle(row.manifest.getString("title")).setItems(options.toTypedArray()) { _, i ->
             when (options[i]) {
                 "Remove mod" -> AlertDialog.Builder(this).setMessage("Remove this mod from 1989? Any original file you selected stays untouched.")
                     .setPositiveButton("Remove") { _, _ -> lib.edit(row.id, "remove"); live.say() }.setNegativeButton("Cancel", null).show()
                 "Move up", "Move down" -> { lib.edit(row.id,if(options[i]=="Move up")"up" else "down");live.say() }
-                "Edit music tracks" ->startActivity(Intent(this,MusicActivity::class.java).putExtra("profile",controlScope(s)))
+                "Edit music tracks" ->startActivity(Intent(this,MusicActivity::class.java).putExtra("profile",controlScope(s)).putExtra("game",target(s)))
                 "Choose Granny visual" ->startActivity(Intent(this,TexturesActivity::class.java).putExtra("profile",controlScope(s)))
-                "Move controls in game" ->detail("In the updated game, open Pause → Controls Positioning. Select a control, place it and confirm. The game saves the position immediately; there is no need to sign again for later moves. If this game was built with 26.18, update the game copy once to restore its built-in editor. Size and opacity are separate build presets.")
-                "Edit build preset" ->startActivity(Intent(this,ControlsActivity::class.java).putExtra("profile",controlScope(s)))
+                "Edit controls in game" -> {
+                    val id=target(s);val props=installedProps(this,id)
+                    if(props?.getProperty("better")=="true" && !props.getProperty("hudSeed").isNullOrEmpty()){gameToOpen=id;launchInstalledGame()}
+                    else detail("Update this game once with Better Controls enabled. Then use Mod Menu → Better Controls → Settings, or Pause → Controls Positioning. Later layout saves do not need signing.")
+                }
                 "Mod details" -> {
                     val files = row.manifest.getJSONArray("files")
                     val lines = (0 until files.length()).map { files.getJSONObject(it).getString("path") }.map { path ->
@@ -475,7 +479,7 @@ class ModStudio : Activity() {
             work("Preparing game copy…") { status ->
                 prefs.edit().remove("builtFor").remove("savedFor").apply()
                 val source: () -> InputStream = { if (uri != null) requireNotNull(c.contentResolver.openInputStream(uri)) else requireNotNull(file).inputStream() }
-                BuildCopy.build(c, source, StudioPlan(c, s.copy(branding = s.branding.copy(id = id)),shared,scope), status)
+                BuildCopy.build(c, source, StudioPlan(c, s.copy(branding = s.branding.copy(id = id)),shared,scope,mark,live.cards), status)
                 Files.move(BuildCopy.output(c).toPath(),GameFiles.apk(c).toPath(),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING)
                 prefs.edit().putString("builtFor",mark).apply();live.nextGame=true;""
             }
@@ -521,7 +525,7 @@ class ModStudio : Activity() {
             val profile=data?.getStringExtra("betterControls")
             if(result==RESULT_OK && profile!=null){
                 val saved=runCatching{require(profile.length<=2048);BetterLayout.read(this,"global",profile).save(this)}.getOrDefault(false)
-                live.say(if(saved) "$message Better Controls restored; sign again to apply the layout." else "$message The Better Controls layout could not be saved.")
+                live.say(if(saved) if(data?.getBooleanExtra("liveLayout",false)==true) "$message Better Controls will load without signing." else "$message Better Controls preset restored for the next game update." else "$message The Better Controls layout could not be saved.")
             }else if(result==RESULT_OK && message.startsWith("Saved global.settings.") && data?.getBooleanExtra("exportedBetterControls",false)!=true && BetterLayout.savedGlobal(this)!=null){
                 live.say("Supported game settings were exported. This file does not include the separate Better Controls build preset. Keep your earlier exports.")
             }else live.say(message)

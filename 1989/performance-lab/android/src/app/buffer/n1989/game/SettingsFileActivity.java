@@ -29,7 +29,7 @@ public final class SettingsFileActivity extends Activity {
                 SharedPreferences p=GameSession.unityStore(this,false);
                 if(p==null)throw new IOException("Open and close your global game once before transferring settings.");
                 if(save){
-                    String layout=getIntent().getStringExtra("betterControls");byte[] json=GlobalSettings.encode(p,layout);try(OutputStream out=getContentResolver().openOutputStream(uri,"wt")){if(out==null)throw new IOException();out.write(json);}
+                    String layout=getSharedPreferences(PlayerPanel.STORE,0).getString(LiveHud.STORE_KEY,getIntent().getStringExtra("betterControls"));byte[] json=GlobalSettings.encode(p,layout);try(OutputStream out=getContentResolver().openOutputStream(uri,"wt")){if(out==null)throw new IOException();out.write(json);}
                     int excluded=GlobalSettings.excluded(p);message="Saved global.settings."+(layout==null?"":" Better Controls layout included.")+(excluded==0?"":" "+excluded+" unrecognized or runtime entries were not exported.");
                 }else{
                     try(InputStream in=getContentResolver().openInputStream(uri)){if(in==null)throw new IOException();imported=GlobalSettings.stage(this,in,p,getIntent().getBooleanExtra("supportsBetterControls",false));}
@@ -37,7 +37,7 @@ public final class SettingsFileActivity extends Activity {
                 }
                 ok=true;
             }catch(Exception ignored){message=save?"Could not save the global game settings. Your game was not changed.":"Not a compatible global.settings file, or the game has no saved settings yet. Nothing was imported.";}
-            final String text=message,profile=imported;final boolean success=ok,withLayout=ok&&save&&getIntent().hasExtra("betterControls");runOnUiThread(()->{if(isDestroyed())return;setResult(success?RESULT_OK:RESULT_CANCELED,new Intent().putExtra("message",text).putExtra("betterControls",profile).putExtra("exportedBetterControls",withLayout));finish();});
+            final String text=message,profile=imported;final boolean success=ok,withLayout=ok&&save&&(getIntent().hasExtra("betterControls")||getSharedPreferences(PlayerPanel.STORE,0).contains(LiveHud.STORE_KEY));runOnUiThread(()->{if(isDestroyed())return;setResult(success?RESULT_OK:RESULT_CANCELED,new Intent().putExtra("message",text).putExtra("betterControls",profile).putExtra("exportedBetterControls",withLayout).putExtra("liveLayout",true));finish();});
         },"1989 settings document").start();
     }
     private boolean owner(){
