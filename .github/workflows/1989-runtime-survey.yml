@@ -1,0 +1,20 @@
+name: Check Mobile runtime inputs for the live editor
+on:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['1989/game-settings/runtime_survey.py', '.github/workflows/1989-runtime-survey.yml']
+permissions: {contents: read}
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          gh release download v1.3.3 -p granny-legacy-v1.3.3.apk -D "$RUNNER_TEMP"
+          python -m pip install -q -r 1989/mod-studio/requirements-build.txt
+          python 1989/game-settings/runtime_survey.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk"
