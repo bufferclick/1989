@@ -24,7 +24,12 @@ class Level:
         ptr=o.parse_monobehaviour_head().m_Script;s=self.scripts.objects[ptr.m_PathID].read();return s.m_AssemblyName,(s.m_Namespace+'.' if s.m_Namespace else '')+s.m_ClassName
     def node(self,o):
         script=self.script(o)
-        if script not in self.nodes:self.nodes[script]=TypeTreeNode.from_list([TypeTreeNode(v.m_Level,v.m_Type,v.m_Name,0,0,m_MetaFlag=v.m_MetaFlag) for v in self.tt.get_nodes(*script)])
+        if script not in self.nodes:
+            # The generated root omits the native byte alignment on m_Enabled.
+            # Cloning an opaque header in place masked this; a cross-scene relay
+            # needs to independently remap a *real* MonoScript PPtr.
+            nodes=self.tt.get_nodes(*script)
+            self.nodes[script]=TypeTreeNode.from_list([TypeTreeNode(v.m_Level,v.m_Type,v.m_Name,0,0,m_MetaFlag=v.m_MetaFlag | (0x4000 if script==('UnityEngine.UI','UnityEngine.UI.InputField') and v.m_Level==1 and v.m_Name=='m_Enabled' else 0)) for v in nodes])
         return self.nodes[script]
     def typed(self,o):return o.read_typetree(nodes=self.node(o),check_read=True)
 
