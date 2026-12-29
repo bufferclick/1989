@@ -218,12 +218,18 @@ def library_screen(z):
     png=member(z,'white-two-pane-browser.png',4<<20)
     with Image.open(io.BytesIO(png)) as im:
         assert im.format=='PNG' and im.size==(1440,720)
-        page=im.convert('RGB');page.thumbnail((960,480),Image.Resampling.LANCZOS)
-    out=io.BytesIO();page.save(out,'JPEG',quality=81,optimize=True);data=out.getvalue();assert len(data)<160<<10
+        page=im.convert('RGB')
+    # Actions retains at most ten notice annotations from this step. Fit the
+    # entire legible frame within that budget; partial JPEGs aren't evidence.
+    for width,q in [(960,70),(864,67),(768,62),(688,59),(592,55),(512,52),(432,50)]:
+        preview=page.resize((width,width//2),Image.Resampling.LANCZOS)
+        out=io.BytesIO();preview.save(out,'JPEG',quality=q,optimize=True);data=out.getvalue()
+        if len(data)<=26000:break
+    assert len(data)<=26000
     encoded=base64.b64encode(data).decode('ascii')
     meta=dict(original=hashlib.sha256(png).hexdigest(),jpegSHA256=hashlib.sha256(data).hexdigest(),bytes=len(data))
-    for at in range(0,len(encoded),2700):
-        print('::notice title=Installed mod library::'+json.dumps(dict(meta if at==0 else {},offset=at,jpeg=encoded[at:at+2700]),separators=(',',':')),flush=True)
+    for at in range(0,len(encoded),3500):
+        print('::notice title=Installed mod library::'+json.dumps(dict(meta if at==0 else {},offset=at,jpeg=encoded[at:at+3500]),separators=(',',':')),flush=True)
 
 
 def live_hud(z):
