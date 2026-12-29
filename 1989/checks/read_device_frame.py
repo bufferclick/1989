@@ -31,7 +31,7 @@ def verified_archive(row):
     workflow, name, archive = PROFILES[row['profile']]
     kind = row.get('inspection', 'last-frame')
     inspections = {'skin': {'last-frame', 'whole-body', 'paired-models'},
-                   'retention': {'last-frame', 'retention-stop'}, 'budget': {'last-frame'}, 'hunt': {'hunt-cue'}, 'settings': {'pause-slider'}, 'controls': {'live-hud','save-handoff'}, 'menu': {'library-screen'}}
+                   'retention': {'last-frame', 'retention-stop'}, 'budget': {'last-frame'}, 'hunt': {'hunt-cue'}, 'settings': {'pause-slider','visuals-knobs'}, 'controls': {'live-hud','save-handoff'}, 'menu': {'library-screen'}}
     assert kind in inspections[row['profile']]
     # A displayed library or paired visual comparison must come from a passing job.
     conclusion = 'success' if kind in ('paired-models','library-screen') else 'failure'
@@ -211,11 +211,11 @@ def pause_slider(z):
     print('::notice title=Pause drag comparison::'+json.dumps({key:round(ImageStat.Stat(diff.crop(box)).mean[0],3) for key,box in [('sensitivity',(413,198,623,239)),('volume',(809,198,1030,239)),('panel',(350,130,1090,275)),('room',(1150,40,1390,310))]}),flush=True)
 
 
-def library_screen(z):
-    """The selected installed mod on the actual 1.3.3 title. No APK or mod files."""
+def landscape_screen(z, name, title):
+    """One named device frame from the matching verified profile. No APK or settings document."""
     import base64
     from PIL import Image
-    png=member(z,'white-two-pane-browser.png',4<<20)
+    png=member(z,name,4<<20)
     with Image.open(io.BytesIO(png)) as im:
         assert im.format=='PNG' and im.size==(1440,720)
         page=im.convert('RGB')
@@ -229,7 +229,7 @@ def library_screen(z):
     encoded=base64.b64encode(data).decode('ascii')
     meta=dict(original=hashlib.sha256(png).hexdigest(),jpegSHA256=hashlib.sha256(data).hexdigest(),bytes=len(data))
     for at in range(0,len(encoded),3500):
-        print('::notice title=Installed mod library::'+json.dumps(dict(meta if at==0 else {},offset=at,jpeg=encoded[at:at+3500]),separators=(',',':')),flush=True)
+        print('::notice title='+title+'::'+json.dumps(dict(meta if at==0 else {},offset=at,jpeg=encoded[at:at+3500]),separators=(',',':')),flush=True)
 
 
 def live_hud(z, *, handoff=False):
@@ -265,7 +265,9 @@ def main():
     kind = row.get('inspection','last-frame')
     with zipfile.ZipFile(io.BytesIO(verified_archive(row))) as z:
         if kind == 'library-screen':
-            library_screen(z);return
+            landscape_screen(z,'white-two-pane-browser.png','Installed mod library');return
+        if kind == 'visuals-knobs':
+            landscape_screen(z,'chosen-before.png','Initial Visuals sliders');return
         if kind in ('live-hud','save-handoff'):
             live_hud(z,handoff=kind=='save-handoff');return
         if kind == 'pause-slider':

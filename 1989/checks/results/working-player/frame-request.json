@@ -1,10 +1,10 @@
 {
-  "profile": "menu",
-  "inspection": "library-screen",
-  "run": 52568910232,
-  "job": 162655471757,
-  "source": "66cfd4212867a3d6b6a49e9908969f0b34cfa960",
-  "archive": 18166700131,
-  "digest": "sha256:0afee6b31eab5ed675892f4cf60b02264fbd3a20799ca286985daba3508da939",
-  "stage": "Show the in-game white browser after independently observing visible Settings and Close lettering on the Android test target."
+  "profile": "settings",
+  "inspection": "visuals-knobs",
+  "run": 52571324494,
+  "job": 162663897862,
+  "source": "15db3938b5fa3bb38378f90b6231656abf732a79",
+  "archive": 18167501890,
+  "digest": "sha256:2b7b844bdbc00bb9e326993e6f1909db0c8d0b23fbbcb033eb25236463be9299",
+  "stage": "Inspect the exact Visuals frame in which the released sensitivity-transfer fixture could not see the FPS knob, before changing FOV."
 }
