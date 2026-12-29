@@ -3,7 +3,7 @@ import io,re,time,statistics,shutil,subprocess
 from PIL import Image,ImageChops,ImageFilter,ImageOps
 import device_test as d
 
-def visual(pkg,shot,relaunch,activity,change=False):
+def visual(pkg,shot,relaunch,activity,change=False,*,stay_in_game=False):
     # Reopen the installed game, without clearing data, for the first observation. Afterwards
     # the Android installer must launch the updated package before we even open its Play menu.
     if relaunch:d.start(pkg,activity)
@@ -23,7 +23,8 @@ def visual(pkg,shot,relaunch,activity,change=False):
     if change:tap(770,276);time.sleep(1)
     result=frame(shot);after=fov(result);assert not change or after-old>=75,('FOV did not move',old,after)
     assert abs(limit-cap(result))<=2,'FOV change moved the FPS limit'
-    tap(130,65);time.sleep(1);d.shell('input','keyevent','KEYCODE_HOME');time.sleep(2)
+    tap(130,65);d.get_frame(pkg,shot+'-back-to-options.png',d.REFS/'after-play-8s.png',((815,222,941,253),(626,25,827,67)))
+    if not stay_in_game:d.shell('input','keyevent','KEYCODE_HOME');time.sleep(2)
     return dict(before=old,after=after,screen=shot+'.png',fpsLimitKnob=limit)
 
 

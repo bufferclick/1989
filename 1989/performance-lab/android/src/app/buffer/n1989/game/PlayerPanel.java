@@ -140,11 +140,11 @@ final class PlayerPanel {
                 draftToggle(item[1],k,state.getBooleanExtra(k,false)).setEnabled(chosen);
                 Button pick=button(chosen?"Replace track":"Add track",()->host.chooseTrack(k));pick.setContentDescription("Choose "+k+" track");body.addView(pick);note(state.getStringExtra(k+".file"));note(state.getStringExtra(k+".state"));
                 LinearLayout ab=new LinearLayout(host);body.addView(ab);Button custom=button("Selected",()->host.preview(k,false));custom.setContentDescription("Preview selected "+k);custom.setEnabled(chosen);ab.addView(custom,new LinearLayout.LayoutParams(0,-2,1));Button orig=button("Original",()->host.preview(k,true));orig.setContentDescription("Preview original "+k);ab.addView(orig,new LinearLayout.LayoutParams(0,-2,1));ab.addView(button("Stop",host::stopPreview));}
-            draftToggle("replace current chase music with the spider chase music?","spider",state.getBooleanExtra("spider",false));note(state.getStringExtra("spider.state"));
+            draftToggle("Use the chase selection for spider encounters","spider",state.getBooleanExtra("spider",false));note(state.getStringExtra("spider.state"));
         }else{
             boolean on=state.getBooleanExtra("on",true);action(intro?(on?"Intro: 20×":"Intro: normal"):(on?"Graphics: lower detail":"Graphics: original detail"),()->host.draft(section,"SET_DRAFT",null,!on,null));
         }
-        boolean pending=state.getBooleanExtra("pending",false);note(pending?"Needs game update · Apply pending changes together.":"No game update needed for these settings.");
+        boolean pending=state.getBooleanExtra("pending",false);note(music && !state.getBooleanExtra("installedKnown",false)?"No installation receipt for these music settings. Preview is not an install.":pending?"Needs game update · Apply pending changes together.":"No game update needed for these settings.");
         if(pending)offerGameUpdate();
         if(previous>0){ScrollView page=scroll;page.post(()->page.scrollTo(0,previous));}
     }

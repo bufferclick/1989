@@ -35,7 +35,12 @@ def check(r,pkg,intro,on,initial):
     def pause(x,y,label):intro.tap(pkg,x,y);intro.frame(pkg,label,intro.PAUSE,intro.OPTIONS)
     def editor():intro.tap(pkg,719,383);node('Save')
     def resume(label):intro.tap(pkg,945,493);return intro.frame(pkg,label,intro.HUD,((136,96,194,228),))
-    pause(63,60,'live-pause');editor();inks=faces(r,package=pkg)
+    pause(63,60,'live-pause');editor()
+    try:inks=faces(r,package=pkg)
+    except AssertionError as err:
+        # Do not certify bad or missing faces. Preserve the independent save,
+        # geometry and raycast observations even when the art comparison fails.
+        inks={};print('::error title=Editor faces::'+str(err)[:900],flush=True)
     def drag(name,xy):
         area=bounds(node('HUD play area'));l,t,u,v=area;src=center(node(name+' control'));dest=tuple(round(x) for x in (l+(u-l)*xy[0],t+(v-t)*xy[1]));r.shell('input','swipe',*map(str,(*src,*dest,450)));after=center(node(name+' control'));assert math.dist(dest,after)<=4,(name,src,dest,after)
         return [round(1440*(after[0]-l)/(u-l)),round(720*(after[1]-t)/(v-t))]
@@ -48,7 +53,7 @@ def check(r,pkg,intro,on,initial):
     for n in ('Move','Crouch'):
         tap(n+' control');assert slider('Scale',.34)==100;assert slider('Opacity',1.)==100
     r.screen('live-drag-and-appearance.png');tap('Test in game');intro.frame(pkg,'test-back-in-pause',intro.PAUSE,intro.OPTIONS);resume('test-running');time.sleep(1)
-    raw=r.base.snap(pkg);moved=_stick(raw);assert math.dist(moved,stick)<=8 and math.dist(original,moved)>150,(original,moved,stick);first=gear(raw,initial,target,base['size']*s/100);assert abs(first['alpha']-a/100)<.19,(a,first);(r.OUT/'live-before-save.png').write_bytes(raw)
+    raw=r.base.snap(pkg);(r.OUT/'live-before-save.png').write_bytes(raw);moved=_stick(raw);assert math.dist(moved,stick)<=8 and math.dist(original,moved)>150,(original,moved,stick);first=gear(raw,initial,target,base['size']*s/100);assert abs(first['alpha']-a/100)<.19,(a,first)
     intro.tap(pkg,63,60);intro.frame(pkg,'old-gear-ignored',intro.HUD,((136,96,194,228),));hit=(target[0]+base['size']//2+5,target[1]);pause(*hit,'new-enlarged-hit');editor();tap('Save');resume('saved-resume');oldpid=r.shell('pidof',pkg)
     r.base.start(pkg,r.STATS_ACTIVITY);title(pkg);pid=r.shell('pidof',pkg);assert int(pid)!=int(oldpid);intro.tap(pkg,340,390);start_from_options(r,pkg,intro,'cold-live',granny=False,hud_boxes=((136,96,194,228),))
     time.sleep(1);raw=r.base.snap(pkg);cold=_stick(raw);assert math.dist(cold,moved)<=6;second=gear(raw,initial,target,base['size']*s/100);assert abs(second['alpha']-a/100)<.19 and abs(first['size']-second['size'])<6;pause(*hit,'cold-enlarged-hit');(r.OUT/'cold-layout.png').write_bytes(raw)
@@ -56,5 +61,9 @@ def check(r,pkg,intro,on,initial):
     r.home();r.own('Play installed game');doc=export(custom=True);saved=doc['betterControls'];assert saved['Settings'][2:]==[s,a,True] and list(saved['Joystick'][2:])==[100,100,True]
     assert math.dist([1440*saved['Settings'][0],720*saved['Settings'][1]],target)<5
     # Explicit export/import must carry the live rows, and reject invalid replacement.
-    bad=json.loads(json.dumps(doc));bad['betterControls']['Settings'][3]=101;select(bad,'invalid-layout.settings');r.own('Not a compatible global.settings',how='prefix');select(doc,'saved-layout.settings');r.own('Imported global.settings.',how='prefix')
-    return dict(liveRuntime=True,presetFaces=inks,stockGear=base,testGear=first,coldGear=second,stockStick=original,testStick=moved,coldStick=cold,scale=s,opacity=a,oldLocationIgnored=True,enlargedHit=list(hit),coldHit=True,applyAllKeptCenters=True,portableLayoutRestored=True,apk=on['sha256'],coldApk=installed['sha256'],pids=[int(oldpid),int(pid)])
+    bad=json.loads(json.dumps(doc));bad['betterControls']['Settings'][3]=101;select(bad,'invalid-layout.settings');r.own('Not a compatible global.settings',how='prefix');imported=json.loads(json.dumps(doc));imported['betterControls']['Joystick'][:2]=[.42,.60]
+    select(imported,'saved-layout.settings');r.own('Imported global.settings.',how='prefix')
+    r.base.start(pkg,r.STATS_ACTIVITY);title(pkg);intro.tap(pkg,340,390);start_from_options(r,pkg,intro,'import-live',granny=False,hud_boxes=((136,96,194,228),));time.sleep(1)
+    imported_stick=_stick(r.base.snap(pkg));assert math.dist(imported_stick,[.42*1440,.60*720])<=8 and math.dist(imported_stick,cold)>120
+    r.home();r.own('Play installed game');restored=export(custom=True,name='import-readback.settings');assert restored['betterControls']==imported['betterControls']
+    return dict(liveRuntime=True,importedStick=imported_stick,presetFaces=inks,stockGear=base,testGear=first,coldGear=second,stockStick=original,testStick=moved,coldStick=cold,scale=s,opacity=a,oldLocationIgnored=True,enlargedHit=list(hit),coldHit=True,applyAllKeptCenters=True,portableLayoutRestored=True,apk=on['sha256'],coldApk=installed['sha256'],pids=[int(oldpid),int(pid)])

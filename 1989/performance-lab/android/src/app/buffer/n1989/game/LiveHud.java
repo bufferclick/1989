@@ -19,7 +19,7 @@ final class LiveHud {
     private final StatsActivity host;private final FrameLayout root;private final Bitmap[] images=new Bitmap[6];
     private static final class Pad {float x,y;int size,alpha;boolean moved;}
     private Pad[] draft,trial;private boolean inRoom,fromPause,hitTest,sync;private final boolean[] positioned=new boolean[6];private int selected;
-    private LinearLayout page;private FrameLayout viewport,field;private final ImageView[] tiles=new ImageView[6];private SeekBar size,alpha;private TextView label;private Button test;
+    private LinearLayout page;private FrameLayout viewport,field;private final HudFace[] tiles=new HudFace[6];private SeekBar size,alpha;private TextView label;private Button test;
     LiveHud(StatsActivity h,FrameLayout root){host=h;this.root=root;}
     String status(){if(trial!=null)return "Controls: testing, not saved";
         return host.getSharedPreferences(PlayerPanel.STORE,0).contains(STORE_KEY)?"Controls: saved for gameplay":"Controls: installed layout";}
@@ -51,14 +51,14 @@ final class LiveHud {
             int mw=MeasureSpec.getSize(ws),mh=MeasureSpec.getSize(hs);int rw=Math.max(1,root.getWidth()),rh=Math.max(1,root.getHeight());
             float fit=Math.min(mw/(float)rw,mh/(float)rh);int w=Math.round(rw*fit),h=Math.round(rh*fit);setMeasuredDimension(w,h);
             for(int i=0;i<tiles.length;i++){
-                ImageView tile=tiles[i];if(tile==null||tile.getParent()!=this)continue;
+                HudFace tile=tiles[i];if(tile==null||tile.getParent()!=this)continue;
                 float k=h*draft[i].size/100f;int tw=Math.max(1,Math.round(k*STOCK[i][2])),th=Math.max(1,Math.round(k*STOCK[i][3]));
                 tile.measure(MeasureSpec.makeMeasureSpec(tw,MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(th,MeasureSpec.EXACTLY));
             }
         }
         @Override protected void onLayout(boolean changed,int l,int t,int r,int b){
             for(int i=0;i<tiles.length;i++){
-                ImageView tile=tiles[i];if(tile==null||tile.getParent()!=this)continue;
+                HudFace tile=tiles[i];if(tile==null||tile.getParent()!=this)continue;
                 int w=tile.getMeasuredWidth(),h=tile.getMeasuredHeight();int x=Math.round(getWidth()*draft[i].x-w*.5f),y=Math.round(getHeight()*draft[i].y-h*.5f);
                 tile.layout(x,y,x+w,y+h);
             }
@@ -69,12 +69,12 @@ final class LiveHud {
         page=new LinearLayout(host);page.setOrientation(1);page.setClickable(true);page.setBackgroundColor(0xfffaf8f3);root.addView(page,-1,-1);
         viewport=new FrameLayout(host);page.addView(viewport,new LinearLayout.LayoutParams(-1,0,1));field=new Board();field.setBackgroundColor(0xff20242a);field.setClipChildren(true);field.setContentDescription("HUD play area");viewport.addView(field,new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER));
         for(int i=0;i<6;i++){final int id=i;if(images[i]==null)try(InputStream in=host.getAssets().open("1989-ui/pad-"+KEYS[i]+".png")){images[i]=BitmapFactory.decodeStream(in);}catch(java.io.IOException ignored){}
-            ImageView tile=tiles[i]=new ImageView(host);tile.setImageBitmap(images[i]);tile.setScaleType(ImageView.ScaleType.FIT_CENTER);tile.setContentDescription(NAMES[i]+" control");tile.setFocusable(true);field.addView(tile);tile.setOnClickListener(v->{selected=id;refresh();if(hitTest)label.setText("Hit: "+NAMES[id]+" · Test only");});
+            HudFace tile=tiles[i]=new HudFace(host,images[i]);tile.setContentDescription(NAMES[i]+" control");tile.setFocusable(true);field.addView(tile);tile.setOnClickListener(v->{selected=id;refresh();if(hitTest)label.setText("Hit: "+NAMES[id]+" · Test only");});
             tile.setOnTouchListener(new View.OnTouchListener(){float gripX,gripY,downX,downY;int pointer=-1;
                 @Override public boolean onTouch(View view,MotionEvent e){int action=e.getActionMasked();if(action==MotionEvent.ACTION_DOWN){pointer=e.getPointerId(0);downX=e.getRawX();downY=e.getRawY();gripX=downX-view.getX();gripY=downY-view.getY();selected=id;refresh();return true;}
                     if(pointer<0||pointer!=e.getPointerId(0))return false;if(action==MotionEvent.ACTION_CANCEL){pointer=-1;return true;}
                     if(action==MotionEvent.ACTION_MOVE||action==MotionEvent.ACTION_UP){if(!hitTest && (e.getRawX()!=downX||e.getRawY()!=downY)){
-                        float w=field.getWidth(),h=field.getHeight(),rw=view.getWidth()/2f,rh=view.getHeight()/2f;Pad p=draft[id];p.x=clamp(e.getRawX()-gripX+rw,rw,w-rw)/w;p.y=clamp(e.getRawY()-gripY+rh,rh,h-rh)/h;p.moved=true;place();}
+                        float w=field.getWidth(),h=field.getHeight(),rw=view.getWidth()/2f,rh=view.getHeight()/2f;Pad p=draft[id];p.x=clamp(e.getRawX()-gripX+rw,rw,w-rw)/w;p.y=clamp(e.getRawY()-gripY+rh,rh,h-rh)/h;p.moved=true;field.requestLayout();}
                         if(action==MotionEvent.ACTION_UP){pointer=-1;view.performClick();}return true;}return true;}});
         }
         label=new TextView(host);label.setTextColor(0xff28231e);label.setGravity(Gravity.CENTER);label.setTextSize(15);page.addView(label,-1,dp(28));label.setContentDescription("Select control");
@@ -90,7 +90,7 @@ final class LiveHud {
     private void refresh(){Pad p=draft[selected];sync=true;size.setProgress(Math.round((p.size-50)/5f));alpha.setProgress(Math.round(p.alpha/5f));size.setContentDescription("Scale: "+p.size+"%");alpha.setContentDescription("Opacity: "+p.alpha+"%");size.setEnabled(!hitTest);alpha.setEnabled(!hitTest);sync=false;
         label.setText(hitTest?"Tap a face to test its target":NAMES[selected]+" ▾  ·  Scale "+p.size+"%   Opacity "+p.alpha+"%"+(trial==null?"":"  ·  Not saved"));if(!fromPause)test.setText(hitTest?"Edit layout":"Test targets");place();}
     private void place(){if(!open())return;for(int i=0;i<tiles.length;i++){
-        Pad p=draft[i];ImageView v=tiles[i];v.setImageAlpha(Math.round(255*p.alpha/100f));GradientDrawable edge=new GradientDrawable();edge.setColor(0);
+        Pad p=draft[i];HudFace v=tiles[i];v.opacity(Math.round(255*p.alpha/100f));GradientDrawable edge=new GradientDrawable();edge.setColor(0);
         if(i==selected||p.alpha<15)edge.setStroke(dp(1),i==selected?Color.WHITE:Color.GRAY);v.setBackground(edge);
     }field.requestLayout();}
     void dismiss(){if(open()){root.removeView(page);page=null;host.leaveHud(fromPause);}}

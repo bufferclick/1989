@@ -1,0 +1,11 @@
+# First 26.22 candidate — not an issued update
+
+[Selected source](https://github.com/bufferclick/1989/commit/dcb40798ab8d38784c3b53127a5661f9f9223c13) · [Stopped release request](https://github.com/bufferclick/1989/actions/runs/52511359907) · [Exact job IDs and measurements](first-candidate.json)
+
+- The [menu test](https://github.com/bufferclick/1989/actions/runs/52511359972) selected a mod below the first visible rows. It found the named winner and loser of a real slot, and Back restored both selection and row bounds. After live Stats edits, **Play installed game** used unchanged installed APK bytes. A cold game draw reported OpenGL ES 3, not Vulkan.
+- On both cold launches the [startup check](https://github.com/bufferclick/1989/actions/runs/52511359823) read `wait a sec :3` above an advancing white strip. Its sampled filled width went from 33 to 109 recording pixels with Stats and from 18 to 106 without. One Play tap at the full-strip handoff reached Options in both cases. This was not a passing combined workflow: during the later document check, a separate cold launch produced a dim frame without a matched title.
+- The [controls check](https://github.com/bufferclick/1989/actions/runs/52511359822) reached the six-face editor from Pause. The projected Use label differed too much from the independently reduced stock glyphs. The check stopped **before** a cold layout or new hit target was measured.
+- The [music check](https://github.com/bufferclick/1989/actions/runs/52511360045) heard the selected draft, but the *original* score was already audible **before** pressing Selected. Requiring no stock correlation anywhere in that entire recording was not a valid negative control. Use a distinct installed title, draft and original score on the same slot for the next A/B test.
+- The separate [settings-transfer check](https://github.com/bufferclick/1989/actions/runs/52511359911) saw the Pause sensitivity thumb stay at x=476 after a rail tap targeting 567. No transfer success was claimed. The next fixture drags the observed thumb and still requires both a measured move and the cold restore.
+
+None of these results is a 26.22 release, a handset measurement or a substitute for the complete new-source checks. Keep the [public 26.21 receipts](../../mod-studio/v26.21/README.md) separate.

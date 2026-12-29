@@ -118,22 +118,28 @@ def sensitivity(pkg,intro,label,change=False):
     """Read the actual Pause sensitivity thumb; volume is a separate rail at the right."""
     from statistics import median
     intro.tap(pkg,63,60)
-    def read(suffix):
-        b=intro.frame(pkg,label+suffix,intro.PAUSE,intro.OPTIONS);end=time.monotonic()+7
+    def read(suffix, expected=None):
+        b=intro.frame(pkg,label+suffix,intro.PAUSE,intro.OPTIONS);end=time.monotonic()+7;last=None
         while True:
             im=Image.open(io.BytesIO(b)).convert('L');assert im.size==(1440,720)
             # On this black panel the thumb is the only tall light shape above AND
             # below the thin rail. A focused/pressed thumb need not be pure white.
             xs=[x for x in range(416,621) if min(im.getpixel((x,y)) for y in (212,224))>=110]
             if 6<=len(xs)<=24 and xs[-1]-xs[0]<24:
-                (d.OUT/(label+suffix+'.png')).write_bytes(b);return round(median(xs))
-            if time.monotonic()>end:raise AssertionError(('Sensitivity thumb not found',xs))
-            time.sleep(.4);b=d.snap(pkg);assert b
+                last=round(median(xs))
+                if expected is None or abs(last-expected)<14:
+                    (d.OUT/(label+suffix+'.png')).write_bytes(b);return last
+            if time.monotonic()>end:raise AssertionError(('Sensitivity thumb did not reach requested position',last,expected))
+            time.sleep(.25);b=d.snap(pkg);assert b
 
     before=after=read('-before')
     if change:
-        target=567 if before<521 else 464;intro.tap(pkg,target,218);time.sleep(1);after=read('-changed')
-        assert abs(before-after)>60 and abs(after-target)<14,(before,after,target)
+        target=567 if before<521 else 464
+        # Start *on* the observed thumb. Some stock Pause frames draw the rail
+        # before a tap on its empty end will move the control. Use one drag and
+        # require the actual rendered change; don't retry guessed taps or use prefs.
+        assert d.foreground()==pkg;d.shell('input','swipe',str(before),'218',str(target),'218','420')
+        after=read('-changed',target);assert abs(before-after)>60 and abs(after-target)<14,(before,after,target)
     intro.tap(pkg,945,493);intro.frame(pkg,label+'-resumed',intro.HUD,intro.STICK)
     return after
 

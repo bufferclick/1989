@@ -59,7 +59,7 @@ internal object ControlFaces {
         val glyphs=text.map{letters.getJSONArray(it.toString())};val advance=glyphs.sumOf{it.getDouble(6)}.toFloat();val height=80;val baseline=57f
         val out=Bitmap.createBitmap(kotlin.math.ceil(advance+8).toInt(),height,Bitmap.Config.ARGB_8888);val canvas=Canvas(out);val ink=Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG);var at=4f
         for(g in glyphs){val x=g.getInt(0);val y=g.getInt(1);val w=g.getInt(2);val h=g.getInt(3);val pixels=IntArray(w*h){i->val v=sdf[(y+h-1-i/w)*width+x+i%w].toInt() and 255;Color.argb(((v-99)*10).coerceIn(0,255),255,255,255)}
-            val tile=Bitmap.createBitmap(pixels,w,h,Bitmap.Config.ARGB_8888);val l=at+g.getDouble(4).toFloat();val t=baseline-g.getDouble(5).toFloat();canvas.drawBitmap(tile,null,RectF(l,t,l+w,t+h),ink);at+=g.getDouble(6).toFloat()
+            val tile=Bitmap.createBitmap(pixels,w,h,Bitmap.Config.ARGB_8888);val l=kotlin.math.round(at+g.getDouble(4).toFloat());val t=kotlin.math.round(baseline-g.getDouble(5).toFloat());canvas.drawBitmap(tile,null,RectF(l,t,l+w,t+h),ink);at+=g.getDouble(6).toFloat()
         }
         if(text=="DROP"){ink.color=Color.WHITE;canvas.drawRect(4f,baseline+9,at,baseline+12,ink)};return out
     }

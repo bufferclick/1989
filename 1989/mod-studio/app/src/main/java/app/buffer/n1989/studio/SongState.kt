@@ -50,5 +50,5 @@ internal fun songState(p:MusicProfile,installed:JSONObject?,out:Bundle=Bundle())
     val spider=p.enabled("spider");out.putBoolean("spider",spider)
     val spiderDiff=spiderChange(spider,p.id("chase").takeIf { p.enabled("chase") },installed)
     out.putString("spider.state",if(installed==null)"Installed spider routing unknown" else (if(spiderDiff)"Needs game update · " else "")+"Spider in this game: "+if(installed.optBoolean("spider"))"custom chase" else "original")
-    out.putBoolean("pending",installed!=null && (pending || spiderDiff));return out
+    out.putBoolean("installedKnown",installed!=null);out.putBoolean("pending",installed!=null && (pending || spiderDiff));return out
 }

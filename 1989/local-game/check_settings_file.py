@@ -9,6 +9,7 @@ import re
 from pathlib import Path
 import sys
 import traceback
+import time
 import zipfile
 
 ROOT=Path(__file__).resolve().parents[2]
@@ -98,8 +99,12 @@ def run(after_boot=False):
     pack=build(r.D);r.ui.push(pack,pack.name);r.add(pack.name)
     r.ui.tap(r.tap_sign(1,'Update') if after_boot else r.tap_sign(1,'Install'))
     r.opened_game(r.COPY);shop(r.COPY,'before',0);award(r.COPY);shop(r.COPY,'buy',1000,buy=True)
-    initial=visual(r.COPY,'chosen',True,r.STATS_ACTIVITY,True)
-    intro=r.intro_tools();r.base.start(r.COPY,r.STATS_ACTIVITY);enter_hud(r.COPY,intro,'transfer-entry');layout=position(r.COPY,intro)
+    # This is the *initial* slider/position setup, not a cold-read assertion.
+    # Shop returned to the verified title: enter Options, edit FOV and continue
+    # directly into gameplay rather than killing Unity twice between adjacent pages.
+    initial=visual(r.COPY,'chosen',False,r.STATS_ACTIVITY,True,stay_in_game=True)
+    intro=r.intro_tools();intro.tap(r.COPY,1280,657);ref,regions,play=intro.SPECS['tips'];intro.frame(r.COPY,'transfer-tips',ref,regions);time.sleep(1);intro.tap(r.COPY,*play)
+    intro.frame(r.COPY,'transfer-entry',intro.HUD,intro.STICK);layout=position(r.COPY,intro)
     r.home();doc=export();coverage('firstCoverage',doc)
     assert doc['decimals']['goldCoins']==995 and any(doc[g].get('grandpaOptionPurchased') for g in GROUPS)
     fov,=[doc[g] for g in ('integers','decimals') if 'fieldOfViewDegrees' in doc[g]]
@@ -116,7 +121,7 @@ def run(after_boot=False):
     doc['decimals']['goldCoins']=937;fov['fieldOfViewDegrees']=65
     select(doc,'mine.settings');r.own('Imported global.settings.',how='prefix')
     r.base.start(r.COPY,r.STATS_ACTIVITY);shop(r.COPY,'imported',937,unlocked=True)
-    restored=visual(r.COPY,'restored',True,r.STATS_ACTIVITY)
+    restored=visual(r.COPY,'restored',False,r.STATS_ACTIVITY)
     assert initial['after']-restored['after']>65
     # Only move the test document this very run created in Downloads; prevent Files
     # auto-suffixing the second export. Never read private app files or clear game data.

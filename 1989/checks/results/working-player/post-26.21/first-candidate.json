@@ -1,0 +1,223 @@
+{
+  "source": "dcb40798ab8d38784c3b53127a5661f9f9223c13",
+  "selection": 52511359907,
+  "issued": false,
+  "checks": {
+    "menu": {
+      "run": 52511359972,
+      "job": 162457671609,
+      "conclusion": "success",
+      "title": "Menu transitions and selected graphics",
+      "observation": {
+        "browserDetailBack": true,
+        "browser": {
+          "whiteSheet": true,
+          "scrollRestored": true,
+          "loserNamedWinner": true,
+          "winnerNamedLoser": true
+        },
+        "unchangedPlay": "730c66fa79dfec36b423acea562742ddbbc5ff6f8aa31937582ff1e2d9f84f01",
+        "unchangedStatus": true,
+        "transitions": {
+          "Mod Menu": {
+            "displayFrames": 43,
+            "baselineMedianMs": 134.0,
+            "maxTapGapMs": 456.0,
+            "minBrightPercentile": 231.0
+          },
+          "Stats": {
+            "displayFrames": 42,
+            "baselineMedianMs": 126.4,
+            "maxTapGapMs": 292.0,
+            "minBrightPercentile": 255.0
+          },
+          "More settings": {
+            "displayFrames": 18,
+            "baselineMedianMs": 304.3,
+            "maxTapGapMs": 325.1,
+            "minBrightPercentile": 135.0
+          },
+          "Rendering API": {
+            "displayFrames": 29,
+            "baselineMedianMs": 320.1,
+            "maxTapGapMs": 320.5,
+            "minBrightPercentile": 134.0
+          }
+        },
+        "captions": [
+          "Auto",
+          "OpenGL ES 3"
+        ],
+        "coldGles3": true,
+        "inactiveFov": 65,
+        "fpsLimits": [
+          "FPS Limit (60)",
+          "FPS Limit (30)"
+        ],
+        "openFrames": 27,
+        "edition": "26.22",
+        "source": "dcb40798ab8d38784c3b53127a5661f9f9223c13",
+        "run": 52511359972
+      }
+    },
+    "startup": {
+      "run": 52511359823,
+      "job": 162457670689,
+      "conclusion": "failure",
+      "title": "Boot comparison",
+      "observation": {
+        "firstPlayAtReady": {
+          "skipped": true,
+          "without-stats": true
+        },
+        "renderedCaption": {
+          "skipped": "wait a sec :3",
+          "without-stats": "wait a sec :3"
+        },
+        "loadingStrip": {
+          "skipped": [
+            33,
+            109
+          ],
+          "without-stats": [
+            18,
+            106
+          ]
+        },
+        "builtInWithZeroMods": true,
+        "emulatedBatteryC": [
+          31.6,
+          35.7
+        ],
+        "scope": "Isolated Android fixture; Unity wordmark compared with stock at 6 samples/s. Local loading presentation until the Play branch signals readiness; no claim of accelerated engine loading. Both reached title.",
+        "secondsToMatchedTitle": {
+          "stock": 16.314,
+          "signed": 11.66,
+          "signedWithoutStats": 9.186
+        },
+        "withoutStats": {
+          "stockBox": [
+            166,
+            71,
+            211,
+            90
+          ],
+          "stockMatches": 9,
+          "signedMatches": 0,
+          "signedPeak": 0.257,
+          "signedFrames": 61,
+          "sampleHz": 6,
+          "stockMatchedSeconds": 1.5,
+          "signedMatchedSeconds": 0.0
+        },
+        "stockPlaylist": [
+          [
+            "",
+            2.0
+          ],
+          [
+            "DVloperskylt3",
+            2.0
+          ],
+          [
+            "OmGiCredit_GrannyProjects",
+            3.5
+          ]
+        ],
+        "installedPlaylist": [
+          [
+            "",
+            0.03999999910593033
+          ]
+        ],
+        "installedSplashFlags": [
+          true,
+          true
+        ],
+        "androidSplashEnable": true,
+        "unity": {
+          "stockBox": [
+            166,
+            71,
+            211,
+            90
+          ],
+          "stockMatches": 9,
+          "signedMatches": 0,
+          "signedPeak": 0.26,
+          "signedFrames": 75,
+          "sampleHz": 6,
+          "stockMatchedSeconds": 1.5,
+          "signedMatchedSeconds": 0.0
+        },
+        "scores": [
+          {
+            "stockPeak": 0.869,
+            "stockMatches": 8,
+            "signedPeak": 0.398
+          },
+          {
+            "stockPeak": 0.994,
+            "stockMatches": 20,
+            "signedPeak": 0.676
+          }
+        ],
+        "displayed": [
+          [
+            6.0,
+            181.6
+          ],
+          [
+            10.0,
+            97.8
+          ],
+          [
+            8.0,
+            119.2
+          ]
+        ],
+        "edition": "26.22",
+        "source": "dcb40798ab8d38784c3b53127a5661f9f9223c13",
+        "run": 52511359823
+      }
+    },
+    "hud": {
+      "run": 52511359822,
+      "job": 162457670656,
+      "conclusion": "failure",
+      "title": "Better Controls check",
+      "observation": "AssertionError: ('Use', {'inkIoU': 0.811, 'inkError': 42.56}, (1087, 340, 1179, 379))"
+    },
+    "songs": {
+      "run": 52511360045,
+      "job": 162457671643,
+      "conclusion": "failure",
+      "title": "Audition output",
+      "observation": {
+        "selected": {
+          "windows": 30,
+          "audible": 27,
+          "longest": {
+            "title": 17,
+            "background": 0,
+            "chase": 0
+          },
+          "peakPcm": 283,
+          "stock": {
+            "peak": 0.7947,
+            "beforeTap": 0.7947,
+            "atMs": 124
+          },
+          "beforeCustom": 0
+        }
+      }
+    },
+    "settings": {
+      "run": 52511359911,
+      "job": 162457671208,
+      "conclusion": "failure",
+      "title": "Settings file check",
+      "observation": "AssertionError: (476, 476, 567)"
+    }
+  }
+}
