@@ -21,3 +21,11 @@ class OutputTest(unittest.TestCase):
         self.assertEqual(np.frombuffer(part,'<i2')[:RATE//10].min(),123)
         for peak in (1640,4200):
             with self.assertRaises(ValueError):original_window(pcm.tobytes(),peak,RATE//2)
+
+    def test_cold_original_requires_all_samples_after_a_delayed_onset(self):
+        start=26400;peak_ms=3800;offset=RATE//2
+        self.assertEqual(round(peak_ms*RATE/1000)-offset,start)
+        with self.assertRaises(ValueError):original_window(bytes(37524*2),peak_ms,offset)
+        complete=(start+2*RATE)*2
+        self.assertEqual(original_window(bytes(complete),peak_ms,offset),(3300,bytes(4*RATE)))
+        with self.assertRaises(ValueError):original_window(bytes(complete-2),peak_ms,offset)

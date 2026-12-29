@@ -81,8 +81,13 @@ def award(pkg):
     def node(s):return ui.wait(lambda n:n.get('package')==pkg and s in (n.get('text'),n.get('content-desc')))
     def center(n):
         x,y,u,v=map(int,re.findall(r'-?\d+',n.get('bounds')));assert u>x and v>y;return ((x+u)//2,(y+v)//2)
-    first=center(node('Mod menu'));target=(890,369);d.shell('input','swipe',*map(str,(*first,*target,500)));time.sleep(.25)
-    after=center(node('Mod menu'));assert abs(after[0]-first[0])+abs(after[1]-first[1])>80
+    # Park the test wallet in the unused left margin. The retained Visuals
+    # frame at 15db393 showed its right edge covering the 60 FPS thumb. Check
+    # its actual released bounds (Unity can miss the last move of a drag), not
+    # just the requested endpoint. Never move or infer either gameplay slider.
+    first=center(node('Mod menu'));target=(133,345);d.shell('input','swipe',*map(str,(*first,*target,1100)));time.sleep(.25)
+    parked=node('Mod menu');after=center(parked);assert abs(after[0]-first[0])+abs(after[1]-first[1])>80
+    x,y,u,v=map(int,re.findall(r'-?\d+',parked.get('bounds')));assert 0<=x<u<375 and 250<y<v<455,('Wallet overlaps stock controls',x,y,u,v)
     from shop_probe import LABEL
     ui.tap(node('Mod menu'));ui.tap(node(LABEL));ui.tap(node('Mod menu'));time.sleep(.6)
     return {'from':first,'to':after,'amount':1000}

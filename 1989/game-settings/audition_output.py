@@ -46,4 +46,8 @@ def audition_pcm(tap):
     # console route. A named host Pulse sink can exist yet contain only digital
     # silence. Never switch backend based on the preview we want to verify.
     from tone_monitor import measure_output
-    return measure_output(lambda pcm:pcm,tap)
+    # On the first request the player may be reconstructing the original from
+    # the installed game. A 3.3 s onset left only 1.39 s before the former
+    # recording ended. Keep the pre-tap control and the full post-tap mix;
+    # allow time for file preparation PLUS the two seconds we need to identify.
+    return measure_output(lambda pcm:pcm,tap,post_tap=6.5)

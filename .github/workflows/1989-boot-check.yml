@@ -33,6 +33,7 @@ jobs:
         run: |
           bash 1989/mod-studio/ci/build.sh --device-test-only
           bash 1989/mod-studio/ci/sign-player.sh --device-test-only
+          gradle --stop
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34

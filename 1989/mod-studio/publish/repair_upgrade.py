@@ -28,16 +28,28 @@ def plain_prompt(r):
     # identified, idle Home page; NEVER retry a confirmation or an installer tap.
     def confirm(n):
         return n.get('package')==r.M and n.get('resource-id','').endswith('/button1') and r.ui.label(n).casefold()=='sign plain copy' and n.get('enabled')=='true'
+    # Read the *same* positive action at stable bounds. A single tree dump
+    # during the cold manager's rotation/relayout can point at empty space.
+    # This does not re-tap a confirmation or grant installation permission.
+    def stable(button):
+        previous=button.get('bounds')
+        for _ in range(3):
+            nodes=r.ui.tree();current=r.ui.find(nodes,confirm)
+            assert current is not None and any(n.get('package')==r.M and r.ui.label(n)=='Sign without mods?' for n in nodes),'Plain sign dialog left the foreground'
+            if previous==current.get('bounds') and r.base.foreground()==r.M:return current
+            previous=current.get('bounds')
+        raise RuntimeError('Plain sign confirmation did not settle')
     r.click(r.count(0))
-    try: return r.ui.wait(confirm,timeout=10)
+    try: button=r.ui.wait(confirm,timeout=10)
     except AssertionError:
         nodes=r.ui.tree()
         prompt=r.ui.find(nodes,confirm)
-        if prompt is not None:return prompt
+        if prompt is not None:return stable(prompt)
         home=r.ui.find(nodes,lambda n:n.get('package')==r.M and r.ui.label(n)==r.count(0) and n.get('clickable')=='true' and n.get('enabled')=='true')
         assert home is not None and r.base.foreground()==r.M and not any(n.get('resource-id','').endswith(('/alertTitle','/button1','/button2')) for n in nodes), 'Not the idle zero-mod Home page'
         assert any(n.get('package')==r.M and r.ui.label(n)=='0 mods loaded' for n in nodes)
-        r.ui.tap(home);return r.ui.wait(confirm)
+        r.ui.tap(home);button=r.ui.wait(confirm)
+    return stable(button)
 
 
 def seed(r, edition="26.20"):

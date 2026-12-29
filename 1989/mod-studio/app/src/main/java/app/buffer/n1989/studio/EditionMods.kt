@@ -21,20 +21,21 @@ internal object EditionMods {
             ModDirectory.Card(r.id,info.title,"bufferclick",info.category,info.description,r.version,
                 r.takeIf{ok},if(ok)null else "Needs player ${r.minimum}",r)
         }
-        val cards=site+extra
-        // The public catalogue also serves older players. Its 26.18 build-preset
-        // directions must not tell an installed runtime/2 user to sign a live save.
-        // Presentation only, for the two reviewed families/revisions. Never change
-        // a release, a missing-file decision or a community author's description.
-        val current=if(ManagerOffer.editionCode(player)<26022)cards else cards.map { card ->
-            val family=card.family
-            if(family==null || family.listing!=null || family.version!="1.0" || card.version!=family.version || card.key!=family.id)card
-            else when(family.id to family.bundle){
-                "buffer.better-controls" to "bb038577-0a46-4b75-baa8-6a6459fca4dd" -> card.copy(description="Move the six gameplay controls and adjust scale and opacity. In the updated game, open Pause → Controls Positioning, drag a face, then Test or Save. Apply to all copies appearance only. Saving a layout does not need another game update.")
-                "buffer.custom-music" to "5ad68a54-02c9-4141-ad86-cec58771c4dd" -> card.copy(description="Choose separate files for title, gameplay and chase. Compare Selected with Original without installing anything. One game Update applies the pending songs together. Spider encounters can use the chase selection too.")
-                else -> card
-            }
+        // The published catalogue is the publisher's description, even when a
+        // reviewed file also has edition-specific in-game instructions.
+        return (site+extra).sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER){it.title})
+    }
+
+    /** Only the two issued revisions have special directions for a runtime/2 game.
+     * Never grant an install, change the library, or relabel a community listing here. */
+    fun gameDirections(card:ModDirectory.Card,player:String):String? {
+        val family=card.family ?: return null
+        if(ManagerOffer.editionCode(player)<26022 || family.listing!=null || family.version!="1.0" ||
+            card.version!=family.version || card.key!=family.id)return null
+        return when(family.id to family.bundle){
+            "buffer.better-controls" to "bb038577-0a46-4b75-baa8-6a6459fca4dd" -> "Move the six gameplay controls and adjust scale and opacity. In the updated game, open Pause → Controls Positioning, drag a face, then Test or Save. Apply to all copies appearance only. Saving a layout does not need another game update."
+            "buffer.custom-music" to "5ad68a54-02c9-4141-ad86-cec58771c4dd" -> "Choose separate files for title, gameplay and chase. Compare Selected with Original without installing anything. One game Update applies the pending songs together. Spider encounters can use the chase selection too."
+            else -> null
         }
-        return current.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER){it.title})
     }
 }

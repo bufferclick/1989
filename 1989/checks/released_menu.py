@@ -116,9 +116,15 @@ def await_app(test, name, resume):
     # A slow first-boot Pixel Launcher may briefly block the screen during package indexing or a
     # density change. Choose Wait for that launcher only, at most once. Never dismiss warnings,
     # game/manager ANRs, install prompts, or consent screens. All captures still require a foreground app.
-    end=time.monotonic()+55; waited=False; nodes=[]
+    end=time.monotonic()+55; waited=False; dump_retried=False; nodes=[]
     while time.monotonic()<end:
-        nodes=ui.tree()
+        try:nodes=ui.tree()
+        except subprocess.CalledProcessError as err:
+            # First-boot uiautomator itself was killed before a stock APK was
+            # installed. Read the Home tree once more; never act on stale nodes
+            # or handle a failed dump from an installer/game/manager this way.
+            if name!='Android Home' or dump_retried or err.returncode!=137 or list(err.cmd[:4])!=['adb','shell','uiautomator','dump']:raise
+            dump_retried=True;time.sleep(.8);continue
         if any(test(n) for n in nodes):return
         is_launcher_dialog=any(n.get('package')=='android' and n.get('text','').replace('’',"'")=="Pixel Launcher isn't responding" for n in nodes)
         wait_button=ui.find(nodes,'Wait','android')

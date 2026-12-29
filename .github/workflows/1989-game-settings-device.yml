@@ -81,7 +81,7 @@ jobs:
           import json, os
           from pathlib import Path
           out=Path(os.environ['RUNNER_TEMP'])/'studio/out'
-          for name in ('music-output','title-cue-output'):
+          for name in ('music-output','title-cue-output','audition-check'):
               path=out/(name+'.json')
               if path.is_file():
                   assert path.stat().st_size<16000
@@ -96,6 +96,7 @@ jobs:
             ${{ runner.temp }}/studio/out/menu-transitions.json
             ${{ runner.temp }}/studio/out/music-output.json
             ${{ runner.temp }}/studio/out/title-cue-output.json
+            ${{ runner.temp }}/studio/out/audition-check.json
             ${{ runner.temp }}/studio/out/hunt-output.json
             ${{ runner.temp }}/studio/out/graphics-device.txt
             ${{ runner.temp }}/studio/out/tested-feature.json

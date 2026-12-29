@@ -90,6 +90,11 @@ def run(*,playback=False):
     for k in chosen:control(files[k]+' · 0:02')
     control('Needs game update · In this game: Original')
     auditions={}
+    def record_trial(which,counts):
+        # A truncated window or missing Stop must leave a diagnostic, never a
+        # feature receipt. Only numbers, no media or selected documents.
+        auditions[which]=counts
+        (r.OUT/'audition-check.json').write_text(json.dumps(auditions,indent=2)+'\n')
     if playback:
         from tone_monitor import classify,TAP_LEAD_IN,RATE
         from audition_output import reference,match,original_window,audition_pcm
@@ -98,10 +103,12 @@ def run(*,playback=False):
             button=control('Preview '+which+' title')
             pcm=audition_pcm(lambda:r.ui.tap(button));cut=2*round(RATE*TAP_LEAD_IN);pitches=dict.fromkeys(chosen,1.)
             pre=classify(pcm[:cut],pitches);stock=match(pcm,original)
+            row=classify(pcm[cut:],pitches,compare_title=True)|{'stock':stock,'before':pre['longest'],'samples':len(pcm)//2}
+            record_trial(which,row)
             if which=='original':
                 start,part=original_window(pcm,stock['atMs'],offset)
             else:start,part=round(TAP_LEAD_IN*1000),pcm[cut:]
-            auditions[which]=classify(pcm[cut:],pitches,compare_title=True)|{'stock':stock,'before':pre['longest'],'fromMs':start,'playing':classify(part,pitches)}
+            record_trial(which,row|{'fromMs':start,'playing':classify(part,pitches)})
             print('::notice title=Audition output::'+which+' '+json.dumps(auditions[which]),flush=True)
     # Attempt both replacements on a slot that already contains a valid song.
     # The later installed FMOD/title-output comparison proves the same song survived.
@@ -131,13 +138,14 @@ def run(*,playback=False):
         def replace_title(name):
             r.ui.tap(control('Choose title track'));r.ui.file_row(name,return_to=p);control(name+' · 0:02')
         replace_title(files['background']);control('Needs game update · In this game: '+disguised+' · 0:02')
-        audition('selected');a=auditions['selected'];assert a['before']['title']==0 and a['before']['background']==0 and a['mixedWindows']==0 and a['longest']['background']>=5 and a['stock']['peak']<.35,a
-        audition('original');b=auditions['original'];assert b['playing']['windows']==20 and b['playing']['longest']['title']==0 and b['playing']['longest']['background']==0 and b['before']['title']==0 and b['fromMs']>=1200 and b['longest']['title']==0 and b['longest']['background']==0 and b['stock']['peak']>=.65 and b['stock']['beforeTap']<.35 and b['stock']['atMs']>=1200,b
+        audition('selected');a=auditions['selected'];assert a['before']['title']==0 and a['before']['background']==0 and a['mixedWindows']==0 and a['longest']['title']==0 and a['longest']['background']>=5 and a['stock']['peak']<.35,a
+        audition('original');b=auditions['original'];assert b['playing']['windows']==20 and b['playing']['longest']['title']==0 and b['playing']['longest']['background']==0 and b['before']['title']==b['before']['background']==0 and b['fromMs']>=1200 and b['longest']['title']==0 and b['longest']['background']==0 and b['stock']['peak']>=.65 and b['stock']['beforeTap']<.35 and b['stock']['atMs']>=1200,b
         r.ui.tap(control('Stop'));silent=audition_pcm(None);post=classify(silent,dict.fromkeys(chosen,1.));stopped=match(silent,original)
-        assert max(post['longest'].values())==0 and classify(silent[-4*RATE:],dict.fromkeys(chosen,1.))['audible']==0 and stopped['peak']<.35,(post,stopped)
+        tail=classify(silent[-4*RATE:],dict.fromkeys(chosen,1.));record_trial('stop',dict(tail=tail,longest=post['longest'],stock=stopped))
+        assert max(post['longest'].values())==0 and tail['windows']==20 and tail['audible']==0 and stopped['peak']<.35,(post,tail,stopped)
         back_from_music();listen('afterCompareTitle');music()
         auditions['titleAroundPage']=[measured[k]['longest']['title'] for k in ('beforeCompareTitle','afterCompareTitle')]
-        assert min(auditions['titleAroundPage'])>=5;auditions['stopStockPeak']=stopped['peak']
+        assert min(auditions['titleAroundPage'])>=5;record_trial('stopStockPeak',stopped['peak'])
         replace_title(disguised);control('Active in this game: '+disguised+' · 0:02')
     r.ui.tap(control('Ordinary gameplay'));control('Ordinary gameplay',checked='false');r.ui.tap(control(spider));control(spider,checked='false');back_from_music();r.home();sign('Update');verify(r.APK,r.installed_copy(p),base,{k:v for k,v in chosen.items() if k!='background'},False,lossy)
     print('::notice title=Independent restore::Turning off ordinary gameplay and spider coverage restored their stock clip metadata and audio while leaving title and regular chase custom.',flush=True)

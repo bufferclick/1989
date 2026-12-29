@@ -111,6 +111,9 @@ class ModBrowserActivity : Activity() {
         val body=ui.col().apply { ui.pad(this,16,16) }
         details=ScrollView(this).also { it.addView(body);frame.addView(it,-1,-1) }
         cardHeader(body,card);ui.gap(body,16);ui.body(body,card.description,16,ui.ink)
+        EditionMods.gameDirections(card,version)?.let { instructions ->
+            ui.gap(body,12);body.addView(ui.text("In the updated game",16,ui.ink,ui.bold));ui.body(body,instructions)
+        }
         card.family?.let { r -> ui.gap(body,10);ui.body(body,"Requires player ${r.minimum} or later") }
         ui.gap(body,16);installButton(body,card)
         ui.gap(body,8);ui.body(body,notice.ifBlank { "Installing changes your library. Sign the game to apply enabled mods." }).apply {

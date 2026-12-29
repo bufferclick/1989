@@ -88,10 +88,11 @@ class ModCatalogueTest {
     @Test fun liveHostDirectionsAreBoundToTheIssuedControlsFamily(){
         val r=ModUpdates.parse(feed(row()),"26.22",tag).single().copy(id="buffer.better-controls",version="1.0",bundle="bb038577-0a46-4b75-baa8-6a6459fca4dd")
         val old=ModDirectory.Card(r.id,"Better Controls","bufferclick","Gameplay","Build a preset and sign",r.version,null,"No verified file",r)
-        fun show(card:ModDirectory.Card,edition:String)=EditionMods.join(listOf(card),emptyList(),edition).single()
-        assertEquals(old,show(old,"26.21"));val updated=show(old,"26.22")
-        assertTrue(updated.description.contains("Test or Save"));assertEquals(old,updated.copy(description=old.description))
-        val unrelated=old.copy(family=r.copy(bundle=family));assertEquals(unrelated,show(unrelated,"26.22"))
+        assertEquals(listOf(old),EditionMods.join(listOf(old),listOf(r),"26.22"))
+        assertNull(EditionMods.gameDirections(old,"26.21"))
+        assertTrue(EditionMods.gameDirections(old,"26.22")!!.contains("Test or Save"))
+        assertNull(EditionMods.gameDirections(old.copy(family=r.copy(bundle=family)),"26.22"))
+        assertNull(EditionMods.gameDirections(old.copy(version="1.1"),"26.22"))
     }
     @Test fun modTagDiscoveryDoesNotSelectPlayerOrCompilerTags() {
         fun packet(s:String)="%04x".format(s.length+4)+s

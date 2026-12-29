@@ -28,6 +28,7 @@ internal class GameCatalogue(c:Context, stack:Stack, cards:List<ModDirectory.Car
         GRANNY_ROOMS to "Pick Granny’s starting room on the Options screen before entering the house."
     )
     init {
+        val edition=c.packageManager.getPackageInfo(c.packageName,0).versionName.orEmpty()
         val lib=Library(c); val indexById=stack.rows.mapIndexed { i,row -> row.id to i }.toMap()
         for ((index,r) in stack.rows.withIndex()) {
             val m=r.manifest;val files=m.getJSONArray("files")
@@ -35,7 +36,7 @@ internal class GameCatalogue(c:Context, stack:Stack, cards:List<ModDirectory.Car
             val used=stack.winners.filterValues { it==r.id }.keys
             val card=cards.firstOrNull { it.family?.let { f->ModUpdates.sameFamily(f,r) }==true }
             val features=declared.mapNotNull { explanations[it] ?: slots[it]?.let { name->"Changes the signed game’s $name setting." } }
-            val description=card?.description ?: if(features.isEmpty() || ReferencePacks.contains(m)) "Reference pack for the player library. It does not change this game's settings." else features.joinToString(" ")
+            val description=card?.takeIf { it.version==m.getString("version") }?.let { EditionMods.gameDirections(it,edition) ?: it.description } ?: if(features.isEmpty() || ReferencePacks.contains(m)) "Reference pack for the player library. It does not change this game's settings." else features.joinToString(" ")
             val conflicts=JSONArray()
             if(r.on && !ReferencePacks.contains(m))for(k in declared){
                 val winner=stack.winners[k] ?: continue

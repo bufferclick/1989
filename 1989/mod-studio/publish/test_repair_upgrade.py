@@ -23,6 +23,22 @@ class SettingsActivityTest(unittest.TestCase):
                 settings_activity_only(doc+'\n'+self.event(activity,'wm_resume_activity'), self.game, self.launcher)
 
 
+class PlainPromptTest(unittest.TestCase):
+    def test_waits_for_stable_confirm_without_pressing_it(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        from repair_upgrade import plain_prompt
+        def button(bounds):return dict(package='player',text='Sign plain copy',enabled='true',bounds=bounds)|{'resource-id':'android:id/button1'}
+        first,settled=button('[60,420][230,480]'),button('[67,392][237,452]');title=dict(package='player',text='Sign without mods?')
+        ui=SimpleNamespace(label=lambda n:n['text'],find=lambda nodes,p:next((n for n in nodes if p(n)),None),
+                           wait=Mock(return_value=first),tree=Mock(side_effect=[[title,settled],[title,settled]]),tap=Mock())
+        r=SimpleNamespace(M='player',ui=ui,count=lambda n:'Sign Granny with 0 mods',click=Mock(),base=SimpleNamespace(foreground=lambda:'player'))
+        self.assertEqual(plain_prompt(r),settled);r.click.assert_called_once_with('Sign Granny with 0 mods');ui.tap.assert_not_called()
+        ui.tree=Mock(return_value=[dict(package='player',text='0 mods loaded')])
+        with self.assertRaises(AssertionError):plain_prompt(r)
+        ui.tap.assert_not_called()
+
+
 class PlayerUpgradeIdentityTest(unittest.TestCase):
     def test_rejects_relabelling_the_issued_player_or_same_code_new_edition(self):
         from repair_upgrade import check_players

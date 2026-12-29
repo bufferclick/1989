@@ -36,7 +36,7 @@ def capture(pkg,activity,label,*,tap_on_ready=False):
         # Already force-stopped, so only start the ordinary launcher intent here.
         assert 'Status: ok' in r.adb('shell','am','start','-W','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER','-f','0x10200000','-n',pkg+'/'+activity,timeout=100)
         if tap is None:
-            r.base.get_frame(pkg,label+'-menu.png',r.base.REFS/'before-play.png',r.base.TITLE);timing['matchedTitle']=round(time.monotonic()-started,3)
+            r.base.get_frame(pkg,label+'-menu.png',r.base.REFS/'before-play.png',r.base.TITLE,detect_home=pkg==r.GAME);timing['matchedTitle']=round(time.monotonic()-started,3)
         else:
             log=tap.communicate(timeout=75)[0];assert tap.returncode==0 and 'Play branch ready' in log
             timing['readyAndTap']=round(time.monotonic()-started,3)
@@ -113,7 +113,16 @@ def run():
     assert r.M=='app.buffer.n1989.player.rehearsal';r.install_stock(r.APK)
     for mode in ('wifi','data'):r.shell('svc',mode,'disable')
     a=playlist(r.APK);assert a==(True,True,[('',2.0),('DVloperskylt3',2.0),('OmGiCredit_GrannyProjects',3.5)])
-    stock,stock_s=capture(r.GAME,r.LAUNCH,'stock');r.shell('am','force-stop',r.GAME)
+    # Some clean translated AVDs return to the launcher on the first start
+    # of the unmodified game. Keep that recording and compare only a complete
+    # stock cold launch. Neither signed handoff may take this recovery path.
+    stock_label='stock'
+    try:stock,stock_s=capture(r.GAME,r.LAUNCH,stock_label)
+    except r.base.ReturnedHome:
+        print('::notice title=Stock startup control::Unmodified game returned to Android Home. Keeping boot-stock.mp4 and recording one separate cold stock launch.',flush=True)
+        stock_label='stock-after-launcher';stock,stock_s=capture(r.GAME,r.LAUNCH,stock_label)
+    stock_s['recording']='boot-'+stock_label+'.mp4';stock_s['launchAttempt']=1 if stock_label=='stock' else 2
+    r.shell('am','force-stop',r.GAME)
     assert 'Success' in r.adb('install',r.MANAGER);r.home()
     f=r.OUT/'Performance-Stats.roto';r.ui.push(f,f.name);r.add(f.name)
     r.ui.tap(r.tap_sign(1,'Install'));r.opened_game(r.COPY);installed=r.installed_copy(r.COPY);copy=playlist(installed);assert copy[:2]==a[:2] and len(copy[2])==1 and copy[2][0][0]=='' and abs(copy[2][0][1]-.04)<1e-6 and android_flag(r.APK) and android_flag(installed),copy;modified,signed_s=capture(r.COPY,r.STATS_ACTIVITY,'skipped',tap_on_ready=True)

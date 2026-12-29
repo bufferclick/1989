@@ -35,13 +35,15 @@ def audition_comparison(row):
     ab=row['auditions'];chosen,original=ab['selected'],ab['original'];playing=original['playing']
     require(row.get('installedAndPendingLabels') and len(ab['titleAroundPage'])==2 and min(ab['titleAroundPage'])>=5,
             'Missing installed/pending labels or audible title before and after the quiet comparison page')
-    require(chosen['before']['title']==chosen['before']['background']==0 and chosen['mixedWindows']==0 and
+    require(chosen['before']['title']==chosen['before']['background']==0 and chosen['mixedWindows']==0 and chosen['longest']['title']==0 and
             chosen['longest']['background']>=5 and chosen['stock']['peak']<.35, 'Selected did not play the distinct draft by itself')
-    require(original['before']['title']==0 and original['longest']['title']==original['longest']['background']==0 and
+    require(original['before']['title']==original['before']['background']==0 and original['longest']['title']==original['longest']['background']==0 and
             original['audible']>=5 and original['stock']['peak']>=.65 and original['stock']['beforeTap']<.35 and
             original['stock']['atMs']>=1200 and original['fromMs']>=1200, 'Original was silent, mixed or already playing')
-    require(playing['windows']==20 and playing['longest']['title']==playing['longest']['background']==0 and ab['stopStockPeak']<.35,
-            'Missing complete isolated Original onset or Stop')
+    require(playing['windows']==20 and playing['longest']['title']==playing['longest']['background']==0,
+            'Missing complete isolated Original onset')
+    stop=ab['stop'];require(stop['stock']['peak']==ab['stopStockPeak']<.35 and stop['longest']==dict.fromkeys(('title','background','chase'),0) and
+            stop['tail']['windows']==20 and stop['tail']['audible']==0,'Missing actual quiet Stop tail')
 
 
 def observed(kind,row):
