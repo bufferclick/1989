@@ -1,10 +1,10 @@
 {
-  "profile": "menu",
-  "inspection": "library-screen",
-  "run": 52563781505,
-  "job": 162637586523,
-  "source": "f31dc0c67a64f21099d0943b7a98fca3d14be258",
-  "archive": 18163627593,
-  "digest": "sha256:a9f56977a0c9bba67d7cf5ed6534cdbd9bf55ce346a8c506d4f074794910e2dd",
-  "stage": "Review the selected mod in the white game library, captured on the signed Android fixture; not an illustration or a release receipt."
+  "profile": "controls",
+  "inspection": "save-handoff",
+  "run": 52567191971,
+  "job": 162649469354,
+  "source": "73fb8406781c863a0174c9494a1244605a05d4eb",
+  "archive": 18163828733,
+  "digest": "sha256:49972766827cde1c3d7a12c936bdb13e969e0c9019d5ad3fa82524c24b91ceaa",
+  "stage": "Check the real stick during Test and which screen was displayed immediately after Save before deciding how to handle the handoff."
 }

@@ -31,7 +31,7 @@ def verified_archive(row):
     workflow, name, archive = PROFILES[row['profile']]
     kind = row.get('inspection', 'last-frame')
     inspections = {'skin': {'last-frame', 'whole-body', 'paired-models'},
-                   'retention': {'last-frame', 'retention-stop'}, 'budget': {'last-frame'}, 'hunt': {'hunt-cue'}, 'settings': {'pause-slider'}, 'controls': {'live-hud'}, 'menu': {'library-screen'}}
+                   'retention': {'last-frame', 'retention-stop'}, 'budget': {'last-frame'}, 'hunt': {'hunt-cue'}, 'settings': {'pause-slider'}, 'controls': {'live-hud','save-handoff'}, 'menu': {'library-screen'}}
     assert kind in inspections[row['profile']]
     # A displayed library or paired visual comparison must come from a passing job.
     conclusion = 'success' if kind in ('paired-models','library-screen') else 'failure'
@@ -232,17 +232,24 @@ def library_screen(z):
         print('::notice title=Installed mod library::'+json.dumps(dict(meta if at==0 else {},offset=at,jpeg=encoded[at:at+3500]),separators=(',',':')),flush=True)
 
 
-def live_hud(z):
-    """Three named gameplay/editor images around Test; no custom file paths or saved documents."""
+def live_hud(z, *, handoff=False):
+    """Named captures around Test/Save; no custom paths or saved documents."""
     import base64
     from PIL import Image
-    for name in ('original-controls.png','live-drag-and-appearance.png','live-before-save.png'):
+    names=('live-before-save.png','controls-failure.png') if handoff else ('original-controls.png','live-drag-and-appearance.png','live-before-save.png')
+    for name in names:
         data=member(z,name,4<<20)
         with Image.open(io.BytesIO(data)) as im:
-            assert im.format=='PNG' and im.size==(1440,720)
+            assert im.format=='PNG' and im.size in ([(1440,720),(720,1440)] if handoff and name=='controls-failure.png' else [(1440,720)])
             image=im.convert('RGB')
+        if handoff and name=='live-before-save.png':
+            sys.path.insert(0,str(ROOT/'stock-lab'))
+            from layout_vision import white_disk
+            try:value=white_disk(image,full_screen=True)
+            except ValueError as err:value={'notMatched':str(err)}
+            print('::notice title=Tested Unity stick::'+json.dumps(value),flush=True)
         for width in (512,432,352,288,224,160):
-            thumb=image.resize((width,width//2),Image.Resampling.LANCZOS);stream=io.BytesIO();thumb.save(stream,'JPEG',quality=55)
+            thumb=image.copy();thumb.thumbnail((width,width//2 if image.width>image.height else width),Image.Resampling.LANCZOS);stream=io.BytesIO();thumb.save(stream,'JPEG',quality=55)
             jpeg=stream.getvalue()
             if len(jpeg)<=5750:break
         payload=base64.b64encode(jpeg).decode();assert len(payload)<=7800
@@ -259,8 +266,8 @@ def main():
     with zipfile.ZipFile(io.BytesIO(verified_archive(row))) as z:
         if kind == 'library-screen':
             library_screen(z);return
-        if kind == 'live-hud':
-            live_hud(z);return
+        if kind in ('live-hud','save-handoff'):
+            live_hud(z,handoff=kind=='save-handoff');return
         if kind == 'pause-slider':
             pause_slider(z);return
         if kind == 'hunt-cue':
