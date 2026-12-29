@@ -1,10 +1,10 @@
 {
-  "profile": "hunt",
-  "inspection": "hunt-cue",
-  "run": 52191364773,
-  "job": 161391619768,
-  "source": "2c0e5ff62872822e7dd4018c212147ec7337b691",
-  "archive": 18008149773,
-  "digest": "sha256:c99d65cd9acf8b4e2c7837f49c2333a25c79351dcce800459fbcad25bfdf9ade",
-  "stage": "Inspect the saved before, during and after frames from the first regular hunt cue on the release source. Check their HUD states independently; do not promote an inconclusive trial to a verified pursuit."
+  "profile": "settings",
+  "inspection": "pause-slider",
+  "run": 52563781470,
+  "job": 162637587471,
+  "source": "f31dc0c67a64f21099d0943b7a98fca3d14be258",
+  "archive": 18161763637,
+  "digest": "sha256:2a8a48a45eeff20ff3dd0582d8693268a73a656e5ae604ac40e8802755e765b3",
+  "stage": "Inspect only the two actual signed Pause panels captured around the failed sensitivity drag. This review is diagnostic, not a settings or release pass."
 }

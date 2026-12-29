@@ -15,6 +15,7 @@ PROFILES = {
     'budget': ('1989-mod-studio', 'rooms / budget', 'render-budget-benchmark'),
     'retention': ('1989-mod-studio', 'build', 'populated-save-retention'),
     'hunt': ('1989-game-settings-device', 'device', 'signed-settings-check_hunt'),
+    'settings': ('1989-settings-file', 'settings', 'observed-settings-file'),
 }
 REPO = 'bufferclick/1989'
 BRANCH = 'arena/8537d727-captest'
@@ -28,7 +29,7 @@ def verified_archive(row):
     workflow, name, archive = PROFILES[row['profile']]
     kind = row.get('inspection', 'last-frame')
     inspections = {'skin': {'last-frame', 'whole-body', 'paired-models'},
-                   'retention': {'last-frame', 'retention-stop'}, 'budget': {'last-frame'}, 'hunt': {'hunt-cue'}}
+                   'retention': {'last-frame', 'retention-stop'}, 'budget': {'last-frame'}, 'hunt': {'hunt-cue'}, 'settings': {'pause-slider'}}
     assert kind in inspections[row['profile']]
     # Only the complete paired visual report can select a *successful* test.
     conclusion = 'success' if kind == 'paired-models' else 'failure'
@@ -187,12 +188,35 @@ def hunt_cue(z, row):
             print('::notice title=Hunt frame '+state+'::'+json.dumps(dict(metadata,offset=n,jpeg=payload[n:n+2700]),separators=(',',':')),flush=True)
 
 
+def pause_slider(z):
+    """Review only the observed Pause panel before and after the foreground drag.
+    No documents, logs, arbitrary archive paths, or manufactured input frames.
+    """
+    import base64
+    from PIL import Image, ImageChops, ImageStat
+    images=[]
+    for name in ('sensitivity-before.png','sensitivity-changed-unchanged.png'):
+        data=member(z,name,4<<20)
+        with Image.open(io.BytesIO(data)) as im:
+            assert im.format=='PNG' and im.size==(1440,720)
+            image=im.convert('RGB');images.append(image)
+        panel=image.crop((350,130,1090,275));panel.thumbnail((455,90))
+        stream=io.BytesIO();panel.save(stream,'JPEG',quality=68);jpeg=stream.getvalue();payload=base64.b64encode(jpeg).decode();assert len(payload)<=11000
+        for at in range(0,len(payload),2800):
+            meta={} if at else dict(pngSHA256=hashlib.sha256(data).hexdigest(),thumbnailSHA256=hashlib.sha256(jpeg).hexdigest())
+            print('::notice title=Pause panel '+name+'::'+json.dumps(dict(meta,offset=at,jpeg=payload[at:at+2800]),separators=(',',':')),flush=True)
+    diff=ImageChops.difference(*images).convert('L')
+    print('::notice title=Pause drag comparison::'+json.dumps({key:round(ImageStat.Stat(diff.crop(box)).mean[0],3) for key,box in [('sensitivity',(413,198,623,239)),('volume',(809,198,1030,239)),('panel',(350,130,1090,275)),('room',(1150,40,1390,310))]}),flush=True)
+
+
 def main():
     from PIL import Image
     root = ROOT/'checks/results/working-player'
     row = json.loads((root/'frame-request.json').read_bytes())
     kind = row.get('inspection','last-frame')
     with zipfile.ZipFile(io.BytesIO(verified_archive(row))) as z:
+        if kind == 'pause-slider':
+            pause_slider(z);return
         if kind == 'hunt-cue':
             hunt_cue(z, row)
             return
