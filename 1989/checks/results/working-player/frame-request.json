@@ -1,10 +1,10 @@
 {
-  "profile": "controls",
-  "inspection": "live-hud",
-  "run": 52563781519,
-  "job": 162637586167,
+  "profile": "menu",
+  "inspection": "library-screen",
+  "run": 52563781505,
+  "job": 162637586523,
   "source": "f31dc0c67a64f21099d0943b7a98fca3d14be258",
-  "archive": 18163283773,
-  "digest": "sha256:bc634d7b8bbc4b1638b5ce21ef48c924a4d2885dbf26e6883bd7691697f47e63",
-  "stage": "Compare the three retained Android captures around Test in game. Locate the actual controls, without assuming the editor coordinates equal the rendered gameplay result."
+  "archive": 18163627593,
+  "digest": "sha256:a9f56977a0c9bba67d7cf5ed6534cdbd9bf55ce346a8c506d4f074794910e2dd",
+  "stage": "Review the selected mod in the white game library, captured on the signed Android fixture; not an illustration or a release receipt."
 }

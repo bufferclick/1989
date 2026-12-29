@@ -17,6 +17,7 @@ PROFILES = {
     'hunt': ('1989-game-settings-device', 'device', 'signed-settings-check_hunt'),
     'settings': ('1989-settings-file', 'settings', 'observed-settings-file'),
     'controls': ('1989-better-controls', 'controls', 'better-controls-gameplay'),
+    'menu': ('1989-menu-interaction', 'menu / device', 'signed-settings-check_menu'),
 }
 REPO = 'bufferclick/1989'
 BRANCH = 'arena/8537d727-captest'
@@ -30,10 +31,10 @@ def verified_archive(row):
     workflow, name, archive = PROFILES[row['profile']]
     kind = row.get('inspection', 'last-frame')
     inspections = {'skin': {'last-frame', 'whole-body', 'paired-models'},
-                   'retention': {'last-frame', 'retention-stop'}, 'budget': {'last-frame'}, 'hunt': {'hunt-cue'}, 'settings': {'pause-slider'}, 'controls': {'live-hud'}}
+                   'retention': {'last-frame', 'retention-stop'}, 'budget': {'last-frame'}, 'hunt': {'hunt-cue'}, 'settings': {'pause-slider'}, 'controls': {'live-hud'}, 'menu': {'library-screen'}}
     assert kind in inspections[row['profile']]
-    # Only the complete paired visual report can select a *successful* test.
-    conclusion = 'success' if kind == 'paired-models' else 'failure'
+    # A displayed library or paired visual comparison must come from a passing job.
+    conclusion = 'success' if kind in ('paired-models','library-screen') else 'failure'
     assert type(row['run']) is int and type(row['job']) is int and type(row['archive']) is int
     assert re.fullmatch('[a-f0-9]{40}', row['source']) and re.fullmatch('sha256:[a-f0-9]{64}', row['digest'])
     route = f"actions/runs/{row['run']}"
@@ -210,6 +211,21 @@ def pause_slider(z):
     print('::notice title=Pause drag comparison::'+json.dumps({key:round(ImageStat.Stat(diff.crop(box)).mean[0],3) for key,box in [('sensitivity',(413,198,623,239)),('volume',(809,198,1030,239)),('panel',(350,130,1090,275)),('room',(1150,40,1390,310))]}),flush=True)
 
 
+def library_screen(z):
+    """The selected installed mod on the actual 1.3.3 title. No APK or mod files."""
+    import base64
+    from PIL import Image
+    png=member(z,'white-two-pane-browser.png',4<<20)
+    with Image.open(io.BytesIO(png)) as im:
+        assert im.format=='PNG' and im.size==(1440,720)
+        page=im.convert('RGB');page.thumbnail((960,480),Image.Resampling.LANCZOS)
+    out=io.BytesIO();page.save(out,'JPEG',quality=81,optimize=True);data=out.getvalue();assert len(data)<160<<10
+    encoded=base64.b64encode(data).decode('ascii')
+    meta=dict(original=hashlib.sha256(png).hexdigest(),jpegSHA256=hashlib.sha256(data).hexdigest(),bytes=len(data))
+    for at in range(0,len(encoded),2700):
+        print('::notice title=Installed mod library::'+json.dumps(dict(meta if at==0 else {},offset=at,jpeg=encoded[at:at+2700]),separators=(',',':')),flush=True)
+
+
 def live_hud(z):
     """Three named gameplay/editor images around Test; no custom file paths or saved documents."""
     import base64
@@ -235,6 +251,8 @@ def main():
     row = json.loads((root/'frame-request.json').read_bytes())
     kind = row.get('inspection','last-frame')
     with zipfile.ZipFile(io.BytesIO(verified_archive(row))) as z:
+        if kind == 'library-screen':
+            library_screen(z);return
         if kind == 'live-hud':
             live_hud(z);return
         if kind == 'pause-slider':
