@@ -105,7 +105,7 @@ def observed(kind,row):
         require(len(set(ids))==3 and all(re.fullmatch(r'[a-f0-9]{64}',v) for v in ids),'Missing distinct installed game, HUD and Pause observations')
     elif kind=='menu-interaction':
         if edition_code(row.get('edition','26.18'))>=26022:
-            b=row.get('browser',{});require(row.get('browserDetailBack') and row.get('unchangedStatus') and re.fullmatch('[a-f0-9]{64}',row.get('unchangedPlay','')) and all(b.get(k) is True for k in ('whiteSheet','scrollRestored','loserNamedWinner','winnerNamedLoser')),'Missing mod selection, scroll/conflict readback or install status')
+            b=row.get('browser',{});require(b.get('paintedActions')=={'Settings':True,'Close':True} and row.get('browserDetailBack') and row.get('unchangedStatus') and re.fullmatch('[a-f0-9]{64}',row.get('unchangedPlay','')) and all(b.get(k) is True for k in ('whiteSheet','scrollRestored','loserNamedWinner','winnerNamedLoser')),'Missing mod selection, scroll/conflict readback or install status')
         moves=row['transitions'];require(set(moves)=={'Mod Menu','Stats','More settings','Rendering API'} and all(t['displayFrames']>=6 and 0<t['maxTapGapMs']<650 and t['minBrightPercentile']>27 for t in moves.values()),'No verified transitions')
         require(row['captions']==['Auto','OpenGL ES 3'] and row['inactiveFov']==65 and len(set(row['fpsLimits']))==2 and row['coldGles3'] and row['openFrames']>=8,'Missing cold settings or advancing frames')
     elif kind=='song-files':

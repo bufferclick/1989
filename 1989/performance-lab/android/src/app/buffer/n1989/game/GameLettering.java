@@ -28,7 +28,22 @@ final class GameLettering {
     private final Paint ink=new Paint();private final RectF dst=new RectF();
     private final class Word extends ReplacementSpan {
         private float scale(Paint paint){return paint.getTextSize()/62f;}
-        @Override public int getSize(Paint paint,CharSequence s,int a,int b,Paint.FontMetricsInt metrics){float w=0;for(int i=a;i<b;i++)w+=letters.get(s.charAt(i)).advance;return (int)Math.ceil(w*scale(paint));}
+        @Override public int getSize(Paint paint,CharSequence s,int a,int b,Paint.FontMetricsInt metrics){
+            // When a single ReplacementSpan covers an entire line (e.g. Settings
+            // or Close), it must contribute line metrics. A space in "Mod Menu"
+            // happened to supply them; single-word buttons could measure no ink.
+            float k=scale(paint),w=0;
+            if(metrics!=null)paint.getFontMetricsInt(metrics);
+            for(int i=a;i<b;i++){
+                Glyph g=letters.get(s.charAt(i));w+=g.advance;
+                if(metrics!=null){
+                    metrics.ascent=Math.min(metrics.ascent,(int)Math.floor(-g.top*k));
+                    metrics.descent=Math.max(metrics.descent,(int)Math.ceil((g.src.height()-g.top)*k));
+                }
+            }
+            if(metrics!=null){metrics.top=Math.min(metrics.top,metrics.ascent);metrics.bottom=Math.max(metrics.bottom,metrics.descent);}
+            return (int)Math.ceil(w*k);
+        }
         @Override public void draw(Canvas c,CharSequence s,int a,int b,float x,int top,int base,int bottom,Paint paint){float k=scale(paint),start=x;ink.set(paint);ink.setFilterBitmap(true);for(int i=a;i<b;i++){Glyph g=letters.get(s.charAt(i));float l=x+g.left*k,t=base-g.top*k;dst.set(l,t,l+g.src.width()*k,t+g.src.height()*k);c.drawBitmap(atlas,g.src,dst,ink);x+=g.advance*k;}if(paint.isUnderlineText())c.drawRect(start,base+2,x,base+3,ink);}
     }
 }
