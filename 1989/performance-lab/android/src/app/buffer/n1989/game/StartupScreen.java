@@ -11,8 +11,19 @@ import android.widget.*;
  * scene's active Play button, not screen brightness, a countdown or an Android timer. */
 final class StartupScreen {
     private final FrameLayout root,page;private final View fill;
-    private final Handler main=new Handler(Looper.getMainLooper());private final Runnable timeout=this::finish;
+    private final Handler main=new Handler(Looper.getMainLooper());
+    private final Runnable timeout=()->{debug("Fail open without Play signal");finish();};
+    private static void debug(String s){if(android.util.Log.isLoggable("RotoStartup",android.util.Log.DEBUG))android.util.Log.d("RotoStartup",s);}
     private final TextureView texture;private final Bitmap pixel=Bitmap.createBitmap(1,1,Bitmap.Config.ARGB_8888);
+    // Work indicator, NOT a time estimate or a claimed fraction of Unity assets.
+    // On the SurfaceView path Android may hand us a valid *black* buffer for
+    // several seconds. Show continuing process work, not a frozen first frame
+    // or a wall-clock countdown. A sleeping process doesn't advance the strip.
+    private final long cpuStart=android.os.Process.getElapsedCpuTime();
+    private final Runnable work=new Runnable(){@Override public void run(){
+        if(done || fraction>=1f)return;long cpu=Math.max(0,android.os.Process.getElapsedCpuTime()-cpuStart);
+        progress(.12f+.74f*cpu/(cpu+2200f));main.postDelayed(this,140);
+    }};
     private final Runnable next=this::probe; private boolean done;private float fraction;
     StartupScreen(FrameLayout root,TextureView texture){
         this.root=root;this.texture=texture;Context c=root.getContext();float d=c.getResources().getDisplayMetrics().density;
@@ -20,16 +31,17 @@ final class StartupScreen {
         LinearLayout box=new LinearLayout(c);box.setOrientation(1);box.setGravity(Gravity.CENTER);page.addView(box,new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER));
         TextView caption=new TextView(c);caption.setText("wait a sec :3");caption.setTextColor(0xffcccccc);caption.setTypeface(Typeface.MONOSPACE);caption.setTextSize(22);caption.setGravity(Gravity.CENTER);box.addView(caption);
         FrameLayout rail=new FrameLayout(c);rail.setBackgroundColor(0xff474747);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(Math.round(172*d),Math.max(3,Math.round(3*d)));lp.topMargin=Math.round(4*d);box.addView(rail,lp);
-        fill=new View(c);fill.setBackgroundColor(Color.WHITE);fill.setPivotX(0);rail.addView(fill,-1,-1);progress(.14f);
-        root.addView(page,-1,-1);main.post(next);main.postDelayed(timeout,30000); // fail open, never label a timeout as a ready title
+        fill=new View(c){@Override public void draw(Canvas canvas){super.draw(canvas);
+            if(fraction==1f && !done)post(()->{if(!done){finish();debug("Play branch ready");}});}};fill.setBackgroundColor(Color.WHITE);fill.setPivotX(0);rail.addView(fill,-1,-1);progress(.08f);
+        root.addView(page,-1,-1);main.post(next);main.post(work);main.postDelayed(timeout,30000); // fail open, never label a timeout as a ready title
     }
     private void progress(float value){if(!done && value>fraction){fraction=value;fill.setScaleX(value);}}
     private static SurfaceView surface(View v){if(v instanceof SurfaceView && ((SurfaceView)v).getHolder().getSurface().isValid())return (SurfaceView)v;
         if(v instanceof ViewGroup){ViewGroup g=(ViewGroup)v;for(int i=0;i<g.getChildCount();i++){SurfaceView s=surface(g.getChildAt(i));if(s!=null)return s;}}return null;}
     private void probe(){if(done)return;try{
-        if(texture!=null && texture.isAvailable() && texture.isShown()){progress(.43f);if(texture.getBitmap(pixel)!=null){progress(.73f);return;}}
-        SurfaceView s=surface(root);if(s!=null){progress(.43f);PixelCopy.request(s,pixel,r->{if(done)return;if(r==PixelCopy.SUCCESS)progress(.73f);else main.postDelayed(next,120);},main);return;}
+        if(texture!=null && texture.isAvailable() && texture.isShown()){progress(.15f);if(texture.getBitmap(pixel)!=null){progress(.22f);return;}}
+        SurfaceView s=surface(root);if(s!=null){progress(.15f);PixelCopy.request(s,pixel,r->{if(done)return;if(r==PixelCopy.SUCCESS)progress(.22f);else main.postDelayed(next,120);},main);return;}
     }catch(IllegalStateException|IllegalArgumentException ignored){}main.postDelayed(next,120);}
-    void ready(){if(done)return;progress(1f);main.removeCallbacks(next);page.postOnAnimation(()->page.postOnAnimation(this::finish));}
-    void finish(){if(done)return;done=true;main.removeCallbacks(next);main.removeCallbacks(timeout);root.removeView(page);}
+    void ready(){if(done)return;progress(1f);main.removeCallbacks(next);fill.invalidate();}
+    void finish(){if(done)return;done=true;main.removeCallbacks(work);main.removeCallbacks(next);main.removeCallbacks(timeout);root.removeView(page);}
 }

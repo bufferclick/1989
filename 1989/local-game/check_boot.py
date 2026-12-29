@@ -33,6 +33,19 @@ def capture(pkg,activity,label):
         proc.wait(timeout=20);r.adb('pull',remote,local,timeout=80);r.shell('rm','-f',remote)
     raw=subprocess.check_output([get_ffmpeg_exe(),'-loglevel','error','-i',local,'-an','-vf','fps=6,scale=320:160','-f','rawvideo','-pix_fmt','gray','pipe:1']);return np.frombuffer(raw,np.uint8).reshape(-1,160,320),title_seconds
 
+def first_tap(pkg, label):
+    """One tap on the handoff, sent on the AVD. A later successful Play tap,
+    a matched screenshot or the loader fail-open timeout cannot pass this test."""
+    r.shell('am','force-stop',pkg);r.shell('setprop','log.tag.RotoStartup','DEBUG');r.adb('logcat','-c')
+    cmd="logcat -v raw -m 1 -e '^Play branch ready$' -s RotoStartup:D '*:S' && input tap 340 390"
+    tap=subprocess.Popen(['adb','shell',cmd],stdout=subprocess.PIPE,text=True)
+    try:
+        r.base.start(pkg,r.STATS_ACTIVITY);log=tap.communicate(timeout=75)[0];assert tap.returncode==0 and 'Play branch ready' in log
+        r.base.get_frame(pkg,label+'-first-play.png',r.base.REFS/'after-play-8s.png',((1170,628,1393,687),(626,25,827,67)))
+    finally:
+        if tap.poll() is None:tap.kill();tap.wait()
+    return True
+
 def templates(apk):
     import UnityPy
     with zipfile.ZipFile(apk) as z:env=UnityPy.load(z.read(ASSET))
@@ -101,17 +114,17 @@ def run():
     assert all(x['stockMatches']>=2 and x['signedPeak']<.70 for x in scores),scores
     from game_settings import meter,battery_display
     unity=unity_comparison(stock,modified)
-    samples=meter(r.COPY,'compact-stats.png');heat=battery_display(r.COPY)
+    samples=meter(r.COPY,'compact-stats.png');heat=battery_display(r.COPY);play={'skipped':first_tap(r.COPY,'with-stats')}
     # Zero active mods must still produce the one-entry playlist and loading page.
     def flip(name,on):r.click(name+', By bufferclick, '+('Off' if on else 'In use'));r.click('Turn on' if on else 'Turn off')
     r.home();flip('Performance Stats',False);r.ui.tap(r.tap_sign(0,'Update'));r.opened_game(r.COPY);assert playlist(r.installed_copy(r.COPY))==copy
     alone,solo_s=capture(r.COPY,r.STATS_ACTIVITY,'without-stats');solo=unity_comparison(stock,alone)
-    intro=r.intro_tools();intro.tap(r.COPY,340,390);intro.frame(r.COPY,'title-remains-interactive',r.base.REFS/'after-play-8s.png',((1170,628,1393,687),(626,25,827,67)))
+    play['without-stats']=first_tap(r.COPY,'without-stats')
     # The separate document test reuses these two library entries without clearing either app.
     r.home();flip('Performance Stats',True)
     from loading_caption import caption
     captions={k:caption(r.OUT/('boot-'+k+'.mp4'),r.OUT/('loading-'+k+'.png')) for k in ('skipped','without-stats')}
-    result={'renderedCaption':{k:v[0] for k,v in captions.items()},'loadingStrip':{k:v[1] for k,v in captions.items()},'builtInWithZeroMods':True,'emulatedBatteryC':heat,'scope':'Isolated Android fixture; Unity wordmark compared with stock at 6 samples/s. Local loading presentation until Unity draws the coloured scene; no claim of accelerated engine loading. Both reached title.', 'secondsToMatchedTitle':{'stock':stock_s,'signed':signed_s,'signedWithoutStats':solo_s},'withoutStats':solo,'stockPlaylist':a[2],'installedPlaylist':copy[2],'installedSplashFlags':copy[:2],'androidSplashEnable':True,'unity':unity,'scores':scores,'displayed':samples};result.update(edition=r.EDITION,source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']));(r.OUT/'boot-check.json').write_text(json.dumps(result,indent=2)+'\n');print('::notice title=Boot comparison::'+json.dumps(result))
+    result={'firstPlayAtReady':play,'renderedCaption':{k:v[0] for k,v in captions.items()},'loadingStrip':{k:v[1] for k,v in captions.items()},'builtInWithZeroMods':True,'emulatedBatteryC':heat,'scope':'Isolated Android fixture; Unity wordmark compared with stock at 6 samples/s. Local loading presentation until the Play branch signals readiness; no claim of accelerated engine loading. Both reached title.', 'secondsToMatchedTitle':{'stock':stock_s,'signed':signed_s,'signedWithoutStats':solo_s},'withoutStats':solo,'stockPlaylist':a[2],'installedPlaylist':copy[2],'installedSplashFlags':copy[:2],'androidSplashEnable':True,'unity':unity,'scores':scores,'displayed':samples};result.update(edition=r.EDITION,source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']));(r.OUT/'boot-check.json').write_text(json.dumps(result,indent=2)+'\n');print('::notice title=Boot comparison::'+json.dumps(result))
 if __name__=='__main__':
     try:run()
     except Exception:

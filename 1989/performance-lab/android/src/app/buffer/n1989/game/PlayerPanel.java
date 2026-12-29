@@ -17,7 +17,7 @@ import org.json.JSONObject;
 final class PlayerPanel {
     static final String STORE="1989.play.settings";
     final StatsActivity host; final GameSession game; final SharedPreferences prefs;
-    private FrameLayout overlay; private boolean open,subPage;private Button footer; private LinearLayout sheet,body;private TextView heading;private ScrollView scroll;private String draftSection; private LinearLayout panes,rows,detail;private ScrollView library;private JSONObject selected;private int listY;private boolean browsing,fromMod,fromRenderer;
+    private FrameLayout overlay; private boolean open,subPage;private Button footer; private LinearLayout sheet,body;private TextView heading;private ScrollView scroll;private String draftSection; private LinearLayout panes,rows,detail;private Button settings;private ScrollView library;private JSONObject selected;private int listY;private boolean browsing,fromRenderer;
     private static final int INK=0xff28231e;private static final ColorStateList BUTTON_INK=new ColorStateList(new int[][]{new int[]{android.R.attr.state_pressed},new int[]{}},new int[]{0xff79674e,INK});private GameLettering lettering;
     CharSequence face(String text){return lettering==null?text:lettering.face(text);}
     static final String STATS="overlay/hud/performance.json",SAT="overlay/visuals/saturation.json",SKIN="overlay/actors/granny-visual.json",HUD="overlay/controls/editor.json",ROOM="overlay/options/granny-spawn.json",MUSIC="overlay/audio/music.json";
@@ -58,11 +58,15 @@ final class PlayerPanel {
     private LinearLayout column(){LinearLayout col=new LinearLayout(host);col.setOrientation(1);return col;}
     private TextView label(String value,int sp){TextView v=text(value,sp);v.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);v.setText(value);return v;}
     void mods(){
-        page("Mod Menu",false);fromMod=false;browsing=true;scroll.setVisibility(View.GONE);
+        page("Mod Menu",false);browsing=true;scroll.setVisibility(View.GONE);
         panes=new LinearLayout(host);sheet.addView(panes,sheet.indexOfChild(scroll),new LinearLayout.LayoutParams(-1,0,1));
         library=new ScrollView(host);library.setFillViewport(false);panes.addView(library,new LinearLayout.LayoutParams(0,-1,0.43f));rows=column();library.addView(rows);
         View line=new View(host);line.setBackgroundColor(0xffb7ae9e);panes.addView(line,dp(1),-1);
-        ScrollView info=new ScrollView(host);panes.addView(info,new LinearLayout.LayoutParams(0,-1,.57f));detail=column();detail.setPadding(dp(8),0,dp(4),0);info.addView(detail);
+        LinearLayout right=column();panes.addView(right,new LinearLayout.LayoutParams(0,-1,.57f));
+        ScrollView info=new ScrollView(host);right.addView(info,new LinearLayout.LayoutParams(-1,0,1));detail=column();detail.setPadding(dp(8),0,dp(4),0);info.addView(detail);
+        LinearLayout actions=new LinearLayout(host);rule(right);right.addView(actions);
+        settings=button("Settings",()->{if(selected!=null)details(selected);});actions.addView(settings,new LinearLayout.LayoutParams(0,-2,.42f));
+        actions.addView(button("Application status",this::status),new LinearLayout.LayoutParams(0,-2,.58f));
         if(selected==null)selected=game.catalogue.optJSONObject(0);
         for(int i=0;i<game.catalogue.length();i++){
             JSONObject row=game.catalogue.optJSONObject(i);if(row==null)continue;
@@ -71,26 +75,29 @@ final class PlayerPanel {
             android.graphics.Bitmap art=null;String img=row.optString("image");if(img.matches("mod-[0-9]{1,2}[.]png"))try(java.io.InputStream in=host.getAssets().open("1989-ui/"+img)){art=android.graphics.BitmapFactory.decodeStream(in);}catch(java.io.IOException ignored){}
             if(art!=null){ImageView v=new ImageView(host);v.setImageBitmap(art);tile.addView(v,dp(38),dp(38));}else {TextView initial=text(name.isEmpty()?"·":name.substring(0,name.offsetByCodePoints(0,1)),22);initial.setBackground(surface(0xffe0dacf,true));tile.addView(initial,dp(38),dp(38));}
             LinearLayout copy=column();tile.addView(copy,new LinearLayout.LayoutParams(0,-2,1));TextView title=label(name,16);title.setTypeface(Typeface.SERIF,Typeface.BOLD);copy.addView(title);
-            TextView shortText=label(row.optString("description"),13);shortText.setMaxLines(2);shortText.setEllipsize(android.text.TextUtils.TruncateAt.END);copy.addView(shortText);
+            TextView shortText=label(row.optString("summary",row.optString("description")),13);shortText.setMaxLines(2);shortText.setEllipsize(android.text.TextUtils.TruncateAt.END);copy.addView(shortText);
             tile.setOnClickListener(v->{host.clickSound();selected=row;showSelected();info.scrollTo(0,0);});rows.addView(tile,-1,-2);rule(rows);
         }
-        showSelected();final int at=listY;library.post(()->library.scrollTo(0,at));
+        showSelected();final int at=listY;ScrollView list=library;list.post(()->list.scrollTo(0,at));
     }
     private void showSelected(){
         detail.removeAllViews();for(int i=0;i<rows.getChildCount();i++){View r=rows.getChildAt(i);if(r.getTag()!=null){boolean chosen=r.getTag()==selected;r.setSelected(chosen);r.setBackgroundColor(chosen?0xffe4ded2:Color.TRANSPARENT);}}
-        if(selected==null){detail.addView(label("No mods in this game copy.",17));}else{
+        settings.setEnabled(selected!=null);if(selected==null){detail.addView(label("No mods in this game copy.",17));}else{
             JSONObject row=selected;detail.addView(text(row.optString("name"),24));rule(detail);
             detail.addView(label("By "+row.optString("author")+"  ·  Version "+row.optString("version"),15));detail.addView(label(row.optString("description"),16));
-            JSONArray conflicts=row.optJSONArray("conflicts");if(conflicts!=null)for(int j=0;j<conflicts.length();j++)detail.addView(label(conflicts.optString(j),14));
+            JSONArray conflicts=row.optJSONArray("conflicts");if(conflicts!=null)for(int j=0;j<conflicts.length();j++){
+                JSONArray pair=conflicts.optJSONArray(j);if(pair==null)continue;
+                JSONObject other=game.catalogue.optJSONObject(pair.optInt(1,-1));if(other==null)continue;
+                detail.addView(label(pair.optString(0)+(pair.optBoolean(2)?": takes priority over ":": overridden by ")+other.optString("name"),14));
+            }
             boolean on=row.optBoolean("on");if(!on)detail.addView(label("Off in this game copy",15));
-            Button edit=button("Settings",()->details(row));edit.setEnabled(on);detail.addView(edit);
         }
-        detail.addView(button("Application status",this::status));
     }
     void resumeControlsPage(){if(selected!=null)details(selected);else mods();}
     private void status(){page("Application status",true);host.applicationStatus();}
     void showStatus(String state){note(state);}
-    private void details(JSONObject row){fromMod=true;page(row.optString("name"),true);boolean settings=false;
+    void offerGameUpdate(){action("Review update in 1989",host::reviewUpdate);}
+    private void details(JSONObject row){page(row.optString("name"),true);boolean settings=false;
         if(has(row,STATS)){settings=true;for(String[] pair:new String[][]{{"fps","FPS"},{"ms","Frame time"},{"battery","Battery temperature"},{"thermal","Thermal status"}}){String key=pair[0];CheckBox c=new CheckBox(host);c.setSoundEffectsEnabled(false);c.setText(face(pair[1]));c.setTextColor(INK);c.setButtonTintList(ColorStateList.valueOf(INK));c.setChecked(prefs.getBoolean(key,true));c.setOnCheckedChangeListener((b,on)->{host.clickSound();prefs.edit().putBoolean(key,on).apply();host.refreshMeter();});body.addView(c);}
             String[] places={"Lower left","Lower right","Upper left","Upper right"};int corner=prefs.getInt("corner",0);action("Position: "+places[corner],()->{prefs.edit().putInt("corner",(corner+1)%4).apply();host.refreshMeter();details(row);});String[] names={"Ivory","Amber","Mint","Ice blue"};int color=prefs.getInt("colour",0);action("Colour: "+names[color],()->{prefs.edit().putInt("colour",(color+1)%4).apply();host.refreshMeter();details(row);});}
         if(has(row,SAT)){settings=true;TextView label=text("",16);body.addView(label);SeekBar slider=new SeekBar(host);slider.setProgressTintList(ColorStateList.valueOf(INK));slider.setThumbTintList(ColorStateList.valueOf(INK));slider.setMax(30);slider.setProgress(Math.round(prefs.getFloat("saturation",game.saturation)*10));label.setText("Saturation: "+slider.getProgress()/10f+"×");body.addView(slider,-1,dp(44));slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){private boolean dragging;
@@ -103,7 +110,7 @@ final class PlayerPanel {
         if(has(row,HUD)){settings=true;action("Edit live layout",()->host.editHud(false));note("Drag a face, adjust scale or opacity, then Save. To test in gameplay before saving, open Pause → Controls Positioning.");}
         boolean budget=has(row,"overlay/graphics/render-budget.json");
         if(budget||has(row,HUD)){settings=true;CheckBox fast=option("Immediate touch delivery",host.quickTouch);fast.setOnCheckedChangeListener((b,on)->{host.quickTouch=on;prefs.edit().putBoolean("quickTouch",on).apply();});}
-        if(budget){settings=true;action("Graphics budget",()->host.draft("budget","READ_DRAFT",null,false,null));action("Rendering API",this::renderer);}
+        if(budget){settings=true;action("Graphics budget",()->host.draft("budget","READ_DRAFT",null,false,null));action("Rendering API",()->renderer(true));}
         if(has(row,"overlay/player/intro.json")){settings=true;action("Intro speed",()->host.draft("intro","READ_DRAFT",null,false,null));}
         if(has(row,ROOM)){settings=true;note("Choose the starting room in Play → Options → Granny spawn before starting the run.");}
         if(has(row,LocalInventory.SLOT)){
@@ -115,7 +122,7 @@ final class PlayerPanel {
                 result.setText(n<0?"Couldn't update the local inventory.":n==0?"Already owned. Nothing changed.":"Unlocked "+n+" missing items. Reopen the Shop or Inventory to see them.");});body.addView(result);
         }
         if(has(row,MUSIC)){settings=true;action("Tracks and spider chase",()->host.draft("music","READ_DRAFT",null,false,null));}
-        if(!settings)note("This mod has no adjustable game settings.");
+        if(!settings)note(!row.optBoolean("on")?"This mod is off in the installed game.":row.optJSONArray("conflicts")!=null && row.optJSONArray("conflicts").length()>0?"Another enabled mod supplies these settings.":"This mod has no adjustable game settings.");
     }
     private android.content.Intent trackState;
     private String kept(String k){return trackState==null?"previous selection":trackState.getStringExtra(k+".name");}
@@ -138,7 +145,7 @@ final class PlayerPanel {
             boolean on=state.getBooleanExtra("on",true);action(intro?(on?"Intro: 20×":"Intro: normal"):(on?"Graphics: lower detail":"Graphics: original detail"),()->host.draft(section,"SET_DRAFT",null,!on,null));
         }
         boolean pending=state.getBooleanExtra("pending",false);note(pending?"Needs game update · Apply pending changes together.":"No game update needed for these settings.");
-        if(pending)action("Open player to update",()->{try{host.startActivity(new android.content.Intent().setClassName(game.manager,"app.buffer.n1989.studio.ModStudio"));}catch(android.content.ActivityNotFoundException e){message("The player is unavailable.");}});
+        if(pending)offerGameUpdate();
         if(previous>0){ScrollView page=scroll;page.post(()->page.scrollTo(0,previous));}
     }
     // The checkbox reflects the last acknowledged state. An unavailable player or a
@@ -147,9 +154,10 @@ final class PlayerPanel {
         CheckBox c=option(label,current);c.setOnClickListener(v->{c.setChecked(current);host.clickSound();host.draft("music","SET_DRAFT",key,!current,null);});return c;
     }
     private CheckBox option(String label,boolean on){CheckBox v=new CheckBox(host);v.setSoundEffectsEnabled(false);v.setText(face(label));v.setTextColor(INK);v.setButtonTintList(ColorStateList.valueOf(INK));v.setChecked(on);v.setOnClickListener(w->host.clickSound());body.addView(v);return v;}
-    void renderer(){boolean backToMod=open && fromMod;page("Rendering API",backToMod);fromRenderer=backToMod;RendererChoice gfx=host.graphics;
+    void renderer(){renderer(false);}
+    private void renderer(boolean backToMod){page("Rendering API",backToMod);fromRenderer=backToMod;RendererChoice gfx=host.graphics;
         note("Selected: "+gfx.selected());note(gfx.observation==null?"Active renderer has not been reported by Unity.":"Active: "+gfx.observation);
-        for(String api:new String[]{RendererChoice.AUTO,RendererChoice.GLES})action(api,()->{gfx.choose(api);host.rendererCaption();renderer();});
+        for(String api:new String[]{RendererChoice.AUTO,RendererChoice.GLES})action(api,()->{gfx.choose(api);host.rendererCaption();renderer(backToMod);});
         note("Selection applies on the next launch. Vulkan is not in this build of Granny: Legacy.");}
     int color(){return new int[]{Color.WHITE,0xffffce73,0xffadf5bf,0xffb8e6ff}[prefs.getInt("colour",0)];}
 }

@@ -29,7 +29,7 @@ jobs:
       - name: Build player and isolated upgrade fixtures (no private signing material)
         run: bash 1989/mod-studio/ci/build.sh
       - name: Check compatible, deduplicated mod offers and off-row replacement rights
-        run: gradle -p 1989/android :app:testModstudioUnitTest --tests app.buffer.n1989.studio.ModCatalogueTest --tests app.buffer.n1989.studio.GameTargetTest --tests app.buffer.n1989.studio.EtcFacesTest --console plain
+        run: gradle -p 1989/android :app:testModstudioUnitTest --tests app.buffer.n1989.studio.ModCatalogueTest --tests app.buffer.n1989.studio.GameTargetTest --tests app.buffer.n1989.studio.EtcFacesTest --tests app.buffer.n1989.studio.TrackReceiptTest --console plain
       - name: Sign the permanent player with its retained release identity (no fallback)
         env: {PLAYER_SIGNING: '${{ secrets.ANDROID_PLAYER_SIGNING }}'}
         run: bash 1989/mod-studio/ci/sign-player.sh
@@ -43,12 +43,14 @@ jobs:
           sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm; sudo udevadm settle; test -w /dev/kvm
       # Read the already issued player on a distinct AVD. A passing same-version
       # dev install is a regression result, never grounds for a public OTA.
-      - name: Select the published 26.20 retention control on repair and 26.21 builds
+      - name: Select the issued retention predecessor
         id: repair
         env: {GH_TOKEN: '${{ github.token }}'}
         run: |
-          if [[ $(cat 1989/mod-studio/version.txt) =~ ^26\.(20|21)$ ]]; then
-            gh release download 1989-player-v26.20 -p 1989.apk -D "$RUNNER_TEMP/issued-26.20"
+          edition=$(cat 1989/mod-studio/version.txt)
+          if [[ "$edition" =~ ^26\.(20|21|22)$ ]]; then
+            prior=26.20; if [[ "$edition" == 26.22 ]]; then prior=26.21; fi
+            gh release download "1989-player-v$prior" -p 1989.apk -D "$RUNNER_TEMP/issued-$prior"
             echo 'test=true' >> "$GITHUB_OUTPUT"
           fi
       - name: Retain a populated public save across both in-place updates

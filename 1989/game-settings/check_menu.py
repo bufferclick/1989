@@ -15,6 +15,10 @@ def run():
     p = r.COPY
     assert r.M.endswith('.rehearsal'); r.install_stock(r.APK)
     assert 'Success' in r.adb('install', r.MANAGER); r.home()
+    # Independently imported rows with a real competing slot. No repeated IDs
+    # or impersonation of the reviewed Performance Stats family. First enabled wins.
+    from browser_readback import shadows, check as check_browser
+    shadows(r)
     for name in ['Performance-Stats','Double-Saturation','Better-Controls']:
         f=r.OUT/(name+'.roto'); r.ui.push(f, f.name); r.add(f.name)
     r.shell('setprop','log.tag.RotoBench','DEBUG')
@@ -71,8 +75,14 @@ def run():
     stamps=[int(s) for row in log.splitlines() if re.fullmatch(r'(?:\d{8,}\s*)+',row.strip()) for s in row.split()]
     assert r.base.foreground()==p and r.shell('pidof',p)==pid and len(stamps)>=8 and all(b>a for a,b in zip(stamps,stamps[1:])) and stamps[-1]-stamps[0]>1_500_000_000, 'Unity did not keep presenting frames behind the panel'
     node('Position: Lower right');print(f'::notice title=Frames with Mod Menu open::{len(stamps)} distinct producer timestamps spanning {(stamps[-1]-stamps[0])/1e9:.2f} s in game process {pid}.',flush=True)
-    click('Colour: Ivory'); click('Frame time'); frame('performance-settings'); click('Back');node('By bufferclick  ·  Version 1.2');frame('white-two-pane-browser');click('Application status');node('Needs game update · Nothing pending');click('Back');click('Close'); title(p)
+    click('Colour: Ivory'); click('Frame time'); frame('performance-settings'); click('Back');node('By bufferclick  ·  Version 1.2');frame('white-two-pane-browser');browser=check_browser(r,p,node,click);click('Application status');node('Needs game update · Nothing pending');click('Back');click('Close'); title(p)
     print(f'::notice title=Mod Menu readback::Matched MOD MENU ink between Play/Quit ({ink}); the button opened the installed library. Stats position, colour and frame time responded.',flush=True)
+
+    # A live setting did not invalidate the actual installation. Exercise Play,
+    # not the staged file or a sign-and-cancel shortcut, and re-read Android's APK.
+    path=r.shell('pm','path',p).removeprefix('package:');assert path.startswith('/data/app/')
+    unchanged=r.shell('sha256sum',path).split()[0];r.home();r.click('Play installed game');r.opened_game(p);title(p)
+    assert r.shell('sha256sum',path).split()[0]==unchanged
 
     # Independently captured stock 65° and installed 85° captions/handles (v26.13).
     # Do not read our preset label back as evidence of a change in the game.
@@ -119,7 +129,7 @@ def run():
     print('::notice title=Restarted graphics device::'+device[:180],flush=True)
     (r.OUT/'menu-transitions.json').write_text(json.dumps(transitions,indent=2)+'\n')
     assert not caption_errors,('Unverified selected renderer caption',caption_errors)
-    result=dict(browserDetailBack=True,unchangedStatus=True,transitions=transitions,captions=['Auto','OpenGL ES 3'],coldGles3=True,inactiveFov=before_fov,fpsLimits=[original,f'FPS Limit ({fps})'],openFrames=len(stamps),edition=r.EDITION,source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']))
+    result=dict(browserDetailBack=True,browser=browser,unchangedPlay=unchanged,unchangedStatus=True,transitions=transitions,captions=['Auto','OpenGL ES 3'],coldGles3=True,inactiveFov=before_fov,fpsLimits=[original,f'FPS Limit ({fps})'],openFrames=len(stamps),edition=r.EDITION,source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']))
     (r.OUT/'tested-feature.json').write_text(json.dumps(result,indent=2)+'\n')
 
 

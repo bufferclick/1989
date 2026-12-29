@@ -17,7 +17,8 @@ import app.buffer.n1989.R
 internal class ModArtwork(private val context: Context, private val library: Library) {
     private val thumbs = LruCache<String, Bitmap>(32)
     companion object {
-        private val official=mapOf("buffer.speedrun" to R.drawable.mod_fast_intro,"buffer.performance-stats" to R.drawable.mod_performance_stats,
+        private val official=mapOf("buffer.custom-music" to R.drawable.mod_custom_music,"buffer.unlock-all" to R.drawable.mod_unlock_all,
+            "buffer.speedrun" to R.drawable.mod_fast_intro,"buffer.performance-stats" to R.drawable.mod_performance_stats,
             "buffer.no-start-credits" to R.drawable.mod_no_start_credits,"buffer.granny-spawn-selector" to R.drawable.mod_granny_spawn_selector,
             "buffer.granny-optimized" to R.drawable.mod_granny_optimized,"buffer.better-controls" to R.drawable.mod_better_controls,
             "buffer.granny-textures" to R.drawable.mod_textures,"buffer.double-saturation" to R.drawable.mod_double_saturation,
@@ -32,7 +33,8 @@ internal class ModArtwork(private val context: Context, private val library: Lib
             "buffer.stick-low" to R.drawable.mod_low_middle)
         fun catalogueArt(id:String)=official[id]
         fun known(r:Library.Item)=r.bundle?.let(curated::get)?.let(::catalogueArt)
-        private val curated=mapOf("ab106454-62d5-439d-a57a-405263128337" to "buffer.speedrun","16978da8-36a3-4a52-a854-3304743086b3" to "buffer.performance-stats",
+        private val curated=mapOf("5ad68a54-02c9-4141-ad86-cec58771c4dd" to "buffer.custom-music","8875e11d-5a4b-4656-aa0a-7b8d7c1f12e4" to "buffer.unlock-all",
+            "ab106454-62d5-439d-a57a-405263128337" to "buffer.speedrun","16978da8-36a3-4a52-a854-3304743086b3" to "buffer.performance-stats",
         "9a541bb9-3688-46f3-9add-12e3051acc94" to "buffer.no-start-credits","2eb0c1a6-69ec-4515-876b-db1c7f5c5829" to "buffer.granny-spawn-selector",
         "86bf0f8c-f696-418f-9223-5fd033a7d70b" to "buffer.granny-optimized","bb038577-0a46-4b75-baa8-6a6459fca4dd" to "buffer.better-controls",
         "3f3e4fe0-aedb-4f38-abaa-56c411b30e18" to "buffer.granny-textures","c92504d8-b1c5-4b35-aec2-6f8bd419963b" to "buffer.double-saturation",

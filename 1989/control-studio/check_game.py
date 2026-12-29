@@ -35,7 +35,7 @@ def check(*,held=False):
     else:play('stock-layout')
     from live_device import check as observe_live
     installed=r.installed_copy(pkg);on=r.identity(installed);initial=intro.frame(pkg,'original-controls',intro.HUD,intro.STICK)
-    out=observe_live(r,r.M,pkg,intro,on,initial)
+    out=observe_live(r,pkg,intro,on,initial)
     r.click('Better Controls, By bufferclick, In use');r.click('Turn off');sign(0,'Update');play('disabled-controls');pause(63,60,'disabled-pause');intro.tap(pkg,719,383)
     from layout_experiment import CHOOSER_BOXES
     intro.frame(pkg,'stock-editor-restored',r.base.REFS.parent/'layout-menu/layout-after-7s.png',(CHOOSER_BOXES[0],(28,622,165,667)));out['stockEditorRestored']=True

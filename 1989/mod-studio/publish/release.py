@@ -144,7 +144,7 @@ def build_outputs(version):
     writers={'mod-studio-output':'build'}
     if has_library_art(version):writers['separate-mod-observations']='rooms / separate'
     if tuple(map(int,version.split('.'))) >= (26,17):writers['render-budget-benchmark']='rooms / budget'
-    if version=='26.21':writers['populated-save-retention']='build'
+    if version in ('26.21','26.22'):writers['populated-save-retention']='build'
     return set(writers.values())|{'review'},writers
 
 
@@ -300,11 +300,12 @@ def main():
         from upgrade_pair import edition_code
         check(manager['versionCode']==edition_code(version),'Manager version code does not match the edition')
         check_player_proof(record)
-        if version=='26.21':
+        if version in ('26.21','26.22'):
             from retention_evidence import retention
-            results=HERE.parents[1]/'checks/results/mod-studio';old=json.loads((results/'v26.20/record.json').read_bytes())['manager']
+            prior='26.21' if version=='26.22' else '26.20'
+            results=HERE.parents[1]/'checks/results/mod-studio';old=json.loads((results/f'v{prior}/record.json').read_bytes())['manager']
             proof=retention(api,jobs['build']['id'],artifacts['populated-save-retention'],src,run,old,manager)
-            check(json.loads((results/'v26.21/provenance.json').read_bytes())['populatedSave']==proof,'Populated device readback changed')
+            check(json.loads((results/f'v{version}/provenance.json').read_bytes())['populatedSave']==proof,'Populated device readback changed')
         check_standalone_player(data, requires_visual=tuple(map(int,version.split('.'))) >= (26,18))
         if rooms:
             job=jobs['rooms / separate']
@@ -356,6 +357,15 @@ def main():
 - To apply this game-host update, sign for the **same** game and accept Android’s **Update**. Stop if it says **Install** when you expected Update. The new host discards the unsupported Vulkan selection before Unity starts. **Visuals → More settings** has the game’s FPS slider and shows the chosen API. Auto or OpenGL ES 3 applies on next launch; FOV stays on Visuals. No re-sign for these controls.
 - **Mod Menu** stays in the game window. **Better Controls** uses the game’s own HUD art; move controls live under Pause → Controls Positioning. Changes to build-preset size/opacity, mods, music or mesh still need one confirmed game update.
 - **TEXTURES** accepts the reported multi-part Christmas Grandpa GLB, fitted to the living actor’s game rig. **Custom Music** uses Files and Android’s decoders, not a WAV-only extension filter. Unsupported or cancelled selections keep the previous track. No pack, song, character model or game art is bundled.
+"""
+        if version=='26.22':
+            startup_line='`wait a sec :3` has a white loading strip. This is a readiness indicator, not a speed or FPS claim.'
+            stats_line='In **Mod Menu**, select **Performance Stats → Settings** to edit its readings and position.'
+            edition_notes="""- Keep both apps installed. After updating 1989, sign your **existing** global game once to add the new runtime. Confirm **Update**, not a fresh Install. Later, **Play installed game** opens an unchanged copy directly.
+- The white **Mod Menu** puts the installed library on the left. Select a row to read its author, version and any overridden settings. **Settings** opens that mod; **Back** returns to the same row. **Application status** separates live settings, next-launch requests and pending changes for one game update.
+- **Custom Music → Settings → Tracks and spider chase** shows each file, duration and what the installed game uses. Audition **Selected** or **Original**. Cancel or an unreadable replacement keeps the previous file. Updating the song you hear in gameplay still requires updating the game package.
+- **Pause → Controls Positioning** shows the six control faces. Drag to move, change scale/opacity, or **Apply to all** for appearance only. **Test in game** tries the draft. **Save** keeps it in this copy without another installer.
+- Mobile 1.3.3’s inspected title and house shaders have GLES targets only. Auto and OpenGL ES 3 remain available. **Vulkan is not included**; no Vulkan FPS comparison is claimed.
 """
         notes=d/'notes.md'
         notes.write_text(f'''[**Download 1989.apk**]({url}) · Android 9+. **Player only: no game and no mods are included.** A new installation starts with an empty mod library. An in-place update keeps the library you already have.

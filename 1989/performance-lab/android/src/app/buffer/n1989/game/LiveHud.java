@@ -43,10 +43,31 @@ final class LiveHud {
     private int dp(int n){return host.panelDp(n);}
     private Button button(LinearLayout bar,String name,Runnable fn){Button b=new Button(host);b.setAllCaps(false);b.setTextSize(14);b.setText(name);b.setMinimumHeight(0);b.setMinHeight(0);b.setPadding(dp(8),0,dp(8),0);b.setOnClickListener(v->fn.run());bar.addView(b,new LinearLayout.LayoutParams(0,-1,1));return b;}
     private static float clamp(float x,float a,float b){return Math.max(a,Math.min(x,b));}
+    /** Size the tiles in Android's measure pass. Changing LayoutParams from an
+     * onLayout callback could leave six full-field ImageViews until the next edit. */
+    private final class Board extends FrameLayout {
+        Board(){super(host);}
+        @Override protected void onMeasure(int ws,int hs){
+            int mw=MeasureSpec.getSize(ws),mh=MeasureSpec.getSize(hs);int rw=Math.max(1,root.getWidth()),rh=Math.max(1,root.getHeight());
+            float fit=Math.min(mw/(float)rw,mh/(float)rh);int w=Math.round(rw*fit),h=Math.round(rh*fit);setMeasuredDimension(w,h);
+            for(int i=0;i<tiles.length;i++){
+                ImageView tile=tiles[i];if(tile==null||tile.getParent()!=this)continue;
+                float k=h*draft[i].size/100f;int tw=Math.max(1,Math.round(k*STOCK[i][2])),th=Math.max(1,Math.round(k*STOCK[i][3]));
+                tile.measure(MeasureSpec.makeMeasureSpec(tw,MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(th,MeasureSpec.EXACTLY));
+            }
+        }
+        @Override protected void onLayout(boolean changed,int l,int t,int r,int b){
+            for(int i=0;i<tiles.length;i++){
+                ImageView tile=tiles[i];if(tile==null||tile.getParent()!=this)continue;
+                int w=tile.getMeasuredWidth(),h=tile.getMeasuredHeight();int x=Math.round(getWidth()*draft[i].x-w*.5f),y=Math.round(getHeight()*draft[i].y-h*.5f);
+                tile.layout(x,y,x+w,y+h);
+            }
+        }
+    }
     void edit(boolean pause){
         if(open())return;fromPause=pause;hitTest=false;draft=trial==null?saved():decode(encode(trial));
         page=new LinearLayout(host);page.setOrientation(1);page.setClickable(true);page.setBackgroundColor(0xfffaf8f3);root.addView(page,-1,-1);
-        viewport=new FrameLayout(host);page.addView(viewport,new LinearLayout.LayoutParams(-1,0,1));field=new FrameLayout(host);field.setBackgroundColor(0xff20242a);field.setClipChildren(true);field.setContentDescription("HUD play area");viewport.addView(field,new FrameLayout.LayoutParams(1,1,Gravity.CENTER));
+        viewport=new FrameLayout(host);page.addView(viewport,new LinearLayout.LayoutParams(-1,0,1));field=new Board();field.setBackgroundColor(0xff20242a);field.setClipChildren(true);field.setContentDescription("HUD play area");viewport.addView(field,new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER));
         for(int i=0;i<6;i++){final int id=i;if(images[i]==null)try(InputStream in=host.getAssets().open("1989-ui/pad-"+KEYS[i]+".png")){images[i]=BitmapFactory.decodeStream(in);}catch(java.io.IOException ignored){}
             ImageView tile=tiles[i]=new ImageView(host);tile.setImageBitmap(images[i]);tile.setScaleType(ImageView.ScaleType.FIT_CENTER);tile.setContentDescription(NAMES[i]+" control");tile.setFocusable(true);field.addView(tile);tile.setOnClickListener(v->{selected=id;refresh();if(hitTest)label.setText("Hit: "+NAMES[id]+" · Test only");});
             tile.setOnTouchListener(new View.OnTouchListener(){float gripX,gripY,downX,downY;int pointer=-1;
@@ -56,18 +77,22 @@ final class LiveHud {
                         float w=field.getWidth(),h=field.getHeight(),rw=view.getWidth()/2f,rh=view.getHeight()/2f;Pad p=draft[id];p.x=clamp(e.getRawX()-gripX+rw,rw,w-rw)/w;p.y=clamp(e.getRawY()-gripY+rh,rh,h-rh)/h;p.moved=true;place();}
                         if(action==MotionEvent.ACTION_UP){pointer=-1;view.performClick();}return true;}return true;}});
         }
-        label=new TextView(host);label.setTextColor(0xff28231e);label.setGravity(Gravity.CENTER);label.setTextSize(15);page.addView(label,-1,dp(25));
+        label=new TextView(host);label.setTextColor(0xff28231e);label.setGravity(Gravity.CENTER);label.setTextSize(15);page.addView(label,-1,dp(28));label.setContentDescription("Select control");
+        // Even overlapping or completely transparent controls can be selected.
+        label.setOnClickListener(v->{PopupMenu menu=new PopupMenu(host,label);for(int i=0;i<6;++i)menu.getMenu().add(0,i,i,NAMES[i]);menu.setOnMenuItemClickListener(item->{selected=item.getItemId();tiles[selected].bringToFront();refresh();return true;});menu.show();});
         LinearLayout sliders=new LinearLayout(host);sliders.setGravity(Gravity.CENTER_VERTICAL);page.addView(sliders,-1,dp(32));size=slider(sliders,"Scale",30,true);alpha=slider(sliders,"Opacity",20,false);
         LinearLayout bar=new LinearLayout(host);page.addView(bar,-1,dp(40));button(bar,"Discard",this::cancel);button(bar,"Apply to all",()->{for(Pad p:draft){p.size=draft[selected].size;p.alpha=draft[selected].alpha;}refresh();});
         test=button(bar,fromPause?"Test in game":"Test targets",()->{if(fromPause){trial=decode(encode(draft));dismiss();apply(trial);host.toast("Resume to test. Return here to Save or Discard.");}else{hitTest=!hitTest;refresh();}});
         button(bar,"Save",()->{String value=encode(draft);if(!host.getSharedPreferences(PlayerPanel.STORE,0).edit().putString(STORE_KEY,value).commit()){host.toast("Layout was not saved.");return;}trial=null;apply(draft);dismiss();host.toast("Saved in this game.");});
-        viewport.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,orr,ob)->{if(r-l!=orr-ol||b-t!=ob-ot){int w=r-l,h=b-t;if(h>0&&root.getWidth()>0&&root.getHeight()>0){float fit=Math.min(w/(float)root.getWidth(),h/(float)root.getHeight());field.setLayoutParams(new FrameLayout.LayoutParams(Math.round(root.getWidth()*fit),Math.round(root.getHeight()*fit),Gravity.CENTER));}}});
-        field.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,orr,ob)->{if(r-l!=orr-ol||b-t!=ob-ot)place();});refresh();
+        refresh();
     }
     private SeekBar slider(LinearLayout bar,String name,int max,boolean scaling){TextView t=new TextView(host);t.setTextColor(0xff28231e);t.setText("  "+name);bar.addView(t);SeekBar s=new SeekBar(host);s.setMax(max);bar.addView(s,new LinearLayout.LayoutParams(0,-1,1));s.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onStartTrackingTouch(SeekBar v){}public void onStopTrackingTouch(SeekBar v){}public void onProgressChanged(SeekBar v,int n,boolean user){if(user&&!sync){if(scaling)draft[selected].size=50+n*5;else draft[selected].alpha=n*5;refresh();}}});return s;}
     private void refresh(){Pad p=draft[selected];sync=true;size.setProgress(Math.round((p.size-50)/5f));alpha.setProgress(Math.round(p.alpha/5f));size.setContentDescription("Scale: "+p.size+"%");alpha.setContentDescription("Opacity: "+p.alpha+"%");size.setEnabled(!hitTest);alpha.setEnabled(!hitTest);sync=false;
-        label.setText(hitTest?"Tap a face to test its target":NAMES[selected]+"  ·  Scale "+p.size+"%   Opacity "+p.alpha+"%"+(trial==null?"":"  ·  Not saved"));if(!fromPause)test.setText(hitTest?"Edit layout":"Test targets");place();}
-    private void place(){if(!open()||field.getWidth()<2)return;int w=field.getWidth(),h=field.getHeight();for(int i=0;i<6;i++){Pad p=draft[i];int tw=Math.max(1,Math.round(h*STOCK[i][2]*p.size/100)),th=Math.max(1,Math.round(h*STOCK[i][3]*p.size/100));ImageView v=tiles[i];FrameLayout.LayoutParams lp=(FrameLayout.LayoutParams)v.getLayoutParams();if(lp.width!=tw||lp.height!=th){lp.width=tw;lp.height=th;v.setLayoutParams(lp);}v.setX(w*p.x-tw*.5f);v.setY(h*p.y-th*.5f);v.setImageAlpha(Math.round(255*p.alpha/100f));GradientDrawable edge=new GradientDrawable();edge.setColor(0);if(i==selected||p.alpha<15)edge.setStroke(dp(1),i==selected?Color.WHITE:Color.GRAY);v.setBackground(edge);}}
+        label.setText(hitTest?"Tap a face to test its target":NAMES[selected]+" ▾  ·  Scale "+p.size+"%   Opacity "+p.alpha+"%"+(trial==null?"":"  ·  Not saved"));if(!fromPause)test.setText(hitTest?"Edit layout":"Test targets");place();}
+    private void place(){if(!open())return;for(int i=0;i<tiles.length;i++){
+        Pad p=draft[i];ImageView v=tiles[i];v.setImageAlpha(Math.round(255*p.alpha/100f));GradientDrawable edge=new GradientDrawable();edge.setColor(0);
+        if(i==selected||p.alpha<15)edge.setStroke(dp(1),i==selected?Color.WHITE:Color.GRAY);v.setBackground(edge);
+    }field.requestLayout();}
     void dismiss(){if(open()){root.removeView(page);page=null;host.leaveHud(fromPause);}}
     boolean cancel(){if(!open())return false;boolean tested=trial!=null;trial=null;if(tested)apply(saved());dismiss();return true;}
 }

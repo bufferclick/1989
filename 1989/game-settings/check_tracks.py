@@ -91,15 +91,26 @@ def run(*,playback=False):
     control('Needs game update · In this game: Original')
     auditions={}
     if playback:
-        from tone_monitor import measure_output,classify
-        for which in ('selected','original'):
-            button=control('Preview '+which+' title');auditions[which]=measure_output(lambda pcm:classify(pcm,dict.fromkeys(('title','background','chase'),1.)),during=lambda:r.ui.tap(button))
-        assert auditions['selected']['longest']['title']>=5 and auditions['original']['longest']['title']==0 and auditions['original']['audible']>=5,auditions
+        from tone_monitor import measure_output,classify,TAP_LEAD_IN,RATE
+        from audition_output import reference,match
+        original=reference(r.APK)
+        def audition(which):
+            button=control('Preview '+which+' title')
+            def measure(pcm):
+                pre=classify(pcm[:2*round(RATE*TAP_LEAD_IN)],dict.fromkeys(chosen,1.))
+                post=pcm[2*round(RATE*(TAP_LEAD_IN+.45)):]
+                return classify(post,dict.fromkeys(chosen,1.))|{'stock':match(pcm,original),'beforeCustom':pre['longest']['title']}
+            auditions[which]=measure_output(measure,during=lambda:r.ui.tap(button))
+            print('::notice title=Audition output::'+which+' '+json.dumps(auditions[which]),flush=True)
+        # Still an original-title installation: hearing our draft after this tap
+        # cannot be explained by the Unity title loop. Reverse the control below.
+        audition('selected');a=auditions['selected'];assert a['beforeCustom']==0 and a['longest']['title']>=5 and a['stock']['peak']<.35,a
     # Attempt both replacements on a slot that already contains a valid song.
     # The later installed FMOD/title-output comparison proves the same song survived.
     r.ui.tap(control('Choose title track'));r.ui.wait(r.ui.files);r.shell('input','keyevent','KEYCODE_BACK');node('Cancelled. Kept: '+disguised);control('Title menu',checked='true')
     r.ui.tap(control('Choose title track'));r.ui.file_row(bad.name,return_to=p);node('Could not use that file. Kept: '+disguised);control('Title menu',checked='true')
-    spider='replace current chase music with the spider chase music?';r.ui.tap(control(spider));control(spider,checked='true');back_from_music();r.home();sign('Update');verify(r.APK,r.installed_copy(p),base,chosen,True,lossy)
+    spider='replace current chase music with the spider chase music?';r.ui.tap(control(spider));control(spider,checked='true')
+    click('Back');click('Back');click('Application status');control('Needs game update · Music: title, Music: background, Music: chase, Music: spider. Apply together with one game Update.');click('Review update in 1989');r.own(r.count(2));sign('Update');verify(r.APK,r.installed_copy(p),base,chosen,True,lossy)
     print('::notice title=Installed music readback::Title, ordinary gameplay, normal/alternate Granny hunt clips and opted-in spider hunt resolved to the selected PCM through FMOD. The MP3 with a generic extension survived picker cancellation and an undecodable replacement; FLAC and M4A were read through Files too. All unrelated clips and original sample data matched stock.',flush=True)
     listen('customTitle')
     if playback:
@@ -113,7 +124,13 @@ def run(*,playback=False):
     # Shop and ask the missing-only action about both groups again in the new process.
     open_mod('Unlock All');click('Unlock missing items');node('Already owned. Nothing changed.');click('Back');click('Close');shop(p,'cold-unlock',0,unlocked=True)
     print('::notice title=Cold local ownership::Both local groups already owned after update. Grandpa prerequisite still unlocked in the game shop at zero coins.',flush=True)
-    music();control('Active in this game: '+disguised+' · 0:02');r.ui.tap(control('Ordinary gameplay'));control('Ordinary gameplay',checked='false');r.ui.tap(control(spider));control(spider,checked='false');back_from_music();r.home();sign('Update');verify(r.APK,r.installed_copy(p),base,{k:v for k,v in chosen.items() if k!='background'},False,lossy)
+    music();control('Active in this game: '+disguised+' · 0:02')
+    if playback:
+        # The installed title is now custom. A score match after Original and
+        # no custom melody make this the opposite control to the draft audition.
+        audition('original');b=auditions['original'];assert b['longest']['title']==0 and b['stock']['peak']>=.65 and b['stock']['beforeTap']<.35 and b['stock']['atMs']>=1200,b
+        r.ui.tap(control('Stop'))
+    r.ui.tap(control('Ordinary gameplay'));control('Ordinary gameplay',checked='false');r.ui.tap(control(spider));control(spider,checked='false');back_from_music();r.home();sign('Update');verify(r.APK,r.installed_copy(p),base,{k:v for k,v in chosen.items() if k!='background'},False,lossy)
     print('::notice title=Independent restore::Turning off ordinary gameplay and spider coverage restored their stock clip metadata and audio while leaving title and regular chase custom.',flush=True)
 
     if playback:

@@ -2,7 +2,9 @@ package app.buffer.n1989.studio
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.BitmapFactory
+import app.buffer.n1989.R
 import app.buffer.n1989.Library
 import org.json.JSONArray
 import org.json.JSONObject
@@ -14,20 +16,48 @@ import java.io.ByteArrayOutputStream
 internal class GameCatalogue(c:Context, stack:Stack, cards:List<ModDirectory.Card>) {
     val rows=JSONArray()
     val art=mutableMapOf<String,ByteArray>()
+    private val explanations=mapOf(
+        BETTER to "Move the six gameplay controls and change their size and opacity. Open Settings here or Controls Positioning in Pause. Save keeps the layout in this game without signing again.",
+        MUSIC to "Pick separate songs for the title, the house and a chase. Compare each file with the original before updating the game. Spider encounters can use the chase selection too.",
+        INVENTORY to "Unlock missing local inventory colours and coin-shop items. Existing purchases, equipped colours and your coin balance are kept.",
+        STATS to "Shows incoming game frames and frame time. Choose which readings to display, their colour and their corner. These changes take effect while you play.",
+        SATURATION to "Adjust the saturation of the current game view without changing its textures or restarting.",
+        INTRO to "Shorten the opening sequence. The chosen intro speed goes into the next game update; normal gameplay uses its own clock.",
+        OPTIMIZED to "Changes the packaged mobile graphics budget. Touch delivery is a live setting; choosing a supported graphics API takes effect on the next launch.",
+        TEXTURES to "Choose a compatible character model or restore the original. The choice is applied when the player updates the game.",
+        GRANNY_ROOMS to "Pick Granny’s starting room on the Options screen before entering the house."
+    )
     init {
-        val lib=Library(c); val byId=stack.rows.associateBy { it.id }
+        val lib=Library(c); val indexById=stack.rows.mapIndexed { i,row -> row.id to i }.toMap()
         for ((index,r) in stack.rows.withIndex()) {
             val m=r.manifest;val files=m.getJSONArray("files")
             val declared=(0 until files.length()).map { files.getJSONObject(it).getString("path") }
             val used=stack.winners.filterValues { it==r.id }.keys
             val card=cards.firstOrNull { it.family?.let { f->ModUpdates.sameFamily(f,r) }==true }
-            val features=declared.mapNotNull(slots::get)
-            val description=card?.description ?: if(features.isEmpty()) "Reference pack for the player library. It does not change this game's settings." else features.joinToString(". ",postfix=".")
-            val conflicts=JSONArray();if(r.on && !ReferencePacks.contains(m))for(k in declared){val winner=stack.winners[k] ?: continue;if(winner!=r.id)conflicts.put("${slots[k]}: overridden by ${byId.getValue(winner).manifest.getString("title")}")}
-            val row=JSONObject().put("name",m.getString("title")).put("author",m.getString("creator")).put("description",description.take(900)).put("version",m.getString("version")).put("on",r.on).put("slots",JSONArray(used.toList())).put("conflicts",conflicts)
+            val features=declared.mapNotNull { explanations[it] ?: slots[it]?.let { name->"Changes the signed game’s $name setting." } }
+            val description=card?.description ?: if(features.isEmpty() || ReferencePacks.contains(m)) "Reference pack for the player library. It does not change this game's settings." else features.joinToString(" ")
+            val conflicts=JSONArray()
+            if(r.on && !ReferencePacks.contains(m))for(k in declared){
+                val winner=stack.winners[k] ?: continue
+                if(winner!=r.id)conflicts.put(JSONArray(listOf(slots.getValue(k),indexById.getValue(winner),false)))
+                else for(other in stack.rows){
+                    if(!other.on || other.id==r.id || ReferencePacks.contains(other.manifest))continue
+                    val paths=other.manifest.getJSONArray("files")
+                    if((0 until paths.length()).any { paths.getJSONObject(it).getString("path")==k })
+                        conflicts.put(JSONArray(listOf(slots.getValue(k),indexById.getValue(other.id),true)))
+                }
+            }
+            val row=JSONObject().put("name",m.getString("title")).put("author",m.getString("creator")).put("description",description.take(900)).put("summary",description.substringBefore(". ").take(145)).put("version",m.getString("version")).put("on",r.on).put("slots",JSONArray(used.toList())).put("conflicts",conflicts)
             val bytes=declared.firstOrNull{it==LIBRARY_ICON}?.let{lib.artwork(r,it)} ?: declared.firstOrNull{it==ICON}?.let{lib.artwork(r,it)}
-            val bmp=bytes?.let { BitmapFactory.decodeByteArray(it,0,it.size) } ?: ModArtwork.known(r)?.let{BitmapFactory.decodeResource(c.resources,it)}
-            if(bmp!=null){val small=Bitmap.createScaledBitmap(bmp,72,72,true);val out=ByteArrayOutputStream();try {check(small.compress(Bitmap.CompressFormat.PNG,100,out))}finally{if(bmp!==small)small.recycle();bmp.recycle()};val name="mod-$index.png";art[name]=out.toByteArray();row.put("image",name)}
+            val thumb=bytes?.let { BitmapFactory.decodeByteArray(it,0,it.size) }?.let { image->
+                Bitmap.createScaledBitmap(image,72,72,true).also { if(it!==image)image.recycle() }
+            } ?: Bitmap.createBitmap(72,72,Bitmap.Config.ARGB_8888).also { image->
+                requireNotNull(c.getDrawable(ModArtwork.known(r) ?: R.drawable.mod_generic)).mutate().apply {
+                    setBounds(0,0,72,72);draw(Canvas(image))
+                }
+            }
+            val out=ByteArrayOutputStream();try{check(thumb.compress(Bitmap.CompressFormat.PNG,100,out))}finally{thumb.recycle()}
+            val name="mod-$index.png";art[name]=out.toByteArray();row.put("image",name)
             rows.put(row)
         }
     }

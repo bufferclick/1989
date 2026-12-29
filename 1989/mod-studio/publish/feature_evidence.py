@@ -62,7 +62,7 @@ def observed(kind,row):
                 require(1700<sum(r['vertices'] for r in parts.values())<=4096 and 4000<sum(r['triangles'] for r in parts.values())<=8192,'Installed reported geometry outside its verified slot')
     elif kind=='boot-check':
         if edition_code(row.get('edition','26.18'))>=26022:
-            require(set(row['loadingStrip'])=={'skipped','without-stats'} and all(0<lo<hi and hi-lo>=12 for lo,hi in row['loadingStrip'].values()),'Missing observed loading strip advancement')
+            require(row.get('firstPlayAtReady')==dict.fromkeys(('skipped','without-stats'),True) and set(row['loadingStrip'])=={'skipped','without-stats'} and all(0<lo<hi and hi-lo>=12 for lo,hi in row['loadingStrip'].values()),'Missing observed loading strip advancement')
         if edition_code(row.get('edition','26.18'))>=26021:
             require(row.get('renderedCaption')==dict.fromkeys(('skipped','without-stats'),'wait a sec :3'),'Missing rendered loading caption')
         def cold(r,visible):return r['sampleHz']==6 and r['stockMatches']>=2 and r['signedFrames']>=2 and (r['signedMatches']>=2 if visible else r['signedMatches']==0)
@@ -103,12 +103,13 @@ def observed(kind,row):
         ids=[row[k] for k in ('game','hudSha256','pauseSha256')]
         require(len(set(ids))==3 and all(re.fullmatch(r'[a-f0-9]{64}',v) for v in ids),'Missing distinct installed game, HUD and Pause observations')
     elif kind=='menu-interaction':
-        if edition_code(row.get('edition','26.18'))>=26022:require(row.get('browserDetailBack') and row.get('unchangedStatus'),'Missing mod browser or install status')
+        if edition_code(row.get('edition','26.18'))>=26022:
+            b=row.get('browser',{});require(row.get('browserDetailBack') and row.get('unchangedStatus') and re.fullmatch('[a-f0-9]{64}',row.get('unchangedPlay','')) and all(b.get(k) is True for k in ('whiteSheet','scrollRestored','loserNamedWinner','winnerNamedLoser')),'Missing mod selection, scroll/conflict readback or install status')
         moves=row['transitions'];require(set(moves)=={'Mod Menu','Stats','More settings','Rendering API'} and all(t['displayFrames']>=6 and 0<t['maxTapGapMs']<650 and t['minBrightPercentile']>27 for t in moves.values()),'No verified transitions')
         require(row['captions']==['Auto','OpenGL ES 3'] and row['inactiveFov']==65 and len(set(row['fpsLimits']))==2 and row['coldGles3'] and row['openFrames']>=8,'Missing cold settings or advancing frames')
     elif kind=='song-files':
         if edition_code(row.get('edition','26.18'))>=26022:
-            ab=row['auditions'];require(row['installedAndPendingLabels'] and ab['selected']['longest']['title']>=5 and ab['original']['longest']['title']==0 and ab['original']['audible']>=5,'Missing active/pending or audible A/B comparison')
+            ab=row['auditions'];require(row['installedAndPendingLabels'] and ab['selected']['beforeCustom']==0 and ab['selected']['longest']['title']>=5 and ab['original']['longest']['title']==0 and ab['original']['audible']>=5 and ab['selected']['stock']['peak']<.35 and ab['original']['stock']['peak']>=.65 and ab['original']['stock']['beforeTap']<.35 and ab['original']['stock']['atMs']>=1200,'Missing active/pending or audible A/B comparison')
         c=row.get('clicks',{});level=row.get('mediaLevel',[])
         require(row.get('clickChannel')=='stereo downmix' and len(level)==2 and 0<level[0]<=level[1], 'Missing fixed emulator media level and output')
         require(set(c)=={'noTap','Play','Mod Menu','Close'} and c['noTap']['peak']<.35 and c['noTap'].get('fixtureTitleWindows',0)>=5 and

@@ -119,13 +119,13 @@ def run(public):
     def original_game():
         obs['statsFrom']=import_old(r);obs['before']=sign(r,1,'Install','before',TMP/'previous-stable/1989.apk')
         obs['oldSamples']=meter(r.COPY,'old-meter.png') if compact else old_meter(r,r.OUT/'old-meter.png')
-        if edition_code(OLD)==26020 and edition_code(NEW)>=26021:
+        if (OLD,NEW) in (('26.20','26.21'),('26.21','26.22')):
             from repair_upgrade import seed
             from local_game import enter_hud
             enter_hud(r.COPY,r.intro_tools(),'initialized-before-update')
             r.shell('input','keyevent','KEYCODE_HOME');time.sleep(1.5)
-            populated=seed(r)
-            obs['repair']=dict(beforeBalance=populated['decimals']['goldCoins'],beforeOwned=bool(populated['integers']['grandpaOptionPurchased']),oldSavedRenderer='Vulkan',publicExportWithoutUnity=True)
+            populated=seed(r,OLD)
+            obs['repair']=dict(beforeBalance=populated['decimals']['goldCoins'],beforeOwned=bool(populated['integers']['grandpaOptionPurchased']),oldSavedRenderer='Vulkan' if OLD=='26.20' else 'OpenGL ES 3',publicExportWithoutUnity=True)
         r.shell('input','keyevent','KEYCODE_HOME');r.shell('am','force-stop',PKG)
     if public:
         import public_update

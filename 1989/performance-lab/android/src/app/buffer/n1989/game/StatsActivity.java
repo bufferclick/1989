@@ -92,6 +92,11 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
             muteAudition(true);audition.play(file,()->{muteAudition(false);panel.message("Could not play preview.");},()->muteAudition(false));
         }catch(Exception e){muteAudition(false);panel.message("Could not play preview.");}});
     },"Song preview").start();}
+    void reviewUpdate(){
+        android.content.Intent i=getPackageManager().getLaunchIntentForPackage(game.manager);
+        if(i==null){panel.message("The player is unavailable.");return;}
+        startActivity(i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+    }
     void applicationStatus(){
         StringBuilder live=new StringBuilder();
         if(game.meter && meter!=null && meter.getVisibility()==View.VISIBLE){
@@ -99,7 +104,8 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
             live.append("Stats: ").append(positions[panel.prefs.getInt("corner",0)]).append(", FPS ").append(panel.prefs.getBoolean("fps",true)?"on":"off").append(", frame time ").append(panel.prefs.getBoolean("ms",true)?"on":"off");
         }
         if(game.saturation!=1f && texture!=null)line(live,"Saturation: "+panel.prefs.getFloat("saturation",game.saturation)+"×");
-        if(game.better){line(live,"Touch delivery: "+(quickTouch?"immediate":"standard"));line(live,hud.status());}
+        line(live,"Touch delivery: "+(quickTouch?"immediate":"standard"));
+        if(game.better)line(live,hud.status());
         if(graphics.observation!=null)line(live,"Renderer: "+graphics.observation);
         panel.showStatus("Live now · "+(live.length()==0?"No adjustable live overrides active":live.toString()));
         panel.showStatus("Next launch · "+(graphics.selected().equals(launchedApi)?"No renderer change pending":graphics.selected()+" requested; currently launched with "+launchedApi));
@@ -119,7 +125,7 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
             }catch(Exception e){error=e.getLocalizedMessage();Log.w("RotoGameSettings","Draft provider: "+operation+" / "+section+" ("+e.getClass().getSimpleName()+")");}
             final Bundle result=answer;final String why=error;
             runOnUiThread(()->{draftSection=null;if(isDestroyed()||isFinishing()||ticket!=panel.pageToken())return;
-                if("status".equals(section)){java.util.ArrayList<String> changes=result==null?null:result.getStringArrayList("changes");panel.showStatus("Needs game update · "+(changes==null?"Player unavailable; pending changes unknown":changes.isEmpty()?"Nothing pending":android.text.TextUtils.join(", ",changes)+". Apply together with one game Update."));}
+                if("status".equals(section)){java.util.ArrayList<String> changes=result==null?null:result.getStringArrayList("changes");panel.showStatus("Needs game update · "+(changes==null?"Player unavailable; pending changes unknown":changes.isEmpty()?"Nothing pending":android.text.TextUtils.join(", ",changes)+". Apply together with one game Update."));if(changes!=null && !changes.isEmpty())panel.offerGameUpdate();}
                 else if(result!=null && section.equals(result.getString("section")))panel.draftPage(new android.content.Intent().putExtras(result));
                 else if("CHOOSE_TRACK".equals(operation))panel.songError(key);else panel.message(why==null?"Settings unchanged.":why);
             });
@@ -133,7 +139,7 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
     }
     void clickSound(){try{Class.forName("com.unity3d.player.UnityPlayer").getMethod("UnitySendMessage",String.class,String.class,String.class).invoke(null,"GameManager","OnClickSound","");}catch(ReflectiveOperationException ignored){}}
     void rendererCaption(){try{Class.forName("com.unity3d.player.UnityPlayer").getMethod("UnitySendMessage",String.class,String.class,String.class).invoke(null,"1989 Renderer caption","set_text","Rendering API: "+graphics.selected());}catch(ReflectiveOperationException ignored){}}
-    @Override protected String updateUnityCommandLineArguments(String args){String line=graphics.launch(args);launchedApi=graphics.selected();if(line!=null && line.contains("-force-gles30"))Log.i("RotoGraphics","Requesting -force-gles30 on Unity startup");return line;}
+    @Override protected String updateUnityCommandLineArguments(String args){String line=graphics.launch(args);launchedApi=line!=null && line.contains("-force-gles30")?RendererChoice.GLES:RendererChoice.AUTO;if(line!=null && line.contains("-force-gles30"))Log.i("RotoGraphics","Requesting -force-gles30 on Unity startup");return line;}
     @Override public void onBackPressed(){if((hud==null || !hud.cancel()) && (panel==null || !panel.back()))super.onBackPressed();}
 
     private Object player;

@@ -21,11 +21,12 @@ def gear(raw,empty,point,nominal):
         result['alpha']=round(float(np.median((actual[mask]-base[mask])/(model[mask]-base[mask]))),3)
     return result
 
-def check(r,host,pkg,intro,on,initial):
+def check(r,pkg,intro,on,initial):
+    root=Path(__file__).resolve().parents[1];sys.path[:0]=[str(root/d) for d in ("game-settings","optimization-lab","local-game")]
     from local_game import _stick,title
     from day_one import start_from_options
     from preset_faces import check as faces
-    root=Path(__file__).resolve().parents[1];sys.path.insert(0,str(root/'local-game'));from check_settings_file import export,select
+    from check_settings_file import export,select
     def node(text):return r.ui.wait(lambda n:n.get('package')==pkg and text in (n.get('text'),n.get('content-desc')),timeout=25)
     def tap(text):r.ui.tap(node(text))
     def bounds(n):return tuple(map(int,re.findall(r'-?\d+',n.get('bounds'))))

@@ -78,7 +78,7 @@ def run(after_boot=False):
         r.home();r.own('1 mod loaded')
         # The first half has already read the live meter. Stop its continuous text
         # updates before UIAutomator waits for the accessibility tree of the test wallet.
-        r.click('Performance Stats, By bufferclick, In use');r.click('Turn off');r.own(r.count(0))
+        r.click('Performance Stats, By bufferclick, In use');r.click('Turn off');r.own('Play installed game')
     else:
         r.install_stock(r.APK);assert 'Success' in r.adb('install',r.MANAGER);r.home()
         from audit_settings_names import read_coverage

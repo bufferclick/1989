@@ -12,15 +12,21 @@ internal object GameChanges {
         for(r in s.rows)append(r.id).append(':').append(r.on).append(':').append(r.bundle).append(':').append(Library.legacyKey(r.manifest)).append('\n')
         append(s.branding.name).append(':').append(s.icon?.let(::hash))
     }.toByteArray())
-    fun pending(c:Context,props:Properties):List<String>{
+    fun pending(c:Context,props:Properties,s:Stack=BrandChoices(c).apply(Packs.stack(Library(c)))):List<String>{
         require(props.getProperty("manager")==c.packageName);val scope=props.getProperty("profile");require(BetterLayout.validScope(scope))
-        val s=BrandChoices(c).apply(Packs.stack(Library(c)));val items=mutableListOf<String>();val modes=BuildOptions(c,scope)
-        if(props.getProperty("edition")!=c.packageManager.getPackageInfo(c.packageName,0).versionName)items+="New player features"
+        val items=mutableListOf<String>();val modes=BuildOptions(c,scope)
+        if(props.getProperty("format")!="runtime/2" || props.getProperty("edition")!=c.packageManager.getPackageInfo(c.packageName,0).versionName)items+="New player features"
         if(props.getProperty("libraryStamp")!=library(s))items+="Mod library, load order or appearance"
         if(s.intro && modes.use("intro")!=props.getProperty("introMode").toBoolean())items+="Intro speed"
         if(s.optimized && modes.use("budget")!=props.getProperty("optimized").toBoolean())items+="Graphics budget"
         if(s.textures && SkinProfile.current(c,scope).orEmpty()!=props.getProperty("visual",""))items+="Granny visual"
-        if(MUSIC in s.winners){val state=songState(MusicProfile(c,scope),installedTracks(props));for(k in listOf("title","background","chase","spider"))if(state.getString("$k.state").orEmpty().startsWith("Needs game update"))items+="Music: $k"}
+        if(MUSIC in s.winners){
+            val p=MusicProfile(c,scope);val installed=installedTracks(props)
+            if(installed==null)items+="Music: installed choices unknown" else {
+                for(k in p.tracks)if(trackStatus(p.id(k),p.enabled(k),installed,k).first)items+="Music: $k"
+                if(spiderChange(p.enabled("spider"),p.id("chase").takeIf { p.enabled("chase") },installed))items+="Music: spider"
+            }
+        }
         return items
     }
 }

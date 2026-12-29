@@ -213,7 +213,7 @@ class ModStudio : Activity() {
     private fun stamp(s: Stack) = hash(buildString {
         // Never hand off a staged game from before a player update, including a
         // same-version repair. This invalidates only our cache, not an installed game.
-        append("menu-v2/$version/${installedPlayer.lastUpdateTime}/global:$global\n");for(r in s.rows)append("${r.id}:${r.manifest.getString("version")}:${r.manifest.getString("title")}:${r.on}\n");append(uriString ?: "installed"); append("\n"); append(target(s))
+        append("runtime/2/$version/${installedPlayer.lastUpdateTime}/global:$global\n");append(GameChanges.library(s));append(uriString ?: "installed"); append("\n"); append(target(s))
         val options=BuildOptions(this@ModStudio,controlScope(s));if(s.intro)append("/intro:"+options.use("intro"));if(s.optimized)append("/budget:"+options.use("budget"))
         if(MUSIC in s.winners)append(MusicProfile(this@ModStudio,controlScope(s)).stamp())
         if(s.textures)append("\nvisual:").append(SkinProfile.current(this@ModStudio,controlScope(s))?:"original")
@@ -231,9 +231,14 @@ class ModStudio : Activity() {
         val s = stack()
         val hasInstalled = installed() != null
         val source = when { uriString != null -> "Game APK selected"; hasInstalled -> "Granny found on this phone"; else -> "Original game needed" }
+        val receipt=if(global && !live.busy)installedProps(this,target(s)) else null
+        // A source URI, cache time or manager draft is not evidence of installation.
+        // Check the actual signed copy, using the same diff as the in-game list.
+        val unchanged=receipt!=null && receipt.getProperty("profile")=="global" &&
+            runCatching { GameChanges.pending(this,receipt,s).isEmpty() }.getOrDefault(false)
         val next = when {
             live.busy -> Next.WORKING
-            global && installedProps(this,target(s))?.getProperty("buildStamp")==stamp(s) -> Next.PLAY
+            unchanged -> Next.PLAY
             ready(s) -> Next.INSTALL
             uriString == null && !hasInstalled -> Next.CHOOSE_GAME
             else -> Next.SIGN
@@ -475,11 +480,11 @@ class ModStudio : Activity() {
     private fun sign(s: Stack) {
         fun start() {
             val c = applicationContext; val uri = uriString?.let(Uri::parse); val file = if (uri == null) installed() else null
-            val id = target(s); val mark = stamp(s); val shared=global;val scope=controlScope(s)
+            val id = target(s); val mark = stamp(s); val shared=global;val scope=controlScope(s);val cards=live.cards.toList()
             work("Preparing game copy…") { status ->
                 prefs.edit().remove("builtFor").remove("savedFor").apply()
                 val source: () -> InputStream = { if (uri != null) requireNotNull(c.contentResolver.openInputStream(uri)) else requireNotNull(file).inputStream() }
-                BuildCopy.build(c, source, StudioPlan(c, s.copy(branding = s.branding.copy(id = id)),shared,scope,mark,live.cards), status)
+                BuildCopy.build(c, source, StudioPlan(c, s.copy(branding = s.branding.copy(id = id)),shared,scope,cards), status)
                 Files.move(BuildCopy.output(c).toPath(),GameFiles.apk(c).toPath(),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING)
                 prefs.edit().putString("builtFor",mark).apply();live.nextGame=true;""
             }

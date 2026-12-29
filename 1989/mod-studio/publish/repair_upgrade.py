@@ -1,4 +1,4 @@
-"""Exercise the public 26.20 player, then update it and the game in place.
+"""Exercise the public predecessor, then update it and the game in place.
 Only on a disposable AVD: no private-data access, preference injection or uninstall.
 """
 import json
@@ -40,23 +40,30 @@ def plain_prompt(r):
         r.ui.tap(home);return r.ui.wait(confirm)
 
 
-def seed(r):
+def seed(r, edition="26.20"):
     from check_settings_file import export,select
     from local_game import shop,title
-    game=r.COPY; intro=r.intro_tools();r.home('26.20');doc=export(name='pristine.settings')
+    assert edition in ('26.20','26.21')
+    game=r.COPY; intro=r.intro_tools();r.home(edition);doc=export(name='pristine.settings')
     # Set up this test wallet through the OLD public edition's complete document.
     # Check both the number and ownership independently in the actual Unity Shop.
     doc['decimals']['goldCoins']=937.;doc['integers']['grandpaOptionPurchased']=1
     select(doc,'populated.settings');r.own('Imported global.settings.',how='prefix');r.base.start(game,r.STATS_ACTIVITY);title(game);shop(game,'old-owned',937,unlocked=True)
-    intro.tap(game,340,390);intro.frame(game,'old-options',r.base.REFS/'after-play-8s.png',((815,222,941,253),(626,25,827,67)))
-    time.sleep(1);intro.tap(game,870,240);intro.frame(game,'old-visuals',r.base.REFS/'after-visuals.png',((60,36,217,82),(621,24,831,72)))
-    time.sleep(1);intro.tap(game,720,674);time.sleep(1);intro.tap(game,720,498)
-    node=lambda text:r.ui.wait(lambda n:n.get('package')==game and n.get('text')==text,timeout=20)
-    # Do not force a Vulkan command-line to fake a persisted setting. This AVD
-    # needs the same Android-advertised feature that made the old button visible.
-    r.ui.tap(node('Vulkan'));node('Current selection: Vulkan. Changes take effect next time the game starts.')
-    r.ui.tap(node('Close'));r.shell('input','keyevent','KEYCODE_HOME');r.home('26.20')
-    # Use exactly the non-destructive path available to a person with 26.20.
+    if edition=='26.21':
+        # This public predecessor already correctly refuses Vulkan. Keep an
+        # actually selectable, non-default renderer across the game update.
+        node=new_renderer_page(r,'prior');r.ui.tap(node('OpenGL ES 3'));node('Selected: OpenGL ES 3');r.ui.tap(node('Close'))
+    else:
+        intro.tap(game,340,390);intro.frame(game,'old-options',r.base.REFS/'after-play-8s.png',((815,222,941,253),(626,25,827,67)))
+        time.sleep(1);intro.tap(game,870,240);intro.frame(game,'old-visuals',r.base.REFS/'after-visuals.png',((60,36,217,82),(621,24,831,72)))
+        time.sleep(1);intro.tap(game,720,674);time.sleep(1);intro.tap(game,720,498)
+        node=lambda text:r.ui.wait(lambda n:n.get('package')==game and n.get('text')==text,timeout=20)
+        # Do not force a Vulkan command-line to fake a persisted setting. This AVD
+        # needs the same Android-advertised feature that made the old button visible.
+        r.ui.tap(node('Vulkan'));node('Current selection: Vulkan. Changes take effect next time the game starts.')
+        r.ui.tap(node('Close'))
+    r.shell('input','keyevent','KEYCODE_HOME');r.home(edition)
+    # Use a non-destructive path offered by this public predecessor.
     # Do not start the old game with the unsupported selection, even on the AVD.
     doc=without_unity(r,lambda:export(name='before-player-update.settings'))
     assert doc['decimals']['goldCoins']==937 and doc['integers']['grandpaOptionPurchased']==1
@@ -78,8 +85,9 @@ def restored(r,observed):
     from local_game import shop
     shop(r.COPY,'new-owned',937,unlocked=True);r.home();again=export(name='after-game-update.settings')
     assert again['decimals']['goldCoins']==937 and again['integers']['grandpaOptionPurchased']==1
-    node=new_renderer_page(r,'repaired');node('Selected: Auto')
-    observed.update(afterBalance=937,afterOwned=True,newSelectedRenderer='Auto',coldPlayable=True)
+    expected='Auto' if observed['oldSavedRenderer']=='Vulkan' else 'OpenGL ES 3'
+    node=new_renderer_page(r,'repaired');node('Selected: '+expected)
+    observed.update(afterBalance=937,afterOwned=True,newSelectedRenderer=expected,coldPlayable=True)
     # Positive control: reset a non-default choice, not Auto -> Auto. Check every
     # exported setting either side of the reset, without Unity running in between.
     r.ui.tap(node('OpenGL ES 3'));node('Selected: OpenGL ES 3');r.ui.tap(node('Close'))
@@ -99,17 +107,18 @@ def restored(r,observed):
 
 def check_players(old, new, issued, edition):
     from upgrade_pair import edition_code
-    assert edition in ('26.20','26.21')
-    assert (old['package'], old['versionName'], old['versionCode']) == ('app.buffer.n1989.player','26.20',26020)
+    assert edition in ('26.20','26.21','26.22')
+    prior='26.21' if edition=='26.22' else '26.20'
+    assert (old['package'], old['versionName'], old['versionCode']) == ('app.buffer.n1989.player',prior,edition_code(prior))
     for k in ('package','versionName','versionCode','signerSha256','sha256','bytes'):
-        assert old[k] == issued[k], 'Not the issued 26.20: '+k
+        assert old[k] == issued[k], 'Not the issued '+prior+': '+k
     assert len(old['signerSha256'])==1 and new['signerSha256']==old['signerSha256'] and new['package']==old['package']
     assert (new['versionName'],new['versionCode'])==(edition,edition_code(edition)) and new['sha256']!=old['sha256']
 
 
 def preflight():
-    """Same-key staged player replacement from public 26.20, not production OTA.
-    The old same-code repair remains reproducible; the release requires code 26021.
+    """Same-key staged player replacement. This is separate from production OTA.
+    Older editions retain their own immutable predecessor and controls.
     """
     import os,sys,zipfile
     from pathlib import Path
@@ -119,15 +128,16 @@ def preflight():
     from local_game import title,enter_hud,shop
     from check_settings_file import export,select,GROUPS
     from title_observation import record as record_title
-    temp=Path(os.environ['RUNNER_TEMP']);previous=temp/'issued-26.20/1989.apk';candidate=r.MANAGER
+    prior='26.21' if r.EDITION=='26.22' else '26.20'
+    temp=Path(os.environ['RUNNER_TEMP']);previous=temp/('issued-'+prior)/'1989.apk';candidate=r.MANAGER
     assert r.M=='app.buffer.n1989.player'
     assert os.environ.get('RUNNER_ENVIRONMENT')=='github-hosted' and r.shell('getprop','ro.kernel.qemu')=='1'
-    issued=json.loads((root/'checks/results/mod-studio/v26.20/record.json').read_bytes())['manager']
+    issued=json.loads((root/f'checks/results/mod-studio/v{prior}/record.json').read_bytes())['manager']
     old=r.identity(previous);new=r.identity(candidate)
     check_players(old,new,issued,r.EDITION)
     r.D=r.base.D=temp/'retention';r.OUT=r.base.OUT=r.D/'frames';r.OUT.mkdir(parents=True)
     r.install_stock(r.APK);r.shell('svc','wifi','disable');r.shell('svc','data','disable')
-    assert 'Success' in r.adb('install',previous);r.home('26.20')
+    assert 'Success' in r.adb('install',previous);r.home(prior)
     r.shell('dumpsys','SurfaceFlinger','--timestats','-enable')
     def installed(action):
         apk=r.installed_copy(r.COPY);identity=r.identity(apk)
@@ -169,24 +179,30 @@ def preflight():
             raise
         return installed(action)
     before=sign('Install');enter_hud(r.COPY,r.intro_tools(),'before-update');r.shell('input','keyevent','KEYCODE_HOME');time.sleep(1.5)
-    populated=seed(r)
+    populated=seed(r,prior)
     # Leave a staged (but NOT installed) old game, like a cancelled installer.
     # Updating even to a same-version player must not reuse that obsolete host.
     r.ui.tap(plain_prompt(r));r.consent('Update');r.ui.tap(r.consent('Cancel'));r.own('Install game')
     assert 'Success' in r.adb('install','-r',candidate);r.home();r.own(r.count(0))
     same=r.shell('pm','path',r.COPY).removeprefix('package:');assert same.startswith('/data/app/') and r.shell('sha256sum',same).split()[0]==before['sha256']
-    r.more('Global settings file');r.ui.wait(lambda n:n.get('package')==r.M and 'Export only:' in r.ui.label(n));assert not any(n.get('package')==r.M and r.ui.label(n).lower()=='import' for n in r.ui.tree());r.shell('input','keyevent','KEYCODE_BACK')
+    r.more('Global settings file')
+    if prior=='26.20':
+        r.ui.wait(lambda n:n.get('package')==r.M and 'Export only:' in r.ui.label(n));assert not any(n.get('package')==r.M and r.ui.label(n).lower()=='import' for n in r.ui.tree())
+    else:r.ui.wait(lambda n:n.get('package')==r.M and r.ui.label(n).lower()=='import')
+    r.shell('input','keyevent','KEYCODE_BACK')
     assert without_unity(r,lambda:export(name='after-player-update.settings'))==populated
-    r.more('Reset game renderer');r.own('This installed game cannot reset its renderer',how='prefix');r.pos('OK')
-    obs=dict(originalNeededColdLaunch=original_cold,beforeBalance=937,beforeOwned=True,oldSavedRenderer='Vulkan',publicExportWithoutUnity=True,oldHostUnchanged=True,staleInstallerRejected=True,oldHostExportOnly=True,matchingExportedEntries=sum(len(populated[g]) for g in GROUPS))
+    r.more('Reset game renderer')
+    if prior=='26.20':r.own('This installed game cannot reset its renderer',how='prefix');r.pos('OK')
+    else:r.own('Reset renderer to Auto?');r.shell('input','keyevent','KEYCODE_BACK')
+    obs=dict(originalNeededColdLaunch=original_cold,beforeBalance=937,beforeOwned=True,oldSavedRenderer='Vulkan' if prior=='26.20' else 'OpenGL ES 3',publicExportWithoutUnity=True,oldHostUnchanged=True,staleInstallerRejected=True,oldHostExportOnly=prior=='26.20',matchingExportedEntries=sum(len(populated[g]) for g in GROUPS))
     after=sign('Update',before);assert before['sha256']!=after['sha256'] and before['signerSha256']==after['signerSha256']
     restored(r,obs)
     # A partial document must not reset the unrelated option we populated earlier.
     r.home();partial=dict(format='1989.global.settings/1',game='Granny: Legacy Mobile 1.3.3',decimals={'goldCoins':852.},integers={},switches={},text={})
     select(partial,'one-setting.settings');r.own('Imported global.settings.',how='prefix');r.base.start(r.COPY,r.STATS_ACTIVITY);shop(r.COPY,'partial-retained-purchase',852,unlocked=True)
-    obs.update(source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']),oldPlayer=old['sha256'],devPlayer=new['sha256'],oldGame=before['sha256'],newGame=after['sha256'],gamePackage=after['package'],gameSigner=after['signerSha256'],partialBalance=852,partialKeptOwnership=True,fromEdition='26.20',toEdition=r.EDITION,scope='Staged Android -r from public 26.20 on a disposable device. Not an OTA or an observation of the reported handset.')
+    obs.update(source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']),oldPlayer=old['sha256'],devPlayer=new['sha256'],oldGame=before['sha256'],newGame=after['sha256'],gamePackage=after['package'],gameSigner=after['signerSha256'],partialBalance=852,partialKeptOwnership=True,fromEdition=prior,toEdition=r.EDITION,scope=f'Staged Android -r from public {prior} on a disposable device. Not an OTA or an observation of the reported handset.')
     (r.OUT/'save-retention.json').write_text(json.dumps(obs,indent=2)+'\n')
-    print('::notice title=Populated 26.20 repair upgrade::'+json.dumps(obs),flush=True)
+    print(f'::notice title=Populated {prior} repair upgrade::'+json.dumps(obs),flush=True)
 
 
 if __name__=='__main__':
