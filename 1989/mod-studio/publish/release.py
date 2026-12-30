@@ -173,6 +173,14 @@ def check_budget_proof(b, manager, source, run):
         check(all(w.get('grannyEnabled') is False for w in states.values()),
               'Missing matched stock opponent setting')
 
+    if tuple(map(int,manager['versionName'].split('.'))) >= (26,22):
+        starts=b.get('launches',{})
+        check(isinstance(starts,dict) and starts.keys()==states.keys() and all(isinstance(s,dict) and
+              s.get('fromScreen')==('prior-hud' if k=='B2' else 'installer-options') and
+              all(type(s.get(p)) is int and s[p]>0 for p in ('fromPid','coldPid')) and s['coldPid']!=s['fromPid']
+              for k,s in starts.items()) and starts['B2']['fromPid']==starts['B1']['coldPid'],
+              'Missing interactive installer handoff or distinct cold benchmark process')
+
 def check_player_proof(record):
     builds=record['builds'];fresh=record['signedGameHUD'];restart=record['restartGameHUD']
     phases={'GameManager/Days':20.,'UI_Elements/DaysUITexts/Day1Text':20.,'UI_Elements/MainUIElements':1.}

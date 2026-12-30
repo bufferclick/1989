@@ -11,6 +11,11 @@ from upgrade_pair import CREDITS_NAME,credits_input
 
 
 class Promotion(unittest.TestCase):
+    def test_26_22_requires_both_budget_devices(self):
+        ordinary=a.required_workflows('26.21');required=a.required_workflows('26.22')
+        self.assertEqual(required,ordinary|{'budget-comparison':'.github/workflows/1989-budget-comparison.yml'})
+        self.assertIn('mod-studio',required);self.assertNotIn('budget-comparison',ordinary)
+
     def test_exact_workflow_commit_branch_origin_and_event(self):
         r=dict(id=12,path=a.WORKFLOWS['mod-studio'],head_sha='a'*40,head_branch=a.BRANCH,head_repository={'full_name':a.REPO},event='push')
         for changes in [dict(head_sha='b'*40),dict(head_branch='main'),dict(event='pull_request'),dict(head_repository={'full_name':'other/repo'}),dict(path=a.WORKFLOWS['mod-studio']+'.old')]:

@@ -1,0 +1,51 @@
+{
+  "reviewerSource": "64951c6569fb17db96e7a03a40875ee8c3761c4e",
+  "reviewRun": 52744081490,
+  "reviewJob": 163244306450,
+  "trialSource": "02b9d3dde007945faafd40e6d862e541d7db9afe",
+  "trialRun": 52733335387,
+  "captures": {
+    "B1": {
+      "attempt": 1,
+      "take": "B1",
+      "prior": [
+        "A1"
+      ],
+      "job": 163228477904,
+      "pngSHA256": "8cf6229b266ba11a941f24957a2f8b6072fa072a583c4ac7e9ebfd380cb3ab77",
+      "size": [
+        1440,
+        720
+      ],
+      "meanRGB": [
+        1.34,
+        1.9,
+        1.23
+      ],
+      "bytes": 2861,
+      "jpegSHA256": "d00a7f918dd7445b62e3a41c88d84c50269ee890cdb0c583e8a68de30d6e4091"
+    },
+    "A2": {
+      "attempt": 2,
+      "take": "A2",
+      "prior": [
+        "A1",
+        "B1",
+        "B2"
+      ],
+      "job": 163234576802,
+      "pngSHA256": "2967a8790ffb9b4c3dbba89263cde2b2604e74d082526bd6ef846eb4bd34d673",
+      "size": [
+        1440,
+        720
+      ],
+      "meanRGB": [
+        1.32,
+        1.93,
+        1.22
+      ],
+      "bytes": 2864,
+      "jpegSHA256": "30fd3de86b2611d3ec943945fdab5e99bebb02f6728ba74e415c0670a10bd2e7"
+    }
+  }
+}

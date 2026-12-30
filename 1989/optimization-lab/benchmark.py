@@ -21,8 +21,9 @@ def fields(apk):
     with zipfile.ZipFile(apk) as z: parts,_=select(z.read(ASSET),re.compile('globalgamemanagers'))
     sf=read(parts['globalgamemanagers']);return {o.type.name:o.read_typetree() for o in sf.objects.values() if o.type.name in ('QualitySettings','PlayerSettings')}
 
-def take(intro,label):
-    r.base.start(P,r.STATS_ACTIVITY);r.base.get_frame(P,label+'-title.png',r.base.REFS/'before-play.png',r.base.TITLE)
+def take(intro,label,cold_pid=None):
+    if cold_pid is None:  # Historical editions did not separately witness the installer launch.
+        r.base.start(P,r.STATS_ACTIVITY);r.base.get_frame(P,label+'-title.png',r.base.REFS/'before-play.png',r.base.TITLE)
     time.sleep(2);intro.tap(P,340,390);options=r.base.REFS/'after-play-8s.png';boxes=((1170,628,1393,687),(626,25,827,67))
     # Keep BOTH original markers, including the entire Continue button. A visible
     # heat reading is not allowed to obscure it, even at the smaller render scale.
@@ -41,7 +42,9 @@ def take(intro,label):
     ready=intro.frame(P,label+'-opponent-off',options,boxes)
     assert not granny_on(Image.open(io.BytesIO(ready))), 'Granny is still on before Continue'
     intro.tap(P,1280,657);ref,regions,point=intro.SPECS['tips'];intro.frame(P,label+'-tips',ref,regions);time.sleep(1);intro.tap(P,*point)
-    intro.frame(P,label+'-hud',intro.HUD,intro.STICK);pid=r.shell('pidof',P);assert re.fullmatch(r'\d+',pid);time.sleep(4)
+    intro.frame(P,label+'-hud',intro.HUD,intro.STICK);pid=r.shell('pidof',P);assert re.fullmatch(r'\d+',pid)
+    if cold_pid is not None:assert int(pid)==cold_pid, 'Measured HUD is not in the verified cold process'
+    time.sleep(4)
     # Fixed-duration, no screen capture, OCR, interaction or recorder during the timing window.
     r.shell('logcat','-c');time.sleep(24)
     log=r.adb('logcat','-d','-v','raw','--pid',pid,'RotoBench:D','*:S');stamps=[int(n) for line in log.splitlines() if re.fullmatch(r'(?:\d{8,}\s*)+',line.strip()) for n in line.split()];result=summarize(stamps)
@@ -62,22 +65,31 @@ def run(rehearsal=False):
     # from A1: retain every stock setting other than the built-in quiet playlist.
     assert original.keys()=={'PlayerSettings','QualitySettings'}
     baseline=original | {'PlayerSettings':quiet_player(original['PlayerSettings'])}
-    expected={k:mobile_budget(k,v) for k,v in baseline.items()};results={};signs={}
+    expected={k:mobile_budget(k,v) for k,v in baseline.items()};results={};signs={};launches={}
+    guarded=tuple(map(int,r.EDITION.split('.')))>=(26,22)
+    if guarded:
+        from cold_launch import foreground_pid,start_take
+        sys.path[:0]=[str(ROOT/'spawn-build'),str(ROOT/'mod-studio/publish')]
+        r.shell('setprop','log.tag.RotoStartup','DEBUG');r.shell('dumpsys','SurfaceFlinger','--timestats','-enable')
     for count,name in enumerate((STAT,GO),1):
         f=ROOT/'mods'/(name+'.roto');r.ui.push(f,f.name);r.add(f.name)
         r.own(r.count(count))  # Files has returned AND the enabled pack is in the library before leaving.
     for label,enabled,rebuild in [('A1',False,True),('B1',True,True),('B2',True,False),('A2',False,True)]:
         if rebuild:
             r.home();r.click(ROW+(', Off' if enabled else ', In use'));r.click('Turn on' if enabled else 'Turn off');r.own(r.count(2 if enabled else 1));r.ui.tap(r.tap_sign(2 if enabled else 1,'Install' if label=='A1' else 'Update'));r.opened_game(P)
+            if guarded:prior=foreground_pid(r,P)
             f=r.installed_copy(P);ident=r.identity(f);assert ident['launcher']==r.STATS_ACTIVITY
             actual=fields(f);want=expected if enabled else baseline
             assert actual.keys()==want.keys()
             for kind in want:assert actual[kind]==want[kind],f'{label}: unexpected {kind}'
             with zipfile.ZipFile(f) as z:lines=z.read('assets/1989-game.properties').decode().splitlines();assert 'meter=true' in lines and ('optimized='+str(enabled).lower()) in lines
             signs[label]=dict(apk=ident['sha256'],signer=ident['signerSha256'])
-        results[label]=take(intro,label)
+        if guarded:
+            launches[label]=start_take(r,intro,P,label,prior if rebuild else launches['B1']['coldPid'],rebuild)
+        results[label]=take(intro,label,launches[label]['coldPid'] if guarded else None)
     assert len({v['limit'] for v in results.values()})==1 and len({tuple(v['signer']) for v in signs.values()})==1
     doc=dict(managerPackage=r.M,player=r.sha256(r.MANAGER),pack=r.sha256(ROOT/'mods'/(GO+'.roto')),stats=r.sha256(ROOT/'mods'/(STAT+'.roto')),source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']),scope='API 34 software-rendered AVD. Same Performance Stats pack and FPS setting; each take starts at Day 1 with the stock Granny checkbox off. Thermal and physical touch latency not measured.',conditions=results,signs=signs,restored=True)
+    if guarded:doc['launches']=launches
     (OUT/'benchmark.json').write_text(json.dumps(doc,indent=2)+'\n')
 
 if __name__=='__main__':

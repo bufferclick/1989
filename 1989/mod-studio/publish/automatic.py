@@ -88,12 +88,21 @@ def request(before, sha, edition):
     subprocess.run(['git','merge-base','--is-ancestor',src,sha],check=True)
 
 
+def required_workflows(edition):
+    required=dict(WORKFLOWS)
+    if edition_code(edition)>=26018:required.update({k:f'.github/workflows/1989-{k}.yml' for k in checks_for(edition)})
+    # Two prior 26.22 cold budget trials stopped after different package updates.
+    # Require the full independent rehearsal as well as the shipping player's
+    # four takes. The rehearsal can block selection; it cannot supply an APK.
+    if edition=='26.22':required['budget-comparison']='.github/workflows/1989-budget-comparison.yml'
+    return required
+
+
 def select(folder):
     sha = identity(); previous, edition = pair()
     request(json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_bytes())['before'],sha,edition)
     prior = previous_record(previous)
-    required=dict(WORKFLOWS)
-    if edition_code(edition)>=26018:required.update({k:f'.github/workflows/1989-{k}.yml' for k in checks_for(edition)})
+    required=required_workflows(edition)
     deadline = time.monotonic() + 180
     while True:
         runs = runs_for(api(f'actions/runs?head_sha={sha}&event=push&per_page=100')['workflow_runs'], sha,required)

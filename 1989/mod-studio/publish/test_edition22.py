@@ -29,6 +29,16 @@ class Edition22(unittest.TestCase):
                        dict(selected=choice|dict(longest=dict(title=2,background=19)))):
             with self.subTest(change=change),self.assertRaises(ValueError):check(**change)
 
+    def test_budget_gate_requires_a_distinct_cold_process_after_the_correct_screen(self):
+        from release import check_budget_proof
+        previous=json.loads((ROOT/'benchmark.json').read_bytes());manager=json.loads((ROOT/'record.json').read_bytes())['manager']|dict(versionName='26.22')
+        def check(row):check_budget_proof(row,manager,row['source'],row['run'])
+        with self.assertRaises(ValueError):check(previous)
+        starts={k:dict(fromScreen='prior-hud' if k=='B2' else 'installer-options',fromPid=i*2+1,coldPid=i*2+2) for i,k in enumerate(('A1','B1','B2','A2'))}
+        starts['B2']['fromPid']=starts['B1']['coldPid'];check(previous|dict(launches=starts))
+        for k,change in [('B1',dict(fromScreen='foreground')),('A2',dict(coldPid=starts['A2']['fromPid'])),('B2',dict(fromPid=99))]:
+            with self.subTest(k=k),self.assertRaises(ValueError):check(previous|dict(launches=starts|{k:starts[k]|change}))
+
     def test_requires_actual_public_predecessor_and_retained_gles_choice(self):
         public=json.loads((ROOT/'record.json').read_bytes())['manager']
         candidate=public|dict(versionCode=26022,versionName='26.22',sha256='a'*64)
