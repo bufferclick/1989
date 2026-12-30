@@ -12,7 +12,9 @@ def inspect(level, scene, common):
     target = level.typed(manager)['BlackFade']
     assert target['m_FileID'] == 0
     obj = scene.objects[target['m_PathID']]
-    game = obj.path_id if obj.type.name == 'GameObject' else obj.read().m_GameObject.m_PathID
+    if obj.type.name == 'GameObject':game = obj.path_id
+    elif obj.type.name == 'MonoBehaviour':game = obj.parse_monobehaviour_head().m_GameObject.m_PathID
+    else:game = obj.read().m_GameObject.m_PathID
     root = bank.path(bank.tr[game].path_id)
     names = {p.path_id:bank.path(p.path_id) for p in bank.tr.values()}
     rows, ids = [], set()
@@ -26,6 +28,8 @@ def inspect(level, scene, common):
             mono = o.type.name == 'MonoBehaviour'; kind = level.script(o)[1] if mono else o.type.name
             data = level.typed(o) if mono else o.read_typetree()
             fields = {k:v for k,v in data.items() if k in ('m_Alpha','m_Enabled','m_Color','m_RaycastTarget','m_BlocksRaycasts','m_Interactable','m_CullingMode','m_UpdateMode','m_Animation','m_Animations','m_PlayAutomatically','m_Controller','m_WrapMode','m_Sprite')}
+            if mono and level.script(o)[0]=='Assembly-CSharp':
+                fields.update({k:v for k,v in data.items() if k not in ('m_Script','m_GameObject','m_Name') and isinstance(v,(int,float,bool,dict)) and len(str(v))<150})
             row['components'].append([kind, o.path_id, fields])
         rows.append(row)
     # Only listener names and UI/control paths; PPtrs in another bank cannot target this object.
