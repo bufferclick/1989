@@ -1,8 +1,8 @@
-name: Compare cold Play with the loader outside the game window (fixture only)
+name: Locate the Android graphics wait during a cold first Play (diagnostic only)
 on:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['1989/checks/title_threads.py','1989/checks/test_title_threads.py','1989/checks/observe_cold_play.py','1989/checks/observe_wait_fixture.py','1989/checks/fixtures/TitleWait.java.in','1989/checks/fixtures/LoadingPanel.java.in','.github/workflows/1989-title-threads.yml']
+    paths: ['1989/checks/render_wait_trace.py','1989/checks/test_render_wait_trace.py','1989/checks/observe_render_wait.py','.github/workflows/1989-title-threads.yml']
 permissions: {contents: read}
 jobs:
   observe:
@@ -12,11 +12,11 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with: {fetch-depth: 0, persist-credentials: false}
-      - name: Verify unchanged tracked player and benchmark inputs before adding the test observer
+      - name: Verify unchanged player and benchmark inputs
         run: |
           set -euo pipefail
-          git diff --exit-code 80779eafd21e2c6a38eb12ec6f1d38c2643de449 HEAD -- . ':!.github/workflows/1989-title-threads.yml' ':!1989/checks/title_threads.py' ':!1989/checks/test_title_threads.py' ':!1989/checks/observe_cold_play.py' ':!1989/checks/observe_wait_fixture.py' ':!1989/checks/fixtures/TitleWait.java.in' ':!1989/checks/fixtures/LoadingPanel.java.in'
-          python3 1989/checks/test_title_threads.py
+          git diff --exit-code 6dc38aa398ec407c31c97444fcb249910894baac HEAD -- . ':!.github/workflows/1989-title-threads.yml' ':!1989/checks/render_wait_trace.py' ':!1989/checks/test_render_wait_trace.py' ':!1989/checks/observe_render_wait.py' ':!1989/mod-studio/26.22.md' ':!1989/checks/results/working-player/post-26.21/panel-release-stop.json'
+          python3 1989/checks/test_render_wait_trace.py
       - name: Fetch the same pinned stock control
         env: {GH_TOKEN: '${{ github.token }}'}
         run: gh release download v1.3.3 -p granny-legacy-v1.3.3.apk -D "$RUNNER_TEMP"
@@ -34,11 +34,9 @@ jobs:
         with: {packages: 'platforms;android-35 build-tools;35.0.0'}
       - uses: gradle/actions/setup-gradle@v4
         with: {gradle-version: '8.9'}
-      - name: Build the test-only activity-token panel on the same wait-state fixture
-        env: {TITLE_WAIT_COVERAGE: disposable-fixture, TITLE_COVERAGE_LAYER: panel}
+      - name: Build the separate rehearsal player without injecting any observer
         run: |
           set -euo pipefail
-          python 1989/checks/observe_wait_fixture.py --prepare
           bash 1989/mod-studio/ci/build.sh --device-test-only
           bash 1989/mod-studio/ci/sign-player.sh --device-test-only
       - name: Observe a missed first Play without interacting with the stopped game again
@@ -52,22 +50,20 @@ jobs:
           disk-size: 9216M
           disable-animations: true
           emulator-options: -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -skin 720x1440
-          script: TITLE_WAIT_COVERAGE=disposable-fixture TITLE_COVERAGE_LAYER=panel python 1989/checks/observe_cold_play.py
-      - name: Report only bounded wait summaries from the named processes, never a raw dump or APK
+          script: python 1989/checks/observe_render_wait.py
+      - name: Keep only named graphics and scheduling observations, not the trace or the APK
         if: ${{ !cancelled() }}
         run: |
           python3 - <<'PY'
-          import os,json
           from pathlib import Path
-          for name in ('input','stopped','stock'):
-              p=Path(os.environ['RUNNER_TEMP'])/'studio/out'/('thread-summary-'+name+'.json')
-              if p.is_file():
-                  row=json.loads(p.read_bytes())
-                  # A long native stack may be clipped by the annotation limit.
-                  # Preserve the complete allowlisted summary in the archive.
-                  if 'stacks' in row: row['stacks']={k:v[:10] for k,v in row['stacks'].items()}
-                  print('::notice title=First Play '+name+'::'+json.dumps(row,separators=(',',':')),flush=True)
+          import json,os
+          p=Path(os.environ['RUNNER_TEMP'])/'studio/out/render-diagnostic.json'
+          if p.is_file():
+              report=json.loads(p.read_bytes())
+              for name in ('stopped','stock'):
+                  if name in report:print('::notice title=Cold render '+name+'::'+json.dumps(report[name],separators=(',',':')))
+              print('::notice title=Cold render comparison::'+json.dumps({k:v for k,v in report.items() if k not in ('stopped','stock')}))
           PY
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
-        with: {name: cold-play-wait-states, path: '${{ runner.temp }}/studio/out/thread-summary-*.json', if-no-files-found: ignore, retention-days: 14}
+        with: {name: cold-render-summaries, path: '${{ runner.temp }}/studio/out/render-diagnostic.json', if-no-files-found: ignore, retention-days: 14}
