@@ -1,0 +1,41 @@
+package app.buffer.n1989.game;
+
+import android.graphics.PixelFormat;
+import android.util.Log;
+import android.view.View;
+import android.view.WindowManager;
+import android.widget.FrameLayout;
+
+/** Comparison fixture only: keep the original SurfaceView's window region
+ * untouched. The same loading page is painted in a translucent child window
+ * on the activity's own token. No system overlay, permission, dim, touch,
+ * focus, lifecycle callback to Unity, second tap or replacement game surface. */
+final class LoadingPanel implements View.OnAttachStateChangeListener {
+    private final FrameLayout root, page;
+    private final WindowManager wm;
+    private boolean closed, added;
+    LoadingPanel(FrameLayout root, FrameLayout page) {
+        this.root=root;this.page=page;wm=root.getContext().getSystemService(WindowManager.class);
+        root.addOnAttachStateChangeListener(this);
+        if(root.isAttachedToWindow())root.post(this::mount);
+    }
+    @Override public void onViewAttachedToWindow(View v){root.post(this::mount);}
+    @Override public void onViewDetachedFromWindow(View v){close();}
+    private void mount(){
+        if(closed || added || root.getWindowToken()==null)return;
+        WindowManager.LayoutParams p=new WindowManager.LayoutParams(-1,-1,
+            WindowManager.LayoutParams.TYPE_APPLICATION_PANEL,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
+            PixelFormat.TRANSLUCENT);
+        p.token=root.getWindowToken();p.alpha=254f/255f;p.setTitle("1989 loading");
+        page.setSystemUiVisibility(root.getRootView().getSystemUiVisibility());
+        try {
+            wm.addView(page,p);added=true;
+            page.post(()->{if(!closed)Log.d("RotoTestPanel","mounted "+page.getWidth()+"x"+page.getHeight()+" parent="+root.getWidth()+"x"+root.getHeight()+" focused="+root.hasWindowFocus());});
+        }catch(WindowManager.BadTokenException gone){close();Log.d("RotoTestPanel","unavailable");}
+    }
+    void close(){
+        if(closed)return;closed=true;root.removeOnAttachStateChangeListener(this);
+        if(added){added=false;wm.removeViewImmediate(page);}
+    }
+}
