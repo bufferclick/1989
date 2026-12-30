@@ -26,6 +26,18 @@ def trial(level, title):
 def survey(apk):
     with stock_zip(apk) as z:
         raw=z.read(ASSET);level=Level(z,raw);data,_=select(raw,re.compile('level0|globalgamemanagers|sharedassets0.assets'))
+    # Inspect the mobile player actually being launched before changing any
+    # pacing or title input behavior. These are config fields, not an FPS or
+    # focus measurement. No engine code or device settings are changed here.
+    master=read(data['globalgamemanagers']);obj,=[o for o in master.objects.values() if o.type.name=='PlayerSettings']
+    timing={k:v for k,v in obj.read_typetree().items() if re.search(r'pacing|swappy|sustained|inbackground|inputhandler|touch|renderingjobs|multithreadedrender',k,re.I) and isinstance(v,(int,float,bool,str))}
+    title=read(data['level0']);bank=Bank(title,level);modules=[]
+    for o in title.objects.values():
+        if o.type.name!='MonoBehaviour':continue
+        cls=level.script(o)[1]
+        if cls not in ('UnityEngine.EventSystems.StandaloneInputModule','UnityEngine.EventSystems.TouchInputModule','UnityEngine.EventSystems.EventSystem'):continue
+        t=level.typed(o);go=t['m_GameObject']['m_PathID'];modules.append([bank.path(bank.tr[go].path_id),cls,{k:v for k,v in t.items() if k in ('m_Enabled','m_ForceModuleActive','m_FirstSelected','m_SendNavigationEvents','m_AllowActivationOnStandalone')}])
+    print('::notice title=Mobile frame and input settings::'+json.dumps(dict(player=timing,titleInput=modules),separators=(',',':')),flush=True)
     for name,sf in [('title',read(data['level0'])),('house',level.sf)]:
         bank=Bank(sf,level);scripts={};types=set()
         for o in sf.objects.values():
