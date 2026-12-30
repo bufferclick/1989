@@ -13,6 +13,8 @@ import re
 import sys
 import zipfile
 
+WAIT=os.environ.get('TITLE_WAIT_COVERAGE')=='disposable-fixture'
+
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'optimization-lab'))
 from benchmark import run as benchmark, r, P
@@ -43,8 +45,10 @@ def observe_stock():
 def run():
     assert os.environ['RUNNER_ENVIRONMENT']=='github-hosted' and r.M=='app.buffer.n1989.player.rehearsal' and r.EDITION=='26.22'
     with zipfile.ZipFile(r.MANAGER) as apk:
-        host=apk.read('assets/frame-meter.bin');assert len(host)==93196 and b'RotoTestOptions' not in host
-    save('input',dict(testedSource=SOURCE,observer=os.environ['GITHUB_SHA'],host=hashlib.sha256(host).hexdigest()))
+        host=apk.read('assets/frame-meter.bin');assert b'RotoTestOptions' not in host
+        if WAIT: assert b'RotoTestWait' in host and 93196<len(host)<=98304
+        else: assert b'RotoTestWait' not in host and len(host)==93196
+    save('input',dict(playerBase=SOURCE,disposableWaitObserver=WAIT,observer=os.environ['GITHUB_SHA'],host=hashlib.sha256(host).hexdigest()))
     try:
         benchmark(rehearsal=True)
     except RuntimeError as error:
@@ -56,6 +60,10 @@ def run():
         stage=match[1]+'-cold-play';obs=json.loads((r.OUT/(stage+'-startup.json')).read_bytes())
         assert obs['stage']==stage and obs['package']==P and obs['foreground']==P and obs['titleMatchedBeforeTap'] is True
         result=snapshot(r,P,obs['pid'])
+        if WAIT:
+            cat=r.adb('logcat','--pid',obs['pid'],'-d','-v','raw','-s','RotoTestWait:I','*:S')
+            row=r'(?:1|2) (?:RUNNABLE|BLOCKED|WAITING|TIMED_WAITING|TERMINATED|NEW) [a-zA-Z]+(?:/[a-zA-Z]+){0,30}'
+            result['managedWait']=[line.strip() for line in cat.splitlines() if re.fullmatch(row,line.strip())][:2]
         save('stopped',dict(stage=stage,loading=obs['loadingSignals'],dispatch=obs['firstDispatch'],**result))
         observe_stock()
         raise

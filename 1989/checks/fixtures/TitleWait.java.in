@@ -1,0 +1,43 @@
+package app.buffer.n1989.game;
+
+import android.util.Log;
+import java.util.Map;
+
+/** Test fixture only. Sample AFTER the first unready gesture was delivered.
+ * Emit only wait categories for the test process's UnityMain, never a dump. */
+final class TitleWait {
+    static void afterTouch(){
+        new Thread(()->{
+            for(int take=1;take<=2;take++){
+                if(take==2)android.os.SystemClock.sleep(1200);
+                for(Map.Entry<Thread,StackTraceElement[]> entry:Thread.getAllStackTraces().entrySet()){
+                    Thread thread=entry.getKey();if(!"UnityMain".equals(thread.getName()))continue;
+                    StringBuilder categories=new StringBuilder();String last="";
+                    for(StackTraceElement frame:entry.getValue()){
+                        String tag=category(frame);if(!tag.equals(last)){if(categories.length()>0)categories.append('/');categories.append(tag);last=tag;}
+                        if(categories.length()>120)break;
+                    }
+                    Log.i("RotoTestWait",take+" "+thread.getState()+" "+categories);
+                }
+            }
+        },"Title wait observation").start();
+    }
+    private static String category(StackTraceElement f){
+        String c=f.getClassName(),m=f.getMethodName();
+        if(c.startsWith("com.unity3d.player.")){
+            for(String known:new String[]{"nativeRender","nativePause","nativeResume","nativeFocusChanged","nativeRecreateGfxState","nativeDone","nativeUnitySendMessage","nativeInjectEvent"})if(m.equals(known))return known;
+            return f.isNativeMethod()?"engineJNI":"engineJava";
+        }
+        if(c.equals("android.os.MessageQueue"))return "messageQueue";
+        if(c.equals("android.os.Looper"))return "looper";
+        if(c.equals("android.os.Handler"))return "handler";
+        if(c.equals("java.lang.Object") && m.startsWith("wait"))return "objectWait";
+        if(c.endsWith(".LockSupport") || c.endsWith(".Unsafe") && m.startsWith("park"))return "park";
+        if(c.equals("java.util.concurrent.Semaphore"))return "semaphore";
+        if(c.equals("java.util.concurrent.CountDownLatch"))return "latch";
+        if(c.equals("java.lang.Thread") && m.startsWith("sleep"))return "sleep";
+        if(c.startsWith("android.opengl.") || c.startsWith("javax.microedition.khronos."))return "egl";
+        if(c.startsWith("org.fmod.") || c.startsWith("android.media."))return "audio";
+        return f.isNativeMethod()?"otherJNI":"otherJava";
+    }
+}

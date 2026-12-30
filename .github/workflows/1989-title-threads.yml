@@ -1,8 +1,8 @@
-name: Diagnose a stopped first Play on the unchanged non-shipping game
+name: Diagnose a stopped first Play on the disposable wait-state fixture
 on:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['1989/checks/title_threads.py','1989/checks/test_title_threads.py','1989/checks/observe_cold_play.py','.github/workflows/1989-title-threads.yml']
+    paths: ['1989/checks/title_threads.py','1989/checks/test_title_threads.py','1989/checks/observe_cold_play.py','1989/checks/observe_wait_fixture.py','1989/checks/fixtures/TitleWait.java.in','.github/workflows/1989-title-threads.yml']
 permissions: {contents: read}
 jobs:
   observe:
@@ -12,10 +12,10 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with: {fetch-depth: 0, persist-credentials: false}
-      - name: Verify that only the observation changed, not the benchmark or player
+      - name: Verify unchanged tracked player and benchmark inputs before adding the test observer
         run: |
           set -euo pipefail
-          git diff --exit-code 80779eafd21e2c6a38eb12ec6f1d38c2643de449 HEAD -- . ':!.github/workflows/1989-title-threads.yml' ':!1989/checks/title_threads.py' ':!1989/checks/test_title_threads.py' ':!1989/checks/observe_cold_play.py'
+          git diff --exit-code 80779eafd21e2c6a38eb12ec6f1d38c2643de449 HEAD -- . ':!.github/workflows/1989-title-threads.yml' ':!1989/checks/title_threads.py' ':!1989/checks/test_title_threads.py' ':!1989/checks/observe_cold_play.py' ':!1989/checks/observe_wait_fixture.py' ':!1989/checks/fixtures/TitleWait.java.in'
           python3 1989/checks/test_title_threads.py
       - name: Fetch the same pinned stock control
         env: {GH_TOKEN: '${{ github.token }}'}
@@ -34,9 +34,11 @@ jobs:
         with: {packages: 'platforms;android-35 build-tools;35.0.0'}
       - uses: gradle/actions/setup-gradle@v4
         with: {gradle-version: '8.9'}
-      - name: Build only the separate rehearsal player
+      - name: Instrument only the separate rehearsal process after an unready touch
+        env: {TITLE_WAIT_COVERAGE: disposable-fixture}
         run: |
           set -euo pipefail
+          python 1989/checks/observe_wait_fixture.py --prepare
           bash 1989/mod-studio/ci/build.sh --device-test-only
           bash 1989/mod-studio/ci/sign-player.sh --device-test-only
       - name: Observe a missed first Play without interacting with the stopped game again
@@ -50,7 +52,7 @@ jobs:
           disk-size: 9216M
           disable-animations: true
           emulator-options: -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -skin 720x1440
-          script: python 1989/checks/observe_cold_play.py
+          script: TITLE_WAIT_COVERAGE=disposable-fixture python 1989/checks/observe_cold_play.py
       - name: Report only bounded wait summaries from the named processes, never a raw dump or APK
         if: ${{ !cancelled() }}
         run: |
