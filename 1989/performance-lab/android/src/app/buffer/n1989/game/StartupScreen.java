@@ -15,7 +15,6 @@ final class StartupScreen {
     private final Runnable timeout;
     private static void debug(String s){if(android.util.Log.isLoggable("RotoStartup",android.util.Log.DEBUG))android.util.Log.d("RotoStartup",s);}
     private final Runnable query;
-    private final View.OnLayoutChangeListener layout=(v,l,t,r,b,ol,ot,or,ob)->sizePage();
     // Drawing the loading UI must not read from Unity's buffer queue. In
     // particular PixelCopy/getBitmap can synchronize with a producer that is
     // still creating its display. No pixel or timer ever proves readiness.
@@ -32,7 +31,13 @@ final class StartupScreen {
     StartupScreen(FrameLayout root,Runnable query,Runnable failed){
         timeout=()->{if(!done){debug("Fail open without Play signal");finish();failed.run();}};
         this.root=root;this.query=query;Context c=root.getContext();float d=c.getResources().getDisplayMetrics().density;
-        page=new FrameLayout(c);page.setBackgroundColor(0xfe000000);page.setFocusable(false);page.setClickable(false);page.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        // Be an ordinary, painted sibling ABOVE Unity. SurfaceView punches a
+        // hole in the window; ViewGroup.gatherTransparentRegion visits children
+        // in Z order, but does not visit a ViewGroupOverlay. An overlay can
+        // execute onDraw and still leave Unity's splash visible in that hole.
+        page=new FrameLayout(c){@Override public boolean dispatchTouchEvent(MotionEvent e){return false;}};
+        page.setWillNotDraw(false);page.setBackgroundColor(0xfe000000);
+        page.setFocusable(false);page.setClickable(false);page.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
         LinearLayout box=new LinearLayout(c);box.setOrientation(1);box.setGravity(Gravity.CENTER);page.addView(box,new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER));
         TextView caption=new TextView(c);caption.setText("wait a sec :3");caption.setTextColor(0xffcccccc);caption.setTypeface(Typeface.MONOSPACE);caption.setTextSize(22);caption.setGravity(Gravity.CENTER);box.addView(caption);
         // Draw both colours in one view. A transform-only update to a cached
@@ -43,18 +48,12 @@ final class StartupScreen {
                 if(fraction==1f && !done && !sent){sent=true;post(()->{if(!done){finish();debug("Play branch ready");}});}
             }
         };rail.setWillNotDraw(false);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(Math.round(172*d),Math.max(3,Math.round(3*d)));lp.topMargin=Math.round(4*d);box.addView(rail,lp);progress(.08f);
-        // A ViewGroupOverlay is draw-only. It cannot become the game's touch
-        // target or take focus when the original SurfaceView is first attached.
-        if(query!=null){root.getOverlay().add(page);root.addOnLayoutChangeListener(layout);sizePage();}
-        else root.addView(page,-1,-1); // Keep the Stats display stack and its routed-buffer handoff.
+        root.addView(page,new FrameLayout.LayoutParams(-1,-1));
         debug("Loading strip attached");main.post(work);main.postDelayed(timeout,30000);
     }
     private void progress(float value){if(!done && value>fraction){fraction=value;rail.invalidate();}}
-    private void sizePage(){int w=root.getWidth(),h=root.getHeight();if(w<=0 || h<=0)return;
-        page.measure(View.MeasureSpec.makeMeasureSpec(w,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(h,View.MeasureSpec.EXACTLY));page.layout(0,0,w,h);}
     boolean pending(){return !done && fraction<1f;}
     void ready(){if(!pending())return;debug("Play branch signalled");progress(1f);}
     void finish(){if(done)return;done=true;main.removeCallbacks(work);main.removeCallbacks(timeout);
-        if(query!=null){root.removeOnLayoutChangeListener(layout);root.getOverlay().remove(page);}else root.removeView(page);}
-
+        root.removeView(page);}
 }
