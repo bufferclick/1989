@@ -35,6 +35,8 @@ def survey(apk):
             if cls in scripts or not re.search(r'InputField|EventTrigger|Constraint|ContentSizeFitter|ScrollRect|Slider|Button|Relay',cls):continue
             scripts[cls]=[o.path_id,bank.path(bank.tr[o.parse_monobehaviour_head().m_GameObject.m_PathID].path_id)]
         print('::notice title=Scene control components::'+json.dumps([name,scripts,sorted(t for t in types if 'Constraint' in t or t in ('Animator','Animation','CanvasGroup','AnimationClip'))]))
+    from title_fade_survey import inspect as inspect_fade
+    inspect_fade(level,read(data['level0']),read(data['sharedassets0.assets']))
     from stock_controls import inspect
     inspect(level,data['globalgamemanagers'],data['sharedassets0.assets'])
     if '--trial' in sys.argv:
