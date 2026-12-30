@@ -1,10 +1,22 @@
 {
-  "profile": "controls",
-  "inspection": "controls-board",
-  "source": "cba8c9ab4086dd46de2e8d8644c79c3c74db8396",
-  "run": 52575534626,
-  "job": 162678584228,
-  "archive": 18170360356,
-  "digest": "sha256:28ccd95a4bf6ce768846d7387bf43b40b5e3c153eac33f3a01200f2379fed6d0",
-  "stage": "Read the editor before Test from the fifth candidate\u2019s successful same-APK cold-save trial."
+  "profile": "budget",
+  "inspection": "budget-titles",
+  "source": "02b9d3dde007945faafd40e6d862e541d7db9afe",
+  "run": 52733335387,
+  "stops": [
+    {
+      "attempt": 1,
+      "job": 163228477904,
+      "archive": 18236653664,
+      "digest": "sha256:0f8e67c00550c4f864099f17f2c57a8234495dc9d1ee1cc6b880d5852805189d",
+      "take": "B1"
+    },
+    {
+      "attempt": 2,
+      "job": 163234576802,
+      "archive": 18237828138,
+      "digest": "sha256:46411cd597664b0e75d844c809e6c0aad0aa79d512204cc76f8b7d8530f9c92d",
+      "take": "A2"
+    }
+  ]
 }

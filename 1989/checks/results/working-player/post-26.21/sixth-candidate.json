@@ -1,0 +1,237 @@
+{
+  "source": "02b9d3dde007945faafd40e6d862e541d7db9afe",
+  "buildRun": 52733335387,
+  "releaseRun": 52733335505,
+  "playerSha256": "229a4257cba39ce2fcc492815bb5eb4f2de130de7f88ce59e4e9b68cd3c44f76",
+  "featureChecks": {
+    "skin-device": {
+      "run": 52733335465,
+      "job": 163208120078,
+      "artifact": 18234003470,
+      "digest": "sha256:0a0fdbbfc74ce20d8613164b55926e998a6778e40acd2d06fe23c055d314bf3a"
+    },
+    "better-controls": {
+      "run": 52733335601,
+      "job": 163208120653,
+      "artifact": 18234987065,
+      "digest": "sha256:9fceac523e922ca3496d1af143d8d4e2ef204bd432334341a3eab2f93a4bf12c"
+    },
+    "settings-file": {
+      "run": 52733335362,
+      "job": 163208119697,
+      "artifact": 18234526145,
+      "digest": "sha256:62162126e95aed342a6d8fe01df73fa08f354242071737012487043ee778160c"
+    },
+    "boot-check": {
+      "run": 52733335332,
+      "job": 163208119853,
+      "artifact": 18233999908,
+      "digest": "sha256:27d63c38241fb44de90c5b5943eafe482584589bccc024ee69f297f5e42f062c"
+    },
+    "mixed-profiles": {
+      "run": 52733335496,
+      "job": 163208119845,
+      "artifact": 18234366359,
+      "digest": "sha256:510a27f64f4d763e2a701a105cd8651aa59cd2c10b038c51a086be9247e52d67"
+    },
+    "native-catalogue": {
+      "run": 52733335402,
+      "job": 163208119789,
+      "artifact": 18233998134,
+      "digest": "sha256:9d40e5380ef54a4103012e74d258563f7a75efcf18f0403f5d99ebc4c40e3853"
+    },
+    "menu-interaction": {
+      "run": 52733335429,
+      "job": 163212730428,
+      "artifact": 18234692679,
+      "digest": "sha256:41cd6bc94081c6d19676553ff5842f2e9434a8b3542184c1360f7e9922693b11"
+    },
+    "song-files": {
+      "run": 52733335430,
+      "job": 163208120243,
+      "artifact": 18235265002,
+      "digest": "sha256:ab899e00ed7ca41b0b27d00a17c6cbc50a04459ba3d96f96162a37df8c53c6e3"
+    }
+  },
+  "stoppedMenu": {
+    "run": 52733335429,
+    "source": "02b9d3dde007945faafd40e6d862e541d7db9afe",
+    "job": 163208120343,
+    "attempt": 1,
+    "conclusion": "failure",
+    "step": "first Mod Menu transition",
+    "measuredMaxGapMs": 656.6,
+    "requiredBelowMs": 650,
+    "originalError": "Traceback (most recent call last): |   File \"/home/runner/work/1989/1989/1989/game-settings/check_menu.py\", line 137, in <module> |     try: run() |          ^^^^^ |   File \"/home/runner/work/1989/1989/1989/game-settings/check_menu.py\", line 67, in run |     transitions={'Mod Menu':press(r,p,340,490,'open-mod-menu')} |                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ |   File \"/home/runner/work/1989/1989/1989/game-settings/menu_transition.py\", line 33, in press |     raw=subprocess.check_output([get_ffmpeg_exe(),'-loglevel','error','-i',local,'-vf','scale=240:120','-fps_mode','passthrough','-f','rawvideo','-pix_fmt','gray','pipe:1']);row=samples(np.frombuffer(raw,np.uint8).reshape(-1,120,240),stamps,lo,hi+800_000_000) |                                                                                                                                                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ |   File \"/home/runner/work/1989/1989/1989/game-settings/menu_transition.py\", line 17, in samples |     assert gap<650,('Unity stopped presenting across the tap',gap) |            ^^^^^^^ | AssertionError: ('Unity stopped presenting across the tap', np.float64(656.6))",
+    "previewSha256": "69cf95650c22fee9a42246e39fe1466d60fba20e1af1b575061f726e76c43d31"
+  },
+  "budgetStops": [
+    {
+      "attempt": 1,
+      "job": 163228477904,
+      "archive": 18236653664,
+      "digest": "sha256:0f8e67c00550c4f864099f17f2c57a8234495dc9d1ee1cc6b880d5852805189d",
+      "take": "B1",
+      "previousConditions": {
+        "A1": {
+          "intervals": 65,
+          "seconds": 23.609,
+          "fps": 2.75,
+          "medianMs": 361.55,
+          "p95Ms": 398.78,
+          "longestMs": 430.49,
+          "over33ms": 65,
+          "displayed": [
+            [
+              3.0,
+              390.3
+            ],
+            [
+              1.0,
+              876.7
+            ],
+            [
+              2.0,
+              439.9
+            ]
+          ],
+          "grannyEnabled": false,
+          "limit": "finite 144",
+          "limitText": "FPS Limit (144)",
+          "captionIoU": 1.0,
+          "optionsIoU": {
+            "heading": 1.0,
+            "continueButton": 0.997
+          },
+          "pauseObservedMs": [
+            3273.6,
+            3279.6,
+            3205.5
+          ]
+        }
+      },
+      "stop": "Traceback (most recent call last): |   File \"/home/runner/work/1989/1989/1989/optimization-lab/benchmark.py\", line 86, in <module> |     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--rehearsal',action='store_true');run(parser.parse_args().rehearsal) |                                                                                                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ |   File \"/home/runner/work/1989/1989/1989/optimization-lab/benchmark.py\", line 78, in run |     results[label]=take(intro,label) |                    ^^^^^^^^^^^^^^^^^ |   File \"/home/runner/work/1989/1989/1989/optimization-lab/benchmark.py\", line 25, in take |     r.base.start(P,r.STATS_ACTIVITY);r.base.get_frame(P,label+'-title.png',r.base.REFS/'before-play.png',r.base.TITLE) |                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ |   File \"/home/runner/work/1989/1989/1989/title-build/ci/device_test.py\", line 78, in get_frame |     raise RuntimeError('No matched in-game screen: '+name+'; foreground '+str(foreground())) | RuntimeError: No matched in-game screen: B1-title.png; foreground app.buffer.n1989.grannylegacy.modded"
+    },
+    {
+      "attempt": 2,
+      "job": 163234576802,
+      "archive": 18237828138,
+      "digest": "sha256:46411cd597664b0e75d844c809e6c0aad0aa79d512204cc76f8b7d8530f9c92d",
+      "take": "A2",
+      "previousConditions": {
+        "A1": {
+          "intervals": 53,
+          "seconds": 23.768,
+          "fps": 2.23,
+          "medianMs": 446.1,
+          "p95Ms": 474.01,
+          "longestMs": 491.59,
+          "over33ms": 53,
+          "displayed": [
+            [
+              2.0,
+              438.5
+            ],
+            [
+              1.0,
+              1389.5
+            ],
+            [
+              1.0,
+              1390.3
+            ]
+          ],
+          "grannyEnabled": false,
+          "limit": "finite 144",
+          "limitText": "FPS Limit (144)",
+          "captionIoU": 0.999,
+          "optionsIoU": {
+            "heading": 1.0,
+            "continueButton": 0.997
+          },
+          "pauseObservedMs": [
+            3526.5,
+            3402.8,
+            3480.5
+          ]
+        },
+        "B1": {
+          "intervals": 56,
+          "seconds": 23.315,
+          "fps": 2.4,
+          "medianMs": 420.81,
+          "p95Ms": 445.76,
+          "longestMs": 446.89,
+          "over33ms": 56,
+          "displayed": [
+            [
+              2.0,
+              414.4
+            ],
+            [
+              2.0,
+              469.2
+            ],
+            [
+              2.0,
+              504.5
+            ]
+          ],
+          "grannyEnabled": false,
+          "limit": "finite 144",
+          "limitText": "FPS Limit (144)",
+          "captionIoU": 0.813,
+          "optionsIoU": {
+            "heading": 0.969,
+            "continueButton": 0.878
+          },
+          "pauseObservedMs": [
+            3857.2,
+            3606.2,
+            3631.0
+          ]
+        },
+        "B2": {
+          "intervals": 56,
+          "seconds": 23.804,
+          "fps": 2.35,
+          "medianMs": 425.5,
+          "p95Ms": 451.69,
+          "longestMs": 467.53,
+          "over33ms": 56,
+          "displayed": [
+            [
+              2.0,
+              423.6
+            ],
+            [
+              2.0,
+              501.2
+            ],
+            [
+              1.0,
+              1104.4
+            ]
+          ],
+          "grannyEnabled": false,
+          "limit": "finite 144",
+          "limitText": "FPS Limit (144)",
+          "captionIoU": 0.813,
+          "optionsIoU": {
+            "heading": 0.969,
+            "continueButton": 0.879
+          },
+          "pauseObservedMs": [
+            3699.0,
+            3651.9,
+            3605.5
+          ]
+        }
+      },
+      "stop": "Traceback (most recent call last): |   File \"/home/runner/work/1989/1989/1989/optimization-lab/benchmark.py\", line 86, in <module> |     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--rehearsal',action='store_true');run(parser.parse_args().rehearsal) |                                                                                                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ |   File \"/home/runner/work/1989/1989/1989/optimization-lab/benchmark.py\", line 78, in run |     results[label]=take(intro,label) |                    ^^^^^^^^^^^^^^^^^ |   File \"/home/runner/work/1989/1989/1989/optimization-lab/benchmark.py\", line 25, in take |     r.base.start(P,r.STATS_ACTIVITY);r.base.get_frame(P,label+'-title.png',r.base.REFS/'before-play.png',r.base.TITLE) |                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ |   File \"/home/runner/work/1989/1989/1989/title-build/ci/device_test.py\", line 78, in get_frame |     raise RuntimeError('No matched in-game screen: '+name+'; foreground '+str(foreground())) | RuntimeError: No matched in-game screen: A2-title.png; foreground app.buffer.n1989.grannylegacy.modded"
+    }
+  ],
+  "joinedUpgradeRan": false,
+  "published": false,
+  "scope": "Candidate results only. The successful ordinary build and independent feature AVDs do not certify the stopped four-take budget trial or the public channel."
+}

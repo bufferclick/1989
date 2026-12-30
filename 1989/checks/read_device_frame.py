@@ -31,7 +31,7 @@ def verified_archive(row):
     workflow, name, archive = PROFILES[row['profile']]
     kind = row.get('inspection', 'last-frame')
     inspections = {'skin': {'last-frame', 'whole-body', 'paired-models'},
-                   'retention': {'last-frame', 'retention-stop'}, 'budget': {'last-frame'}, 'hunt': {'hunt-cue'}, 'settings': {'pause-slider','visuals-knobs'}, 'controls': {'live-hud','save-handoff','controls-board'}, 'menu': {'library-screen'}}
+                   'retention': {'last-frame', 'retention-stop'}, 'budget': {'last-frame', 'cold-title'}, 'hunt': {'hunt-cue'}, 'settings': {'pause-slider','visuals-knobs'}, 'controls': {'live-hud','save-handoff','controls-board'}, 'menu': {'library-screen'}}
     assert kind in inspections[row['profile']]
     # A displayed library or paired visual comparison must come from a passing job.
     conclusion = 'success' if kind in ('paired-models','library-screen','controls-board') else 'failure'
@@ -45,7 +45,13 @@ def verified_archive(row):
     # A completed failed retention step cannot turn into a passing receipt.
     running=kind=='retention-stop' and run['status']=='in_progress'
     assert running or run['conclusion']==conclusion
+    if kind == 'cold-title':
+        # Pin the failed execution as well as the run. Each budget repeat has
+        # its own device, last-frame.png and identically named archive.
+        assert type(row['attempt']) is int and 1 <= row['attempt'] <= attempt
+        attempt=row['attempt']
     job, = [j for j in json.loads(get(f'{route}/attempts/{attempt}/jobs'))['jobs'] if j['id'] == row['job']]
+    assert job['run_id']==row['run'] and job['run_attempt']==attempt
     assert job['head_sha'] == row['source'] and job['name'] == name and (job['conclusion']==conclusion or running and job['status']=='in_progress')
     if row['profile']=='retention':
         step,=[s for s in job['steps'] if s['name']=='Retain a populated public save across both in-place updates']
@@ -57,7 +63,8 @@ def verified_archive(row):
     if kind=='retention-stop':assert step['completed_at']<=a['created_at']<=upload['completed_at']
     else:assert job['started_at']<=a['created_at']<=job['completed_at']
     # Successful controls trials also contain the cold and imported HUD recordings.
-    cap = (40 if kind == 'controls-board' else 32) << 20
+    # A late benchmark stop can contain the completed A1, B1 and B2 captures.
+    cap = (64 if kind == 'cold-title' else 40 if kind == 'controls-board' else 32) << 20
     assert 0 < a['size_in_bytes'] < cap
     data = get(f"actions/artifacts/{a['id']}/zip")
     assert len(data) == a['size_in_bytes'] and 'sha256:'+hashlib.sha256(data).hexdigest() == row['digest']
@@ -260,11 +267,47 @@ def live_hud(z, *, handoff=False):
             print('::notice title=Live layout '+name+'::'+json.dumps(dict(meta,offset=at,jpeg=payload[at:at+2700]),separators=(',',':')),flush=True)
 
 
+def budget_titles(request):
+    """Show two failed cold titles separately. Never mix their timings into an A/B/B/A."""
+    import base64
+    from PIL import Image, ImageStat
+    takes=('A1','B1','B2','A2');stops=request['stops']
+    assert request['profile']=='budget' and len(stops)==2 and stops[0]['attempt']<stops[1]['attempt']
+    for stop in stops:
+        assert stop.keys()=={'attempt','job','archive','digest','take'} and stop['take'] in takes
+        row=dict(source=request['source'],run=request['run'],profile='budget',inspection='cold-title',**stop)
+        data=verified_archive(row);take=stop['take']
+        notes=json.loads(get(f"check-runs/{row['job']}/annotations?per_page=100"))
+        failure,=[n['message'] for n in notes if n['title']=='Render budget benchmark' and n['annotation_level']=='failure']
+        assert failure.endswith(f'No matched in-game screen: {take}-title.png; foreground app.buffer.n1989.grannylegacy.modded')
+        prior=list(takes[:takes.index(take)])
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            assert take+'-title.png' not in z.namelist() and 'benchmark.json' not in z.namelist()
+            assert all(k+'-meter.png' in z.namelist() and k+'-timestamps.json' in z.namelist() for k in prior)
+            raw=member(z,'last-frame.png',4<<20)
+        with Image.open(io.BytesIO(raw)) as im:
+            assert im.format=='PNG' and im.size in ((1440,720),(720,1440))
+            frame=im.convert('RGB')
+        for width in (512,432,352,288,224,160,112):
+            small=frame.copy();small.thumbnail((width,width),Image.Resampling.LANCZOS)
+            out=io.BytesIO();small.save(out,'JPEG',quality=60,optimize=True);jpeg=out.getvalue()
+            if len(jpeg)<=6700:break
+        assert 0<len(jpeg)<=6700
+        meta=dict(attempt=row['attempt'],take=take,prior=prior,job=row['job'],pngSHA256=hashlib.sha256(raw).hexdigest(),
+                  size=frame.size,meanRGB=[round(v,2) for v in ImageStat.Stat(frame).mean],
+                  bytes=len(jpeg),jpegSHA256=hashlib.sha256(jpeg).hexdigest())
+        payload=base64.b64encode(jpeg).decode('ascii')
+        for at in range(0,len(payload),3000):
+            part=dict(meta if at==0 else {},offset=at,jpeg=payload[at:at+3000]);print('::notice title=Stopped cold title '+take+'::'+json.dumps(part,separators=(',',':')),flush=True)
+
+
 def main():
     from PIL import Image
     root = ROOT/'checks/results/working-player'
     row = json.loads((root/'frame-request.json').read_bytes())
     kind = row.get('inspection','last-frame')
+    if kind == 'budget-titles':
+        budget_titles(row);return
     with zipfile.ZipFile(io.BytesIO(verified_archive(row))) as z:
         if kind == 'controls-board':
             sys.path.insert(0,str(ROOT/'mod-studio/publish'))
