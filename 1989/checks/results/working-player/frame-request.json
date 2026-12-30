@@ -1,22 +1,10 @@
 {
-  "profile": "budget",
-  "inspection": "budget-titles",
-  "source": "02b9d3dde007945faafd40e6d862e541d7db9afe",
-  "run": 52733335387,
-  "stops": [
-    {
-      "attempt": 1,
-      "job": 163228477904,
-      "archive": 18236653664,
-      "digest": "sha256:0f8e67c00550c4f864099f17f2c57a8234495dc9d1ee1cc6b880d5852805189d",
-      "take": "B1"
-    },
-    {
-      "attempt": 2,
-      "job": 163234576802,
-      "archive": 18237828138,
-      "digest": "sha256:46411cd597664b0e75d844c809e6c0aad0aa79d512204cc76f8b7d8530f9c92d",
-      "take": "A2"
-    }
-  ]
+  "profile": "budget-rehearsal",
+  "inspection": "first-play-stop",
+  "source": "ceb9be032019584ba0cffe91b8c8bd6ca08e5143",
+  "run": 52760284971,
+  "attempt": 1,
+  "job": 163299003871,
+  "archive": 18244569070,
+  "digest": "sha256:bcf31a86f3e918032b8ca71f790a5dc52a50fe980aa0b0f4d2eee63e2a552b30"
 }
