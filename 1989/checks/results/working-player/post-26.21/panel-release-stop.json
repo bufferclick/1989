@@ -1,0 +1,112 @@
+{
+  "source": "6dc38aa398ec407c31c97444fcb249910894baac",
+  "edition": "26.22",
+  "published": false,
+  "selection": {
+    "run": 52807568582,
+    "job": 163460713397,
+    "conclusion": "failure",
+    "skipped": {
+      "public-update": 163465588476,
+      "release": 163465588731,
+      "public-game": 163465589047,
+      "mods": 163465590948
+    }
+  },
+  "boot": {
+    "run": 52807568528,
+    "job": 163460712459,
+    "conclusion": "failure",
+    "earlierStatsWordmark": {
+      "stockBox": [
+        166,
+        71,
+        211,
+        90
+      ],
+      "stockMatches": 9,
+      "signedMatches": 0,
+      "signedPeak": 0.258,
+      "signedFrames": 87,
+      "sampleHz": 6,
+      "stockMatchedSeconds": 1.5,
+      "signedMatchedSeconds": 0.0
+    },
+    "plainStop": {
+      "stage": "loading-without-stats",
+      "package": "app.buffer.n1989.grannylegacy.modded",
+      "visibleTitle": false,
+      "pid": "7328",
+      "windowFocus": true,
+      "foreground": "app.buffer.n1989.grannylegacy.modded",
+      "lifecycle": [
+        "create",
+        "start",
+        "resume",
+        "top_resumed_gained"
+      ],
+      "unity": {
+        "engineInit": 0,
+        "graphicsDevice": 0,
+        "focusEvents": 0,
+        "pauseEvents": 0
+      },
+      "surfaceFrames": [
+        41,
+        41
+      ],
+      "frameContentChanged": false,
+      "lastCaptureSha256": "026109a0226a39e62776e73b58506d315b58de1a8fff7a25792c4a5c0bd54d4c",
+      "firstDispatch": []
+    },
+    "loadingSignals": [
+      "Loading strip attached",
+      "Native title located",
+      "Fail open without Play signal"
+    ],
+    "scope": "No Play tap sent: no Play branch ready in 75 seconds. The plain recording comparison and Files playthrough did not complete."
+  },
+  "budget": {
+    "run": 52807568448,
+    "job": 163460713386,
+    "conclusion": "failure",
+    "stop": {
+      "stage": "A1-cold-play",
+      "package": "app.buffer.n1989.grannylegacy.modded",
+      "visibleTitle": false,
+      "pid": "6411",
+      "windowFocus": true,
+      "foreground": "app.buffer.n1989.grannylegacy.modded",
+      "lifecycle": [
+        "create",
+        "start",
+        "resume",
+        "top_resumed_gained"
+      ],
+      "unity": {
+        "engineInit": 0,
+        "graphicsDevice": 0,
+        "focusEvents": 0,
+        "pauseEvents": 0
+      },
+      "surfaceFrames": [
+        39,
+        39
+      ],
+      "frameContentChanged": false,
+      "lastCaptureSha256": "a9d4c0830f6aa248ab63413737025c632e0182cf5eba71918a642d5714e5629a",
+      "loadingSignals": [
+        "Loading strip attached",
+        "Native title located",
+        "Fail open without Play signal"
+      ],
+      "firstDispatch": [
+        "First dispatch down ready=false focused=true playerFocus=true handled=true",
+        "First dispatch up ready=false focused=true playerFocus=true handled=true"
+      ],
+      "titleMatchedBeforeTap": true
+    },
+    "scope": "Normal title before the first tap. No Options or A1 gameplay measurement. Neither the previous fixture run nor another build can provide this comparison."
+  },
+  "scope": "API 34 software-rendered emulators. The separate loading window did not eliminate the freeze. Matching screenshot digests are not native stack traces or a diagnosis of the phone."
+}
