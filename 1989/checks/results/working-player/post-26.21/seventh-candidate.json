@@ -1,0 +1,553 @@
+{
+  "source": "ea1b2599ccdecd44b7153c5b0f397c3b65b211c8",
+  "scope": "Unissued 26.22. Fresh checks on Android emulators only. No public or handset observations.",
+  "reviewedPlayer": "229a4257cba39ce2fcc492815bb5eb4f2de130de7f88ce59e4e9b68cd3c44f76",
+  "previousPlayer": "1bbf48168c37c26c2d76188797088aee4ee54e4062b5b372657d821dd4ece729",
+  "features": {
+    "skin-device": {
+      "run": 52744705874,
+      "job": 163246409039,
+      "artifact": 18239776926,
+      "digest": "sha256:526a1b6d37acf3fb058c116b7008d653ff3191de57afd95d6797a727b25fda1c"
+    },
+    "better-controls": {
+      "run": 52744705885,
+      "job": 163246409125,
+      "artifact": 18237514846,
+      "digest": "sha256:b70d896effa52deeb9803fa282450d3a747ef4ab5fcd9630a5290780ccdddeb6"
+    },
+    "settings-file": {
+      "run": 52744705886,
+      "job": 163246409136,
+      "artifact": 18239610637,
+      "digest": "sha256:5b5d52c14434b1fc4828a848506d65de4d0e6170c9b1c19566b13559305330b1"
+    },
+    "boot-check": {
+      "run": 52744705792,
+      "job": 163246409670,
+      "artifact": 18238787407,
+      "digest": "sha256:28db0c420ae3161284260ca3e66354f6d49cd73786cbc2dc96f724dd917cd0b2"
+    },
+    "mixed-profiles": {
+      "run": 52744705829,
+      "job": 163246408906,
+      "artifact": 18238163887,
+      "digest": "sha256:c919e2019642a92794a1c9d91be77719a1ec40f6505f849727c3b26fdf4680bb"
+    },
+    "native-catalogue": {
+      "run": 52744705862,
+      "job": 163246409244,
+      "artifact": 18238053118,
+      "digest": "sha256:1a126f975a38ce7a230676ee3a8175043240195ccbd7f0c66d2c2198fb9e2fde"
+    },
+    "menu-interaction": {
+      "run": 52744705987,
+      "job": 163246409866,
+      "artifact": 18237903529,
+      "digest": "sha256:2c60d9dbd2922850bfe4db2cfe6e632a00adb4edb0993a3c7a7b58006c66a00d"
+    },
+    "song-files": {
+      "run": 52744705908,
+      "job": 163257246702,
+      "artifact": 18240612799,
+      "digest": "sha256:b8953a262b1a0aa253d20582ef79fbc6634b20fcd6cbab4fceff8d244100b249",
+      "attempt": 2,
+      "clickPeaks": {
+        "noTap": 0.1444,
+        "Play": 0.961,
+        "Mod Menu": 0.9382,
+        "Close": 0.9644
+      },
+      "original": {
+        "peak": 0.881,
+        "beforeTap": 0.0712,
+        "atMs": 3854
+      },
+      "stopTail": {
+        "windows": 20,
+        "audible": 0,
+        "longest": {
+          "title": 0,
+          "background": 0,
+          "chase": 0
+        },
+        "peakPcm": 8
+      }
+    }
+  },
+  "stoppedAudio": {
+    "source": "ea1b2599ccdecd44b7153c5b0f397c3b65b211c8",
+    "run": 52744705908,
+    "job": 163246409665,
+    "attempt": 1,
+    "conclusion": "failure",
+    "backend": "emulator console output",
+    "scores": {
+      "noTap": {
+        "rate": 44100,
+        "peak": 0.0929,
+        "atMs": 3560,
+        "beforeTap": 0.024,
+        "quarters": [
+          0.292,
+          0.362,
+          -0.112,
+          0.001
+        ],
+        "rightChannelPeak": 0.0415,
+        "fixtureTitleWindows": 36
+      },
+      "Play": {
+        "rate": 44100,
+        "peak": 0.9652,
+        "atMs": 2005,
+        "beforeTap": 0.0642,
+        "quarters": [
+          0.944,
+          0.997,
+          0.995,
+          0.928
+        ],
+        "rightChannelPeak": 0.9689
+      },
+      "Mod Menu": {
+        "rate": 44100,
+        "peak": 0.2364,
+        "atMs": 1872,
+        "beforeTap": 0.0306,
+        "quarters": [
+          0.019,
+          -0.103,
+          0.129,
+          0.487
+        ],
+        "rightChannelPeak": 0.3015
+      },
+      "Close": {
+        "rate": 44100,
+        "peak": 0.8103,
+        "atMs": 1804,
+        "beforeTap": 0.1655,
+        "quarters": [
+          0.801,
+          0.994,
+          0.991,
+          0.611
+        ],
+        "rightChannelPeak": 0.9464
+      }
+    },
+    "auditions": {
+      "selected": {
+        "windows": 64,
+        "audible": 21,
+        "longest": {
+          "title": 0,
+          "background": 21,
+          "chase": 0
+        },
+        "peakPcm": 166,
+        "mixedWindows": 0,
+        "stock": {
+          "peak": 0.11,
+          "beforeTap": 0.1018,
+          "atMs": 6823
+        },
+        "before": {
+          "title": 0,
+          "background": 0,
+          "chase": 0
+        },
+        "samples": 61487,
+        "fromMs": 1200,
+        "playing": {
+          "windows": 64,
+          "audible": 21,
+          "longest": {
+            "title": 0,
+            "background": 21,
+            "chase": 0
+          },
+          "peakPcm": 166
+        }
+      },
+      "original": {
+        "windows": 64,
+        "audible": 58,
+        "longest": {
+          "title": 0,
+          "background": 0,
+          "chase": 0
+        },
+        "peakPcm": 214,
+        "mixedWindows": 0,
+        "stock": {
+          "peak": 0.9958,
+          "beforeTap": 0.1143,
+          "atMs": 2102
+        },
+        "before": {
+          "title": 0,
+          "background": 0,
+          "chase": 0
+        },
+        "samples": 61301,
+        "fromMs": 1602,
+        "playing": {
+          "windows": 20,
+          "audible": 18,
+          "longest": {
+            "title": 0,
+            "background": 0,
+            "chase": 0
+          },
+          "peakPcm": 171
+        }
+      },
+      "stop": {
+        "tail": {
+          "windows": 20,
+          "audible": 0,
+          "longest": {
+            "title": 0,
+            "background": 0,
+            "chase": 0
+          },
+          "peakPcm": 8
+        },
+        "longest": {
+          "title": 0,
+          "background": 0,
+          "chase": 0
+        },
+        "stock": {
+          "peak": 0.1531,
+          "beforeTap": 0.1531,
+          "atMs": 2
+        }
+      },
+      "titleAroundPage": [
+        19,
+        23
+      ],
+      "stopStockPeak": 0.1531
+    },
+    "requiredPeak": 0.65,
+    "stop": "Traceback (most recent call last): |   File \"/home/runner/work/1989/1989/1989/game-settings/check_tracks.py\", line 168, in <module> |     try:run(playback='--playback' in sys.argv[1:]) |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ |   File \"/home/runner/work/1989/1989/1989/game-settings/check_tracks.py\", line 162, in run |     assert clicks_passed(clicks),('Stock button sound not established at all three controls',clicks) |            ^^^^^^^^^^^^^^^^^^^^^ | AssertionError: ('Stock button sound not established at all three controls', {'noTap': {'rate': 44100, 'peak': 0.0929, 'atMs': 3560, 'beforeTap': 0.024, 'quarters': [0.292, 0.362, -0.112, 0.001], 'rightChannelPeak': 0.0415, 'fixtureTitleWindows': 36}, 'Play': {'rate': 44100, 'peak': 0.9652, 'atMs': 2005, 'beforeTap': 0.0642, 'quarters': [0.944, 0.997, 0.995, 0.928], 'rightChannelPeak': 0.9689}, 'Mod Menu': {'rate': 44100, 'peak': 0.2364, 'atMs': 1872, 'beforeTap': 0.0306, 'quarters': [0.019, -0.103, 0.129, 0.487], 'rightChannelPeak': 0.3015}, 'Close': {'rate': 44100, 'peak': 0.8103, 'atMs': 1804, 'beforeTap': 0.1655, 'quarters': [0.801, 0.994, 0.991, 0.611], 'rightChannelPeak': 0.9464}})",
+    "archive": {
+      "name": "signed-settings-check_tracks",
+      "id": 18239254199,
+      "size_in_bytes": 13980549,
+      "digest": "sha256:a6b1103e1b232125ae3b5a98732d1d4b46e8449d7632f3a8a9404afb87c018a7"
+    }
+  },
+  "benchmarks": {
+    "shipping": {
+      "run": 52744705936,
+      "job": 163264912847,
+      "package": "app.buffer.n1989.player",
+      "player": "229a4257cba39ce2fcc492815bb5eb4f2de130de7f88ce59e4e9b68cd3c44f76",
+      "launches": {
+        "A1": {
+          "fromScreen": "installer-options",
+          "fromPid": 6967,
+          "coldPid": 7300
+        },
+        "B1": {
+          "fromScreen": "installer-options",
+          "fromPid": 9121,
+          "coldPid": 9410
+        },
+        "B2": {
+          "fromScreen": "prior-hud",
+          "fromPid": 9410,
+          "coldPid": 10554
+        },
+        "A2": {
+          "fromScreen": "installer-options",
+          "fromPid": 12269,
+          "coldPid": 12556
+        }
+      },
+      "scope": "API 34 software-rendered AVD. Same Performance Stats pack and FPS setting; each take starts at Day 1 with the stock Granny checkbox off. Thermal and physical touch latency not measured.",
+      "conditions": {
+        "A1": {
+          "intervals": 52,
+          "seconds": 24.242,
+          "fps": 2.15,
+          "medianMs": 464.38,
+          "p95Ms": 490.98,
+          "limitText": "FPS Limit (144)"
+        },
+        "B1": {
+          "intervals": 53,
+          "seconds": 22.729,
+          "fps": 2.33,
+          "medianMs": 429.54,
+          "p95Ms": 457.93,
+          "limitText": "FPS Limit (144)"
+        },
+        "B2": {
+          "intervals": 56,
+          "seconds": 24.151,
+          "fps": 2.32,
+          "medianMs": 432.78,
+          "p95Ms": 463.2,
+          "limitText": "FPS Limit (144)"
+        },
+        "A2": {
+          "intervals": 53,
+          "seconds": 24.432,
+          "fps": 2.17,
+          "medianMs": 460.13,
+          "p95Ms": 491.13,
+          "limitText": "FPS Limit (144)"
+        }
+      },
+      "restored": true
+    },
+    "rehearsal": {
+      "run": 52744705844,
+      "job": 163246408880,
+      "package": "app.buffer.n1989.player.rehearsal",
+      "player": "107ce6ec92c748333f125818c663256a18c5df402888f4f1e1d62b94be17d93d",
+      "launches": {
+        "A1": {
+          "fromScreen": "installer-options",
+          "fromPid": 6282,
+          "coldPid": 6583
+        },
+        "B1": {
+          "fromScreen": "installer-options",
+          "fromPid": 8105,
+          "coldPid": 8415
+        },
+        "B2": {
+          "fromScreen": "prior-hud",
+          "fromPid": 8415,
+          "coldPid": 9517
+        },
+        "A2": {
+          "fromScreen": "installer-options",
+          "fromPid": 10967,
+          "coldPid": 11255
+        }
+      },
+      "scope": "API 34 software-rendered AVD. Same Performance Stats pack and FPS setting; each take starts at Day 1 with the stock Granny checkbox off. Thermal and physical touch latency not measured.",
+      "conditions": {
+        "A1": {
+          "intervals": 68,
+          "seconds": 23.904,
+          "fps": 2.84,
+          "medianMs": 353.07,
+          "p95Ms": 369.54,
+          "limitText": "FPS Limit (144)"
+        },
+        "B1": {
+          "intervals": 74,
+          "seconds": 24.053,
+          "fps": 3.08,
+          "medianMs": 324.19,
+          "p95Ms": 351.78,
+          "limitText": "FPS Limit (144)"
+        },
+        "B2": {
+          "intervals": 74,
+          "seconds": 24.401,
+          "fps": 3.03,
+          "medianMs": 329.07,
+          "p95Ms": 348.67,
+          "limitText": "FPS Limit (144)"
+        },
+        "A2": {
+          "intervals": 65,
+          "seconds": 23.303,
+          "fps": 2.79,
+          "medianMs": 356.64,
+          "p95Ms": 381.28,
+          "limitText": "FPS Limit (144)"
+        }
+      },
+      "restored": true
+    }
+  },
+  "populatedPlainGame": {
+    "job": 163246409444,
+    "result": {
+      "originalNeededColdLaunch": false,
+      "beforeBalance": 937,
+      "beforeOwned": true,
+      "oldSavedRenderer": "OpenGL ES 3",
+      "publicExportWithoutUnity": true,
+      "oldHostUnchanged": true,
+      "staleInstallerRejected": true,
+      "oldHostExportOnly": false,
+      "matchingExportedEntries": 38,
+      "afterBalance": 937,
+      "afterOwned": true,
+      "newSelectedRenderer": "OpenGL ES 3",
+      "coldPlayable": true,
+      "resetFrom": "OpenGL ES 3",
+      "resetTo": "Auto",
+      "resetKeptExport": true,
+      "source": "ea1b2599ccdecd44b7153c5b0f397c3b65b211c8",
+      "run": 52744705936,
+      "oldPlayer": "1bbf48168c37c26c2d76188797088aee4ee54e4062b5b372657d821dd4ece729",
+      "devPlayer": "229a4257cba39ce2fcc492815bb5eb4f2de130de7f88ce59e4e9b68cd3c44f76",
+      "oldGame": "382adec4622fe746546308bff56af833e0d8268bb2d8b4eb09d8f78b58aebcfd",
+      "newGame": "f7812fef1d89d13c093f924e13bcf2de6fe09498bae04c512929d869bba7ba56",
+      "gamePackage": "app.buffer.n1989.grannylegacy.modded",
+      "gameSigner": [
+        "edb46b7452bc93982af2b235b4f78a36d459ecf9554822bdc603d091e5aa2d60"
+      ],
+      "partialBalance": 852,
+      "partialKeptOwnership": true,
+      "fromEdition": "26.21",
+      "toEdition": "26.22",
+      "scope": "Staged Android -r from public 26.21 on a disposable device. Not an OTA or an observation of the reported handset."
+    }
+  },
+  "retainedLibrary": {
+    "job": 163275700918,
+    "result": {
+      "old": "1bbf48168c37c26c2d76188797088aee4ee54e4062b5b372657d821dd4ece729",
+      "new": "229a4257cba39ce2fcc492815bb5eb4f2de130de7f88ce59e4e9b68cd3c44f76",
+      "ordered": [
+        "Performance Stats, By bufferclick, In use",
+        "Fast Intro mod, By bufferclick, Off",
+        "Legacy: Granny, By Buffer, In use"
+      ],
+      "from": "26.21",
+      "to": "26.22",
+      "retainedFamilies": [
+        [
+          "buffer.legacy-granny",
+          "1.0",
+          "legacy-87dfaf94c35cef2c6692010c92bec84d0435f9891ab5974ebe6a8ecab129d4a9"
+        ],
+        [
+          "buffer.speedrun",
+          "3.2",
+          "ab106454-62d5-439d-a57a-405263128337"
+        ],
+        [
+          "buffer.performance-stats",
+          "1.2",
+          "16978da8-36a3-4a52-a854-3304743086b3"
+        ]
+      ],
+      "scope": "Exact stable APKs. Android install -r with no data clear; Files imports, order, switches, versions and family IDs read back offline. Not the public OTA test."
+    }
+  },
+  "pursuit": {
+    "job": 163246409697,
+    "run": 52744705941,
+    "conclusion": "failure",
+    "maxConsecutiveByCase": {
+      "restored": 0,
+      "customOpponent": 0,
+      "customAlone": 0,
+      "stock": 0
+    }
+  },
+  "prepublication": {
+    "run": 52744705838,
+    "attempt": 2,
+    "job": 163277624946,
+    "archive": {
+      "id": 18242018028,
+      "name": "observed-game-upgrade",
+      "digest": "sha256:78d87509dc2f4c433b32a1b4d58ede67f2d1678a9e6a81e12060631d5f7f8bb0",
+      "size_in_bytes": 5681068
+    },
+    "installed": {
+      "after": {
+        "stage": "after",
+        "package": "app.buffer.n1989.grannylegacy.modded",
+        "sha256": "5a09c79b03988c98062a32f82d207911e02e7a937f0b18ade6604554dddeddf5",
+        "signerSha256": [
+          "4f62cd8322996fa35535b5f6126b06b7379c712ec0a4b2c715244cba353eb824"
+        ],
+        "launcher": "app.buffer.n1989.game.StatsActivity",
+        "hostSha256": "ca28d08d05bdf44123d49a9fd7885398f9796d399bf17956889d7660a5cc2971",
+        "playlist": [
+          [
+            "",
+            0.03999999910593033
+          ]
+        ]
+      },
+      "before": {
+        "stage": "before",
+        "package": "app.buffer.n1989.grannylegacy.modded",
+        "sha256": "4796a060ac49d2880c27f99bb1b48cd41addf479589437ff50a47aae1f891f0d",
+        "signerSha256": [
+          "4f62cd8322996fa35535b5f6126b06b7379c712ec0a4b2c715244cba353eb824"
+        ],
+        "launcher": "app.buffer.n1989.game.StatsActivity",
+        "hostSha256": "c0027e5c9fa728b48f7373beff6846dc2ccae67003058f3b67a42f3a36baf638",
+        "playlist": [
+          [
+            "",
+            0.03999999910593033
+          ]
+        ]
+      }
+    },
+    "stop": "Traceback (most recent call last): |   File \"/home/runner/work/1989/1989/1989/mod-studio/publish/upgrade_game.py\", line 213, in <module> |     try:run(p.parse_args().public) |         ^^^^^^^^^^^^^^^^^^^^^^^^^^ |   File \"/home/runner/work/1989/1989/1989/mod-studio/publish/upgrade_game.py\", line 175, in run |     obs['creditsInput']='built-in';obs['after']=sign(r,1,'Update','after',TMP/('public-installed.apk' if public else 'reviewed-player.apk')) |                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ |   File \"/home/runner/work/1989/1989/1989/mod-studio/publish/upgrade_game.py\", line 101, in sign |     result['installerHandoff']=installer_renderer(r,first) |                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^ |   File \"/home/runner/work/1989/1989/1989/mod-studio/publish/repair_upgrade.py\", line 113, in installer_renderer |     node=renderer_from_title(r,'installer-handoff') |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ |   File \"/home/runner/work/1989/1989/1989/mod-studio/publish/repair_upgrade.py\", line 94, in renderer_from_title |     try:title(game) |         ^^^^^^^^^^^ |   File \"/home/runner/work/1989/1989/1989/mod-studio/ci/local_game.py\", line 14, in title |     d.get_frame(pkg,'current-title.png',d.REFS/'before-play.png',d.TITLE);time.sleep(.8) |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ |   File \"/home/runner/work/1989/1989/1989/title-build/ci/device_test.py\", line 78, in get_frame |     raise RuntimeError('No matched in-game screen: '+name+'; foreground '+str(foreground())) | RuntimeError: No matched in-game screen: current-title.png; foreground app.buffer.n1989.grannylegacy.modded",
+    "frame": {
+      "screen": [
+        1440,
+        720
+      ],
+      "sha256": "bba319e9cfbc025f3203f4a009bd3648302331720de039e61610949c41f5d49b",
+      "averageRGB": [
+        1.4,
+        2.0,
+        1.3
+      ],
+      "titleBoxLumaErrors": [
+        115.6,
+        71.4,
+        60.6,
+        60.0
+      ],
+      "previewSha256": "37b2e8c8db743cfc91d655eb1b5ba24ab180e934bf7b3f6887b66d15feb07938",
+      "previewBytes": 5717
+    },
+    "updatedShopMeasured": false,
+    "updatedRendererMeasured": false,
+    "stoppedBeforeIntentionalRestart": true,
+    "skipped": {
+      "release / publish": 163283283968,
+      "release / verify-installed-update": 163283284661,
+      "public-game": 163283286708,
+      "public-update": 163283287079,
+      "mods": 163283288241
+    }
+  },
+  "published": false,
+  "introRestart": {
+    "run": 52744705744,
+    "job": 163246408784,
+    "attempt": 1,
+    "name": "compare",
+    "conclusion": "success"
+  },
+  "selection": [
+    {
+      "run": 52744705838,
+      "job": 163246409628,
+      "attempt": 1,
+      "name": "select",
+      "conclusion": "failure"
+    },
+    {
+      "run": 52744705838,
+      "job": 163275282460,
+      "attempt": 2,
+      "name": "select",
+      "conclusion": "success"
+    }
+  ]
+}

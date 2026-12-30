@@ -1,4 +1,20 @@
-# First 26.22 candidate — not an issued update
+# 26.22 device checks — not an issued update
+
+## Seventh candidate: the updated Stats game stopped at its title
+
+**Keep [public 26.21](../../mod-studio/v26.21/README.md) installed.** All eleven selection prerequisites passed at [`ea1b259`](https://github.com/bufferclick/1989/commit/ea1b2599ccdecd44b7153c5b0f397c3b65b211c8). The [staged game Update](https://github.com/bufferclick/1989/actions/runs/52744705838/job/163277624946) then failed **after Android updated and opened the game, but before the test deliberately restarted it**. No 26.22 release or public OTA followed. [Job IDs, package hashes and observations](seventh-candidate.json).
+
+Android installed different game bytes under the same package and signer. On that first launch the title and Play button were barely visible behind the Stats overlay; the normal title check timed out. The renderer page never opened. The test therefore did not read the updated renderer selection, wallet or Grandpa purchase in **this** game. The frame does not show why the scene stayed dim or establish that a setting or save was lost.
+
+![Reduced capture from the installer-launched game: faint Granny title and Play text, with Stats at the bottom](installer-title.jpg)
+
+**What did pass, in separate tests:**
+
+- The [plain game Update](https://github.com/bufferclick/1989/actions/runs/52744705936/job/163246409444) kept 937 coins, the Grandpa purchase and the user's non-default OpenGL ES 3 selection. The [offline player update](https://github.com/bufferclick/1989/actions/runs/52744705838/job/163275700918) kept library order, versions and enabled states. Neither substitutes for the stopped Stats-game test.
+- Both four-launch benchmarks finished on API 34 software-rendered emulators. The [candidate APK](https://github.com/bufferclick/1989/actions/runs/52744705936/job/163264912847) measured **2.15 / 2.33 / 2.32 / 2.17 FPS** (baseline, lower detail twice, restored baseline). The [independent rehearsal](https://github.com/bufferclick/1989/actions/runs/52744705844/job/163246408880) measured **2.84 / 3.08 / 3.03 / 2.79 FPS** in the same order. Every measured launch had a new process; the two series are not combined or extrapolated to a phone.
+- All eight feature checks passed. The [first music test](https://github.com/bufferclick/1989/actions/runs/52744705908/job/163246409665) scored .2364 for the Mod Menu click, below the required .65. The [unchanged full repeat](https://github.com/bufferclick/1989/actions/runs/52744705908/job/163257246702) scored .9382 for Mod Menu and passed Play and Close too. These are emulator audio measurements. The [separate pursuit test](https://github.com/bufferclick/1989/actions/runs/52744705941/job/163246409697) did not establish live chase playback.
+
+## First 26.22 candidate — not an issued update
 
 [Selected source](https://github.com/bufferclick/1989/commit/dcb40798ab8d38784c3b53127a5661f9f9223c13) · [Stopped release request](https://github.com/bufferclick/1989/actions/runs/52511359907) · [Exact job IDs and measurements](first-candidate.json)
 
