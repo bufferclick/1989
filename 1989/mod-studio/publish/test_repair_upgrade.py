@@ -39,6 +39,34 @@ class PlainPromptTest(unittest.TestCase):
         ui.tap.assert_not_called()
 
 
+class InstallerRendererTest(unittest.TestCase):
+    def observe(self, selection='OpenGL ES 3', active='OpenGL ES 3.0 (SwiftShader)', pids=('73','73','73')):
+        from types import SimpleNamespace
+        from unittest.mock import Mock,patch
+        from repair_upgrade import installer_renderer
+        game='test.game';rows=[dict(package=game,text='Selected: '+selection),dict(package=game,text='Active: '+active)]
+        ui=SimpleNamespace(wait=lambda predicate:next(n for n in rows if predicate(n)),tap=Mock())
+        r=SimpleNamespace(COPY=game,base=SimpleNamespace(foreground=lambda:game),ui=ui,shell=Mock(side_effect=pids),screen=Mock())
+        close=object();find=Mock(return_value=close)
+        with patch('repair_upgrade.renderer_from_title',return_value=find), patch('builtins.print'):
+            try:result=installer_renderer(r,'73')
+            except AssertionError:
+                # No "fix" by selecting GLES or restarting on a failed observation.
+                ui.tap.assert_not_called();raise
+        find.assert_called_once_with('Close');ui.tap.assert_called_once_with(close)
+        return result
+
+    def test_reads_saved_request_and_actual_renderer_before_a_cold_start(self):
+        self.assertEqual(self.observe(),dict(pid=73,selected='OpenGL ES 3',active='OpenGL ES 3.0 (SwiftShader)'))
+
+    def test_active_gles_on_auto_is_not_retention(self):
+        with self.assertRaises(AssertionError):self.observe(selection='Auto')
+
+    def test_requires_both_a_gles3_context_and_the_installer_process(self):
+        with self.assertRaises(AssertionError):self.observe(active='OpenGL ES 2.0')
+        with self.assertRaises(AssertionError):self.observe(pids=('73','74'))
+
+
 class PlayerUpgradeIdentityTest(unittest.TestCase):
     def test_rejects_relabelling_the_issued_player_or_same_code_new_edition(self):
         from repair_upgrade import check_players

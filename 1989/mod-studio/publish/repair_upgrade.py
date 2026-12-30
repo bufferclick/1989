@@ -83,13 +83,44 @@ def seed(r, edition="26.20"):
 
 
 def new_renderer_page(r, label):
+    r.base.start(r.COPY,r.STATS_ACTIVITY)
+    return renderer_from_title(r,label)
+
+
+def renderer_from_title(r, label):
+    """Navigate the *current* Unity session, without replacing or restarting it."""
     from local_game import title
     game=r.COPY;intro=r.intro_tools()
-    r.base.start(game,r.STATS_ACTIVITY);title(game)
+    try:title(game)
+    except RuntimeError:
+        # A later cold title can fail even after a successful installer handoff.
+        # Capture the current foreground image, not a previous launch's last-frame.png.
+        from read_game_frame import stopped_title
+        stopped_title(r,label)
+        raise
     intro.tap(game,340,390);intro.frame(game,label+'-options',r.base.REFS/'after-play-8s.png',((815,222,941,253),(626,25,827,67)))
     time.sleep(1);intro.tap(game,870,240);intro.frame(game,label+'-visuals',r.base.REFS/'after-visuals.png',((60,36,217,82),(621,24,831,72)))
     time.sleep(1);intro.tap(game,1274,64);time.sleep(1);intro.tap(game,445,384)
     return lambda text:r.ui.wait(lambda n:n.get('package')==game and n.get('text')==text)
+
+
+def installer_renderer(r, pid):
+    """Read, never set, the 26.21 user's GLES choice on the 26.22 installer handoff."""
+    game=r.COPY
+    def same_session():
+        assert re.fullmatch(r'\d+',pid) and r.base.foreground()==game and r.shell('pidof',game)==pid, 'Updated game left its installer-launched process'
+    same_session()
+    node=renderer_from_title(r,'installer-handoff')
+    def line(prefix):
+        return r.ui.wait(lambda n:n.get('package')==game and n.get('text','').startswith(prefix)).get('text')[len(prefix):]
+    selected=line('Selected: ');active=line('Active: ')
+    same_session();r.screen('installer-handoff-renderer.png')
+    result=dict(pid=int(pid),selected=selected,active=active)
+    print('::notice title=Renderer on game Update handoff::'+json.dumps(result),flush=True)
+    # A GLES context on Auto doesn't prove that the user's selection survived.
+    assert selected=='OpenGL ES 3' and re.match(r'OpenGL ES 3\.\d+\b',active),result
+    r.ui.tap(node('Close'));same_session()
+    return result
 
 
 def restored(r,observed):
@@ -97,6 +128,7 @@ def restored(r,observed):
     from local_game import shop
     shop(r.COPY,'new-owned',937,unlocked=True);r.home();again=export(name='after-game-update.settings')
     assert again['decimals']['goldCoins']==937 and again['integers']['grandpaOptionPurchased']==1
+    print('::notice title=Updated Shop and settings export::'+json.dumps(dict(coins=again['decimals']['goldCoins'],grandpaOptionPurchased=again['integers']['grandpaOptionPurchased'],shopMatched=True)),flush=True)
     expected='Auto' if observed['oldSavedRenderer']=='Vulkan' else 'OpenGL ES 3'
     node=new_renderer_page(r,'repaired');node('Selected: '+expected)
     observed.update(afterBalance=937,afterOwned=True,newSelectedRenderer=expected,coldPlayable=True)

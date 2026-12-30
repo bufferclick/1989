@@ -1,10 +1,10 @@
 {
-  "profile": "settings",
-  "inspection": "visuals-knobs",
-  "run": 52571324494,
-  "job": 162663897862,
-  "source": "15db3938b5fa3bb38378f90b6231656abf732a79",
-  "archive": 18167501890,
-  "digest": "sha256:2b7b844bdbc00bb9e326993e6f1909db0c8d0b23fbbcb033eb25236463be9299",
-  "stage": "Inspect the exact Visuals frame in which the released sensitivity-transfer fixture could not see the FPS knob, before changing FOV."
+  "profile": "controls",
+  "inspection": "controls-board",
+  "source": "cba8c9ab4086dd46de2e8d8644c79c3c74db8396",
+  "run": 52575534626,
+  "job": 162678584228,
+  "archive": 18170360356,
+  "digest": "sha256:28ccd95a4bf6ce768846d7387bf43b40b5e3c153eac33f3a01200f2379fed6d0",
+  "stage": "Read the editor before Test from the fifth candidate\u2019s successful same-APK cold-save trial."
 }

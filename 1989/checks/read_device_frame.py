@@ -31,10 +31,10 @@ def verified_archive(row):
     workflow, name, archive = PROFILES[row['profile']]
     kind = row.get('inspection', 'last-frame')
     inspections = {'skin': {'last-frame', 'whole-body', 'paired-models'},
-                   'retention': {'last-frame', 'retention-stop'}, 'budget': {'last-frame'}, 'hunt': {'hunt-cue'}, 'settings': {'pause-slider','visuals-knobs'}, 'controls': {'live-hud','save-handoff'}, 'menu': {'library-screen'}}
+                   'retention': {'last-frame', 'retention-stop'}, 'budget': {'last-frame'}, 'hunt': {'hunt-cue'}, 'settings': {'pause-slider','visuals-knobs'}, 'controls': {'live-hud','save-handoff','controls-board'}, 'menu': {'library-screen'}}
     assert kind in inspections[row['profile']]
     # A displayed library or paired visual comparison must come from a passing job.
-    conclusion = 'success' if kind in ('paired-models','library-screen') else 'failure'
+    conclusion = 'success' if kind in ('paired-models','library-screen','controls-board') else 'failure'
     assert type(row['run']) is int and type(row['job']) is int and type(row['archive']) is int
     assert re.fullmatch('[a-f0-9]{40}', row['source']) and re.fullmatch('sha256:[a-f0-9]{64}', row['digest'])
     route = f"actions/runs/{row['run']}"
@@ -56,7 +56,9 @@ def verified_archive(row):
     assert (a['name'], a['digest']) == (archive, row['digest']) and not a['expired']
     if kind=='retention-stop':assert step['completed_at']<=a['created_at']<=upload['completed_at']
     else:assert job['started_at']<=a['created_at']<=job['completed_at']
-    assert 0<a['size_in_bytes']<32<<20
+    # Successful controls trials also contain the cold and imported HUD recordings.
+    cap = (40 if kind == 'controls-board' else 32) << 20
+    assert 0 < a['size_in_bytes'] < cap
     data = get(f"actions/artifacts/{a['id']}/zip")
     assert len(data) == a['size_in_bytes'] and 'sha256:'+hashlib.sha256(data).hexdigest() == row['digest']
     return data
@@ -264,6 +266,13 @@ def main():
     row = json.loads((root/'frame-request.json').read_bytes())
     kind = row.get('inspection','last-frame')
     with zipfile.ZipFile(io.BytesIO(verified_archive(row))) as z:
+        if kind == 'controls-board':
+            sys.path.insert(0,str(ROOT/'mod-studio/publish'))
+            from feature_evidence import observed
+            report=json.loads(member(z,'better-controls.json',64<<10))
+            assert (report['source'],report['run'],report['edition'])==(row['source'],row['run'],'26.22')
+            observed('better-controls',report)
+            landscape_screen(z,'live-drag-and-appearance.png','Installed controls editor');return
         if kind == 'library-screen':
             landscape_screen(z,'white-two-pane-browser.png','Installed mod library');return
         if kind == 'visuals-knobs':

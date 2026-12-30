@@ -90,22 +90,32 @@ def installed(r, player, label):
 
 def sign(r,count,action,label,player):
     ui.tap(r.tap_sign(count,action));r.opened_game(r.COPY)
+    # For the 26.21 → 26.22 game Update, foreground is not proof of a ready
+    # renderer. Killing a still-starting GLES request here exercises abandoned-
+    # launch recovery (Auto), not normal in-place retention. Observe a real Play
+    # tap and the saved choice in THIS process before deliberately cold-starting.
+    first=r.shell('pidof',r.COPY) if NEW=='26.22' and action=='Update' else None
     result=installed(r,player,label)
-    # Foreground handoff was checked above. Take comparable readings on cold
-    # launches of Android's installed game, not a half-covered installer frame.
+    if first is not None:
+        from repair_upgrade import installer_renderer
+        result['installerHandoff']=installer_renderer(r,first)
     r.base.start(r.COPY,r.STATS_ACTIVITY)
     try:
         try:r.base.get_frame(r.COPY,label+'-title.png',r.base.REFS/'before-play.png',r.base.TITLE,detect_home=True)
         except r.base.ReturnedHome:
-            # Automatic foreground handoff was observed above. Retry only a Unity cold-start launcher exit.
+            if first is not None:raise  # the populated update must survive this very next launch
+            # Historical control: retry only a Unity cold-start launcher exit.
             r.base.start(r.COPY,r.STATS_ACTIVITY);r.base.get_frame(r.COPY,label+'-title.png',r.base.REFS/'before-play.png',r.base.TITLE)
+        if first is not None:
+            cold=r.shell('pidof',r.COPY);assert re.fullmatch(r'\d+',cold) and cold!=first, 'Cold check did not open a new game process'
+            result['installerHandoff']['coldPid']=int(cold)
     except RuntimeError:
-        if (r.OUT/'last-frame.png').is_file():
-            # A dim or frozen title is still a failure. Don't normalize it to
-            # pass the title matcher, dismiss the installer or reset any data.
-            from read_game_frame import summary
-            summary(r.OUT/'last-frame.png',r.base.REFS/'before-play.png')
-        pid=r.shell('pidof',r.COPY)
+        # A dim or frozen title is still a failure. Don't normalize it to
+        # pass the matcher, dismiss the installer or reset any data.
+        from read_game_frame import stopped_title
+        stopped_title(r,label)
+        try:pid=r.shell('pidof',r.COPY)
+        except subprocess.CalledProcessError:pid=''
         if re.fullmatch(r'[0-9]+',pid):
             power=r.shell('dumpsys','power');diag=r.adb('logcat','-d','--pid',pid,'RotoFrameStats:I','*:S')
             print('::notice title=Game display state::'+json.dumps({'stage':label,'pid':pid,'foreground':r.base.foreground()==r.COPY,'awake':'mWakefulness=Awake' in power,'displayOn':'Display Power: state=ON' in power,'hwui':'HWUI=true' in diag,'routed':'routed=true' in diag,'receivedBuffer':'positive timestamp=true' in diag}),flush=True)

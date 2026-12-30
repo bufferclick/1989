@@ -17,4 +17,16 @@ def summary(file,reference):
     if len(b)>16500:im.thumbnail((460,230));buf=io.BytesIO();im.save(buf,'JPEG',quality=50);b=buf.getvalue()
     payload=base64.b64encode(b).decode();assert len(payload)<=8*2700
     for i in range(0,len(payload),2700):print('::notice title=Upgrade capture::'+str(i)+' '+payload[i:i+2700],flush=True)
+
+
+def stopped_title(r, label):
+    """Best-effort diagnostic, never a replacement for the failed title assertion."""
+    try:
+        raw=r.base.snap(r.COPY)
+        if raw is None:return  # no current game frame; don't reuse another launch's PNG
+        path=r.OUT/(label+'-unmatched-title.png');path.write_bytes(raw)
+        summary(path,r.base.REFS/'before-play.png')
+    except Exception as err:
+        print('::notice title=Title diagnostic unavailable::'+type(err).__name__,flush=True)
+
 if __name__=='__main__':summary(Path(sys.argv[1]),Path(__file__).resolve().parents[2]/'checks/results/mobile-1.3.3/play-menu/before-play.png')

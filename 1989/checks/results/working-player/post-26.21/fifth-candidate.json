@@ -1,0 +1,138 @@
+{
+  "scope": "Stopped 26.22 candidate. These are not public update receipts.",
+  "source": "cba8c9ab4086dd46de2e8d8644c79c3c74db8396",
+  "publicPredecessor": "1bbf48168c37c26c2d76188797088aee4ee54e4062b5b372657d821dd4ece729",
+  "reviewedPlayer": "229a4257cba39ce2fcc492815bb5eb4f2de130de7f88ce59e4e9b68cd3c44f76",
+  "featureChecks": {
+    "skin-device": {
+      "run": 52575534595,
+      "job": 162678583860,
+      "artifact": 18167519004,
+      "digest": "sha256:a83c400fe6ebd0e49a10a89091743409ee5fc2d3c6a6243c28eec26027b34577"
+    },
+    "better-controls": {
+      "run": 52575534626,
+      "job": 162678584228,
+      "artifact": 18170360356,
+      "digest": "sha256:28ccd95a4bf6ce768846d7387bf43b40b5e3c153eac33f3a01200f2379fed6d0"
+    },
+    "settings-file": {
+      "run": 52575534587,
+      "job": 162678583467,
+      "artifact": 18168871678,
+      "digest": "sha256:b29cb8f0e5af74f7d4eb6bd9a9a53f292f2425569b7a4078a50763c374ad9026"
+    },
+    "boot-check": {
+      "run": 52575534578,
+      "job": 162698477156,
+      "artifact": 18171202130,
+      "digest": "sha256:160324cffb9c6f6906206ddaded829c859c38dee8e5f84cd0bceec55e99b730c"
+    },
+    "mixed-profiles": {
+      "run": 52575534567,
+      "job": 162678584406,
+      "artifact": 18167672961,
+      "digest": "sha256:4e7d2f36f0d609e72f17cfb1956adff33b5d53e507bd433c5beed919a2c58507"
+    },
+    "native-catalogue": {
+      "run": 52575534669,
+      "job": 162678584468,
+      "artifact": 18169015876,
+      "digest": "sha256:503d2e353f8cfe5eb425cb450fc686cef4b18fe9a288d8532cf0916183ea9a6c"
+    },
+    "menu-interaction": {
+      "run": 52575534645,
+      "job": 162678584448,
+      "artifact": 18167504723,
+      "digest": "sha256:746ef7dc49395f6fc2052108ead924027fb9d8668c8c1d0c69fbdc184ca08245"
+    },
+    "song-files": {
+      "run": 52575534613,
+      "job": 162678584430,
+      "artifact": 18168952467,
+      "digest": "sha256:c2d4f697feb119492c08b85ea2887e8b96e83a5ff328feacc58ca3e302e9a547"
+    }
+  },
+  "releaseRun": 52575534646,
+  "prepublicationGameStops": [
+    {
+      "attempt": 2,
+      "job": 162717852078,
+      "installed": {
+        "after": {
+          "stage": "after",
+          "package": "app.buffer.n1989.grannylegacy.modded",
+          "sha256": "10924962e2727c8befc423e37094d7a2619e164e6669c8f93f1f838dd47181f6",
+          "signerSha256": [
+            "5f28cde78e47df17da7f0dea7e902f447da56cddf7e2e624d6a6d1ab82877245"
+          ],
+          "launcher": "app.buffer.n1989.game.StatsActivity",
+          "hostSha256": "ca28d08d05bdf44123d49a9fd7885398f9796d399bf17956889d7660a5cc2971",
+          "playlist": [
+            [
+              "",
+              0.03999999910593033
+            ]
+          ]
+        },
+        "before": {
+          "stage": "before",
+          "package": "app.buffer.n1989.grannylegacy.modded",
+          "sha256": "557b506054ee4ebd08328968ca31b413b52d4db7abf768e7bea92f83197acea8",
+          "signerSha256": [
+            "5f28cde78e47df17da7f0dea7e902f447da56cddf7e2e624d6a6d1ab82877245"
+          ],
+          "launcher": "app.buffer.n1989.game.StatsActivity",
+          "hostSha256": "c0027e5c9fa728b48f7373beff6846dc2ccae67003058f3b67a42f3a36baf638",
+          "playlist": [
+            [
+              "",
+              0.03999999910593033
+            ]
+          ]
+        }
+      },
+      "stop": "Traceback (most recent call last): |   File \"/home/runner/work/1989/1989/1989/mod-studio/publish/upgrade_game.py\", line 203, in <module> |     try:run(p.parse_args().public) |         ^^^^^^^^^^^^^^^^^^^^^^^^^^ |   File \"/home/runner/work/1989/1989/1989/mod-studio/publish/upgrade_game.py\", line 172, in run |     restored(r,obs['repair']) |   File \"/home/runner/work/1989/1989/1989/mod-studio/publish/repair_upgrade.py\", line 101, in restored |     node=new_renderer_page(r,'repaired');node('Selected: '+expected) |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ |   File \"/home/runner/work/1989/1989/1989/mod-studio/publish/repair_upgrade.py\", line 88, in new_renderer_page |     r.base.start(game,r.STATS_ACTIVITY);title(game) |                                         ^^^^^^^^^^^ |   File \"/home/runner/work/1989/1989/1989/mod-studio/ci/local_game.py\", line 14, in title |     d.get_frame(pkg,'current-title.png',d.REFS/'before-play.png',d.TITLE);time.sleep(.8) |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ |   File \"/home/runner/work/1989/1989/1989/title-build/ci/device_test.py\", line 78, in get_frame |     raise RuntimeError('No matched in-game screen: '+name+'; foreground '+str(foreground())) | RuntimeError: No matched in-game screen: current-title.png; foreground app.buffer.n1989.grannylegacy.modded"
+    },
+    {
+      "attempt": 3,
+      "job": 163200490728,
+      "installed": {
+        "after": {
+          "stage": "after",
+          "package": "app.buffer.n1989.grannylegacy.modded",
+          "sha256": "bcc894a52fd3a512494906cb0f1220693e29054abfd560d0033a0b6741a7ac1f",
+          "signerSha256": [
+            "e8d934a57aadb6bde1a49b5fa798927f4d0efef81025d8a24e087b96f3ca0280"
+          ],
+          "launcher": "app.buffer.n1989.game.StatsActivity",
+          "hostSha256": "ca28d08d05bdf44123d49a9fd7885398f9796d399bf17956889d7660a5cc2971",
+          "playlist": [
+            [
+              "",
+              0.03999999910593033
+            ]
+          ]
+        },
+        "before": {
+          "stage": "before",
+          "package": "app.buffer.n1989.grannylegacy.modded",
+          "sha256": "0f38490f9613aa0fcac3e284e3c0e7d32621b15a3b49e2c1ac048628bb2fcd80",
+          "signerSha256": [
+            "e8d934a57aadb6bde1a49b5fa798927f4d0efef81025d8a24e087b96f3ca0280"
+          ],
+          "launcher": "app.buffer.n1989.game.StatsActivity",
+          "hostSha256": "c0027e5c9fa728b48f7373beff6846dc2ccae67003058f3b67a42f3a36baf638",
+          "playlist": [
+            [
+              "",
+              0.03999999910593033
+            ]
+          ]
+        }
+      },
+      "stop": "Traceback (most recent call last): |   File \"/home/runner/work/1989/1989/1989/mod-studio/publish/upgrade_game.py\", line 203, in <module> |     try:run(p.parse_args().public) |         ^^^^^^^^^^^^^^^^^^^^^^^^^^ |   File \"/home/runner/work/1989/1989/1989/mod-studio/publish/upgrade_game.py\", line 172, in run |     restored(r,obs['repair']) |   File \"/home/runner/work/1989/1989/1989/mod-studio/publish/repair_upgrade.py\", line 101, in restored |     node=new_renderer_page(r,'repaired');node('Selected: '+expected) |                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^ |   File \"/home/runner/work/1989/1989/1989/mod-studio/publish/repair_upgrade.py\", line 92, in <lambda> |     return lambda text:r.ui.wait(lambda n:n.get('package')==game and n.get('text')==text) |                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ |   File \"/home/runner/work/1989/1989/1989/apk-check/ci/device.py\", line 35, in wait |     raise AssertionError('Expected UI not present: '+str(desc(nodes))) | AssertionError: Expected UI not present: [('', 'Rendering API'), ('', 'Selected: Auto'), ('', 'Active: OpenGL ES 3.0 (OpenGL ES 3.0 SwiftShader 4.0.0.1)'), ('', 'Auto'), ('', 'OpenGL ES 3'), ('', 'Selection applies on the next launch. Vulkan is not in this build of Granny: Legacy.'), ('', 'Close'), ('', '2 FPS \u00b7 409.3 ms'), ('', 'Battery: 25.0 \u00b0C (unchanged 1m) \u00b7 Thermal: none')]"
+    }
+  ],
+  "publishedFromThisSource": false
+}
