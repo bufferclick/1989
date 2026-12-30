@@ -65,6 +65,9 @@ def verified_archive(row):
                    'Retain a populated public save across both in-place updates')
         step,=[s for s in job['steps'] if s['name']==step_name]
         assert step['status']=='completed' and step['conclusion']==('success' if stats_step else 'failure')
+        if stats_step and row.get('includePlainStop'):
+            plain,=[s for s in job['steps'] if s['name']=='Retain a populated public save across both in-place updates']
+            assert plain['status']=='completed' and plain['conclusion']=='failure'
         if kind=='retention-stop' or stats_step:
             upload,=[s for s in job['steps'] if s['name']=='Keep the retention result and Shop frames (no APK or settings documents)'];assert upload['conclusion']=='success'
     a, = [a for a in json.loads(get(route+'/artifacts'))['artifacts'] if a['id'] == row['archive']]
@@ -350,6 +353,16 @@ def first_play_stop(z, row, *, after_export=False):
     landscape_screen(z,names[1],'After first Play',max_bytes=21700)
 
 
+def plain_stop(z):
+    """Only named captures and bounded diagnostics from the plain device."""
+    images=('old-owned.png','new-owned.png','partial-retained-purchase.png','last-frame.png')
+    summary_row={'retainedCaptures':{n:hashlib.sha256(member(z,n,4<<20)).hexdigest() for n in images if n in z.namelist()}}
+    for fname in ('retention-install-startup.json','retention-update-startup.json','retention-partial-shop-startup.json','unmatched-title-export.json'):
+        if fname in z.namelist():summary_row[fname]=json.loads(member(z,fname,16<<10))
+    print('::notice title=Stopped retention stage::'+json.dumps(summary_row,separators=(',',':')),flush=True)
+    return summary_row
+
+
 def main():
     from PIL import Image
     root = ROOT/'checks/results/working-player'
@@ -362,7 +375,8 @@ def main():
             from review_stats_update import review
             proof=review(z,member,ROOT,row);msg=json.dumps(proof,separators=(',',':'));assert len(msg)<3950
             print('::notice title=Populated Stats installer check::'+msg,flush=True)
-            landscape_screen(z,'stats-update/installer-handoff-title.png','Playable installer title',max_bytes=20000);return
+            if row.get('includePlainStop'):plain_stop(z)
+            landscape_screen(z,'stats-update/installer-handoff-title.png','Playable installer title',max_bytes=16300);return
         if kind in ('first-play-stop','post-export-play'):
             first_play_stop(z,row,after_export=kind=='post-export-play');return
         if kind == 'controls-board':
@@ -404,11 +418,7 @@ def main():
                     print(f'::notice title=Whole-body crop {choice}::{offset} '+payload[offset:offset+2700],flush=True)
             return
         if kind=='retention-stop':
-            images=('old-owned.png','new-owned.png','partial-retained-purchase.png','last-frame.png')
-            summary_row={'retainedCaptures':{n:hashlib.sha256(member(z,n,4<<20)).hexdigest() for n in images if n in z.namelist()}}
-            for fname in ('retention-install-startup.json','retention-update-startup.json','unmatched-title-export.json'):
-                if fname in z.namelist():summary_row[fname]=json.loads(member(z,fname,16<<10))
-            print('::notice title=Stopped retention stage::'+json.dumps(summary_row,separators=(',',':')),flush=True)
+            summary_row=plain_stop(z)
             if 'last-frame.png' not in summary_row['retainedCaptures']:return
         elif kind!='last-frame':raise ValueError('Unknown inspection')
         data = member(z,'last-frame.png',4 << 20)

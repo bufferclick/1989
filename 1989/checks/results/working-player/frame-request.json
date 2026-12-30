@@ -1,10 +1,11 @@
 {
-  "profile": "startup",
-  "inspection": "post-export-play",
+  "profile": "retention",
+  "inspection": "populated-stats",
   "source": "0a4c6d4a64cbb17ad0d69c1475ecc87c579b9668",
-  "run": 52790599880,
+  "run": 52790599929,
   "attempt": 1,
-  "job": 163402523240,
-  "archive": 18259321864,
-  "digest": "sha256:cc453e0a26009a9e16bdffa6e89fa87402fc3d4e7933199b96f00ab6d50dbc17"
+  "job": 163402523934,
+  "archive": 18258313620,
+  "digest": "sha256:a339c70332a8e84ba9f1d804a201486286de5951757a3560aca8d9cc933252bd",
+  "includePlainStop": true
 }
