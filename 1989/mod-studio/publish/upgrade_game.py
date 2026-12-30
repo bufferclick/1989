@@ -101,7 +101,10 @@ def sign(r,count,action,label,player,entry_images=None):
     result=installed(r,player,label,entry_images)
     if first is not None:
         from repair_upgrade import installer_renderer
-        try:result['installerHandoff']=installer_renderer(r,first)
+        try:
+            from focused_title import read
+            result['installerHandoff']=installer_renderer(r,first)
+            result['installerHandoff']['output']=read(r,first)
         except (RuntimeError,AssertionError):
             from read_game_frame import handoff_state
             handoff_state(r,first)
@@ -115,7 +118,7 @@ def sign(r,count,action,label,player,entry_images=None):
             r.base.start(r.COPY,r.STATS_ACTIVITY);r.base.get_frame(r.COPY,label+'-title.png',r.base.REFS/'before-play.png',r.base.TITLE)
         if first is not None:
             cold=r.shell('pidof',r.COPY);assert re.fullmatch(r'\d+',cold) and cold!=first, 'Cold check did not open a new game process'
-            result['installerHandoff']['coldPid']=int(cold)
+            result['installerHandoff'].update(coldPid=int(cold),coldOutput=read(r,cold))
     except RuntimeError:
         # A dim or frozen title is still a failure. Don't normalize it to
         # pass the matcher, dismiss the installer or reset any data.
@@ -129,8 +132,10 @@ def sign(r,count,action,label,player,entry_images=None):
         raise
     return result
 
-def run(public):
-    r=device();before=verified(TMP/'previous-stable/1989.apk',OLD);obs={}
+def run(public, build_check=False):
+    assert not build_check or (not public and (OLD,NEW)==('26.21','26.22'))
+    r=device();previous=TMP/'previous-stable/1989.apk';before=verified(previous,OLD);obs={}
+    new_player=TMP/('public-installed.apk' if public else 'reviewed-player.apk')
     from game_settings import meter
     entry_images=None
     if (OLD,NEW)==('26.21','26.22'):
@@ -158,7 +163,14 @@ def run(public):
         public_update.check(seed)
     else:
         assert b'Success' in ui.adb('install',TMP/'previous-stable/1989.apk');original_game()
-        candidate=verified(TMP/'reviewed-player.apk',NEW);assert candidate['signerSha256']==before['signerSha256']
+        # The build can run this same game trial BEFORE selection. Use the actual
+        # signed APK and check both identities; never invent a release record.
+        # The post-selection and public paths still demand their existing receipts.
+        if build_check:
+            from repair_upgrade import check_players
+            candidate=r.identity(new_player);check_players(r.identity(previous),candidate,before,NEW)
+        else:candidate=verified(new_player,NEW)
+        assert candidate['signerSha256']==before['signerSha256']
         assert b'Success' in ui.adb('install','-r',TMP/'reviewed-player.apk');launch(NEW,edition_code(NEW))
     def unchanged_game(stage):
         # Hash the package Android is actually launching, not the manager's staged file.
@@ -185,14 +197,14 @@ def run(public):
         obs['creditsInput']=credits_input(credits,issued=public,candidate_sha=candidate_sha)
         ui.push(credits,credits.name);r.add(credits.name);r.own(r.count(2));obs['after']=sign(r,2,'Update','after',TMP/('public-installed.apk' if public else 'reviewed-player.apk'))
     else:
-        obs['creditsInput']='built-in';obs['after']=sign(r,1,'Update','after',TMP/('public-installed.apk' if public else 'reviewed-player.apk'),entry_images)
+        obs['creditsInput']='built-in';obs['after']=sign(r,1,'Update','after',new_player,entry_images)
     assert obs['after']['signerSha256']==obs['before']['signerSha256'] and obs['after']['sha256']!=obs['before']['sha256']
     if edition_code(OLD)<26015:
         assert obs['after']['hostSha256']!=obs['before']['hostSha256'],'The renderer was not replaced'
     if 'repair' in obs:
         from repair_upgrade import restored
         assert obs['after']['hostSha256']!=obs['before']['hostSha256']
-        restored(r,obs['repair'])
+        restored(r,obs['repair'],cold_pid=obs['after'].get('installerHandoff',{}).get('coldPid'))
     obs['newSamples']=meter(r.COPY,'new-meter.png')
     if compact:
         width=lambda samples:len(str(int(samples[-1][0])))
@@ -216,13 +228,16 @@ def run(public):
     obs['gameplaySamples']=meter(r.COPY,'new-gameplay-meter.png');intro.tap(r.COPY,63,60);intro.frame(r.COPY,'updated-pause',intro.PAUSE,intro.OPTIONS)
     obs['credits']='Installed playlist contains only the blank entry; this readback does not measure wordmark visibility.'
     obs.update(channel='public OTA and production mod catalogue' if public else 'Prepublication same-key Android replacement; original pack retained, not a public mod download',previous=OLD,edition=NEW,statsTo=target if offered else obs['statsFrom'],family=FAMILY)
+    if build_check:
+        obs.update(channel='Build-time populated Stats upgrade. Not a release selection or OTA.',source=os.environ['GITHUB_SHA'],
+                   run=int(os.environ['GITHUB_RUN_ID']),oldPlayer=before['sha256'],newPlayer=candidate['sha256'])
     obs['screens']={n:proof(r.OUT/n) for n in ('old-meter.png','new-meter.png','new-gameplay-meter.png','updated-pause.png')}
     (r.OUT/'joined-upgrade.json').write_text(json.dumps(obs,indent=2)+'\n');print('::notice title=Observed player to game update::'+json.dumps(obs,separators=(',',':')),flush=True)
 
 if __name__=='__main__':
     sys.path.insert(0,str(ROOT/'1989/local-game'))
     import argparse,traceback
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--public',action='store_true')
-    try:run(p.parse_args().public)
+    p=argparse.ArgumentParser(description=__doc__);mode=p.add_mutually_exclusive_group();mode.add_argument('--public',action='store_true');mode.add_argument('--build-check',action='store_true');args=p.parse_args()
+    try:run(args.public,args.build_check)
     except Exception:
         print('::error title=Installed-game upgrade::'+' | '.join(traceback.format_exc(limit=7).splitlines())[-2600:],flush=True);raise

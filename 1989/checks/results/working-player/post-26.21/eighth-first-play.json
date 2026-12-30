@@ -1,0 +1,58 @@
+{
+  "source": "ceb9be032019584ba0cffe91b8c8bd6ca08e5143",
+  "workflow": ".github/workflows/1989-budget-comparison.yml",
+  "run": 52760284971,
+  "attempt": 1,
+  "job": 163299003871,
+  "conclusion": "failure",
+  "archive": {
+    "name": "stats-frame-comparison-not-an-apk",
+    "id": 18244569070,
+    "size_in_bytes": 39265780,
+    "digest": "sha256:bcf31a86f3e918032b8ca71f790a5dc52a50fe980aa0b0f4d2eee63e2a552b30"
+  },
+  "reader": 52762821119,
+  "readerJob": 163307629679,
+  "captures": {
+    "B2-title.png": {
+      "sha256": "f93ecb8148beefb69c61bbfdf2ba6f886642662f134eb9a68a59cfd59563b15c",
+      "title": [
+        0.912,
+        0.967,
+        0.923,
+        0.903
+      ],
+      "options": null
+    },
+    "last-frame.png": {
+      "sha256": "415f1f15c55f093c1a2891da95a33563fd7c01e85779e68064ecb97619188d33",
+      "title": [
+        0.912,
+        0.967,
+        0.923,
+        0.903
+      ],
+      "options": null
+    },
+    "meanLumaDifference": 0.0
+  },
+  "preview": {
+    "file": "eighth-after-play.jpg",
+    "sha256": "0e8b39918568a6e7fc790bd8a23b8db348b635a151936457e8f09a1a11c36e5a"
+  },
+  "completedTakes": {
+    "B1": {
+      "intervals": 71,
+      "seconds": 23.48,
+      "fps": 3.02,
+      "limitText": "FPS Limit (144)"
+    },
+    "A1": {
+      "intervals": 68,
+      "seconds": 24.148,
+      "fps": 2.82,
+      "limitText": "FPS Limit (144)"
+    }
+  },
+  "scope": "Independent rehearsal, cold B2 after B1 gameplay. Matched title before the first Play. Options not matched afterwards. Neither a populated installer Update nor a complete benchmark."
+}

@@ -125,10 +125,22 @@ def installer_renderer(r, pid):
     return result
 
 
-def restored(r,observed):
+def restored(r,observed,*,cold_pid=None):
     from check_settings_file import export
     from local_game import shop
-    shop(r.COPY,'new-owned',937,unlocked=True);r.home();again=export(name='after-game-update.settings')
+    shop(r.COPY,'new-owned',937,unlocked=True)
+    if cold_pid is not None:
+        # Shop returns to the title. Play through in THIS first cold process
+        # before exporting, changing the renderer, or starting any other game.
+        from hashlib import sha256
+        from local_game import enter_hud
+        game=r.COPY;intro=r.intro_tools()
+        def same():assert r.base.foreground()==game and r.shell('pidof',game)==str(cold_pid), 'Cold Shop/play changed processes'
+        same();hud=enter_hud(game,intro,'first-cold-hud');same();intro.tap(game,63,60)
+        pause=intro.frame(game,'first-cold-pause',intro.PAUSE,intro.OPTIONS);same()
+        observed['coldGameplay']=dict(pid=cold_pid,hudSha256=sha256(hud).hexdigest(),pauseSha256=sha256(pause).hexdigest())
+        print('::notice title=First cold gameplay after Update::'+json.dumps(observed['coldGameplay']),flush=True)
+    r.home();again=export(name='after-game-update.settings')
     assert again['decimals']['goldCoins']==937 and again['integers']['grandpaOptionPurchased']==1
     print('::notice title=Updated Shop and settings export::'+json.dumps(dict(coins=again['decimals']['goldCoins'],grandpaOptionPurchased=again['integers']['grandpaOptionPurchased'],shopMatched=True)),flush=True)
     expected='Auto' if observed['oldSavedRenderer']=='Vulkan' else 'OpenGL ES 3'

@@ -51,9 +51,16 @@ def author(level,data):
     play_button=ui.component('UI/FirstPart/PlayB','UnityEngine.UI.Button');play_state=level.typed(play_button)
     require(play_state['m_Enabled'] and play_state['m_Interactable'],'Expected the active Play input component')
     signal(b,level,b.named('UI/FirstPart/PlayB').path_id,'1989 title input','title-ready',ui.component('UI/PartVisuals/FPSSlider','UnityEngine.UI.Slider'))
-    # Audition A/B without mixing the menu score into it. Restore as soon as
-    # playback finishes, fails, loses the page or goes into the background.
     inp=b.sf.objects[4542];src=level.typed(inp);n=level.node(inp);field=next(k for k in ('m_OnValueChanged','m_OnValueChange') if k in src)
+    # A fixed, invisible receiver *under Play*. After the host reroutes display
+    # zero it asks the still-active scene to answer once. Neither the request
+    # nor its answer invokes Play, changes focus, or reads/writes a game setting.
+    go,_=ui.rect('1989 title output',b.named('UI/FirstPart/PlayB').path_id,0,0,1,1)
+    probe=empty(n);probe.update(m_GameObject=ref(go),m_Enabled=1,m_Script=src['m_Script'],m_ReadOnly=True,m_CharacterLimit=1)
+    probe[field]['m_PersistentCalls']['m_Calls']=[ui.url('roto1989-game://runtime/title-output')]
+    b.component(go,b.insert(inp,probe))
+    # Audition A/B without mixing the menu score into it. The host restores
+    # the mix when the comparison page closes or goes into the background.
     for on in (False,True):
         go,_=ui.rect('1989 audition '+('on' if on else 'off'),b.named('UI/FirstPart').path_id,0,0,1,1)
         v=empty(n);v.update(m_GameObject=ref(go),m_Enabled=1,m_Script=src['m_Script'],m_ReadOnly=True,m_CharacterLimit=4)

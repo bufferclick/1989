@@ -62,7 +62,16 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
     }
     private boolean gamePage(android.content.Intent i){
         if(panel==null || i==null || !android.content.Intent.ACTION_VIEW.equals(i.getAction()))return false;
-        String u=i.getDataString();if("roto1989-game://runtime/title-ready".equals(u)){runOnUiThread(()->{graphics.rendered();titleReady=true;if(hud!=null)hud.atTitle();if(start!=null)start.ready();});return true;}
+        String u=i.getDataString();
+        if("roto1989-game://runtime/title-ready".equals(u)){
+            runOnUiThread(()->{
+                if(!sceneSeen && Log.isLoggable("RotoStartup",Log.DEBUG))Log.d("RotoStartup","Native Play branch active");
+                sceneSeen=true;if(hud!=null)hud.atTitle();advanceDisplay();
+            });return true;
+        }
+        if("roto1989-game://runtime/title-output".equals(u)){
+            runOnUiThread(()->titleOutput.replied());return true;
+        }
         if(game.better && "roto1989-game://runtime/controls".equals(u)){runOnUiThread(()->editHud(true));return true;}
         int pad="roto1989-game://runtime/hud-ready".equals(u)?-1:"roto1989-game://runtime/stick-ready".equals(u)?0:"roto1989-game://runtime/crouch-ready".equals(u)?2:-2;
         if(game.better && pad!=-2){runOnUiThread(()->{if(hud!=null)hud.atCanvas(pad);});return true;}
@@ -170,7 +179,9 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
     private TextureView texture;
     private TextView meter;
     private DeviceHeat heat;
-    private StartupScreen start;private boolean titleReady;
+    private StartupScreen start;
+    private final TitleOutput titleOutput=new TitleOutput();
+    private boolean sceneSeen, titleReady, displayUnavailable, questionPulse;
     private Surface output;
     private boolean connected, foreground;
     private long first, last;
@@ -215,7 +226,7 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         // Android can restore a Bundle into a newly created process. It is not
         // evidence that this Unity instance has ever rendered an interactive title.
         boolean loading=state==null || state.getLong("1989.engine.process",-1)!=android.os.Process.getStartElapsedRealtime() || !state.getBoolean("1989.title.seen");
-        titleReady=!loading;
+        sceneSeen=titleReady=!loading;
         super.onCreate(state);
         FrameLayout content=findViewById(android.R.id.content);
         // A held stick and a second finger on crouch must stay in the same Unity
@@ -232,17 +243,55 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
             player=findPlayer(content);if(player==null)throw new IllegalStateException();
             displayChanged=player.getClass().getMethod("displayChanged",int.class,Surface.class);
             texture=new TextureView(this);texture.setClickable(false);texture.setFocusable(false);texture.setOpaque(true);
+            // The stock SurfaceView owns display 0 during Unity's startup. Do not
+            // replace it just because Android allocated our optional TextureView.
+            texture.setVisibility(View.INVISIBLE);
             texture.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);texture.setSurfaceTextureListener(this);
             setSaturation(game.saturation!=1f?panel.prefs.getFloat("saturation",game.saturation):game.saturation);
             content.addView(texture,new FrameLayout.LayoutParams(-1,-1));
             texture.post(()->Log.i("RotoFrameStats", "Texture attached; HWUI="+texture.isHardwareAccelerated()));
-        } catch (ReflectiveOperationException|RuntimeException unavailable) { Log.w("RotoFrameStats", "Display adapter unavailable");meter.setText("Frame stats unavailable"); }
+        } catch (ReflectiveOperationException|RuntimeException unavailable) { Log.w("RotoFrameStats", "Display adapter unavailable");displayUnavailable=true; }
         meter.setVisibility(game.meter?View.VISIBLE:View.GONE);content.addView(meter,pos);
         heat=new DeviceHeat(this, content, pad);refreshMeter();
         attachMenu(content);
         if(loading)attachLoading(content,texture);
     }
-    private void attachLoading(FrameLayout root,TextureView view){start=new StartupScreen(root,view);if(titleReady)start.ready();}
+    private void attachLoading(FrameLayout root,TextureView view){
+        start=new StartupScreen(root,view,this::loadingFailed);
+        if(titleReady)start.ready();else advanceDisplay();
+    }
+    private void loadingFailed(){
+        // Never leave a stale last buffer covering the native game after a
+        // failed initial handoff. This is NOT a successful Stats launch.
+        if(game.needsImage && !titleReady)nativeOnly();
+    }
+    private void nativeOnly(){
+        displayUnavailable=true;
+        if(connected)route(null);
+        connected=false;titleOutput.lost();
+        if(texture!=null)texture.setVisibility(View.GONE);
+        if(meter!=null)reset();
+        if(start!=null)start.finish();
+        Log.w("RotoFrameStats","Optional display unavailable; using the native game display");
+    }
+    private void finishTitle(){
+        graphics.rendered();titleReady=true;
+        if(start!=null)start.ready();
+    }
+    private void advanceDisplay(){
+        if(isFinishing() || isDestroyed() || !TitleOutput.mayAttach(sceneSeen,foreground,hasWindowFocus()))return;
+        if(!game.needsImage){if(!titleReady)finishTitle();return;}
+        if(displayUnavailable){if(start!=null)start.finish();return;}
+        if(texture==null)return;
+        if(texture.getVisibility()!=View.VISIBLE)texture.setVisibility(View.VISIBLE);
+        if(output==null || connected)return;
+        // Only after super received the actual focus/resume callbacks and the
+        // signed Play branch ran on the original display. No simulated focus.
+        connected=route(output);
+        Log.i("RotoFrameStats","Output "+texture.getWidth()+"x"+texture.getHeight()+"; routed="+connected);
+        if(!connected){route(null);nativeOnly();return;}
+        titleOutput.begin(!titleReady);
+    }
     @Override protected void onDestroy(){if(start!=null)start.finish();if(panel!=null)panel.close();super.onDestroy();}
     void setSaturation(float amount){
         if(texture==null)return;
@@ -268,22 +317,36 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
     void refreshMeter(){if(meter==null)return;FrameLayout.LayoutParams p=(FrameLayout.LayoutParams)meter.getLayoutParams();if(p!=null){int n=panel.prefs.getInt("corner",0);p.gravity=(n<2?Gravity.BOTTOM:Gravity.TOP)|((n&1)==0?Gravity.LEFT:Gravity.RIGHT);meter.setLayoutParams(p);}meter.setTextColor(panel.color());drawMeter();watchHeat();}
     private boolean readingMenu;
     void readingMenu(boolean on){readingMenu=on;if(meter!=null){meter.setImportantForAccessibility(on?View.IMPORTANT_FOR_ACCESSIBILITY_NO:View.IMPORTANT_FOR_ACCESSIBILITY_YES);if(!on)drawMeter();}}
-    private void drawMeter(){if(meter==null||readingMenu)return;boolean fps=panel.prefs.getBoolean("fps",true),ms=panel.prefs.getBoolean("ms",true);meter.setText((fps?(displayedFps==0?"—":String.valueOf(displayedFps))+" FPS":"")+(fps&&ms?" · ":"")+(ms?(displayedFps==0?"—":String.format(Locale.ROOT,"%.1f",displayedMs))+" ms":""));meter.setAlpha(fps||ms?.5f:0f);}
+    private void drawMeter(){if(meter==null||readingMenu)return;if(displayUnavailable){meter.setText("Frame stats unavailable");return;}boolean fps=panel.prefs.getBoolean("fps",true),ms=panel.prefs.getBoolean("ms",true);meter.setText((fps?(displayedFps==0?"—":String.valueOf(displayedFps))+" FPS":"")+(fps&&ms?" · ":"")+(ms?(displayedFps==0?"—":String.format(Locale.ROOT,"%.1f",displayedMs))+" ms":""));meter.setAlpha(fps||ms?.5f:0f);}
     private void reset(){if(traceFrames)stamps.setLength(0);first=last=displayedFps=0;intervals=0;drawMeter();}
     private void watchHeat(){if(heat!=null){heat.configure(panel.prefs.getBoolean("battery",true),panel.prefs.getBoolean("thermal",true),panel.color(),panel.prefs.getInt("corner",0),panel.prefs.contains("corner")?panel.dp(5)+(meter.getAlpha()>0?meter.getLineHeight()+panel.dp(5):0):-1);heat.show(foreground && meter.getVisibility()==View.VISIBLE);}}
-    @Override protected void onResume(){super.onResume();foreground=true;if(comparingSongs)auditionGate.start();reset();watchHeat();}
+    @Override protected void onResume(){super.onResume();foreground=true;if(comparingSongs)auditionGate.start();reset();watchHeat();advanceDisplay();}
+    @Override public void onWindowFocusChanged(boolean focused){super.onWindowFocusChanged(focused);if(focused)advanceDisplay();}
     @Override protected void onPause(){foreground=false;stopPreview();watchHeat();reset();super.onPause();}
     @Override public void onSurfaceTextureAvailable(SurfaceTexture s,int w,int h){
-        s.setDefaultBufferSize(w,h);output=new Surface(s);connected=route(output);Log.i("RotoFrameStats", "Output "+w+"x"+h+"; routed="+connected);
-        if(!connected){route(null);meter.setText("Frame stats unavailable");texture.post(()->texture.setVisibility(View.GONE));}
+        s.setDefaultBufferSize(w,h);output=new Surface(s);advanceDisplay();
     }
     @Override public void onSurfaceTextureSizeChanged(SurfaceTexture s,int w,int h){s.setDefaultBufferSize(w,h);reset();}
-    @Override public boolean onSurfaceTextureDestroyed(SurfaceTexture s){if(connected)route(null);connected=false;if(output!=null){output.release();output=null;}reset();return true;}
+    @Override public boolean onSurfaceTextureDestroyed(SurfaceTexture s){if(connected)route(null);connected=false;titleOutput.lost();if(output!=null){output.release();output=null;}reset();return true;}
     @Override public void onSurfaceTextureUpdated(SurfaceTexture s){
-        if(!connected||!foreground||meter.getVisibility()!=View.VISIBLE)return;
+        if(!connected||!foreground)return;
         long stamp=s.getTimestamp(); // producer's unscaled monotonic ns; redraws of our text never count
         if(!seenBuffer){Log.i("RotoFrameStats", "Received first game image; positive timestamp="+(stamp>0));seenBuffer=true;}
-        if(stamp<=0||stamp==last)return;
+        if(!titleOutput.live() && hasWindowFocus()){
+            switch(titleOutput.buffer(stamp)){
+                case CHECK_SCENE:
+                    questionPulse=!questionPulse;
+                    unity("1989 title output","set_text",questionPulse?"a":"b");break;
+                case PRESENTED:
+                    if(!titleReady){
+                        if(Log.isLoggable("RotoStartup",Log.DEBUG))Log.d("RotoStartup","Focused title output "+titleOutput.first+" "+titleOutput.asked+" "+titleOutput.last);
+                        finishTitle();
+                    }
+                    break;
+                default:break;
+            }
+        }
+        if(meter.getVisibility()!=View.VISIBLE || stamp<=0 || stamp==last)return;
         trace(stamp);
         if(last==0||stamp<last||stamp-last>3_000_000_000L){first=last=stamp;intervals=0;return;}
         last=stamp;intervals++;

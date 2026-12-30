@@ -59,8 +59,8 @@ def record_stop(r,pkg,take,stage):
         pid=obs['pid'];obs['loadingSignals']=[]
         if re.fullmatch(r'\d+',pid):
             lines=r.adb('logcat','--pid',pid,'-d','-v','raw','RotoStartup:D','*:S').splitlines()
-            allowed={'Loading strip attached','Play branch signalled','Play branch ready','Fail open without Play signal'}
-            obs['loadingSignals']=[s for s in lines if s in allowed][-8:]
+            allowed={'Loading strip attached','Native Play branch active','Play branch signalled','Play branch ready','Fail open without Play signal'}
+            obs['loadingSignals']=[s for s in lines if s in allowed or re.fullmatch(r'Focused title output(?: \d{1,20}){3}',s)][-10:]
         (r.OUT/(take+'-'+stage+'-startup.json')).write_text(json.dumps(obs,indent=2)+'\n')
         print('::notice title=Benchmark launch stage::'+json.dumps(obs,separators=(',',':')),flush=True)
         if stage.endswith('title'):stopped_title(r,take+'-'+stage)

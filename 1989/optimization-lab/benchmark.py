@@ -27,7 +27,12 @@ def take(intro,label,cold_pid=None):
     time.sleep(2);intro.tap(P,340,390);options=r.base.REFS/'after-play-8s.png';boxes=((1170,628,1393,687),(626,25,827,67))
     # Keep BOTH original markers, including the entire Continue button. A visible
     # heat reading is not allowed to obscure it, even at the smaller render scale.
-    _,scores=r.base.get_frame(P,label+'-options.png',options,boxes)
+    try:_,scores=r.base.get_frame(P,label+'-options.png',options,boxes)
+    except RuntimeError:
+        if cold_pid is not None:
+            from cold_launch import record_stop
+            record_stop(r,P,label,'cold-play')
+        raise
     print('::notice title=Stock Options lettering::'+json.dumps({'take':label,'continue':scores[0],'heading':scores[1]}),flush=True)
     time.sleep(1);intro.tap(P,870,240);vis=r.base.REFS/'after-visuals.png';vbox=((60,36,217,82),(621,24,831,72))
     intro.frame(P,label+'-visuals',vis,vbox);time.sleep(1);intro.tap(P,1126,384);time.sleep(1)

@@ -7,12 +7,12 @@ import android.os.Looper;
 import android.view.*;
 import android.widget.*;
 
-/** Progress follows actual producer milestones. The final edge comes from the signed
- * scene's active Play button, not screen brightness, a countdown or an Android timer. */
+/** The final edge requires the scene's active Play branch. When routing a Stats
+ * texture, the owner also waits for its scene reply and a following game buffer. */
 final class StartupScreen {
     private final FrameLayout root,page;private final View rail;
     private final Handler main=new Handler(Looper.getMainLooper());
-    private final Runnable timeout=()->{debug("Fail open without Play signal");finish();};
+    private final Runnable timeout;
     private static void debug(String s){if(android.util.Log.isLoggable("RotoStartup",android.util.Log.DEBUG))android.util.Log.d("RotoStartup",s);}
     private final TextureView texture;private final Bitmap pixel=Bitmap.createBitmap(1,1,Bitmap.Config.ARGB_8888);
     // Work indicator, NOT a time estimate or a claimed fraction of Unity assets.
@@ -25,7 +25,8 @@ final class StartupScreen {
         progress(.12f+.74f*cpu/(cpu+2200f));main.postDelayed(this,140);
     }};
     private final Runnable next=this::probe; private boolean done;private float fraction;
-    StartupScreen(FrameLayout root,TextureView texture){
+    StartupScreen(FrameLayout root,TextureView texture,Runnable failed){
+        timeout=()->{if(!done){debug("Fail open without Play signal");finish();failed.run();}};
         this.root=root;this.texture=texture;Context c=root.getContext();float d=c.getResources().getDisplayMetrics().density;
         page=new FrameLayout(c);page.setBackgroundColor(0xfe000000);page.setFocusable(false);page.setClickable(false);
         LinearLayout box=new LinearLayout(c);box.setOrientation(1);box.setGravity(Gravity.CENTER);page.addView(box,new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER));

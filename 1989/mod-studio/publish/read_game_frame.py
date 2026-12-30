@@ -42,9 +42,9 @@ def handoff_state(r, first):
             return max((int(word) for row in rows if all(re.fullmatch(r'\d{8,20}',n) for n in row) for word in row),default=None)
         def same():return r.base.foreground()==r.COPY and r.shell('pidof',r.COPY)==first
         here=same();a=latest();time.sleep(2);b=latest()
-        allowed={'Loading strip attached','Play branch signalled','Play branch ready','Fail open without Play signal'}
+        allowed={'Loading strip attached','Native Play branch active','Play branch signalled','Play branch ready','Fail open without Play signal'}
         rec=dict(installerPid=int(first),sameProcess=here and same(),producerStamps=[a,b],
-                 loading=[s for s in log('RotoStartup:D') if s in allowed][-8:])
+                 loading=[s for s in log('RotoStartup:D') if s in allowed or re.fullmatch(r'Focused title output(?: \d{1,20}){3}',s)][-10:])
         print('::notice title=Stopped installer session::'+json.dumps(rec),flush=True)
     except Exception as err:
         print('::notice title=Installer diagnostic unavailable::'+type(err).__name__,flush=True)
