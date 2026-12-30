@@ -1,10 +1,10 @@
 {
-  "profile": "budget-rehearsal",
-  "inspection": "first-play-stop",
-  "source": "ceb9be032019584ba0cffe91b8c8bd6ca08e5143",
-  "run": 52760284971,
+  "profile": "retention",
+  "inspection": "populated-stats",
+  "source": "69f71a66bf6adb1a1a0e8d6a7a13814ae39add94",
+  "run": 52764340508,
   "attempt": 1,
-  "job": 163299003871,
-  "archive": 18244569070,
-  "digest": "sha256:bcf31a86f3e918032b8ca71f790a5dc52a50fe980aa0b0f4d2eee63e2a552b30"
+  "job": 163312806514,
+  "archive": 18247189916,
+  "digest": "sha256:1bd53ceae6d427e6bed9f346b5c9b082795b2da811c3da571a602f15a49e7eb3"
 }

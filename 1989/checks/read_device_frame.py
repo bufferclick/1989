@@ -32,7 +32,7 @@ def verified_archive(row):
     workflow, name, archive = PROFILES[row['profile']]
     kind = row.get('inspection', 'last-frame')
     inspections = {'skin': {'last-frame', 'whole-body', 'paired-models'},
-                   'retention': {'last-frame', 'retention-stop'}, 'budget': {'last-frame', 'cold-title'}, 'budget-rehearsal': {'first-play-stop'}, 'hunt': {'hunt-cue'}, 'settings': {'pause-slider','visuals-knobs'}, 'controls': {'live-hud','save-handoff','controls-board'}, 'menu': {'library-screen'}}
+                   'retention': {'last-frame', 'retention-stop', 'populated-stats'}, 'budget': {'last-frame', 'cold-title'}, 'budget-rehearsal': {'first-play-stop'}, 'hunt': {'hunt-cue'}, 'settings': {'pause-slider','visuals-knobs'}, 'controls': {'live-hud','save-handoff','controls-board'}, 'menu': {'library-screen'}}
     assert kind in inspections[row['profile']]
     # A displayed library or paired visual comparison must come from a passing job.
     conclusion = 'success' if kind in ('paired-models','library-screen','controls-board') else 'failure'
@@ -44,24 +44,31 @@ def verified_archive(row):
         REPO, BRANCH, row['source'], f'.github/workflows/{workflow}.yml', 'push')
     # The ordinary build uses a separate AVD and can run for another half hour.
     # A completed failed retention step cannot turn into a passing receipt.
-    running=kind=='retention-stop' and run['status']=='in_progress'
-    assert running or run['conclusion']==conclusion
-    if kind in ('cold-title','first-play-stop'):
-        # Pin the failed execution as well as the run. Each budget repeat has
-        # its own device, last-frame.png and identically named archive.
+    # Judge a build-time Stats capture by its completed step. A later failure
+    # in an independent trial cannot invalidate the artifact OR qualify the run.
+    stats_step=kind=='populated-stats'
+    running=kind in ('retention-stop','populated-stats') and run['status']=='in_progress'
+    completed={'success','failure'} if stats_step else {conclusion}
+    assert running or run['conclusion'] in completed
+    if kind in ('cold-title','first-play-stop','populated-stats'):
+        # Pin the execution as well as the run. Repeats have their own devices
+        # and identically named archives.
         assert type(row['attempt']) is int and 1 <= row['attempt'] <= attempt
         attempt=row['attempt']
     job, = [j for j in json.loads(get(f'{route}/attempts/{attempt}/jobs'))['jobs'] if j['id'] == row['job']]
     assert job['run_id']==row['run'] and job['run_attempt']==attempt
-    assert job['head_sha'] == row['source'] and job['name'] == name and (job['conclusion']==conclusion or running and job['status']=='in_progress')
+    assert job['head_sha'] == row['source'] and job['name'] == name
+    assert job['conclusion'] in completed or (running and job['status']=='in_progress')
     if row['profile']=='retention':
-        step,=[s for s in job['steps'] if s['name']=='Retain a populated public save across both in-place updates']
-        assert step['conclusion']=='failure' and kind in ('last-frame','retention-stop')
-        if kind=='retention-stop':
+        step_name=('Update the public populated Stats game and play from the installer' if stats_step else
+                   'Retain a populated public save across both in-place updates')
+        step,=[s for s in job['steps'] if s['name']==step_name]
+        assert step['status']=='completed' and step['conclusion']==('success' if stats_step else 'failure')
+        if kind=='retention-stop' or stats_step:
             upload,=[s for s in job['steps'] if s['name']=='Keep the retention result and Shop frames (no APK or settings documents)'];assert upload['conclusion']=='success'
     a, = [a for a in json.loads(get(route+'/artifacts'))['artifacts'] if a['id'] == row['archive']]
     assert (a['name'], a['digest']) == (archive, row['digest']) and not a['expired']
-    if kind=='retention-stop':assert step['completed_at']<=a['created_at']<=upload['completed_at']
+    if kind=='retention-stop' or stats_step:assert step['completed_at']<=a['created_at']<=upload['completed_at']
     else:assert job['started_at']<=a['created_at']<=job['completed_at']
     # Successful controls trials also contain the cold and imported HUD recordings.
     # A late benchmark stop can contain the completed A1, B1 and B2 captures.
@@ -221,7 +228,7 @@ def pause_slider(z):
     print('::notice title=Pause drag comparison::'+json.dumps({key:round(ImageStat.Stat(diff.crop(box)).mean[0],3) for key,box in [('sensitivity',(413,198,623,239)),('volume',(809,198,1030,239)),('panel',(350,130,1090,275)),('room',(1150,40,1390,310))]}),flush=True)
 
 
-def landscape_screen(z, name, title):
+def landscape_screen(z, name, title, *, max_bytes=26000):
     """One named device frame from the matching verified profile. No APK or settings document."""
     import base64
     from PIL import Image
@@ -234,8 +241,8 @@ def landscape_screen(z, name, title):
     for width,q in [(960,70),(864,67),(768,62),(688,59),(592,55),(512,52),(432,50)]:
         preview=page.resize((width,width//2),Image.Resampling.LANCZOS)
         out=io.BytesIO();preview.save(out,'JPEG',quality=q,optimize=True);data=out.getvalue()
-        if len(data)<=26000:break
-    assert len(data)<=26000
+        if len(data)<=max_bytes:break
+    assert len(data)<=max_bytes<=26000
     encoded=base64.b64encode(data).decode('ascii')
     meta=dict(original=hashlib.sha256(png).hexdigest(),jpegSHA256=hashlib.sha256(data).hexdigest(),bytes=len(data))
     for at in range(0,len(encoded),3500):
@@ -339,6 +346,11 @@ def main():
     if kind == 'budget-titles':
         budget_titles(row);return
     with zipfile.ZipFile(io.BytesIO(verified_archive(row))) as z:
+        if kind == 'populated-stats':
+            from review_stats_update import review
+            proof=review(z,member,ROOT,row);msg=json.dumps(proof,separators=(',',':'));assert len(msg)<3950
+            print('::notice title=Populated Stats installer check::'+msg,flush=True)
+            landscape_screen(z,'stats-update/installer-handoff-title.png','Playable installer title',max_bytes=20000);return
         if kind == 'first-play-stop':
             first_play_stop(z,row);return
         if kind == 'controls-board':
