@@ -108,5 +108,20 @@
     },
     "scope": "Normal title before the first tap. No Options or A1 gameplay measurement. Neither the previous fixture run nor another build can provide this comparison."
   },
-  "scope": "API 34 software-rendered emulators. The separate loading window did not eliminate the freeze. Matching screenshot digests are not native stack traces or a diagnosis of the phone."
+  "scope": "API 34 software-rendered emulators. The separate loading window did not eliminate the freeze. Matching screenshot digests are not native stack traces or a diagnosis of the phone.",
+  "separateTrace": {
+    "run": 52809673119,
+    "job": 163467883384,
+    "observer": "3b6817fb26158df65854c8e2d24295f96cf0eb94",
+    "hostSha256": "8748125b4fece39af13888aafb42a7ccf302ef7de7058c805318254abbd746c0",
+    "archive": {
+      "id": 18265673457,
+      "digest": "sha256:714ec787ff885e52d9811496acdc72d0ad839b7e2e59c73911ed9538160fd575",
+      "size_in_bytes": 645
+    },
+    "coldTakesCompleted": true,
+    "stockFirstPlay": true,
+    "stalledThreadObserved": false,
+    "scope": "All four takes played under bounded Android tracing. No stopped signed process to localize. The stock trace is not a trace of either failed release-check process."
+  }
 }
