@@ -1,6 +1,6 @@
 {
   "profile": "retention",
-  "inspection": "populated-stats",
+  "inspection": "retention-stop",
   "source": "69f71a66bf6adb1a1a0e8d6a7a13814ae39add94",
   "run": 52764340508,
   "attempt": 1,

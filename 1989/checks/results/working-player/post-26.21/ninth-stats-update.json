@@ -1,0 +1,257 @@
+{
+  "plainRetentionStep": {
+    "name": "Retain a populated public save across both in-place updates",
+    "status": "completed",
+    "conclusion": "failure",
+    "number": 15,
+    "started_at": "2026-12-30T14:13:33Z",
+    "completed_at": "2026-12-30T14:27:56Z"
+  },
+  "scope": "Unissued build-time check on a disposable API 34 emulator with the issued 26.21 player. Not a public upgrade, handset report or either post-selection trial.",
+  "request": {
+    "profile": "retention",
+    "inspection": "populated-stats",
+    "source": "69f71a66bf6adb1a1a0e8d6a7a13814ae39add94",
+    "run": 52764340508,
+    "attempt": 1,
+    "job": 163312806514,
+    "archive": 18247189916,
+    "digest": "sha256:1bd53ceae6d427e6bed9f346b5c9b082795b2da811c3da571a602f15a49e7eb3"
+  },
+  "reader": {
+    "source": "ea3ec60e8afd090df80f0c8bf5fddd1239d79f00",
+    "run": 52770121488,
+    "job": 163332476430
+  },
+  "observation": {
+    "source": "69f71a66bf6adb1a1a0e8d6a7a13814ae39add94",
+    "run": 52764340508,
+    "receipt": "bb2a7eda720af082ceb66552b83d9a5b1f15b0fd76fa8532f6075b8a29567fdc",
+    "previousPlayer": "1bbf48168c37c26c2d76188797088aee4ee54e4062b5b372657d821dd4ece729",
+    "candidatePlayer": "49ce1e65f973f618c63a8bf56807d824ec7d7109b5645f94140b62368815c404",
+    "gameAfterPlayerUpdate": "93097bb4d954dd8d93fe32d18961aa724dd262be278ef62023c8c35aefe328e1",
+    "before": {
+      "package": "app.buffer.n1989.grannylegacy.modded",
+      "sha256": "93097bb4d954dd8d93fe32d18961aa724dd262be278ef62023c8c35aefe328e1",
+      "signerSha256": [
+        "e44210ec83244ec94523d530b08e7408481bada2ee898ab5aa0cedf9340007f2"
+      ],
+      "launcher": "app.buffer.n1989.game.StatsActivity",
+      "hostSha256": "c0027e5c9fa728b48f7373beff6846dc2ccae67003058f3b67a42f3a36baf638",
+      "playlist": [
+        [
+          "",
+          0.03999999910593033
+        ]
+      ],
+      "initialFadeAlpha": 1.0
+    },
+    "after": {
+      "package": "app.buffer.n1989.grannylegacy.modded",
+      "sha256": "ae9a7b7fa3d67a949a9ac54fff82fb29c1dd4e3a41a60ec101d93e0a80d9342f",
+      "signerSha256": [
+        "e44210ec83244ec94523d530b08e7408481bada2ee898ab5aa0cedf9340007f2"
+      ],
+      "launcher": "app.buffer.n1989.game.StatsActivity",
+      "hostSha256": "5a3c2905f138cd3f13efb501bbeea698d54c7fe1ef5ed63afcabe3284499d0ce",
+      "playlist": [
+        [
+          "",
+          0.03999999910593033
+        ]
+      ],
+      "initialFadeAlpha": 0.0,
+      "installerHandoff": {
+        "pid": 9364,
+        "selected": "OpenGL ES 3",
+        "active": "OpenGL ES 3.0 (OpenGL ES 3.0 SwiftShader 4.0.0.1)",
+        "output": {
+          "first": 429209706491,
+          "asked": 429427588109,
+          "afterReply": 429612651837
+        },
+        "coldPid": 9794,
+        "coldOutput": {
+          "first": 461222642663,
+          "asked": 461406172084,
+          "afterReply": 461593636542
+        }
+      }
+    },
+    "repair": {
+      "beforeBalance": 937.0,
+      "beforeOwned": true,
+      "oldSavedRenderer": "OpenGL ES 3",
+      "publicExportWithoutUnity": true,
+      "coldGameplay": {
+        "pid": 9794,
+        "hudSha256": "330dba97e1ec69e5575555f46ceb4fabf80b439aa5186daebbb8b220365087f0",
+        "pauseSha256": "96393348463b525a3cd3d4c4c373050c16cbb9694922944fba2279620467eb81"
+      },
+      "afterBalance": 937,
+      "afterOwned": true,
+      "newSelectedRenderer": "OpenGL ES 3",
+      "coldPlayable": true,
+      "resetFrom": "OpenGL ES 3",
+      "resetTo": "Auto",
+      "resetKeptExport": true
+    },
+    "frames": {
+      "installer-handoff-title": {
+        "sha256": "2c1081ca6e840924c47f484c8e49186cbaed62c635f60e9a50d5ed0389882670",
+        "overlaps": [
+          1.0,
+          0.995,
+          1.0,
+          1.0
+        ]
+      },
+      "installer-handoff-options": {
+        "sha256": "851f144bfc99bd26f0385f104624adba60a43d8eb2ccc379c0a1466894781963",
+        "overlaps": [
+          1.0,
+          1.0
+        ]
+      },
+      "first-cold-hud": {
+        "sha256": "330dba97e1ec69e5575555f46ceb4fabf80b439aa5186daebbb8b220365087f0",
+        "overlaps": [
+          1.0,
+          1.0
+        ]
+      },
+      "first-cold-pause": {
+        "sha256": "96393348463b525a3cd3d4c4c373050c16cbb9694922944fba2279620467eb81",
+        "overlaps": [
+          0.889,
+          1.0
+        ]
+      }
+    }
+  },
+  "preview": {
+    "original": "2c1081ca6e840924c47f484c8e49186cbaed62c635f60e9a50d5ed0389882670",
+    "bytes": 17269,
+    "sha256": "6d7b043f41b5bd69584c90d75273baf8bcc4bf6667841ca4d974c7971722304a"
+  },
+  "step": {
+    "name": "Update the public populated Stats game and play from the installer",
+    "status": "completed",
+    "conclusion": "success",
+    "number": 14,
+    "started_at": "2026-12-30T13:59:21Z",
+    "completed_at": "2026-12-30T14:13:33Z"
+  },
+  "archive": {
+    "id": 18247189916,
+    "name": "populated-save-retention",
+    "digest": "sha256:1bd53ceae6d427e6bed9f346b5c9b082795b2da811c3da571a602f15a49e7eb3",
+    "size_in_bytes": 7367009,
+    "created_at": "2026-12-30T14:27:57Z"
+  },
+  "release": {
+    "run": 52764340672,
+    "jobs": {
+      "select": {
+        "job": 163312807691,
+        "conclusion": "failure"
+      },
+      "release": {
+        "job": 163317725270,
+        "conclusion": "skipped"
+      },
+      "public-update": {
+        "job": 163317726520,
+        "conclusion": "skipped"
+      },
+      "public-game": {
+        "job": 163317726719,
+        "conclusion": "skipped"
+      },
+      "mods": {
+        "job": 163317727448,
+        "conclusion": "skipped"
+      }
+    }
+  },
+  "separateBoot": {
+    "run": 52764340661,
+    "job": 163312807058,
+    "attempt": 1,
+    "archive": {
+      "name": "observed-startup",
+      "id": 18246428125,
+      "digest": "sha256:2b53772260822b1488a4fcd2a1a6b5af33715a00fb9a3019f83da7f2233cc195",
+      "size_in_bytes": 3717723
+    },
+    "loading": [
+      "Loading strip attached",
+      "Fail open without Play signal"
+    ],
+    "observation": {
+      "stage": "loading-without-stats",
+      "package": "app.buffer.n1989.grannylegacy.modded",
+      "visibleTitle": false,
+      "pid": "7376",
+      "windowFocus": true,
+      "foreground": "app.buffer.n1989.grannylegacy.modded",
+      "lifecycle": [
+        "create",
+        "start",
+        "resume",
+        "top_resumed_gained"
+      ],
+      "unity": {
+        "engineInit": 0,
+        "graphicsDevice": 0,
+        "focusEvents": 0,
+        "pauseEvents": 0
+      },
+      "surfaceFrames": [
+        32,
+        32
+      ],
+      "frameContentChanged": false,
+      "lastCaptureSha256": "026109a0226a39e62776e73b58506d315b58de1a8fff7a25792c4a5c0bd54d4c"
+    },
+    "stop": "The without-Stats cold launch did not signal Play readiness within 75 seconds. The listener never sent its first Play tap."
+  },
+  "independentBudget": {
+    "run": 52764340604,
+    "job": 163312806731,
+    "takes": {
+      "A1": {
+        "fps": 2.89,
+        "launch": {
+          "fromScreen": "installer-options",
+          "fromPid": 6572,
+          "coldPid": 6879
+        }
+      },
+      "B1": {
+        "fps": 3.15,
+        "launch": {
+          "fromScreen": "installer-options",
+          "fromPid": 8379,
+          "coldPid": 8665
+        }
+      },
+      "B2": {
+        "fps": 3.14,
+        "launch": {
+          "fromScreen": "prior-hud",
+          "fromPid": 8665,
+          "coldPid": 9778
+        }
+      },
+      "A2": {
+        "fps": 2.92,
+        "launch": {
+          "fromScreen": "installer-options",
+          "fromPid": 11192,
+          "coldPid": 11493
+        }
+      }
+    }
+  }
+}
