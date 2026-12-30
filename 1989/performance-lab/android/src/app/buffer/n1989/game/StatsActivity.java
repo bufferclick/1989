@@ -65,17 +65,16 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
     private boolean gamePage(android.content.Intent i){
         if(panel==null || i==null || !android.content.Intent.ACTION_VIEW.equals(i.getAction()))return false;
         String u=i.getDataString();
-        if("roto1989-game://runtime/title-ready".equals(u)){
-            runOnUiThread(()->{
-                if(!sceneSeen && Log.isLoggable("RotoStartup",Log.DEBUG))Log.d("RotoStartup","Native Play branch active");
-                sceneSeen=true;if(hud!=null)hud.atTitle();advanceDisplay();
-            });return true;
-        }
-        if("roto1989-game://runtime/title-output".equals(u)){
-            runOnUiThread(()->{if(game.needsImage)titleOutput.replied();else nativeReply(NativeTitle.Query.LOCATE);});return true;
+        // Always leave the Unity callback before touching its display or
+        // changing the view hierarchy, even if delivered on Android's UI thread.
+        if("roto1989-game://runtime/native-title-located".equals(u)){
+            mainQueue.post(()->nativeReply(NativeTitle.Query.LOCATE));return true;
         }
         if("roto1989-game://runtime/native-title-confirmed".equals(u)){
-            if(!game.needsImage)runOnUiThread(()->nativeReply(NativeTitle.Query.CONFIRM));return true;
+            mainQueue.post(()->nativeReply(NativeTitle.Query.CONFIRM));return true;
+        }
+        if("roto1989-game://runtime/title-output".equals(u)){
+            mainQueue.post(()->{if(checkingOutput())titleOutput.replied();});return true;
         }
         if(game.better && "roto1989-game://runtime/controls".equals(u)){runOnUiThread(()->editHud(true));return true;}
         int pad="roto1989-game://runtime/hud-ready".equals(u)?-1:"roto1989-game://runtime/stick-ready".equals(u)?0:"roto1989-game://runtime/crouch-ready".equals(u)?2:-2;
@@ -86,7 +85,7 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         boolean page="roto1989-game://settings/visuals".equals(u);
         if(!page && !mods && !"roto1989-game://settings/render".equals(u))return false;
         if(graphics.observation==null)observeGameDrawContext();
-        runOnUiThread(()->{if(!isFinishing() && !isDestroyed()){graphics.rendered();if(page)rendererCaption();else if(mods)panel.mods();else panel.renderer();}});return true;
+        runOnUiThread(()->{if(!isFinishing() && !isDestroyed()){graphics.rendered();if(page)rendererCaption();else if(mods){if(hud!=null)hud.atTitle();panel.mods();}else panel.renderer();}});return true;
     }
     @Override public void startActivity(android.content.Intent i){if(!gamePage(i))super.startActivity(i);}
     @Override public void startActivity(android.content.Intent i,Bundle options){if(!gamePage(i))super.startActivity(i,options);}
@@ -100,24 +99,24 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
     private final TrackPreview audition=new TrackPreview();private int previewEpoch;private String launchedApi;
     private final boolean[] mutePulse=new boolean[2];
     private final AuditionMute auditionGate=new AuditionMute(this::sendMute,this::playWhenQuiet);
-    private final android.os.Handler previewUi=new android.os.Handler(android.os.Looper.getMainLooper());
+    private final android.os.Handler mainQueue=new android.os.Handler(android.os.Looper.getMainLooper());
     private android.os.ParcelFileDescriptor pendingAudio;private boolean comparingSongs;
     private final Runnable unavailable=()->{stopPreview();panel.message("Preview unavailable. Kept the track selection.");};
     private void sendMute(boolean on){int i=on?1:0;mutePulse[i]=!mutePulse[i];unity("1989 audition "+(on?"on":"off"),"set_text",mutePulse[i]?"a":"b");}
     private static void closeAudio(android.os.ParcelFileDescriptor file){if(file!=null)try{file.close();}catch(java.io.IOException ignored){}}
-    private void cancelClip(){previewEpoch++;previewUi.removeCallbacks(unavailable);audition.stop();closeAudio(pendingAudio);pendingAudio=null;}
+    private void cancelClip(){previewEpoch++;mainQueue.removeCallbacks(unavailable);audition.stop();closeAudio(pendingAudio);pendingAudio=null;}
     void compareSongs(boolean open){cancelClip();comparingSongs=open;if(open && foreground)auditionGate.start();else auditionGate.stop();}
     // Stop leaves the comparison page quiet. Back/Close or backgrounding the
     // activity restores Unity, without writing a single game volume preference.
     void stopPreview(){cancelClip();if(!comparingSongs || !foreground)auditionGate.stop();}
     private void playWhenQuiet(){
         if(!auditionGate.quiet() || pendingAudio==null)return;
-        android.os.ParcelFileDescriptor file=pendingAudio;pendingAudio=null;previewUi.removeCallbacks(unavailable);
+        android.os.ParcelFileDescriptor file=pendingAudio;pendingAudio=null;mainQueue.removeCallbacks(unavailable);
         try{audition.play(file,unavailable,this::stopPreview);}catch(Exception e){unavailable.run();}
     }
     void preview(String key,boolean original){
         if(!comparingSongs || !foreground)return;cancelClip();int token=previewEpoch;
-        previewUi.removeCallbacks(unavailable);previewUi.postDelayed(unavailable,20000);auditionGate.start();
+        mainQueue.removeCallbacks(unavailable);mainQueue.postDelayed(unavailable,20000);auditionGate.start();
         new Thread(()->{
             android.os.ParcelFileDescriptor fd=null;
             try{Bundle req=new Bundle();req.putString("control",key);req.putBoolean("on",original);
@@ -188,13 +187,20 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
     private final TitleOutput titleOutput=new TitleOutput();
     private final NativeTitle nativeTitle=new NativeTitle();
     private SurfaceView nativeView;private int surfaceGeneration;
-    private boolean locatePulse,confirmPulse,firstTouch;
+    private boolean locatePulse,confirmPulse,firstTouch,traceFirstEnd;
     private final SurfaceHolder.Callback nativeChanges=new SurfaceHolder.Callback(){
         public void surfaceCreated(SurfaceHolder h){surfaceGeneration++;nativeTitle.lost();}
         public void surfaceChanged(SurfaceHolder h,int f,int w,int t){surfaceGeneration++;nativeTitle.lost();}
         public void surfaceDestroyed(SurfaceHolder h){nativeTitle.lost();}
     };
-    private boolean sceneSeen, titleReady, displayUnavailable, questionPulse;
+    private boolean titleReady, displayUnavailable, questionPulse;
+    private final Runnable attachOutput=this::advanceDisplay;
+    private final Runnable askOutput=()->{
+        if(checkingOutput() && titleOutput.send()){
+            questionPulse=!questionPulse;
+            unity("1989 title output","set_text",questionPulse?"a":"b");
+        }
+    };
     private Surface output;
     private boolean connected, foreground;
     private long first, last;
@@ -224,15 +230,25 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
     // input batch. Do not consume/replay events or start a high-frequency polling loop.
     @Override public boolean dispatchTouchEvent(android.view.MotionEvent event) {
         int action=event.getActionMasked();
-        if(!firstTouch && action==android.view.MotionEvent.ACTION_DOWN && game!=null && !game.needsImage){
-            firstTouch=true;
-            if(Log.isLoggable("RotoStartup",Log.DEBUG))Log.d("RotoStartup","First native touch");
+        boolean down=!firstTouch && action==android.view.MotionEvent.ACTION_DOWN && game!=null;
+        boolean end=traceFirstEnd && (action==android.view.MotionEvent.ACTION_UP || action==android.view.MotionEvent.ACTION_CANCEL);
+        if(down){
+            firstTouch=true;traceFirstEnd=Log.isLoggable("RotoStartup",Log.DEBUG);
+            if(traceFirstEnd && !game.needsImage)Log.d("RotoStartup","First native touch");
         }
         if (quickTouch && (action==android.view.MotionEvent.ACTION_DOWN || action==android.view.MotionEvent.ACTION_POINTER_DOWN)
                 && event.isFromSource(android.view.InputDevice.SOURCE_TOUCHSCREEN)) {
             getWindow().getDecorView().requestUnbufferedDispatch(event);
         }
-        return super.dispatchTouchEvent(event);
+        // Observe only the first system gesture in an opted-in device check.
+        // Android handling a gesture is not proof that Unity opened Options.
+        boolean handled=super.dispatchTouchEvent(event);
+        if(traceFirstEnd && (down || end)){
+            String phase=down?"down":action==android.view.MotionEvent.ACTION_UP?"up":"cancel";
+            Log.d("RotoStartup","First dispatch "+phase+" ready="+titleReady+" focused="+hasWindowFocus()+" playerFocus="+(player!=null && player.hasFocus())+" handled="+handled);
+            if(end)traceFirstEnd=false;
+        }
+        return handled;
     }
     @Override protected void onCreate(Bundle state) {
         // Composite the draw-only loading UI the same way with or without Stats.
@@ -243,7 +259,7 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         // Android can restore a Bundle into a newly created process. It is not
         // evidence that this Unity instance has ever rendered an interactive title.
         boolean loading=state==null || state.getLong("1989.engine.process",-1)!=android.os.Process.getStartElapsedRealtime() || !state.getBoolean("1989.title.seen");
-        sceneSeen=titleReady=!loading;
+        titleReady=!loading;
         super.onCreate(state);
         FrameLayout content=findViewById(android.R.id.content);
         // A held stick and a second finger on crouch must stay in the same Unity
@@ -275,8 +291,7 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         if(loading)attachLoading(content);
     }
     private void attachLoading(FrameLayout root){
-        start=new StartupScreen(root,game.needsImage?null:this::queryNativeTitle,this::loadingFailed);
-        if(titleReady)start.ready();else advanceDisplay();
+        start=new StartupScreen(root,this::queryNativeTitle,this::loadingFailed);
     }
     private static SurfaceView findSurface(View v){
         if(v instanceof SurfaceView)return (SurfaceView)v;
@@ -297,9 +312,9 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         return nativeView!=null && nativeView.isShown() && nativeView.getWidth()>1 && nativeView.getHeight()>1 && nativeView.getHolder().getSurface().isValid()?surfaceGeneration:-1;
     }
     private void queryNativeTitle(){
-        if(game.needsImage)return;
+        if(connected)return;
         switch(nativeTitle.poll(nativeSurface(),android.os.SystemClock.uptimeMillis())){
-            case LOCATE:locatePulse=!locatePulse;unity("1989 title output","set_text",locatePulse?"a":"b");break;
+            case LOCATE:locatePulse=!locatePulse;unity("1989 native title locate","set_text",locatePulse?"a":"b");break;
             case CONFIRM:confirmPulse=!confirmPulse;unity("1989 native title confirm","set_text",confirmPulse?"a":"b");break;
             default:break;
         }
@@ -307,9 +322,9 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
     private void nativeReply(NativeTitle.Query reply){
         if(!nativeTitle.accept(reply,nativeSurface()))return;
         if(Log.isLoggable("RotoStartup",Log.DEBUG))Log.d("RotoStartup",reply==NativeTitle.Query.LOCATE?"Native title located":"Native title confirmed");
-        // The second separate receiver can only answer while the Play branch is
-        // still active. No external surface, Stats meter, focus event or tap.
-        if(reply==NativeTitle.Query.CONFIRM){forgetNative();finishTitle();}
+        if(reply!=NativeTitle.Query.CONFIRM)return;
+        if(game.needsImage && !displayUnavailable)scheduleDisplay();
+        else{forgetNative();finishTitle();}
     }
     private void loadingFailed(){
         forgetNative();
@@ -330,22 +345,30 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         graphics.rendered();titleReady=true;
         if(start!=null)start.ready();
     }
+    private boolean checkingOutput(){
+        return connected && !titleReady && foreground && hasWindowFocus() && !isFinishing() && !isDestroyed();
+    }
+    private void scheduleDisplay(){
+        if(game.needsImage){mainQueue.removeCallbacks(attachOutput);mainQueue.post(attachOutput);}
+    }
+    private void lostFocus(){
+        nativeTitle.lost();mainQueue.removeCallbacks(askOutput);
+        if(connected && !titleReady)titleOutput.begin(true);
+    }
     private void advanceDisplay(){
-        if(isFinishing() || isDestroyed())return;
-        if(!game.needsImage)return; // Queried from the main queue, never inside a Unity lifecycle callback.
-        if(!TitleOutput.mayAttach(sceneSeen,foreground,hasWindowFocus()))return;
-        if(displayUnavailable){if(start!=null)start.finish();return;}
-        if(texture==null)return;
+        if(isFinishing() || isDestroyed() || connected || displayUnavailable || texture==null)return;
+        // Recheck on the main queue, not inside an engine focus callback or
+        // a TextureView draw. Confirm on a replaced native surface again.
+        if(!TitleOutput.mayAttach(titleReady || nativeTitle.confirmed(nativeSurface()),foreground,hasWindowFocus()))return;
         if(texture.getVisibility()!=View.VISIBLE)texture.setVisibility(View.VISIBLE);
-        if(output==null || connected)return;
-        // Only after super received the actual focus/resume callbacks and the
-        // signed Play branch ran on the original display. No simulated focus.
+        if(output==null)return;
         connected=route(output);
         Log.i("RotoFrameStats","Output "+texture.getWidth()+"x"+texture.getHeight()+"; routed="+connected);
         if(!connected){route(null);nativeOnly();return;}
-        titleOutput.begin(!titleReady);
+        if(!titleReady && Log.isLoggable("RotoStartup",Log.DEBUG))Log.d("RotoStartup","Native Play branch active");
+        forgetNative();titleOutput.begin(!titleReady);
     }
-    @Override protected void onDestroy(){forgetNative();if(start!=null)start.finish();if(panel!=null)panel.close();super.onDestroy();}
+    @Override protected void onDestroy(){mainQueue.removeCallbacks(attachOutput);mainQueue.removeCallbacks(askOutput);forgetNative();if(start!=null)start.finish();if(panel!=null)panel.close();super.onDestroy();}
     void setSaturation(float amount){
         if(texture==null)return;
         if (amount==1f) { texture.setLayerPaint(new android.graphics.Paint()); return; }
@@ -373,23 +396,22 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
     private void drawMeter(){if(meter==null||readingMenu)return;if(displayUnavailable){meter.setText("Frame stats unavailable");return;}boolean fps=panel.prefs.getBoolean("fps",true),ms=panel.prefs.getBoolean("ms",true);meter.setText((fps?(displayedFps==0?"—":String.valueOf(displayedFps))+" FPS":"")+(fps&&ms?" · ":"")+(ms?(displayedFps==0?"—":String.format(Locale.ROOT,"%.1f",displayedMs))+" ms":""));meter.setAlpha(fps||ms?.5f:0f);}
     private void reset(){if(traceFrames)stamps.setLength(0);first=last=displayedFps=0;intervals=0;drawMeter();}
     private void watchHeat(){if(heat!=null){heat.configure(panel.prefs.getBoolean("battery",true),panel.prefs.getBoolean("thermal",true),panel.color(),panel.prefs.getInt("corner",0),panel.prefs.contains("corner")?panel.dp(5)+(meter.getAlpha()>0?meter.getLineHeight()+panel.dp(5):0):-1);heat.show(foreground && meter.getVisibility()==View.VISIBLE);}}
-    @Override protected void onResume(){super.onResume();foreground=true;if(comparingSongs)auditionGate.start();reset();watchHeat();advanceDisplay();}
-    @Override public void onWindowFocusChanged(boolean focused){super.onWindowFocusChanged(focused);if(focused)advanceDisplay();else nativeTitle.lost();}
-    @Override protected void onPause(){foreground=false;nativeTitle.lost();stopPreview();watchHeat();reset();super.onPause();}
+    @Override protected void onResume(){super.onResume();foreground=true;if(comparingSongs)auditionGate.start();reset();watchHeat();scheduleDisplay();}
+    @Override public void onWindowFocusChanged(boolean focused){super.onWindowFocusChanged(focused);if(focused)scheduleDisplay();else lostFocus();}
+    @Override protected void onPause(){foreground=false;lostFocus();stopPreview();watchHeat();reset();super.onPause();}
     @Override public void onSurfaceTextureAvailable(SurfaceTexture s,int w,int h){
-        s.setDefaultBufferSize(w,h);output=new Surface(s);advanceDisplay();
+        s.setDefaultBufferSize(w,h);output=new Surface(s);scheduleDisplay();
     }
-    @Override public void onSurfaceTextureSizeChanged(SurfaceTexture s,int w,int h){s.setDefaultBufferSize(w,h);reset();}
-    @Override public boolean onSurfaceTextureDestroyed(SurfaceTexture s){if(connected)route(null);connected=false;titleOutput.lost();if(output!=null){output.release();output=null;}reset();return true;}
+    @Override public void onSurfaceTextureSizeChanged(SurfaceTexture s,int w,int h){s.setDefaultBufferSize(w,h);reset();if(connected && !titleReady){mainQueue.removeCallbacks(askOutput);titleOutput.begin(true);}}
+    @Override public boolean onSurfaceTextureDestroyed(SurfaceTexture s){mainQueue.removeCallbacks(askOutput);if(connected)route(null);connected=false;titleOutput.lost();if(output!=null){output.release();output=null;}reset();return true;}
     @Override public void onSurfaceTextureUpdated(SurfaceTexture s){
-        if(!connected||!foreground)return;
+        if(!connected || !foreground || isFinishing() || isDestroyed())return;
         long stamp=s.getTimestamp(); // producer's unscaled monotonic ns; redraws of our text never count
         if(!seenBuffer){Log.i("RotoFrameStats", "Received first game image; positive timestamp="+(stamp>0));seenBuffer=true;}
         if(!titleOutput.live() && hasWindowFocus()){
             switch(titleOutput.buffer(stamp)){
                 case CHECK_SCENE:
-                    questionPulse=!questionPulse;
-                    unity("1989 title output","set_text",questionPulse?"a":"b");break;
+                    mainQueue.removeCallbacks(askOutput);mainQueue.post(askOutput);break;
                 case PRESENTED:
                     if(!titleReady){
                         if(Log.isLoggable("RotoStartup",Log.DEBUG))Log.d("RotoStartup","Focused title output "+titleOutput.first+" "+titleOutput.asked+" "+titleOutput.last);

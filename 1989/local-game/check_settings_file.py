@@ -132,7 +132,23 @@ def run(after_boot=False):
     # Export at the cold title before starting another randomized Day 1. The game
     # is allowed to choose a new item Preset when Play starts a new run. Do not
     # exempt Preset (or any other key) from the document equality check above.
-    r.base.start(r.COPY,r.STATS_ACTIVITY);stick=_stick(enter_hud(r.COPY,intro,'transfer-restored'));thumb=sensitivity(r.COPY,intro,'transfer-restored-slider')
+    r.base.start(r.COPY,r.STATS_ACTIVITY)
+    if after_boot:
+        # Ordinary launcher, visible title, one Play. No wait on a log or
+        # second touch. Bind this late post-export action to its OWN process.
+        sys.path[:0]=[str(ROOT/'1989/mod-studio/publish'),str(ROOT/'1989/spawn-build')]
+        from focused_title import read as handoff
+        pid=r.shell('pidof',r.COPY)
+        try:
+            stick=_stick(enter_hud(r.COPY,intro,'transfer-restored'))
+            proofs['postExportFirstPlay']=handoff(r,pid,native=True)
+        except (AssertionError,RuntimeError):
+            from read_game_frame import handoff_state
+            from title_observation import record
+            handoff_state(r,pid,installer=False);record(r,r.COPY,'post-export-gameplay',False)
+            raise
+    else:stick=_stick(enter_hud(r.COPY,intro,'transfer-restored'))
+    thumb=sensitivity(r.COPY,intro,'transfer-restored-slider')
     from math import dist
     assert dist(other_stick,stick)>120 and dist(stick,layout['movedAt'])<=6 and abs(layout['sensitivityChosen']-thumb)<=2 and abs(other-thumb)>60, (layout,other,thumb,stick)
 

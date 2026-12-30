@@ -12,6 +12,12 @@ def verify(out):
     assert package=='app.buffer.n1989.player.rehearsal'
     settings=json.loads((out/'settings-check.json').read_bytes())
     boot=json.loads((out/'boot-check.json').read_bytes())
+    assert (settings['edition'],settings['run'],settings['source'])==(boot['edition'],boot['run'],boot['source'])
+    if boot['edition']=='26.22':
+        early=boot['coldObservations']['signedWithoutStats']['nativeFirstPlay'];late=settings['postExportFirstPlay']
+        assert early['pid']>0 and late['pid']>0 and early['pid']!=late['pid'] and late['events']==early['events']
+        stats=boot['coldObservations']['signed']['statsFirstPlay'];output=stats['output']
+        assert stats['pid']>0 and 0<output['first']<output['asked']<output['afterReply']
     manager=out/'1989.apk'
     assert settings['installedFixtureSha256']==hashlib.sha256(manager.read_bytes()).hexdigest()
     assert settings['fullDocumentMatchedAfterColdLaunch'] and settings['unknownKeyRejected'] and settings['purchaseRetained']

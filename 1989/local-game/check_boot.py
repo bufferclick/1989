@@ -43,10 +43,11 @@ def capture(pkg,activity,label,*,tap_on_ready=False):
             timing['readyAndTap']=round(time.monotonic()-started,3)
             r.base.get_frame(pkg,label+'-first-play.png',r.base.REFS/'after-play-8s.png',((1170,628,1393,687),(626,25,827,67)))
             timing['matchedOptions']=round(time.monotonic()-started,3)
+            sys.path.insert(0,str(ROOT/'1989/mod-studio/publish'));from focused_title import read as handoff
             if label=='without-stats':
-                sys.path.insert(0,str(ROOT/'1989/mod-studio/publish'));from focused_title import read as handoff
                 timing['nativeFirstPlay']=handoff(r,pid,native=True)
                 print('::notice title=Plain first Play opened Options::'+json.dumps(timing),flush=True)
+            else:timing['statsFirstPlay']={'pid':int(pid),'output':handoff(r,pid)}
     except Exception:
         if tap_on_ready:
             lines=r.adb('logcat','-d','-v','raw','-s','RotoStartup:D','*:S').splitlines();allowed={'Loading strip attached','Native Play branch active','Native title located','Native title confirmed','First native touch','Play branch signalled','Play branch ready','Fail open without Play signal'}

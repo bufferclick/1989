@@ -1,8 +1,8 @@
 package app.buffer.n1989.game;
 
-/** Cold startup on Unity's own SurfaceView. The title's one-shot animation is
- * a hint; it can run before the Android window is ready. Ask the active Play
- * branch itself. Only two distinct replies, on the same focused surface, can
+/** Cold startup on Unity's original SurfaceView, including before routing Stats.
+ * No activation callback while Unity is constructing its first frame: ask
+ * the active Play branch itself. Only two distinct replies, on the same focused surface, can
  * finish. Elapsed time limits question traffic; it never supplies an answer. */
 final class NativeTitle {
     enum Query { NONE, LOCATE, CONFIRM }
@@ -12,6 +12,7 @@ final class NativeTitle {
     private long due;
 
     void lost(){generation=-1;next=Query.LOCATE;pending=false;attempts=0;due=0;}
+    boolean confirmed(int surface){return surface>=0 && surface==generation && next==Query.NONE;}
     Query poll(int surface,long now){
         if(surface!=generation){lost();generation=surface;}
         if(surface<0 || next==Query.NONE || now<due)return Query.NONE;

@@ -50,8 +50,17 @@ def observe(r, pkg, stage, matched):
                 lastCaptureSha256=hashlib.sha256(image2).hexdigest() if image2 else None)
 
 
+def first_dispatch(r, pid):
+    """Fixed diagnostic vocabulary; no gesture coordinates or other log text."""
+    if not re.fullmatch(r'[1-9]\d*',pid):return []
+    lines=r.adb('logcat','--pid',pid,'-d','-v','raw','RotoStartup:D','*:S').splitlines()
+    return [s for s in lines if re.fullmatch(r'First dispatch (?:down|up|cancel)(?: (?:ready|focused|playerFocus|handled)=(?:true|false)){4}',s)][-2:]
+
+
 def record(r, pkg, stage, matched):
-    try: obs = observe(r,pkg,stage,matched)
+    try:
+        obs = observe(r,pkg,stage,matched)
+        if not matched:obs['firstDispatch']=first_dispatch(r,obs['pid'])
     except Exception as e: obs = dict(stage=stage,package=pkg,visibleTitle=matched,diagnosticUnavailable=type(e).__name__)
     (r.OUT/(stage+'-startup.json')).write_text(json.dumps(obs,indent=2)+'\n')
     print('::notice title=Android title observation::'+json.dumps(obs,separators=(',',':')),flush=True)

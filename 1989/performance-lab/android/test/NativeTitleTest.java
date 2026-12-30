@@ -17,7 +17,9 @@ public final class NativeTitleTest {
         check(t.poll(3,50010)==LOCATE && !t.accept(CONFIRM,3));
         check(t.accept(LOCATE,3) && t.poll(3,50011)==CONFIRM);t.lost();
         check(!t.accept(CONFIRM,3) && t.poll(3,50013)==LOCATE && t.accept(LOCATE,3));
-        check(t.poll(3,50014)==CONFIRM && t.accept(CONFIRM,3));
+        check(!t.confirmed(3) && t.poll(3,50014)==CONFIRM && t.accept(CONFIRM,3));
+        check(t.confirmed(3) && !t.confirmed(-1) && !t.confirmed(4));
         check(t.poll(3,90000)==NONE && !t.accept(CONFIRM,3));
+        t.lost();check(!t.confirmed(3));
     }
 }

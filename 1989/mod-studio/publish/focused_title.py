@@ -4,11 +4,14 @@ import re
 
 def producer_handoff(lines):
     pattern = r'Focused title output (\d{1,20}) (\d{1,20}) (\d{1,20})'
-    keys = {'Native Play branch active', 'Play branch signalled', 'Play branch ready', 'Fail open without Play signal'}
+    native = ['Native title located', 'Native title confirmed']
+    end = ['Play branch signalled', 'Play branch ready']
+    keys = {*native, *end, 'Native Play branch active', 'Fail open without Play signal'}
     events = [s for s in lines if s in keys or s.startswith('Focused title output ')]
-    assert len(events) == 4 and events[0] == 'Native Play branch active' and events[2:] == [
-        'Play branch signalled', 'Play branch ready'], ('Missing or ambiguous first Stats handoff', events)
-    match = re.fullmatch(pattern, events[1]); assert match, 'No focused producer/scene reply'
+    # A replaced native surface may require another pair. Only the final pair
+    # can lead to the actual route, then the independent post-route response.
+    assert len(events)>=6 and all(s in native for s in events[:-6]) and events[-6:-3]==native+['Native Play branch active'] and events[-2:]==end, ('Missing or ambiguous first Stats handoff', events)
+    match = re.fullmatch(pattern, events[-3]); assert match, 'No focused producer/scene reply'
     first, asked, following = map(int, match.groups())
     assert 0 < first < asked < following, 'Replayed or out-of-order game buffers'
     return dict(first=first, asked=asked, afterReply=following)

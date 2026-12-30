@@ -27,8 +27,14 @@ def take(intro,label,cold_pid=None):
     time.sleep(2);intro.tap(P,340,390);options=r.base.REFS/'after-play-8s.png';boxes=((1170,628,1393,687),(626,25,827,67))
     # Keep BOTH original markers, including the entire Continue button. A visible
     # heat reading is not allowed to obscure it, even at the smaller render scale.
-    try:_,scores=r.base.get_frame(P,label+'-options.png',options,boxes)
-    except RuntimeError:
+    try:
+        _,scores=r.base.get_frame(P,label+'-options.png',options,boxes)
+        if cold_pid is not None:
+            # A bright native title after the Stats timeout isn't a routed take.
+            # Read only after the ordinary first Play; never send it again.
+            from focused_title import read
+            handoff=read(r,str(cold_pid))
+    except (RuntimeError,AssertionError):
         if cold_pid is not None:
             from cold_launch import record_stop
             record_stop(r,P,label,'cold-play')
@@ -54,6 +60,7 @@ def take(intro,label,cold_pid=None):
     r.shell('logcat','-c');time.sleep(24)
     log=r.adb('logcat','-d','-v','raw','--pid',pid,'RotoBench:D','*:S');stamps=[int(n) for line in log.splitlines() if re.fullmatch(r'(?:\d{8,}\s*)+',line.strip()) for n in line.split()];result=summarize(stamps)
     (OUT/(label+'-timestamps.json')).write_text(json.dumps(stamps)+'\n');result['displayed']=meter(P,label+'-meter.png');result.update(grannyEnabled=False,limit=mode,limitText=txt,captionIoU=score,optionsIoU=dict(heading=scores[1],continueButton=scores[0]))
+    if cold_pid is not None:result['firstPlayOutput']=handoff
     # Clock includes adb injection, capture and detection. It is NOT touch-to-photon latency.
     bounds=[]
     for i in range(3):

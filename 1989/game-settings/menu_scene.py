@@ -47,16 +47,14 @@ def author(level,data):
     from entry_fade import clear_entry_curtain
     curtain=ui.component('UI/BlackFade','UnityEngine.UI.Image')
     clear_entry_curtain(b.existing(curtain.path_id),curtain.path_id,level.typed(ui.component('GameManager','MainMenu'))['BlackFade'])
-    from scene_signal import signal
     play_button=ui.component('UI/FirstPart/PlayB','UnityEngine.UI.Button');play_state=level.typed(play_button)
     require(play_state['m_Enabled'] and play_state['m_Interactable'],'Expected the active Play input component')
-    signal(b,level,b.named('UI/FirstPart/PlayB').path_id,'1989 title input','title-ready',ui.component('UI/PartVisuals/FPSSlider','UnityEngine.UI.Slider'))
     inp=b.sf.objects[4542];src=level.typed(inp);n=level.node(inp);field=next(k for k in ('m_OnValueChanged','m_OnValueChange') if k in src)
-    # Fixed invisible receivers *under Play*, not on the whole Canvas. Stats
-    # checks the first after rerouting display zero. A native SurfaceView asks
-    # both in sequence, even if it missed Play's one-shot activation animation.
-    # Neither receiver invokes Play, changes focus or touches a saved setting.
-    for name,reply in [('1989 title output','title-output'),('1989 native title confirm','native-title-confirmed')]:
+    # No animation or Android OpenURL during the title's first activation.
+    # Both display paths ask Locate -> Confirm on the original, focused game
+    # surface. Stats asks its OWN receiver after switching outputs: a delayed
+    # native reply must not stand in for a reply on the routed game display.
+    for name,reply in [('1989 native title locate','native-title-located'),('1989 native title confirm','native-title-confirmed'),('1989 title output','title-output')]:
         go,_=ui.rect(name,b.named('UI/FirstPart/PlayB').path_id,0,0,1,1)
         probe=empty(n);probe.update(m_GameObject=ref(go),m_Enabled=1,m_Script=src['m_Script'],m_ReadOnly=True,m_CharacterLimit=1)
         probe[field]['m_PersistentCalls']['m_Calls']=[ui.url('roto1989-game://runtime/'+reply)]

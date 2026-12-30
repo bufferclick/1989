@@ -43,7 +43,9 @@ def handoff_state(r, first, *, installer=True):
         def same():return r.base.foreground()==r.COPY and r.shell('pidof',r.COPY)==first
         here=same();a=latest();time.sleep(2);b=latest()
         allowed={'Loading strip attached','Native Play branch active','Native title located','Native title confirmed','First native touch','Play branch signalled','Play branch ready','Fail open without Play signal'}
-        rec=dict(sameProcess=here and same(),producerStamps=[a,b],
+        sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'spawn-build'))
+        from title_observation import first_dispatch
+        rec=dict(sameProcess=here and same(),producerStamps=[a,b],firstDispatch=first_dispatch(r,first),
                  loading=[s for s in log('RotoStartup:D') if s in allowed or re.fullmatch(r'Focused title output(?: \d{1,20}){3}',s)][-10:])
         rec['installerPid' if installer else 'coldPid']=int(first)
         print('::notice title='+('Stopped installer session' if installer else 'Stopped plain cold session')+'::'+json.dumps(rec),flush=True)
