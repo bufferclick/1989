@@ -253,5 +253,36 @@
         }
       }
     }
+  },
+  "plainRetentionCapture": {
+    "reader": 52770262784,
+    "job": 163332963658,
+    "observation": {
+      "retainedCaptures": {
+        "old-owned.png": "198505b7c8178ae0fd73b33badf293713fb7fe9d96147308a24b8e665e3c925f",
+        "new-owned.png": "667203ccff6a7243ce26a1612e52dbd5a7bb592056da74512a5dd58f1bc4c4b5",
+        "last-frame.png": "9f37d48ed57e6c72e5817d3f868bb16859b1231110e830b5f9fbfa37bc322aed"
+      }
+    },
+    "lastFrame": {
+      "screen": [
+        1440,
+        720
+      ],
+      "sha256": "9f37d48ed57e6c72e5817d3f868bb16859b1231110e830b5f9fbfa37bc322aed",
+      "averageRGB": [
+        42.3,
+        39.3,
+        36.8
+      ],
+      "titleBoxLumaErrors": [
+        0.9,
+        1.0,
+        0.0,
+        0.0
+      ]
+    },
+    "previewSha256": "d4f79fc8b88ab09f07daa2ad04937dfb06e4de43c4cebbbcfc3bf9aff8be84c8",
+    "scope": "Separate failed plain-game test. Old and new Shop capture files exist. Its last unmatched image shows a readable title; this image does not identify the failed assertion or establish save loss."
   }
 }
