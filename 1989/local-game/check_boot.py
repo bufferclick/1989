@@ -38,13 +38,18 @@ def capture(pkg,activity,label,*,tap_on_ready=False):
         if tap is None:
             r.base.get_frame(pkg,label+'-menu.png',r.base.REFS/'before-play.png',r.base.TITLE,detect_home=pkg==r.GAME);timing['matchedTitle']=round(time.monotonic()-started,3)
         else:
+            pid=r.shell('pidof',pkg)
             log=tap.communicate(timeout=75)[0];assert tap.returncode==0 and 'Play branch ready' in log
             timing['readyAndTap']=round(time.monotonic()-started,3)
             r.base.get_frame(pkg,label+'-first-play.png',r.base.REFS/'after-play-8s.png',((1170,628,1393,687),(626,25,827,67)))
             timing['matchedOptions']=round(time.monotonic()-started,3)
+            if label=='without-stats':
+                sys.path.insert(0,str(ROOT/'1989/mod-studio/publish'));from focused_title import read as handoff
+                timing['nativeFirstPlay']=handoff(r,pid,native=True)
+                print('::notice title=Plain first Play opened Options::'+json.dumps(timing),flush=True)
     except Exception:
         if tap_on_ready:
-            lines=r.adb('logcat','-d','-v','raw','-s','RotoStartup:D','*:S').splitlines();allowed={'Loading strip attached','Play branch signalled','Play branch ready','Fail open without Play signal'}
+            lines=r.adb('logcat','-d','-v','raw','-s','RotoStartup:D','*:S').splitlines();allowed={'Loading strip attached','Native Play branch active','Native title located','Native title confirmed','First native touch','Play branch signalled','Play branch ready','Fail open without Play signal'}
             print('::notice title=Loading handoff stage::'+json.dumps([line for line in lines if line in allowed][-8:]),flush=True)
             sys.path.insert(0,str(ROOT/'1989/spawn-build'));from title_observation import record
             record(r,pkg,'loading-'+label,False)

@@ -1,5 +1,5 @@
 import unittest
-from focused_title import producer_handoff
+from focused_title import producer_handoff, native_handoff
 
 
 class FocusedTitleTest(unittest.TestCase):
@@ -16,3 +16,15 @@ class FocusedTitleTest(unittest.TestCase):
         for events in (self.events[1:],self.events[:1]+self.events[2:],self.events+self.events,
                        self.events[::-1],self.events[:-1]+['Fail open without Play signal']):
             with self.subTest(events=events),self.assertRaises(AssertionError):producer_handoff(events)
+
+
+class NativeHandoffTest(unittest.TestCase):
+    events = ['Native title located','Native title confirmed','Play branch signalled','Play branch ready','First native touch']
+
+    def test_requires_a_scene_confirmation_before_the_actual_first_touch(self):
+        good=self.events
+        self.assertEqual(native_handoff(['Native Play branch active',*good]),good)
+        self.assertEqual(native_handoff([good[0],*good]),good)  # surface replacement
+        for bad in (good[1:],good[:-1],good[:1]+good[2:],good[:-2]+good[-2:][::-1],good+good,
+                    ['Fail open without Play signal',*good],['Focused title output 10 11 12',*good]):
+            with self.subTest(bad=bad),self.assertRaises(AssertionError):native_handoff(bad)

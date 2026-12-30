@@ -29,8 +29,8 @@ def stopped_title(r, label):
     except Exception as err:
         print('::notice title=Title diagnostic unavailable::'+type(err).__name__,flush=True)
 
-def handoff_state(r, first):
-    """After a failed installer handoff only. Don't tap, background, restart or
+def handoff_state(r, first, *, installer=True):
+    """After a failed installer or cold handoff only. Don't tap, background, restart or
     change a game setting. Distinguish a stale overlay from new producer buffers.
     A live producer does not prove an interactive title (and vice versa).
     """
@@ -42,12 +42,13 @@ def handoff_state(r, first):
             return max((int(word) for row in rows if all(re.fullmatch(r'\d{8,20}',n) for n in row) for word in row),default=None)
         def same():return r.base.foreground()==r.COPY and r.shell('pidof',r.COPY)==first
         here=same();a=latest();time.sleep(2);b=latest()
-        allowed={'Loading strip attached','Native Play branch active','Play branch signalled','Play branch ready','Fail open without Play signal'}
-        rec=dict(installerPid=int(first),sameProcess=here and same(),producerStamps=[a,b],
+        allowed={'Loading strip attached','Native Play branch active','Native title located','Native title confirmed','First native touch','Play branch signalled','Play branch ready','Fail open without Play signal'}
+        rec=dict(sameProcess=here and same(),producerStamps=[a,b],
                  loading=[s for s in log('RotoStartup:D') if s in allowed or re.fullmatch(r'Focused title output(?: \d{1,20}){3}',s)][-10:])
-        print('::notice title=Stopped installer session::'+json.dumps(rec),flush=True)
+        rec['installerPid' if installer else 'coldPid']=int(first)
+        print('::notice title='+('Stopped installer session' if installer else 'Stopped plain cold session')+'::'+json.dumps(rec),flush=True)
     except Exception as err:
-        print('::notice title=Installer diagnostic unavailable::'+type(err).__name__,flush=True)
+        print('::notice title=Handoff diagnostic unavailable::'+type(err).__name__,flush=True)
 
 
 if __name__=='__main__':summary(Path(sys.argv[1]),Path(__file__).resolve().parents[2]/'checks/results/mobile-1.3.3/play-menu/before-play.png')

@@ -257,7 +257,20 @@ def preflight():
     restored(r,obs)
     # A partial document must not reset the unrelated option we populated earlier.
     r.home();partial=dict(format='1989.global.settings/1',game='Granny: Legacy Mobile 1.3.3',decimals={'goldCoins':852.},integers={},switches={},text={})
-    select(partial,'one-setting.settings');r.own('Imported global.settings.',how='prefix');r.base.start(r.COPY,r.STATS_ACTIVITY);shop(r.COPY,'partial-retained-purchase',852,unlocked=True)
+    select(partial,'one-setting.settings');r.own('Imported global.settings.',how='prefix')
+    if r.EDITION=='26.22':r.shell('setprop','log.tag.RotoStartup','DEBUG')
+    r.base.start(r.COPY,r.STATS_ACTIVITY);pid=r.shell('pidof',r.COPY)
+    # Keep the ordinary first action: match visible title and tap Shop ONCE.
+    # Read the process trace only afterwards; no debug-signal wait or rescue.
+    try:frame=shop(r.COPY,'partial-retained-purchase',852,unlocked=True)
+    except (AssertionError,RuntimeError):
+        from read_game_frame import handoff_state
+        handoff_state(r,pid,installer=False);record_title(r,r.COPY,'retention-partial-shop',False);raise
+    if r.EDITION=='26.22':
+        from focused_title import read as handoff
+        from hashlib import sha256
+        obs['partialFirstShop']=handoff(r,pid,native=True)|dict(shopSha256=sha256(frame).hexdigest())
+        print('::notice title=Plain first Shop after partial import::'+json.dumps(obs['partialFirstShop']|dict(balance=852,grandpaOwned=True)),flush=True)
     obs.update(source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']),oldPlayer=old['sha256'],devPlayer=new['sha256'],oldGame=before['sha256'],newGame=after['sha256'],gamePackage=after['package'],gameSigner=after['signerSha256'],partialBalance=852,partialKeptOwnership=True,fromEdition=prior,toEdition=r.EDITION,scope=f'Staged Android -r from public {prior} on a disposable device. Not an OTA or an observation of the reported handset.')
     (r.OUT/'save-retention.json').write_text(json.dumps(obs,indent=2)+'\n')
     print(f'::notice title=Populated {prior} repair upgrade::'+json.dumps(obs),flush=True)

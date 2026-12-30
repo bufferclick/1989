@@ -52,13 +52,15 @@ def author(level,data):
     require(play_state['m_Enabled'] and play_state['m_Interactable'],'Expected the active Play input component')
     signal(b,level,b.named('UI/FirstPart/PlayB').path_id,'1989 title input','title-ready',ui.component('UI/PartVisuals/FPSSlider','UnityEngine.UI.Slider'))
     inp=b.sf.objects[4542];src=level.typed(inp);n=level.node(inp);field=next(k for k in ('m_OnValueChanged','m_OnValueChange') if k in src)
-    # A fixed, invisible receiver *under Play*. After the host reroutes display
-    # zero it asks the still-active scene to answer once. Neither the request
-    # nor its answer invokes Play, changes focus, or reads/writes a game setting.
-    go,_=ui.rect('1989 title output',b.named('UI/FirstPart/PlayB').path_id,0,0,1,1)
-    probe=empty(n);probe.update(m_GameObject=ref(go),m_Enabled=1,m_Script=src['m_Script'],m_ReadOnly=True,m_CharacterLimit=1)
-    probe[field]['m_PersistentCalls']['m_Calls']=[ui.url('roto1989-game://runtime/title-output')]
-    b.component(go,b.insert(inp,probe))
+    # Fixed invisible receivers *under Play*, not on the whole Canvas. Stats
+    # checks the first after rerouting display zero. A native SurfaceView asks
+    # both in sequence, even if it missed Play's one-shot activation animation.
+    # Neither receiver invokes Play, changes focus or touches a saved setting.
+    for name,reply in [('1989 title output','title-output'),('1989 native title confirm','native-title-confirmed')]:
+        go,_=ui.rect(name,b.named('UI/FirstPart/PlayB').path_id,0,0,1,1)
+        probe=empty(n);probe.update(m_GameObject=ref(go),m_Enabled=1,m_Script=src['m_Script'],m_ReadOnly=True,m_CharacterLimit=1)
+        probe[field]['m_PersistentCalls']['m_Calls']=[ui.url('roto1989-game://runtime/'+reply)]
+        b.component(go,b.insert(inp,probe))
     # Audition A/B without mixing the menu score into it. The host restores
     # the mix when the comparison page closes or goes into the background.
     for on in (False,True):

@@ -1,4 +1,4 @@
-"""Disposable-device receipt for the Stats display handoff. Counters cannot pass Play."""
+"""Same-process title handoffs. A scene receipt cannot pass a Play or Shop frame matcher."""
 import re
 
 
@@ -14,7 +14,17 @@ def producer_handoff(lines):
     return dict(first=first, asked=asked, afterReply=following)
 
 
-def read(r, pid):
+def native_handoff(lines):
+    # No requirement for the one-shot activation animation on this path. A
+    # surface resize may invalidate a Locate before Confirm. Never accept a
+    # timeout, a Stats route, or a touch delivered before the strip was removed.
+    order = ['Native title located','Native title confirmed','Play branch signalled','Play branch ready','First native touch']
+    events = [s for s in lines if s in order or s == 'Fail open without Play signal' or s.startswith('Focused title output ')]
+    assert events[-5:] == order and all(s == order[0] for s in events[:-5]), ('Incomplete native first touch', events)
+    return order
+
+
+def read(r, pid, *, native=False):
     assert re.fullmatch(r'[1-9]\d*', pid) and r.base.foreground()==r.COPY and r.shell('pidof',r.COPY)==pid
-    trace = r.adb('logcat','-d','--pid',pid,'-v','raw','RotoStartup:D','*:S')
-    return producer_handoff(trace.splitlines())
+    trace = r.adb('logcat','-d','--pid',pid,'-v','raw','RotoStartup:D','*:S').splitlines()
+    return dict(pid=int(pid),events=native_handoff(trace)) if native else producer_handoff(trace)
