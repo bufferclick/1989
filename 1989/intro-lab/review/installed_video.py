@@ -47,4 +47,7 @@ def main():
     with Path(os.environ['GITHUB_OUTPUT']).open('a') as out:
         print('previous_tag=1989-player-v'+previous,file=out)
         print('stable='+str(p['channel']=='stable').lower(),file=out)
+        # The previous 26.22 selection stalled intermittently after Android Update.
+        # Keep each full, fresh-device run and its own artifact; never stitch stages.
+        print('game_replays='+json.dumps(['','-repeat'] if version=='26.22' else ['']),file=out)
 if __name__=='__main__':main()

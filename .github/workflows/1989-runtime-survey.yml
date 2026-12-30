@@ -2,7 +2,7 @@ name: Check Mobile runtime inputs for the live editor
 on:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['1989/game-settings/runtime_survey.py', '1989/game-settings/title_fade_survey.py', '1989/game-settings/preview_recipe.py', '1989/game-settings/menu_scene.py', '1989/control-studio/runtime_layout.py', '.github/workflows/1989-runtime-survey.yml']
+    paths: ['1989/game-settings/runtime_survey.py', '1989/game-settings/title_fade_survey.py', '1989/game-settings/entry_fade.py', '1989/game-settings/preview_recipe.py', '1989/game-settings/menu_scene.py', '1989/control-studio/runtime_layout.py', '.github/workflows/1989-runtime-survey.yml']
 permissions: {contents: read}
 jobs:
   inspect:

@@ -41,6 +41,12 @@ def author(level,data):
     ui=Page(level,data);b=ui.bank
     rect=lambda p:b.named(p).read_typetree()
     play=rect('UI/FirstPart/PlayB');quit=rect('UI/FirstPart/QuitB');at=play['m_AnchoredPosition'];q=quit['m_AnchoredPosition'];require(at['x']==q['x'] and at['y']-q['y']>280,'Unexpected Play/Quit spacing')
+    # Don't reveal a second, initially opaque curtain when StartupScreen hands
+    # off to Play. Keep the script, active GameObject, enabled Image and every
+    # later transition intact. This changes scene data, not the screen matcher.
+    from entry_fade import clear_entry_curtain
+    curtain=ui.component('UI/BlackFade','UnityEngine.UI.Image')
+    clear_entry_curtain(b.existing(curtain.path_id),curtain.path_id,level.typed(ui.component('GameManager','MainMenu'))['BlackFade'])
     from scene_signal import signal
     play_button=ui.component('UI/FirstPart/PlayB','UnityEngine.UI.Button');play_state=level.typed(play_button)
     require(play_state['m_Enabled'] and play_state['m_Interactable'],'Expected the active Play input component')

@@ -89,15 +89,17 @@ def new_renderer_page(r, label):
 
 def renderer_from_title(r, label):
     """Navigate the *current* Unity session, without replacing or restarting it."""
-    from local_game import title
     game=r.COPY;intro=r.intro_tools()
-    try:title(game)
+    # Preserve the actual title for THIS step instead of overwriting current-title.png
+    # on subsequent cold/Shop visits. Same normal-brightness title matcher and tap.
+    try:r.base.get_frame(game,label+'-title.png',r.base.REFS/'before-play.png',r.base.TITLE)
     except RuntimeError:
         # A later cold title can fail even after a successful installer handoff.
         # Capture the current foreground image, not a previous launch's last-frame.png.
         from read_game_frame import stopped_title
         stopped_title(r,label)
         raise
+    time.sleep(.8)
     intro.tap(game,340,390);intro.frame(game,label+'-options',r.base.REFS/'after-play-8s.png',((815,222,941,253),(626,25,827,67)))
     time.sleep(1);intro.tap(game,870,240);intro.frame(game,label+'-visuals',r.base.REFS/'after-visuals.png',((60,36,217,82),(621,24,831,72)))
     time.sleep(1);intro.tap(game,1274,64);time.sleep(1);intro.tap(game,445,384)

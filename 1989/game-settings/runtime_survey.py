@@ -44,6 +44,10 @@ def survey(apk):
         from menu_scene import author
         from scene import apply_edits
         level.title_common=read(data['sharedassets0.assets']);title=read(bytes(apply_edits(data['level0'],author(level,data['level0']))));host=Bank(title,level)
+        original=read(data['level0']);old=level.typed(original.objects[4817]);new=level.typed(title.objects[4817]);manager=title.objects[4240]
+        assert level.script(manager)[1]=='MainMenu' and level.typed(manager)['BlackFade']=={'m_FileID':0,'m_PathID':4817} and level.typed(manager)['m_Enabled']
+        assert old['m_Enabled'] and old['m_Color']['a']==1. and new==(old|{'m_Color':old['m_Color']|{'a':0.}})
+        print('::notice title=Signed title entry::Only the initial alpha on the bound BlackFade Image changed (1 to 0). The live controller and Image remain enabled.',flush=True)
         for path in ('UI/FirstPart/PlayB/1989 title input','UI/FirstPart/1989 audition off','UI/FirstPart/1989 audition on'):
             tr=host.named(path);obj=title.objects[tr.read().m_GameObject.m_PathID]
             for row in obj.read_typetree()['m_Component']:

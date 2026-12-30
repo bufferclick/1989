@@ -10,6 +10,8 @@ on:
 permissions: {actions: read, contents: read}
 jobs:
   recordings:
+    outputs:
+      game_replays: ${{ steps.review.outputs.game_replays }}
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     steps:
@@ -55,6 +57,11 @@ jobs:
         with: {name: reviewed-manager, path: '${{ runner.temp }}/reviewed-player.apk', if-no-files-found: error, retention-days: 1}
   game:
     needs: recordings
+    name: game${{ matrix.suffix }}
+    strategy:
+      fail-fast: false
+      matrix:
+        suffix: ${{ fromJSON(needs.recordings.outputs.game_replays) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -94,7 +101,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
-          name: observed-game-upgrade
+          name: observed-game-upgrade${{ matrix.suffix }}
           retention-days: 30
           path: |
             ${{ runner.temp }}/studio/out/*.png

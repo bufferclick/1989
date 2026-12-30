@@ -69,7 +69,7 @@ def import_old(r):
 def check_details(r,row,version):
     r.click(row);r.click('Mod details');ui.wait(lambda n:n.get('package')==PKG and 'Mod ID: buffer.performance-stats · v'+version+'\n' in ui.label(n) and 'Bundle ID: '+FAMILY in ui.label(n));r.click('OK')
 
-def installed(r, player, label):
+def installed(r, player, label, entry_images=None):
     # Inspect what Android has actually installed. Compare its one additional
     # dex to the host bundled in *that* player, not to an expected filename.
     f=r.installed_copy(r.COPY);ident=r.identity(f)
@@ -85,20 +85,27 @@ def installed(r, player, label):
     assert splash and engine and entries==expected,('Installed credit playlist',label,entries)
     result={k:ident[k] for k in ('package','sha256','signerSha256','launcher')}
     result.update(hostSha256=hashlib.sha256(host).hexdigest(),playlist=entries)
+    if entry_images is not None:
+        from title_entry_check import installed_alpha
+        result['initialFadeAlpha']=installed_alpha(f,label,entry_images)
     print('::notice title=Installed game host::'+json.dumps({'stage':label,**result}),flush=True)
     return result
 
-def sign(r,count,action,label,player):
+def sign(r,count,action,label,player,entry_images=None):
     ui.tap(r.tap_sign(count,action));r.opened_game(r.COPY)
     # For the 26.21 → 26.22 game Update, foreground is not proof of a ready
     # renderer. Killing a still-starting GLES request here exercises abandoned-
     # launch recovery (Auto), not normal in-place retention. Observe a real Play
     # tap and the saved choice in THIS process before deliberately cold-starting.
     first=r.shell('pidof',r.COPY) if NEW=='26.22' and action=='Update' else None
-    result=installed(r,player,label)
+    result=installed(r,player,label,entry_images)
     if first is not None:
         from repair_upgrade import installer_renderer
-        result['installerHandoff']=installer_renderer(r,first)
+        try:result['installerHandoff']=installer_renderer(r,first)
+        except (RuntimeError,AssertionError):
+            from read_game_frame import handoff_state
+            handoff_state(r,first)
+            raise
     r.base.start(r.COPY,r.STATS_ACTIVITY)
     try:
         try:r.base.get_frame(r.COPY,label+'-title.png',r.base.REFS/'before-play.png',r.base.TITLE,detect_home=True)
@@ -125,9 +132,15 @@ def sign(r,count,action,label,player):
 def run(public):
     r=device();before=verified(TMP/'previous-stable/1989.apk',OLD);obs={}
     from game_settings import meter
+    entry_images=None
+    if (OLD,NEW)==('26.21','26.22'):
+        from title_entry_check import expected_images
+        entry_images=expected_images(r.APK)
+        # Device-local, process-scoped diagnostics on the disposable upgrade AVD only.
+        for tag in ('RotoBench','RotoStartup'):r.shell('setprop','log.tag.'+tag,'DEBUG')
     compact=edition_code(OLD)>=26014
     def original_game():
-        obs['statsFrom']=import_old(r);obs['before']=sign(r,1,'Install','before',TMP/'previous-stable/1989.apk')
+        obs['statsFrom']=import_old(r);obs['before']=sign(r,1,'Install','before',TMP/'previous-stable/1989.apk',entry_images)
         obs['oldSamples']=meter(r.COPY,'old-meter.png') if compact else old_meter(r,r.OUT/'old-meter.png')
         if (OLD,NEW) in (('26.20','26.21'),('26.21','26.22')):
             from repair_upgrade import seed
@@ -172,7 +185,7 @@ def run(public):
         obs['creditsInput']=credits_input(credits,issued=public,candidate_sha=candidate_sha)
         ui.push(credits,credits.name);r.add(credits.name);r.own(r.count(2));obs['after']=sign(r,2,'Update','after',TMP/('public-installed.apk' if public else 'reviewed-player.apk'))
     else:
-        obs['creditsInput']='built-in';obs['after']=sign(r,1,'Update','after',TMP/('public-installed.apk' if public else 'reviewed-player.apk'))
+        obs['creditsInput']='built-in';obs['after']=sign(r,1,'Update','after',TMP/('public-installed.apk' if public else 'reviewed-player.apk'),entry_images)
     assert obs['after']['signerSha256']==obs['before']['signerSha256'] and obs['after']['sha256']!=obs['before']['sha256']
     if edition_code(OLD)<26015:
         assert obs['after']['hostSha256']!=obs['before']['hostSha256'],'The renderer was not replaced'

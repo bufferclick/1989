@@ -1,7 +1,7 @@
 """Read only a failed title capture from the disposable game-upgrade AVD.
 No game archive, app sandbox, auth, release asset, or game code is needed.
 """
-import base64,hashlib,io,json,sys
+import base64,hashlib,io,json,re,sys,time
 from pathlib import Path
 from PIL import Image,ImageChops,ImageStat
 
@@ -28,5 +28,26 @@ def stopped_title(r, label):
         summary(path,r.base.REFS/'before-play.png')
     except Exception as err:
         print('::notice title=Title diagnostic unavailable::'+type(err).__name__,flush=True)
+
+def handoff_state(r, first):
+    """After a failed installer handoff only. Don't tap, background, restart or
+    change a game setting. Distinguish a stale overlay from new producer buffers.
+    A live producer does not prove an interactive title (and vice versa).
+    """
+    try:
+        if not re.fullmatch(r'[1-9]\d*',first):return
+        def log(tag):return r.adb('logcat','-d','--pid',first,'-v','raw',tag,'*:S').splitlines()
+        def latest():
+            rows=(line.split() for line in log('RotoBench:D'))
+            return max((int(word) for row in rows if all(re.fullmatch(r'\d{8,20}',n) for n in row) for word in row),default=None)
+        def same():return r.base.foreground()==r.COPY and r.shell('pidof',r.COPY)==first
+        here=same();a=latest();time.sleep(2);b=latest()
+        allowed={'Loading strip attached','Play branch signalled','Play branch ready','Fail open without Play signal'}
+        rec=dict(installerPid=int(first),sameProcess=here and same(),producerStamps=[a,b],
+                 loading=[s for s in log('RotoStartup:D') if s in allowed][-8:])
+        print('::notice title=Stopped installer session::'+json.dumps(rec),flush=True)
+    except Exception as err:
+        print('::notice title=Installer diagnostic unavailable::'+type(err).__name__,flush=True)
+
 
 if __name__=='__main__':summary(Path(sys.argv[1]),Path(__file__).resolve().parents[2]/'checks/results/mobile-1.3.3/play-menu/before-play.png')
