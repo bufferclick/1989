@@ -16,6 +16,13 @@ for name in ('assets/a.roto','assets/a.ROTO','assets/example.1989project','asset
     except ValueError:pass
     else:raise AssertionError('Bundled content in the player: '+name)
 
+for marker in (b'RotoTestOptions', b'RotoTestWait', b'RotoTestPanel', b'RotoStartup'):
+    b=io.BytesIO(player_fixture())
+    with zipfile.ZipFile(b,'a') as app:app.writestr('assets/frame-meter.bin',b'diagnostic tag: '+marker)
+    try:pub.check_standalone_player(b.getvalue())
+    except ValueError:assert marker!=b'RotoStartup'
+    else:assert marker==b'RotoStartup'
+
 for observer in (True,False,None):
     b=io.BytesIO(player_fixture())
     if observer is not None:

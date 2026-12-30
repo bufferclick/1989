@@ -10,7 +10,7 @@ import android.widget.*;
 /** The final edge requires the scene's active Play branch. When routing a Stats
  * texture, the owner also waits for its scene reply and a following game buffer. */
 final class StartupScreen {
-    private final FrameLayout root,page;private final View rail;
+    private final LoadingPanel layer;private final View rail;
     private final Handler main=new Handler(Looper.getMainLooper());
     private final Runnable timeout;
     private static void debug(String s){if(android.util.Log.isLoggable("RotoStartup",android.util.Log.DEBUG))android.util.Log.d("RotoStartup",s);}
@@ -30,12 +30,10 @@ final class StartupScreen {
     private boolean done;private float fraction;
     StartupScreen(FrameLayout root,Runnable query,Runnable failed){
         timeout=()->{if(!done){debug("Fail open without Play signal");finish();failed.run();}};
-        this.root=root;this.query=query;Context c=root.getContext();float d=c.getResources().getDisplayMetrics().density;
-        // Be an ordinary, painted sibling ABOVE Unity. SurfaceView punches a
-        // hole in the window; ViewGroup.gatherTransparentRegion visits children
-        // in Z order, but does not visit a ViewGroupOverlay. An overlay can
-        // execute onDraw and still leave Unity's splash visible in that hole.
-        page=new FrameLayout(c){@Override public boolean dispatchTouchEvent(MotionEvent e){return false;}};
+        this.query=query;Context c=root.getContext();float d=c.getResources().getDisplayMetrics().density;
+        // Paint the same page, but NOT in the native surface's parent window.
+        // Its independent translucent layer leaves Unity's surface region intact.
+        FrameLayout page=new FrameLayout(c){@Override public boolean dispatchTouchEvent(MotionEvent e){return false;}};
         page.setWillNotDraw(false);page.setBackgroundColor(0xfe000000);
         page.setFocusable(false);page.setClickable(false);page.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
         LinearLayout box=new LinearLayout(c);box.setOrientation(1);box.setGravity(Gravity.CENTER);page.addView(box,new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER));
@@ -48,12 +46,12 @@ final class StartupScreen {
                 if(fraction==1f && !done && !sent){sent=true;post(()->{if(!done){finish();debug("Play branch ready");}});}
             }
         };rail.setWillNotDraw(false);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(Math.round(172*d),Math.max(3,Math.round(3*d)));lp.topMargin=Math.round(4*d);box.addView(rail,lp);progress(.08f);
-        root.addView(page,new FrameLayout.LayoutParams(-1,-1));
+        layer=new LoadingPanel(root,page);
         debug("Loading strip attached");main.post(work);main.postDelayed(timeout,30000);
     }
     private void progress(float value){if(!done && value>fraction){fraction=value;rail.invalidate();}}
     boolean pending(){return !done && fraction<1f;}
     void ready(){if(!pending())return;debug("Play branch signalled");progress(1f);}
     void finish(){if(done)return;done=true;main.removeCallbacks(work);main.removeCallbacks(timeout);
-        root.removeView(page);}
+        layer.close();}
 }

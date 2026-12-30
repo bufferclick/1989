@@ -43,6 +43,12 @@ def capture(pkg,activity,label,*,tap_on_ready=False):
             timing['readyAndTap']=round(time.monotonic()-started,3)
             r.base.get_frame(pkg,label+'-first-play.png',r.base.REFS/'after-play-8s.png',((1170,628,1393,687),(626,25,827,67)))
             timing['matchedOptions']=round(time.monotonic()-started,3)
+            # Ask only AFTER the actual first tap opened Options. A mounted
+            # window alone cannot pass the recording or either playthrough.
+            lines=r.adb('logcat','--pid',pid,'-d','-v','raw','-s','RotoStartup:D','*:S').splitlines()
+            mount='Loading panel attached to game';ready='Play branch ready'
+            assert lines.count(mount)==1 and ready in lines and lines.index(mount)<lines.index(ready) and 'Loading panel unavailable' not in lines, 'No activity-bound loading panel on this launch'
+            timing['activityPanel']=True
             sys.path.insert(0,str(ROOT/'1989/mod-studio/publish'));from focused_title import read as handoff
             if label=='without-stats':
                 timing['nativeFirstPlay']=handoff(r,pid,native=True)

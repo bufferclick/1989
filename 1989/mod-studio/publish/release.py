@@ -52,6 +52,16 @@ def check_standalone_player(data, *, requires_visual=False):
               not any(p.lower().endswith(('.roto','.1989project','.apk','.p12','.jks','.keystore')) for p in entries),
               'The player download must not contain mods, projects, another APK or signing keys')
 
+        # These markers are compiled only in disposable device fixtures. An
+        # accidentally instrumented host is not a stable game, even if the
+        # outer manager has the right package name and verified signature.
+        host='assets/frame-meter.bin'
+        if host in entries:
+            check(0<app.getinfo(host).file_size<=98304, 'Game host outside its packaging budget')
+            host_bytes=app.read(host)
+            check(not any(marker in host_bytes for marker in (b'RotoTestOptions',b'RotoTestWait',b'RotoTestPanel')),
+                  'A non-shipping game observer cannot be published')
+
         if requires_visual or 'assets/textures.json' in entries:
             path='assets/textures.json'
             check(path in entries and 0<app.getinfo(path).file_size<=2*1024*1024,'Missing ordinary visual recipe')
@@ -180,6 +190,15 @@ def check_budget_proof(b, manager, source, run):
               all(type(s.get(p)) is int and s[p]>0 for p in ('fromPid','coldPid')) and s['coldPid']!=s['fromPid']
               for k,s in starts.items()) and starts['B2']['fromPid']==starts['B1']['coldPid'],
               'Missing interactive installer handoff or distinct cold benchmark process')
+        outputs=set()
+        for take,state in states.items():
+            receipt=state.get('firstPlayOutput');keys=('first','asked','afterReply')
+            check(isinstance(receipt,dict) and all(type(receipt.get(k)) is int for k in keys),
+                  'Missing first Play producer receipt in '+take)
+            stamps=tuple(receipt[k] for k in keys)
+            check(0<stamps[0]<stamps[1]<stamps[2] and stamps not in outputs,
+                  'Repeated or non-advancing first Play producer receipt in '+take)
+            outputs.add(stamps)
 
 def check_player_proof(record):
     builds=record['builds'];fresh=record['signedGameHUD'];restart=record['restartGameHUD']

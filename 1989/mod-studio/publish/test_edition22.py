@@ -35,9 +35,15 @@ class Edition22(unittest.TestCase):
         def check(row):check_budget_proof(row,manager,row['source'],row['run'])
         with self.assertRaises(ValueError):check(previous)
         starts={k:dict(fromScreen='prior-hud' if k=='B2' else 'installer-options',fromPid=i*2+1,coldPid=i*2+2) for i,k in enumerate(('A1','B1','B2','A2'))}
-        starts['B2']['fromPid']=starts['B1']['coldPid'];check(previous|dict(launches=starts))
+        starts['B2']['fromPid']=starts['B1']['coldPid']
+        with self.assertRaisesRegex(ValueError,'producer receipt'):check(previous|dict(launches=starts))
+        states={k:previous['conditions'][k]|dict(firstPlayOutput=dict(first=i*10+1,asked=i*10+2,afterReply=i*10+3)) for i,k in enumerate(starts)}
+        current=previous|dict(launches=starts,conditions=states);check(current)
         for k,change in [('B1',dict(fromScreen='foreground')),('A2',dict(coldPid=starts['A2']['fromPid'])),('B2',dict(fromPid=99))]:
-            with self.subTest(k=k),self.assertRaises(ValueError):check(previous|dict(launches=starts|{k:starts[k]|change}))
+            with self.subTest(k=k),self.assertRaises(ValueError):check(current|dict(launches=starts|{k:starts[k]|change}))
+        for receipt in (states['A1']['firstPlayOutput'],dict(first=20,asked=20,afterReply=21),dict(first=0,asked=1,afterReply=2),dict(first=True,asked=2,afterReply=3),None):
+            with self.subTest(receipt=receipt),self.assertRaisesRegex(ValueError,'producer receipt'):
+                check(current|dict(conditions=states|{'B2':states['B2']|dict(firstPlayOutput=receipt)}))
 
     def test_requires_actual_public_predecessor_and_retained_gles_choice(self):
         public=json.loads((ROOT/'record.json').read_bytes())['manager']

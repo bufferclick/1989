@@ -1,0 +1,323 @@
+{
+  "edition": "26.22",
+  "issued": false,
+  "source": "80779eafd21e2c6a38eb12ec6f1d38c2643de449",
+  "selection": {
+    "run": 52796872947,
+    "attempt": 1,
+    "job": 163424123261,
+    "conclusion": "failure",
+    "skipped": [
+      "release",
+      "public-game",
+      "public-update",
+      "mods"
+    ]
+  },
+  "boot": {
+    "run": 52796873073,
+    "attempt": 2,
+    "job": 163428301084,
+    "conclusion": "failure",
+    "firstAttempt": {
+      "run": 52796873073,
+      "attempt": 1,
+      "job": 163424123175,
+      "conclusion": "failure",
+      "reason": "Battery OCR command timed out before comparison finished."
+    },
+    "observed": {
+      "stock": {
+        "matchedTitle": 19.586,
+        "recording": "boot-stock.mp4",
+        "launchAttempt": 1
+      },
+      "signed": {
+        "readyAndTap": 10.278,
+        "matchedOptions": 12.958,
+        "statsFirstPlay": {
+          "pid": 6420,
+          "output": {
+            "first": 137507385198,
+            "asked": 137657952662,
+            "afterReply": 137792271567
+          }
+        }
+      },
+      "signedWithoutStats": {
+        "readyAndTap": 9.134,
+        "matchedOptions": 11.71,
+        "nativeFirstPlay": {
+          "pid": 7433,
+          "events": [
+            "Native title located",
+            "Native title confirmed",
+            "Play branch signalled",
+            "Play branch ready",
+            "First native touch"
+          ]
+        }
+      }
+    },
+    "signedWordmark": {
+      "unity": {
+        "stockBox": [
+          166,
+          71,
+          211,
+          90
+        ],
+        "stockMatches": 8,
+        "signedMatches": 0,
+        "signedPeak": 0.275,
+        "signedFrames": 87,
+        "sampleHz": 6,
+        "stockMatchedSeconds": 1.33,
+        "signedMatchedSeconds": 0.0
+      },
+      "withoutStats": {
+        "stockBox": [
+          166,
+          71,
+          211,
+          90
+        ],
+        "stockMatches": 8,
+        "signedMatches": 0,
+        "signedPeak": 0.362,
+        "signedFrames": 78,
+        "sampleHz": 6,
+        "stockMatchedSeconds": 1.33,
+        "signedMatchedSeconds": 0.0
+      }
+    },
+    "laterStop": "First Shop after import did not match imported.png. The combined trial failed."
+  },
+  "standaloneStops": {
+    "settings-file": {
+      "run": 52796872913,
+      "attempt": 1,
+      "job": 163424122649,
+      "conclusion": "failure",
+      "unmet": "transfer-restored-options.png"
+    },
+    "skin-device": {
+      "run": 52796872869,
+      "attempt": 1,
+      "job": 163424122221,
+      "conclusion": "failure",
+      "unmet": "grandpa-options.png"
+    },
+    "song-files": {
+      "run": 52796872919,
+      "attempt": 1,
+      "job": 163424122612,
+      "conclusion": "failure",
+      "unmet": "Stock button sound not established at all three controls"
+    }
+  },
+  "budget": {
+    "run": 52796872891,
+    "attempt": 1,
+    "job": 163424122374,
+    "conclusion": "failure",
+    "firstPlayA1": {
+      "first": 171229423716,
+      "asked": 171372748433,
+      "afterReply": 171498875699
+    },
+    "baselineIntervals": 65,
+    "stopped": {
+      "stage": "B1-cold-play",
+      "package": "app.buffer.n1989.grannylegacy.modded",
+      "visibleTitle": false,
+      "pid": "8767",
+      "windowFocus": true,
+      "foreground": "app.buffer.n1989.grannylegacy.modded",
+      "lifecycle": [
+        "create",
+        "start",
+        "resume",
+        "top_resumed_gained"
+      ],
+      "unity": {
+        "engineInit": 0,
+        "graphicsDevice": 0,
+        "focusEvents": 0,
+        "pauseEvents": 0
+      },
+      "surfaceFrames": [
+        45,
+        45
+      ],
+      "frameContentChanged": false,
+      "lastCaptureSha256": "4c6ed0e9850ec63ac9becc3e05de25dc2031fb359eae7cd83364539955cd3421",
+      "loadingSignals": [
+        "Loading strip attached",
+        "Native title located",
+        "Fail open without Play signal"
+      ],
+      "firstDispatch": [
+        "First dispatch down ready=false focused=true playerFocus=true handled=true",
+        "First dispatch up ready=false focused=true playerFocus=true handled=true"
+      ],
+      "titleMatchedBeforeTap": true
+    }
+  },
+  "diagnosticFixtures": [
+    {
+      "run": 52799804319,
+      "attempt": 1,
+      "job": 163434084655,
+      "conclusion": "failure",
+      "source": "d43d815ca2b958102d7388e8571e079fcc1bf470",
+      "playerBase": "80779eafd21e2c6a38eb12ec6f1d38c2643de449",
+      "hostSha256": "562832c5a8dae4b9a2bdb038ba4157bfba7dceb341bb02f60eee1c0b1b93047f",
+      "stoppedPid": 6649,
+      "stockOptionsPid": 8282,
+      "stoppedUnityMain": [
+        [
+          "S",
+          "0:06.86"
+        ],
+        [
+          "S",
+          "0:06.86"
+        ]
+      ],
+      "stockUnityMain": [
+        [
+          "R",
+          "0:14.48"
+        ],
+        [
+          "R",
+          "0:16.76"
+        ]
+      ],
+      "surfaceFrames": [
+        33,
+        33
+      ],
+      "firstDispatch": [
+        "First dispatch down ready=false focused=true playerFocus=true handled=true",
+        "First dispatch up ready=false focused=true playerFocus=true handled=true"
+      ],
+      "lastCapture": "a9d4c0830f6aa248ab63413737025c632e0182cf5eba71918a642d5714e5629a",
+      "nativeBacktraceObserved": false,
+      "managedWait": null,
+      "artifact": {
+        "id": 18261931340,
+        "digest": "sha256:a59b06b7f178db71ef9c4f53ce13ea6f5c12f5ab5025f153ee47876018474804"
+      }
+    },
+    {
+      "run": 52802119507,
+      "attempt": 1,
+      "job": 163441970618,
+      "conclusion": "failure",
+      "source": "30cc2f9458507c73eb3156a400eb6cec37823c08",
+      "playerBase": "80779eafd21e2c6a38eb12ec6f1d38c2643de449",
+      "hostSha256": "de6e56df8700d73e63562d400ed0c17e550943b770ac6c519f27c21480f19c1d",
+      "stoppedPid": 6287,
+      "stockOptionsPid": 7911,
+      "stoppedUnityMain": [
+        [
+          "S",
+          "0:06.32"
+        ],
+        [
+          "S",
+          "0:06.32"
+        ]
+      ],
+      "stockUnityMain": [
+        [
+          "R",
+          "0:14.43"
+        ],
+        [
+          "R",
+          "0:16.77"
+        ]
+      ],
+      "surfaceFrames": [
+        35,
+        35
+      ],
+      "firstDispatch": [
+        "First dispatch down ready=false focused=true playerFocus=true handled=true",
+        "First dispatch up ready=false focused=true playerFocus=true handled=true"
+      ],
+      "lastCapture": "a9d4c0830f6aa248ab63413737025c632e0182cf5eba71918a642d5714e5629a",
+      "nativeBacktraceObserved": false,
+      "managedWait": [
+        "1 RUNNABLE nativeRender/engineJava/handler/looper/engineJava",
+        "2 RUNNABLE nativeRender/engineJava/handler/looper/engineJava"
+      ],
+      "artifact": {
+        "id": 18263870174,
+        "digest": "sha256:bf5ed1280441b1b8caffe007143760a2a5dd80879440559ca5738213cbd84bb8"
+      }
+    }
+  ],
+  "scope": "Separate Android 14 x86_64 emulator processes. The first diagnostic leaves player and benchmark inputs unchanged. The second adds a test-only managed observer; its nativeRender samples are not native symbols, a handset diagnosis, or a release test. No second Play or forced focus.",
+  "buildTimeUpdates": {
+    "run": 52796872909,
+    "job": 163424122355,
+    "oldPlayer": "1bbf48168c37c26c2d76188797088aee4ee54e4062b5b372657d821dd4ece729",
+    "candidatePlayer": "430e4912e340cbd091c1dec09c95fc8de16d755116069fa5c541a015bcfec7bf",
+    "stats": {
+      "processes": {
+        "pid": 8841,
+        "selected": "OpenGL ES 3",
+        "active": "OpenGL ES 3.0 (OpenGL ES 3.0 SwiftShader 4.0.0.1)",
+        "output": {
+          "first": 366070176839,
+          "asked": 366261851173,
+          "afterReply": 366513909563
+        },
+        "coldPid": 9292,
+        "coldOutput": {
+          "first": 395365891247,
+          "asked": 395530991939,
+          "afterReply": 395667623336
+        }
+      },
+      "firstColdGameplay": {
+        "pid": 9292,
+        "hudSha256": "216407e70ef471a70daec05447ba9469af1b703cbe73c29e24351b3fb306a278",
+        "pauseSha256": "269e7af743487e0c2d6209a1064d6f678f222ca29c0a031770f21780dd2265dd"
+      },
+      "coins": 937,
+      "grandpaOwned": true,
+      "resetKeptExport": true
+    },
+    "plain": {
+      "partialFirstShop": {
+        "pid": 11756,
+        "events": [
+          "Native title located",
+          "Native title confirmed",
+          "Play branch signalled",
+          "Play branch ready",
+          "First native touch"
+        ],
+        "shopSha256": "a3a204d3ac4c8be1a2e8c615ad2c61e977e992116d1d213fa2fe989c7e76af13",
+        "balance": 852,
+        "grandpaOwned": true
+      },
+      "resetKeptExport": true
+    },
+    "scope": "Separate staged updates on separate emulator installations. Neither a release selection nor the public OTA."
+  },
+  "panelComparison": {
+    "run": 52804508370,
+    "job": 163450191504,
+    "observer": "33f598863d8ffbe29866a7423deed55c28d8ef66",
+    "hostSha256": "77681cc3613eac1a66b5ccd15e97ca55a43d3a991eb8c5947d3e296d6f784524",
+    "conclusion": "success",
+    "stockOpenedOptions": true,
+    "scope": "Test-only activity-token loading window on the instrumented AVD. The full A/B/B/A function returned; not a release or a test of wordmark coverage."
+  }
+}
