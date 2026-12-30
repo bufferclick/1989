@@ -17,6 +17,7 @@ PROFILES = {
     'retention': ('1989-mod-studio', 'build', 'populated-save-retention'),
     'hunt': ('1989-game-settings-device', 'device', 'signed-settings-check_hunt'),
     'settings': ('1989-settings-file', 'settings', 'observed-settings-file'),
+    'startup': ('1989-boot-check', 'startup', 'observed-startup'),
     'controls': ('1989-better-controls', 'controls', 'better-controls-gameplay'),
     'menu': ('1989-menu-interaction', 'menu / device', 'signed-settings-check_menu'),
 }
@@ -32,7 +33,7 @@ def verified_archive(row):
     workflow, name, archive = PROFILES[row['profile']]
     kind = row.get('inspection', 'last-frame')
     inspections = {'skin': {'last-frame', 'whole-body', 'paired-models'},
-                   'retention': {'last-frame', 'retention-stop', 'populated-stats'}, 'budget': {'last-frame', 'cold-title'}, 'budget-rehearsal': {'first-play-stop'}, 'hunt': {'hunt-cue'}, 'settings': {'pause-slider','visuals-knobs'}, 'controls': {'live-hud','save-handoff','controls-board'}, 'menu': {'library-screen'}}
+                   'retention': {'last-frame', 'retention-stop', 'populated-stats'}, 'budget': {'last-frame', 'cold-title'}, 'budget-rehearsal': {'first-play-stop'}, 'startup': {'post-export-play'}, 'hunt': {'hunt-cue'}, 'settings': {'pause-slider','visuals-knobs'}, 'controls': {'live-hud','save-handoff','controls-board'}, 'menu': {'library-screen'}}
     assert kind in inspections[row['profile']]
     # A displayed library or paired visual comparison must come from a passing job.
     conclusion = 'success' if kind in ('paired-models','library-screen','controls-board') else 'failure'
@@ -50,7 +51,7 @@ def verified_archive(row):
     running=kind in ('retention-stop','populated-stats') and run['status']=='in_progress'
     completed={'success','failure'} if stats_step else {conclusion}
     assert running or run['conclusion'] in completed
-    if kind in ('cold-title','first-play-stop','populated-stats'):
+    if kind in ('cold-title','first-play-stop','post-export-play','populated-stats'):
         # Pin the execution as well as the run. Repeats have their own devices
         # and identically named archives.
         assert type(row['attempt']) is int and 1 <= row['attempt'] <= attempt
@@ -72,7 +73,7 @@ def verified_archive(row):
     else:assert job['started_at']<=a['created_at']<=job['completed_at']
     # Successful controls trials also contain the cold and imported HUD recordings.
     # A late benchmark stop can contain the completed A1, B1 and B2 captures.
-    cap = (64 if kind == 'cold-title' else 40 if kind in ('controls-board','first-play-stop') else 32) << 20
+    cap = (64 if kind == 'cold-title' else 40 if kind in ('controls-board','first-play-stop','post-export-play') else 32) << 20
     assert 0 < a['size_in_bytes'] < cap
     data = get(f"actions/artifacts/{a['id']}/zip")
     assert len(data) == a['size_in_bytes'] and 'sha256:'+hashlib.sha256(data).hexdigest() == row['digest']
@@ -309,33 +310,44 @@ def budget_titles(request):
             part=dict(meta if at==0 else {},offset=at,jpeg=payload[at:at+3000]);print('::notice title=Stopped cold title '+take+'::'+json.dumps(part,separators=(',',':')),flush=True)
 
 
-def first_play_stop(z, row):
+def first_play_stop(z, row, *, after_export=False):
     """The independent cold B2 matched a title, but the first tap did not match Options.
     Compare the actual pre/post captures without brightening them or sending another tap.
     """
     from PIL import Image, ImageChops, ImageStat
     from play_menu import labels_match
     notes=json.loads(get(f"check-runs/{row['job']}/annotations?per_page=100"))
-    failure,=[n['message'] for n in notes if n['title']=='Render budget benchmark' and n['annotation_level']=='failure']
-    assert failure.endswith('No matched in-game screen: B2-options.png; foreground app.buffer.n1989.grannylegacy.modded')
-    assert all(n not in z.namelist() for n in ('B2-options.png','B2-timestamps.json','benchmark.json'))
-    assert all(k+'-timestamps.json' in z.namelist() for k in ('A1','B1'))
+    if after_export:
+        # Wallet-only signed game on the combined boot + settings trial. The
+        # first two boot recordings are NOT the later post-export cold process.
+        failure,=[n['message'] for n in notes if n['title']=='Settings file check' and n['annotation_level']=='failure']
+        assert failure.endswith('No matched in-game screen: transfer-restored-options.png; foreground app.buffer.n1989.grannylegacy.modded')
+        assert 'settings-check.json' not in z.namelist() and 'transfer-restored-options.png' not in z.namelist()
+        report=json.loads(member(z,'boot-check.json',32<<10))
+        assert (report['run'],report['source'])==(row['run'],row['source'])
+        names=('current-title.png','settings-failure.png')
+    else:
+        failure,=[n['message'] for n in notes if n['title']=='Render budget benchmark' and n['annotation_level']=='failure']
+        assert failure.endswith('No matched in-game screen: B2-options.png; foreground app.buffer.n1989.grannylegacy.modded')
+        assert all(n not in z.namelist() for n in ('B2-options.png','B2-timestamps.json','benchmark.json'))
+        assert all(k+'-timestamps.json' in z.namelist() for k in ('A1','B1'))
+        names=('B2-title.png','last-frame.png')
     refs=ROOT/'checks/results/mobile-1.3.3/play-menu'
     def reference(name):
         with Image.open(refs/name) as im:return im.convert('L')
     title=reference('before-play.png');opts=reference('after-play-8s.png')
     title_boxes=((878,51,1248,225),(1103,238,1248,296),(258,348,426,432),(268,552,389,604))
     option_boxes=((1170,628,1393,687),(626,25,827,67));images=[];obs={}
-    for name in ('B2-title.png','last-frame.png'):
+    for name in names:
         raw=member(z,name,4<<20)
         with Image.open(io.BytesIO(raw)) as im:
             assert im.format=='PNG' and im.size==(1440,720);images.append(im.convert('L'))
         obs[name]=dict(sha256=hashlib.sha256(raw).hexdigest(),title=labels_match(raw,title,title_boxes),
                        options=labels_match(raw,opts,option_boxes))
-    assert obs['B2-title.png']['title'] and not obs['last-frame.png']['options']
+    assert obs[names[0]]['title'] and not obs[names[1]]['options']
     obs['meanLumaDifference']=round(ImageStat.Stat(ImageChops.difference(*images).crop((0,0,1440,600))).mean[0],3)
     print('::notice title=First Play comparison::'+json.dumps(obs),flush=True)
-    landscape_screen(z,'last-frame.png','After first Play')
+    landscape_screen(z,names[1],'After first Play',max_bytes=21700)
 
 
 def main():
@@ -351,8 +363,8 @@ def main():
             proof=review(z,member,ROOT,row);msg=json.dumps(proof,separators=(',',':'));assert len(msg)<3950
             print('::notice title=Populated Stats installer check::'+msg,flush=True)
             landscape_screen(z,'stats-update/installer-handoff-title.png','Playable installer title',max_bytes=20000);return
-        if kind == 'first-play-stop':
-            first_play_stop(z,row);return
+        if kind in ('first-play-stop','post-export-play'):
+            first_play_stop(z,row,after_export=kind=='post-export-play');return
         if kind == 'controls-board':
             sys.path.insert(0,str(ROOT/'mod-studio/publish'))
             from feature_evidence import observed
