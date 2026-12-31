@@ -1,0 +1,63 @@
+name: Compare the frozen Stats cold launch with a bounded loading window
+on:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['1989/checks/boot_window_trial.py','.github/workflows/1989-boot-window-trial.yml']
+permissions: {contents: read}
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 32
+    strategy:
+      fail-fast: false
+      matrix: {arm: [full, bounded]}
+    env: {BOOT_WINDOW_TRIAL: disposable}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false, fetch-depth: 0}
+      - name: Require the failed request's player, scene, recorder and signing inputs
+        run: |
+          git diff --exit-code 70f9f9dd6c2ad8d248ab64feddb94b54a54e6a6c HEAD -- 1989/android 1989/*-lab 1989/*-build 1989/control-studio 1989/game-settings 1989/local-game 1989/mod-studio/ci 1989/mod-studio/app 1989/spawn-build 1989/mods 1989/world-settings 1989roto/tools 1989roto/mods-src
+      - name: Fetch the separate pinned stock input
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: gh release download v1.3.3 -p granny-legacy-v1.3.3.apk -D "$RUNNER_TEMP"
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - name: Prepare disposable device
+        run: |
+          set -euo pipefail; python -m pip install -q UnityPy==1.25.4 lz4==4.4.5 Pillow==11.3.0 TypeTreeGeneratorAPI==0.0.10 imageio-ffmpeg==0.6.0 opencv-python-headless==4.12.0.88
+          command -v tesseract || { sudo apt-get update -qq && sudo apt-get install -y tesseract-ocr tesseract-ocr-eng; }
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm; sudo udevadm settle
+      - uses: android-actions/setup-android@v3
+        with: {packages: 'platforms;android-35 build-tools;35.0.0'}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {gradle-version: '8.9'}
+      - name: Build the fixture (no production signer or release assets)
+        env: {ARM: '${{ matrix.arm }}'}
+        run: |
+          python 1989/checks/boot_window_trial.py prepare "$ARM"
+          bash 1989/mod-studio/ci/build.sh --device-test-only
+          bash 1989/mod-studio/ci/sign-player.sh --device-test-only
+          gradle --stop
+      - uses: reactivecircus/android-emulator-runner@v2
+        env: {ARM: '${{ matrix.arm }}'}
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          ram-size: 4096M
+          heap-size: 512M
+          disk-size: 9216M
+          disable-animations: true
+          emulator-options: -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -skin 720x1440
+          script: python 1989/checks/boot_window_trial.py observe "$ARM"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: cold-window-${{ matrix.arm }}
+          path: ${{ runner.temp }}/studio/out/window-trial.json
+          if-no-files-found: warn
+          retention-days: 14

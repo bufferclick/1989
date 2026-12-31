@@ -1,0 +1,157 @@
+{
+  "edition": "26.22",
+  "source": "70f9f9dd6c2ad8d248ab64feddb94b54a54e6a6c",
+  "public": false,
+  "release": {
+    "run": 52970557438,
+    "jobs": {
+      "select": {
+        "job": 164005210596,
+        "outcome": "failure"
+      },
+      "release": {
+        "job": 164009003757,
+        "outcome": "skipped"
+      },
+      "mods": {
+        "job": 164009004735,
+        "outcome": "skipped"
+      },
+      "public-game": {
+        "job": 164009004970,
+        "outcome": "skipped"
+      },
+      "public-update": {
+        "job": 164009005020,
+        "outcome": "skipped"
+      }
+    }
+  },
+  "coldStats": {
+    "run": 52970557489,
+    "job": 164005210767,
+    "observation": {
+      "stage": "loading-skipped",
+      "package": "app.buffer.n1989.grannylegacy.modded",
+      "visibleTitle": false,
+      "pid": "6572",
+      "windowFocus": true,
+      "foreground": "app.buffer.n1989.grannylegacy.modded",
+      "lifecycle": [
+        "create",
+        "start",
+        "resume",
+        "top_resumed_gained"
+      ],
+      "unity": {
+        "engineInit": 0,
+        "graphicsDevice": 0,
+        "focusEvents": 0,
+        "pauseEvents": 0
+      },
+      "surfaceFrames": [
+        31,
+        31
+      ],
+      "frameContentChanged": false,
+      "lastCaptureSha256": "694f2fc8a9f1cb2f990d9468b498988366d15e11eba06a73b36176c942c38dbe",
+      "firstDispatch": []
+    },
+    "reportedStages": [
+      "Loading strip attached",
+      "Fail open without Play signal"
+    ],
+    "scope": "Timed out at the first signed cold launch waiting for Play readiness. No tap, plain launch or settings round trip on this AVD. The stage allowlist did not include title-listening."
+  },
+  "olderSigning": {
+    "run": 52970557475,
+    "source": "70f9f9dd6c2ad8d248ab64feddb94b54a54e6a6c",
+    "devices": {
+      "26": {
+        "job": 164005211309,
+        "artifact": 18332287164,
+        "digest": "sha256:e0cbabfccd887b71ceb80287de2ed68579fa95cc539778f0f743a96079559535",
+        "observation": {
+          "edition": "26.22",
+          "run": 52970557475,
+          "source": "70f9f9dd6c2ad8d248ab64feddb94b54a54e6a6c",
+          "api": 26,
+          "abis": [
+            "x86"
+          ],
+          "heap": "384m",
+          "growthLimit": "",
+          "sourcePicker": true,
+          "modSource": "Files",
+          "player": "ded6b3c62f3d46141f27f84976b464a46c680ea2202876891bd303465ced476e",
+          "mods": [
+            "Performance Stats",
+            "Fast Intro"
+          ],
+          "ramKiB": 1548720,
+          "freeBeforeSign": 1197342720,
+          "verifiedHeapBytes": 402653184,
+          "heldJavaBytes": 301989888,
+          "unreservedHeapBytes": 100663296,
+          "twoModVerifiedInstaller": true,
+          "installSkipped": "No ARM game ABI on this AVD"
+        }
+      },
+      "30": {
+        "job": 164005211582,
+        "artifact": 18331129103,
+        "digest": "sha256:a9ced57b626dfb304f88817ec239851f6f5dd1ee717ce61977012a8fb576e1cf",
+        "observation": {
+          "edition": "26.22",
+          "run": 52970557475,
+          "source": "70f9f9dd6c2ad8d248ab64feddb94b54a54e6a6c",
+          "api": 30,
+          "abis": [
+            "x86_64",
+            "x86",
+            "arm64-v8a",
+            "armeabi-v7a",
+            "armeabi"
+          ],
+          "heap": "512m",
+          "growthLimit": "192m",
+          "sourcePicker": false,
+          "modSource": "catalogue",
+          "player": "f6b38cf128b1e6c54afecfd809ee6d597184935b108d6ec065c3cbce4c4aa273",
+          "mods": [
+            "Performance Stats",
+            "Fast Intro"
+          ],
+          "ramKiB": 2028632,
+          "freeBeforeSign": 1174360064,
+          "verifiedHeapBytes": 201326592,
+          "heldJavaBytes": 100663296,
+          "unreservedHeapBytes": 100663296,
+          "twoModVerifiedInstaller": true,
+          "install": {
+            "package": "app.buffer.n1989.grannylegacy.modded",
+            "apk": "9906eca2498ef8879c2eb4335cbe3de99a7ef8e052349724ed530231d540eb60",
+            "signer": "b794d780d837e0cea3a442a8ff5702139ae64234e6b0ad941127932461bf676a",
+            "firstInstallTime": "2026-12-31 13:16:34",
+            "config": [
+              "meter=true",
+              "introMode=true",
+              "saturation=1.0"
+            ]
+          },
+          "update": {
+            "package": "app.buffer.n1989.grannylegacy.modded",
+            "apk": "e611028ebb4b7ed995d33c7b4de2424eaa3ae2b77001bf5ed269c1c1c9c5bed7",
+            "signer": "b794d780d837e0cea3a442a8ff5702139ae64234e6b0ad941127932461bf676a",
+            "firstInstallTime": "2026-12-31 13:16:34",
+            "config": [
+              "meter=true",
+              "introMode=true",
+              "saturation=2.0"
+            ]
+          }
+        }
+      }
+    }
+  }
+}
