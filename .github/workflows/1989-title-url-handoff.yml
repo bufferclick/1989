@@ -1,0 +1,20 @@
+name: Check Unity's Android URL handoff in the pinned mobile player
+on:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['1989/checks/title_url_handoff.py','.github/workflows/1989-title-url-handoff.yml']
+permissions: {contents: read}
+jobs:
+  handoff:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          gh release download v1.3.3 -p granny-legacy-v1.3.3.apk -D "$RUNNER_TEMP"
+          python -m pip install -q androguard==4.1.3
+          python 1989/checks/title_url_handoff.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk"
