@@ -31,8 +31,8 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
     private GameSession game;
     PlayerPanel panel;private LiveHud hud;private GameplayTouches touches;private String covered;
     int panelDp(int n){return panel.dp(n);}void toast(String s){panel.message(s);}String hudSeed(){return game.layout;}
-    void editHud(boolean pause){if(hud!=null){if(pause){covered="pause";}else panel.close();readingMenu(true);hud.edit(pause);}}
-    void leaveHud(boolean returnToSettings){readingMenu(false);if(returnToSettings)panel.resumeControlsPage();}
+    void editHud(boolean pause){if(hud!=null){if(pause){covered=null;readingMenu(true);}hud.edit(pause);}}
+    void leaveHud(boolean returnToSettings){if(!returnToSettings)readingMenu(false);}
     void unity(String object,String method,String value){try{if(sendMessage==null)sendMessage=Class.forName("com.unity3d.player.UnityPlayer").getMethod("UnitySendMessage",String.class,String.class,String.class);sendMessage.invoke(null,object,method,value);}catch(ReflectiveOperationException unavailable){Log.w("RotoControls","Unity message unavailable");}}
 
     boolean quickTouch;
@@ -91,7 +91,7 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         boolean page="roto1989-game://settings/visuals".equals(u);
         if(!page && !mods && !"roto1989-game://settings/render".equals(u))return false;
         if(graphics.observation==null)observeGameDrawContext();
-        runOnUiThread(()->{if(!isFinishing() && !isDestroyed()){graphics.rendered();if(page)rendererCaption();else if(mods){if(hud!=null)hud.atTitle();covered="title";panel.mods();}else {covered="more";panel.renderer();}}});return true;
+        mainQueue.post(()->{if(!isFinishing() && !isDestroyed()){graphics.rendered();if(page)rendererCaption();else if(mods){if(hud!=null)hud.atTitle();covered="title";panel.mods();}else {covered="more";panel.renderer();}}});return true;
     }
     @Override public void startActivity(android.content.Intent i){if(!gamePage(i))super.startActivity(i);}
     @Override public void startActivity(android.content.Intent i,Bundle options){if(!gamePage(i))super.startActivity(i,options);}
@@ -427,7 +427,7 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
     void refreshMeter(){if(meter==null)return;FrameLayout.LayoutParams p=(FrameLayout.LayoutParams)meter.getLayoutParams();if(p!=null){int n=panel.prefs.getInt("corner",0);p.gravity=(n<2?Gravity.BOTTOM:Gravity.TOP)|((n&1)==0?Gravity.LEFT:Gravity.RIGHT);meter.setLayoutParams(p);}meter.setTextColor(panel.color());drawMeter();watchHeat();}
     private boolean readingMenu;
     private void pulse(String object){unity(object,"SetTextWithoutNotify","_");unity(object,"set_text","a");}
-    void readingMenu(boolean on){if(on!=readingMenu && covered!=null)pulse("1989 "+covered+(on?" hide":" show"));if(on && touches!=null)touches.cancel();readingMenu=on;if(meter!=null){meter.setImportantForAccessibility(on?View.IMPORTANT_FOR_ACCESSIBILITY_NO:View.IMPORTANT_FOR_ACCESSIBILITY_YES);if(!on)drawMeter();}}
+    void readingMenu(boolean on){if(!on && readingMenu && covered!=null){String show="1989 "+covered+" show";covered=null;mainQueue.post(()->{if(!isDestroyed())pulse(show);});}if(on && touches!=null)touches.cancel();readingMenu=on;if(meter!=null){meter.setImportantForAccessibility(on?View.IMPORTANT_FOR_ACCESSIBILITY_NO:View.IMPORTANT_FOR_ACCESSIBILITY_YES);if(!on)drawMeter();}}
     private void drawMeter(){if(meter==null||readingMenu)return;if(displayUnavailable){meter.setText("Frame stats unavailable");return;}boolean fps=panel.prefs.getBoolean("fps",true),ms=panel.prefs.getBoolean("ms",true);meter.setText((fps?(displayedFps==0?"—":String.valueOf(displayedFps))+" FPS":"")+(fps&&ms?" · ":"")+(ms?(displayedFps==0?"—":String.format(Locale.ROOT,"%.1f",displayedMs))+" ms":""));meter.setAlpha(fps||ms?.5f:0f);}
     private void reset(){if(traceFrames)stamps.setLength(0);first=last=displayedFps=0;intervals=0;drawMeter();}
     private void watchHeat(){if(heat!=null){heat.configure(panel.prefs.getBoolean("battery",true),panel.prefs.getBoolean("thermal",true),panel.color(),panel.prefs.getInt("corner",0),panel.prefs.contains("corner")?panel.dp(5)+(meter.getAlpha()>0?meter.getLineHeight()+panel.dp(5):0):-1);heat.show(foreground && meter.getVisibility()==View.VISIBLE);}}

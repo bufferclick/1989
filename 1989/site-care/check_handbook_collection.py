@@ -31,7 +31,8 @@ def check(text):
         for r in rows:
             slug=folders[r['id'],r['version']];name=r.get('filename') or r['file'].rsplit('/',1)[-1]
             run('restore_project.py','book.txt',slug,slug);run(slug+'/compiler.py',slug+'/mod',name)
-            official=(ROOT/'1989/mod-studio/ci/fixtures/public-26.19' if r['id']=='buffer.no-start-credits' else ROOT/'1989/mods')/name
+            history={('buffer.no-start-credits','1.1'):'public-26.19',('buffer.better-controls','1.0'):'public-26.22'}
+            folder=history.get((r['id'],r['version']));official=(ROOT/'1989/mod-studio/ci/fixtures'/folder if folder else ROOT/'1989/mods')/name
             assert hashlib.sha256(official.read_bytes()).hexdigest()==r['sha256']
             with zipfile.ZipFile(d/name) as z,zipfile.ZipFile(official) as ref:
                 assert z.comment==ref.comment and z.namelist()==ref.namelist() and all(z.read(n)==ref.read(n) for n in z.namelist())

@@ -64,7 +64,14 @@ def run():
 
     title_frame=frame('game-title')
     with Image.open(io.BytesIO(title_frame)) as im: ink = title_ink(im)
-    from menu_transition import press
+    from menu_transition import press as measure_tap,FrameGap
+    gaps=[]
+    def press(*args):
+        try:return measure_tap(*args)
+        except FrameGap as miss:
+            # Keep the strict transition failure AND collect the independent
+            # visual/navigation readback. Never issue a passing receipt on a gap.
+            gaps.append(args[-1]);print('::error title=Menu frame gap::'+json.dumps(dict(action=args[-1],**miss.row)),flush=True);return miss.row
     transitions={'Mod Menu':press(r,p,340,490,'open-mod-menu')}
     click('Performance Stats  ·  1.2');node('By bufferclick  ·  Version 1.2');stats=node('Settings');l,t,u,b=map(int,re.findall(r'\d+',stats.get('bounds')));transitions['Stats']=press(r,p,(l+u)//2,(t+b)//2,'open-stats'); click('Position: Lower left'); node('Position: Lower right')
     # Observe Unity's own image timestamps while a stable settings page is visible.
@@ -138,6 +145,7 @@ def run():
     assert not caption_errors,('Unverified selected renderer caption',caption_errors)
     result=dict(browserDetailBack=True,browser=browser,unchangedPlay=unchanged,unchangedStatus=True,transitions=transitions,captions=['Auto','OpenGL ES 3'],coldGles3=True,inactiveFov=before_fov,fpsLimits=[original,f'FPS Limit ({fps})'],openFrames=len(stamps),edition=r.EDITION,source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']))
     (r.OUT/'tested-feature.json').write_text(json.dumps(result,indent=2)+'\n')
+    assert not gaps,('Menu transition did not pass',gaps)
 
 
 if __name__=='__main__':

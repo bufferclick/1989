@@ -23,6 +23,7 @@ final class PlayerPanel {
     static final String STATS="overlay/hud/performance.json",SAT="overlay/visuals/saturation.json",SKIN="overlay/actors/granny-visual.json",HUD="overlay/controls/editor.json",ROOM="overlay/options/granny-spawn.json",MUSIC="overlay/audio/music.json";
     PlayerPanel(StatsActivity host,GameSession game){this.host=host;this.game=game;prefs=host.getSharedPreferences(STORE,0);try{lettering=new GameLettering(host);}catch(java.io.IOException unavailable){android.util.Log.w("RotoMenu","Menu typeface unavailable");}}
     private android.graphics.Bitmap[] artwork;
+    private boolean warming,prepared;
     void prepareArt(){
         if(game.catalogue.length()==0 || artwork!=null)return;
         // Decode the bounded, game-local 72px thumbnails once, off the first
@@ -31,7 +32,14 @@ final class PlayerPanel {
         new Thread(()->{for(int i=0;i<loaded.length;i++){
             JSONObject row=game.catalogue.optJSONObject(i);String file=row==null?"":row.optString("image");
             if(file.matches("mod-[0-9]{1,2}[.]png"))try(java.io.InputStream in=host.getAssets().open("1989-ui/"+file)){loaded[i]=android.graphics.BitmapFactory.decodeStream(in);}catch(java.io.IOException ignored){}
-        }host.runOnUiThread(()->{if(!host.isDestroyed())artwork=loaded;});},"1989 library art").start();
+        }host.runOnUiThread(()->{if(host.isDestroyed())return;artwork=loaded;
+            FrameLayout root=host.findViewById(android.R.id.content);root.post(()->{
+                if(host.isDestroyed() || host.isFinishing() || overlay!=null || root.getWidth()<1 || root.getHeight()<1)return;
+                // Measure a hidden immutable library before it is requested. No
+                // visibility change, click, scene signal, input shield or audio
+                // action until the user opens it. The page is reused on that tap.
+                warming=true;try{mods();prepared=true;}finally{warming=false;}
+            });});},"1989 library art").start();
     }
     int dp(float n){return Math.round(host.getResources().getDisplayMetrics().density*n);}
     GradientDrawable surface(int color,boolean edge){GradientDrawable d=new GradientDrawable();d.setColor(color);if(edge)d.setStroke(dp(1),0xffeeeeee);return d;}
@@ -43,11 +51,11 @@ final class PlayerPanel {
     boolean back(){if(!open)return false;if((draftSection!=null || fromRenderer) && selected!=null){details(selected);return true;}if(subPage)mods();else close();return true;}
     private void page(String title,boolean sub){page(title,sub,false);}
     private void page(String title,boolean sub,boolean music){
-        host.compareSongs(music);if(browsing && library!=null)listY=library.getScrollY();browsing=false;
+        if(!warming){prepared=false;host.compareSongs(music);}if(browsing && library!=null)listY=library.getScrollY();browsing=false;
         subPage=sub;draftSection=null;fromRenderer=false;
         if(overlay==null){
             FrameLayout root=host.findViewById(android.R.id.content);overlay=new FrameLayout(host);overlay.setClickable(true);
-            overlay.setBackgroundColor(0x65000000);overlay.setOnClickListener(v->close());root.addView(overlay,-1,-1);
+            overlay.setVisibility(View.INVISIBLE);overlay.setBackgroundColor(Color.TRANSPARENT);overlay.setOnClickListener(v->close());root.addView(overlay,-1,-1);
             sheet=new LinearLayout(host);sheet.setOrientation(1);sheet.setClickable(true);
             sheet.setGravity(Gravity.CENTER_HORIZONTAL);sheet.setBackgroundColor(Color.TRANSPARENT);sheet.setPadding(dp(12),dp(6),dp(12),dp(6));
             overlay.addView(sheet,new FrameLayout.LayoutParams(Math.min(dp(880),Math.round(root.getWidth()*.94f)),Math.round(root.getHeight()*.94f),Gravity.CENTER));
@@ -60,7 +68,7 @@ final class PlayerPanel {
         if(panes!=null){sheet.removeView(panes);panes=null;}scroll.setVisibility(View.VISIBLE);
         if(body!=null)scroll.removeView(body);body=new LinearLayout(host);body.setOrientation(1);body.setGravity(Gravity.CENTER_HORIZONTAL);scroll.addView(body);scroll.scrollTo(0,0);
         heading.setText(face(title));footer.setText(face(sub?"Back":"Close"));
-        if(!open){open=true;overlay.setVisibility(View.VISIBLE);host.readingMenu(true);}
+        if(!warming && !open){open=true;overlay.setVisibility(View.VISIBLE);host.readingMenu(true);}
     }
     private void rule(LinearLayout parent){View line=new View(host);line.setBackgroundColor(0xddeeeeee);parent.addView(line,-1,dp(1));}
     Button button(String value,Runnable tap){Button v=new Button(host);v.setSoundEffectsEnabled(false);v.setAllCaps(false);v.setText(face(value));v.setTextColor(INK);v.setTypeface(Typeface.SERIF,Typeface.BOLD_ITALIC);v.setTextSize(17);v.setMinHeight(dp(40));v.setPadding(dp(10),dp(2),dp(10),dp(2));v.setStateListAnimator(null);android.graphics.drawable.StateListDrawable bg=new android.graphics.drawable.StateListDrawable();bg.addState(new int[]{android.R.attr.state_pressed},surface(0x885b554d,true));bg.addState(new int[]{},surface(0x44000000,true));v.setBackground(bg);v.setTextColor(BUTTON_INK);v.setOnClickListener(w->{host.clickSound();tap.run();});return v;}
@@ -70,6 +78,7 @@ final class PlayerPanel {
     private LinearLayout column(){LinearLayout col=new LinearLayout(host);col.setOrientation(1);return col;}
     private TextView label(String value,int sp){TextView v=text(value,sp);v.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);return v;}
     void mods(){
+        if(prepared && !open){prepared=false;open=true;overlay.setVisibility(View.VISIBLE);host.readingMenu(true);return;}
         page("Mod Menu",false);browsing=true;scroll.setVisibility(View.GONE);
         panes=new LinearLayout(host);sheet.addView(panes,sheet.indexOfChild(scroll),new LinearLayout.LayoutParams(-1,0,1));
         library=new ScrollView(host);library.setFillViewport(false);panes.addView(library,new LinearLayout.LayoutParams(0,-1,0.43f));rows=column();library.addView(rows);
@@ -105,7 +114,6 @@ final class PlayerPanel {
             boolean on=row.optBoolean("on");if(!on)detail.addView(label("Off in this game copy",15));
         }
     }
-    void resumeControlsPage(){if(selected!=null)details(selected);else mods();}
     private void status(){page("Application status",true);host.applicationStatus();}
     void showStatus(String state){note(state);}
     void offerGameUpdate(){action("Review update in 1989",host::reviewUpdate);}

@@ -7,6 +7,11 @@ import numpy as np
 from imageio_ffmpeg import get_ffmpeg_exe
 
 
+class FrameGap(AssertionError):
+    def __init__(self,row):
+        self.row=row;super().__init__('Unity presentation gap exceeded 650 ms',row)
+
+
 def samples(frames,stamps,lo,hi):
     assert len(frames)>=6 and frames.ndim==3,'No display transition recording'
     low=np.percentile(frames,2,axis=(1,2));high=np.percentile(frames,99,axis=(1,2))
@@ -14,8 +19,9 @@ def samples(frames,stamps,lo,hi):
     before=[n for n in stamps if n<lo];after=[n for n in stamps if n>hi]
     assert before and after,'No Unity frames bracketing the actual tap'
     trace=[before[-1],*[n for n in stamps if lo<=n<=hi],after[0]];gap=round(max(np.diff(trace))/1e6,1)
-    assert gap<650,('Unity stopped presenting across the tap',gap)
-    return dict(displayFrames=len(frames),baselineMedianMs=round(float(np.median(np.diff(before)))/1e6,1) if len(before)>=2 else None,maxTapGapMs=gap,minBrightPercentile=round(float(min(high)),1))
+    row=dict(displayFrames=len(frames),baselineMedianMs=round(float(np.median(np.diff(before)))/1e6,1) if len(before)>=2 else None,baselineMaxMs=round(float(max(np.diff(before)))/1e6,1) if len(before)>=2 else None,maxTapGapMs=gap,minBrightPercentile=round(float(min(high)),1))
+    if gap>=650:raise FrameGap(row)
+    return row
 
 
 def press(r,p,x,y,name):

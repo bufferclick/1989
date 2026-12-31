@@ -90,7 +90,7 @@ def author(level,data):
         v[field]['m_PersistentCalls']['m_Calls'].append(ui.url('roto1989-game://runtime/audition-'+('muted' if on else 'restored')))
         b.component(go,b.insert(inp,v))
     from title_face import add as title_face
-    title_face(ui,play,quit)
+    open_title=title_face(ui,play,quit)
     # Play is the only title control which activates the whole Options hierarchy.
     # Start its existing native AudioSource first, at the authored gain, instead
     # of dispatching the script callback halfway through those SetActive calls.
@@ -125,6 +125,7 @@ def author(level,data):
         add(ui.component(template+'/BackT','TMPro.TextMeshProUGUI'),dict(m_GameObject=ref(text),m_text=label,m_RaycastTarget=False,m_enableAutoSizing=True,m_fontSizeMin=18.,m_enableWordWrapping=False,m_HorizontalAlignment=2,m_VerticalAlignment=512))
     # These two branches contain the foreground lettering, not the scene. Alpha
     # rather than SetActive keeps the title audio and its acknowledgement alive.
+    hide={}
     for label,parent in [('title',b.named('UI/FirstPart')),('more',None)]:
         go=more if parent is None else parent.read().m_GameObject.m_PathID
         proto=next(o for o in b.sf.objects.values() if o.type.name=='CanvasGroup')
@@ -134,11 +135,14 @@ def author(level,data):
         else:
             g=copy.deepcopy(proto.read_typetree());g.update(m_GameObject=ref(go),m_Enabled=1,m_Alpha=1.,m_Interactable=True,m_BlocksRaycasts=True,m_IgnoreParentGroups=False)
             idx=b.insert(proto,g);b.component(go,idx)
-        for visible in (False,True):
-            relay,_=ui.rect('1989 '+label+(' show' if visible else ' hide'),root,0,0,1,1)
-            receiver(relay,ui.call('set_alpha',idx,'UnityEngine.CanvasGroup, UnityEngine.UIModule',4,float(visible)))
+        # The real button already runs in the engine. Do not send a second
+        # round-trip into Unity from its own OpenURL stack to hide its lettering.
+        hide[label]=ui.call('set_alpha',idx,'UnityEngine.CanvasGroup, UnityEngine.UIModule',4,0.)
+        relay,_=ui.rect('1989 '+label+' show',root,0,0,1,1)
+        receiver(relay,ui.call('set_alpha',idx,'UnityEngine.CanvasGroup, UnityEngine.UIModule',4,1.))
+    assert open_title[-1]['m_MethodName']=='OpenURL';open_title.insert(-1,hide['title'])
     navigation('More settings',v.path_id,(1,1),(-250,-94),430,[ui.active(more,True),reparent(r),ui.active(vg,False),ui.url('roto1989-game://settings/visuals')])
     _,heading=ui.rect('Page title',r,0,-76,1250,100,anchor=(.5,1));ui.font=ui.component('UI/PartVisuals/VisualsT','TMPro.TextMeshProUGUI');ui.text('VISUALS  /  MORE SETTINGS',heading,54)
-    navigation('Rendering API',r,(.5,.5),(-400,-36),750,[ui.url('roto1989-game://settings/render')],receiver='1989 Renderer caption')
+    navigation('Rendering API',r,(.5,.5),(-400,-36),750,[hide['more'],ui.url('roto1989-game://settings/render')],receiver='1989 Renderer caption')
     navigation('Back',r,(0,1),(213,-94),334,[ui.active(vg,True),reparent(v.path_id),ui.active(more,False)],reverse=True)
     return b.finish()

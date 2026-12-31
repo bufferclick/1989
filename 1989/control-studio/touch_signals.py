@@ -33,11 +33,6 @@ def install(bank,level,entry,original):
         key=str(row[0]);send(key,bank.tr[row[0]].path_id,key)
     for name,path in [('play','MainUIElements'),('pause','SettingsOpened'),('editing','ControlsManagement')]:send(name,bank.named('UI_Elements/'+path).path_id,name)
     send('end',bank.named('UI_Elements').path_id,'end')
-    pause=bank.named('UI_Elements/SettingsOpened').read().m_GameObject.m_PathID
-    proto=next(o for o in level.title_ui.objects.values() if o.type.name=='CanvasGroup');v=copy.deepcopy(proto.read_typetree());v.update(m_GameObject=ref(pause),m_Alpha=1.,m_Interactable=True,m_BlocksRaycasts=True,m_IgnoreParentGroups=False,m_Enabled=1);group=bank.insert(proto,v);bank.component(pause,group)
-    for visible in (False,True):
-        call=empty(cn);call.update(m_Target=ref(group),m_TargetAssemblyTypeName='UnityEngine.CanvasGroup, UnityEngine.UIModule',m_MethodName='set_alpha',m_Mode=4,m_CallState=2);call['m_Arguments']['m_FloatArgument']=float(visible)
-        listener('1989 pause '+('show' if visible else 'hide'),bank.named('UI_Elements').path_id,[call])
     # Standalone touch mods keep Controls Positioning's stock navigation, rather
     # than silently installing the Better Controls editor with either pack.
     listener('1989 original positioning',bank.named('UI_Elements/SettingsOpened').path_id,[copy.deepcopy(c) for c in original if c['m_MethodName']!='Play'])

@@ -10,8 +10,10 @@ These are **offline fit results for the 26.23 development reader**, not a promis
 | --- | --- | ---: |
 | [Dio Brando (Part 1) — Duwangchew](https://sketchfab.com/3d-models/dio-brando-pb-part-1jjba-e44c03b6aeb749419ce15e1614e22e12) | Complete, static, one mesh | 2,747 / 5,184 |
 | [Hierophant Green — Cyrone](https://sketchfab.com/3d-models/hierophant-green-d726885ed43d464a908ab98d6e4424b8) | Complete, static, one mesh; smallest fitted mesh here | 2,312 / 2,569 |
-| [Jean Pierre Polnareff — Cyrone](https://sketchfab.com/3d-models/jean-pierre-polnareff-6a437dc64ee241b5ae5b77a9fb8127d4) | Complete, static, six meshes; reduced | 3,744 / 7,804 |
+| [Jean Pierre Polnareff — Cyrone](https://sketchfab.com/3d-models/jean-pierre-polnareff-6a437dc64ee241b5ae5b77a9fb8127d4) | Six static meshes; **not recommended as-is**: this copy fitted sideways in the offline preview | 3,744 / 7,804 |
 | [Silver Chariot — xugangruix](https://sketchfab.com/3d-models/silver-chariot-86a6bf8c3ece40818f7042dbbe5720c6) | Complete, static; reduced | 4,066 / 7,175 |
+
+**Installed Android evidence, separate from the offline table:** in [the 26.23 development game](https://github.com/bufferclick/1989/actions/runs/53031990095/job/164210408689), the picker, sign and Android **Update** completed for both Dio and Hierophant Green. The installed meshes had 19 influencing bones and their own colour atlas. Both the overview and upper-body cameras saw six changing silhouettes for each model. The final restoration-status observation in that run **failed**; this is evidence for the two swaps, not an all-green release or a guarantee that their auto-weighted knees and feet never stretch. Start with Dio or Hierophant Green rather than the sideways or truncated copies.
 
 The inspected mirror copies of Jotaro Idle, Star Platinum, Kakyoin, Dio Over Heaven and The World Over Heaven were incomplete. Re-download from the original; renaming the file or changing the GLB length does not restore missing bytes. For **rigged** alternatives, [Jotaro Part 3 by KonoDioDaD](https://sketchfab.com/3d-models/jotaropart3-28ec2506857f48f2bfd3079fc0cad015) and [Star Platinum by SomeoneSae](https://sketchfab.com/3d-models/star-platinum-stardust-crusaders-jjba-05e6547e6b9046dba981b24710256de5) are promising listings, not tested copies.
 

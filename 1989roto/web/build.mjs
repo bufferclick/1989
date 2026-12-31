@@ -52,7 +52,10 @@ for(const r of updates){
   const dest=`packs/${r.sha256}/${name}`;
   // Source checkout: use the exact separately issued package. The standalone Pages
   // repository can rebuild offline using its previously published content-addressed file.
-  let bytes;try{bytes=await readFile('../../1989/mods/'+name);}catch(e){if(e.code!=='ENOENT')throw e;bytes=await readFile('../'+dest);}
+  // The player branch has a 1.1 candidate. The live site still promises the
+  // immutable 1.0 bytes; never mirror a candidate under the old digest.
+  const dir=r.id==='buffer.better-controls' && r.version==='1.0' ? '../../1989/mod-studio/ci/fixtures/public-26.22/' : '../../1989/mods/';
+  let bytes;try{bytes=await readFile(dir+name);}catch(e){if(e.code!=='ENOENT')throw e;bytes=await readFile('../'+dest);}
   assert.equal(bytes.length,r.bytes);assert.equal(createHash('sha256').update(bytes).digest('hex'),r.sha256,`Changed archive ${name}`);
   await mkdir(path.dirname('dist/'+dest),{recursive:true});await writeFile('dist/'+dest,bytes);registry.siteFiles[r.id]='/'+dest;
 }

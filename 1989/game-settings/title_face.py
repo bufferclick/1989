@@ -38,3 +38,4 @@ def add(ui,play,quit):
     events=t['m_OnClick']['m_PersistentCalls']
     events['m_Calls']=title_cue(events['m_Calls'],ui.call('Play',2102,'UnityEngine.AudioSource, UnityEngine.AudioModule',1))+[ui.url('roto1989-game://settings/mods')]
     bank.component(g,bank.insert(button,t))
+    return events['m_Calls']
