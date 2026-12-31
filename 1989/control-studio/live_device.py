@@ -68,10 +68,14 @@ def check(r,pkg,intro,on,initial):
     before=centers();tap('Apply to all');after=centers()
     # A half-pixel centre will round to the next pixel when its extent changes parity.
     assert all(max(abs(a-b) for a,b in zip(before[k],after[k]))<=1 for k in before),(before,after)
-    tap('Crouch control');node(f'Scale: {s}%');node(f'Opacity: {a}%')
-    # Keep a second independent bright stick and stock crouch witness for gameplay matching.
+    # Read these two from the editor BEFORE restoring their independent bright
+    # gameplay witnesses. Read the other four from the actual saved game export.
+    applied={}
     for n in ('Move','Crouch'):
-        tap(n+' control');assert slider('Scale',.34)==100;assert slider('Opacity',1.)==100
+        tap(n+' control')
+        node(f'Scale: {s}%');node(f'Opacity: {a}%')
+        applied[n]=[s,a]
+        assert slider('Scale',.34)==100;assert slider('Opacity',1.)==100
     stick_errors={}
     def read_stick(label,wanted,tolerance):
         # A mobile canvas may re-enable independently of the Pause button
@@ -107,6 +111,9 @@ def check(r,pkg,intro,on,initial):
     for name,k in [('Move','Joystick'),('Pause','Settings'),('Interact','Main'),('Drop','Drop'),('Use','Use')]:
         x,y,_,_,edited=saved[k];assert edited and math.dist([1440*x,720*y],moves[name])<5,(name,saved[k],moves[name])
     assert saved['Crouch'][2:]==[100,100,False],saved['Crouch']
+    for n,k in [('Pause','Settings'),('Interact','Main'),('Drop','Drop'),('Use','Use')]:
+        applied[n]=saved[k][2:4]
+    assert applied==dict.fromkeys(moves,[s,a]),applied
     assert math.dist([1440*saved['Settings'][0],720*saved['Settings'][1]],target)<5
     # Explicit export/import must carry the live rows, and reject invalid replacement.
     bad=json.loads(json.dumps(doc));bad['betterControls']['Settings'][3]=101;select(bad,'invalid-layout.settings');r.own('Not a compatible global.settings',how='prefix');imported=json.loads(json.dumps(doc));imported['betterControls']['Joystick'][:2]=[.42,.60]
@@ -116,4 +123,4 @@ def check(r,pkg,intro,on,initial):
     r.home();r.own('Play installed game');restored=export(custom=True,name='import-readback.settings');assert restored['betterControls']==imported['betterControls']
     print('::notice title=Saved layout readbacks::'+json.dumps(dict(savedRows=len(saved),pids=[oldpid,pid],unchangedApk=installed==on,stockStick=original,testStick=moved,coldStick=cold,importedStick=imported_stick,testGear=first,coldGear=second,stickErrors=stick_errors)),flush=True)
     assert not stick_errors and math.dist(moved,original)>150 and math.dist(cold,moved)<=6 and math.dist(imported_stick,cold)>120,(stick_errors,original,moved,cold,imported_stick)
-    return dict(liveRuntime=True,editorDrags=moves,importedStick=imported_stick,presetFaces=inks,stockGear=base,testGear=first,coldGear=second,stockStick=original,testStick=moved,coldStick=cold,scale=s,opacity=a,oldLocationIgnored=True,enlargedHit=list(hit),coldHit=True,applyAllKeptCenters=True,portableLayoutRestored=True,apk=on['sha256'],coldApk=installed['sha256'],pids=[int(oldpid),int(pid)])
+    return dict(liveRuntime=True,editorDrags=moves,importedStick=imported_stick,presetFaces=inks,stockGear=base,testGear=first,coldGear=second,stockStick=original,testStick=moved,coldStick=cold,scale=s,opacity=a,oldLocationIgnored=True,enlargedHit=list(hit),coldHit=True,applyAllKeptCenters=True,appliedAppearance=applied,portableLayoutRestored=True,apk=on['sha256'],coldApk=installed['sha256'],pids=[int(oldpid),int(pid)])

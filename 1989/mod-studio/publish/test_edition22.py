@@ -1,7 +1,7 @@
 """An issued 26.21 receipt cannot certify a live layout or v26.22 playback."""
 import json, unittest
 from pathlib import Path
-from feature_evidence import observed, audition_comparison
+from feature_evidence import observed, audition_comparison, all_six_appearance
 from repair_upgrade import check_players
 from retention_evidence import retention
 
@@ -14,6 +14,14 @@ class Edition22(unittest.TestCase):
             public=rows[kind]['observation'];observed(kind,public)
             with self.subTest(kind=kind),self.assertRaises((ValueError,KeyError)):
                 observed(kind,public|dict(edition='26.22'))
+
+    def test_apply_to_all_requires_both_readings_on_each_face(self):
+        six={k:[155,65] for k in ('Move','Pause','Crouch','Interact','Drop','Use')}
+        def check(values):all_six_appearance(dict(scale=155,opacity=65,appliedAppearance=values))
+        check(six)
+        for name in six:
+            for wrong in (six|{name:[100,65]},six|{name:[155,100]},{k:v for k,v in six.items() if k!=name}):
+                with self.subTest(name=name,wrong=wrong),self.assertRaises(ValueError):check(wrong)
 
     def test_silent_or_partly_mixed_output_is_not_a_working_original(self):
         quiet=dict(title=0,background=0)

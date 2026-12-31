@@ -397,13 +397,15 @@ def main():
             startup_line='`wait a sec :3` has a white loading strip. This is a readiness indicator, not a speed or FPS claim.'
             stats_line='In **Mod Menu**, select **Performance Stats → Settings** to edit its readings and position.'
             edition_notes="""- Keep both apps installed. After updating 1989, sign your **existing** global game once to add the new runtime. Confirm **Update**, not a fresh Install. Later, **Play installed game** opens an unchanged copy directly.
+- Older devices: this player supports Android 8.0 and later. Signing checks storage as it builds and verifies the game before asking Android to install. The game still requires a compatible ARM runtime.
 - The white **Mod Menu** puts the installed library on the left. Select a row to read its author, version and any overridden settings. **Settings** opens that mod; **Back** returns to the same row. **Application status** separates live settings, next-launch requests and pending changes for one game update.
 - **Custom Music → Settings → Tracks and spider chase** shows each file, duration and what the installed game uses. Audition **Selected** or **Original**. Cancel or an unreadable replacement keeps the previous file. Updating the song you hear in gameplay still requires updating the game package.
-- **Pause → Controls Positioning** shows the six control faces. Drag to move, change scale/opacity, or **Apply to all** for appearance only. **Test in game** tries the draft. **Save** keeps it in this copy without another installer.
+- With **Better Controls enabled in the updated game**, open **Pause → Controls Positioning**. Drag a face, resize it (50–200%) or change its opacity (0–100%). **Apply to all** copies both appearance settings to all six controls, not their positions. **Test in game** tries the draft; **Save** keeps it in this game without shaking the phone or signing again. Turning the mod off and updating the game restores the stock editor.
 - Mobile 1.3.3’s inspected title and house shaders have GLES targets only. Auto and OpenGL ES 3 remain available. **Vulkan is not included**; no Vulkan FPS comparison is claimed.
 """
+        minimum='Android 8.0+ (API 26)' if manager.get('minSdk')=='26' else 'Android 9+'
         notes=d/'notes.md'
-        notes.write_text(f'''[**Download 1989.apk**]({url}) · Android 9+. **Player only: no game and no mods are included.** A new installation starts with an empty mod library. An in-place update keeps the library you already have.
+        notes.write_text(f'''[**Download 1989.apk**]({url}) · {minimum}. **Player only: no game and no mods are included.** A new installation starts with an empty mod library. An in-place update keeps the library you already have.
 
 To use a mod, download its `.roto` separately from the [mods site](https://1989.ro.to/mods/), then choose **Add mod → Choose .roto files → Sign Granny**. Android prompts you to install the verified game copy directly. There is no public APK to find in Downloads. If prompted, allow installation from 1989; you still approve the install yourself.
 

@@ -31,6 +31,14 @@ def require(ok,why):
     if not ok:raise ValueError(why)
 
 
+def all_six_appearance(row):
+    names=('Move','Pause','Crouch','Interact','Drop','Use')
+    size,alpha=row['scale'],row['opacity']
+    require(type(size) is int and type(alpha) is int and 145<=size<=170 and 50<=alpha<=80 and
+            row.get('appliedAppearance')==dict.fromkeys(names,[size,alpha]),
+            'Apply to all did not retain the selected size and opacity on all six controls')
+
+
 def audition_comparison(row):
     ab=row['auditions'];chosen,original=ab['selected'],ab['original'];playing=original['playing']
     require(row.get('installedAndPendingLabels') and len(ab['titleAroundPage'])==2 and min(ab['titleAroundPage'])>=5,
@@ -92,6 +100,7 @@ def observed(kind,row):
     elif kind=='settings-file':
         s=row['sensitivity'];layout=row['layout'];require(s['group'] in ('integers','decimals') and abs(s['differentThumb']-s['importedThumb'])>60 and abs(s['importedThumb']-layout['sensitivityChosen'])<=2 and math.dist(row['differentStick'],row['restoredStick'])>120 and math.dist(row['restoredStick'],layout['movedAt'])<=6 and row['fullDocumentMatchedAfterColdLaunch'] and row['unknownKeyRejected'],'Missing independently changed and restored game controls')
     elif kind=='better-controls' and edition_code(row.get('edition','26.18'))>=26022:
+        all_six_appearance(row)
         require(row['liveRuntime'] and row['coldApk']==row['apk'] and re.fullmatch('[a-f0-9]{64}',row['apk']) and len(set(row['pids']))==2,'Missing cold live-control application on identical installed bytes')
         require(all(row[k] for k in ('oldLocationIgnored','coldHit','applyAllKeptCenters','portableLayoutRestored','stockEditorRestored')) and math.dist(row['stockStick'],row['testStick'])>150 and math.dist(row['testStick'],row['coldStick'])<=6 and math.dist(row['importedStick'],[.42*1440,.60*720])<=8 and math.dist(row['importedStick'],row['coldStick'])>120,'Missing saved/input/portable live layout')
         require(set(row['editorDrags'])=={'Move','Pause','Crouch','Interact','Drop','Use'} and all(len(xy)==2 and 0<xy[0]<1440 and 0<xy[1]<720 for xy in row['editorDrags'].values()),'Missing independent six-control drag observations')
