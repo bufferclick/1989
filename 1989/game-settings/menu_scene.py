@@ -50,15 +50,24 @@ def author(level,data):
     play_button=ui.component('UI/FirstPart/PlayB','UnityEngine.UI.Button');play_state=level.typed(play_button)
     require(play_state['m_Enabled'] and play_state['m_Interactable'],'Expected the active Play input component')
     inp=b.sf.objects[4542];src=level.typed(inp);n=level.node(inp);field=next(k for k in ('m_OnValueChanged','m_OnValueChange') if k in src)
-    # No animation or Android OpenURL during the title's first activation.
-    # Both display paths ask Locate -> Confirm on the original, focused game
-    # surface. Stats asks its OWN receiver after switching outputs: a delayed
-    # native reply must not stand in for a reply on the routed game display.
+    # UnitySendMessage may be serviced while the engine is handling its inbound
+    # queue. Don't launch even a locally intercepted Android Intent on that stack.
+    # The request only arms a non-autoplaying clip. Its later animation event
+    # changes the *reply* field; an inactive/stopped Play branch can't answer.
+    from markers import event_clip
+    proto=next(o for o in level.shared.objects.values() if o.type.name=='AnimationClip')
+    clips=[]
+    for pulse in 'ab':
+        idx=b.new();clips.append(ref(idx));b.out.bodies[idx]=(b.out.native_type(proto),event_clip(b.sf,[(1./60,'set_text',{'data':pulse})],pulse))
+    def receiver(go,call):
+        v=empty(n);v.update(m_GameObject=ref(go),m_Enabled=1,m_Script=src['m_Script'],m_ReadOnly=True,m_CharacterLimit=1)
+        v[field]['m_PersistentCalls']['m_Calls']=[call];b.component(go,b.insert(inp,v))
     for name,reply in [('1989 native title locate','native-title-located'),('1989 native title confirm','native-title-confirmed'),('1989 title output','title-output')]:
-        go,_=ui.rect(name,b.named('UI/FirstPart/PlayB').path_id,0,0,1,1)
-        probe=empty(n);probe.update(m_GameObject=ref(go),m_Enabled=1,m_Script=src['m_Script'],m_ReadOnly=True,m_CharacterLimit=1)
-        probe[field]['m_PersistentCalls']['m_Calls']=[ui.url('roto1989-game://runtime/'+reply)]
-        b.component(go,b.insert(inp,probe))
+        go,tr=ui.rect(name,b.named('UI/FirstPart/PlayB').path_id,0,0,1,1)
+        ack,_=ui.rect(name+' reply',tr,0,0,1,1)
+        animation=b.body('Animation',m_GameObject=ref(ack),m_Enabled=1,m_Animations=clips,m_PlayAutomatically=False,m_WrapMode=1,m_CullingType=0)
+        b.component(ack,animation);receiver(go,ui.call('CrossFade',animation,'UnityEngine.Animation, UnityEngine.AnimationModule',0))
+        receiver(ack,ui.url('roto1989-game://runtime/'+reply))
     # Audition A/B without mixing the menu score into it. The host restores
     # the mix when the comparison page closes or goes into the background.
     for on in (False,True):

@@ -69,6 +69,17 @@ def survey(apk):
             assert level.script(comp)[1]=='UnityEngine.UI.InputField' and obj.read_typetree()['m_IsActive']
             if name in replies:
                 v=level.typed(comp);assert v['m_ReadOnly'] and v['m_Enabled'] and not v['m_Interactable'] and v['m_CharacterLimit']==1
+                arm,=v.get('m_OnValueChanged',v.get('m_OnValueChange'))['m_PersistentCalls']['m_Calls']
+                assert arm['m_MethodName']=='CrossFade' and arm['m_Mode']==0
+                anim=title.objects[arm['m_Target']['m_PathID']];a=anim.read_typetree()
+                child=host.named(path+'/'+name+' reply').read().m_GameObject.m_PathID
+                assert anim.type.name=='Animation' and a['m_Enabled'] and a['m_GameObject']=={'m_FileID':0,'m_PathID':child} and not a['m_PlayAutomatically'] and a['m_Animation']['m_PathID']==0
+                assert len(a['m_Animations'])==2
+                for pulse,ptr in zip('ab',a['m_Animations']):
+                    clip=title.objects[ptr['m_PathID']].read_typetree();evt,=clip['m_Events']
+                    assert clip['m_Legacy'] and clip['m_Name']==pulse and evt['time']>0 and evt['functionName']=='set_text' and evt['data']==pulse
+                comp,=[title.objects[p['component']['m_PathID']] for p in title.objects[child].read_typetree()['m_Component'] if title.objects[p['component']['m_PathID']].type.name=='MonoBehaviour']
+                v=level.typed(comp);assert level.script(comp)[1]=='UnityEngine.UI.InputField' and v['m_ReadOnly'] and v['m_Enabled'] and not v['m_Interactable']
                 ack,=v.get('m_OnValueChanged',v.get('m_OnValueChange'))['m_PersistentCalls']['m_Calls']
                 assert ack['m_MethodName']=='OpenURL' and ack['m_Arguments']['m_StringArgument']=='roto1989-game://runtime/'+replies[name]
             if 'audition' in path:
@@ -76,7 +87,7 @@ def survey(apk):
                 one,two,three,ack=v[field]['m_PersistentCalls']['m_Calls']
                 assert [(c['m_Target']['m_PathID'],c['m_MethodName'],bool(c['m_Arguments']['m_BoolArgument'])) for c in (one,two,three)]==[(i,'set_mute',on) for i in (2095,2098,2105)]
                 assert ack['m_MethodName']=='OpenURL' and ack['m_Arguments']['m_StringArgument']=='roto1989-game://runtime/audition-'+('muted' if on else 'restored')
-        print('::notice title=Title host asset::Read back the two native and one routed Play-branch replies, both audition receivers and no startup callback animation.',flush=True)
+        print('::notice title=Title host asset::Read back the two native and one routed Play-branch replies, both audition receivers and three deferred, non-autoplaying answer paths.',flush=True)
 if __name__=='__main__':
     try:survey(Path(sys.argv[1]))
     except Exception:

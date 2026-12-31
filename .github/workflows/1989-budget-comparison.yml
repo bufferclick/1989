@@ -2,7 +2,7 @@ name: Measure GrannyOptimized on/off with Performance Stats (non-shipping device
 on:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['1989/mod-studio/version.txt','1989/mod-studio/publish/retry.json','1989/optimization-lab/benchmark.py','1989/optimization-lab/cold_launch.py','1989/optimization-lab/test_cold_launch.py','1989/optimization-lab/limit_label.py','1989/optimization-lab/metrics.py','1989/world-settings/render_budget.py','1989/world-settings/signed_defaults.py','1989/mods/GrannyOptimized.roto','.github/workflows/1989-budget-comparison.yml']
+    paths: ['1989/game-settings/menu_scene.py','1989/mod-studio/version.txt','1989/mod-studio/publish/retry.json','1989/optimization-lab/benchmark.py','1989/optimization-lab/cold_launch.py','1989/optimization-lab/test_cold_launch.py','1989/optimization-lab/limit_label.py','1989/optimization-lab/metrics.py','1989/world-settings/render_budget.py','1989/world-settings/signed_defaults.py','1989/mods/GrannyOptimized.roto','.github/workflows/1989-budget-comparison.yml']
 permissions: {contents: read}
 jobs:
   compare:

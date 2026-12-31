@@ -43,6 +43,10 @@ def encode(node, tree, sf):
 
 
 def pulse_clip(sf, schedule, name):
+    return event_clip(sf, [(tm,'set_value',{'floatParameter':value}) for tm,value in schedule], name)
+
+
+def event_clip(sf, schedule, name):
     node = get_typetree_node(74, sf.version)
     clip = empty(node)
     clip.update(m_Name=name, m_Legacy=True, m_SampleRate=60., m_WrapMode=1)
@@ -53,9 +57,9 @@ def pulse_clip(sf, schedule, name):
         key = empty(keys); key['time'] = tm; curve['curve']['m_Curve'].append(key)
     curve['curve'].update(m_PreInfinity=2, m_PostInfinity=2, m_RotationOrder=4)
     clip['m_PositionCurves'] = [curve]
-    for tm, value in schedule:
+    for tm, method, args in schedule:
         event = empty(element(child(node, 'm_Events')))
-        event.update(time=tm, functionName='set_value', floatParameter=value)
+        event.update(time=tm, functionName=method, **args)
         clip['m_Events'].append(event)
     return encode(node, clip, sf)
 
