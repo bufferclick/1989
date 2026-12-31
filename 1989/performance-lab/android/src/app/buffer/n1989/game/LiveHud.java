@@ -96,7 +96,17 @@ final class LiveHud {
         FrameLayout.LayoutParams pos=new FrameLayout.LayoutParams(Math.min(dp(390),field.getWidth()),-2,(tiles[id].getY()>field.getHeight()/2f?Gravity.TOP:Gravity.BOTTOM)|Gravity.CENTER_HORIZONTAL);if((pos.gravity&Gravity.VERTICAL_GRAVITY_MASK)==Gravity.TOP)pos.topMargin=dp(40);page.addView(inspector,pos);
         label=host.panel.text(NAMES[id],15);inspector.addView(label);LinearLayout bar=new LinearLayout(host);inspector.addView(bar);size=slider(bar,"Scale",30,true);bar=new LinearLayout(host);inspector.addView(bar);alpha=slider(bar,"Opacity",20,false);bar=new LinearLayout(host);bar.setGravity(Gravity.CENTER);inspector.addView(bar);button(bar,"Apply to all",()->{for(Pad p:draft){p.size=draft[selected].size;p.alpha=draft[selected].alpha;}refresh();});button(bar,"Done",this::hideInspector);refresh();}
     private void hideInspector(){if(inspector!=null){page.removeView(inspector);inspector=null;}selected=-1;place();}
-    private SeekBar slider(LinearLayout bar,String name,int max,boolean scaling){TextView t=new TextView(host);t.setTextColor(Color.WHITE);t.setText(host.panel.face(" "+name));bar.addView(t);SeekBar s=new SeekBar(host);s.setMax(max);bar.addView(s,new LinearLayout.LayoutParams(0,dp(42),1));s.setThumbTintList(android.content.res.ColorStateList.valueOf(Color.WHITE));s.setProgressTintList(android.content.res.ColorStateList.valueOf(Color.WHITE));s.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onStartTrackingTouch(SeekBar v){}public void onStopTrackingTouch(SeekBar v){}public void onProgressChanged(SeekBar v,int n,boolean user){if(user&&!sync){if(scaling)draft[selected].size=50+n*5;else draft[selected].alpha=n*5;refresh();}}});return s;}
+    private void nudge(LinearLayout bar,String name,boolean scaling,int delta){
+        Button b=button(bar,delta<0?"−":"+",()->{if(selected<0)return;Pad p=draft[selected];if(scaling)p.size=Math.max(50,Math.min(200,p.size+delta));else p.alpha=Math.max(0,Math.min(100,p.alpha+delta));refresh();});
+        b.setContentDescription((delta<0?"Decrease ":"Increase ")+name.toLowerCase(java.util.Locale.ROOT));b.setMinimumWidth(dp(36));
+    }
+    private SeekBar slider(LinearLayout bar,String name,int max,boolean scaling){
+        TextView t=new TextView(host);t.setTextColor(Color.WHITE);t.setText(host.panel.face(" "+name));bar.addView(t);nudge(bar,name,scaling,-5);
+        SeekBar s=new SeekBar(host);s.setMax(max);bar.addView(s,new LinearLayout.LayoutParams(0,dp(42),1));nudge(bar,name,scaling,5);
+        s.setThumbTintList(android.content.res.ColorStateList.valueOf(Color.WHITE));s.setProgressTintList(android.content.res.ColorStateList.valueOf(Color.WHITE));
+        s.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onStartTrackingTouch(SeekBar v){}public void onStopTrackingTouch(SeekBar v){}
+            public void onProgressChanged(SeekBar v,int n,boolean user){if(user&&!sync && selected>=0){if(scaling)draft[selected].size=50+n*5;else draft[selected].alpha=n*5;refresh();}}});return s;
+    }
     private void refresh(){Pad p=draft[selected];sync=true;size.setProgress(Math.round((p.size-50)/5f));alpha.setProgress(Math.round(p.alpha/5f));size.setContentDescription("Scale: "+p.size+"%");alpha.setContentDescription("Opacity: "+p.alpha+"%");sync=false;
         label.setText(host.panel.face(NAMES[selected]+"   ·   Scale "+p.size+"%   Opacity "+p.alpha+"%"));place();}
     private void place(){if(!open())return;for(int i=0;i<tiles.length;i++){

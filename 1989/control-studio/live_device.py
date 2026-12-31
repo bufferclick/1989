@@ -75,16 +75,13 @@ def check(r,pkg,intro,on,initial):
         if fraction==1.:assert result==100,(name,(x,u),at,result)
         return result
     def exact(name,wanted):
-        # Read the real thumb control at each step. Android slider padding (and
-        # therefore the x of 100%) varies with the floating panel's width.
-        which=lambda n:n.get('package')==pkg and n.get('content-desc','').startswith(name+':')
-        x,y,u,v=bounds(r.ui.wait(which));lo=x+1;hi=u-2
-        while lo<=hi:
-            at=(lo+hi)//2;r.shell('input','tap',str(at),str((y+v)//2));got=int(re.search(r'\d+',r.ui.wait(which).get('content-desc'))[0])
-            if got==wanted:return
-            if got<wanted:lo=at+1
-            else:hi=at-1
-        raise AssertionError(('Cannot select exact value on slider',name,wanted,got,(x,y,u,v)))
+        # Set a precise value through the same 5% buttons available to the
+        # user. Confirm EACH new thumb value; never assign one by automation.
+        which=lambda n:n.get('package')==pkg and n.get('class')=='android.widget.SeekBar' and n.get('content-desc','').startswith(name+':')
+        value=int(re.search(r'\d+',r.ui.wait(which).get('content-desc'))[0]);delta=5 if wanted>value else -5
+        for next_value in range(value+delta,wanted+delta,delta):
+            tap(('Increase ' if delta>0 else 'Decrease ')+name.lower());node(f'{name}: {next_value}%')
+        node(f'{name}: {wanted}%')
     # Exercise Crouch, Discard, and check that the draft did not move it.
     # Keep that stock silhouette independent of the controls whose new gameplay
     # locations are under test. The other five drags stay in the saved draft.
