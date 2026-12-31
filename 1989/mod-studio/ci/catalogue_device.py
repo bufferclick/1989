@@ -40,15 +40,18 @@ class Website:
         self.rows += self.extra
         sys.path.insert(0,str(ROOT/'1989roto/tools'))
         from catalogue import release
-        self.edition='26.20'; tag='roto-mods-'+self.edition
-        self.edition_files=['Custom-Music.roto','Unlock-All.roto']
-        self.batch=[release(STACK/name,tag=tag)|{'requiresPlayer':self.edition} for name in self.edition_files]
+        self.edition='26.23'; self.offer_better=False
+        self.edition_files=['Custom-Music.roto','Unlock-All.roto','Dynamic-Joystick.roto','No-Annoying-Controls.roto']
+        self.minimum=dict.fromkeys(self.edition_files[:2],'26.20')|dict.fromkeys(self.edition_files[2:],'26.23')
+        self.next_better=release(STACK/'Better-Controls.roto',tag='roto-mods-26.23')|{'requiresPlayer':'26.23'}
+        self.batch=[release(STACK/name,tag='roto-mods-'+self.minimum[name])|{'requiresPlayer':self.minimum[name]} for name in self.edition_files]
         self.cards = json.loads((D / 'cards.json').read_bytes())
         assert {m['id'] for m in self.cards} == {r['id'] for r in self.rows}
         self.paths = {r['id']: pack_path(r) for r in self.rows}
         self.assets = {}
         for r in self.rows:
-            data = (STACK / r['file'].rsplit('/', 1)[1]).read_bytes()
+            folder=ROOT/'1989/mod-studio/ci/fixtures/public-26.22' if r['id']==BETTER else STACK
+            data=(folder / r['file'].rsplit('/',1)[1]).read_bytes()
             assert len(data) == r['bytes'] and hashlib.sha256(data).hexdigest() == r['sha256']
             self.assets[pack_path(r)] = data
         # Genuine, earlier pack in the same family, not an invented version/size/digest.
@@ -74,8 +77,8 @@ class Website:
                                    siteMods=[m for m in cards if m['id'] in local], updates=[], siteUpdates=self.extra,
                                    playerUpdates=[r for r in rows if r['id'] not in local], siteFiles=paths)).encode()
         if path=='/official-mods.json':
-            return json.dumps(dict(schema=1,tag='roto-mods-'+self.edition,channel='stable',playerUpdates=self.batch)).encode()
-        if path.lstrip('/') in self.edition_files:
+            return json.dumps(dict(schema=1,tag='roto-mods-'+self.edition,channel='stable',playerUpdates=self.batch+([self.next_better] if self.offer_better else []))).encode()
+        if path.lstrip('/') in self.edition_files+['Better-Controls.roto']:
             self.gets.append(path);return (STACK/path[1:]).read_bytes()
         if path in self.assets:
             self.gets.append(path)
@@ -248,20 +251,24 @@ def check():
         tap('Back')
         node('4 mods loaded')
         browse(total)
-        assert total==9
+        assert total==11
         for name in site.edition_files:
             title=Path(name).stem.replace('-',' ')
-            search(title.replace(' ','%s'),total);tap('Details: '+title);node('Requires player 26.20 or later')
+            search(title.replace(' ','%s'),total);tap('Details: '+title);node('Requires player '+site.minimum[name]+' or later')
             tap('Install: '+title);node(title+': Added to your library.');node('In library: '+title)
             tap('Back to published mods');tap('Back');browse(total)
-        tap('Back');node('6 mods loaded');browse(total)
+        # Publish the same reviewed family at 1.1 without altering the old website
+        # card. The offer must be visible on Home; cancelling must leave v1.0.
+        tap('Back');node('8 mods loaded');site.offer_better=True;start();node('1 mod can be updated');node(BETTER_ROW+', update available')
+        browse(total);search('Better',total);before_update=site.gets[:];tap('Update: Better Controls');node('Update this mod?');ui.shell('input','keyevent','KEYCODE_BACK');node('Update: Better Controls');assert before_update==site.gets
+        tap('Update: Better Controls');node('Update this mod?');ui.tap(ui.wait(lambda n:n.get('resource-id','').endswith('/button1') and ui.label(n).casefold()=='update'));node('Better Controls: Updated to v1.1.');tap('Back');node(BETTER_ROW);browse(total)
         ui.tap(ui.wait(lambda n:n.get('class')=='android.widget.EditText' and n.get('package')==PKG))
         ui.shell('input','text','Lantern');node(f'0 of {total} mods');node('No matching mods')
         expected = [STATS, BETTER, BETTER, DOUBLE]
-        assert site.gets == [site.paths[k] for k in expected]+['/'+n for n in site.edition_files], site.gets
+        assert site.gets == [site.paths[k] for k in expected]+['/'+n for n in site.edition_files]+['/Better-Controls.roto'], site.gets
         assert downloads() == before
         result = dict(source=os.environ['GITHUB_SHA'], edition=edition, run=int(os.environ['GITHUB_RUN_ID']),
-                      siteCards=len(site.cards),publishedCards=total,editionFiles=site.edition_files,unlistedLegacyKept=True, publishedModDetails=True, retiredRowRemoved=True, retiredImportRefused=True, retainedOrder=retained,
+                      siteCards=len(site.cards),publishedCards=total,editionFiles=site.edition_files,controlsUpdate=['1.0','1.1'],cancelledBeforeDownload=True,unlistedLegacyKept=True, publishedModDetails=True, retiredRowRemoved=True, retiredImportRefused=True, retainedOrder=retained,
                       retainedOff=True, privateInstall=True, corruptFileRejected=True, websiteOlderReported=True,
                       verifiedDowngradeDisabled=True, sharedDownloadsUnchanged=True, verifiedPaths=site.gets)
         (D / 'catalogue-device.json').write_text(json.dumps(result, indent=2) + '\n')

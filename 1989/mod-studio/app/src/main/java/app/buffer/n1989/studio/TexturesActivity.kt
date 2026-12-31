@@ -36,7 +36,7 @@ class TexturesActivity : Activity(){
         scroll.addView(body);panel.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
         info=TextView(this).apply{textSize=16f;setPadding(0,dp(4),0,dp(6))}
         body.addView(info);info.text=if(SkinProfile.current(this,profile)==null)"Original Granny visual" else "Custom Granny visual selected"
-        body.addView(TextView(this).apply{text="Choose a GLB character. Humanoid bodies and attached props are fitted to Granny; static meshes get automatic weights. Embedded base colours are baked into a game texture. Dense meshes are optimized on import. Granny keeps the original skeleton, animation and hitbox. Sign and install again to apply."})
+        body.addView(TextView(this).apply{text="Choose a character in its neutral pose. Humanoid and Mixamo rigs keep their weights; separate clothing can share the skeleton. Unrigged GLBs get estimated weights and may bend poorly, especially in a posed model. Embedded base colours are baked into a game texture. Dense meshes are optimized on import. Granny uses her own skeleton, motion and hitbox. An embedded animation or a motion-only FBX does not replace her run. Sign and install again to apply."})
         fun button(name:String,tap:()->Unit)=Button(this).also { b->
             b.text=name;b.isAllCaps=false;b.setOnClickListener{tap()};actions.add(b)
         }

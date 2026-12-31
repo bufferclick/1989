@@ -8,7 +8,7 @@ jobs:
   skin:
     if: github.repository == 'bufferclick/1989' && github.ref == 'refs/heads/arena/8537d727-captest'
     runs-on: ubuntu-24.04
-    timeout-minutes: 56
+    timeout-minutes: 66
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
@@ -19,6 +19,12 @@ jobs:
           gh release download v1.3.3 -p granny-legacy-v1.3.3.apk -D "$RUNNER_TEMP"
           gh api repos/bufferclick/1989/git/blobs/6be50770b7c8a130166c0c1454c76c010823ba3f --jq .content | base64 -d > "$RUNNER_TEMP/christmas-grandpa.glb"
           echo "eb55994258405808b362f47678079ee673c6f9606a5c36c210455ee2ee22a801  $RUNNER_TEMP/christmas-grandpa.glb" | sha256sum -c -
+          # External inputs to the disposable visual trial only. No GLBs in the player,
+          # pack, or artifact. Credits and original model links in skin-studio/jojo.md.
+          gh api repos/olyassrr-hue/Slat/git/blobs/a198f134db8303e9a932ca26421d500866698ac3 --jq .content | base64 -d > "$RUNNER_TEMP/dio.glb"
+          gh api repos/olyassrr-hue/Slat/git/blobs/ef400015f6418ec6e0f33665f9c1bd3f86235eae --jq .content | base64 -d > "$RUNNER_TEMP/hierophant.glb"
+          echo "073fda345520596999b188d8d0d9694d5c3f6ebca329a00eb9a3c22ccdddfb34  $RUNNER_TEMP/dio.glb" | sha256sum -c -
+          echo "f53f804597529ae480d1e11a3c67114cf010efe0863ebeab0b6ba0f18df0078e  $RUNNER_TEMP/hierophant.glb" | sha256sum -c -
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: '17'}
       - uses: actions/setup-python@v5

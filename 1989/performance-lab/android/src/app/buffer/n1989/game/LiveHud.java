@@ -72,9 +72,9 @@ final class LiveHud {
         // The Pause entry is itself dispatched by the active gameplay scene.
         if(pause)inRoom=true;
         draft=saved();selected=-1;page=new FrameLayout(host);page.setClickable(true);root.addView(page,-1,-1);
-        field=new Board();field.setBackgroundColor(0xb9000000);field.setClipChildren(true);field.setContentDescription("HUD play area");page.addView(field,-1,-1);
+        field=new Board();field.setBackgroundColor(0xff20242a);field.setClipChildren(true);field.setContentDescription("HUD play area");page.addView(field,-1,-1);
         for(int i=0;i<6;i++){final int id=i;if(images[i]==null)try(InputStream in=host.getAssets().open("1989-ui/pad-"+KEYS[i]+".png")){images[i]=BitmapFactory.decodeStream(in);}catch(java.io.IOException ignored){}
-            HudFace tile=tiles[i]=new HudFace(host,images[i]);tile.setContentDescription(NAMES[i]+" control");tile.setFocusable(true);field.addView(tile);tile.setOnClickListener(v->inspect(id));
+            HudFace tile=tiles[i]=new HudFace(host,images[i],i>=4);tile.setContentDescription(NAMES[i]+" control");tile.setFocusable(true);field.addView(tile);tile.setOnClickListener(v->inspect(id));
             tile.setOnTouchListener(new View.OnTouchListener(){float gripX,gripY,downX,downY;boolean dragging;int pointer=-1;
                 @Override public boolean onTouch(View v,MotionEvent e){int action=e.getActionMasked();if(action==MotionEvent.ACTION_DOWN){pointer=e.getPointerId(0);downX=e.getRawX();downY=e.getRawY();gripX=downX-v.getX();gripY=downY-v.getY();dragging=false;return true;}
                     if(action==MotionEvent.ACTION_CANCEL){pointer=-1;return true;}if(pointer<0||pointer!=e.getPointerId(0))return true;

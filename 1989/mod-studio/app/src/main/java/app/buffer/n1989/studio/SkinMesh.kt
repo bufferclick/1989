@@ -24,7 +24,7 @@ internal class SkinMesh(val vertices:ByteArray, val indices:ByteArray, val count
             // silently reinterpret a malformed canonical model as a different skeleton.
             val names=doc.optJSONArray("skins")?.optJSONObject(0)?.optJSONArray("joints")
             val stock=(0 until rig.length()).associateBy{rig.getJSONObject(it).getString("name")}
-            if(doc.getJSONArray("meshes").length()!=1 || doc.one("meshes").getJSONArray("primitives").length()!=1 || names==null || !(0 until names.length()).all{nodes.getJSONObject(integer(names.get(it))).optString("name") in stock} || (doc.optJSONArray("materials")?.length()?:0)>0)
+            if(doc.optJSONArray("skins")?.length()!=1 || doc.getJSONArray("meshes").length()!=1 || doc.one("meshes").getJSONArray("primitives").length()!=1 || names==null || !(0 until names.length()).all{nodes.getJSONObject(integer(names.get(it))).optString("name") in stock} || (doc.optJSONArray("materials")?.length()?:0)>0)
                 return SceneSkin.fit(data,rig,pixels)
             val prim=doc.one("meshes").one("primitives");val skin=doc.one("skins");val a=prim.getJSONObject("attributes");need(prim.n("mode",4)==4,"Use indexed triangles")
             val ids=listOf(a.n("POSITION"),a.n("NORMAL"),a.n("TEXCOORD_0"),a.n("JOINTS_0"),a.n("WEIGHTS_0"),prim.n("indices"),skin.n("inverseBindMatrices"));need(ids.toSet().size==7,"Missing or aliased geometry columns")

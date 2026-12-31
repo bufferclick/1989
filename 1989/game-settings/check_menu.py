@@ -62,7 +62,8 @@ def run():
         # observations even if OCR fails. This job still fails on unread lettering.
         caption_errors.append((file,expected_api,sorted(seen)));return last_limit
 
-    with Image.open(io.BytesIO(frame('game-title'))) as im: ink = title_ink(im)
+    title_frame=frame('game-title')
+    with Image.open(io.BytesIO(title_frame)) as im: ink = title_ink(im)
     from menu_transition import press
     transitions={'Mod Menu':press(r,p,340,490,'open-mod-menu')}
     click('Performance Stats  ·  1.2');node('By bufferclick  ·  Version 1.2');stats=node('Settings');l,t,u,b=map(int,re.findall(r'\d+',stats.get('bounds')));transitions['Stats']=press(r,p,(l+u)//2,(t+b)//2,'open-stats'); click('Position: Lower left'); node('Position: Lower right')
@@ -75,7 +76,7 @@ def run():
     stamps=[int(s) for row in log.splitlines() if re.fullmatch(r'(?:\d{8,}\s*)+',row.strip()) for s in row.split()]
     assert r.base.foreground()==p and r.shell('pidof',p)==pid and len(stamps)>=8 and all(b>a for a,b in zip(stamps,stamps[1:])) and stamps[-1]-stamps[0]>1_500_000_000, 'Unity did not keep presenting frames behind the panel'
     node('Position: Lower right');print(f'::notice title=Frames with Mod Menu open::{len(stamps)} distinct producer timestamps spanning {(stamps[-1]-stamps[0])/1e9:.2f} s in game process {pid}.',flush=True)
-    click('Colour: Ivory'); click('Frame time'); frame('performance-settings'); click('Back');node('By bufferclick  ·  Version 1.2');frame('white-two-pane-browser');browser=check_browser(r,p,node,click);click('Application status');node('Needs game update · Nothing pending');click('Back');click('Close'); title(p)
+    click('Colour: Ivory'); click('Frame time'); frame('performance-settings'); click('Back');node('By bufferclick  ·  Version 1.2');browser=check_browser(r,p,node,click,title_frame);click('Application status');node('Needs game update · Nothing pending');click('Back');click('Close'); title(p)
     print(f'::notice title=Mod Menu readback::Matched MOD MENU ink between Play/Quit ({ink}); the button opened the installed library. Stats position, colour and frame time responded.',flush=True)
 
     # A live setting did not invalidate the actual installation. Exercise Play,
@@ -101,7 +102,13 @@ def run():
     # Select a DIFFERENT limit. Inspect the stock caption and handle after leaving
     # our page, then on a cold launch. A stored value in our own UI isn't evidence.
     fps,x=(144,1126) if original=='FPS Limit (30)' else (30,962)
-    tap(x,384);time.sleep(.5);transitions['Rendering API']=press(r,p,445,384,'renderer');node('Rendering API');click('OpenGL ES 3')
+    tap(x,384);time.sleep(.5);more_frame=frame('before-renderer');transitions['Rendering API']=press(r,p,445,384,'renderer');node('Rendering API');
+    from browser_readback import scene_match,visible_action
+    renderer_frame=frame('renderer-over-scene');browser['rendererSceneTiles']=scene_match(renderer_frame,more_frame)
+    import numpy as np
+    for name in ('Auto','OpenGL ES 3','Close'):
+        assert visible_action(np.asarray(Image.open(io.BytesIO(renderer_frame)).convert('RGB')),tuple(map(int,re.findall(r'\d+',node(name).get('bounds')))),light=True),name
+    click('OpenGL ES 3')
     node('Selected: OpenGL ES 3');node('Selection applies on the next launch. Vulkan is not in this build of Granny: Legacy.')
     click('Close');time.sleep(.5);assert read_more('more-gles','opengles3')==f'FPS Limit ({fps})'
     tap(135,64)

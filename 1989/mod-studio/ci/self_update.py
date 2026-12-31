@@ -15,8 +15,8 @@ def rehearse():
         file=root/'1989/mods'/(name+'.roto');row=release(file,[fixtures/(name+'-26.12.roto')],'roto-compiler-'+EDITION);releases.append(row);files['/'+file.name]=file.read_bytes()
         if name=='Performance-Stats':
             row['requiresPlayer']=EDITION;row['file']=row['file'].replace('roto-compiler-'+EDITION, 'roto-mods-26.18')
-    with_browser=release(root/'1989/mods/Better-Controls.roto',[], 'roto-mods-26.18')|{'requiresPlayer':'26.18'}
-    files['/Better-Controls.roto']=(root/'1989/mods/Better-Controls.roto').read_bytes()
+    with_browser=release(fixtures/'public-26.22/Better-Controls.roto',[], 'roto-mods-26.18')|{'requiresPlayer':'26.18'}
+    files['/Better-Controls.roto']=(fixtures/'public-26.22/Better-Controls.roto').read_bytes()
     def page():
         active=releases[:state['modOffers']]+[with_browser];cards=[]
         for r in active:

@@ -29,7 +29,7 @@ internal class GltfData(source:ByteBuffer){
         val j=buf.getInt(12);need(j in 4..minOf(4*1024*1024,size-28) && j%4==0 && buf.getInt(16)==0x4e4f534a,"Invalid JSON chunk")
         bin=j+28;val length=buf.getInt(j+20);need(length>0 && length%4==0 && bin+length.toLong()==size.toLong() && buf.getInt(j+24)==0x004e4942,"Expected one embedded BIN chunk")
         val text=Charsets.UTF_8.newDecoder().decode(buf.duplicate().apply{position(20);limit(20+j)}).toString();bounded(text);doc=JSONObject(text)
-        val src=doc.one("buffers");declared=src.n("byteLength");need(doc.getJSONObject("asset").getString("version")=="2.0" && !src.has("uri") && declared in length-3..length && (!doc.has("extensionsRequired") || doc.getJSONArray("extensionsRequired").let{e->(0 until e.length()).all{e.getString(it) in setOf("KHR_materials_pbrSpecularGlossiness","KHR_materials_emissive_strength","KHR_materials_unlit")}}),"Use an embedded, uncompressed GLB")
+        val src=doc.one("buffers");declared=src.n("byteLength");need(doc.getJSONObject("asset").getString("version")=="2.0" && !src.has("uri") && declared in length-3..length && (!doc.has("extensionsRequired") || doc.getJSONArray("extensionsRequired").let{e->(0 until e.length()).all{e.getString(it) in setOf("KHR_materials_pbrSpecularGlossiness","KHR_materials_emissive_strength","KHR_materials_unlit","VRMC_vrm","VRM")}}),"Use an embedded, uncompressed GLB")
         access=doc.getJSONArray("accessors");views=doc.getJSONArray("bufferViews");nodes=doc.getJSONArray("nodes");need(access.length() in 1..65536 && views.length() in 1..65536 && nodes.length() in 1..16384,"Too many GLB tables")
     }
     fun image(view:Int):ByteBuffer {

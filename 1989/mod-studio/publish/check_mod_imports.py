@@ -71,6 +71,13 @@ def run(mode):
     for network in ('wifi','data'):ui.shell('svc',network,'disable')
     ui.shell('wm','size','840x1680');ui.shell('wm','density','240');go_home();ui.own(sel['player']);ui.own('0 mods loaded')
     has_credits=CREDITS_NAME in names
+    better='Better-Controls.roto';upgrades=better in names and edition_code(sel['player'])>=26023
+    if upgrades:
+        f=ROOT/'1989/mod-studio/ci/fixtures/public-26.22'/better;assert hashlib.sha256(f.read_bytes()).hexdigest()=='cd1d68e378d250ae8b3362ee564aa5da0d66228b8ddea65988a94ee4d6a7a7e0'
+        ui.push(f,'Issued-Controls.roto');open_files();ui.file_row('Issued-Controls.roto');ui.own('1 mod loaded');ui.tap(ui.control('Better Controls, By bufferclick, In use'));ui.tap(ui.control('Turn off'))
+    def confirms():
+        ui.own('Update this mod?');ui.wait(lambda n:n.get('package')==PKG and 'Better Controls: v1.0 → v1.1' in ui.label(n))
+    def answer(yes):ui.tap(ui.wait(lambda n:n.get('package')==PKG and n.get('resource-id','').endswith('/button'+('1' if yes else '2')) and ui.label(n).casefold()==('update' if yes else 'cancel')))
     if has_credits:
         assert credits_input(OLD,issued=True)['version']=='1.0';ui.push(OLD,'Issued-Credits-1.0.roto');open_files();ui.file_row('Issued-Credits-1.0.roto');ui.own('1 mod loaded')
         ui.tap(ui.control('No Start Credits, By bufferclick, In use'));ui.tap(ui.control('Turn off'))
@@ -78,7 +85,9 @@ def run(mode):
     new_names=[n for n in names if n!=CREDITS_NAME]
     if mode=='files':
         select_together(names)
-        if has_credits:ui.own('1 mod updated');ui.tap(ui.control('Dismiss'))
+        if upgrades:
+            confirms();answer(False);ui.own('1 mod loaded');ui.own('Better Controls, By bufferclick, Off');select_together(names);confirms();answer(True)
+        if upgrades or has_credits:ui.own('1 mod updated');ui.tap(ui.control('Dismiss'))
     else:
         for network in ('wifi','data'):ui.shell('svc',network,'enable')
         deadline = time.monotonic()+35
@@ -89,7 +98,10 @@ def run(mode):
         if edition_code(sel['player'])>=26020:
             # Use the shipping catalogue to download both *public* packs into an empty library.
             # No sideloaded fallback here: the previous job already covered the Files picker.
+            if upgrades:
+                offer='1 mod can be updated';ui.control(offer);ui.control('Better Controls, By bufferclick, Off, update available');photo('public-offer.png');ui.tap(ui.control(offer,down=False));confirms();answer(False);ui.control(offer);ui.tap(ui.control(offer,down=False));confirms();answer(True);ui.own('1 mod updated');ui.tap(ui.control('Dismiss'))
             for n,row in zip(names,rows,strict=True):
+                if upgrades and n==better:continue
                 title=Path(n).stem.replace('-',' ')
                 ui.tap(ui.control('Add mod',down=False));ui.tap(ui.control('Published mods'))
                 edit=ui.wait(lambda x:x.get('package')==PKG and x.get('class')=='android.widget.EditText')
@@ -120,8 +132,8 @@ def run(mode):
     for name,row in zip(names,rows,strict=True):
         assert hashlib.sha256((D/name).read_bytes()).hexdigest()==row['sha256']
         with zipfile.ZipFile(D/name) as z:m=json.loads(z.read('manifest.json'))
-        actual.append(details(m['title'],m['creator'],'Off' if name==CREDITS_NAME else 'In use',row))
-    photo('imported-library.png');result=dict(mode=mode,selection=sel,observed=actual,retainedOff=has_credits,selectedTogether=len(names) if mode=='files' else 0 if edition_code(sel['player'])>=26020 else len(new_names))
+        actual.append(details(m['title'],m['creator'],'Off' if name==CREDITS_NAME or upgrades and name==better else 'In use',row))
+    photo('imported-library.png');result=dict(mode=mode,selection=sel,observed=actual,retainedOff=has_credits or upgrades,reviewedBetter=upgrades,selectedTogether=len(names) if mode=='files' else 0 if edition_code(sel['player'])>=26020 else len(new_names))
     (OUT/'imports.json').write_text(json.dumps(result,indent=2)+'\n');print('::notice title=Verified mod imports '+mode+'::'+json.dumps(result,separators=(',',':')),flush=True)
 
 if __name__=='__main__':

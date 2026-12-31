@@ -1,5 +1,8 @@
 # TEXTURES · sign-time visual for Mobile 1.3.3 on player 26.18+
 
+[JoJo candidates, fit results and Mixamo export settings](jojo.md) (26.23 development).
+
+
 This is a sign-time visual, not a live Unity plug-in. Public 26.17 cannot use `overlay/actors/granny-visual.json`. On 26.18+, import the separate [TEXTURES.roto](https://github.com/bufferclick/1989/releases/download/roto-mods-26.18/TEXTURES.roto), sign, and accept Android's install prompt. **TEXTURES** at the game title (or **Choose Granny visual** in that mod's library entry) opens the local selection screen. Choose a compatible GLB in Android Files, return to 1989, sign again and approve the game update. Restore original and sign again, or disable the mod and sign. No uninstall, account or broad storage permission. A failed/cancelled file does not overwrite an accepted choice.
 
 **[Player 26.21](../mod-studio/26.21.md):** the Files picker now accepts the reported multipart Christmas Grandpa GLB. Choose it in TEXTURES, return to 1989 and sign once for the same game, then accept Android’s **Update**. [Installed parts, motion and restoration](../checks/results/mod-studio/v26.21/README.md).

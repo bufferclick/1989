@@ -169,7 +169,11 @@ final class PlayerPanel {
     void renderer(){renderer(false);}
     private void renderer(boolean backToMod){page("Rendering API",backToMod);fromRenderer=backToMod;RendererChoice gfx=host.graphics;
         note("Selected: "+gfx.selected());note(gfx.observation==null?"Active renderer has not been reported by Unity.":"Active: "+gfx.observation);
-        for(String api:new String[]{RendererChoice.AUTO,RendererChoice.GLES})action(api,()->{gfx.choose(api);host.rendererCaption();renderer(backToMod);});
+        LinearLayout choices=new LinearLayout(host);choices.setGravity(Gravity.CENTER);body.addView(choices,-1,-2);
+        for(String api:new String[]{RendererChoice.AUTO,RendererChoice.GLES}){
+            Button b=button(api,()->{gfx.choose(api);host.rendererCaption();renderer(backToMod);});boolean checked=gfx.selected().equals(api);b.setSelected(checked);if(checked)b.setPaintFlags(b.getPaintFlags()|android.graphics.Paint.UNDERLINE_TEXT_FLAG);
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(145),-2);lp.setMargins(dp(4),dp(12),dp(4),dp(12));choices.addView(b,lp);
+        }
         note("Selection applies on the next launch. Vulkan is not in this build of Granny: Legacy.");}
     int color(){return new int[]{Color.WHITE,0xffffce73,0xffadf5bf,0xffb8e6ff}[prefs.getInt("colour",0)];}
 }

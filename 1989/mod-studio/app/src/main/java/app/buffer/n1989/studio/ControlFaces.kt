@@ -51,7 +51,7 @@ internal object ControlFaces {
             }
         }
         val ring=images.remove("Ring")!!;val knob=images.remove("Knob")!!;val stick=Bitmap.createBitmap(ring.width,ring.height,Bitmap.Config.ARGB_8888);val canvas=Canvas(stick);val paint=Paint(Paint.FILTER_BITMAP_FLAG);val edge=Rect(0,0,stick.width,stick.height)
-        canvas.drawBitmap(ring,null,edge,paint);edge.inset(stick.width/5,stick.height/5);canvas.drawBitmap(knob,null,edge,paint);images["Joystick"]=stick
+        paint.colorFilter=LightingColorFilter(Color.rgb(137,137,137),0);canvas.drawBitmap(ring,null,edge,paint);paint.colorFilter=null;canvas.drawBitmap(knob,null,edge,paint);ring.recycle();knob.recycle();images["Joystick"]=stick
         return images
     }
     private fun word(text:String,letters:JSONObject,sdf:ByteArray,width:Int):Bitmap {

@@ -12,17 +12,17 @@ import android.view.View;
  * The cached projection changes only when the face changes size, never on a drag.
  * Opacity is a drawing property; it never removes the editable hit rectangle. */
 final class HudFace extends View {
-    private final Bitmap source;
+    private final Bitmap source; private final boolean word;
     private final Paint paint=new Paint(Paint.FILTER_BITMAP_FLAG);
     private final Rect dest=new Rect();
     private Bitmap picture;
-    HudFace(Context c,Bitmap source){super(c);this.source=source;setWillNotDraw(false);}
+    HudFace(Context c,Bitmap source,boolean word){super(c);this.source=source;this.word=word;setWillNotDraw(false);}
     void opacity(int alpha){if(paint.getAlpha()!=alpha){paint.setAlpha(alpha);invalidate();}}
     @Override protected void onSizeChanged(int w,int h,int oldW,int oldH){
         super.onSizeChanged(w,h,oldW,oldH);
         if(source==null || w<1 || h<1){picture=null;return;}
         float k=Math.min((float)w/source.getWidth(),(float)h/source.getHeight());
-        int px=Math.max(1,Math.round(source.getWidth()*k)),py=Math.max(1,Math.round(source.getHeight()*k));
+        int px=word?Math.max(1,Math.round(source.getWidth()*k)):w,py=word?Math.max(1,Math.round(source.getHeight()*k)):h;
         int x=(w-px)/2,y=(h-py)/2;dest.set(x,y,x+px,y+py);
         picture=k<1f?shrink(source,px,py):source;
     }

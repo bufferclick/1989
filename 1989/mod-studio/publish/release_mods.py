@@ -124,6 +124,7 @@ def prepare(folder, automatic, *, apk):
 def check_imports(result, selected):
     check(result['selection']==selected and result['mode']=='files' and result['observed']==[
         [r['id'],r['bundleId'],r['version']] for r in selected['rows']], 'Missing Android Files readback on this public APK')
+    if 'Better-Controls.roto' in spec()['packs'] and edition_code(selected['player'])>=26023:check(result.get('reviewedBetter') and result['retainedOff'],'Missing Controls confirmation and retained library state')
     check(result['selectedTogether']==len(selected['rows']) and (CREDITS_NAME not in spec()['packs'] or result['retainedOff'] is True), 'Missing multiple selection or retained credits row')
 
 

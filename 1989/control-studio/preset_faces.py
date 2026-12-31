@@ -14,7 +14,7 @@ def check(r,package=None):
         areas[key]=tuple(map(int,re.findall(r'-?\d+',tile.get('bounds'))))
     raw=r.base.snap(package);assert raw;(r.OUT/'original-preset-faces.png').write_bytes(raw);shot=Image.open(io.BytesIO(raw)).convert('RGB');result={}
     for key,(x,y,u,v) in areas.items():
-        base=Image.new('RGBA',(u-x,v-y),(32,36,42,255));src=Image.open(refs/(key+'.png')).convert('RGBA');k=min(base.width/src.width,base.height/src.height);face=src.resize((round(src.width*k),round(src.height*k)),Image.Resampling.BILINEAR);base.alpha_composite(face,((base.width-face.width)//2,(base.height-face.height)//2))
+        base=Image.new('RGBA',(u-x,v-y),(32,36,42,255));src=Image.open(refs/(key+'.png')).convert('RGBA');k=min(base.width/src.width,base.height/src.height);face=src.resize((round(src.width*k),round(src.height*k)) if key in ('Drop','Use') else base.size,Image.Resampling.BILINEAR);base.alpha_composite(face,((base.width-face.width)//2,(base.height-face.height)//2))
         # Ignore the selection border and boundary rounding. Compare visible ink,
         # not the large matching empty background of a missing narrow sprite.
         inner=(5,5,u-x-5,v-y-5);expected=base.convert('L').crop(inner);actual=shot.crop((x,y,u,v)).convert('L').crop(inner);mask=expected.point(lambda p:255 if p>85 else 0);observed=actual.point(lambda p:255 if p>85 else 0);union=ImageChops.lighter(mask,observed).histogram()[-1];common=ImageChops.darker(mask,observed).histogram()[-1];assert union>60

@@ -1,4 +1,4 @@
-"""Exercise the *installed* white list/detail browser, including a real losing slot.
+"""Exercise the *installed* scene-backed list/detail browser, including a real losing slot.
 The extra packs exist only on this disposable fixture. No changes to released packs.
 """
 import io
@@ -11,15 +11,29 @@ import numpy as np
 from PIL import Image
 
 
-def visible_action(image,rect):
+def visible_action(image,rect,light=False):
     # The row divider, sheet edge and Unity scene are not button captions.
     # Require actual dark glyph-height ink around the centre of its own target.
     l,t,u,b=rect;w,h=u-l,b-t
     if w<32 or h<18:return False
     tile=image[t+h//6:b-h//6,l+w//12:u-w//12]
-    ys,xs=np.nonzero(np.max(tile,axis=2)<135)
+    ys,xs=np.nonzero(np.min(tile,axis=2)>205 if light else np.max(tile,axis=2)<135)
     return bool(len(ys)>=35 and np.ptp(ys)>=7 and np.ptp(xs)>=15 and np.unique(ys).size>=7)
 
+
+def scene_match(raw, before):
+    """A dark fill is not scenery. Match spatial detail in the interior of the
+    overlay to the Unity room BEFORE opening, independent of colour/dimming."""
+    def gray(src):return np.asarray(Image.open(io.BytesIO(src)).convert('L').resize((160,80),Image.Resampling.BILINEAR),dtype=float)
+    a,b=gray(raw),gray(before);matches=[]
+    for y in range(10,65,11):
+        for x in range(16,136,15):
+            t=a[y:y+10,x:x+14];u=b[y:y+10,x:x+14]
+            if t.std()<3 or u.std()<5:continue
+            score=np.mean((t-t.mean())*(u-u.mean()))/(t.std()*u.std())
+            if score>.78:matches.append((x,y))
+    assert len(matches)>=4 and len({y for x,y in matches})>=2,'No matching room detail behind the game page'
+    return len(matches)
 
 def shadows(r):
     with zipfile.ZipFile(r.OUT/'Performance-Stats.roto') as original:
@@ -34,7 +48,7 @@ def shadows(r):
             r.ui.push(path,path.name);r.add(path.name)
 
 
-def check(r,p,node,click):
+def check(r,p,node,click,before):
     def bounds(n):return tuple(map(int,re.findall(r'-?\d+',n.get('bounds'))))
     def seek(label,pane,down):
         # Never swipe the whole overlay: detail can scroll independently of the list.
@@ -49,15 +63,15 @@ def check(r,p,node,click):
     deadline=time.monotonic()+4
     while True:
         raw=r.base.snap(p);assert raw;image=np.asarray(Image.open(io.BytesIO(raw)).convert('RGB')).astype('int16');h,w,_=image.shape
-        ink={name:visible_action(image,box) for name,box in actions.items()}
+        ink={name:visible_action(image,box,light=True) for name,box in actions.items()}
         if all(ink.values()) or time.monotonic()>=deadline:break
         time.sleep(.25)
-    (r.OUT/'white-two-pane-browser.png').write_bytes(raw)
-    assert all(ink.values()),('Accessible but not painted on the white sheet',ink,actions)
-    paper=image[h//8:7*h//8,w//10:9*w//10];white=np.all(paper>224,axis=2)&(np.ptp(paper,axis=2)<30);assert white.mean()>.45,'Installed library is not a light sheet'
+    (r.OUT/'scene-backed-browser.png').write_bytes(raw)
+    assert all(ink.values()),('Accessible but not painted over the room',ink,actions)
+    matches=scene_match(raw,before)
     bottom='Alternate meter 0  ·  1.0';winner='Performance Stats  ·  1.2'
     assert not any(n.get('content-desc')==bottom for n in r.ui.tree()),'Expected a library longer than its viewport'
     r.ui.tap(seek(bottom,0,True));seek('FPS and frame time: overridden by Performance Stats',1,True);row=node(bottom);b=row.get('bounds');assert row.get('selected')=='true'
     r.screen('overridden-mod.png');click('Settings');node('Another enabled mod supplies these settings.');click('Back');r.ui.wait(lambda n:n.get('package')==p and n.get('content-desc')==bottom and n.get('selected')=='true' and n.get('bounds')==b)
     r.ui.tap(seek(winner,0,False));seek('FPS and frame time: takes priority over Alternate meter 0',1,True);r.screen('priority-mod.png')
-    return dict(paintedActions=ink,whiteSheet=True,scrollRestored=True,loserNamedWinner=True,winnerNamedLoser=True)
+    return dict(paintedActions=ink,sceneTiles=matches,scrollRestored=True,loserNamedWinner=True,winnerNamedLoser=True)

@@ -94,6 +94,13 @@ class ModCatalogueTest {
         assertNull(EditionMods.gameDirections(old.copy(family=r.copy(bundle=family)),"26.22"))
         assertNull(EditionMods.gameDirections(old.copy(version="1.1"),"26.22"))
     }
+    @Test fun newerOfficialControlsReachExistingInstallationsDuringSiteLag(){
+        val first=ModUpdates.parse(feed(row()),"26.23",tag).single().copy(id="buffer.better-controls",version="1.0",bundle="bb038577-0a46-4b75-baa8-6a6459fca4dd")
+        val next=first.copy(version="1.1",minimum="26.23");val page=ModDirectory.Card(first.id,"Better Controls","bufferclick","Gameplay","Editor",first.version,first,null)
+        val current=EditionMods.join(listOf(page),listOf(next),"26.23").single();assertEquals(next,current.release);assertEquals("1.1",current.version);assertTrue(EditionMods.gameDirections(current,"26.23")!!.contains("Reset controls"))
+        for(other in listOf(next.copy(bundle=family),first,next.copy(version="0.9")))assertEquals(page,EditionMods.join(listOf(page),listOf(other),"26.23").single())
+        assertEquals(page,EditionMods.join(listOf(page),listOf(next),"26.22").single());val bad=page.copy(release=null);assertEquals(bad,EditionMods.join(listOf(bad),listOf(next),"26.23").single())
+    }
     @Test fun modTagDiscoveryDoesNotSelectPlayerOrCompilerTags() {
         fun packet(s:String)="%04x".format(s.length+4)+s
         val ad=packet("# service=git-upload-pack\n")+"0000"+listOf("1989-player-v26.99","roto-compiler-26.99",tag,tag+"^{}","roto-mods-preview-26.19").joinToString("") {

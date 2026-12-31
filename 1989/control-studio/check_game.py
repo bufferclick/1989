@@ -12,14 +12,10 @@ def check(*,held=False):
     if held:
         from held_gesture import install_probe
         install_probe()  # no package installer/verification window during a held gesture
-    f=r.OUT/'Better-Controls.roto';old=r.D/'Before-Controls.roto'
-    with zipfile.ZipFile(f) as src,zipfile.ZipFile(old,'w') as dst:
-        dst.comment=src.comment
-        for name in src.namelist():
-            b=src.read(name);dst.writestr(name,json.dumps(json.loads(b)|dict(version='0.9')).encode() if name=='manifest.json' else b)
+    f=r.OUT/'Better-Controls.roto';old=ROOT/'1989/mod-studio/ci/fixtures/public-26.22/Better-Controls.roto'
     r.ui.push(old,old.name);r.add(old.name);r.click('Better Controls, By bufferclick, In use');r.click('Turn off')
-    r.ui.push(f,f.name);r.add(f.name);r.own('Update this mod?');r.shell('input','keyevent','KEYCODE_BACK');r.own('Import cancelled.',how='prefix');r.own('Better Controls, By bufferclick, Off');r.add(f.name);r.own('Update this mod?');r.pos('Update');r.own('1 mod updated');r.home();r.own('1 mod updated');r.screen('mods-updated-files.png');r.click('Details');r.own('Better Controls: v0.9 → v1.0',how='prefix');r.click('OK');r.click('Dismiss');r.click('Better Controls, By bufferclick, Off');r.click('Turn on')
-    print('::notice title=Files update receipt::An installed, disabled Better Controls 0.9 was replaced by 1.0. The receipt survived re-entry, showed old and new versions, and dismissal preserved the off state.',flush=True)
+    r.ui.push(f,f.name);r.add(f.name);r.own('Update this mod?');r.shell('input','keyevent','KEYCODE_BACK');r.own('Import cancelled.',how='prefix');r.own('Better Controls, By bufferclick, Off');r.add(f.name);r.own('Update this mod?');r.pos('Update');r.own('1 mod updated');r.home();r.own('1 mod updated');r.screen('mods-updated-files.png');r.click('Details');r.own('Better Controls: v1.0 → v1.1',how='prefix');r.click('OK');r.click('Dismiss');r.click('Better Controls, By bufferclick, Off');r.click('Turn on')
+    print('::notice title=Files update receipt::An installed, disabled Better Controls 1.0 was replaced by 1.1. The receipt survived re-entry, showed old and new versions, and dismissal preserved the off state.',flush=True)
     pkg=r.COPY;intro=r.intro_tools()
     def sign(n,kind):r.ui.tap(r.tap_sign(n,kind));r.opened_game(pkg);title(pkg)
     def play(label):intro.tap(pkg,*intro.start_to_tips(pkg,label));intro.frame(pkg,label+'-hud',intro.HUD,((136,96,194,228),))
@@ -39,11 +35,9 @@ def check(*,held=False):
     r.click('Better Controls, By bufferclick, In use');r.click('Turn off');sign(0,'Update');play('disabled-controls');pause(63,60,'disabled-pause');intro.tap(pkg,719,383)
     from layout_experiment import CHOOSER_BOXES
     intro.frame(pkg,'stock-editor-restored',r.base.REFS.parent/'layout-menu/layout-after-7s.png',(CHOOSER_BOXES[0],(28,622,165,667)));out['stockEditorRestored']=True
-    # Exercise the *next* evidence contract during 26.21-source rehearsals too.
-    # Never issue this as a passing replacement receipt for the historical editor.
-    sys.path.insert(0,str(ROOT/'1989/mod-studio/publish'));from feature_evidence import observed
-    observed('better-controls',dict(out,edition='26.22'))
     out.update(edition=r.EDITION,source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']))
+    sys.path.insert(0,str(ROOT/'1989/mod-studio/publish'));from feature_evidence import observed
+    observed('better-controls',out)
     (r.OUT/'better-controls.json').write_text(json.dumps(out,indent=2)+'\n')
     if held_failure is not None:raise AssertionError('Held-gesture regression did not pass') from held_failure
 if __name__=='__main__':

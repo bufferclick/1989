@@ -46,7 +46,7 @@ def describe(apk,references=None,geometry=None):
     if references is not None:
         import math
         from PIL import ImageDraw
-        references.mkdir(parents=True,exist_ok=True);size=(256,256);stick=images.pop('Ring');knob=images.pop('Knob').resize((154,154),Image.Resampling.BILINEAR);stick.alpha_composite(knob,(51,51));images['Joystick']=stick
+        references.mkdir(parents=True,exist_ok=True);ring=images.pop('Ring');stick=Image.merge('RGBA',tuple(c.point(lambda n:round(n*.53773582)) for c in ring.split()[:3])+(ring.getchannel('A'),));stick.alpha_composite(images.pop('Knob').resize(ring.size,Image.Resampling.BILINEAR));images['Joystick']=stick
         mask=Image.frombytes('L',(512,512),data).transpose(Image.Transpose.FLIP_TOP_BOTTOM).point(lambda n:max(0,min(255,(n-99)*10)))
         for key in ('Drop','Use'):
             word=Image.new('RGBA',(math.ceil(sum(letters[c][6] for c in key.upper())+8),80));at=4.

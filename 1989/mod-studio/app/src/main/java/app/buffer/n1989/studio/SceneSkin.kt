@@ -31,35 +31,58 @@ internal object SceneSkin {
                 parts+=Piece(i,mat,pos,norm,uv,ix,js,ws)
             }
         }
-        need(parts.isNotEmpty() && skins.size<=1,"Choose a scene with one character or static meshes")
+        need(parts.isNotEmpty(),"The selected scene has no character meshes")
         val dest=(0 until rig.length()).associateBy{rig.getJSONObject(it).getString("name")};need(dest.size==39,"Different game rig")
         val rest=(0 until rig.length()).map{i->Basis.matrix(rig.getJSONObject(i).getJSONArray("inverseBind")::getDouble).inverse().p}
         val transforms=mutableMapOf<Int,Basis>();fun local(i:Int)=transforms.getOrPut(i){Basis.node(nodes.getJSONObject(i))}
         fun world(i:Int)=chain(i).asReversed().fold(Basis.identity){acc,n->acc.times(local(n))}
-        val skinned=mutableMapOf<Int,Mapping>();val binds=mutableMapOf<Int,Basis>();var joints=IntArray(0)
+        val skinned=mutableMapOf<Int,Mapping>();val binds=mutableMapOf<Int,Basis>();val jointTables=mutableMapOf<Int,IntArray>()
         if(skins.isNotEmpty()){
-            val skin=doc.getJSONArray("skins").getJSONObject(skins.single());val names=skin.getJSONArray("joints");joints=IntArray(names.length()){integer(names.get(it))};need(joints.isNotEmpty() && joints.all{it in parents.indices} && joints.toSet().size==joints.size,"Repeated or absent skin joint")
-            val inv=g.read(skin.n("inverseBindMatrices"),"MAT4",16,nodes.length(),5126);need(inv.count==joints.size,"Inconsistent inverse binds")
-            val roles=mutableMapOf<Int,String>();var native=true
-            for((k,i) in joints.withIndex()){val name=nodes.getJSONObject(i).optString("name");val ib=Basis.matrix{inv.f(k,it).toDouble()};binds[i]=ib.inverse();if(name !in dest)native=false
-                val role=if(name in dest)name else RigFit.role(name);if(role!=null && role in dest)roles[i]=role}
-            if(native){for((k,i) in joints.withIndex()){
-                val idx=dest.getValue(roles.getValue(i));val expected=rig.getJSONObject(idx).getJSONArray("inverseBind");need((0..15).all{abs(inv.f(k,it)-expected.getDouble(it))<=.001*max(1.0,abs(expected.getDouble(it)))},"Visual has a different rest rig");skinned[i]=Mapping(idx,Basis.identity)
+            // Body, eyes, hair and clothes often have different JOINTS_0 tables
+            // referring to the same armature. Indices are local to *each skin*.
+            val roles=mutableMapOf<Int,String>();val semantics=RigFit.declaredRoles(doc);var native=true
+            for(s in skins){val skin=doc.getJSONArray("skins").getJSONObject(s);val names=skin.getJSONArray("joints");val joints=IntArray(names.length()){integer(names.get(it))};jointTables[s]=joints
+                need(joints.isNotEmpty() && joints.all{it in parents.indices} && joints.toSet().size==joints.size,"Repeated or absent skin joint")
+                val inv=g.read(skin.n("inverseBindMatrices"),"MAT4",16,nodes.length(),5126);need(inv.count==joints.size,"Inconsistent inverse binds")
+                for((k,i) in joints.withIndex()){val name=nodes.getJSONObject(i).optString("name");val ib=Basis.matrix{inv.f(k,it).toDouble()};val bind=ib.inverse()
+                    val old=binds.put(i,bind);need(old==null || old.close(bind),"The character uses incompatible bind spaces; apply mesh transforms before exporting")
+                    if(name !in dest)native=false;val role=semantics[i] ?: if(name in dest)name else RigFit.role(name);if(role!=null && role in dest)roles[i]=role
+                }
+            }
+            if(native){for((i,bind) in binds){
+                val idx=dest.getValue(roles.getValue(i));val expected=rig.getJSONObject(idx).getJSONArray("inverseBind");need(bind.inverse().close(Basis.matrix(expected::getDouble)),"Visual has a different rest rig");skinned[i]=Mapping(idx,Basis.identity)
             }}else{
+                // More source spine joints than destination segments is normal on
+                // Mixamo. Collapse only helpers on the SAME anatomical chain.
+                for(same in roles.entries.groupBy{it.value}.values.filter{it.size>1}){
+                    val top=same.minBy{chain(it.key).size}.key
+                    need(same.all{top in chain(it.key)},"Two armatures map to the same body part; export one character")
+                    same.filter{it.key!=top}.forEach{roles.remove(it.key)}
+                }
                 need(roles.values.toSet().size==roles.size && listOf("Bip01 Head","Bip01 Spine","Bip01 L UpperArm","Bip01 R UpperArm").all{it in roles.values},"Couldn't identify head, torso and shoulders for automatic retargeting")
                 val fit=RigFit(dest,rest,roles.entries.associate{(n,k)->k to binds.getValue(n).p});for((n,k) in roles)skinned[n]=Mapping(dest.getValue(k),fit.bind(k))
             }
         }
         // Attach a separate hat/eyes/prop using its authored joint-local transform.
         // A helper joint with an unused identity bind is NOT a world-space origin.
-        val influences=joints.map{n->chain(n).firstNotNullOfOrNull{skinned[it]}}
+        val tables=jointTables.mapValues{(_,joints)->joints.map{n->chain(n).firstNotNullOfOrNull{skinned[it]}}}
         val attached=mutableMapOf<Int,Mapping>();val free=mutableMapOf<Int,Basis>()
         for(p in parts.filter{it.joints==null}){val c=chain(p.node);val owner=c.firstOrNull{it in skinned};if(owner==null){free[p.node]=world(p.node);continue}
             val m=skinned.getValue(owner);val rel=c.takeWhile{it!=owner}.asReversed().fold(binds.getValue(owner)){acc,n->acc.times(local(n))};attached[p.node]=Mapping(m.bone,m.affine.times(rel))}
+        if(free.isNotEmpty() && skinned.isNotEmpty()){
+            // A loose prop beside a rigged body is NOT a second character. Map
+            // its centre into the same bind space and keep its original dimensions.
+            val ref=skinned.keys.first();val toBind=binds.getValue(ref).times(world(ref).inverse())
+            for((node,transform) in free){val at=toBind.times(transform);var center=ORIGIN;var count=0L
+                for(p in parts.filter{it.node==node})for(i in 0 until p.pos.count){center+=at.point(p.pos.vec(i));count++}
+                center*=1.0/count;val owner=skinned.keys.minBy{(binds.getValue(it).p-center).length()};val m=skinned.getValue(owner);attached[node]=Mapping(m.bone,m.affine.times(at))}
+            free.clear()
+        }
+        val smooth by lazy { StaticWeights(dest,rest) }
         var staticFit:Basis?=null
         if(free.isNotEmpty()){
             // Fit an unrigged, glTF Y-up scene to the game body. Only its visual gets
-            // nearest-joint skinning; this is not importing physics or animation.
+            // blended segment weights; this is not importing physics or animation.
             var lo=V3(Double.POSITIVE_INFINITY,Double.POSITIVE_INFINITY,Double.POSITIVE_INFINITY);var hi=lo*(-1.0)
             for(p in parts){val m=free[p.node]?:continue;for(i in 0 until p.pos.count){val v=m.point(p.pos.vec(i));lo=V3(min(lo.x,v.x),min(lo.y,v.y),min(lo.z,v.z));hi=V3(max(hi.x,v.x),max(hi.y,v.y),max(hi.z,v.z))}}
             val head=rest[dest.getValue("Bip01 Head")];val foot=(rest[dest.getValue("Bip01 L Foot")]+rest[dest.getValue("Bip01 R Foot")])*.5
@@ -76,13 +99,14 @@ internal object SceneSkin {
         val vertices=budget(parts.map{it.pos.count},SkinMesh.NV,3);val faces=budget(parts.map{it.indices.count/3},SkinMesh.NI/3,1);var base=0
         for((index,p) in parts.withIndex()){
             val rigid=attached[p.node]?:free[p.node]?.let{Mapping(0,requireNotNull(staticFit).times(it))}
+            val influences=if(p.joints==null)emptyList() else tables.getValue(nodes.getJSONObject(p.node).n("skin"))
             fun influence(i:Int,c:Int):Mapping{val j=requireNotNull(p.joints).u(i,c);return requireNotNull(influences.getOrNull(j)){"An active bone could not be retargeted"}}
             fun dominant(i:Int):Int{if(rigid!=null)return rigid.bone;val ws=requireNotNull(p.weights);var best=0;for(c in 1..3)if(ws.f(i,c)>ws.f(i,best))best=c;return influence(i,best).bone}
             val reduced=SkinReduction.fit(p.pos,p.indices,::dominant,vertices[index],3*faces[index]);need(reduced.indices.isNotEmpty(),"One mesh part contains no usable triangles")
             val positions=ArrayList<V3>();val normals=ArrayList<V3>();val generated=Array(reduced.vertices.size){ORIGIN}
             for((k,i) in reduced.vertices.withIndex()){
                 val v=p.pos.vec(i);val n=p.normal?.vec(i);var out=ORIGIN;var normal=ORIGIN;val bones=linkedMapOf<Int,Double>()
-                if(rigid!=null){out=rigid.affine.point(v);if(n!=null)normal=rigid.normal(n);val joint=if(p.node in attached)rigid.bone else rest.indices.minByOrNull{(rest[it]-out).dot(rest[it]-out)}!!;bones[joint]=1.0}
+                if(rigid!=null){out=rigid.affine.point(v);if(n!=null)normal=rigid.normal(n);if(p.node in attached)bones[rigid.bone]=1.0 else smooth.weights(out,bones)}
                 else{val ws=requireNotNull(p.weights);var sum=0.0;for(c in 0..3){val w=ws.f(i,c).toDouble();need(w>=0 && w.isFinite(),"Invalid bone weight");if(w==0.0)continue;val m=influence(i,c);sum+=w;out+=m.affine.point(v)*w;if(n!=null)normal+=m.normal(n)*w;bones[m.bone]=(bones[m.bone]?:0.0)+w};need(sum>.0001,"Vertex with no active bone");out*=1/sum;bones.replaceAll{_,v0->v0/sum}}
                 need(out.length()<1000,"Model lies outside the fitted character bounds");positions+=out;normals+=normal
                 val dst=base+k;for((c,entry) in bones.entries.sortedByDescending{it.value}.withIndex()){val at=SkinMesh.NV*40+dst*32+c*4;vb.putFloat(at,entry.value.toFloat());vb.putInt(at+16,entry.key)}

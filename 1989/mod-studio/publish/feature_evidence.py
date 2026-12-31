@@ -83,6 +83,9 @@ def observed(kind,row):
                     record=parts[part]
                     require(isinstance(record,dict) and record.get('attachment')==bone and all(type(record.get(k)) is int and record[k]>0 for k in ('vertices','triangles')) and record['vertices']>=20,'Missing installed geometry or incorrect attachment: '+part)
                 require(1700<sum(r['vertices'] for r in parts.values())<=4096 and 4000<sum(r['triangles'] for r in parts.values())<=8192,'Installed reported geometry outside its verified slot')
+        if edition_code(row.get('edition','26.18'))>=26023:
+            for k,h,t in [('dio','073fda345520596999b188d8d0d9694d5c3f6ebca329a00eb9a3c22ccdddfb34',5184),('hierophant','f53f804597529ae480d1e11a3c67114cf010efe0863ebeab0b6ba0f18df0078e',2569)]:
+                trial=row['jojo'][k];m=trial['mesh'];require(trial['input']==h and re.fullmatch('[0-9a-f]{64}',trial['installed']) and m['triangles']==t and 1800<m['weightedVertices']<=4096 and m['bones']>=15 and m['atlas'] is True and all(trial['views'][v]['frames']>=4 and trial['views'][v]['changedShapePixels']>60 for v in ('overview','upperBody')),'Missing installed, moving JoJo visual: '+k)
     elif kind=='boot-check':
         if edition_code(row.get('edition','26.18'))>=26022:
             starts=row.get('coldObservations',{})
@@ -107,12 +110,17 @@ def observed(kind,row):
     elif kind=='settings-file':
         s=row['sensitivity'];layout=row['layout'];require(s['group'] in ('integers','decimals') and abs(s['differentThumb']-s['importedThumb'])>60 and abs(s['importedThumb']-layout['sensitivityChosen'])<=2 and math.dist(row['differentStick'],row['restoredStick'])>120 and math.dist(row['restoredStick'],layout['movedAt'])<=6 and row['fullDocumentMatchedAfterColdLaunch'] and row['unknownKeyRejected'],'Missing independently changed and restored game controls')
     elif kind=='better-controls' and edition_code(row.get('edition','26.18'))>=26022:
+        revised=edition_code(row['edition'])>=26023
+        stick='savedStick' if revised else 'testStick';gear='savedGear' if revised else 'testGear'
+        if revised:
+            require(row.get('resetCancelledThenConfirmed') and row.get('slidersOnSelection') and row.get('fullViewport')==[1440,720] and math.dist(row['resetStick'],row['stockStick'])<=8,'Missing full board, transient inspector or confirmed in-game reset')
+            faces=row['measuredFaces'];require(set(faces)=={'Move','Pause','Crouch'} and all(len(a)==len(b)==4 and a[2]-a[0]>20 and a[3]-a[1]>20 and max(abs(x-y) for x,y in zip(a,b))<=5 for a,b in faces.values()),'Gameplay and editor face sizes differ')
         all_six_appearance(row)
         require(row['liveRuntime'] and row['coldApk']==row['apk'] and re.fullmatch('[a-f0-9]{64}',row['apk']) and len(set(row['pids']))==2,'Missing cold live-control application on identical installed bytes')
-        require(all(row[k] for k in ('oldLocationIgnored','coldHit','applyAllKeptCenters','portableLayoutRestored','stockEditorRestored')) and math.dist(row['stockStick'],row['testStick'])>150 and math.dist(row['testStick'],row['coldStick'])<=6 and math.dist(row['importedStick'],[.42*1440,.60*720])<=8 and math.dist(row['importedStick'],row['coldStick'])>120,'Missing saved/input/portable live layout')
+        require(all(row[k] for k in ('oldLocationIgnored','coldHit','applyAllKeptCenters','portableLayoutRestored','stockEditorRestored')) and math.dist(row['stockStick'],row[stick])>150 and math.dist(row[stick],row['coldStick'])<=6 and math.dist(row['importedStick'],[.42*1440,.60*720])<=8 and math.dist(row['importedStick'],row['coldStick'])>120,'Missing saved/input/portable live layout')
         require(set(row['editorDrags'])=={'Move','Pause','Crouch','Interact','Drop','Use'} and all(len(xy)==2 and 0<xy[0]<1440 and 0<xy[1]<720 for xy in row['editorDrags'].values()),'Missing independent six-control drag observations')
         require(set(row['presetFaces'])=={'Joystick','Settings','Crouch','Main','Drop','Use'} and all(f['inkIoU']>=.78 and f['inkError']<35 for f in row['presetFaces'].values()),'Missing all six rendered faces')
-        for k in ('testGear','coldGear'):
+        for k in (gear,'coldGear'):
             g=row[k];require(g['match']>.62 and abs(g['alpha']-row['opacity']/100)<.19 and abs(g['size']/row['stockGear']['size']-row['scale']/100)<.25 and math.dist(g['center'],row['stockGear']['center'])>200,'Missing size, opacity or position in gameplay')
     elif kind=='better-controls':
         if edition_code(row.get('edition','26.18'))>=26021:
@@ -138,7 +146,7 @@ def observed(kind,row):
         require(len(set(ids))==3 and all(re.fullmatch(r'[a-f0-9]{64}',v) for v in ids),'Missing distinct installed game, HUD and Pause observations')
     elif kind=='menu-interaction':
         if edition_code(row.get('edition','26.18'))>=26022:
-            b=row.get('browser',{});require(b.get('paintedActions')=={'Settings':True,'Close':True} and row.get('browserDetailBack') and row.get('unchangedStatus') and re.fullmatch('[a-f0-9]{64}',row.get('unchangedPlay','')) and all(b.get(k) is True for k in ('whiteSheet','scrollRestored','loserNamedWinner','winnerNamedLoser')),'Missing mod selection, scroll/conflict readback or install status')
+            b=row.get('browser',{});require(b.get('paintedActions')=={'Settings':True,'Close':True} and row.get('browserDetailBack') and row.get('unchangedStatus') and re.fullmatch('[a-f0-9]{64}',row.get('unchangedPlay','')) and all(b.get(k) is True for k in ('scrollRestored','loserNamedWinner','winnerNamedLoser')) and ((b.get('sceneTiles',0)>=4 and b.get('rendererSceneTiles',0)>=4) if edition_code(row['edition'])>=26023 else b.get('whiteSheet') is True),'Missing mod selection, scroll/conflict readback or install status')
         moves=row['transitions'];require(set(moves)=={'Mod Menu','Stats','More settings','Rendering API'} and all(t['displayFrames']>=6 and 0<t['maxTapGapMs']<650 and t['minBrightPercentile']>27 for t in moves.values()),'No verified transitions')
         require(row['captions']==['Auto','OpenGL ES 3'] and row['inactiveFov']==65 and len(set(row['fpsLimits']))==2 and row['coldGles3'] and row['openFrames']>=8,'Missing cold settings or advancing frames')
     elif kind=='song-files':
@@ -158,8 +166,12 @@ def observed(kind,row):
         paths=[urls[k] for k in (first,'buffer.better-controls','buffer.better-controls','buffer.double-saturation')]
         off='Performance Stats' if built_in else 'No Start Credits'
         if built_in:
-            require(row.get('publishedCards')==9 and row.get('editionFiles')==['Custom-Music.roto','Unlock-All.roto'],'Missing optional edition releases')
+            expected=['Custom-Music.roto','Unlock-All.roto']
+            if edition_code(edition)>=26023:expected+=['Dynamic-Joystick.roto','No-Annoying-Controls.roto']
+            require(row.get('publishedCards')==len(urls)+len(expected) and row.get('editionFiles')==expected,'Missing optional edition releases')
             paths += ['/'+n for n in row['editionFiles']]
+            if edition_code(edition)>=26023:
+                paths.append('/Better-Controls.roto');require(row.get('controlsUpdate')==['1.0','1.1'] and row.get('cancelledBeforeDownload') is True,'Missing reviewed Controls update')
         require(row.get('unlistedLegacyKept') is True and row.get('publishedModDetails') is True and row['siteCards']==len(urls)==(7 if built_in else 8) and row['verifiedPaths']==paths, 'Missing published mod page or unexpected private transfer')
         require(all(row[k] is True for k in ('retiredRowRemoved','retiredImportRefused','retainedOff','privateInstall','corruptFileRejected','websiteOlderReported','verifiedDowngradeDisabled','sharedDownloadsUnchanged')) and
                 row['retainedOrder']==['Better Controls, By bufferclick, In use',off+', By bufferclick, Off','Legacy: Granny, By Buffer, In use'], 'Missing native library migration, private install or downgrade refusal')

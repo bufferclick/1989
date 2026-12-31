@@ -239,6 +239,7 @@ def check_player_proof(record):
         hashes=record['sha256']
         if edition_code(record['manager']['versionName'])>=26020:
             pack_inputs='No-Start-Credits.roto' not in hashes and all(hashes.get(n)==sha((HERE.parents[1]/'mods'/n).read_bytes()) for n in ('Custom-Music.roto','Unlock-All.roto'))
+            if edition_code(record['manager']['versionName'])>=26023:pack_inputs=pack_inputs and all(hashes.get(n)==sha((HERE.parents[1]/'mods'/n).read_bytes()) for n in ('Better-Controls.roto','Dynamic-Joystick.roto','No-Annoying-Controls.roto'))
         else:pack_inputs='No-Start-Credits.roto' in hashes
         check(update.get('from')=='26.13' and update.get('to')==record['manager']['versionName'] and update.get('statsFrom')=='1.1' and
               update.get('markedBeforeUpdate')==[label+', '+mod_update_badge(record['manager']['versionName']) for label in order[:2]] and
@@ -405,6 +406,8 @@ def main():
 """
         if version=='26.23':
             edition_notes = '- Open your existing player to get the automatic update, or choose **⋯ → Updates → Check now**. 26.22 displays **New update available**; the updated player uses **new upd available** for the next newer release. **Later** and automatic-check preferences still apply.\n'
+            edition_notes += '- Mod replacements now show the old and new versions before changing your library. Cancel keeps the installed copies.\n'
+            edition_notes += '- Separate mods: **No Annoying Controls** keeps a button drag out of camera look; **Dynamic Joystick** adds a selectable movement zone (bottom-left quarter by default) without removing the normal stick. **Better Controls** uses a full-screen editor with tap-to-edit appearance and confirmed Reset.\n'
             edition_notes += '- To apply the text-only startup to your game, sign the same copy and accept Android’s **Update**. Do not uninstall or clear either app.\n'
         if edition_code(version)>=26022 and features['boot-check']['observation'].get('loadingPresentation')=='caption-only':
             startup_line='The centered **`wait a sec :3`** caption has no loading bar. Tap it to show the game.'

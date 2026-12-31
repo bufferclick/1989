@@ -14,6 +14,7 @@ private val X=V3(1.0,0.0,0.0);private val Y=V3(0.0,1.0,0.0);private val Z=V3(0.0
 internal data class Basis(val x:V3,val y:V3,val z:V3,val p:V3=ORIGIN){
     fun vector(v:V3)=x*v.x+y*v.y+z*v.z;fun point(v:V3)=vector(v)+p
     fun coords(v:V3)=V3(x.dot(v),y.dot(v),z.dot(v));fun times(t:Basis)=Basis(vector(t.x),vector(t.y),vector(t.z),point(t.p))
+    fun close(v:Basis)=listOf(x to v.x,y to v.y,z to v.z,p to v.p).all{(a,b)->(a-b).length()<=.001*max(1.0,b.length())}
     fun inverse():Basis{val det=x.dot(y.cross(z));require(det.isFinite() && abs(det)>1e-24){"Singular bind transform"};val a=y.cross(z)*(1/det);val b=z.cross(x)*(1/det);val c=x.cross(y)*(1/det)
         return Basis(V3(a.x,b.x,c.x),V3(a.y,b.y,c.y),V3(a.z,b.z,c.z),V3(-a.dot(p),-b.dot(p),-c.dot(p)))}
     companion object{
@@ -35,10 +36,18 @@ internal data class Basis(val x:V3,val y:V3,val z:V3,val p:V3=ORIGIN){
  * follow their nearest mapped ancestor. The game's animation and bind matrices never change. */
 internal class RigFit(val dst:Map<String,Int>,val stock:List<V3>,val source:Map<String,V3>){
     companion object {
+        /** VRM human-bone metadata takes precedence over guessing from node names.
+         * No avatar scripts, springs, expressions or user-provided URLs are read. */
+        fun declaredRoles(doc:JSONObject):Map<Int,String> = buildMap {
+            val ext=doc.optJSONObject("extensions") ?: return@buildMap
+            ext.optJSONObject("VRMC_vrm")?.optJSONObject("humanoid")?.optJSONObject("humanBones")?.let{bones->for(name in bones.keys())role(name)?.let{put(bones.getJSONObject(name).n("node"),it)}}
+            ext.optJSONObject("VRM")?.optJSONObject("humanoid")?.optJSONArray("humanBones")?.let{bones->for(i in 0 until bones.length()){val b=bones.getJSONObject(i);role(b.getString("bone"))?.let{put(b.n("node"),it)}}}
+        }
         fun role(input:String):String? {
-            val n=input.lowercase().substringAfterLast(':').replace(Regex("_0[0-9]+$"),"").replace(".001","")
-            val side=when{n.contains("left")||n.endsWith(".l")||n.endsWith("_l")->"L ";n.contains("right")||n.endsWith(".r")||n.endsWith("_r")->"R ";else->""}
-            val base=n.replace(Regex("[._][lr]$"),"").replace("left","").replace("right","").removePrefix("mixamorig")
+            val n=input.lowercase(java.util.Locale.ROOT).substringAfterLast(':').substringAfterLast('|').replace(Regex("_0[0-9]+$"),"").removeSuffix(".001").removePrefix("mixamorig").removePrefix("def-")
+                .replace(Regex("^(?:j[_. -])?bip[0-9]*[_. -]+"),"")
+            val side=when{n.contains("left")||n.endsWith(".l")||n.endsWith("_l")||n.matches(Regex("l[ _.-].*"))->"L ";n.contains("right")||n.endsWith(".r")||n.endsWith("_r")||n.matches(Regex("r[ _.-].*"))->"R ";else->""}
+            val base=n.replace(Regex("[._][lr]$|^[lr][ _.-]"),"").replace("left","").replace("right","").replace("_","").replace("-","")
             val part=when(base){"hips","pelvis","bone"->"Spine";"spine","spine1","chest"->"Spine2";"spine2","upperchest"->"Spine3";"head"->"Head";"neck"->"Neck";"shoulder","clavicle"->"Clavicle";"uparm","upperarm","arm"->"UpperArm";"lowarm","lowerarm","forearm"->"Forearm";"hand","wrist"->"Hand";"upleg","upperleg","thigh"->"Thigh";"lowleg","lowerleg","leg","calf","shin"->"Calf";"foot","ankle"->"Foot";else->return null}
             return "Bip01 $side$part"
         }
