@@ -41,11 +41,20 @@ def handoff_state(r, first, *, installer=True):
             rows=(line.split() for line in log('RotoBench:D'))
             return max((int(word) for row in rows if all(re.fullmatch(r'\d{8,20}',n) for n in row) for word in row),default=None)
         def same():return r.base.foreground()==r.COPY and r.shell('pidof',r.COPY)==first
-        here=same();a=latest();time.sleep(2);b=latest()
+        def counters():
+            # Only a failed session on our AVD, using unprivileged, read-only
+            # ps. Do not stop the process, dump memory, or infer a native lock.
+            try:
+                from title_threads import threads
+                if same() and r.shell('getprop','ro.kernel.qemu')=='1':
+                    return threads(r.shell('ps','-AT','-o','PID,TID,STAT,TIME+,WCHAN,CMD'),first)
+            except Exception:pass  # optional; retain the independent handoff/input data
+            return {}
+        here=same();a=latest();before=counters();time.sleep(2);b=latest();after=counters()
         allowed={'Loading strip attached','Title listener running','Native Play branch active','Native title located','Native title confirmed','First native touch','Play branch signalled','Play branch ready','Fail open without Play signal'}
         sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'spawn-build'))
         from title_observation import first_dispatch
-        rec=dict(sameProcess=here and same(),producerStamps=[a,b],firstDispatch=first_dispatch(r,first),
+        rec=dict(sameProcess=here and same(),producerStamps=[a,b],threadCounters=[before,after],firstDispatch=first_dispatch(r,first),
                  loading=[s for s in log('RotoStartup:D') if s in allowed or re.fullmatch(r'Focused title output(?: \d{1,20}){3}',s)][-10:])
         rec['installerPid' if installer else 'coldPid']=int(first)
         print('::notice title='+('Stopped installer session' if installer else 'Stopped plain cold session')+'::'+json.dumps(rec),flush=True)

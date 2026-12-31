@@ -1,0 +1,92 @@
+{
+  "scope": "Non-shipping AVD signing checks. API 26 x86 verified installer only. API 30 ARM translation installed and updated via Android consent. Not a physical Huawei or gameplay result; not release-request evidence.",
+  "run": 52964605881,
+  "source": "5e143946b7219a5eb3c22dfc761727d66e0f1286",
+  "devices": {
+    "26": {
+      "job": 163985521151,
+      "artifact": 18329527391,
+      "digest": "sha256:c71786c6ac2880d4927b8bb1e013b19f99fcca4e3174e106056392f0a6e68cd5",
+      "observation": {
+        "edition": "26.22",
+        "run": 52964605881,
+        "source": "5e143946b7219a5eb3c22dfc761727d66e0f1286",
+        "api": 26,
+        "abis": [
+          "x86"
+        ],
+        "heap": "384m",
+        "growthLimit": "",
+        "sourcePicker": true,
+        "modSource": "Files",
+        "player": "2afb418d72e991538770930c70558404fd52b69b3d4f91dabd69e0f79b5f2bf1",
+        "mods": [
+          "Performance Stats",
+          "Fast Intro"
+        ],
+        "ramKiB": 1548720,
+        "freeBeforeSign": 1196085248,
+        "verifiedHeapBytes": 402653184,
+        "heldJavaBytes": 301989888,
+        "unreservedHeapBytes": 100663296,
+        "twoModVerifiedInstaller": true,
+        "installSkipped": "No ARM game ABI on this AVD"
+      }
+    },
+    "30": {
+      "job": 163985520844,
+      "artifact": 18330455745,
+      "digest": "sha256:bedb91247ab20058719173f682f2e39ccb5c33a0df7e80a54a281f40d90980bf",
+      "observation": {
+        "edition": "26.22",
+        "run": 52964605881,
+        "source": "5e143946b7219a5eb3c22dfc761727d66e0f1286",
+        "api": 30,
+        "abis": [
+          "x86_64",
+          "x86",
+          "arm64-v8a",
+          "armeabi-v7a",
+          "armeabi"
+        ],
+        "heap": "512m",
+        "growthLimit": "192m",
+        "sourcePicker": false,
+        "modSource": "catalogue",
+        "player": "af69f165d1f8104f33325833d8d4db81a43a6c0567b47ec72235fe0fc2ea72a7",
+        "mods": [
+          "Performance Stats",
+          "Fast Intro"
+        ],
+        "ramKiB": 2028632,
+        "freeBeforeSign": 1200152576,
+        "verifiedHeapBytes": 201326592,
+        "heldJavaBytes": 100663296,
+        "unreservedHeapBytes": 100663296,
+        "twoModVerifiedInstaller": true,
+        "install": {
+          "package": "app.buffer.n1989.grannylegacy.modded",
+          "apk": "8259052df0b5c1817fb18baca1bc49636605a8f994d12e4b1063ff5a3061b66c",
+          "signer": "fdb1376337aa07320e33638c00d9b306255b5350da85f11b163995308f7031ff",
+          "firstInstallTime": "2026-12-31 12:33:05",
+          "config": [
+            "meter=true",
+            "introMode=true",
+            "saturation=1.0"
+          ]
+        },
+        "update": {
+          "package": "app.buffer.n1989.grannylegacy.modded",
+          "apk": "6ccf46a4561edf350b7aa7bb18c658afb76aa96e3b074f1057dabf906cd62073",
+          "signer": "fdb1376337aa07320e33638c00d9b306255b5350da85f11b163995308f7031ff",
+          "firstInstallTime": "2026-12-31 12:33:05",
+          "config": [
+            "meter=true",
+            "introMode=true",
+            "saturation=2.0"
+          ]
+        }
+      }
+    }
+  }
+}

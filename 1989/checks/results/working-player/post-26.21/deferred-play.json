@@ -1,0 +1,147 @@
+{
+  "source": "4dfc971c1ae35fdad264be3daaad9400dcda353f",
+  "edition": "26.22",
+  "scope": "Non-shipping API 34 fixtures. A later cold process did not open Options. A different device completed the four Stats takes. Not a release.",
+  "boot": {
+    "run": 52958954673,
+    "job": 163966784558,
+    "conclusion": "failure",
+    "cold": {
+      "stock": {
+        "matchedTitle": 22.613,
+        "recording": "boot-stock.mp4",
+        "launchAttempt": 1
+      },
+      "signed": {
+        "readyAndTap": 15.686,
+        "matchedOptions": 18.935,
+        "activityPanel": true,
+        "statsFirstPlay": {
+          "pid": 6787,
+          "output": {
+            "first": 162882591772,
+            "asked": 163055718199,
+            "afterReply": 163424032137
+          }
+        }
+      },
+      "signedWithoutStats": {
+        "readyAndTap": 13.426,
+        "matchedOptions": 16.388,
+        "activityPanel": true,
+        "nativeFirstPlay": {
+          "pid": 7863,
+          "events": [
+            "Native title located",
+            "Native title confirmed",
+            "Play branch signalled",
+            "Play branch ready",
+            "First native touch"
+          ]
+        }
+      }
+    },
+    "late": {
+      "stage": "post-export-gameplay",
+      "package": "app.buffer.n1989.grannylegacy.modded",
+      "visibleTitle": false,
+      "pid": "13945",
+      "windowFocus": true,
+      "foreground": "app.buffer.n1989.grannylegacy.modded",
+      "lifecycle": [
+        "create",
+        "start",
+        "resume",
+        "top_resumed_gained"
+      ],
+      "unity": {
+        "engineInit": 0,
+        "graphicsDevice": 0,
+        "focusEvents": 0,
+        "pauseEvents": 0
+      },
+      "surfaceFrames": [
+        31,
+        31
+      ],
+      "frameContentChanged": false,
+      "lastCaptureSha256": "02ca11fe9930e51e7244d8d4359f049522dc4e0241a86aa4c73de01756e21a86",
+      "firstDispatch": [
+        "First dispatch down ready=false focused=true playerFocus=true handled=true",
+        "First dispatch up ready=false focused=true playerFocus=true handled=true"
+      ]
+    },
+    "lateLoading": [
+      "Loading strip attached",
+      "Fail open without Play signal",
+      "First native touch"
+    ]
+  },
+  "budget": {
+    "run": 52958954656,
+    "job": 163966784519,
+    "conclusion": "success",
+    "order": [
+      "A1",
+      "B1",
+      "B2",
+      "A2"
+    ]
+  },
+  "listenerTrial": {
+    "source": "e2bf58cad902a110e1758149d10f2ad65bb2e953",
+    "run": 52962785225,
+    "job": 163979477460,
+    "conclusion": "failure",
+    "cold": {
+      "stock": {
+        "matchedTitle": 17.5,
+        "recording": "boot-stock.mp4",
+        "launchAttempt": 1
+      },
+      "signed": {
+        "readyAndTap": 11.416,
+        "matchedOptions": 14.117,
+        "activityPanel": true,
+        "statsFirstPlay": {
+          "pid": 6411,
+          "output": {
+            "first": 135623288632,
+            "asked": 135828951649,
+            "afterReply": 136121390448
+          }
+        }
+      },
+      "signedWithoutStats": {
+        "readyAndTap": 9.928,
+        "matchedOptions": 12.569,
+        "activityPanel": true,
+        "nativeFirstPlay": {
+          "pid": 7459,
+          "events": [
+            "Native title located",
+            "Native title confirmed",
+            "Play branch signalled",
+            "Play branch ready",
+            "First native touch"
+          ]
+        }
+      }
+    },
+    "later": {
+      "stage": "First cold gameplay after the first export, before any import",
+      "expected": "transfer-other-options.png",
+      "matched": false,
+      "observed": {
+        "screen": "settings-failure.png",
+        "pixels": [
+          1440,
+          720
+        ],
+        "averageBrightness": 40.4,
+        "visibleText": "< sHow [<acuievements . WAN legacy PLAY MOD MENU Not signed QUIT"
+      },
+      "scope": "Title visible in final image. This step did not collect a per-process listener, surface or dispatch trace."
+    }
+  }
+}

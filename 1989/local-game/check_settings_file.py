@@ -113,8 +113,27 @@ def run(after_boot=False):
     values={k:v for g in GROUPS for k,v in doc[g].items()};assert all(k in values for k in ('JoystickX','JoystickY','CustomizedJoystick','sensitivity'))
     assert 'sensitivity' in doc['decimals'] or 'sensitivity' in doc['integers']
     sensitivity_type=next(g for g in GROUPS if 'sensitivity' in doc[g]);initial_sensitivity=values['sensitivity']
+    def cold_gameplay(label,stage,*,verify_handoff=False):
+        # Both exports are followed by an ordinary cold launcher start. The
+        # earlier one can stop before ANY import. Keep its own PID and one Play;
+        # never ascribe that tap or screen to the later 937/slider readback.
+        r.base.start(r.COPY,r.STATS_ACTIVITY)
+        if not after_boot:return enter_hud(r.COPY,intro,label)
+        sys.path[:0]=[str(ROOT/'1989/mod-studio/publish'),str(ROOT/'1989/spawn-build')]
+        from focused_title import read as handoff
+        pid=r.shell('pidof',r.COPY)
+        try:
+            frame=enter_hud(r.COPY,intro,label)
+            if verify_handoff:proofs['postExportFirstPlay']=handoff(r,pid,native=True)
+            return frame
+        except (AssertionError,RuntimeError):
+            from read_game_frame import handoff_state
+            from title_observation import record
+            handoff_state(r,pid,installer=False);record(r,r.COPY,stage,False)
+            raise
+
     # Move the actual slider away, so simply ignoring the import cannot pass.
-    r.base.start(r.COPY,r.STATS_ACTIVITY);enter_hud(r.COPY,intro,'transfer-other');other=sensitivity(r.COPY,intro,'transfer-other-slider',True)
+    cold_gameplay('transfer-other','first-export-gameplay');other=sensitivity(r.COPY,intro,'transfer-other-slider',True)
     _,other_stick=move_stock_stick(r.COPY,intro,'Low-Middle.roto','transfer-other-stick');r.home()
     bad=json.loads(json.dumps(doc));bad['integers']['NotAnOfflineOption']=1
     select(bad,'invalid.settings');r.own('Not a compatible global.settings',how='prefix')
@@ -132,22 +151,7 @@ def run(after_boot=False):
     # Export at the cold title before starting another randomized Day 1. The game
     # is allowed to choose a new item Preset when Play starts a new run. Do not
     # exempt Preset (or any other key) from the document equality check above.
-    r.base.start(r.COPY,r.STATS_ACTIVITY)
-    if after_boot:
-        # Ordinary launcher, visible title, one Play. No wait on a log or
-        # second touch. Bind this late post-export action to its OWN process.
-        sys.path[:0]=[str(ROOT/'1989/mod-studio/publish'),str(ROOT/'1989/spawn-build')]
-        from focused_title import read as handoff
-        pid=r.shell('pidof',r.COPY)
-        try:
-            stick=_stick(enter_hud(r.COPY,intro,'transfer-restored'))
-            proofs['postExportFirstPlay']=handoff(r,pid,native=True)
-        except (AssertionError,RuntimeError):
-            from read_game_frame import handoff_state
-            from title_observation import record
-            handoff_state(r,pid,installer=False);record(r,r.COPY,'post-export-gameplay',False)
-            raise
-    else:stick=_stick(enter_hud(r.COPY,intro,'transfer-restored'))
+    stick=_stick(cold_gameplay('transfer-restored','post-export-gameplay',verify_handoff=True))
     thumb=sensitivity(r.COPY,intro,'transfer-restored-slider')
     from math import dist
     assert dist(other_stick,stick)>120 and dist(stick,layout['movedAt'])<=6 and abs(layout['sensitivityChosen']-thumb)<=2 and abs(other-thumb)>60, (layout,other,thumb,stick)
