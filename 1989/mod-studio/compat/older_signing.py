@@ -90,7 +90,9 @@ def run(api):
     # it before installer consent, which has a separate free-space requirement.
     reserve='/data/local/tmp/1989-test-space';mib=1024**2
     row['ramKiB']=int(re.search(r'^MemTotal:\s*(\d+) kB$',r.shell('cat','/proc/meminfo'),re.M)[1]);assert row['ramKiB']<=1664*1024
-    r.shell('setprop','log.tag.RotoSign','DEBUG');r.adb('logcat','-c')
+    # This is the first sign on a fresh AVD. Reading our one PID/tag is enough;
+    # Oreo need not allow a shell command to clear system-wide log buffers.
+    r.shell('setprop','log.tag.RotoSign','DEBUG')
     try:
         available=free();assert available>1_200_000_000
         blocks=(available-1_200_000_000)//mib;assert 0<=blocks<6400
@@ -98,12 +100,12 @@ def run(api):
         assert shutil.disk_usage(os.environ['ANDROID_AVD_HOME']).free>blocks*mib+2*1024**3,'Insufficient disposable runner disk'
         # fallocate can create an unwritten reservation without changing df on
         # the Oreo image. Actually write and sync a bounded file; measure again.
-        r.adb('shell','dd','if=/dev/zero','of='+reserve,'bs=1048576','count='+str(blocks),'conv=fsync',timeout=260)
+        r.adb('shell','dd','if=/dev/zero','of='+reserve,'bs=1048576','count='+str(blocks),timeout=260);r.shell('sync')
         row['freeBeforeSign']=free();assert 1_100_000_000<row['freeBeforeSign']<1_300_000_000,row
         r.click(r.count(2));first=prompt(False)
     finally:r.shell('rm','-f',reserve)
     pid=r.shell('pidof',r.M);assert re.fullmatch(r'[1-9]\d*',pid)
-    logs=r.adb('logcat','-d','--pid',pid,'-v','raw','-s','RotoSign:D','*:S');value,=re.findall(r'^Verified game; heap bytes=(\d+)$',logs,re.M)
+    logs=r.adb('logcat','-b','main','-d','--pid',pid,'-v','raw','-s','RotoSign:D','*:S');value,=re.findall(r'^Verified game; heap bytes=(\d+)$',logs,re.M)
     row['verifiedHeapBytes']=int(value);row['twoModVerifiedInstaller']=True
     if arm:
         r.ui.tap(first);initial=installed(['meter=true','introMode=true','saturation=1.0']);r.home()

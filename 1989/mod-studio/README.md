@@ -4,13 +4,21 @@
 
 **[26.21: update the same game and keep its save](26.21.md).** Quiet startup and the title Mod Menu are built in. [Download Unlock All and Custom Music separately](../mods/README.md). [Verified release and Android update](../checks/results/mod-studio/v26.21/README.md).
 
-1. Install and open **1989**. Use your own Granny: Legacy Mobile 1.3.3 installation, or select its original APK through Android Files. The game is not included. Allow at least 1.4 GB of internal staging space plus room to install the separate game.
+1. Install and open **1989**. Use your own Granny: Legacy Mobile 1.3.3 installation, or select its original APK through Android Files. The game is not included. The stable 26.21 player requires Android 9 (API 28) or later. Allow at least 1.4 GB of internal staging space plus room to install the separate game.
 2. **Add mod → Published mods** opens the in-app catalogue. Search or choose a category, tap **Details**, then **Install**. The mod goes straight into the private library. **Choose .roto files** still imports your own files. On the older 26.18 APK, **Download published mods** opens a browser download instead. No examples are preinstalled. Tap a mod to turn it off or move it **up or down one place**. At each setting the highest enabled mod wins. The signing button counts only contributors.
 3. **Sign Granny**. The game APK is built, signed, verified and staged privately. If Android asks, allow this app as an install source. Confirm **Install** or **Update** in the Android package installer. No broad storage access or trip to Downloads is needed. Cancel to return without installing; **Install game** retries. After successful installation, 1989 removes the temporary game APK and opens that signed game.
 
 **Advanced settings on Home** shows the separate game's name and icon. Tap **Edit**. Blank name / **Use mod icon** follow the stack; **Original game** restores Granny’s branding even when a pack supplies its own. Choose your own image through Files. **Appearance** supports System (default), Light, and Dark. **Links and help** includes both GitHub projects, Releases, Game Jolt, the author guide, and the mod catalogue.
 
 **Keep your earlier 1989 apps and their data.** Each installation holds the private key for the game copies it signs. Existing games and their saves aren't migrated or overwritten by another signer. A deliberately separate copy starts with new saves; **Make separate copy** is not a recovery action. To keep updating the old copy, use the player that signed it.
+
+## If signing or installation fails on an older phone
+
+- **Before Android shows its installer:** in 1989, tap the status message to read the whole error. Note the mod names and whether the source is the installed original or a file. A split installer, a previously signed game copy and a different game release are not the original Mobile 1.3.3 APK.
+- **In Android’s installer:** the APK has already been signed. Note the installer’s exact message and whether it describes a new installation or an update. Space for signing is separate from space to install. Do not uninstall the game or player to get around a signer conflict.
+- **After installation:** the original game contains ARMv7 and ARM64 native code and the game renderer uses OpenGL ES 3. Signing a file does not add a CPU or graphics backend to the game. A playable title is a separate check.
+
+A phone model, Android/EMUI version and the exact failing step are enough to start investigating. No key, account, full log or save file is needed. [26.22 compatibility work and release status](26.22.md) are separate from the public APK above.
 
 ## Earlier: mods introduced with 26.18
 

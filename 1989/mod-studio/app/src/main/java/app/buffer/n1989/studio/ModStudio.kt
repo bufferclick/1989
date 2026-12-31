@@ -385,7 +385,12 @@ class ModStudio : Activity() {
         installKind=kind
         try {
             if(!packageManager.canRequestPackageInstalls()){
-                resultPending=true;startActivityForResult(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:$packageName")),ALLOW);return
+                val settings=Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:$packageName"))
+                try {resultPending=true;startActivityForResult(settings,ALLOW)}
+                catch(_:android.content.ActivityNotFoundException){
+                    resultPending=false;installKind=null
+                    live.say("APK verified. Open your phone’s Settings → Install unknown apps, allow 1989 if you choose, then return here to install. No game or player was replaced.")
+                };return
             }
             if(kind=="update"){installKind=null;Updates.install(this){live.say(it)};return}
             require(ready(stack())){"Your selection changed. Sign the game again."}
@@ -417,7 +422,10 @@ class ModStudio : Activity() {
     }
     private fun gameFile(s: Stack) {
         val original = when { uriString != null -> "Using the APK you chose in Files."; installed() != null -> "Using the installed Granny: Legacy."; else -> "No original APK selected." }
-        val dialog = AlertDialog.Builder(this).setTitle("Game file").setMessage("$original\n\nSupported game: Mobile 1.3.3. Your original and its saves stay separate.\n\nGame copy ID: ${target(s)}. ${if(global) "Global settings targets this package. Only an in-place Android Update retains its private data." else "This sign uses an isolated game with new saves."}")
+        val device=android.os.Build.SUPPORTED_ABIS.orEmpty()
+        val platform="Android ${android.os.Build.VERSION.RELEASE} (API ${android.os.Build.VERSION.SDK_INT}); ${cacheDir.usableSpace/1_000_000} MB free internally."
+        val abi=if(device.any{it=="arm64-v8a" || it=="armeabi-v7a"}) "Android reports a matching ARM CPU type." else "Android does not report an ARM CPU type for this game."
+        val dialog = AlertDialog.Builder(this).setTitle("Game file").setMessage("$original\n\nSupported game: Mobile 1.3.3. Your original and its saves stay separate.\n\n$platform $abi Signing verifies an APK; playing it also requires the game’s OpenGL ES 3 renderer.\n\nGame copy ID: ${target(s)}. ${if(global) "Global settings targets this package. Only an in-place Android Update retains its private data." else "This sign uses an isolated game with new saves."}")
             .setPositiveButton("Choose original APK") { _, _ -> pick(SOURCE) }.setNegativeButton("Close", null)
         if (uriString != null && installed() != null) dialog.setNeutralButton("Use installed game") { _, _ -> remember(null); live.say() }
         dialog.show()
