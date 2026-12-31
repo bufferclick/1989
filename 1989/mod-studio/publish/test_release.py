@@ -23,6 +23,13 @@ for marker in (b'RotoTestOptions', b'RotoTestWait', b'RotoTestPanel', b'RotoStar
     except ValueError:assert marker!=b'RotoStartup'
     else:assert marker==b'RotoStartup'
 
+for member in ('classes.dex','classes2.dex','classes10.dex'):
+    b=io.BytesIO(player_fixture())
+    with zipfile.ZipFile(b,'a') as app:app.writestr(member,b'Lapp/buffer/n1989/fixture/SigningHeapProbe;')
+    try:pub.check_standalone_player(b.getvalue())
+    except ValueError:pass
+    else:raise AssertionError('Heap-pressure fixture in the shipping player: '+member)
+
 for observer in (True,False,None):
     b=io.BytesIO(player_fixture())
     if observer is not None:

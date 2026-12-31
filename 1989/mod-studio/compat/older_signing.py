@@ -71,7 +71,7 @@ def installed(expected):
 
 
 def memory_reservation():
-    # Read at app startup, not after several minutes of unrelated log traffic.
+    # Bind the reservation to the foreground manager immediately before Sign.
     pid = r.shell('pidof', r.M)
     assert re.fullmatch(r'[1-9]\d*', pid)
     log = r.adb('logcat','-b','main','-d','--pid',pid,'-v','raw','-s','RotoHeapTest:I','*:S')
@@ -83,7 +83,9 @@ def verified_heap(reservation):
     # These messages must come from the SAME signing process. A YAML setting
     # or a system property alone isn't a measurement of app heap headroom.
     pid, held = reservation
-    assert r.shell('pidof', r.M) == pid
+    # Permission Settings and the installer can retire a background manager.
+    # Read the verification FROM the process that signed, even if Android has
+    # since recreated the Activity. Never substitute the new process's heap.
     log = r.adb('logcat','-b','main','-d','--pid',pid,'-v','raw','-s','RotoSign:D','*:S')
     value, = re.findall(r'^Verified game; heap bytes=(\d+)$', log, re.M)
     maximum = int(value)
@@ -111,7 +113,7 @@ def run(api,site=None):
     r.shell('wm','size','720x1440');r.shell('wm','density','288');r.shell('settings','put','system','screen_off_timeout','600000');r.shell('input','keyevent','KEYCODE_WAKEUP');r.shell('wm','dismiss-keyguard')
     assert 'Success' in r.adb('install',r.MANAGER,timeout=120)
     if api==30:assert 'Success' in r.adb('install',r.APK,timeout=180)
-    r.home(); reservation = memory_reservation()
+    r.home()
     if api==26:
         r.ui.push(r.APK,'Original.apk');r.click('Choose original APK');choose_file('Original.apk');r.own('Game APK selected')
     for mod in ('Performance-Stats.roto','Fast-Intro.roto'):
@@ -135,16 +137,19 @@ def run(api,site=None):
         # the Oreo image. Actually write and sync a bounded file; measure again.
         r.adb('shell','dd','if=/dev/zero','of='+reserve,'bs=1048576','count='+str(blocks),timeout=260);r.shell('sync')
         row['freeBeforeSign']=free();assert 1_100_000_000<row['freeBeforeSign']<1_300_000_000,row
+        reservation = memory_reservation()
         r.click(r.count(2));first=prompt(False)
     finally:r.shell('rm','-f',reserve)
     memory = verified_heap(reservation)
     row.update(memory,twoModVerifiedInstaller=True)
+    print('::notice title=Constrained verified handoff::'+json.dumps(dict(api=api,freeBeforeSign=row['freeBeforeSign'],**memory)),flush=True)
     if arm:
         r.ui.tap(first);initial=installed(['meter=true','introMode=true','saturation=1.0'])
-        r.home(); reservation = memory_reservation()
+        r.home()
         mod='Double-Saturation.roto'
         if site:from_catalogue(site,mod)
         else:add(mod)
+        reservation = memory_reservation()
         r.click(r.count(3));button=prompt(True)
         assert verified_heap(reservation) == memory
         r.ui.tap(button);updated=installed(['meter=true','introMode=true','saturation=2.0'])

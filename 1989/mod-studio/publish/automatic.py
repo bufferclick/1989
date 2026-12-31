@@ -94,8 +94,8 @@ def required_workflows(edition):
     # Two prior 26.22 cold budget trials stopped after different package updates.
     # Require the full independent rehearsal as well as the shipping player's
     # four takes. The rehearsal can block selection; it cannot supply an APK.
-    if edition=='26.22':
-        for name in ('budget-comparison','older-signing'):required[name]=f'.github/workflows/1989-{name}.yml'
+    if edition=='26.22':required['budget-comparison']='.github/workflows/1989-budget-comparison.yml'
+    if edition_code(edition)>=26022:required['older-signing']='.github/workflows/1989-older-signing.yml'
     return required
 
 

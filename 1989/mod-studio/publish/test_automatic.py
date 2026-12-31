@@ -15,6 +15,7 @@ class Promotion(unittest.TestCase):
         ordinary=a.required_workflows('26.21');required=a.required_workflows('26.22')
         self.assertEqual(required,ordinary|{k:f'.github/workflows/1989-{k}.yml' for k in ('budget-comparison','older-signing')})
         self.assertIn('mod-studio',required);self.assertNotIn('budget-comparison',ordinary)
+        self.assertIn('older-signing',a.required_workflows('26.23'));self.assertNotIn('older-signing',ordinary)
 
     def test_exact_workflow_commit_branch_origin_and_event(self):
         r=dict(id=12,path=a.WORKFLOWS['mod-studio'],head_sha='a'*40,head_branch=a.BRANCH,head_repository={'full_name':a.REPO},event='push')

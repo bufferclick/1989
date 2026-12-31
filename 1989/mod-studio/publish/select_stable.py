@@ -57,7 +57,7 @@ def prep(build, clock, dest, *, prior=None):
     if edition in ('26.21','26.22'):
         from retention_evidence import retention
         prov['populatedSave']=retention(api,jobs['build'],arts['populated-save-retention'],source,build,old,m)
-    if edition=='26.22':
+    if edition_code(edition)>=26022:
         from older_evidence import evidence
         assert m['minSdk']=='26';prov['olderSigning']=evidence(api,REPO,BRANCH,source,edition)
     receipt=dict(channel='stable',tag='1989-player-v'+edition,run=build,source=source,artifact=art['id'],apkSha256=m['sha256'],clockComparison=clock,tagTarget='reviewed-branch-head')

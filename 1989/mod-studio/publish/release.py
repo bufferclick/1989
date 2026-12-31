@@ -331,13 +331,14 @@ def main():
         from upgrade_pair import edition_code
         check(manager['versionCode']==edition_code(version),'Manager version code does not match the edition')
         check_player_proof(record)
+        results=HERE.parents[1]/'checks/results/mod-studio'
         if version in ('26.21','26.22'):
             from retention_evidence import retention
             prior='26.21' if version=='26.22' else '26.20'
-            results=HERE.parents[1]/'checks/results/mod-studio';old=json.loads((results/f'v{prior}/record.json').read_bytes())['manager']
+            old=json.loads((results/f'v{prior}/record.json').read_bytes())['manager']
             proof=retention(api,jobs['build']['id'],artifacts['populated-save-retention'],src,run,old,manager)
             check(json.loads((results/f'v{version}/provenance.json').read_bytes())['populatedSave']==proof,'Populated device readback changed')
-        if version=='26.22':
+        if tuple(map(int,version.split('.')))>=(26,22):
             from older_evidence import evidence
             check(manager['minSdk']=='26' and json.loads((results/f'v{version}/provenance.json').read_bytes())['olderSigning']==evidence(api,REPO,BRANCH,src,version),'Older Android signing evidence changed')
         check_standalone_player(data, requires_visual=tuple(map(int,version.split('.'))) >= (26,18))
