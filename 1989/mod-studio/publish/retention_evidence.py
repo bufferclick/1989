@@ -1,10 +1,11 @@
 """Verify an issued predecessor’s populated-device readback, distinct from public OTA."""
 import json,re
+from upgrade_pair import POPULATED_FROM
 
 
 def retention(get,job,artifact,source,run,previous,manager):
     pair=(previous['versionName'],manager['versionName'])
-    if pair not in (('26.20','26.21'),('26.21','26.22')):raise ValueError('Unknown retention control')
+    if POPULATED_FROM.get(pair[1])!=pair[0]:raise ValueError('Unknown retention control')
     repair=pair[0]=='26.20'
     renderers=('Vulkan','Auto') if repair else ('OpenGL ES 3','OpenGL ES 3')
     rows=[json.loads(a['message']) for a in get(f'check-runs/{job}/annotations?per_page=100') if a['title']==f'Populated {pair[0]} repair upgrade' and a['annotation_level']=='notice']

@@ -14,7 +14,7 @@ def scene(apk):
     return read(banks['level0'])
 
 
-def expected_images(stock):
+def expected_images(stock, *, previous_clear=False):
     from recipe import ASSET, stock_zip
     sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'intro-lab'))
     from survey import Level
@@ -30,11 +30,12 @@ def expected_images(stock):
     assert v['m_Color']==dict(r=0.,g=0.,b=0.,a=1.) and not v['m_RaycastTarget'] and v['m_Enabled']
     n=level.node(image); opaque=image.get_raw_data(); assert encode(n,v,original)==opaque
     v['m_Color']['a']=0.; clear=encode(n,v,original); assert clear!=opaque
-    return {'before':opaque,'after':clear}
+    # 26.22 already shipped the transparent initial fade.
+    return {'before':clear if previous_clear else opaque,'after':clear}
 
 
 def installed_alpha(apk, label, expected):
     s=scene(apk); im=s.objects[4817]
     assert s.objects[887].peek_name()=='BlackFade' and im.parse_monobehaviour_head().m_GameObject.m_PathID==887
     assert im.get_raw_data()==expected[label], 'Installed MainMenu.BlackFade differs from the expected entry state'
-    return 0. if label=='after' else 1.
+    return 0. if expected[label]==expected['after'] else 1.

@@ -5,6 +5,7 @@
         <item quantity="one">%d mod can be updated</item>
         <item quantity="other">%d mods can be updated</item>
     </plurals>
+    <string name="player_update_available">new upd available</string>
     <string name="mod_update_available">update available</string>
     <style name="PlayerTheme" parent="ArchiveTheme"/>
 </resources>

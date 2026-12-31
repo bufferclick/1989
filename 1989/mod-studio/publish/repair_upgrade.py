@@ -4,6 +4,7 @@ Only on a disposable AVD: no private-data access, preference injection or uninst
 import json
 import re
 import time
+from upgrade_pair import POPULATED_FROM
 
 
 def settings_activity_only(events, package, launcher):
@@ -55,13 +56,13 @@ def plain_prompt(r):
 def seed(r, edition="26.20"):
     from check_settings_file import export,select
     from local_game import shop,title
-    assert edition in ('26.20','26.21')
+    assert edition in POPULATED_FROM.values()
     game=r.COPY; intro=r.intro_tools();r.home(edition);doc=export(name='pristine.settings')
     # Set up this test wallet through the OLD public edition's complete document.
     # Check both the number and ownership independently in the actual Unity Shop.
     doc['decimals']['goldCoins']=937.;doc['integers']['grandpaOptionPurchased']=1
     select(doc,'populated.settings');r.own('Imported global.settings.',how='prefix');r.base.start(game,r.STATS_ACTIVITY);title(game);shop(game,'old-owned',937,unlocked=True)
-    if edition=='26.21':
+    if edition!='26.20':
         # This public predecessor already correctly refuses Vulkan. Keep an
         # actually selectable, non-default renderer across the game update.
         node=new_renderer_page(r,'prior');r.ui.tap(node('OpenGL ES 3'));node('Selected: OpenGL ES 3');r.ui.tap(node('Close'))
@@ -165,8 +166,7 @@ def restored(r,observed,*,cold_pid=None):
 
 def check_players(old, new, issued, edition):
     from upgrade_pair import edition_code
-    assert edition in ('26.20','26.21','26.22')
-    prior='26.21' if edition=='26.22' else '26.20'
+    prior='26.20' if edition=='26.20' else POPULATED_FROM[edition]
     assert (old['package'], old['versionName'], old['versionCode']) == ('app.buffer.n1989.player',prior,edition_code(prior))
     for k in ('package','versionName','versionCode','signerSha256','sha256','bytes'):
         assert old[k] == issued[k], 'Not the issued '+prior+': '+k
@@ -186,7 +186,7 @@ def preflight():
     from local_game import title,enter_hud,shop
     from check_settings_file import export,select,GROUPS
     from title_observation import record as record_title
-    prior='26.21' if r.EDITION=='26.22' else '26.20'
+    prior='26.20' if r.EDITION=='26.20' else POPULATED_FROM[r.EDITION]
     temp=Path(os.environ['RUNNER_TEMP']);previous=temp/('issued-'+prior)/'1989.apk';candidate=r.MANAGER
     assert r.M=='app.buffer.n1989.player'
     assert os.environ.get('RUNNER_ENVIRONMENT')=='github-hosted' and r.shell('getprop','ro.kernel.qemu')=='1'
@@ -238,6 +238,13 @@ def preflight():
         return installed(action)
     before=sign('Install');enter_hud(r.COPY,r.intro_tools(),'before-update');r.shell('input','keyevent','KEYCODE_HOME');time.sleep(1.5)
     populated=seed(r,prior)
+    # 26.22 correctly offers Play instead of re-signing an identical game.
+    # Change only its display name so the old public player can stage an update
+    # for the SAME package, save and zero-mod stack before cancelling it.
+    if prior=='26.22':
+        r.own('Play installed game');r.ui.tap(r.own('Edit game name and icon'));r.option_prefix('App name:')
+        r.ui.tap(r.ui.wait(lambda n:n.get('package')==r.M and n.get('class')=='android.widget.EditText'))
+        r.shell('input','text','RetainedGame');r.pos('Apply');r.own('RetainedGame')
     # Leave a staged (but NOT installed) old game, like a cancelled installer.
     # Updating even to a same-version player must not reuse that obsolete host.
     r.ui.tap(plain_prompt(r));r.consent('Update');r.ui.tap(r.consent('Cancel'));r.own('Install game')
@@ -258,7 +265,7 @@ def preflight():
     # A partial document must not reset the unrelated option we populated earlier.
     r.home();partial=dict(format='1989.global.settings/1',game='Granny: Legacy Mobile 1.3.3',decimals={'goldCoins':852.},integers={},switches={},text={})
     select(partial,'one-setting.settings');r.own('Imported global.settings.',how='prefix')
-    if r.EDITION=='26.22':r.shell('setprop','log.tag.RotoStartup','DEBUG')
+    if prior!='26.20':r.shell('setprop','log.tag.RotoStartup','DEBUG')
     r.base.start(r.COPY,r.STATS_ACTIVITY);pid=r.shell('pidof',r.COPY)
     # Keep the ordinary first action: match visible title and tap Shop ONCE.
     # Read the process trace only afterwards; no debug-signal wait or rescue.
@@ -266,7 +273,7 @@ def preflight():
     except (AssertionError,RuntimeError):
         from read_game_frame import handoff_state
         handoff_state(r,pid,installer=False);record_title(r,r.COPY,'retention-partial-shop',False);raise
-    if r.EDITION=='26.22':
+    if prior!='26.20':
         from focused_title import read as handoff
         from hashlib import sha256
         obs['partialFirstShop']=handoff(r,pid,native=True)|dict(shopSha256=sha256(frame).hexdigest())

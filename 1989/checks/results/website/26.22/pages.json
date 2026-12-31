@@ -1,0 +1,12 @@
+{
+  "page": "https://1989.ro.to/downloads/android/",
+  "pr": "https://github.com/bufferclick/1989roto/pull/23",
+  "pages": "4109758e672ffbb9edbe29bac8cc38bc68cba811",
+  "reviewHead": "f859f540d929c836c8c3d658866730740849b323",
+  "workflow": "https://github.com/bufferclick/1989/actions/runs/53024241459/job/164184930776",
+  "staticDownloads": [
+    "https://github.com/bufferclick/1989/releases/download/1989-player-v26.22/1989.apk \u00b7 4912495 bytes \u00b7 sha256:4447b6878ad101a839276c0a7a0f6a57b847c84630b7def3a5e03f7e19267b68",
+    "https://github.com/bufferclick/1989/releases/download/1989-player-snapshot-26.22-d973b7d/1989.apk \u00b7 4912495 bytes \u00b7 sha256:0e717dad0eb1843323d40de41ac342c7ffaae9a2c154f082d943c6e108ce6745"
+  ],
+  "scope": "Live HTML and JS matched the merged tree; both static APKs were anonymously downloaded and verified. The snapshot remains outside OTA."
+}

@@ -81,26 +81,13 @@ jobs:
         with: {go-version: '1.25.5', cache: false}
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with: {name: '${{ needs.build.outputs.bundle_name }}', path: '${{ runner.temp }}/public-site'}
-      # The local development catalogue differs from deployed Pages. For this
-      # download review, apply only the three reviewed source deltas to PR 22.
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          repository: bufferclick/1989roto
-          ref: 5fdbb12c9166d11f40c8bb84e2c9567ca97a5e76
-          path: .arena/pages/source
-          persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-        with: {node-version: '22'}
       - name: Assemble the allowlisted text overlay on a clean runner
         env: {GOTOOLCHAIN: local, GOPROXY: 'off'}
         run: |
           set -euo pipefail
           python3 1989/site-care/prepare.py --dist "$RUNNER_TEMP/public-site"
           cd 1989/site-care; python3 -m unittest test_action_gate; go test ./...; go vet ./...
-          site="$GITHUB_WORKSPACE/.arena/pages/source"
-          npm ci --ignore-scripts --prefix "$site/web"
-          python3 prepare_download.py "$site"
-          python3 check_caption_download.py "$site/downloads/android/index.html"
+          python3 prepare.py --player-only --dist "$RUNNER_TEMP/public-site"
           go build -trimpath -buildvcs=false -o "$RUNNER_TEMP/site-care" .
           "$RUNNER_TEMP/site-care" --self-test
       - name: Preview changes against the actual companion repository

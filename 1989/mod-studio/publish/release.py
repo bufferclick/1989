@@ -13,7 +13,7 @@ import subprocess
 import tempfile
 import zipfile
 
-from upgrade_pair import mod_update_badge, edition_code
+from upgrade_pair import POPULATED_FROM, mod_update_badge, edition_code
 
 REPO = 'bufferclick/1989'
 BRANCH = 'arena/8537d727-captest'
@@ -158,7 +158,7 @@ def build_outputs(version):
     writers={'mod-studio-output':'build'}
     if has_library_art(version):writers['separate-mod-observations']='rooms / separate'
     if tuple(map(int,version.split('.'))) >= (26,17):writers['render-budget-benchmark']='rooms / budget'
-    if version in ('26.21','26.22'):writers['populated-save-retention']='build'
+    if version in POPULATED_FROM:writers['populated-save-retention']='build'
     return set(writers.values())|{'review'},writers
 
 
@@ -332,9 +332,9 @@ def main():
         check(manager['versionCode']==edition_code(version),'Manager version code does not match the edition')
         check_player_proof(record)
         results=HERE.parents[1]/'checks/results/mod-studio'
-        if version in ('26.21','26.22'):
+        if version in POPULATED_FROM:
             from retention_evidence import retention
-            prior='26.21' if version=='26.22' else '26.20'
+            prior=POPULATED_FROM[version]
             old=json.loads((results/f'v{prior}/record.json').read_bytes())['manager']
             proof=retention(api,jobs['build']['id'],artifacts['populated-save-retention'],src,run,old,manager)
             check(json.loads((results/f'v{version}/provenance.json').read_bytes())['populatedSave']==proof,'Populated device readback changed')
@@ -403,6 +403,9 @@ def main():
 - With **Better Controls enabled in the updated game**, open **Pause → Controls Positioning**. Drag a face, resize it (50–200%) or change its opacity (0–100%). **Apply to all** copies both appearance settings to all six controls, not their positions. **Test in game** tries the draft; **Save** keeps it in this game without shaking the phone or signing again. Turning the mod off and updating the game restores the stock editor.
 - Mobile 1.3.3’s inspected title and house shaders have GLES targets only. Auto and OpenGL ES 3 remain available. **Vulkan is not included**; no Vulkan FPS comparison is claimed.
 """
+        if version=='26.23':
+            edition_notes = '- Open your existing player to get the automatic update, or choose **⋯ → Updates → Check now**. 26.22 displays **New update available**; the updated player uses **new upd available** for the next newer release. **Later** and automatic-check preferences still apply.\n'
+            edition_notes += '- To apply the text-only startup to your game, sign the same copy and accept Android’s **Update**. Do not uninstall or clear either app.\n'
         if edition_code(version)>=26022 and features['boot-check']['observation'].get('loadingPresentation')=='caption-only':
             startup_line='The centered **`wait a sec :3`** caption has no loading bar. Tap it to show the game.'
         minimum='Android 8.0+ (API 26)' if manager.get('minSdk')=='26' else 'Android 9+'

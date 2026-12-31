@@ -43,10 +43,15 @@ def runs_for(rows, sha, workflows=None):
 
 
 def previous_record(edition):
-    tag = '1989-player-v' + edition
     tags = [v['ref'][len('refs/tags/1989-player-v'):] for v in api('git/matching-refs/tags/1989-player-v')
             if re.fullmatch(r'refs/tags/1989-player-v\d{2}\.[1-9]\d{0,2}', v['ref'])]
     check(tags and max(tags, key=edition_code) == edition, 'The configured predecessor is not the newest public stable player')
+    return issued_record(edition)
+
+
+def issued_record(edition):
+    edition_code(edition)
+    tag = '1989-player-v' + edition
     release = api('releases/tags/' + tag)
     check(release['tag_name'] == tag and not release['draft'] and not release['prerelease'], 'Not a public stable predecessor')
     assets = {a['name']: a for a in release['assets'] if a['state'] == 'uploaded'}
@@ -68,6 +73,15 @@ def previous_record(edition):
     check((m['package'],m['versionName'],m['versionCode'],m['bytes'],'sha256:'+m['sha256']) ==
           ('app.buffer.n1989.player',edition,edition_code(edition),apk['size'],apk['digest']), 'Wrong predecessor APK')
     return raw
+
+
+def restore_record(edition):
+    """Rehydrate an issued device record before staged or public upgrade tests."""
+    raw = issued_record(edition)
+    path = RESULTS / ('v'+edition) / 'record.json'
+    if not path.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(raw)
 
 
 def request(before, sha, edition):
@@ -94,7 +108,7 @@ def required_workflows(edition):
     # Two prior 26.22 cold budget trials stopped after different package updates.
     # Require the full independent rehearsal as well as the shipping player's
     # four takes. The rehearsal can block selection; it cannot supply an APK.
-    if edition=='26.22':required['budget-comparison']='.github/workflows/1989-budget-comparison.yml'
+    if edition_code(edition)>=26022:required['budget-comparison']='.github/workflows/1989-budget-comparison.yml'
     if edition_code(edition)>=26022:required['older-signing']='.github/workflows/1989-older-signing.yml'
     return required
 

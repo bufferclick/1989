@@ -11,7 +11,7 @@ import time
 
 from retained_library import PKG, RESULTS, TMP, ui, verified
 
-from upgrade_pair import pair, edition_code
+from upgrade_pair import pair, edition_code, player_update_title
 
 PREVIOUS, EDITION = pair()
 CODE = edition_code(EDITION)
@@ -47,7 +47,7 @@ def check(after_previous_install=None):
     # foreground dialog was missed. Opening that screen does not start a manual check.
     frames = {}
     early=edition_code(PREVIOUS)>=26016
-    title='New update available' if early else 'Update 1989?'
+    title=player_update_title(PREVIOUS)
     try:
         ui.wait(lambda n: n.get('package') == PKG and ui.label(n) == title, timeout=120)
     except AssertionError:

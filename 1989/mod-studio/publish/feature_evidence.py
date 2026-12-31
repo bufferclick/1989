@@ -151,7 +151,7 @@ def observed(kind,row):
         require(row['selected']==dict(title='MP3 in .bin',background='FLAC',chase='AAC in M4A') and row['cancelAndBadKeptTitle'] and row['spiderClipRestored'] and row['allClicksMatched'],'Missing Files, kept track or restore check')
         require(all(v>=5 for v in row['audible'].values()) and set(row['audible'])=={'customTitle','retainedTitle','customBedroom'},'Missing title or gameplay output')
     elif kind=='native-catalogue':
-        edition=row.get('edition');require(edition in ('26.19','26.20','26.21','26.22'),'No reviewed catalogue contract for this edition')
+        edition=row.get('edition');require(edition in ('26.19','26.20','26.21','26.22','26.23'),'No reviewed catalogue contract for this edition')
         folder='catalogue-26.20' if built_in else 'public-26.19'
         urls=json.loads((Path(__file__).resolve().parents[1]/'ci/fixtures'/folder/'site-files.json').read_bytes())
         first='buffer.performance-stats' if built_in else 'buffer.no-start-credits'

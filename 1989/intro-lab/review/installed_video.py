@@ -49,5 +49,5 @@ def main():
         print('stable='+str(p['channel']=='stable').lower(),file=out)
         # The previous 26.22 selection stalled intermittently after Android Update.
         # Keep each full, fresh-device run and its own artifact; never stitch stages.
-        print('game_replays='+json.dumps(['','-repeat'] if version=='26.22' else ['']),file=out)
+        print('game_replays='+json.dumps(['','-repeat'] if edition_code(version)>=26022 else ['']),file=out)
 if __name__=='__main__':main()

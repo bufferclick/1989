@@ -9,7 +9,7 @@ from pathlib import Path
 import re
 import subprocess
 from release import BRANCH, REPO, api, check_player_proof, check_room_proof, build_outputs, check_budget_proof, check_caption_review
-from upgrade_pair import edition_code, pair
+from upgrade_pair import POPULATED_FROM, edition_code, pair
 from run_evidence import outputs
 
 ROOT=Path(__file__).resolve().parents[3]
@@ -54,7 +54,7 @@ def prep(build, clock, dest, *, prior=None):
     assert all(clocks['scoped'][r]['secondsLoadedToControl']<clocks['stock'][r]['secondsLoadedToControl'] for r in ('fresh','restart'))
     art=arts['mod-studio-output'];assert art['size_in_bytes']<64<<20
     prov=dict(run=build,attempt=attempt,clockComparison=clock,source=source,artifact=art['id'],archiveDigest=art['digest'],jobs=jobs,sha256={n:idx[n][1] for n in ('record.json','1989.apk')})
-    if edition in ('26.21','26.22'):
+    if edition in POPULATED_FROM:
         from retention_evidence import retention
         prov['populatedSave']=retention(api,jobs['build'],arts['populated-save-retention'],source,build,old,m)
     if edition_code(edition)>=26022:

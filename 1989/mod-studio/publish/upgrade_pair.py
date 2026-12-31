@@ -24,6 +24,18 @@ def library_label(edition, title, creator, state):
     return ', '.join(parts)
 
 
+def player_update_title(installed):
+    # The already-installed binary draws the first offer, not the incoming APK.
+    code = edition_code(installed)
+    if code >= 26023:
+        return 'new upd available'
+    return 'New update available' if code >= 26016 else 'Update 1989?'
+
+
+# These editions require a populated-save replay against their issued predecessor.
+POPULATED_FROM = {'26.21': '26.20', '26.22': '26.21', '26.23': '26.22'}
+
+
 def mod_update_badge(edition):
     # Previously issued players and their device receipts used uppercase.
     return 'update available' if edition_code(edition) >= 26018 else 'UPDATE AVAILABLE'

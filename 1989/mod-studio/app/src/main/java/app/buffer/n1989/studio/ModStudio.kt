@@ -15,6 +15,7 @@ import app.buffer.n1989.Library
 import app.buffer.n1989.PackageFormat
 import app.buffer.n1989.title.*
 import app.buffer.n1989.Updates
+import app.buffer.n1989.R
 import android.content.res.Configuration
 import android.provider.Settings
 import android.widget.EditText
@@ -359,7 +360,7 @@ class ModStudio : Activity() {
         if(!manualOffer && !Updates.automatic(this) && updateDialog==null)return
         val showing=updateDialog
         if(showing==null && offer.digest==lastOffered)return
-        val dialog=showing ?: AlertDialog.Builder(this).setTitle("New update available")
+        val dialog=showing ?: AlertDialog.Builder(this).setTitle(R.string.player_update_available)
             .setMessage("Checking update…").setPositiveButton("Update",null).setNegativeButton("Later",null).create().also { d ->
                 updateDialog=d;d.setOnDismissListener { if(updateDialog===d)updateDialog=null;manualOffer=false };d.show()
             }

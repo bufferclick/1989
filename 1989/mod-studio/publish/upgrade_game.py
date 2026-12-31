@@ -6,7 +6,7 @@ from pathlib import Path
 import struct, hashlib, io, json, os, re, sys, time, subprocess, zipfile
 from PIL import Image,ImageChops,ImageFilter
 from retained_library import PKG, ROOT, TMP, RESULTS, ui, verified, launch, prior_pack
-from upgrade_pair import pair,edition_code,library_label,credits_input,mod_update_badge
+from upgrade_pair import POPULATED_FROM,pair,edition_code,library_label,credits_input,mod_update_badge
 
 OLD, NEW=pair()
 VIEW='app.buffer.n1989.studio.ModStudio'
@@ -97,7 +97,7 @@ def sign(r,count,action,label,player,entry_images=None):
     # renderer. Killing a still-starting GLES request here exercises abandoned-
     # launch recovery (Auto), not normal in-place retention. Observe a real Play
     # tap and the saved choice in THIS process before deliberately cold-starting.
-    first=r.shell('pidof',r.COPY) if NEW=='26.22' and action=='Update' else None
+    first=r.shell('pidof',r.COPY) if edition_code(NEW)>=26022 and action=='Update' else None
     result=installed(r,player,label,entry_images)
     if first is not None:
         from repair_upgrade import installer_renderer
@@ -133,21 +133,21 @@ def sign(r,count,action,label,player,entry_images=None):
     return result
 
 def run(public, build_check=False):
-    assert not build_check or (not public and (OLD,NEW)==('26.21','26.22'))
+    assert not build_check or (not public and POPULATED_FROM.get(NEW)==OLD and edition_code(NEW)>=26022)
     r=device();previous=TMP/'previous-stable/1989.apk';before=verified(previous,OLD);obs={}
     new_player=TMP/('public-installed.apk' if public else 'reviewed-player.apk')
     from game_settings import meter
     entry_images=None
-    if (OLD,NEW)==('26.21','26.22'):
+    if edition_code(NEW)>=26022:
         from title_entry_check import expected_images
-        entry_images=expected_images(r.APK)
+        entry_images=expected_images(r.APK, previous_clear=edition_code(OLD)>=26022)
         # Device-local, process-scoped diagnostics on the disposable upgrade AVD only.
         for tag in ('RotoBench','RotoStartup'):r.shell('setprop','log.tag.'+tag,'DEBUG')
     compact=edition_code(OLD)>=26014
     def original_game():
         obs['statsFrom']=import_old(r);obs['before']=sign(r,1,'Install','before',TMP/'previous-stable/1989.apk',entry_images)
         obs['oldSamples']=meter(r.COPY,'old-meter.png') if compact else old_meter(r,r.OUT/'old-meter.png')
-        if (OLD,NEW) in (('26.20','26.21'),('26.21','26.22')):
+        if POPULATED_FROM.get(NEW)==OLD:
             from repair_upgrade import seed
             from local_game import enter_hud
             enter_hud(r.COPY,r.intro_tools(),'initialized-before-update')

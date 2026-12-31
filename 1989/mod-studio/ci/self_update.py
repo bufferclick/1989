@@ -55,13 +55,13 @@ def rehearse():
         assert 'Success' in adb('install',D/'fixture-26.13.apk');base.start(pkg,'app.buffer.n1989.studio.ModStudio');base.own('26.13');ui.tap(ui.control('Add mod'));ui.tap(ui.control('Choose .roto files'));ui.file_row('Legacy-Granny.roto');base.own('1 mod loaded');assert state['gets']==0
         activity='app.buffer.n1989.studio.ModStudio'
         # A slow APK must NOT delay discovery, and discovery must NOT enable the installer.
-        state['offer']=True;base.start(pkg,activity);base.own('New update available',timeout=25)
+        state['offer']=True;base.start(pkg,activity);base.own('new upd available',timeout=25)
         def button(enabled):return ui.wait(lambda n:n.get('package')==pkg and ui.label(n).lower()=='update' and n.get('enabled')==enabled)
         assert apk_requested.wait(3) and state['gets']==0;button('false');screen('available-before-download.png')
         send_apk.set();button('true');base.own('Version '+EDITION+' is downloaded and verified.',how='prefix')
         # Same known release on cold entry, even with the entire discovery request withheld.
         ui.tap(ui.wait(lambda n:n.get('package')==pkg and ui.label(n).lower()=='later'));ref_requested.clear();send_refs.clear();base.start(pkg,activity)
-        base.own('New update available',timeout=20);assert ref_requested.wait(3);button('true');send_refs.set()
+        base.own('new upd available',timeout=20);assert ref_requested.wait(3);button('true');send_refs.set()
         assert state['gets']==1;ui.tap(button('true'));ui.tap(consent('Update',True,'installer-update.png'))
         end=time.monotonic()+70
         while time.monotonic()<end and not re.search(rf'\bversionCode={int(EDITION[:2])*1000+int(EDITION[3:])}\b',shell('dumpsys','package',pkg)):time.sleep(.5)
@@ -126,7 +126,7 @@ def rehearse():
         assert not ref_requested.wait(1.5),'Checked the player channel on cold entry while opted out'
         ui.tap(setting('check now'));base.own('Up to date · v'+EDITION);assert ref_requested.is_set()
         ui.tap(ui.wait(lambda n:n.get('package')==pkg and ui.label(n).lower()=='ok'))
-        print('::notice title=Early player update::New update available preceded APK bytes with Update disabled; the verified offer survived a cold launch with discovery blocked. Opt-out and manual check observed.')
+        print('::notice title=Early player update::new upd available preceded APK bytes with Update disabled; the verified offer survived a cold launch with discovery blocked. Opt-out and manual check observed.')
         return {'optOutAndManual':True,'announcedBeforeApk':True,'installDisabledUntilVerified':True,'knownOfferOnColdEntry':True,'modOrderAfterUpdate':final_order,'updatedBundles':[r['bundleId'] for r in releases],'markedBeforeUpdate':marked,'modOfferCounts':counts,'statsFrom':'1.1','from':'26.13','to':EDITION,'downloads':1,'userConfirmed':True,'libraryPreserved':True,'source':'runner-owned HTTP fixture; real package verifier and Android installer'}
     finally:
         send_apk.set();send_refs.set();ui.PKG=base.M=player;adb('reverse','--remove','tcp:18789');server.shutdown();server.server_close()
