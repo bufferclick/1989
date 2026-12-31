@@ -37,6 +37,12 @@ jobs:
           bash 1989/mod-studio/ci/build.sh --device-test-only
           bash 1989/mod-studio/ci/sign-player.sh --device-test-only
           gradle --stop
+      - name: Prepare the reviewed catalogue for the Android 11 mod picker
+        if: matrix.api == 30
+        run: |
+          d="$RUNNER_TEMP/catalogue-test"; mkdir -p "$d"
+          node --input-type=module -e 'import {siteUpdates} from "./1989roto/web/src/downloads.js";console.log(JSON.stringify(siteUpdates))' > "$d/site-updates.json"
+          node --input-type=module -e 'import {catalogue} from "./1989roto/web/src/downloads.js";console.log(JSON.stringify(catalogue))' > "$d/cards.json"
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}

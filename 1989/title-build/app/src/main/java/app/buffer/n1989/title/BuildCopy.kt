@@ -163,8 +163,10 @@ internal object BuildCopy {
                 .setV1SigningEnabled(true).setV2SigningEnabled(true).setV3SigningEnabled(true).setV4SigningEnabled(false).build().sign()
             check(unsigned.delete()) { "The private unsigned copy could not be released." }
             status("Checking the signature and package…")
-            val result=ApkVerifier.Builder(signed).build().verify()
-            require(result.isVerified && result.isVerifiedUsingV2Scheme && result.signerCertificates.singleOrNull()?.let{hash(it.encoded)}==cert){"Signed output did not verify."}
+            // Keep checking the original V1 compatibility range even though a game
+            // containing the newer host now declares API 26 in its manifest.
+            val result=ApkVerifier.Builder(signed).setMinCheckedPlatformVersion(22).build().verify()
+            require(result.isVerified && result.isVerifiedUsingV1Scheme && result.isVerifiedUsingV2Scheme && result.signerCertificates.singleOrNull()?.let{hash(it.encoded)}==cert){"Signed output did not verify."}
             identity(c,signed,plan.packageId,cert)
             Files.move(signed.toPath(),output(c).toPath(),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING)
             // Optional local CI diagnostic, after BOTH independent verification paths.

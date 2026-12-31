@@ -70,7 +70,18 @@ def installed(expected):
     return dict(package=meta['package'],apk=meta['sha256'],signer=meta['signerSha256'][0],firstInstallTime=dates[0].strip(),config=expected)
 
 
-def run(api):
+def from_catalogue(site,mod):
+    # Exercise the other player-facing source on Android 11. Same reviewed pack
+    # bytes, fetched and verified by the manager (never preseed its library).
+    import catalogue_device as cat
+    pack=next(row for row in site.rows if row['file'].split('/')[-1]==mod)
+    title=next(c['title'] for c in site.cards if c['id']==pack['id'])
+    total=len(site.cards)+len(site.batch);cat.browse(total);cat.search(title.split()[0],total)
+    cat.tap('Install: '+title);cat.node(title+': Added to your library.');cat.tap('Back')
+    assert site.paths[pack['id']] in site.gets
+
+
+def run(api,site=None):
     assert api in (26,30) and os.environ['RUNNER_ENVIRONMENT']=='github-hosted' and r.M=='app.buffer.n1989.player.rehearsal'
     assert r.shell('getprop','ro.kernel.qemu')=='1' and r.shell('getprop','ro.build.version.sdk')==str(api)
     assert all(not r.shell('pm','list','packages',p) for p in (r.M,r.COPY,r.GAME))
@@ -83,9 +94,10 @@ def run(api):
     if api==26:
         r.ui.push(r.APK,'Original.apk');r.click('Choose original APK');choose_file('Original.apk');r.own('Game APK selected')
     for mod in ('Performance-Stats.roto','Fast-Intro.roto'):
-        add(mod)
+        if site:from_catalogue(site,mod)
+        else:add(mod)
     r.own(r.count(2),direction='down')
-    row=dict(edition=r.EDITION,run=int(os.environ['GITHUB_RUN_ID']),source=os.environ['GITHUB_SHA'],api=api,abis=abis,heap=r.shell('getprop','dalvik.vm.heapsize'),growthLimit=r.shell('getprop','dalvik.vm.heapgrowthlimit'),sourcePicker=api==26,player=r.sha256(r.MANAGER),mods=['Performance Stats','Fast Intro'])
+    row=dict(edition=r.EDITION,run=int(os.environ['GITHUB_RUN_ID']),source=os.environ['GITHUB_SHA'],api=api,abis=abis,heap=r.shell('getprop','dalvik.vm.heapsize'),growthLimit=r.shell('getprop','dalvik.vm.heapgrowthlimit'),sourcePicker=api==26,modSource='catalogue' if site else 'Files',player=r.sha256(r.MANAGER),mods=['Performance Stats','Fast Intro'])
     # Reserve disk only on this empty disposable AVD, outside either app. Remove
     # it before installer consent, which has a separate free-space requirement.
     reserve='/data/local/tmp/1989-test-space';mib=1024**2
@@ -109,7 +121,10 @@ def run(api):
     row['verifiedHeapBytes']=int(value);row['twoModVerifiedInstaller']=True
     if arm:
         r.ui.tap(first);initial=installed(['meter=true','introMode=true','saturation=1.0']);r.home()
-        mod='Double-Saturation.roto';add(mod);r.click(r.count(3));r.ui.tap(prompt(True));updated=installed(['meter=true','introMode=true','saturation=2.0'])
+        mod='Double-Saturation.roto'
+        if site:from_catalogue(site,mod)
+        else:add(mod)
+        r.click(r.count(3));r.ui.tap(prompt(True));updated=installed(['meter=true','introMode=true','saturation=2.0'])
         assert initial['apk']!=updated['apk'] and all(initial[k]==updated[k] for k in ('package','signer','firstInstallTime'))
         row.update(install=initial,update=updated)
     else:
@@ -120,7 +135,13 @@ def run(api):
     (r.OUT/'older-signing.json').write_text(json.dumps(row,indent=2)+'\n')
 
 if __name__=='__main__':
-    try:run(int(sys.argv[1]))
+    try:
+        api=int(sys.argv[1])
+        if api==30:
+            import catalogue_device as cat
+            site=cat.Website()
+            with site.serve():run(api,site)
+        else:run(api)
     except Exception:
         import traceback
         print('::error title=Older Android signing stopped::'+' | '.join(traceback.format_exc(limit=5).splitlines())[-1800:]);raise

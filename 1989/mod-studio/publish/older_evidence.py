@@ -14,7 +14,7 @@ def require(ok):
 
 
 def check(row,api,source,run,edition):
-    require((row['api'],row['source'],row['run'],row['edition'])==(api,source,run,edition) and row['sourcePicker'] is (api==26))
+    require((row['api'],row['source'],row['run'],row['edition'])==(api,source,run,edition) and row['sourcePicker'] is (api==26) and row['modSource']==('Files' if api==26 else 'catalogue'))
     require(row['mods']==['Performance Stats','Fast Intro'] and row['twoModVerifiedInstaller'] is True and
             1_100_000_000<row['freeBeforeSign']<1_300_000_000 and re.fullmatch('[0-9a-f]{64}',row['player']))
     require(0<row['ramKiB']<=1664*1024 and 0<row['verifiedHeapBytes']<=row['ramKiB']*1024 and row['abis'])
