@@ -1,0 +1,22 @@
+name: Publish the requested text-only 26.22 snapshot
+on:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['1989/mod-studio/publish/caption_snapshot.py']
+permissions: {}
+concurrency: {group: caption-snapshot-d973b7d, cancel-in-progress: false}
+jobs:
+  publish:
+    if: github.repository == 'bufferclick/1989' && github.ref == 'refs/heads/arena/8537d727-captest'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions: {contents: write, actions: read, checks: read}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false, fetch-depth: 0}
+      - name: Verify the pinned signed APK, publish outside the stable channel and check the anonymous download
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -euo pipefail
+          test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner" || sdkmanager 'build-tools;35.0.0'
+          python3 1989/mod-studio/publish/caption_snapshot.py

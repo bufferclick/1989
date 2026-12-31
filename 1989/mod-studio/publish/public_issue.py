@@ -59,9 +59,9 @@ def download(url, path, size):
                     '--output', path, url], check=True)
 
 
-def check_public(tag, target, files, folder):
+def check_public(tag, target, files, folder, *, prerelease=False):
     rel = api('releases/tags/'+tag)
-    check(rel['tag_name'] == tag and not rel['draft'] and not rel['prerelease'] and
+    check(rel['tag_name'] == tag and not rel['draft'] and rel['prerelease'] is prerelease and
           api('git/ref/tags/'+tag)['object']['sha'] == target, 'Unexpected public release')
     assets = {a['name']: a for a in rel['assets']}
     check(set(assets) == {p.name for p in files}, 'Unexpected release files')
