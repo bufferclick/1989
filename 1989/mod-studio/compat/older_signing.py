@@ -55,11 +55,14 @@ def prompt(update):
 
 
 def installed(expected):
-    deadline=time.monotonic()+95
-    while not r.shell('pm','path',r.COPY).startswith('package:/data/app/'):
-        if time.monotonic()>=deadline:raise ValueError('No installed signed game after Android consent')
-        time.sleep(.5)
-    r.opened_game(r.COPY) # package in foreground; NOT a gameplay observation.
+    # Android 11's `pm path` exits 1 while installation is pending. Do not
+    # poll a not-yet-installed package with a checked subprocess. Wait for the
+    # actual handoff (also required after Update), THEN inspect the installed APK.
+    try:
+        r.opened_game(r.COPY)  # foreground package, not a gameplay observation
+    except AssertionError as err:
+        present='package:'+r.COPY in r.shell('pm','list','packages',r.COPY).splitlines()
+        raise AssertionError(f'No automatic game handoff; package present={present}, foreground={r.base.foreground()}') from err
     file=r.installed_copy(r.COPY);meta=r.identity(file)
     assert meta['package']==r.COPY and len(meta['signerSha256'])==1 and meta['signerSha256']!=[r.CERT] and meta['minSdk']=='26'
     with zipfile.ZipFile(file) as z:
