@@ -41,5 +41,28 @@ def check(html):
             print(f'::notice title=Verified Android page download::{url} · {asset["size"]} bytes · {asset["digest"]}')
 
 
+def live(merge, files):
+    import time
+    from deploy_pr6 import api, require
+    from hashlib import sha1
+    routes = {'': 'index.html', 'downloads/android/': 'downloads/android/index.html', 'app.js': 'app.js'}
+    deadline = time.monotonic() + 540
+    while time.monotonic() < deadline:
+        build = api('pages/builds/latest')
+        if build['commit'] == merge:
+            require(build['status'] not in ('errored', 'error', 'failed'), 'Pages failed to build the merge')
+            if build['status'] == 'built':
+                try:
+                    pages = {r: live_bytes(r) for r in routes}
+                except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+                    pages = {}
+                if pages and all(sha1(f'blob {len(b)}\0'.encode()+b).hexdigest() == files[routes[r]] for r,b in pages.items()):
+                    check(pages['downloads/android/'])
+                    print(f'::notice title=Verified live Android page::https://1989.ro.to/downloads/android/ · {merge} · both static links downloaded and verified')
+                    return
+        time.sleep(8)
+    raise ValueError('Pages did not serve the reviewed Android download')
+
+
 if __name__ == '__main__':
-    check(live_bytes('downloads/android/') if sys.argv[1:] == ['--live'] else Path(sys.argv[1]).read_bytes())
+    check(Path(sys.argv[1]).read_bytes())
