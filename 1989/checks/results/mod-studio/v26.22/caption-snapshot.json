@@ -1,0 +1,24 @@
+{
+  "tag": "1989-player-snapshot-26.22-d973b7d",
+  "release": "https://github.com/bufferclick/1989/releases/tag/1989-player-snapshot-26.22-d973b7d",
+  "source": "d973b7dfca3626e8b2c7e1b708c07bc27d07ceda",
+  "package": "app.buffer.n1989.player",
+  "version": "26.22",
+  "versionCode": 26022,
+  "signerSha256": "daae45e497b57f124ac5ab5cca1a355c18e8d0e757a5520a118d0516f362917d",
+  "apk": {
+    "id": 979723800,
+    "name": "1989.apk",
+    "size": 4912495,
+    "digest": "sha256:0e717dad0eb1843323d40de41ac342c7ffaae9a2c154f082d943c6e108ce6745",
+    "browser_download_url": "https://github.com/bufferclick/1989/releases/download/1989-player-snapshot-26.22-d973b7d/1989.apk"
+  },
+  "productionBuild": 53013986767,
+  "artifact": 18352886019,
+  "archiveSha256": "14ee4c3bec0d7fcf69e22cece894f35665021d7c9c73a8304f00359ae2f1bf93",
+  "bootCheck": 53013986938,
+  "publicationJob": "https://github.com/bufferclick/1989/actions/runs/53021767236/job/164176463036",
+  "anonymousReadback": true,
+  "stableTagUnchanged": "1989-player-v26.22",
+  "scope": "Manual download only. No update manifest. Cold launch verified with and without Stats. The plain partial-import Shop check and the chase-audio observation did not pass."
+}

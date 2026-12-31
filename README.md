@@ -7,6 +7,8 @@
 
 Use Android 8 or later and your own copy of Granny: Legacy Mobile 1.3.3. In [26.22](1989/mod-studio/26.22.md), **Add mod → Published mods** opens the in-app catalogue. You can also choose your own `.roto` files. Arrange your library, then **Sign Granny**. Confirm **Install** or **Update** in Android. The player includes neither the game nor any mods.
 
+Prefer the original `wait a sec :3` screen without the bar? [**Download the 26.22 snapshot APK**](https://github.com/bufferclick/1989/releases/download/1989-player-snapshot-26.22-d973b7d/1989.apk) · [Manual install instructions and test limits](https://github.com/bufferclick/1989/releases/tag/1989-player-snapshot-26.22-d973b7d). The stable download above is unchanged.
+
 [**Unlock All and Custom Music downloads**](1989/mods/README.md) · [26.22 release and known Play issue](1989/checks/results/mod-studio/v26.22/README.md)
 
 Already using 1989? Update the existing player. If progress looks missing, inspect **⋯ → Installed game copies** before signing. Cancel an unexpected **Install**; don’t uninstall or clear data. [Phone instructions](1989/mod-studio/README.md)
