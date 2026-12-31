@@ -17,7 +17,8 @@ def check(row,api,source,run,edition):
     require((row['api'],row['source'],row['run'],row['edition'])==(api,source,run,edition) and row['sourcePicker'] is (api==26) and row['modSource']==('Files' if api==26 else 'catalogue'))
     require(row['mods']==['Performance Stats','Fast Intro'] and row['twoModVerifiedInstaller'] is True and
             1_100_000_000<row['freeBeforeSign']<1_300_000_000 and re.fullmatch('[0-9a-f]{64}',row['player']))
-    require(0<row['ramKiB']<=1664*1024 and 0<row['verifiedHeapBytes']<=row['ramKiB']*1024 and row['abis'])
+    require(0<row['ramKiB']<={26:1664,30:2176}[api]*1024 and 0<row['verifiedHeapBytes']<=row['ramKiB']*1024 and row['abis'])
+    require(0<=row['heldJavaBytes']<row['verifiedHeapBytes'] and 0<row['verifiedHeapBytes']-row['heldJavaBytes']==row['unreservedHeapBytes']<=96*1024**2)
     arm=bool(set(row['abis']) & {'arm64-v8a','armeabi-v7a'})
     if not arm:
         require(api==26 and row.get('installSkipped')=='No ARM game ABI on this AVD' and not {'install','update'} & row.keys());return

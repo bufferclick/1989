@@ -52,6 +52,10 @@ def check_standalone_player(data, *, requires_visual=False):
               not any(p.lower().endswith(('.roto','.1989project','.apk','.p12','.jks','.keystore')) for p in entries),
               'The player download must not contain mods, projects, another APK or signing keys')
 
+        for member in entries:
+            if re.fullmatch(r'classes(?:[1-9][0-9]*)?[.]dex',member):
+                check(b'SigningHeapProbe' not in app.read(member), 'A memory-pressure fixture cannot be published')
+
         # These markers are compiled only in disposable device fixtures. An
         # accidentally instrumented host is not a stable game, even if the
         # outer manager has the right package name and verified signature.

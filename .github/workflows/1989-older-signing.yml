@@ -13,8 +13,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {api: 26, arch: x86}
-          - {api: 30, arch: x86_64}
+          - {api: 26, arch: x86, ram: 1536}
+          - {api: 30, arch: x86_64, ram: 2048}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with: {persist-credentials: false}
@@ -33,6 +33,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: {gradle-version: '8.9'}
       - name: Build the actual signing flow with a separate non-shipping identity
+        env: {ORG_GRADLE_PROJECT_olderSigningPressure: 96MiB}
         run: |
           bash 1989/mod-studio/ci/build.sh --device-test-only
           bash 1989/mod-studio/ci/sign-player.sh --device-test-only
@@ -48,12 +49,10 @@ jobs:
           api-level: ${{ matrix.api }}
           arch: ${{ matrix.arch }}
           target: google_apis
-          ram-size: 1536M
-          avd-name: older-signing
-          pre-emulator-launch-script: sed -i '/^vm.heapSize=/d' "$ANDROID_AVD_HOME/older-signing.avd/config.ini" && echo 'vm.heapSize=96' >> "$ANDROID_AVD_HOME/older-signing.avd/config.ini"
+          ram-size: ${{ matrix.ram }}M
           disk-size: 4608M
           disable-animations: true
-          emulator-options: -memory 1536 -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -skin 720x1440
+          emulator-options: -memory ${{ matrix.ram }} -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -skin 720x1440
           script: python 1989/mod-studio/compat/older_signing.py ${{ matrix.api }}
       - uses: actions/upload-artifact@v4
         with: {name: 'older-signing-api-${{ matrix.api }}', path: '${{ runner.temp }}/studio/out/older-signing.json', if-no-files-found: error, retention-days: 30}

@@ -70,6 +70,27 @@ def installed(expected):
     return dict(package=meta['package'],apk=meta['sha256'],signer=meta['signerSha256'][0],firstInstallTime=dates[0].strip(),config=expected)
 
 
+def memory_reservation():
+    # Read at app startup, not after several minutes of unrelated log traffic.
+    pid = r.shell('pidof', r.M)
+    assert re.fullmatch(r'[1-9]\d*', pid)
+    log = r.adb('logcat','-b','main','-d','--pid',pid,'-v','raw','-s','RotoHeapTest:I','*:S')
+    held, = re.findall(r'^Held Java bytes=(\d+)$', log, re.M)
+    return pid, int(held)
+
+
+def verified_heap(reservation):
+    # These messages must come from the SAME signing process. A YAML setting
+    # or a system property alone isn't a measurement of app heap headroom.
+    pid, held = reservation
+    assert r.shell('pidof', r.M) == pid
+    log = r.adb('logcat','-b','main','-d','--pid',pid,'-v','raw','-s','RotoSign:D','*:S')
+    value, = re.findall(r'^Verified game; heap bytes=(\d+)$', log, re.M)
+    maximum = int(value)
+    assert 0 <= held < maximum and maximum - held <= 96 * 1024**2, (maximum, held)
+    return dict(verifiedHeapBytes=maximum, heldJavaBytes=held, unreservedHeapBytes=maximum-held)
+
+
 def from_catalogue(site,mod):
     # Exercise the other player-facing source on Android 11. Same reviewed pack
     # bytes, fetched and verified by the manager (never preseed its library).
@@ -90,7 +111,7 @@ def run(api,site=None):
     r.shell('wm','size','720x1440');r.shell('wm','density','288');r.shell('settings','put','system','screen_off_timeout','600000');r.shell('input','keyevent','KEYCODE_WAKEUP');r.shell('wm','dismiss-keyguard')
     assert 'Success' in r.adb('install',r.MANAGER,timeout=120)
     if api==30:assert 'Success' in r.adb('install',r.APK,timeout=180)
-    r.home()
+    r.home(); reservation = memory_reservation()
     if api==26:
         r.ui.push(r.APK,'Original.apk');r.click('Choose original APK');choose_file('Original.apk');r.own('Game APK selected')
     for mod in ('Performance-Stats.roto','Fast-Intro.roto'):
@@ -101,7 +122,7 @@ def run(api,site=None):
     # Reserve disk only on this empty disposable AVD, outside either app. Remove
     # it before installer consent, which has a separate free-space requirement.
     reserve='/data/local/tmp/1989-test-space';mib=1024**2
-    row['ramKiB']=int(re.search(r'^MemTotal:\s*(\d+) kB$',r.shell('cat','/proc/meminfo'),re.M)[1]);assert row['ramKiB']<=1664*1024
+    row['ramKiB']=int(re.search(r'^MemTotal:\s*(\d+) kB$',r.shell('cat','/proc/meminfo'),re.M)[1]);assert row['ramKiB']<=({26:1664,30:2176}[api])*1024,row
     # This is the first sign on a fresh AVD. Reading our one PID/tag is enough;
     # Oreo need not allow a shell command to clear system-wide log buffers.
     r.shell('setprop','log.tag.RotoSign','DEBUG')
@@ -116,15 +137,17 @@ def run(api,site=None):
         row['freeBeforeSign']=free();assert 1_100_000_000<row['freeBeforeSign']<1_300_000_000,row
         r.click(r.count(2));first=prompt(False)
     finally:r.shell('rm','-f',reserve)
-    pid=r.shell('pidof',r.M);assert re.fullmatch(r'[1-9]\d*',pid)
-    logs=r.adb('logcat','-b','main','-d','--pid',pid,'-v','raw','-s','RotoSign:D','*:S');value,=re.findall(r'^Verified game; heap bytes=(\d+)$',logs,re.M)
-    row['verifiedHeapBytes']=int(value);row['twoModVerifiedInstaller']=True
+    memory = verified_heap(reservation)
+    row.update(memory,twoModVerifiedInstaller=True)
     if arm:
-        r.ui.tap(first);initial=installed(['meter=true','introMode=true','saturation=1.0']);r.home()
+        r.ui.tap(first);initial=installed(['meter=true','introMode=true','saturation=1.0'])
+        r.home(); reservation = memory_reservation()
         mod='Double-Saturation.roto'
         if site:from_catalogue(site,mod)
         else:add(mod)
-        r.click(r.count(3));r.ui.tap(prompt(True));updated=installed(['meter=true','introMode=true','saturation=2.0'])
+        r.click(r.count(3));button=prompt(True)
+        assert verified_heap(reservation) == memory
+        r.ui.tap(button);updated=installed(['meter=true','introMode=true','saturation=2.0'])
         assert initial['apk']!=updated['apk'] and all(initial[k]==updated[k] for k in ('package','signer','firstInstallTime'))
         row.update(install=initial,update=updated)
     else:

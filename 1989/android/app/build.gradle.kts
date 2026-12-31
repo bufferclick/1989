@@ -12,6 +12,10 @@ require(playerEdition.matches(Regex("[0-9]{2}[.][1-9][0-9]{0,2}")))
 val fixtureEdition = providers.gradleProperty("playerFixtureEdition").orNull
 require(fixtureEdition == null || (playerTrack == "fixture" && fixtureEdition == "26.13"))
 val playerVersion = fixtureEdition ?: playerEdition
+// Only the older-device rehearsal may reserve Java heap. Never compile the
+// fixture Application into a distribution player or the embedded game host.
+val olderPressure = providers.gradleProperty("olderSigningPressure").orNull
+require(olderPressure == null || (olderPressure == "96MiB" && playerTrack == "fixture" && fixtureEdition == null))
 android {
     namespace = "app.buffer.n1989"; compileSdk = 35
     defaultConfig {
@@ -38,12 +42,14 @@ android {
     buildTypes.create("modstudio") {
         initWith(buildTypes.getByName("release"))
         applicationIdSuffix = if (playerTrack == "fixture") ".player.rehearsal" else ".player"
+        manifestPlaceholders["playerApplication"] = if (olderPressure != null) "app.buffer.n1989.fixture.SigningHeapProbe" else "android.app.Application"
         manifestPlaceholders["playerNetwork"] = if (playerTrack == "fixture") "@xml/rehearsal_network" else "@xml/player_network"
         matchingFallbacks += "release"
     }
     sourceSets["modstudio"].apply {
         java.srcDirs(if (playerTrack == "fixture") "src/rehearsal/java" else "src/distribution/java", builderFiles.resolve("java"), studioFiles.resolve("java"))
         java.srcDir(rootProject.file("../performance-lab/android/shared"))
+        if (olderPressure != null) java.srcDir(rootProject.file("../mod-studio/compat/java"))
         res.srcDir(studioFiles.resolve("res")); if (playerTrack == "fixture") res.srcDir("src/rehearsal/res")
         assets.srcDirs(builderFiles.resolve("assets"), studioFiles.resolve("recipes"), layout.buildDirectory.dir("generated/player-world"))
         manifest.srcFile(studioFiles.resolve("AndroidManifest.xml"))

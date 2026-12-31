@@ -6,7 +6,7 @@
         <!-- Offer only local, same-signer game copies; no all-packages permission. -->
         <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent>
     </queries>
-    <application android:label="1989" android:theme="@style/PlayerTheme" tools:replace="android:theme" android:networkSecurityConfig="${playerNetwork}">
+    <application android:name="${playerApplication}" android:label="1989" android:theme="@style/PlayerTheme" tools:replace="android:theme" android:networkSecurityConfig="${playerNetwork}">
         <activity android:name=".Desk" tools:node="remove"/>
         <service android:name=".UpdateJob" tools:node="remove"/>
         <provider android:name=".OverlayProvider" tools:node="remove"/>
