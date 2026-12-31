@@ -15,7 +15,7 @@ def inspect(level):
         go = o.parse_monobehaviour_head().m_GameObject.m_PathID
         path = level.path(go)
         scaler = name.endswith('CanvasScaler') and (path.endswith(('JoystickParent','CrouchButtonParent','MainUIElements','SettingsOpened')))
-        if not (scaler or (asm=='Assembly-CSharp' and re.search(r'touch|joystick|mouselook|mobileinput|lookaround|firstperson|cameralook', name, re.I))):continue
+        if not (scaler or (asm=='Assembly-CSharp' and re.search(r'touch|joystick|camera|look|input|playercontrol|rotat|controller|control.*player',name,re.I))):continue
         v = level.typed(o)
         fields = {k:x for k,x in v.items() if k not in ('m_Script','m_GameObject','m_Name','m_ObjectHideFlags') and not isinstance(x,list)}
         print('::notice title=Gameplay input component::'+json.dumps([path,name,fields],separators=(',',':'))[:2800],flush=True)
