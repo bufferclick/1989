@@ -4,13 +4,15 @@ A candidate attachment, a Windows compiler tag and a website version label **do 
 
 ## Public releases; mod-only changes first
 
-Publish every verified player update on the public stable channel without waiting for a separate request. A workspace APK is not a release. If a release check fails, keep the previous stable download and in-app update channel working, and report which check blocked publication. Do not present a preview as a stable update.
+**Every new numbered player version is a public release deliverable.** A source push, CI run or workspace APK is not delivery. Publish each new edition and give users the anonymous APK link without waiting for a second request. Verify the package, retained signer, higher version, predecessor, public bytes and update manifest. Never claim a failed test passed. A failed automatic run does not itself issue or replace any release.
+
+**26.22 was explicitly issued with known game issues** using the [pinned public decision](public-issue.json) and [disclosed failures](public-26.22-notes.md). The issuing job verified the production APK against the device record and the prior public signer; it did not rerun signing or change an earlier CI conclusion. [Public result](../../checks/results/mod-studio/v26.22/README.md). **26.22 is spent.** Use a higher number for any fix and name 26.22 as the predecessor on the next version bump. A known-issue decision is specific to the identified bytes and checks, not permission to ship an unverified identity.
 
 For a mod request, test the `.roto` on the existing public player first. If that player already implements the requested behavior, publish the pack separately and update its catalogue entry; do not bump `version.txt` just to distribute it. For a pack revision, keep its bundle ID. The catalogue's `requiresPlayer` is the **minimum supported player**, not the pack version, the compiler release containing the download, or today's player version. Only raise that minimum for an actual dependency, and name the missing behavior in the changelog. If a new player capability really is needed, publish the supporting player before advertising the dependent pack.
 
 ## Stable only
 
-Every new player edition goes to the public stable channel or stays unissued until its checks pass. There is no numbered preview build, fallback signer, preview request, or prerelease publisher. Device tests use a non-shipping fixture; neither it nor an old side-by-side APK can be promoted. Keep previously issued downloads immutable. If you previously installed a preview, use the **original stable player** for updates and keep the app/data used to sign your game.
+Use the public stable player channel, not a side-by-side preview. Normal automatic publication requires the checks below. There is no numbered preview build, fallback signer, preview request, or prerelease publisher. Device tests use a non-shipping fixture; neither it nor an old side-by-side APK can be promoted. Keep previously issued downloads immutable. If you previously installed a preview, use the **original stable player** for updates and keep the app/data used to sign your game.
 
 ## Normal stable path
 

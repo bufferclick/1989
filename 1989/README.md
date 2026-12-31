@@ -10,7 +10,7 @@
 | Code compiled into the separate game copy | [Java adapter and its build script](performance-lab/android/) |
 | Generated game profiles | [Build pipeline](mod-studio/ci/build.sh): [wake](wake-lab/), [world](world-settings/), [intro](intro-lab/), [rooms and controls](spawn-build/), [visuals](skin-studio/) and [portable settings](local-game/) |
 
-For [**player 26.21**](mod-studio/26.21.md), the [in-game settings guide](game-settings/README.md) explains which changes are live and which need another sign and Android update. It includes the installed-game results for music, local inventory and rendering; [Better Controls](control-studio/README.md) covers two-finger movement, and [TEXTURES](skin-studio/README.md) covers rigged models and mixed installs. The [26.21 release record](checks/results/mod-studio/v26.21/README.md) distinguishes the public player and game updates, retained progress and exact-source feature checks.
+For [**player 26.22**](mod-studio/26.22.md), the [in-game settings guide](game-settings/README.md) explains which changes are live and which need another sign and Android update. It includes the installed-game results for music, local inventory and rendering; [Better Controls](control-studio/README.md) covers two-finger movement, and [TEXTURES](skin-studio/README.md) covers rigged models and mixed installs. The [26.22 release record](checks/results/mod-studio/v26.22/README.md) distinguishes the verified public download from the remaining game Play issue.
 
 ## Build an unsigned player
 

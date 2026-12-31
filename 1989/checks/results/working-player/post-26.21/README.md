@@ -1,6 +1,6 @@
-# 26.22 device checks — not an issued update
+# 26.22 · prepublication device checks
 
-**Latest stable request (`70f9f9d`):** [release decision and player guide](../../../../mod-studio/26.22.md) · [exact jobs and device observations](stable-request-70f9f9d.json). The startup check failed before its first Play tap. The public player is still [26.21](../../mod-studio/v26.21/README.md); the earlier checks below are not release receipts for the newer request.
+**26.22 has since been issued.** [Public APK and known issues](../../../../mod-studio/26.22.md) · [public release evidence](../../mod-studio/v26.22/README.md). The checks here describe earlier candidate builds, including the [stopped `70f9f9d` request](stable-request-70f9f9d.json), not an all-green result for the issued game.
 
 ## Seventh candidate: the updated Stats game stopped at its title
 

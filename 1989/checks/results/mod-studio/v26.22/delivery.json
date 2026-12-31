@@ -1,0 +1,45 @@
+{
+  "edition": "26.22",
+  "tag": "1989-player-v26.22",
+  "release": "https://github.com/bufferclick/1989/releases/tag/1989-player-v26.22",
+  "target": "e15de464532d51247561730f9d8d1b2e730b0912",
+  "source": "581c0ae8f4e362b0879c856e40658416c453cacb",
+  "productionBuild": 52980607060,
+  "artifact": 18337479495,
+  "artifactDigest": "sha256:f2c9e267575cdf1560ab0cd0a840b717cca7d2eb29f2f9642d0d26c6b0944887",
+  "publicationRun": 53012113100,
+  "publicationJob": 164144242057,
+  "previous": "26.21",
+  "signerSha256": "daae45e497b57f124ac5ab5cca1a355c18e8d0e757a5520a118d0516f362917d",
+  "assets": {
+    "1989.apk": {
+      "id": 979433297,
+      "size": 4912495,
+      "digest": "sha256:4447b6878ad101a839276c0a7a0f6a57b847c84630b7def3a5e03f7e19267b68",
+      "browser_download_url": "https://github.com/bufferclick/1989/releases/download/1989-player-v26.22/1989.apk"
+    },
+    "latest.json": {
+      "id": 979433302,
+      "size": 344,
+      "digest": "sha256:9f09728d9d32cd468fd57603854d67ac2eaf607878f671458ec2332f68731d88",
+      "browser_download_url": "https://github.com/bufferclick/1989/releases/download/1989-player-v26.22/latest.json"
+    },
+    "tested-player.json": {
+      "id": 979433304,
+      "size": 17793,
+      "digest": "sha256:2a68cee2a9bb06c97bc864b21635ee8dc5204db3bd6b27a3526856088308b17e",
+      "browser_download_url": "https://github.com/bufferclick/1989/releases/download/1989-player-v26.22/tested-player.json"
+    }
+  },
+  "anonymousReadback": true,
+  "qualification": {
+    "run": 52980607349,
+    "conclusion": "failure",
+    "settingsFileRun": 52980606849,
+    "populatedStatsStep": "failure",
+    "populatedPlainStep": "success",
+    "ordinaryPlayerStep": "success"
+  },
+  "scope": "Public, production-signed issue with disclosed Play-to-Options failures. No re-signing, new game package, or substitution of an earlier passing suite.",
+  "publicUpdateJob": 164144445637
+}

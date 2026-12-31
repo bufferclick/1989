@@ -1,10 +1,10 @@
 # 1989 on Android
 
-[**Download the stable Android player**](https://github.com/bufferclick/1989/releases/download/1989-player-v26.21/1989.apk) · [Website](https://1989.ro.to/) · [Community mods](https://1989.ro.to/mods/)
+[**Download the stable Android player**](https://github.com/bufferclick/1989/releases/download/1989-player-v26.22/1989.apk) · [Website](https://1989.ro.to/) · [Community mods](https://1989.ro.to/mods/)
 
-**[26.21: update the same game and keep its save](26.21.md).** Quiet startup and the title Mod Menu are built in. [Download Unlock All and Custom Music separately](../mods/README.md). [Verified release and Android update](../checks/results/mod-studio/v26.21/README.md).
+**[26.22 is public](26.22.md).** Known issue: Play may not open Options after restoring settings or resetting the renderer. Quiet startup and the title Mod Menu are built in. [Download Unlock All and Custom Music separately](../mods/README.md). [26.22 release and update evidence](../checks/results/mod-studio/v26.22/README.md).
 
-1. Install and open **1989**. Use your own Granny: Legacy Mobile 1.3.3 installation, or select its original APK through Android Files. The game is not included. The stable 26.21 player requires Android 9 (API 28) or later. Allow at least 1.4 GB of internal staging space plus room to install the separate game.
+1. Install and open **1989**. Use your own Granny: Legacy Mobile 1.3.3 installation, or select its original APK through Android Files. The game is not included. 26.22 requires Android 8 (API 26) or later. Keep internal space available for signing and installing the separate game.
 2. **Add mod → Published mods** opens the in-app catalogue. Search or choose a category, tap **Details**, then **Install**. The mod goes straight into the private library. **Choose .roto files** still imports your own files. On the older 26.18 APK, **Download published mods** opens a browser download instead. No examples are preinstalled. Tap a mod to turn it off or move it **up or down one place**. At each setting the highest enabled mod wins. The signing button counts only contributors.
 3. **Sign Granny**. The game APK is built, signed, verified and staged privately. If Android asks, allow this app as an install source. Confirm **Install** or **Update** in the Android package installer. No broad storage access or trip to Downloads is needed. Cancel to return without installing; **Install game** retries. After successful installation, 1989 removes the temporary game APK and opens that signed game.
 
@@ -18,7 +18,7 @@
 - **In Android’s installer:** the APK has already been signed. Note the installer’s exact message and whether it describes a new installation or an update. Space for signing is separate from space to install. Do not uninstall the game or player to get around a signer conflict.
 - **After installation:** the original game contains ARMv7 and ARM64 native code and the game renderer uses OpenGL ES 3. Signing a file does not add a CPU or graphics backend to the game. A playable title is a separate check.
 
-A phone model, Android/EMUI version and the exact failing step are enough to start investigating. No key, account, full log or save file is needed. [26.22 compatibility work and release status](26.22.md) are separate from the public APK above.
+A phone model, Android/EMUI version and the exact failing step are enough to start investigating. No key, account, full log or save file is needed. [26.22 compatibility results and known issues](26.22.md) distinguish emulator checks from handset support.
 
 ## Earlier: mods introduced with 26.18
 
@@ -47,7 +47,7 @@ Open **⋯ → Updates** in each app. Both icons can say **1989**, but the scree
 
 - **“This is a side-by-side preview”** identifies the numbered preview. It has its own library and does not receive player updates. Installing its APK again will not update the stable app.
 - **“Installed: 26.20” or earlier** in your original app: open it online with auto-check on, or tap **Check now**. A newer stable player is an in-place **Update**; cancel if Android offers to **Install** a second app instead.
-- **“Installed: 26.21”** is the updated player. Its game-host changes apply only after you sign for the correct installed copy and approve Android’s game **Update**.
+- **“Installed: 26.22”** is the updated player. Its game-host changes apply only after you sign for the correct installed copy and approve Android’s game **Update**.
 
 Keep the app that holds your mods and signs your game. **Do not uninstall it or clear its data** to try to get an update. A stable update must use the existing Android package ID and signing key; there is no setting that converts a preview into one.
 
