@@ -142,6 +142,25 @@
         "visibleText": "< sHow [<acuievements . WAN legacy PLAY MOD MENU Not signed QUIT"
       },
       "scope": "Title visible in final image. This step did not collect a per-process listener, surface or dispatch trace."
+    },
+    "independentStats": {
+      "run": 52962785204,
+      "job": 163979477941,
+      "conclusion": "success",
+      "order": [
+        "A1",
+        "B1",
+        "B2",
+        "A2"
+      ]
     }
+  },
+  "populatedUpdate": {
+    "run": 52958954741,
+    "job": 163966785238,
+    "statsStep14": "success",
+    "plainStep15": "failure",
+    "ordinaryManagerStep18": "success",
+    "plainStop": "repaired-options.png after the new Shop and settings export, before renderer reset or the partial import"
   }
 }
