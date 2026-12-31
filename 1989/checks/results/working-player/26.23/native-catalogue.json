@@ -1,0 +1,48 @@
+{
+  "job": 164218973181,
+  "jobUrl": "https://github.com/bufferclick/1989/actions/runs/53034580438/job/164218973181",
+  "observation": {
+    "source": "5338827f64ba6e847667fb200854e9a0df1db557",
+    "edition": "26.23",
+    "run": 53034580438,
+    "siteCards": 7,
+    "publishedCards": 11,
+    "editionFiles": [
+      "Custom-Music.roto",
+      "Unlock-All.roto",
+      "Dynamic-Joystick.roto",
+      "No-Annoying-Controls.roto"
+    ],
+    "controlsUpdate": [
+      "1.0",
+      "1.1"
+    ],
+    "cancelledBeforeDownload": true,
+    "unlistedLegacyKept": true,
+    "publishedModDetails": true,
+    "retiredRowRemoved": true,
+    "retiredImportRefused": true,
+    "retainedOrder": [
+      "Better Controls, By bufferclick, In use",
+      "Performance Stats, By bufferclick, Off",
+      "Legacy: Granny, By Buffer, In use"
+    ],
+    "retainedOff": true,
+    "privateInstall": true,
+    "corruptFileRejected": true,
+    "websiteOlderReported": true,
+    "verifiedDowngradeDisabled": true,
+    "sharedDownloadsUnchanged": true,
+    "verifiedPaths": [
+      "/packs/29bd15a96f37deec9ea3ee2befcac6203184793d85305e231a4b79fb103b7822/Performance-Stats.roto",
+      "/packs/cd1d68e378d250ae8b3362ee564aa5da0d66228b8ddea65988a94ee4d6a7a7e0/Better-Controls.roto",
+      "/packs/cd1d68e378d250ae8b3362ee564aa5da0d66228b8ddea65988a94ee4d6a7a7e0/Better-Controls.roto",
+      "/packs/262fda7c2120c6fd92881aae387d1511366ce7d639c1fba822d61964caaf4963/Double-Saturation.roto",
+      "/Custom-Music.roto",
+      "/Unlock-All.roto",
+      "/Dynamic-Joystick.roto",
+      "/No-Annoying-Controls.roto",
+      "/Better-Controls.roto"
+    ]
+  }
+}

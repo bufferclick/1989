@@ -183,6 +183,14 @@ def check():
             record(r,pkg,'skin-'+key,False);raise
         caption(pkg,key,key!='disabled');signs[key]=installed(src,geo)
         print('Installed skin asset readback: '+json.dumps({'choice':key,'apk':signs[key]['sha256'],'scope':'Installed bytes and title, not a moving silhouette'}),flush=True)
+    def next_title(label):
+        # The preceding actor view must already have passed. Background that
+        # functioning game before the intentional process stop; verify the
+        # texture button itself on the new title, not merely Play and Quit.
+        from local_game import leave_for_cold
+        before=r.shell('pidof',pkg);leave_for_cold(r,pkg);r.base.start(pkg,r.STATS_ACTIVITY);title(pkg)
+        assert re.fullmatch(r'\d+',before) and r.shell('pidof',pkg)!=before
+        caption(pkg,'before-'+label,True)
     def open_picker():
         r.click('Choose GLB in Files')
         # The manager has dispatched the intent, but Back sent before DocumentsUI
@@ -206,25 +214,25 @@ def check():
     assert route['originalPid']!=route['updatedPid'],('Game process did not restart after package replacement',route)
     for k in ('narrow','wide'):
         if k=='wide':
-            r.base.start(pkg,r.STATS_ACTIVITY);title(pkg);files();choose('wide.glb',True);r.click('Return to 1989');r.own(r.count(1));sign(1,'Update','wide',shapes[k])
+            next_title('wide');files();choose('wide.glb',True);r.click('Return to 1989');r.own(r.count(1));sign(1,'Update','wide',shapes[k])
         enter_hud(pkg,intro,'skin-'+k);observe(k)
-    r.base.start(pkg,r.STATS_ACTIVITY);title(pkg);files();choose(model.name,True);r.own('Selected 5338 vertices, 4606 triangles',how='prefix');r.click('Return to 1989');r.own(r.count(1));sign(1,'Update','grandpa','grandpa');enter_hud(pkg,intro,'grandpa');grandpa=silhouette('grandpa')
+    next_title('grandpa');files();choose(model.name,True);r.own('Selected 5338 vertices, 4606 triangles',how='prefix');r.click('Return to 1989');r.own(r.count(1));sign(1,'Update','grandpa','grandpa');enter_hud(pkg,intro,'grandpa');grandpa=silhouette('grandpa')
     user=signs.pop('grandpa');assert user['signerSha256']==signs['original']['signerSha256']
     user_case=dict(input=digest,installed=user['sha256'],parts=user['parts'],views=grandpa,stockShader=True,embeddedSantaHat=True)
     print('::notice title=Installed diagnostic model::'+json.dumps(user_case),flush=True)
     jojo={}
     for key in ('dio','hierophant'):
-        model=Path(os.environ['RUNNER_TEMP'])/(key+'.glb');r.ui.push(model,model.name);r.base.start(pkg,r.STATS_ACTIVITY);title(pkg);files();choose(model.name,True)
+        model=Path(os.environ['RUNNER_TEMP'])/(key+'.glb');r.ui.push(model,model.name);next_title(key);files();choose(model.name,True)
         r.click('Return to 1989');r.own(r.count(1));sign(1,'Update',key,key);enter_hud(pkg,intro,key);trial=signs.pop(key)
         jojo[key]=dict(input=hashlib.sha256(model.read_bytes()).hexdigest(),installed=trial['sha256'],mesh=trial['meshTrial'],views=silhouette(key))
         print('::notice title=Actor trial '+key+'::'+json.dumps(jojo[key]),flush=True)
     # Blank is selected through the same Files route and installed through the
     # same confirmation as the real models. Do not change the GameObject's layer.
-    r.base.start(pkg,r.STATS_ACTIVITY);title(pkg);files();choose('empty.glb',True);r.click('Return to 1989');r.own(r.count(1));sign(1,'Update','empty',shapes['empty']);enter_hud(pkg,intro,'skin-empty');observe('empty')
+    next_title('empty');files();choose('empty.glb',True);r.click('Return to 1989');r.own(r.count(1));sign(1,'Update','empty',shapes['empty']);enter_hud(pkg,intro,'skin-empty');observe('empty')
     from statistics import median
     for v in (views,overview):assert median(v['wide']['foregroundAreas'])>1.30*median(v['narrow']['foregroundAreas']),v
     assert max(overview['empty']['foregroundAreas']) < .65*min(median(overview[k]['foregroundAreas']) for k in ('narrow','wide')), 'Blank body did not separate in the overview'
-    r.base.start(pkg,r.STATS_ACTIVITY);title(pkg);intro.tap(pkg,*BUTTON);r.click('Restore original');r.pos('Restore');r.own('Original selected.',how='prefix');r.click('Return to 1989');r.own(r.count(1));sign(1,'Update','restored',None);enter_hud(pkg,intro,'skin-restored');observe('restored')
+    next_title('restore');intro.tap(pkg,*BUTTON);r.click('Restore original');r.pos('Restore');r.own('Original selected.',how='prefix');r.click('Return to 1989');r.own(r.count(1));sign(1,'Update','restored',None);enter_hud(pkg,intro,'skin-restored');observe('restored')
     r.home();r.click('TEXTURES, By bufferclick, In use');r.click('Turn off');sign(0,'Update','disabled','disabled');assert len({tuple(s['signerSha256']) for s in signs.values()})==1
     report=dict(jojo=jojo,pickerHandoff=route,reportedModel=user_case,edition=r.EDITION,scope='Android 14 side-by-side, private camera tracks living renderer; sign/install for each change, not hot reload. Original colliders and animation components byte-identical, not a physical reach trial.',source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']),views=views,isolatedView='upperBody',overview=overview,physicsAndAnimationObjects=behaviours,otherOriginalObjectsChecked=len(src['unmodified']),apks={n:s['sha256'] for n,s in signs.items()});(r.OUT/'skin-game.json').write_text(json.dumps(report,indent=2)+'\n')
 if __name__=='__main__':

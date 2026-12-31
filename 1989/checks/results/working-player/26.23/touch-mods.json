@@ -1,0 +1,50 @@
+{
+  "job": 164218973505,
+  "jobUrl": "https://github.com/bufferclick/1989/actions/runs/53034580537/job/164218973505",
+  "observation": {
+    "modes": {
+      "buttons": {
+        "game": "4555175fe4d9b9d360f9528c96390240adedaa2690b638749d29cda48e48c99e",
+        "button": {
+          "drag": 0.121,
+          "secondLook": 14.194,
+          "emptyLook": 21.29,
+          "idle": 1.583,
+          "postureChanged": true
+        }
+      },
+      "stick": {
+        "game": "fa5e89fc4720130721f68c0a8ee1bfc161a42d0777a305040478ce596689e204",
+        "stick": {
+          "zone": "left",
+          "normal": -29,
+          "left": -28,
+          "right": 0,
+          "releasedError": 1.0,
+          "heldScale": 1.25931
+        }
+      },
+      "both": {
+        "game": "580690ad84b269235d8e0dccc62840c48f4d3ebaaeff748bf0c87223d6c5ca3f",
+        "stick": {
+          "zone": "right",
+          "normal": -29,
+          "left": 0,
+          "right": -28,
+          "releasedError": 1.0,
+          "heldScale": 1.28598
+        },
+        "button": {
+          "drag": 0.223,
+          "secondLook": 37.778,
+          "emptyLook": 9.185,
+          "idle": 1.523,
+          "postureChanged": true
+        }
+      }
+    },
+    "edition": "26.23",
+    "source": "5338827f64ba6e847667fb200854e9a0df1db557",
+    "run": 53034580537
+  }
+}

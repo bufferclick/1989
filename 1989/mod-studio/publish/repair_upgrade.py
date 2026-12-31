@@ -61,11 +61,21 @@ def seed(r, edition="26.20"):
     # Set up this test wallet through the OLD public edition's complete document.
     # Check both the number and ownership independently in the actual Unity Shop.
     doc['decimals']['goldCoins']=937.;doc['integers']['grandpaOptionPurchased']=1
-    select(doc,'populated.settings');r.own('Imported global.settings.',how='prefix');r.base.start(game,r.STATS_ACTIVITY);title(game);shop(game,'old-owned',937,unlocked=True)
+    def import_wallet():
+        select(doc,'populated.settings');r.own('Imported global.settings.',how='prefix')
+    if edition=='26.22':
+        # Do not kill the just-finished document Activity after its successful
+        # import. Stop the previously backgrounded Unity FIRST; then exercise
+        # the issued player's actual Play action with the staged old wallet.
+        without_unity(r,import_wallet);r.click('Play installed game');r.opened_game(game)
+    else:
+        import_wallet();r.base.start(game,r.STATS_ACTIVITY)
+    title(game);shop(game,'old-owned',937,unlocked=True)
     if edition!='26.20':
         # This public predecessor already correctly refuses Vulkan. Keep an
         # actually selectable, non-default renderer across the game update.
-        node=new_renderer_page(r,'prior');r.ui.tap(node('OpenGL ES 3'));node('Selected: OpenGL ES 3');r.ui.tap(node('Close'))
+        # Shop has already returned to the verified title in this session.
+        node=renderer_from_title(r,'prior') if edition=='26.22' else new_renderer_page(r,'prior');r.ui.tap(node('OpenGL ES 3'));node('Selected: OpenGL ES 3');r.ui.tap(node('Close'))
     else:
         intro.tap(game,340,390);intro.frame(game,'old-options',r.base.REFS/'after-play-8s.png',((815,222,941,253),(626,25,827,67)))
         time.sleep(1);intro.tap(game,870,240);intro.frame(game,'old-visuals',r.base.REFS/'after-visuals.png',((60,36,217,82),(621,24,831,72)))

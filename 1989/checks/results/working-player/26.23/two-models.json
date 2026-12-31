@@ -1,0 +1,80 @@
+{
+  "scope": "Individual installed actor observations, not a successful restore or release. Final restore-status readback failed.",
+  "job": 164210408689,
+  "source": "b84bb786d5d254aecd91973ba43bf041a1bb22ae",
+  "jobUrl": "https://github.com/bufferclick/1989/actions/runs/53031990095/job/164210408689",
+  "observations": {
+    "hierophant": {
+      "input": "f53f804597529ae480d1e11a3c67114cf010efe0863ebeab0b6ba0f18df0078e",
+      "installed": "42c811a95c411692fa613ae4a76e4c648af2e90e86451aab2a3ebe6bf2bcdb44",
+      "mesh": {
+        "triangles": 2569,
+        "weightedVertices": 2312,
+        "bones": 19,
+        "atlas": true
+      },
+      "views": {
+        "overview": {
+          "foregroundAreas": [
+            995,
+            1007,
+            1033,
+            978,
+            1001,
+            982
+          ],
+          "frames": 6,
+          "changedShapePixels": 1350
+        },
+        "upperBody": {
+          "foregroundAreas": [
+            3923,
+            3740,
+            3720,
+            3839,
+            3739,
+            3894
+          ],
+          "frames": 6,
+          "changedShapePixels": 408
+        }
+      }
+    },
+    "dio": {
+      "input": "073fda345520596999b188d8d0d9694d5c3f6ebca329a00eb9a3c22ccdddfb34",
+      "installed": "fe7bd1a748254814e011c284cb693da477ac97dffee0764ad541bfaf73236484",
+      "mesh": {
+        "triangles": 5184,
+        "weightedVertices": 2747,
+        "bones": 19,
+        "atlas": true
+      },
+      "views": {
+        "overview": {
+          "foregroundAreas": [
+            1114,
+            1099,
+            1105,
+            1117,
+            1102,
+            1104
+          ],
+          "frames": 6,
+          "changedShapePixels": 621
+        },
+        "upperBody": {
+          "foregroundAreas": [
+            3764,
+            3923,
+            3853,
+            3772,
+            3924,
+            3795
+          ],
+          "frames": 6,
+          "changedShapePixels": 193
+        }
+      }
+    }
+  }
+}
