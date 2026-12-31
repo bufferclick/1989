@@ -1,0 +1,27 @@
+name: Issue the requested public 1989 player and verify its download
+on:
+  push:
+    branches: [arena/8537d727-captest]
+    paths: ['1989/mod-studio/publish/public-issue.json']
+permissions: {}
+concurrency: {group: public-player-version-bump, cancel-in-progress: false}
+jobs:
+  publish:
+    if: github.repository == 'bufferclick/1989' && github.ref == 'refs/heads/arena/8537d727-captest'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions: {contents: write, checks: read, actions: read}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false, fetch-depth: 0}
+      - name: Verify and issue only the pinned production-signed APK, manifest and device record
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -euo pipefail
+          test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner" || sdkmanager 'build-tools;35.0.0'
+          python3 1989/mod-studio/publish/public_issue.py
+  phone-update:
+    needs: publish
+    permissions: {contents: read, actions: read}
+    uses: ./.github/workflows/1989-public-player-update.yml
+    with: {published_record: true}

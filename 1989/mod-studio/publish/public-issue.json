@@ -1,0 +1,11 @@
+{
+  "edition": "26.22",
+  "previous": "26.21",
+  "source": "581c0ae8f4e362b0879c856e40658416c453cacb",
+  "run": 52980607060,
+  "buildJob": 164038571718,
+  "artifact": 18337479495,
+  "archiveSha256": "f2c9e267575cdf1560ab0cd0a840b717cca7d2eb29f2f9642d0d26c6b0944887",
+  "apkSha256": "4447b6878ad101a839276c0a7a0f6a57b847c84630b7def3a5e03f7e19267b68",
+  "qualificationRun": 52980607349
+}
