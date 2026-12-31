@@ -49,14 +49,14 @@ internal object Updates {
     fun available(c: Context) = newer(c, "available") ?: pending(c) // migrate a verified older installation
     fun retryable(c: Context, o: ManagerOffer) = prefs(c).getString("failedOffer", null) == o.digest
     private fun verify(c: Context, f: File, offer: ManagerOffer) {
-        val pm = c.packageManager; val flags = PackageManager.GET_SIGNING_CERTIFICATES
+        val pm = c.packageManager; val flags = ApkIdentity.flags
         require(offer.stable && offer.code > BuildConfig.VERSION_CODE && f.length() == offer.bytes) { "Not a newer stable APK." }
         val sha = MessageDigest.getInstance("SHA-256"); val buf = ByteArray(32768)
         f.inputStream().use { stream -> while (true) { val n = stream.read(buf); if (n < 0) break; sha.update(buf, 0, n) } }
         require(sha.digest().joinToString("") { "%02x".format(it) } == offer.digest) { "Downloaded APK checksum did not match." }
         val archive = pm.getPackageArchiveInfo(f.path, flags) ?: error("Android cannot verify this APK.")
-        require(archive.packageName == c.packageName && archive.longVersionCode == offer.code.toLong() && archive.versionName == offer.version) { "APK identity or version did not match." }
-        fun signatures(p: android.content.pm.PackageInfo) = p.signingInfo?.apkContentsSigners.orEmpty().map { PackageFormat.digest(it.toByteArray()) }.sorted()
+        require(archive.packageName == c.packageName && ApkIdentity.code(archive) == offer.code.toLong() && archive.versionName == offer.version) { "APK identity or version did not match." }
+        fun signatures(p: android.content.pm.PackageInfo) = ApkIdentity.signers(p).map { PackageFormat.digest(it.toByteArray()) }.sorted()
         val current = signatures(pm.getPackageInfo(c.packageName, flags))
         require(current.isNotEmpty() && current == signatures(archive)) { "Different signing key. Update rejected; your installed app was not changed." }
     }

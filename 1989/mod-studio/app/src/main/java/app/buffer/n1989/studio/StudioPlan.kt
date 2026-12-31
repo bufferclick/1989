@@ -1,5 +1,6 @@
 package app.buffer.n1989.studio
 
+import app.buffer.n1989.ApkIdentity
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -58,7 +59,7 @@ internal class StudioPlan(c:Context,private val stack:Stack,private val global:B
     private val catalogue=GameCatalogue(c,stack,cards)
     override fun presentation(stock:java.util.zip.ZipFile)=catalogue.art.toMutableMap().also { out->if(stack.better)for((key,bmp) in ControlFaces.read(context,stock)){val bytes=ByteArrayOutputStream();try{check(bmp.compress(Bitmap.CompressFormat.PNG,100,bytes))}finally{bmp.recycle()};out["pad-$key.png"]=bytes.toByteArray()} }
     override val gameConfig=("format=runtime/2\nhudSeed=${controls?.encode().orEmpty()}\nedition=${c.packageManager.getPackageInfo(c.packageName,0).versionName}\nlibraryStamp=${GameChanges.library(stack)}\nvisual=${if(stack.textures)SkinProfile.current(c,scope).orEmpty() else ""}\ntracks=${encoded((music?.installed ?: JSONObject()).toString())}\nintroMode=${stack.intro && modes.use("intro")}\nmeter=${stack.stats}\ncatalogue=${encoded(catalogue.rows.toString())}\nmanager=$manager\nprofile=$scope\nbetter=${stack.better}\noptimized=$optimized\nsaturation=${stack.saturation}\nmenu=${stack.menu?.let { android.util.Base64.encodeToString(it.toString().toByteArray(Charsets.UTF_8),android.util.Base64.NO_WRAP) } ?: ""}\n"+
-            (if(global) "settingsTransfer=merge/1\nrendererReset=auto/1\nsettingsManager=${c.packageName}\nsettingsSigner=${hash(requireNotNull(c.packageManager.getPackageInfo(c.packageName,android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES).signingInfo).apkContentsSigners.single().toByteArray())}\n" else "")).toByteArray(Charsets.US_ASCII)
+            (if(global) "settingsTransfer=merge/1\nrendererReset=auto/1\nsettingsManager=${c.packageName}\nsettingsSigner=${hash(ApkIdentity.signers(c.packageManager.getPackageInfo(c.packageName,ApkIdentity.flags)).single().toByteArray())}\n" else "")).toByteArray(Charsets.US_ASCII)
     override val frameMeter= read(c,"frame-meter.json").let { spec ->
         val data=c.assets.open("frame-meter.bin").use { it.readBytes() };require(data.size==spec.getInt("bytes") && hash(data)==spec.getString("sha256"));spec.getString("member") to data
     }
@@ -136,13 +137,14 @@ private fun sceneBlock(r:JSONObject, data:ByteArray, restore:Float, label:Reserv
     val edits=r.getJSONArray("edits")
     for(i in 0 until edits.length()){
         val e=edits.getJSONArray(i);val at=e.getInt(0);val removed=e.getInt(1);val payload=decode(e.getString(2))
-        val inserted=if(e.length()==3)payload else {
-            val n=e.getInt(3);require(e.length()==4 && n in 1..dest.size);ByteArray(n).also { dst->
-                DataInputStream(java.util.zip.InflaterInputStream(payload.inputStream())).use { it.readFully(dst);require(it.read()==-1) }
-            }
+        val length=if(e.length()==3)payload.size else e.getInt(3).also{require(e.length()==4 && it in 1..dest.size)}
+        require(at in from..data.size && removed in 0..data.size-at && at-from+length<=dest.size-to)
+        data.copyInto(dest,to,from,at);to+=at-from
+        // Inflate large atlas edits into the final block, not a second RGBA-sized array.
+        if(e.length()==3)payload.copyInto(dest,to) else DataInputStream(java.util.zip.InflaterInputStream(payload.inputStream())).use {
+            it.readFully(dest,to,length);require(it.read()==-1)
         }
-        require(at in from..data.size && removed in 0..data.size-at && at-from+inserted.size<=dest.size-to)
-        data.copyInto(dest,to,from,at);to+=at-from;inserted.copyInto(dest,to);to+=inserted.size;from=at+removed
+        to+=length;from=at+removed
     }
     require(dest.size-to==data.size-from);data.copyInto(dest,to,from);require(hash(dest)==r.getString("after")){"Scene validation failed."}
     if(r.has("restoreAt")){val at=r.getInt("restoreAt");val b=le(dest);require(b.getFloat(at)==1f);b.putFloat(at,restore)}

@@ -23,7 +23,7 @@ cat > "$tmp/host.pro" <<'EOF'
 -keep,allowoptimization class app.buffer.n1989.game.StatsActivity { public *; protected *; }
 -keep,allowoptimization class app.buffer.n1989.game.SettingsFileActivity { public *; protected *; }
 EOF
-java -cp "$tools/lib/d8.jar" com.android.tools.r8.R8 --release --min-api 28 --lib "$android" --lib "$tmp/compile-only.jar" --pg-conf "$tmp/host.pro" --output "$tmp/dex" "$tmp/stats.jar"
+java -cp "$tools/lib/d8.jar" com.android.tools.r8.R8 --release --min-api 26 --lib "$android" --lib "$tmp/compile-only.jar" --pg-conf "$tmp/host.pro" --output "$tmp/dex" "$tmp/stats.jar"
 python3 - "$tmp/dex/classes.dex" "$out" "$here/host-max-bytes.txt" <<'PY'
 import hashlib,json,sys,struct,zipfile,os
 from pathlib import Path
@@ -42,7 +42,7 @@ def defined_classes(data):
     assert len(classes)==nc
     return classes
 classes=defined_classes(b)
-# R8 supplies this specific API-model interface stub for minSdk 28. It is
+# R8 supplies this specific API-model interface stub on older Android. It is
 # already present in the issued 26.20 host; framework classes win on 29+.
 foreign={n for n in classes if not n.startswith(b'Lapp/buffer/n1989/game/')}
 assert foreign<={b'Landroid/os/PowerManager$OnThermalStatusChangedListener;'}, sorted(foreign)

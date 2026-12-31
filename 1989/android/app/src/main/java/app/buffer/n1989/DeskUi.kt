@@ -72,7 +72,7 @@ internal class DeskUi(val ctx: Context) {
     fun section(p: LinearLayout, title: String): Section {
         val outer = col().apply { background = shape(white, 2); elevation = dp(1).toFloat() }; p.addView(outer)
         val bar = row().apply { pad(this, 16, 13, 10) }; outer.addView(bar)
-        bar.addView(text(title, 18, ink, bold).apply { isAccessibilityHeading = true }, stretch())
+        bar.addView(text(title, 18, ink, bold).apply { androidx.core.view.ViewCompat.setAccessibilityHeading(this,true) }, stretch())
         val aside = text("", 12, muted); bar.addView(aside); rule(outer)
         val content = col(); outer.addView(content); return Section(outer, content, aside)
     }

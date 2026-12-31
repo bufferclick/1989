@@ -50,7 +50,7 @@ internal class PlayerHome(private val activity: Activity, private val artwork: M
         sourceLine.addView(ui.glyph(R.drawable.ic_sports_esports, ui.muted), ui.dp(20), ui.dp(20))
         ui.gap(sourceLine, 8); sourceLine.addView(ui.text(source, 14, ui.muted))
         ui.gap(body, 20)
-        ui.body(body,"Advanced settings",13,ui.muted).isAccessibilityHeading=true
+        androidx.core.view.ViewCompat.setAccessibilityHeading(ui.body(body,"Advanced settings",13,ui.muted),true)
         body.addView(Switch(activity).apply {
             text="Global settings"; isChecked=global; isEnabled=!busy; minimumHeight=ui.dp(48)
             setOnCheckedChangeListener { _,on -> toggleGlobal(on) }
@@ -74,7 +74,7 @@ internal class PlayerHome(private val activity: Activity, private val artwork: M
         val heading = ui.row(); body.addView(heading)
         val count = stack.rows.size
         heading.addView(ui.text(if (count == 1) "1 mod loaded" else "$count mods loaded", 23, ui.ink, ui.bold)
-            .apply { isAccessibilityHeading = true }, ui.stretch())
+            .apply { androidx.core.view.ViewCompat.setAccessibilityHeading(this,true) }, ui.stretch())
         ui.gap(heading, 8)
         ui.button(heading, "Add mod", compact = true, iconRes = R.drawable.ic_add, enabled = !busy, onClick = add)
         ui.gap(body, 10)

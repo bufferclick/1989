@@ -61,6 +61,8 @@ android {
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
 }
+// Only the signing player and its matching rehearsal run on Oreo. Other tools keep their floor.
+androidComponents.beforeVariants(androidComponents.selector().withBuildType("modstudio")) { it.minSdk = 26 }
 androidComponents.onVariants(androidComponents.selector().withBuildType("modstudio")) { variant ->
     variant.outputs.forEach { out ->
         out.versionName.set(playerVersion)

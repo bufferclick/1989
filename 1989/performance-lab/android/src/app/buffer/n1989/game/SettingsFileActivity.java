@@ -43,8 +43,10 @@ public final class SettingsFileActivity extends Activity {
     private Properties ownedConfig(){
         try(InputStream in=getAssets().open("1989-game.properties")){
             Properties c=new Properties();c.load(in);String caller=getCallingPackage();if(caller==null||!caller.equals(c.getProperty("settingsManager")))return null;
-            android.content.pm.Signature[] signers=getPackageManager().getPackageInfo(caller,PackageManager.GET_SIGNING_CERTIFICATES).signingInfo.getApkContentsSigners();
-            if(signers.length!=1)return null;StringBuilder hex=new StringBuilder();for(byte v:MessageDigest.getInstance("SHA-256").digest(signers[0].toByteArray()))hex.append(String.format(Locale.ROOT,"%02x",v&255));return hex.toString().equals(c.getProperty("settingsSigner"))?c:null;
+            android.content.pm.Signature[] signers=android.os.Build.VERSION.SDK_INT>=28
+                ? getPackageManager().getPackageInfo(caller,PackageManager.GET_SIGNING_CERTIFICATES).signingInfo.getApkContentsSigners()
+                : getPackageManager().getPackageInfo(caller,PackageManager.GET_SIGNATURES).signatures;
+            if(signers==null || signers.length!=1)return null;StringBuilder hex=new StringBuilder();for(byte v:MessageDigest.getInstance("SHA-256").digest(signers[0].toByteArray()))hex.append(String.format(Locale.ROOT,"%02x",v&255));return hex.toString().equals(c.getProperty("settingsSigner"))?c:null;
         }catch(Exception invalid){return null;}
     }
 }

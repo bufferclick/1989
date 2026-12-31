@@ -48,7 +48,7 @@ class ModBrowserActivity : Activity() {
         browse=ui.col().apply { isFocusableInTouchMode=true };frame.addView(browse,-1,-1)
         selected=saved?.getString("detail");val root=browse
         val header=ui.row();ui.pad(header,16,16,4);root.addView(header)
-        header.addView(ui.text("Published mods",22,ui.ink,ui.bold).apply { isAccessibilityHeading=true },ui.stretch())
+        header.addView(ui.text("Published mods",22,ui.ink,ui.bold).apply { androidx.core.view.ViewCompat.setAccessibilityHeading(this,true) },ui.stretch())
         val tools=ui.col();ui.pad(tools,16,4,8);root.addView(tools);ui.body(tools,"Browse 1989.ro.to and install directly into your library.")
         search=EditText(this).apply { setSingleLine();hint="Search mods or creators";setText(saved?.getString("search").orEmpty()) };tools.addView(search,-1,-2)
         val filters=ui.row();tools.addView(filters);filters.addView(ui.text("Category",14,ui.ink,ui.bold));ui.gap(filters,8)

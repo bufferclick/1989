@@ -82,6 +82,9 @@ class ModStudio : Activity() {
     override fun onCreate(saved: Bundle?) { super.onCreate(saved);documentGame=saved?.getString("documentGame");lastOffered=saved?.getString("dismissedOffer");gameToOpen=saved?.getString("openAfterInstall");installKind=saved?.getString("installation");resultPending=saved?.getBoolean("awaiting")==true
         // Retire only the exact project-owned family, including pre-UUID installs.
         synchronized(Library.lock){lib.items().filter(ModDirectory::retired).forEach { lib.edit(it.id,"remove") }}
+        if(!live.busy)prefs.getString("signStage",null)?.let{stage ->
+            prefs.edit().remove("signStage").apply();live.note="Signing was interrupted: ${stage.removeSuffix("…")}. No game was installed. Keep this 1989 installation and retry."
+        }
         live.render=renderer;draw() }
     override fun onSaveInstanceState(out:Bundle){super.onSaveInstanceState(out);out.putString("documentGame",documentGame);if(updateDialog?.isShowing!=true)out.putString("dismissedOffer",lastOffered);out.putString("openAfterInstall",gameToOpen);out.putString("installation",installKind);out.putBoolean("awaiting",resultPending)}
     override fun onStart(){super.onStart();opening=true;updatePrefs.registerOnSharedPreferenceChangeListener(updateListener)}
@@ -484,9 +487,17 @@ class ModStudio : Activity() {
             work("Preparing game copy…") { status ->
                 prefs.edit().remove("builtFor").remove("savedFor").apply()
                 val source: () -> InputStream = { if (uri != null) requireNotNull(c.contentResolver.openInputStream(uri)) else requireNotNull(file).inputStream() }
-                BuildCopy.build(c, source, StudioPlan(c, s.copy(branding = s.branding.copy(id = id)),shared,scope,cards), status)
-                Files.move(BuildCopy.output(c).toPath(),GameFiles.apk(c).toPath(),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING)
-                prefs.edit().putString("builtFor",mark).apply();live.nextGame=true;""
+                var stage="Reading the selected mods…"
+                fun step(text:String){stage=text;prefs.edit().putString("signStage",text).commit();status(text)}
+                try {
+                    step(stage)
+                    BuildCopy.build(c, source, StudioPlan(c, s.copy(branding = s.branding.copy(id = id)),shared,scope,cards), ::step)
+                    step("Preparing the verified installer…")
+                    Files.move(BuildCopy.output(c).toPath(),GameFiles.apk(c).toPath(),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING)
+                    prefs.edit().putString("builtFor",mark).apply();live.nextGame=true;""
+                } catch(e:Exception){throw IllegalStateException(signingFailure(stage,e),e)}
+                catch(e:OutOfMemoryError){throw IllegalStateException(signingFailure(stage,e),e)}
+                finally{prefs.edit().remove("signStage").commit()}
             }
         }
         fun keepOldCopy() {
@@ -543,7 +554,16 @@ class ModStudio : Activity() {
         if(code==INSTALL_GAME){resultPending=false;installKind=null
             val id=prefs.getString("installTarget",null);val shared=prefs.getBoolean("installGlobal",global && id!=prefs.getString("isolatedTarget",null));prefs.edit().remove("installTarget").remove("installGlobal").apply()
             if(result==RESULT_OK && id!=null && studioPackage(id) && runCatching{BuildCopy.localGame(this,id)!=null}.getOrDefault(false)){if(shared)prefs.edit().putString("lastInstalledGame",id).putString("signedBy:$id",version).remove("sessionTarget").apply() else if(id==prefs.getString("isolatedTarget",null))prefs.edit().remove("isolatedTarget").apply();GameFiles.apk(this).delete();prefs.edit().remove("builtFor").apply();justInstalled=id;gameToOpen=id;live.say("Game copy installed.");window.decorView.post {launchInstalledGame()}}
-            else live.say("Installation not completed. Tap Install game to try again.");return
+            else {
+                val reason=when(val code=data?.getIntExtra("android.intent.extra.INSTALL_RESULT",0) ?: 0){
+                    -4 -> "Android reported insufficient install space."
+                    -7 -> "Android reported a different installed signer. Keep the installed game."
+                    -113 -> "Android reported no matching CPU architecture for this ARM game."
+                    0 -> "Android did not confirm installation."
+                    else -> "Android installer result: $code."
+                }
+                live.say("Game signed. $reason Tap Install game to try again.")
+            };return
         }
         if (result != RESULT_OK || data == null) return
         val c = applicationContext
