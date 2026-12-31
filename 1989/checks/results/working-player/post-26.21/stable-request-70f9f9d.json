@@ -381,6 +381,191 @@
     "job": 164005210890,
     "stats": "failure",
     "plain": "failure",
-    "scope": "Separate populated-device steps, neither a completed verification of retention nor proof of deleted saves."
+    "scope": "Staged on separate Android installations from the public 26.21 predecessor, not a public 26.22 OTA. Both matched the updated Shop and read the purchase and balance from the settings export before later Options checks stopped. Step 18 used another device and cannot qualify either populated update.",
+    "source": "70f9f9dd6c2ad8d248ab64feddb94b54a54e6a6c",
+    "retentionArtifact": 18332509570,
+    "digest": "sha256:12dca7305b37be9d55d3dc96b773016b008d59c60521922f9eebedca174b7467",
+    "jobConclusion": "failure",
+    "ordinaryBuildSignExport": "success",
+    "statsObservation": {
+      "step": 14,
+      "installed": {
+        "before": {
+          "package": "app.buffer.n1989.grannylegacy.modded",
+          "sha256": "1902b58373116942190ecdd1c572a72c66e3bf0fb5aacc70b42fcbaf2ae3ae79",
+          "signerSha256": [
+            "770cae52a945ac375e5bb7aedeb414eb45c96cb5e73163474f803937017dd4b9"
+          ],
+          "hostSha256": "c0027e5c9fa728b48f7373beff6846dc2ccae67003058f3b67a42f3a36baf638"
+        },
+        "after": {
+          "package": "app.buffer.n1989.grannylegacy.modded",
+          "sha256": "7e00a8466f0cb3c57cce1d1f7f39865e8030e9e3e997a9fba46e4376993205a6",
+          "signerSha256": [
+            "770cae52a945ac375e5bb7aedeb414eb45c96cb5e73163474f803937017dd4b9"
+          ],
+          "hostSha256": "0ebab117e05adaf27524d471c25df74ef7b31db8df3a9d0c747abd427ae3473c"
+        }
+      },
+      "installerRenderer": {
+        "pid": 8946,
+        "selected": "OpenGL ES 3",
+        "active": "OpenGL ES 3.0 (OpenGL ES 3.0 SwiftShader 4.0.0.1)"
+      },
+      "firstColdGameplay": {
+        "pid": 9392,
+        "hudSha256": "89cddfbd0ca061c739538e5bc4e179c7ebf5bdcfe33e82c8900ba9a25c934dee",
+        "pauseSha256": "8707f862358eabf939be223a73ab86fd44eb23b5c6e8569257c47a0cd588009c"
+      },
+      "updatedShopAndExport": {
+        "coins": 937.0,
+        "grandpaOptionPurchased": 1,
+        "shopMatched": true
+      },
+      "unmatched": "repaired-options.png",
+      "stage": "Later cold Play after the updated Shop and export, before reading the renderer on that launch. Not the installer Play or first cold gameplay."
+    },
+    "plainObservation": {
+      "step": 15,
+      "oldInstallTitle": {
+        "stage": "retention-install",
+        "package": "app.buffer.n1989.grannylegacy.modded",
+        "visibleTitle": false,
+        "pid": "5680",
+        "windowFocus": true,
+        "foreground": "app.buffer.n1989.grannylegacy.modded",
+        "lifecycle": [
+          "create",
+          "start",
+          "resume",
+          "top_resumed_gained"
+        ],
+        "unity": {
+          "engineInit": 0,
+          "graphicsDevice": 0,
+          "focusEvents": 0,
+          "pauseEvents": 0
+        },
+        "surfaceFrames": [
+          41,
+          41
+        ],
+        "frameContentChanged": false,
+        "lastCaptureSha256": "65bdc0771a296fbd5eb8c641b905e9fd10759fc0e95700a636ba29aaeefed2f6",
+        "firstDispatch": []
+      },
+      "updatedShopAndExport": {
+        "coins": 937.0,
+        "grandpaOptionPurchased": 1,
+        "shopMatched": true
+      },
+      "exportEqualAcrossRendererReset": true,
+      "unmatched": "reset-options.png",
+      "stage": "Later cold Play after the renderer reset and its equal exports. The post-reset Auto row and partial-import Shop were not verified. The retention-install title observation belonged to the original public game before its save was populated, not to the updated copy."
+    }
+  },
+  "untracedBootFollowUp": {
+    "run": 52975101501,
+    "job": 164020289428,
+    "observer": "945a764bfbf6f028ff7ffe394c4617069a00d9c2",
+    "artifact": 18334870903,
+    "digest": "sha256:6a60ca75585d1c12fc081f0e446b4923bc2d8486eb671cc25d2311cd4981c8b7",
+    "observation": {
+      "sameProcess": true,
+      "producerStamps": [
+        null,
+        null
+      ],
+      "threadCounters": [
+        {
+          "6114": {
+            "role": "Android main",
+            "state": "S<",
+            "cpu": "0:00.24",
+            "wait": "0"
+          },
+          "6167": {
+            "role": "Unity main",
+            "state": "S",
+            "cpu": "0:06.16",
+            "wait": "0"
+          },
+          "6168": {
+            "role": "Android render",
+            "state": "S<",
+            "cpu": "0:02.08",
+            "wait": "0"
+          },
+          "6309": {
+            "role": "Unity vsync",
+            "state": "S<",
+            "cpu": "0:00.66",
+            "wait": "0"
+          }
+        },
+        {
+          "6114": {
+            "role": "Android main",
+            "state": "S<",
+            "cpu": "0:00.24",
+            "wait": "0"
+          },
+          "6167": {
+            "role": "Unity main",
+            "state": "S",
+            "cpu": "0:06.16",
+            "wait": "0"
+          },
+          "6168": {
+            "role": "Android render",
+            "state": "S<",
+            "cpu": "0:02.08",
+            "wait": "0"
+          },
+          "6309": {
+            "role": "Unity vsync",
+            "state": "S<",
+            "cpu": "0:00.68",
+            "wait": "0"
+          }
+        }
+      ],
+      "firstDispatch": [],
+      "loading": [
+        "Loading strip attached",
+        "Loading panel attached to game",
+        "Fail open without Play signal"
+      ],
+      "coldPid": 6114,
+      "path": "stats"
+    },
+    "surface": {
+      "stage": "loading-skipped",
+      "package": "app.buffer.n1989.grannylegacy.modded",
+      "visibleTitle": false,
+      "pid": "6114",
+      "windowFocus": true,
+      "foreground": "app.buffer.n1989.grannylegacy.modded",
+      "lifecycle": [
+        "create",
+        "start",
+        "resume",
+        "top_resumed_gained"
+      ],
+      "unity": {
+        "engineInit": 0,
+        "graphicsDevice": 0,
+        "focusEvents": 0,
+        "pauseEvents": 0
+      },
+      "surfaceFrames": [
+        34,
+        34
+      ],
+      "frameContentChanged": false,
+      "lastCaptureSha256": "57bfff9eabf74200f77392b70e6a1a8dad249007959a3842efe6598371dddaed",
+      "firstDispatch": []
+    },
+    "scope": "Same player and scene sources; a separate non-shipping cold Stats launch with the extended observer running only after failure. No scene-listener announcement, native challenge reply or input dispatch recorded in this PID. Not a diagnosis of the underlying native wait or a release rerun."
   }
 }

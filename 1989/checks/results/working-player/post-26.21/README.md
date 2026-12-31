@@ -1,5 +1,7 @@
 # 26.22 device checks — not an issued update
 
+**Latest stable request (`70f9f9d`):** [release decision and player guide](../../../../mod-studio/26.22.md) · [exact jobs and device observations](stable-request-70f9f9d.json). The startup check failed before its first Play tap. The public player is still [26.21](../../mod-studio/v26.21/README.md); the earlier checks below are not release receipts for the newer request.
+
 ## Seventh candidate: the updated Stats game stopped at its title
 
 **Keep [public 26.21](../../mod-studio/v26.21/README.md) installed.** All eleven selection prerequisites passed at [`ea1b259`](https://github.com/bufferclick/1989/commit/ea1b2599ccdecd44b7153c5b0f397c3b65b211c8). The [staged game Update](https://github.com/bufferclick/1989/actions/runs/52744705838/job/163277624946) then failed **after Android updated and opened the game, but before the test deliberately restarted it**. No 26.22 release or public OTA followed. [Job IDs, package hashes and observations](seventh-candidate.json).
