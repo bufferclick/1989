@@ -8,6 +8,16 @@ from retention_evidence import retention
 ROOT=Path(__file__).resolve().parents[2]/'checks/results/mod-studio/v26.21'
 
 class Edition22(unittest.TestCase):
+    def test_boot_failure_observer_keeps_listener_but_not_arbitrary_logs(self):
+        from read_game_frame import loading_events,handoff_state
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        stages=['Loading panel attached to game','Title listener running','Native title located',
+                'Focused title output 12 13 19','Fail open without Play signal']
+        self.assertEqual(loading_events(['other output']+stages+['Focused title output 12 13 19 extra']),stages)
+        r=SimpleNamespace(COPY='game',base=SimpleNamespace(foreground=lambda:'game'),shell=Mock(return_value='109'),adb=Mock())
+        handoff_state(r,'108',installer=False,boot='stats');r.adb.assert_not_called()
+
     def test_feature_gates_do_not_relabel_public_proof(self):
         rows=json.loads((ROOT/'new-features.json').read_bytes())
         for kind in ('better-controls','song-files','menu-interaction','boot-check'):

@@ -153,5 +153,234 @@
         }
       }
     }
+  },
+  "passingFeatureChecks": {
+    "skin-device": {
+      "run": 52970557391,
+      "job": 164005210295
+    },
+    "better-controls": {
+      "run": 52970557364,
+      "job": 164005210355,
+      "observed": {
+        "appliedAppearance": {
+          "Move": [
+            155,
+            65
+          ],
+          "Crouch": [
+            155,
+            65
+          ],
+          "Pause": [
+            155,
+            65
+          ],
+          "Interact": [
+            155,
+            65
+          ],
+          "Drop": [
+            155,
+            65
+          ],
+          "Use": [
+            155,
+            65
+          ]
+        },
+        "applyAllKeptCenters": true,
+        "oldLocationIgnored": true,
+        "enlargedHit": [
+          1112,
+          439
+        ],
+        "coldHit": true,
+        "stockGear": {
+          "size": 84,
+          "center": [
+            62,
+            62
+          ],
+          "match": 0.885
+        },
+        "testGear": {
+          "size": 131,
+          "center": [
+            1063,
+            438
+          ],
+          "match": 0.897,
+          "alpha": 0.661
+        },
+        "coldGear": {
+          "size": 131,
+          "center": [
+            1063,
+            438
+          ],
+          "match": 0.897,
+          "alpha": 0.661
+        },
+        "stockStick": [
+          210,
+          522
+        ],
+        "testStick": [
+          432,
+          465
+        ],
+        "coldStick": [
+          432,
+          465
+        ],
+        "importedStick": [
+          606,
+          432
+        ],
+        "apk": "84391f5011a0c3f3571fe93569c4874bc0e039259db0f2a670ccceb24a052ae0",
+        "coldApk": "84391f5011a0c3f3571fe93569c4874bc0e039259db0f2a670ccceb24a052ae0",
+        "pids": [
+          8373,
+          10751
+        ],
+        "stockEditorRestored": true
+      }
+    },
+    "settings-file": {
+      "run": 52970557370,
+      "job": 164005210204,
+      "observed": {
+        "restoredStick": [
+          414,
+          462
+        ],
+        "fullDocumentMatchedAfterColdLaunch": true,
+        "unknownKeyRejected": true
+      }
+    },
+    "mixed-profiles": {
+      "run": 52970557459,
+      "job": 164005210673
+    },
+    "native-catalogue": {
+      "run": 52970557424,
+      "job": 164005210016
+    },
+    "menu-interaction": {
+      "run": 52970557470,
+      "job": 164005210841,
+      "observed": {
+        "unchangedStatus": true,
+        "browserDetailBack": true,
+        "fpsLimits": [
+          "FPS Limit (60)",
+          "FPS Limit (30)"
+        ],
+        "coldGles3": true
+      }
+    },
+    "song-files": {
+      "run": 52970557419,
+      "job": 164005210920,
+      "observed": {
+        "keptSelectionOnCancelAndBad": true,
+        "originalStock": {
+          "peak": 0.9916,
+          "beforeTap": 0.1257,
+          "atMs": 2050
+        },
+        "stopTail": {
+          "windows": 20,
+          "audible": 0,
+          "longest": {
+            "title": 0,
+            "background": 0,
+            "chase": 0
+          },
+          "peakPcm": 8
+        },
+        "stockClicksMatched": true
+      }
+    }
+  },
+  "featureScope": "Seven independent Android feature checks on the requested source. Not a complete release selection: the separate boot check failed.",
+  "separateWindowTrial": {
+    "run": 52973016396,
+    "observer": "c088091fe7a2aaab0f626f14d35098edef95dea9",
+    "arms": {
+      "full": {
+        "job": 164013352885,
+        "artifact": 18333990313,
+        "digest": "sha256:afd67e269ed5fdffef82c0ffe849ca6b7e0d16ea29d7f8773118c7310ddb4882",
+        "pids": [
+          6299,
+          6744,
+          7204,
+          7647
+        ],
+        "firstPlayToOptions": [
+          {
+            "readyAndTap": 11.79,
+            "matchedOptions": 14.508
+          },
+          {
+            "readyAndTap": 11.432,
+            "matchedOptions": 14.187
+          },
+          {
+            "readyAndTap": 10.883,
+            "matchedOptions": 13.618
+          },
+          {
+            "readyAndTap": 11.13,
+            "matchedOptions": 13.875
+          }
+        ]
+      },
+      "bounded": {
+        "job": 164013352475,
+        "artifact": 18334045616,
+        "digest": "sha256:cdca094bdaf1b8850f2d962c297a9edc0f31c3974cff23ff523d7c3e916ff3b0",
+        "pids": [
+          6262,
+          6715,
+          7175,
+          7623
+        ],
+        "firstPlayToOptions": [
+          {
+            "readyAndTap": 15.103,
+            "matchedOptions": 18.25
+          },
+          {
+            "readyAndTap": 14.574,
+            "matchedOptions": 17.778
+          },
+          {
+            "readyAndTap": 14.331,
+            "matchedOptions": 17.442
+          },
+          {
+            "readyAndTap": 14.424,
+            "matchedOptions": 17.598
+          }
+        ],
+        "windowAndRootPx": [
+          1080,
+          360,
+          1440,
+          720
+        ]
+      }
+    },
+    "scope": "Both traced emulator arms reached Options on all four first taps. No stuck process in this comparison, so no evidence that changing window size fixes the stopped release. No change to the shipping window or release gates."
+  },
+  "populatedUpdate": {
+    "run": 52970557550,
+    "job": 164005210890,
+    "stats": "failure",
+    "plain": "failure",
+    "scope": "Separate populated-device steps, neither a completed verification of retention nor proof of deleted saves."
   }
 }

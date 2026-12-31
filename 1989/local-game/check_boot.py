@@ -29,7 +29,7 @@ def capture(pkg,activity,label,*,tap_on_ready=False):
         r.shell('setprop','log.tag.RotoStartup','DEBUG');r.adb('logcat','-c');r.shell('dumpsys','SurfaceFlinger','--timestats','-enable')
     remote='/sdcard/1989-boot-'+label+'.mp4';local=r.OUT/('boot-'+label+'.mp4')
     proc=subprocess.Popen(['adb','shell','screenrecord','--size','720x360','--bit-rate','2500000','--time-limit','110',remote]);time.sleep(1)
-    tap=None;started=time.monotonic();timing={}
+    tap=None;pid=None;started=time.monotonic();timing={}
     try:
         if tap_on_ready:
             tap=subprocess.Popen(['adb','shell',"logcat -v raw -m 1 -e '^Play branch ready$' -s RotoStartup:D '*:S' && input tap 340 390"],stdout=subprocess.PIPE,text=True)
@@ -56,8 +56,11 @@ def capture(pkg,activity,label,*,tap_on_ready=False):
             else:timing['statsFirstPlay']={'pid':int(pid),'output':handoff(r,pid)}
     except Exception:
         if tap_on_ready:
-            lines=r.adb('logcat','-d','-v','raw','-s','RotoStartup:D','*:S').splitlines();allowed={'Loading strip attached','Native Play branch active','Native title located','Native title confirmed','First native touch','Play branch signalled','Play branch ready','Fail open without Play signal'}
-            print('::notice title=Loading handoff stage::'+json.dumps([line for line in lines if line in allowed][-8:]),flush=True)
+            # After the missed handoff only. Read the exact cold PID: the
+            # previous global log filter omitted the listener event, so its
+            # absence there could not localize a stop before the first challenge.
+            sys.path.insert(0,str(ROOT/'1989/mod-studio/publish'));from read_game_frame import handoff_state
+            handoff_state(r,pid,installer=False,boot='plain' if label=='without-stats' else 'stats')
             sys.path.insert(0,str(ROOT/'1989/spawn-build'));from title_observation import record
             record(r,pkg,'loading-'+label,False)
         raise

@@ -29,13 +29,21 @@ def stopped_title(r, label):
     except Exception as err:
         print('::notice title=Title diagnostic unavailable::'+type(err).__name__,flush=True)
 
-def handoff_state(r, first, *, installer=True):
+def loading_events(lines):
+    allowed={'Loading strip attached','Loading panel attached to game','Loading panel unavailable',
+             'Title listener running','Native Play branch active','Native title located','Native title confirmed',
+             'First native touch','Play branch signalled','Play branch ready','Fail open without Play signal'}
+    return [s for s in lines if s in allowed or re.fullmatch(r'Focused title output(?: \d{1,20}){3}',s)][-12:]
+
+
+def handoff_state(r, first, *, installer=True, boot=None):
     """After a failed installer or cold handoff only. Don't tap, background, restart or
     change a game setting. Distinguish a stale overlay from new producer buffers.
     A live producer does not prove an interactive title (and vice versa).
     """
     try:
-        if not re.fullmatch(r'[1-9]\d*',first):return
+        if not first or not re.fullmatch(r'[1-9]\d*',first):return
+        if boot not in (None,'stats','plain'):raise ValueError('Unknown startup path')
         def log(tag):return r.adb('logcat','-d','--pid',first,'-v','raw',tag,'*:S').splitlines()
         def latest():
             rows=(line.split() for line in log('RotoBench:D'))
@@ -50,14 +58,18 @@ def handoff_state(r, first, *, installer=True):
                     return threads(r.shell('ps','-AT','-o','PID,TID,STAT,TIME+,WCHAN,CMD'),first)
             except Exception:pass  # optional; retain the independent handoff/input data
             return {}
-        here=same();a=latest();before=counters();time.sleep(2);b=latest();after=counters()
-        allowed={'Loading strip attached','Title listener running','Native Play branch active','Native title located','Native title confirmed','First native touch','Play branch signalled','Play branch ready','Fail open without Play signal'}
+        if not same():return  # Don't attach new process observations to the previous launch.
+        a=latest();before=counters();time.sleep(2)
+        if not same():return
+        b=latest();after=counters()
         sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'spawn-build'))
         from title_observation import first_dispatch
-        rec=dict(sameProcess=here and same(),producerStamps=[a,b],threadCounters=[before,after],firstDispatch=first_dispatch(r,first),
-                 loading=[s for s in log('RotoStartup:D') if s in allowed or re.fullmatch(r'Focused title output(?: \d{1,20}){3}',s)][-10:])
+        rec=dict(sameProcess=same(),producerStamps=[a,b],threadCounters=[before,after],firstDispatch=first_dispatch(r,first),
+                 loading=loading_events(log('RotoStartup:D')))
         rec['installerPid' if installer else 'coldPid']=int(first)
-        print('::notice title='+('Stopped installer session' if installer else 'Stopped plain cold session')+'::'+json.dumps(rec),flush=True)
+        title='Stopped installer session' if installer else 'Stopped plain cold session'
+        if boot is not None:rec['path']=boot;title='Stopped recorded cold launch'
+        print('::notice title='+title+'::'+json.dumps(rec),flush=True)
     except Exception as err:
         print('::notice title=Handoff diagnostic unavailable::'+type(err).__name__,flush=True)
 
