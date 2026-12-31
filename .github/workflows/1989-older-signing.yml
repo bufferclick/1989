@@ -43,10 +43,11 @@ jobs:
           arch: ${{ matrix.arch }}
           target: google_apis
           ram-size: 1536M
-          heap-size: 96M
+          avd-name: older-signing
+          pre-emulator-launch-script: sed -i '/^vm.heapSize=/d' "$ANDROID_AVD_HOME/older-signing.avd/config.ini" && echo 'vm.heapSize=96' >> "$ANDROID_AVD_HOME/older-signing.avd/config.ini"
           disk-size: 4608M
           disable-animations: true
-          emulator-options: -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -skin 720x1440
+          emulator-options: -memory 1536 -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -skin 720x1440
           script: python 1989/mod-studio/compat/older_signing.py ${{ matrix.api }}
       - uses: actions/upload-artifact@v4
         with: {name: 'older-signing-api-${{ matrix.api }}', path: '${{ runner.temp }}/studio/out/older-signing.json', if-no-files-found: error, retention-days: 30}

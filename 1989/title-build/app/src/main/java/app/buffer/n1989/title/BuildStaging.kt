@@ -22,5 +22,5 @@ internal const val SPACE_RESERVE = 32L * 1024 * 1024
 internal fun requireRoom(available: Long, writing: Long) {
     require(writing >= 0 && writing <= Long.MAX_VALUE - SPACE_RESERVE)
     val needed = writing + SPACE_RESERVE
-    if (available < needed) throw IOException("Need ${(needed + 999_999) / 1_000_000} MB free internally for this step; ${available / 1_000_000} MB available. Keep 1989 and your game installed.")
+    if (available < needed) throw IOException("Need ${1 + (needed - 1) / 1_000_000} MB free internally for this step; ${available / 1_000_000} MB available. Keep 1989 and your game installed.")
 }

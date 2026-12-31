@@ -16,6 +16,28 @@ import device_studio as r
 
 def free():return int(r.shell('df','-k','/data/local/tmp').splitlines()[-1].split()[-3])*1024
 
+def choose_file(name):
+    # Android 11's Recent row has a separate preview hit target and a different
+    # multi-select toolbar. Use Downloads and tap the left edge of the filename,
+    # not the centre of its wide clickable ancestor (which can reopen Preview).
+    docs=r.ui.files
+    roots=lambda n:docs(n) and n.get('content-desc') in ('Show roots','Open navigation drawer','Show locations')
+    r.ui.tap(r.ui.wait(roots));r.ui.tap(r.ui.wait(lambda n:docs(n) and n.get('text')=='Downloads' and n.get('resource-id','').endswith('/title')))
+    title=r.ui.wait(lambda n:docs(n) and n.get('text')==name and n.get('enabled')=='true')
+    x,y,xx,yy=map(int,re.findall(r'-?\d+',title.get('bounds')));r.shell('input','tap',str(min(x+6,(x+xx)//2)),str((y+yy)//2))
+    deadline=time.monotonic()+28
+    while time.monotonic()<deadline:
+        nodes=r.ui.tree()
+        if not any(docs(n) for n in nodes) and any(n.get('package')==r.M for n in nodes):return
+        confirm=next((n for n in nodes if docs(n) and n.get('enabled')=='true' and (r.ui.label(n).lower() in ('open','select','done') or n.get('resource-id','').split('/')[-1] in ('action_menu_select','button_select'))),None)
+        if confirm is not None:r.ui.tap(confirm)
+    raise AssertionError('Document selection did not return '+name+': '+str(r.ui.desc(nodes)))
+
+
+def add(name):
+    r.ui.push(r.OUT/name,name);r.click('Add mod');r.click('Choose .roto files');choose_file(name)
+
+
 def prompt(update):
     def node(n):
         return ((n.get('package')==r.M and r.ui.label(n).startswith('Could not finish:')) or
@@ -59,23 +81,33 @@ def run(api):
     if api==30:assert 'Success' in r.adb('install',r.APK,timeout=180)
     r.home()
     if api==26:
-        r.ui.push(r.APK,'Original.apk');r.click('Choose original APK');r.ui.file_row('Original.apk');r.own('Game APK selected')
+        r.ui.push(r.APK,'Original.apk');r.click('Choose original APK');choose_file('Original.apk');r.own('Game APK selected')
     for mod in ('Performance-Stats.roto','Fast-Intro.roto'):
-        r.ui.push(r.OUT/mod,mod);r.add(mod)
+        add(mod)
     r.own(r.count(2),direction='down')
-    row=dict(source=os.environ['GITHUB_SHA'],api=api,abis=abis,heap=r.shell('getprop','dalvik.vm.heapsize'),growthLimit=r.shell('getprop','dalvik.vm.heapgrowthlimit'),sourcePicker=api==26,player=r.sha256(r.MANAGER),mods=['Performance Stats','Fast Intro'])
+    row=dict(edition=r.EDITION,run=int(os.environ['GITHUB_RUN_ID']),source=os.environ['GITHUB_SHA'],api=api,abis=abis,heap=r.shell('getprop','dalvik.vm.heapsize'),growthLimit=r.shell('getprop','dalvik.vm.heapgrowthlimit'),sourcePicker=api==26,player=r.sha256(r.MANAGER),mods=['Performance Stats','Fast Intro'])
     # Reserve disk only on this empty disposable AVD, outside either app. Remove
     # it before installer consent, which has a separate free-space requirement.
-    reserve='/data/local/tmp/1989-test-space'
+    reserve='/data/local/tmp/1989-test-space';mib=1024**2
+    row['ramKiB']=int(re.search(r'^MemTotal:\s*(\d+) kB$',r.shell('cat','/proc/meminfo'),re.M)[1]);assert row['ramKiB']<=1664*1024
+    r.shell('setprop','log.tag.RotoSign','DEBUG');r.adb('logcat','-c')
     try:
         available=free();assert available>1_200_000_000
-        r.shell('fallocate','-l',str(available-1_200_000_000),reserve);row['freeBeforeSign']=free();assert 1_100_000_000<row['freeBeforeSign']<1_300_000_000,row
+        blocks=(available-1_200_000_000)//mib;assert 0<=blocks<6400
+        import shutil
+        assert shutil.disk_usage(os.environ['ANDROID_AVD_HOME']).free>blocks*mib+2*1024**3,'Insufficient disposable runner disk'
+        # fallocate can create an unwritten reservation without changing df on
+        # the Oreo image. Actually write and sync a bounded file; measure again.
+        r.adb('shell','dd','if=/dev/zero','of='+reserve,'bs=1048576','count='+str(blocks),'conv=fsync',timeout=260)
+        row['freeBeforeSign']=free();assert 1_100_000_000<row['freeBeforeSign']<1_300_000_000,row
         r.click(r.count(2));first=prompt(False)
     finally:r.shell('rm','-f',reserve)
-    row['twoModVerifiedInstaller']=True
+    pid=r.shell('pidof',r.M);assert re.fullmatch(r'[1-9]\d*',pid)
+    logs=r.adb('logcat','-d','--pid',pid,'-v','raw','-s','RotoSign:D','*:S');value,=re.findall(r'^Verified game; heap bytes=(\d+)$',logs,re.M)
+    row['verifiedHeapBytes']=int(value);row['twoModVerifiedInstaller']=True
     if arm:
         r.ui.tap(first);initial=installed(['meter=true','introMode=true','saturation=1.0']);r.home()
-        mod='Double-Saturation.roto';r.ui.push(r.OUT/mod,mod);r.add(mod);r.click(r.count(3));r.ui.tap(prompt(True));updated=installed(['meter=true','introMode=true','saturation=2.0'])
+        mod='Double-Saturation.roto';add(mod);r.click(r.count(3));r.ui.tap(prompt(True));updated=installed(['meter=true','introMode=true','saturation=2.0'])
         assert initial['apk']!=updated['apk'] and all(initial[k]==updated[k] for k in ('package','signer','firstInstallTime'))
         row.update(install=initial,update=updated)
     else:

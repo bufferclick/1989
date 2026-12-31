@@ -13,7 +13,7 @@ from upgrade_pair import CREDITS_NAME,credits_input
 class Promotion(unittest.TestCase):
     def test_26_22_requires_both_budget_devices(self):
         ordinary=a.required_workflows('26.21');required=a.required_workflows('26.22')
-        self.assertEqual(required,ordinary|{'budget-comparison':'.github/workflows/1989-budget-comparison.yml'})
+        self.assertEqual(required,ordinary|{k:f'.github/workflows/1989-{k}.yml' for k in ('budget-comparison','older-signing')})
         self.assertIn('mod-studio',required);self.assertNotIn('budget-comparison',ordinary)
 
     def test_exact_workflow_commit_branch_origin_and_event(self):

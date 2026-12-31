@@ -9,7 +9,7 @@ import java.util.zip.ZipFile
 
 /** Bounded, read-only compatibility facts. Do not extract code, game saves, paths, logs or device identifiers. */
 internal object CompatibilityReport {
-    private const val FLAGS = PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_META_DATA
+    private val FLAGS get() = ApkIdentity.flags or PackageManager.GET_META_DATA
     fun installed(c: Context, pkg: String): String {
         require(Game.selected(c) == pkg)
         val info = c.packageManager.getPackageInfo(pkg, FLAGS); val app = requireNotNull(info.applicationInfo)
@@ -23,10 +23,10 @@ internal object CompatibilityReport {
     private fun describe(c: Context, info: PackageInfo, files: List<File>, source: String): String = buildString {
         val app = requireNotNull(info.applicationInfo); val pm = c.packageManager
         val installed = runCatching { pm.getPackageInfo(info.packageName, FLAGS) }.getOrNull()
-        fun signature(i: PackageInfo?) = i?.signingInfo?.apkContentsSigners.orEmpty().map { PackageFormat.digest(it.toByteArray()) }.sorted()
+        fun signature(i: PackageInfo?) = i?.let(ApkIdentity::signers).orEmpty().map { PackageFormat.digest(it.toByteArray()) }.sorted()
         val cert = signature(info)
         appendLine("1989 compatibility report · v${BuildConfig.VERSION_NAME}"); appendLine(source)
-        appendLine("Package: ${info.packageName}"); appendLine("Version: ${info.versionName.orEmpty().take(80).filterNot(Char::isISOControl)} (${info.longVersionCode})")
+        appendLine("Package: ${info.packageName}"); appendLine("Version: ${info.versionName.orEmpty().take(80).filterNot(Char::isISOControl)} (${ApkIdentity.code(info)})")
         appendLine("Android SDK: min ${app.minSdkVersion}, target ${app.targetSdkVersion}; device API ${Build.VERSION.SDK_INT}")
         appendLine("APK signer SHA-256: ${cert.joinToString().ifEmpty { "unavailable" }}")
         appendLine("Installed copy visible: ${installed != null}"); appendLine("Installed signer matches: ${cert.isNotEmpty() && cert == signature(installed)}")

@@ -167,6 +167,10 @@ internal object BuildCopy {
             require(result.isVerified && result.isVerifiedUsingV2Scheme && result.signerCertificates.singleOrNull()?.let{hash(it.encoded)}==cert){"Signed output did not verify."}
             identity(c,signed,plan.packageId,cert)
             Files.move(signed.toPath(),output(c).toPath(),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING)
+            // Optional local CI diagnostic, after BOTH independent verification paths.
+            // No URI, certificate, identifier, or user data is logged.
+            if(android.util.Log.isLoggable("RotoSign",android.util.Log.DEBUG))
+                android.util.Log.d("RotoSign","Verified game; heap bytes="+Runtime.getRuntime().maxMemory())
             return cert
         } finally { stage.deleteRecursively() }
     }

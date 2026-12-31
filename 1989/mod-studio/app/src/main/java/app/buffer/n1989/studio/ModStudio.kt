@@ -497,6 +497,7 @@ class ModStudio : Activity() {
                     prefs.edit().putString("builtFor",mark).apply();live.nextGame=true;""
                 } catch(e:Exception){throw IllegalStateException(signingFailure(stage,e),e)}
                 catch(e:OutOfMemoryError){throw IllegalStateException(signingFailure(stage,e),e)}
+                catch(e:LinkageError){throw IllegalStateException(signingFailure(stage,e),e)}
                 finally{prefs.edit().remove("signStage").commit()}
             }
         }
