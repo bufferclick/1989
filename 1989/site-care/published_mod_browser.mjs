@@ -12,7 +12,7 @@ const origin=live?'https://1989.ro.to':(process.env.ROTO_TEST_ORIGIN||'http://12
 if (!live) assert(['127.0.0.1','localhost'].includes(new URL(origin).hostname));
 const {sitePullRequest}=JSON.parse(await readFile(new URL('../../1989roto/web/package.json',import.meta.url),'utf8'));
 const cards=catalogue.filter(m=>[downloads.controls,downloads.textures].includes(m.download));
-assert.equal(cards.length,2);assert.equal(playerEdition,'26.19');
+assert.equal(cards.length,2);assert.equal(playerEdition,'26.22');
 const browser=await pixelBrowser();
 try {
   // The warmed-cache live check uses checkModEdition separately, after a real deployment.

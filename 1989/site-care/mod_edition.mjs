@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {catalogue,downloads} from '../../1989roto/web/src/downloads.js';
 
 export async function checkModEdition(page, edition, pr, {retiredCredits=false} = {}) {
-  const mirrored=['26.18','26.19'].includes(edition);
+  const mirrored=['26.18','26.19','26.22'].includes(edition);
   const origin = new URL(page.url()).origin;
   const card = title => page.getByRole('article').filter({has:page.getByRole('heading',{name:title,exact:true})});
   const expectPath = route => page.waitForURL(u => u.origin===origin && u.pathname===route);

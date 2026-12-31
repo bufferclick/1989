@@ -50,6 +50,8 @@ try {
     await p.locator('[data-player-apk]').waitFor();
     assert.equal(await p.locator('[data-player-edition]').textContent(), expected);
     assert.equal(await p.locator('[data-player-apk]').getAttribute('href'), `${base}${expected}/1989.apk`);
+    assert.equal(await p.getByRole('link',{name:'Download text-only APK'}).getAttribute('href'),
+      'https://github.com/bufferclick/1989/releases/download/1989-player-snapshot-26.22-d973b7d/1989.apk');
     await p.goBack();
     await p.getByRole('heading', {name:'1989 Mod Manager', exact:true}).waitFor();
     assert.equal(await p.locator('[data-player-edition]').textContent(), expected);

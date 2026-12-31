@@ -82,7 +82,23 @@ const modCard=row=>`<article class="card"><a class="card-link" href="/mods/${row
 const body=html=>`<article class="paper manual">${html}</article>`;
 add('','home','1989 Mod Manager','Choose mods, sign a separate game and make your own .roto files.',homepage);
 add('downloads','home','Downloads','Players and tools by Buffer.',homepage);
-add('downloads/android','download','1989 for Android',`Player ${playerEdition} · Android 9 or later`,body(`<p>Install the player, not a replacement for the original game. Update in place to keep your existing library and signing key. No mods are included. Choose optional files on the <a href="/mods/">mods page</a>.</p><a class="button primary" data-player-apk href="${escape(downloads.player)}">Download APK</a> ${link('/guide/#ch-install','Install guide','button ghost')}`));
+// This commit-specific manual download is not the update feed. Only the stable
+// link carries data-player-apk: followStable must never rewrite the snapshot.
+const captionRelease = '1989-player-snapshot-26.22-d973b7d';
+const playerReleases = 'https://github.com/bufferclick/1989/releases';
+add('downloads/android','download','1989 for Android','Android 8 or later · Player only; game and mods not included.',body(`
+<section aria-labelledby="caption-title">
+  <h2 id="caption-title">Text-only startup · 26.22</h2>
+  <p>Get the centered <code>wait a sec :3</code> screen with no loading bar. Tap to dismiss it. This snapshot is a manual install: an existing 26.22 player won’t offer it as a newer version.</p>
+  <a class="button primary" data-caption-apk href="${playerReleases}/download/${captionRelease}/1989.apk">Download text-only APK</a>
+  ${link(playerReleases+'/tag/'+captionRelease,'Snapshot notes','button ghost')}
+  <p>Install over your existing 1989 player. Then sign the same game copy and confirm Android’s <strong>Update</strong> to apply the new screen. Keep both apps and their data.</p>
+</section>
+<section aria-labelledby="stable-title">
+  <h2 id="stable-title">Stable player · <span data-player-edition>${playerEdition}</span></h2>
+  <p>Use the standard release for automatic updates. Get optional mods on the <a href="/mods/">mods page</a>.</p>
+  <a class="button ghost" data-player-apk href="${escape(downloads.player)}">Download APK</a> ${link('/guide/#ch-install','Install guide','button ghost')}
+</section>`));
 add('downloads/compiler','download','ROTO Mod Compiler','Offline Electron editor for Windows x64.',body(`<p>Choose a project folder, save a .1989project, and build a .roto. The EXE contains no game or bundled mods. Get optional files from the <a href="/mods/">mods page</a>.</p>${link(downloads.compiler,'Download EXE')} ${link('/guide/#ch-authoring','Make a mod','button ghost')}`));
 add('downloads/windows','download','1989 for Windows','Desktop manager · Future release',body('<p>No desktop mod manager download is available. The <a href="/downloads/compiler/">Windows compiler</a> is available for creating mods; the Android player signs the game.</p>'));
 add('guide','guide',book.name,book.deck,book.html);
@@ -100,7 +116,7 @@ add('read','reader','Catalogue entry','1989 catalogue and creator pages.','<nosc
 add('404','notfound','Page not found','This address may be a community record or an old link.','<p class="pane"><a href="/mods/">Browse mods</a></p>',true);
 for(const {route,kind,title,intro,content,dynamic} of pages){
   const home=kind==='home',notFound=kind==='notfound',base=notFound||kind==='reader'?'/':route?'../'.repeat(route.split('/').length):'./';
-  const hero=kind==='guide'?'<div class="hero" hidden></div>':`<section class="hero ${home?'':'smallhero'}"><div class="wrap hero-inner"><div><p class="eyeline">Buffer Software &nbsp; / &nbsp; 1989</p><h1 id="location">${escape(title)}</h1><p id="page-intro">${route==='downloads/android'?`Player <span data-player-edition>${playerEdition}</span> · Android 9 or later`:escape(intro)}</p></div></div></section>`;
+  const hero=kind==='guide'?'<div class="hero" hidden></div>':`<section class="hero ${home?'':'smallhero'}"><div class="wrap hero-inner"><div><p class="eyeline">Buffer Software &nbsp; / &nbsp; 1989</p><h1 id="location">${escape(title)}</h1><p id="page-intro">${escape(intro)}</p></div></div></section>`;
   const side=kind==='mods'?`<aside class="paper pane side"><h2>Creators</h2><p>Have a mod to share?</p>${link('/submit/','Submit a mod')} ${link('/account/submissions/','My submissions','arrow')}</aside>`:'';
   const main=dynamic?`<div class="${side?'catalog-layout':'maincol'}"><section class="board" id="view">${content}</section>${side}</div>`:content;
   const html=template.replaceAll('$BUNDLE',bundleId).replaceAll('$STYLE',styleId).replace('$CANONICAL',kind==='moved'?`<meta http-equiv="refresh" content="0; url=/guide/#ch-${oldChapters[route.split('/')[1]]}"><link rel="canonical" href="https://1989.ro.to/guide/">`:kind==='reader'||notFound?'':`<link rel="canonical" href="https://1989.ro.to/${route?route+'/':''}">`).replace('$ROUTES',JSON.stringify(pages.filter(p=>p.kind!=='notfound').map(p=>'/'+(p.route?p.route+'/':'')))).replace('$FIRST_PARTY',dynamic?`<script type="application/json" id="curated">${feed.replaceAll('<','\\u003c')}</script>`:'').replace('$HERO',hero).replace('$CONTENT',()=>main).replace('$SITE_PR',String(sitePullRequest)).replaceAll('$TITLE',escape(title)).replaceAll('$BASE',base).replace('$ROUTE',kind);
