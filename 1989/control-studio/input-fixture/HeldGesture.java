@@ -27,6 +27,7 @@ public final class HeldGesture extends Instrumentation {
     private long down;
     private int fingers;
     private float stickY=522;
+    private boolean contacts;private final float[] xs={164,1010},ys={166,330};
     private final Bundle result=new Bundle();
 
     private Bundle controls;
@@ -56,7 +57,7 @@ public final class HeldGesture extends Instrumentation {
         MotionEvent.PointerCoords[] points=new MotionEvent.PointerCoords[count];
         for(int i=0;i<count;i++){
             ids[i]=new MotionEvent.PointerProperties();ids[i].id=i;ids[i].toolType=MotionEvent.TOOL_TYPE_FINGER;
-            points[i]=new MotionEvent.PointerCoords();points[i].x=i==0?210:164;points[i].y=i==0?stickY:166;
+            points[i]=new MotionEvent.PointerCoords();points[i].x=contacts?xs[i]:(i==0?210:164);points[i].y=contacts?ys[i]:(i==0?stickY:166);
             points[i].pressure=1;points[i].size=.09f;
         }
         MotionEvent e=MotionEvent.obtain(down,SystemClock.uptimeMillis(),action,count,ids,points,0,0,1,1,0,0,InputDevice.SOURCE_TOUCHSCREEN,0);
@@ -106,15 +107,40 @@ public final class HeldGesture extends Instrumentation {
         }while(SystemClock.uptimeMillis()<end);
         throw new IOException(name+" did not settle; posture "+area+"/"+expectedArea+", stick "+y+"/"+expectedY);
     }
+    private void shot(String name)throws IOException {
+        SystemClock.sleep(440);requireGame();Bitmap b=ui.takeScreenshot();if(b==null)throw new IOException("No foreground frame");
+        try(FileOutputStream f=new FileOutputStream(new File(getTargetContext().getFilesDir(),name+".png"))){
+            if(b.getWidth()!=1440||b.getHeight()!=720||!b.compress(Bitmap.CompressFormat.PNG,100,f))throw new IOException("Different gameplay surface");
+        }finally{b.recycle();}
+    }
+    private void begin(int x,int y){xs[0]=x;ys[0]=y;down=SystemClock.uptimeMillis();event(MotionEvent.ACTION_DOWN,1);}
+    private void slide(int id,int dx,int dy){for(int i=0;i<8;i++){xs[id]+=dx/8f;ys[id]+=dy/8f;event(MotionEvent.ACTION_MOVE,fingers);SystemClock.sleep(32);}}
+    private void stick(String label,int x,int y)throws IOException {
+        begin(x,y);SystemClock.sleep(420);slide(0,0,-28);shot(label);shot(label+"Held");event(MotionEvent.ACTION_UP,1);shot(label+"Up");
+    }
+    private void contacts(String mode)throws IOException {
+        contacts=true;shot("rest");shot("still");
+        if(mode.equals("button")){
+            begin(164,166);shot("pressed");slide(0,104,0);shot("dragged");
+            event(MotionEvent.ACTION_POINTER_DOWN|(1<<MotionEvent.ACTION_POINTER_INDEX_SHIFT),2);shot("second");slide(1,36,0);shot("look");
+            event(MotionEvent.ACTION_POINTER_UP|(1<<MotionEvent.ACTION_POINTER_INDEX_SHIFT),2);event(MotionEvent.ACTION_UP,1);shot("up");
+            // The door-hand rect exists in the signed scene but is inactive in
+            // this empty bedroom. Starting a right-side look there must still work.
+            begin(1287,242);shot("emptyDown");slide(0,36,0);shot("emptyLook");event(MotionEvent.ACTION_UP,1);
+        }else if(mode.equals("left")||mode.equals("right")){
+            stick("normal",210,522);stick("left",492,570);stick("right",1010,536);
+        }else throw new IOException("Unknown fixed contact trial");
+    }
     @Override public void onStart(){
         int status=Activity.RESULT_CANCELED;
         try{
-            int stand=Integer.parseInt(controls.getString("standing")),crouch=Integer.parseInt(controls.getString("crouched"));
-            if(stand<180 || stand>93*164 || crouch<180 || crouch>=stand)throw new IOException("No independent single-finger controls");
             ui=getUiAutomation();AccessibilityServiceInfo info=ui.getServiceInfo();
             info.flags|=AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS | AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS;ui.setServiceInfo(info);
             // Connecting an accessibility client doesn't synchronously populate windows.
             long end=SystemClock.uptimeMillis()+6000;while(!focusedGame() && SystemClock.uptimeMillis()<end)SystemClock.sleep(100);
+            String mode=controls.getString("contacts");if(mode!=null){contacts(mode);status=Activity.RESULT_OK;return;}
+            int stand=Integer.parseInt(controls.getString("standing")),crouch=Integer.parseInt(controls.getString("crouched"));
+            if(stand<180 || stand>93*164 || crouch<180 || crouch>=stand)throw new IOException("No independent single-finger controls");
             awaitFrame("idle",stand,522);SystemClock.sleep(850);awaitFrame("still",stand,522);
             down=SystemClock.uptimeMillis();event(MotionEvent.ACTION_DOWN,1);aim(494);
             awaitFrame("walk",stand,494);

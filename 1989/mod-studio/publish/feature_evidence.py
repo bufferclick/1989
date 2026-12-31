@@ -21,8 +21,11 @@ NEXT_CHECKS={
 
 EDITION21={'menu-interaction': ('menu / device', 'signed-settings-check_menu', 'Menu transitions and selected graphics'), 'song-files': ('songs / device', 'signed-settings-check_tracks', 'Installed song selection')}
 
+EDITION23={'touch-mods':('touch','installed-touch-mods','Installed touch ownership')}
+
 def checks_for(edition):
     # Never retroactively require a future feature from the immutable public 26.18.
+    if edition_code(edition)>=26023:return CHECKS | NEXT_CHECKS | EDITION21 | EDITION23
     if edition_code(edition)>=26021:return CHECKS | NEXT_CHECKS | EDITION21
     return CHECKS | NEXT_CHECKS if edition_code(edition)>26018 else CHECKS
 
@@ -107,6 +110,13 @@ def observed(kind,row):
                     row['installedSplashFlags']==[True,True] and len(row['installedPlaylist'])==1 and row['installedPlaylist'][0][0]=='' and abs(row['installedPlaylist'][0][1]-.04)<1e-6 and
                     len(row['scores'])==2 and all(s['stockMatches']>=2 and s['signedPeak']<.70 for s in row['scores']),'Missing mandatory quiet boot with zero enabled mods')
         else:require(cold(row['restored'],True) and row['creditsUpdate']==['1.0','1.1'],'Missing historical Credits pack update and off control')
+    elif kind=='touch-mods':
+        require(edition_code(row['edition'])>=26023,'Different touch edition')
+        modes=row['modes'];require(set(modes)=={'buttons','stick','both'} and len({m['game'] for m in modes.values()})==3 and all(re.fullmatch('[a-f0-9]{64}',m['game']) for m in modes.values()),'Missing independent signed games')
+        for k in ('buttons','both'):
+            b=modes[k]['button'];require(b['drag']<2.5 and b['secondLook']>6 and b['emptyLook']>6 and b['postureChanged'] is True,'Button drag captured camera, or look/button no longer works')
+        for k,zone in [('stick','left'),('both','right')]:
+            b=modes[k]['stick'];other='right' if zone=='left' else 'left';require(b['zone']==zone and b['normal']<-12 and b[zone]<-12 and abs(b[other])<5 and b['releasedError']<6 and b['heldScale']>1.003,'Missing normal stick, configured zone or independent movement')
     elif kind=='settings-file':
         s=row['sensitivity'];layout=row['layout'];require(s['group'] in ('integers','decimals') and abs(s['differentThumb']-s['importedThumb'])>60 and abs(s['importedThumb']-layout['sensitivityChosen'])<=2 and math.dist(row['differentStick'],row['restoredStick'])>120 and math.dist(row['restoredStick'],layout['movedAt'])<=6 and row['fullDocumentMatchedAfterColdLaunch'] and row['unknownKeyRejected'],'Missing independently changed and restored game controls')
     elif kind=='better-controls' and edition_code(row.get('edition','26.18'))>=26022:
@@ -206,12 +216,12 @@ def announce(kind, record, edition, source, run):
     """Print exactly one gate receipt in a separate, successful workflow step."""
     require((record['edition'],record['source'],record['run'])==(edition,source,run),'Foreign device report')
     observed(kind,record)
-    return '::notice title='+(CHECKS|NEXT_CHECKS|EDITION21)[kind][2]+'::'+json.dumps(record,separators=(',',':'))
+    return '::notice title='+(CHECKS|NEXT_CHECKS|EDITION21|EDITION23)[kind][2]+'::'+json.dumps(record,separators=(',',':'))
 
 
 if __name__=='__main__':
     import argparse,os
     from pathlib import Path
-    parser=argparse.ArgumentParser();parser.add_argument('kind',choices=CHECKS|NEXT_CHECKS|EDITION21);parser.add_argument('report',type=Path);args=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('kind',choices=CHECKS|NEXT_CHECKS|EDITION21|EDITION23);parser.add_argument('report',type=Path);args=parser.parse_args()
     require(0<args.report.stat().st_size<64*1024,'Missing or oversized device report')
     print(announce(args.kind,json.loads(args.report.read_bytes()),(Path(__file__).resolve().parents[1]/'version.txt').read_text().strip(),os.environ['GITHUB_SHA'],int(os.environ['GITHUB_RUN_ID'])),flush=True)

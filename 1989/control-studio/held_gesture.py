@@ -50,7 +50,7 @@ def live_references(r,pkg,intro):
     return frames
 
 
-def room_scale(before,after):
+def room_transform(before,after):
     """Follow static world features in the bedroom, excluding the complete HUD.
     Moving forward towards the back wall expands tracked features. A
     change in brightness, UI animation, icon flip or a constant pan is not that.
@@ -66,7 +66,11 @@ def room_scale(before,after):
     if valid.sum()<24:raise ValueError('Too few stable room features')
     affine,inliers=cv2.estimateAffinePartial2D(corners[valid],target[valid],method=cv2.RANSAC,ransacReprojThreshold=2.2)
     if affine is None or inliers.sum()<20:raise ValueError('No consistent wall movement')
-    return round(math.hypot(*affine[:,0]),5),int(inliers.sum())
+    return affine,int(inliers.sum())
+
+
+def room_scale(before,after):
+    affine,n=room_transform(before,after);return round(math.hypot(*affine[:,0]),5),n
 
 
 def start_room(r, pkg, intro):

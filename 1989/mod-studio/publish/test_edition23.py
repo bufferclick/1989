@@ -13,4 +13,4 @@ class Edition23(unittest.TestCase):
     def test_retains_qualification_on_the_correct_predecessor(self):
         self.assertEqual(POPULATED_FROM['26.23'], '26.22')
         self.assertIn('populated-save-retention', build_outputs('26.23')[1])
-        self.assertEqual(required_workflows('26.23'), required_workflows('26.22'))
+        self.assertEqual(required_workflows('26.23'),required_workflows('26.22')|{'touch-mods':'.github/workflows/1989-touch-mods.yml'})
