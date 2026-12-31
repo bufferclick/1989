@@ -7,8 +7,11 @@ public final class NativeTitleTest {
     public static void main(String[] args){
         NativeTitle t=new NativeTitle();
         check(t.poll(-1,0)==NONE && !t.accept(LOCATE,-1));
-        // The first request may precede scene instantiation. No amount of
-        // waiting or repeating it is evidence of a responsive Play branch.
+        // A valid Android Surface alone must never post to a nonexistent receiver.
+        check(t.poll(2,0)==NONE && t.poll(2,8000)==NONE && !t.accept(LOCATE,2));
+        check(t.announce() && !t.announce());
+        check(!t.accept(LOCATE,2) && !t.accept(CONFIRM,2) && !t.confirmed(2));
+        // Even after the listener starts, time/retries aren't evidence of Play.
         check(t.poll(2,0)==LOCATE && t.poll(2,200)==NONE && t.poll(2,500)==LOCATE);
         check(!t.accept(CONFIRM,2) && t.poll(2,50000)==LOCATE && t.accept(LOCATE,2));
         check(!t.accept(LOCATE,2) && !t.accept(CONFIRM,2));

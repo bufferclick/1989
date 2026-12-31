@@ -5,7 +5,7 @@ import json
 import re
 from run_evidence import outputs
 
-MATRIX={26:'device (26, x86)',30:'device (30, x86_64)'}
+MATRIX={26:'device (26, x86, 1536)',30:'device (30, x86_64, 2048)'}
 GAME='app.buffer.n1989.grannylegacy.modded'
 
 

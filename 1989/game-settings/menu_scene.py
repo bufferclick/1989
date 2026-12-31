@@ -62,8 +62,17 @@ def author(level,data):
     def receiver(go,call):
         v=empty(n);v.update(m_GameObject=ref(go),m_Enabled=1,m_Script=src['m_Script'],m_ReadOnly=True,m_CharacterLimit=1)
         v[field]['m_PersistentCalls']['m_Calls']=[call];b.component(go,b.insert(inp,v))
+    # SurfaceView validity can precede the entire scene. Announce the listener
+    # from its own branch when the legacy animation first runs; until then the
+    # host sends NO UnitySendMessage, even from a focused non-black window.
+    # This is not a title-ready callback. It cannot advance or remove the cover.
+    parent=b.named('UI/FirstPart/PlayB').path_id
+    go,_=ui.rect('1989 title listener',parent,0,0,1,1)
+    arm=b.new();b.out.bodies[arm]=(b.out.native_type(proto),event_clip(b.sf,[(.1,'set_text',{'data':'s'})],'listen'))
+    b.component(go,b.body('Animation',m_GameObject=ref(go),m_Enabled=1,m_Animation=ref(arm),m_Animations=[ref(arm)],m_PlayAutomatically=True,m_WrapMode=1,m_CullingType=0))
+    receiver(go,ui.url('roto1989-game://runtime/title-listening'))
     for name,reply in [('1989 native title locate','native-title-located'),('1989 native title confirm','native-title-confirmed'),('1989 title output','title-output')]:
-        go,tr=ui.rect(name,b.named('UI/FirstPart/PlayB').path_id,0,0,1,1)
+        go,tr=ui.rect(name,parent,0,0,1,1)
         ack,_=ui.rect(name+' reply',tr,0,0,1,1)
         animation=b.body('Animation',m_GameObject=ref(ack),m_Enabled=1,m_Animations=clips,m_PlayAutomatically=False,m_WrapMode=1,m_CullingType=0)
         b.component(ack,animation);receiver(go,ui.call('CrossFade',animation,'UnityEngine.Animation, UnityEngine.AnimationModule',0))

@@ -67,6 +67,11 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         String u=i.getDataString();
         // Always leave the Unity callback before touching its display or
         // changing the view hierarchy, even if delivered on Android's UI thread.
+        if("roto1989-game://runtime/title-listening".equals(u)){
+            // Never route a display, reply or send a challenge on this stack.
+            // The usual focused surface poll can now make its FIRST JNI call.
+            mainQueue.post(()->{if(!isDestroyed() && nativeTitle.announce() && Log.isLoggable("RotoStartup",Log.DEBUG))Log.d("RotoStartup","Title listener running");});return true;
+        }
         if("roto1989-game://runtime/native-title-located".equals(u)){
             mainQueue.post(()->nativeReply(NativeTitle.Query.LOCATE));return true;
         }

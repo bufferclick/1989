@@ -60,7 +60,13 @@ def survey(apk):
         assert level.script(manager)[1]=='MainMenu' and level.typed(manager)['BlackFade']=={'m_FileID':0,'m_PathID':4817} and level.typed(manager)['m_Enabled']
         assert old['m_Enabled'] and old['m_Color']['a']==1. and new==(old|{'m_Color':old['m_Color']|{'a':0.}})
         print('::notice title=Signed title entry::Only the initial alpha on the bound BlackFade Image changed (1 to 0). The live controller and Image remain enabled.',flush=True)
-        assert '1989 title input' not in host.names.values(), 'Unexpected startup animation on the Play branch'
+        assert '1989 title input' not in host.names.values(), 'An activation must not attest to readiness'
+        listener=host.named('UI/FirstPart/PlayB/1989 title listener').read().m_GameObject.m_PathID
+        parts=[title.objects[p['component']['m_PathID']] for p in title.objects[listener].read_typetree()['m_Component']]
+        a,=[p.read_typetree() for p in parts if p.type.name=='Animation'];assert a['m_PlayAutomatically'] and a['m_Enabled'] and a['m_Animations']==[a['m_Animation']]
+        clip=title.objects[a['m_Animation']['m_PathID']].read_typetree();evt,=clip['m_Events'];assert clip['m_Name']=='listen' and evt['time']>0 and evt['functionName']=='set_text' and evt['data']=='s'
+        receiver,=[p for p in parts if p.type.name=='MonoBehaviour'];v=level.typed(receiver);assert level.script(receiver)[1]=='UnityEngine.UI.InputField' and v['m_Enabled'] and v['m_ReadOnly'] and not v['m_Interactable']
+        call,=v.get('m_OnValueChanged',v.get('m_OnValueChange'))['m_PersistentCalls']['m_Calls'];assert call['m_MethodName']=='OpenURL' and call['m_Arguments']['m_StringArgument']=='roto1989-game://runtime/title-listening'
         replies={'1989 title output':'title-output','1989 native title locate':'native-title-located','1989 native title confirm':'native-title-confirmed'}
         for path in [*('UI/FirstPart/PlayB/'+n for n in replies),'UI/FirstPart/1989 audition off','UI/FirstPart/1989 audition on']:
             tr=host.named(path);obj=title.objects[tr.read().m_GameObject.m_PathID];name=path.rsplit('/',1)[1]
@@ -87,7 +93,7 @@ def survey(apk):
                 one,two,three,ack=v[field]['m_PersistentCalls']['m_Calls']
                 assert [(c['m_Target']['m_PathID'],c['m_MethodName'],bool(c['m_Arguments']['m_BoolArgument'])) for c in (one,two,three)]==[(i,'set_mute',on) for i in (2095,2098,2105)]
                 assert ack['m_MethodName']=='OpenURL' and ack['m_Arguments']['m_StringArgument']=='roto1989-game://runtime/audition-'+('muted' if on else 'restored')
-        print('::notice title=Title host asset::Read back the two native and one routed Play-branch replies, both audition receivers and three deferred, non-autoplaying answer paths.',flush=True)
+        print('::notice title=Title host asset::Read back the listener announcement, two native and one routed Play-branch replies, both audition receivers and three deferred, non-autoplaying answer paths.',flush=True)
 if __name__=='__main__':
     try:survey(Path(sys.argv[1]))
     except Exception:
