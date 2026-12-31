@@ -26,8 +26,9 @@ final class StartupScreen {
     private final Runnable next=this::sample;
     private boolean finished;
     private final Runnable onScene;
-    StartupScreen(FrameLayout root, TextureView routed,Runnable onScene){
-        this.onScene=onScene;
+    private final java.util.function.BooleanSupplier inputReady;
+    StartupScreen(FrameLayout root, TextureView routed,java.util.function.BooleanSupplier inputReady,Runnable onScene){
+        this.onScene=onScene;this.inputReady=inputReady;
         this.root=root;this.routed=routed;page=new TextView(root.getContext());
         // SurfaceView lives in a different compositor layer. An opaque window-
         // filling child can occlude the producer we are waiting for. Leave one
@@ -55,7 +56,7 @@ final class StartupScreen {
         }
         for(int n:regions)if(n<4)return false;return true;
     }
-    private void checked(boolean valid){if(finished)return;if(valid && scene(sample)){onScene.run();finish();}else main.postDelayed(next,160);}
+    private void checked(boolean valid){if(finished)return;if(valid && inputReady.getAsBoolean() && scene(sample)){onScene.run();finish();}else main.postDelayed(next,160);}
     private void sample(){
         if(finished)return;
         try{

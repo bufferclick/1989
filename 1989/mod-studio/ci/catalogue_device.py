@@ -260,7 +260,7 @@ def check():
         # Publish the same reviewed family at 1.1 without altering the old website
         # card. The offer must be visible on Home; cancelling must leave v1.0.
         tap('Back');node('8 mods loaded');site.offer_better=True;start();node('1 mod can be updated');node(BETTER_ROW+', update available')
-        browse(total);search('Better',total);before_update=site.gets[:];tap('Update: Better Controls');node('Update this mod?');ui.shell('input','keyevent','KEYCODE_BACK');node('Update: Better Controls');assert before_update==site.gets
+        browse(total);tap('Filter by category');tap('Gameplay');search('Better',total);before_update=site.gets[:];tap('Update: Better Controls');node('Update this mod?');ui.shell('input','keyevent','KEYCODE_BACK');node('Update: Better Controls');assert before_update==site.gets
         tap('Update: Better Controls');node('Update this mod?');ui.tap(ui.wait(lambda n:n.get('resource-id','').endswith('/button1') and ui.label(n).casefold()=='update'));node('Better Controls: Updated to v1.1.');tap('Back');node(BETTER_ROW);browse(total)
         ui.tap(ui.wait(lambda n:n.get('class')=='android.widget.EditText' and n.get('package')==PKG))
         ui.shell('input','text','Lantern');node(f'0 of {total} mods');node('No matching mods')

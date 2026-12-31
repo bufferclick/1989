@@ -96,7 +96,9 @@ def rehearse():
         counts.append(ui.label(ui.control('2 mods can be updated',down=False)))
         for label in marked:ui.control(label)
         ui.control(want[-1]);screen('mod-update-badges.png')
-        assert not any(ui.label(n)=='update available' and n.get('clickable')=='true' for n in ui.tree())
+        # The per-row offer must review ONLY this row, even while both are eligible.
+        ui.tap(ui.control('Review update: Performance Stats',down=False));base.own('Update this mod?')
+        ui.wait(lambda n:n.get('package')==pkg and 'Performance Stats: v1.1 →' in ui.label(n) and 'Fast Intro' not in ui.label(n));shell('input','keyevent','KEYCODE_BACK');ui.control(marked[1])
         ui.tap(ui.control('2 mods can be updated',down=False));base.own('Update 2 mods?');ui.shell('input','keyevent','KEYCODE_BACK');ui.control(marked[0]);ui.control(marked[1]);
         ui.tap(ui.control('2 mods can be updated',down=False));base.own('Update 2 mods?');ui.tap(ui.wait(lambda n:n.get('resource-id','').endswith('/button1') and ui.label(n).casefold()=='update'));base.own('2 mods updated');assert order()==want
         base.start(pkg,activity);base.own('2 mods updated');ui.tap(ui.control('Details'))

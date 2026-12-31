@@ -6,16 +6,17 @@ import io,json,math,os,re,sys,traceback
 from pathlib import Path
 from PIL import Image
 ROOT=Path(__file__).resolve().parents[1]
-sys.path[:0]=[str(ROOT/'mod-studio/ci'),str(ROOT/'local-game')]
+sys.path[:0]=[str(ROOT/'mod-studio/ci'),str(ROOT/'local-game'),str(ROOT/'stock-lab')]
 import device_studio as r
-from local_game import title
-from held_gesture import start_room,install_probe,room_transform,room_scale,posture_mask,crouched
+from local_game import title,leave_for_cold
+from held_gesture import start_room,install_probe,room_transform,room_scale,posture_mask,crouched,live_references
 from layout_vision import white_disk
 
 
 def run():
     p=r.COPY;intro=r.intro_tools();probe='app.buffer.n1989.inputcheck'
     assert r.M.endswith('.rehearsal') and r.shell('getprop','ro.kernel.qemu')=='1'
+    r.shell('setprop','log.tag.RotoControls','DEBUG')
     r.install_stock(r.APK);assert 'Success' in r.adb('install',r.MANAGER);r.home();install_probe()
     buttons='No-Annoying-Controls';stick='Dynamic-Joystick'
     def add(pack):
@@ -24,9 +25,9 @@ def run():
         r.click(pack.replace('-',' ')+', By bufferclick, '+('Off' if on else 'In use'));r.click('Turn '+('on' if on else 'off'))
     def sign(n,action):
         r.ui.tap(r.tap_sign(n,action));r.opened_game(p);title(p);return r.identity(r.installed_copy(p))['sha256']
-    def take(mode,names,tag):
+    def take(mode,names,tag,args=()):
         assert r.base.foreground()==p;pid=r.shell('pidof',p);assert re.fullmatch(r'\d+',pid)
-        out=r.adb('shell','am','instrument','-w','-e','contacts',mode,probe+'/.HeldGesture',timeout=130);assert 'INSTRUMENTATION_CODE: -1' in out,out
+        out=r.adb('shell','am','instrument','-w','-e','contacts',mode,*args,probe+'/.HeldGesture',timeout=130);assert 'INSTRUMENTATION_CODE: -1' in out,out
         assert r.base.foreground()==p and r.shell('pidof',p)==pid
         result={}
         for name in names:
@@ -34,7 +35,8 @@ def run():
             with Image.open(io.BytesIO(data)) as f:assert f.size==(1440,720);result[name]=f.convert('RGB')
         return result
     def button_test(tag):
-        f=take('button',['rest','still','pressed','dragged','second','look','up','emptyDown','emptyLook'],tag)
+        ref=live_references(r,p,intro);area=str(posture_mask(ref['soloCrouch']).histogram()[-1])
+        f=take('button',['rest','still','pressed','dragged','second','look','up','emptyDown','emptyLook'],tag,('-e','crouched',area))
         def pan(a,b):
             transform,_=room_transform(f[a],f[b]);q=transform@[720,360,1];return round(math.dist(q,(720,360)),3)
         obs=dict(drag=pan('pressed','dragged'),secondLook=pan('second','look'),emptyLook=pan('emptyDown','emptyLook'),idle=pan('rest','still'),postureChanged=crouched(posture_mask(f['up']),posture_mask(f['rest'])))
@@ -53,11 +55,14 @@ def run():
         add(buttons);game=sign(1,'Install');start_room(r,p,intro);modes['buttons']=dict(game=game,button=button_test('buttons'))
         r.home();toggle(buttons,False);add(stick);game=sign(1,'Update');start_room(r,p,intro);modes['stick']=dict(game=game,stick=stick_test('left','stick'))
         r.home();toggle(buttons,True);game=sign(2,'Update');change_zone();start_room(r,p,intro);modes['both']=dict(game=game,stick=stick_test('right','switched'))
-        r.base.start(p,r.STATS_ACTIVITY);title(p);start_room(r,p,intro);modes['both']['button']=button_test('both')
+        leave_for_cold(r,p);r.base.start(p,r.STATS_ACTIVITY);title(p);start_room(r,p,intro);modes['both']['button']=button_test('both')
     finally:r.adb('uninstall',probe)
     (r.OUT/'touch-mods.json').write_text(json.dumps(dict(modes=modes,edition=r.EDITION,source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID'])),indent=2)+'\n')
 
 if __name__=='__main__':
     try:run()
     except Exception:
+        pid=r.shell('pidof',r.COPY)
+        if re.fullmatch(r'\d+',pid):
+            logs=r.adb('logcat','-d','--pid',pid,'-v','raw','-s','RotoControls:D').splitlines();print('::notice title=Touch reply timings::'+str([s for s in logs if re.fullmatch(r'Gameplay query answered=(true|false) play=(true|false) menu=(true|false) active=\d+ owner=(native|button|stick) elapsed=\d+',s)][-16:]),flush=True)
         r.screen('touch-stopped.png');print('::error title=Touch ownership trial::'+' | '.join(traceback.format_exc(limit=5).splitlines())[-1600:],flush=True);raise

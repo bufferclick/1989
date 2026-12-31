@@ -50,13 +50,13 @@ internal object SceneSkin {
                 }
             }
             if(native){for((i,bind) in binds){
-                val idx=dest.getValue(roles.getValue(i));val expected=rig.getJSONObject(idx).getJSONArray("inverseBind");need(bind.inverse().close(Basis.matrix(expected::getDouble)),"Visual has a different rest rig");skinned[i]=Mapping(idx,Basis.identity)
+                val idx=dest.getValue(nodes.getJSONObject(i).getString("name"));val expected=rig.getJSONObject(idx).getJSONArray("inverseBind");need(bind.inverse().close(Basis.matrix(expected::getDouble)),"Visual has a different rest rig");skinned[i]=Mapping(idx,Basis.identity)
             }}else{
                 // More source spine joints than destination segments is normal on
                 // Mixamo. Collapse only helpers on the SAME anatomical chain.
                 for(same in roles.entries.groupBy{it.value}.values.filter{it.size>1}){
-                    val top=same.minBy{chain(it.key).size}.key
-                    need(same.all{top in chain(it.key)},"Two armatures map to the same body part; export one character")
+                    val ordered=same.map{it.key}.sortedBy{chain(it).size};val top=ordered.first()
+                    need(ordered.zipWithNext().all{(a,b)->a in chain(b)},"Two armatures map to the same body part; export one character")
                     same.filter{it.key!=top}.forEach{roles.remove(it.key)}
                 }
                 need(roles.values.toSet().size==roles.size && listOf("Bip01 Head","Bip01 Spine","Bip01 L UpperArm","Bip01 R UpperArm").all{it in roles.values},"Couldn't identify head, torso and shoulders for automatic retargeting")

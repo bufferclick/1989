@@ -70,6 +70,21 @@ class SkinMeshTest {
             assertEquals(listOf(0,255,0,255),colour(i));assertEquals(listOf(204,64,128,255),colour(j));val skin=SkinMesh.NV*40+j*32;assertEquals(1f,v.getFloat(skin),0f);assertEquals(17,v.getInt(skin+16))}
         val ix=le(m.indices);assertEquals(listOf(0,2,1,3,5,4),(0..5).map{ix.getShort(2*it).toInt()})
     }
+    @Test fun twoMeshNodesCanUseDifferentSkinTablesForTheSamePrimitive(){
+        val dest=rig();dest.getJSONObject(6).getJSONArray("inverseBind").put(13,-1)
+        val bytes=edit { doc ->
+            val nodes=doc.getJSONArray("nodes");nodes.put(JSONObject("{name:'Other 5',children:[4]}"));nodes.put(JSONObject("{name:'Other 6',translation:[0,1,0]}"));nodes.put(JSONObject("{name:'Second garment',mesh:0,skin:1}"))
+            val roots=doc.getJSONArray("scenes").getJSONObject(0).getJSONArray("nodes");roots.put(3);roots.put(5)
+            doc.getJSONArray("skins").put(JSONObject("{joints:[4,3],skeleton:3,inverseBindMatrices:6}"))
+        }
+        val m=SkinMesh.decode(bytes,dest);assertEquals(6,m.count);assertEquals(2,m.triangles);val v=le(m.vertices)
+        assertEquals(listOf(3,3,17,5,5,6),(0 until 6).map{v.getInt(SkinMesh.NV*40+it*32+16)})
+    }
+    @Test fun humanoidMetadataAndCommonBoneAliasesDontRequireAnAssetName(){
+        assertEquals("Bip01 L UpperArm",RigFit.role("armature|mixamorig:LeftArm"));assertEquals("Bip01 R Calf",RigFit.role("calf_r"))
+        val doc=JSONObject("{extensions:{VRMC_vrm:{humanoid:{humanBones:{hips:{node:1},rightLowerArm:{node:8}}}}}}")
+        assertEquals(mapOf(1 to "Bip01 Spine",8 to "Bip01 R Forearm"),RigFit.declaredRoles(doc))
+    }
     private fun refused(bytes:ByteArray,rig:JSONArray=rig()){assertTrue("incompatible model accepted",runCatching{SkinMesh.decode(bytes,rig)}.isFailure)}
     @Test fun rejectUnmappedJointsRestMismatchAndOutOfRangeTables(){
         val name=rig();name.getJSONObject(3).put("name","Wrong root");refused(fixture,name)

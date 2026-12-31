@@ -74,6 +74,17 @@ def check(r,pkg,intro,on,initial):
         result=int(re.search(r'\d+',r.ui.wait(which).get('content-desc'))[0])
         if fraction==1.:assert result==100,(name,(x,u),at,result)
         return result
+    def exact(name,wanted):
+        # Read the real thumb control at each step. Android slider padding (and
+        # therefore the x of 100%) varies with the floating panel's width.
+        which=lambda n:n.get('package')==pkg and n.get('content-desc','').startswith(name+':')
+        x,y,u,v=bounds(r.ui.wait(which));lo=x+1;hi=u-2
+        while lo<=hi:
+            at=(lo+hi)//2;r.shell('input','tap',str(at),str((y+v)//2));got=int(re.search(r'\d+',r.ui.wait(which).get('content-desc'))[0])
+            if got==wanted:return
+            if got<wanted:lo=at+1
+            else:hi=at-1
+        raise AssertionError(('Cannot select exact value on slider',name,wanted,got,(x,y,u,v)))
     # Exercise Crouch, Discard, and check that the draft did not move it.
     # Keep that stock silhouette independent of the controls whose new gameplay
     # locations are under test. The other five drags stay in the saved draft.
@@ -102,7 +113,7 @@ def check(r,pkg,intro,on,initial):
         tap(n+' control')
         node(f'Scale: {s}%');node(f'Opacity: {a}%')
         applied[n]=[s,a]
-        assert slider('Scale',.34)==100;assert slider('Opacity',1.)==100;tap('Done')
+        exact('Scale',100);exact('Opacity',100);tap('Done')
     stick_errors={}
     def read_stick(label,wanted,tolerance):
         # A mobile canvas may re-enable independently of the Pause button
@@ -126,7 +137,8 @@ def check(r,pkg,intro,on,initial):
     hit=(target[0]+base['size']//2+5,target[1]);pause(*hit,'new-enlarged-hit')
     print('::notice title=Tested live layout::'+json.dumps(dict(stick=moved,requested=stick,defaultStick=original,gear=first,oldIgnored=True,enlargedHit=hit)),flush=True)
     assert r.shell('pidof',pkg)==oldpid,'Save left the original game process'
-    r.base.start(pkg,r.STATS_ACTIVITY);title(pkg);pid=r.shell('pidof',pkg);assert int(pid)!=int(oldpid);intro.tap(pkg,340,390);start_from_options(r,pkg,intro,'cold-live',granny=False,hud_boxes=((136,96,194,228),))
+    from local_game import leave_for_cold
+    leave_for_cold(r,pkg);r.base.start(pkg,r.STATS_ACTIVITY);title(pkg);pid=r.shell('pidof',pkg);assert int(pid)!=int(oldpid);intro.tap(pkg,340,390);start_from_options(r,pkg,intro,'cold-live',granny=False,hud_boxes=((136,96,194,228),))
     cold,raw=read_stick('live-after-cold',stick,8);second=gear(raw,initial,target,base['size']*s/100);assert abs(second['alpha']-a/100)<.19 and abs(first['size']-second['size'])<6;pause(*hit,'cold-enlarged-hit');(r.OUT/'cold-layout.png').write_bytes(raw)
     installed=r.identity(r.installed_copy(pkg));assert installed==on
     r.home();r.own('Play installed game');doc=export(custom=True);saved=doc['betterControls'];assert saved['Settings'][2:]==[s,a,True] and list(saved['Joystick'][2:])==[100,100,True]

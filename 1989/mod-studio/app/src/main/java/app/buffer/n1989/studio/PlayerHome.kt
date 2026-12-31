@@ -18,7 +18,7 @@ internal class PlayerHome(private val activity: Activity, private val artwork: M
 
     fun show(stack: Stack, source: String, next: Next, message: String,
              receipt:String?, receiptDetails:()->Unit, dismissReceipt:()->Unit,
-             global:Boolean, selectedGame:String?, toggleGlobal:(Boolean)->Unit, updatableIds:Set<String>, differences:Map<String,String>, applyUpdates:()->Unit,
+             global:Boolean, selectedGame:String?, toggleGlobal:(Boolean)->Unit, updatableIds:Set<String>, differences:Map<String,String>, applyUpdates:()->Unit, updateOne:(Library.Item)->Unit,
              add: () -> Unit, manage: (Library.Item) -> Unit, more: (View) -> Unit,
              version: String, preview: android.graphics.drawable.Drawable?, editBrand: () -> Unit, browse: () -> Unit, viewRepo: () -> Unit, details: (String) -> Unit, proceed: () -> Unit) {
         val previousY = activity.findViewById<ScrollView>(android.R.id.list)?.scrollY ?: 0
@@ -107,7 +107,7 @@ internal class PlayerHome(private val activity: Activity, private val artwork: M
                 name.addView(ui.text(title, 17, if (used) ui.ink else ui.muted, if (used) ui.bold else ui.normal))
                 name.addView(ui.text(byline, 13, ui.muted).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END })
                 if (duplicate) ui.body(name, row.id, 12)
-                if (notice != null) {
+                if (notice != null && row.id !in updatableIds) {
                     ui.gap(name, 3)
                     val badge = ui.text(notice, 11, activity.getColor(R.color.player_update_ink), ui.bold)
                     badge.background = ui.shape(activity.getColor(R.color.player_update_paper), 3)
@@ -119,6 +119,11 @@ internal class PlayerHome(private val activity: Activity, private val artwork: M
                 ui.gap(item, 8); item.addView(ui.glyph(R.drawable.ic_arrow_forward, ui.muted), ui.dp(16), ui.dp(16))
                 for (i in 0 until item.childCount) item.getChildAt(i).importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
                 body.addView(item)
+                if(row.id in updatableIds){
+                    val offer=ui.button(body,activity.getString(R.string.mod_update_available),compact=true,enabled=!busy){updateOne(row)}
+                    offer.contentDescription="Review update: $title";offer.setTextColor(activity.getColor(R.color.player_update_ink));offer.background=ui.shape(activity.getColor(R.color.player_update_paper),3)
+                    (offer.layoutParams as LinearLayout.LayoutParams).apply{marginStart=ui.dp(51);bottomMargin=ui.dp(5)}
+                }
             }
             ui.rule(body)
         }

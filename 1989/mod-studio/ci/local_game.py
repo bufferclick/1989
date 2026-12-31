@@ -13,6 +13,15 @@ def tap(pkg,x,y):
 def title(pkg):
     d.get_frame(pkg,'current-title.png',d.REFS/'before-play.png',d.TITLE);time.sleep(.8)
 
+def leave_for_cold(r,pkg):
+    """Only after the preceding foreground check PASSED. Give the game's own
+    onPause a chance to complete before deliberately creating a new process."""
+    assert r.base.foreground()==pkg
+    r.shell('input','keyevent','KEYCODE_HOME');end=time.monotonic()+15
+    while r.base.foreground() not in ('com.android.launcher3','com.google.android.apps.nexuslauncher'):
+        if time.monotonic()>=end:raise RuntimeError('Did not return to Android Home before cold launch')
+        time.sleep(.25)
+
 def balance(image):
     # Italic numerals are white in every rendering mode. Exclude saturated scenery
     # and count the distinct glyphs before OCR (a '1' must not be read as '17').

@@ -33,7 +33,7 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
     int panelDp(int n){return panel.dp(n);}void toast(String s){panel.message(s);}String hudSeed(){return game.layout;}
     void editHud(boolean pause){if(hud!=null){if(pause){covered="pause";}else panel.close();readingMenu(true);hud.edit(pause);}}
     void leaveHud(boolean returnToSettings){readingMenu(false);if(returnToSettings)panel.resumeControlsPage();}
-    void unity(String object,String method,String value){try{Class.forName("com.unity3d.player.UnityPlayer").getMethod("UnitySendMessage",String.class,String.class,String.class).invoke(null,object,method,value);}catch(ReflectiveOperationException unavailable){Log.w("RotoControls","Unity message unavailable");}}
+    void unity(String object,String method,String value){try{if(sendMessage==null)sendMessage=Class.forName("com.unity3d.player.UnityPlayer").getMethod("UnitySendMessage",String.class,String.class,String.class);sendMessage.invoke(null,object,method,value);}catch(ReflectiveOperationException unavailable){Log.w("RotoControls","Unity message unavailable");}}
 
     boolean quickTouch;
     RendererChoice graphics;
@@ -84,7 +84,7 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         if(u!=null&&u.startsWith("roto1989-game://runtime/touch/")){String key=u.substring(u.lastIndexOf('/')+1);mainQueue.post(()->{if(touches!=null)touches.reply(key);});return true;}
         if("roto1989-game://runtime/controls".equals(u)){mainQueue.post(()->{if(game.better)editHud(true);else pulse("1989 original positioning");});return true;}
         int pad="roto1989-game://runtime/hud-ready".equals(u)?-1:"roto1989-game://runtime/stick-ready".equals(u)?0:"roto1989-game://runtime/crouch-ready".equals(u)?2:-2;
-        if(pad!=-2){mainQueue.post(()->{if(touches!=null)touches.room(true);if(game.better && hud!=null)hud.atCanvas(pad);});return true;}
+        if(pad!=-2){mainQueue.post(()->{if(touches!=null)touches.canvas(pad);if(game.better && hud!=null)hud.atCanvas(pad);});return true;}
         boolean quiet="roto1989-game://runtime/audition-muted".equals(u);
         if(quiet || "roto1989-game://runtime/audition-restored".equals(u)){runOnUiThread(()->auditionGate.acknowledged(quiet));return true;}
         boolean mods="roto1989-game://settings/mods".equals(u);
@@ -185,7 +185,7 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
     @Override public void onBackPressed(){if((hud==null || !hud.cancel()) && (panel==null || !panel.back()))super.onBackPressed();}
 
     private View player;
-    private Method displayChanged;
+    private Method displayChanged, sendMessage;
     private TextureView texture;
     private TextView meter;
     private DeviceHeat heat;
@@ -276,7 +276,7 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         // evidence that this Unity instance has ever rendered an interactive title.
         boolean loading=state==null || state.getLong("1989.engine.process",-1)!=android.os.Process.getStartElapsedRealtime() || !state.getBoolean("1989.title.seen");
         titleReady=!loading;
-        super.onCreate(state);
+        super.onCreate(state);panel.prepareArt();
         FrameLayout content=findViewById(android.R.id.content);
         // A held stick and a second finger on crouch must stay in the same Unity
         // MotionEvent stream. An optional Android view mustn't split off pointer 2.
@@ -307,7 +307,7 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         if(loading)attachLoading(content);
     }
     private void attachLoading(FrameLayout root){
-        start=new StartupScreen(root,texture,()->mainQueue.post(this::sceneRevealed));
+        start=new StartupScreen(root,texture,()->titleReady,()->mainQueue.post(this::sceneRevealed));
         startupEvent("Loading caption attached");
         checkingTitle=true;mainQueue.post(pollTitle);mainQueue.postDelayed(titleDeadline,30000);
     }

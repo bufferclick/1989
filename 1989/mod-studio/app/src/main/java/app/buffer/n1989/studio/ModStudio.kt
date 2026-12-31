@@ -105,7 +105,8 @@ class ModStudio : Activity() {
     override fun onUserLeaveHint(){super.onUserLeaveHint();if(!leavingForAction)lastOffered=null}
     override fun onPause(){active=false;super.onPause()}
     override fun onStop(){updatePrefs.unregisterOnSharedPreferenceChangeListener(updateListener);super.onStop()}
-    override fun onDestroy() { updateDialog?.dismiss();if (live.render === renderer) live.render = null; super.onDestroy() }
+    private var modConfirmation:AlertDialog?=null
+    override fun onDestroy() { modConfirmation?.dismiss();updateDialog?.dismiss();if (live.render === renderer) live.render = null; super.onDestroy() }
 
     private fun installed(): File? = runCatching {
         File(packageManager.getApplicationInfo(STOCK, 0).sourceDir).takeIf { it.isFile && it.canRead() }
@@ -186,9 +187,9 @@ class ModStudio : Activity() {
             }
         }
     }
-    private fun updateMods(){
-        val offers=ModUpdates.match(live.catalogue,lib.items());if(offers.isEmpty())return
-        confirmModUpdates(this,offers.map { (row,r)-> "${row.manifest.getString("title")}: v${row.manifest.getString("version")} → v${r.version}" }) {
+    private fun updateMods(id:String?=null){
+        val offers=ModUpdates.match(live.catalogue,lib.items()).filter{id==null || it.first.id==id};if(offers.isEmpty()){live.say("That update is no longer available.");return}
+        modConfirmation=confirmModUpdates(this,offers.map { (row,r)-> "${row.manifest.getString("title")}: v${row.manifest.getString("version")} → v${r.version}" }) {
             applyOffers(offers)
         }
     }
@@ -259,7 +260,7 @@ class ModStudio : Activity() {
             prefs.getString("signedBy:$installedId",null)!=version) "To use the new game features, tap Sign Granny and confirm Android’s Update. Keep your existing game installed." else ""
         home.show(s, source, next, live.catalogueHint ?: live.note.ifBlank { updateHint }, prefs.getString("modReceipt",null),
             { detail(prefs.getString("modReceiptDetails",null).orEmpty()) },
-            { prefs.edit().remove("modReceipt").remove("modReceiptDetails").apply(); draw() },global,installedId,{ on->prefs.edit().putBoolean("globalSettings",on).remove("builtFor").apply();live.say() },audit.filter { it.canUpdate }.map { it.row.id }.toSet(),differences,::updateMods, ::addMod, { manage(it, s) }, { menu(it, s) }, version, originalIcon.drawable(s.icon,uriString!=null), ::advanced, ::browseMods, { open(PLAYER_REPO) }, ::detail) {
+            { prefs.edit().remove("modReceipt").remove("modReceiptDetails").apply(); draw() },global,installedId,{ on->prefs.edit().putBoolean("globalSettings",on).remove("builtFor").apply();live.say() },audit.filter { it.canUpdate }.map { it.row.id }.toSet(),differences,{updateMods()},{row->updateMods(row.id)}, ::addMod, { manage(it, s) }, { menu(it, s) }, version, originalIcon.drawable(s.icon,uriString!=null), ::advanced, ::browseMods, { open(PLAYER_REPO) }, ::detail) {
             when (next) { Next.PLAY -> {gameToOpen=target(s);launchInstalledGame()}; Next.CHOOSE_GAME -> pick(SOURCE); Next.SIGN -> sign(s); Next.INSTALL -> requestInstall("game"); Next.WORKING -> Unit }
         }
         if(active && !live.busy && !resultPending) window.decorView.post {
@@ -517,7 +518,7 @@ class ModStudio : Activity() {
                 val replacing=ready.mapNotNull{(_,o)->o.current?.let {revision(o.title,it,o.version)}}
                 if(replacing.isEmpty())apply() else {
                     live.say("Review the selected updates.")
-                    confirmModUpdates(this,replacing,onDecline={discard();live.say("Import cancelled. Your library hasn't changed.")},accepted=::apply)
+                    modConfirmation=confirmModUpdates(this,replacing,onDecline={discard();live.say("Import cancelled. Your library hasn't changed.")},accepted=::apply)
                 }
             }
         }

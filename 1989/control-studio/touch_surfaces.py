@@ -15,7 +15,6 @@ def inspect(level):
         asm, name = level.script(o)
         go = o.parse_monobehaviour_head().m_GameObject.m_PathID
         path = level.path(go)
-        scaler = name.endswith('CanvasScaler') and (path.endswith(('JoystickParent','CrouchButtonParent','MainUIElements','SettingsOpened')))
         if not (asm=='Assembly-CSharp' and ('Player' in path or re.search(r'touch|joystick|look|input',name,re.I))):continue
         if name in summary:continue
         v = level.typed(o)

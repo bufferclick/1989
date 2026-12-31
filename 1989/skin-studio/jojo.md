@@ -21,3 +21,16 @@ The inspected mirror copies of Jotaro Idle, Star Platinum, Kakyoin, Dio Over Hea
 * On a computer, import the character in Blender. For a movement preview, import the motion separately and select its action on the character armature in the Action Editor. Only share an action directly if the bone names, hierarchy, rest orientation and units match. Otherwise retarget the action; changing the extension is not conversion. Check feet, shoulders, crossed limbs and clothing through the whole loop.
 * For the player, export the **mesh, deform armature and clothing** from rest pose as **glTF 2.0 → GLB**, +Y up, skinning on, embedded base-colour images, no mesh compression. Leave animations off. Select the exported GLB via **Choose Granny visual**, then sign the **same game copy** and confirm Android’s **Update**. **Restore original** followed by signing restores the stock visual; no uninstall needed.
 * A `.blend`, `.dae`, animation-only FBX or a downloaded Mixamo action is **not directly playable in the Android picker**. Replacing Granny's run cycle would also require a separate animation-retargeting and state-transition implementation. These tests do not claim that feature.
+
+### Local conversion and motion preview
+
+`authoring/character.py` can convert a local FBX character and sample a separate Mixamo-style run onto an existing humanoid armature. It aligns rest-space rotations before applying them, keeps the target bone lengths and mesh weights, and omits root travel. It never downloads a character or publishes an animation. For FBX install [FBX2glTF](https://github.com/facebookincubator/FBX2glTF) on your computer; GLB inputs don't require that converter. For the optional preview install NumPy and SciPy (`python -m pip install numpy scipy`).
+
+```sh
+python authoring/character.py Character.fbx Visual.glb --fbx-tool /path/to/FBX2glTF \
+  --motion Run.fbx --preview Run-preview.glb
+```
+
+Choose **Visual.glb** in TEXTURES; open **Run-preview.glb** in Blender to inspect the motion. With an unrigged character omit the motion arguments, or auto-rig it first. The preview accepts baked STEP/LINEAR rotation channels on a humanoid with identifiable shoulders, hips/spine and head. It is not an IK/contact solver and does not infer a skeleton from the motion clip.
+
+**What was exercised:** FBX2glTF 0.9.7 converted the [three.js Mixamo example](https://github.com/mrdoob/three.js/blob/dev/examples/models/fbx/mixamo.fbx) and a separate [run FBX](https://github.com/simondevyoutube/ThreeJS_Tutorial_CharacterController/blob/main/resources/zombie/run.fbx). The development mobile reader fitted the two-skin character to 4,002 vertices / 7,966 triangles. The desktop preview produced 22 animated rotation channels over a 0.667 s loop, with the character's meshes, skins and original buffer prefix unchanged. This was a Mixamo humanoid, **not** a rigged JoJo handset test. No sample FBX or converted animation is redistributed here.

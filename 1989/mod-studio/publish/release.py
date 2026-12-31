@@ -45,7 +45,7 @@ def sha(data):
 
 
 
-def check_standalone_player(data, *, requires_visual=False):
+def check_standalone_player(data, *, requires_visual=False, edition=None):
     with zipfile.ZipFile(io.BytesIO(data)) as app:
         entries=app.namelist()
         check('AndroidManifest.xml' in entries and len(entries)==len(set(entries)) and
@@ -61,7 +61,8 @@ def check_standalone_player(data, *, requires_visual=False):
         # outer manager has the right package name and verified signature.
         host='assets/frame-meter.bin'
         if host in entries:
-            check(0<app.getinfo(host).file_size<=int((HERE.parents[1]/'performance-lab/android/host-max-bytes.txt').read_text()), 'Game host outside its packaging budget')
+            limit=98304 if edition is None or edition_code(edition)<26023 else int((HERE.parents[1]/'performance-lab/android/host-max-bytes.txt').read_text())
+            check(0<app.getinfo(host).file_size<=limit<=108544, 'Game host outside its packaging budget')
             host_bytes=app.read(host)
             check(not any(marker in host_bytes for marker in (b'RotoTestOptions',b'RotoTestWait',b'RotoTestPanel')),
                   'A non-shipping game observer cannot be published')
@@ -342,7 +343,7 @@ def main():
         if tuple(map(int,version.split('.')))>=(26,22):
             from older_evidence import evidence
             check(manager['minSdk']=='26' and json.loads((results/f'v{version}/provenance.json').read_bytes())['olderSigning']==evidence(api,REPO,BRANCH,src,version),'Older Android signing evidence changed')
-        check_standalone_player(data, requires_visual=tuple(map(int,version.split('.'))) >= (26,18))
+        check_standalone_player(data, requires_visual=edition_code(version)>=26018,edition=version)
         if rooms:
             job=jobs['rooms / separate']
             notes=api(f"check-runs/{job['id']}/annotations?per_page=100")
@@ -419,7 +420,7 @@ To use a mod, download its `.roto` separately from the [mods site](https://1989.
 
 **What changed in {version}**
 
-{edition_notes}- Each eligible mod shows **{mod_update_badge(version)}**. Tap **1 mod can be updated** (or the plural count) to replace those versions in place, then **Sign Granny** and confirm Android's game **Update**. The player update alone does not rebuild an already installed game.
+{edition_notes}- Each eligible mod shows **{mod_update_badge(version)}**. Tap **1 mod can be updated** (or the plural count) to {"review and confirm the replacements" if edition_code(version)>=26023 else "replace those versions in place"}, then **Sign Granny** and confirm Android's game **Update**. The player update alone does not rebuild an already installed game.
 - {stats_line} It displays FPS and milliseconds per delivered game frame, not network latency. Keep your existing pack family and library order.
 - {startup_line} **More options → Global settings file** exports/imports the supported local preferences as readable `global.settings`. It is not a complete save backup.
 - Leave **Global settings** on to keep using the same signed game. Do not uninstall the game or 1989 to update.

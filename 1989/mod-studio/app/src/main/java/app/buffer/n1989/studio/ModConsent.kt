@@ -8,9 +8,9 @@ internal fun revision(title:String,old:Library.Item,version:String) = "$title: v
 
 /** Discovery and the first tap only present the exact revision(s). Back, outside tap,
  * rotation, and Cancel are not approval. Stale offers are rechecked by Library.update. */
-internal fun confirmModUpdates(activity:Activity, revisions:List<String>, onDecline:()->Unit={}, accepted:()->Unit){
+internal fun confirmModUpdates(activity:Activity, revisions:List<String>, onDecline:()->Unit={}, accepted:()->Unit):AlertDialog{
     require(revisions.isNotEmpty());var approved=false
-    AlertDialog.Builder(activity).setTitle(if(revisions.size==1) "Update this mod?" else "Update ${revisions.size} mods?")
+    return AlertDialog.Builder(activity).setTitle(if(revisions.size==1) "Update this mod?" else "Update ${revisions.size} mods?")
         .setMessage(revisions.joinToString("\n")+"\n\nKeep the current order and on/off settings. Your installed game won't change until you sign and install it again.")
         .setNegativeButton("Cancel",null).setPositiveButton("Update"){_,_->approved=true;accepted()}
         .setOnDismissListener{if(!approved)onDecline()}.show()

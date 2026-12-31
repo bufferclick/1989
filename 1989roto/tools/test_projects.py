@@ -37,7 +37,8 @@ class ProjectTests(unittest.TestCase):
         by_id={r['id']:r for r in actual}
         previous_credits=by_id['buffer.no-start-credits']
         for name in ('Better-Controls','No-Start-Credits','TEXTURES'):
-            row=release(((fixtures/'public-26.19') if name=='No-Start-Credits' else official)/(name+'.roto'),[],'roto-mods-26.18')|{'requiresPlayer':'26.18'}
+            issued=fixtures/'public-26.22' if name=='Better-Controls' else fixtures/'public-26.19' if name=='No-Start-Credits' else official
+            row=release(issued/(name+'.roto'),[],'roto-mods-26.18')|{'requiresPlayer':'26.18'}
             by_id[row['id']]=row
         credits=by_id.pop('buffer.no-start-credits')
         self.assertEqual(previous_credits['bundleId'],credits['bundleId'])
@@ -59,6 +60,14 @@ class ProjectTests(unittest.TestCase):
         for bad in (b'{"editor":"other"}',b'{"editor":"better-controls","class":"alternate"}'):
             with self.assertRaises(ValueError):p.check_slots({p.BETTER:bad})
 
+    def test_independent_touch_projects_reproduce_two_single_slot_packs(self):
+        before=set()
+        for name,setting in [('No-Annoying-Controls',{'mode':'button-owns-drag'}),('Dynamic-Joystick',{'mode':'relative-stick'})]:
+            target=self.root/(name+'.roto');p.build(p.load(ROOT/(name+'.1989project')),target)
+            self.assertEqual(target.read_bytes(),(ROOT.parent/'1989/mods'/target.name).read_bytes())
+            with zipfile.ZipFile(target) as z:
+                manifest,slot=z.namelist();self.assertEqual(manifest,'manifest.json');self.assertNotIn(slot,before);before.add(slot)
+                self.assertEqual(json.loads(z.read(slot)),setting)
     def test_textures_selects_only_the_living_visual_adapter(self):
         p.build(p.load(ROOT/'TEXTURES.1989project'),self.out)
         with zipfile.ZipFile(self.out) as z, zipfile.ZipFile(ROOT.parent/'1989/mods/TEXTURES.roto') as checked:

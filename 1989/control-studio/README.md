@@ -17,3 +17,9 @@
 The same test independently moved the saved neutral stick from **(210, 522)** to **(414, 462)**, found it there after a cold launch of the **same installed APK**, and reset it to stock. Its scale/opacity preset and enlarged Pause hit target are separate build tests. The held gesture uses a self-targeted test input package, never shipped with the player or game.
 
 [Earlier fixed-delay samples](https://github.com/bufferclick/1989/actions/runs/52124428464/job/161176555714) caught a blank between the standing and crouching icons. Those are not passing examples. The fixture waits for an actual stick deflection and a visible posture before measuring the room; it does not wait for the camera motion it is supposed to test.
+
+### 26.23 development
+
+**No Annoying Controls** and **Dynamic Joystick** select different slots. Neither selects the layout editor. The game-local host checks active action faces on candidate downs; a release/cancellation ends ownership of that pointer. The extra stick uses displacement from where the finger went down. **Mod Menu → Dynamic Joystick → Settings** selects the movement area. By default it is exactly `x < width/2 && y >= height/2`, in top-left-origin gameplay coordinates. The stock stick remains available outside this area too.
+
+**Better Controls 1.1** retains the issued family UUID. Both editors project from the signed 1080-high Unity canvas and keep the editing board full size; the inspector floats over it on selection, not in a reserved strip. **Save** commits the draft. **Reset controls → Yes, I'm sure** restores the in-game defaults. Back or Cancel in the confirmation does not reset anything. “Select control” also reaches overlapping or transparent buttons. Built-in host packaging is capped at 106 KiB for the combined features (the first 26.23 R8 build measured 102,584 bytes); a size check is not an input-latency benchmark.

@@ -16,6 +16,6 @@ public final class HudGeometry {
         boolean contains(float x,float y,int width,int height,Pad p){float k=k(height,p);return Math.abs(x-cx(width,height,p))<=w*k*.5f && Math.abs(y-cy(height,p))<=h*k*.5f;}
     }
     public final Box[] faces;final Box[] hits;
-    public HudGeometry(JSONObject j)throws JSONException{faces=boxes(j.getJSONArray("faces"));hits=boxes(j.getJSONArray("hits"));if(faces.length!=6||hits.length>64)throw new JSONException("Different gameplay HUD");}
+    public HudGeometry(JSONObject j)throws JSONException{faces=boxes(j.getJSONArray("faces"));hits=boxes(j.getJSONArray("hits"));if(faces.length!=6||hits.length<6||hits.length>64)throw new JSONException("Different gameplay HUD");for(int i=0;i<6;i++)if(faces[i].family!=i)throw new JSONException("Different control order");for(Box b:hits)if(b.family<0 || b.family>=6 || b.w<=0 || b.h<=0)throw new JSONException("Invalid control rectangle");}
     static Box[] boxes(JSONArray a)throws JSONException{Box[] v=new Box[a.length()];for(int i=0;i<v.length;i++)v[i]=new Box(a.getJSONArray(i));return v;}
 }

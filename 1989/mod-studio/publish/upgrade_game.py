@@ -109,6 +109,9 @@ def sign(r,count,action,label,player,entry_images=None):
             from read_game_frame import handoff_state
             handoff_state(r,first)
             raise
+    if first is not None:
+        from local_game import leave_for_cold
+        leave_for_cold(r,r.COPY)
     r.base.start(r.COPY,r.STATS_ACTIVITY)
     try:
         try:r.base.get_frame(r.COPY,label+'-title.png',r.base.REFS/'before-play.png',r.base.TITLE,detect_home=True)

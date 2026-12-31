@@ -17,7 +17,9 @@ internal class GameCatalogue(c:Context, stack:Stack, cards:List<ModDirectory.Car
     val rows=JSONArray()
     val art=mutableMapOf<String,ByteArray>()
     private val explanations=mapOf(
-        BETTER to "Move the six gameplay controls and change their size and opacity. Open Settings here or Controls Positioning in Pause. Save keeps the layout in this game without signing again.",
+        BUTTON_DRAG to "A drag starting on a gameplay button does not steer the camera. Use another finger in open space to look.",
+        DYNAMIC_STICK to "Keep the ordinary stick, or hold and drag in your movement zone. Settings lets you change the zone; the default is the bottom-left quarter.",
+        BETTER to "Move the six gameplay controls at gameplay size. Tap a control to adjust its size or opacity, or confirm Reset controls to restore defaults. Open Settings here or Controls Positioning in Pause. Save keeps the layout in this game without signing again.",
         MUSIC to "Pick separate songs for the title, the house and a chase. Compare each file with the original before updating the game. Spider encounters can use the chase selection too.",
         INVENTORY to "Unlock missing local inventory colours and coin-shop items. Existing purchases, equipped colours and your coin balance are kept.",
         STATS to "Shows incoming game frames and frame time. Choose which readings to display, their colour and their corner. These changes take effect while you play.",

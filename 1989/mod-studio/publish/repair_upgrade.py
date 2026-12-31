@@ -195,6 +195,7 @@ def preflight():
     check_players(old,new,issued,r.EDITION)
     r.D=r.base.D=temp/'retention';r.OUT=r.base.OUT=r.D/'frames';r.OUT.mkdir(parents=True)
     r.install_stock(r.APK);r.shell('svc','wifi','disable');r.shell('svc','data','disable')
+    if prior=='26.22':r.shell('setprop','log.tag.RotoStartup','DEBUG')
     assert 'Success' in r.adb('install',previous);r.home(prior)
     r.shell('dumpsys','SurfaceFlinger','--timestats','-enable')
     def installed(action):
@@ -239,7 +240,20 @@ def preflight():
     before=sign('Install')
     # Initialize the issued predecessor from its launcher. No candidate or populated
     # save exists yet; the installer-first Play check for the successor stays strict.
-    if prior=='26.22':r.base.start(r.COPY,r.STATS_ACTIVITY);title(r.COPY)
+    if prior=='26.22' and not original_cold:
+        from local_game import leave_for_cold
+        leave_for_cold(r,r.COPY);r.base.start(r.COPY,r.STATS_ACTIVITY);title(r.COPY)
+    if prior=='26.22':
+        # The old stable caption can reveal scenery before its Play branch is
+        # interactive. Wait for that issued process's real acknowledgement, not
+        # a longer sleep or a repeated Play. Failure here is pre-seed, not loss.
+        pid=r.shell('pidof',r.COPY);assert re.fullmatch(r'\d+',pid);end=time.monotonic()+32
+        while True:
+            assert r.base.foreground()==r.COPY and r.shell('pidof',r.COPY)==pid
+            trace=r.adb('logcat','--pid',pid,'-d','-v','raw','-s','RotoStartup:D').splitlines()
+            if 'Play branch ready' in trace:break
+            assert time.monotonic()<end and 'Fail open without Play signal' not in trace,'Public 26.22 did not confirm readiness before seeding'
+            time.sleep(.25)
     enter_hud(r.COPY,r.intro_tools(),'before-update');r.shell('input','keyevent','KEYCODE_HOME');time.sleep(1.5)
     populated=seed(r,prior)
     # 26.22 correctly offers Play instead of re-signing an identical game.

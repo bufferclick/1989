@@ -36,7 +36,6 @@ class TexturesActivity : Activity(){
         scroll.addView(body);panel.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
         info=TextView(this).apply{textSize=16f;setPadding(0,dp(4),0,dp(6))}
         body.addView(info);info.text=if(SkinProfile.current(this,profile)==null)"Original Granny visual" else "Custom Granny visual selected"
-        body.addView(TextView(this).apply{text="Choose a character in its neutral pose. Humanoid and Mixamo rigs keep their weights; separate clothing can share the skeleton. Unrigged GLBs get estimated weights and may bend poorly, especially in a posed model. Embedded base colours are baked into a game texture. Dense meshes are optimized on import. Granny uses her own skeleton, motion and hitbox. An embedded animation or a motion-only FBX does not replace her run. Sign and install again to apply."})
         fun button(name:String,tap:()->Unit)=Button(this).also { b->
             b.text=name;b.isAllCaps=false;b.setOnClickListener{tap()};actions.add(b)
         }
@@ -50,6 +49,7 @@ class TexturesActivity : Activity(){
                     .onSuccess{info.text="Original selected. Sign and install to apply."}
                     .onFailure{info.text="Could not restore the original selection."}}.show()
         })
+        body.addView(TextView(this).apply{text="Choose a neutral-pose GLB with embedded colours. Humanoid rigs can keep their weights; static meshes get estimated weights and may bend poorly. Granny keeps her motion and hitbox. A motion-only FBX isn't a character. Sign and install to apply."})
         val footer=LinearLayout(this);panel.addView(footer,-1,-2)
         footer.addView(button("Close"){finish()},LinearLayout.LayoutParams(0,-2,1f))
         footer.addView(button("Return to 1989"){

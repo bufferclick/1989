@@ -29,7 +29,7 @@ internal object EditionMods {
                 card.version==old.version && next!=null && ManagerOffer.editionCode(next.minimum)>=26023 &&
                 ManagerOffer.editionCode(player)>=ManagerOffer.editionCode(next.minimum) &&
                 PackageFormat.versionCode(next.version)>PackageFormat.versionCode(old.version))
-                card.copy(version=next.version,release=next,family=next) else card
+                card.copy(description=known.getValue(BETTER).description,version=next.version,release=next,family=next) else card
         }
         val extra=issued.mapNotNull { r->
             val info=known[r.id] ?: return@mapNotNull null

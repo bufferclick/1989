@@ -8,9 +8,10 @@ python3 "$here/../../local-game/portable_keys.py" "$RUNNER_TEMP/granny-legacy-v1
 javac --release 8 -classpath "$android:$tmp/api" -d "$tmp/own" "$here"/src/app/buffer/n1989/game/*.java "$here"/shared/app/buffer/n1989/game/*.java "$tmp/StockSettingsNames.java"
 # Compile regressions separately: no test class goes in stats.jar or the game.
 mkdir "$tmp/tests"
-javac --release 8 -classpath "$android:$tmp/own" -d "$tmp/tests" "$here/test/RendererChoiceTest.java" "$here/test/AuditionMuteTest.java" "$here/test/TitleOutputTest.java" "$here/test/NativeTitleTest.java"
+javac --release 8 -classpath "$android:$tmp/own" -d "$tmp/tests" "$here/test/RendererChoiceTest.java" "$here/test/AuditionMuteTest.java" "$here/test/TitleOutputTest.java" "$here/test/TouchRouteTest.java" "$here/test/NativeTitleTest.java"
 java -cp "$tmp/tests:$tmp/own:$android" app.buffer.n1989.game.RendererChoiceTest
 java -cp "$tmp/tests:$tmp/own" app.buffer.n1989.game.AuditionMuteTest
+java -cp "$tmp/tests:$tmp/own" app.buffer.n1989.game.TouchRouteTest
 java -cp "$tmp/tests:$tmp/own" app.buffer.n1989.game.TitleOutputTest
 java -cp "$tmp/tests:$tmp/own" app.buffer.n1989.game.NativeTitleTest
 jar cf "$tmp/compile-only.jar" -C "$tmp/api" .; jar cf "$tmp/stats.jar" -C "$tmp/own" .
@@ -28,7 +29,7 @@ python3 - "$tmp/dex/classes.dex" "$out" "$here/host-max-bytes.txt" <<'PY'
 import hashlib,json,sys,struct,zipfile,os
 from pathlib import Path
 b=Path(sys.argv[1]).read_bytes(); dest=Path(sys.argv[2]);limit=int(Path(sys.argv[3]).read_text())
-assert b.startswith(b'dex\n') and 1024 <= len(b) <= limit <= 114688, f'Built-in host {len(b)} bytes, budget {limit}'
+assert b.startswith(b'dex\n') and 1024 <= len(b) <= limit <= 108544, f'Built-in host {len(b)} bytes, budget {limit}'
 # Verify defined classes (not referenced framework classes) in the emitted DEX.
 def defined_classes(data):
     ns,strings,nt,types=struct.unpack_from('<IIII',data,56);nc,defs=struct.unpack_from('<II',data,96)

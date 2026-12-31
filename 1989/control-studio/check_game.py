@@ -27,6 +27,8 @@ def check(*,held=False):
         except Exception as exc:
             held_failure=exc;r.screen('gesture-stopped.png');print('::error title=Held gesture::'+str(exc)[:1600],flush=True)
         # Fresh game session for the independent placement tests, no library edits.
+        from local_game import leave_for_cold
+        if held_failure is None:leave_for_cold(r,pkg)
         r.base.start(pkg,r.STATS_ACTIVITY);title(pkg);start_room(r,pkg,intro)
     else:play('stock-layout')
     from live_device import check as observe_live
