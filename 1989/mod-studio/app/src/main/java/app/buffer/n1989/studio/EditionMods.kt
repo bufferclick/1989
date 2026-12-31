@@ -7,6 +7,8 @@ import app.buffer.n1989.ManagerOffer
 internal object EditionMods {
     private data class Info(val family:String,val title:String,val category:String,val description:String)
     private val known=mapOf(
+        "buffer.dynamic-joystick" to Info("2940ff72-0ee1-4a08-a46a-703f5d164ef6", "Dynamic Joystick", "Gameplay", "Keep the normal stick, or start a movement drag anywhere in your joystick zone. The default is the bottom-left quarter of the game."),
+        "buffer.no-annoying-controls" to Info("9b82ea7b-fa3b-46e0-80de-9ad77fe12ec2", "No Annoying Controls", "Gameplay", "Hold and drag a gameplay button without steering the camera. A separate finger can still look around."),
         "buffer.custom-music" to Info("5ad68a54-02c9-4141-ad86-cec58771c4dd", "Custom Music", "Gameplay",
             "Choose separate song files for the title, ordinary gameplay and chase in Mod Menu. Optionally include spider encounters. Sign again to apply your tracks."),
         "buffer.unlock-all" to Info("8875e11d-5a4b-4656-aa0a-7b8d7c1f12e4", "Unlock All", "Gameplay",
@@ -33,7 +35,7 @@ internal object EditionMods {
         if(ManagerOffer.editionCode(player)<26022 || family.listing!=null || family.version!="1.0" ||
             card.version!=family.version || card.key!=family.id)return null
         return when(family.id to family.bundle){
-            "buffer.better-controls" to "bb038577-0a46-4b75-baa8-6a6459fca4dd" -> "Move the six gameplay controls and adjust scale and opacity. In the updated game, open Pause → Controls Positioning, drag a face, then Test or Save. Apply to all copies appearance only. Saving a layout does not need another game update."
+            "buffer.better-controls" to "bb038577-0a46-4b75-baa8-6a6459fca4dd" -> if(ManagerOffer.editionCode(player)>=26023) "Drag controls on the full game viewport. Tap one for size and opacity. Save keeps your layout; Reset controls asks before restoring defaults." else "Move the six gameplay controls and adjust scale and opacity. In the updated game, open Pause → Controls Positioning, drag a face, then Test or Save. Apply to all copies appearance only. Saving a layout does not need another game update."
             "buffer.custom-music" to "5ad68a54-02c9-4141-ad86-cec58771c4dd" -> "Choose separate files for title, gameplay and chase. Compare Selected with Original without installing anything. One game Update applies the pending songs together. Spider encounters can use the chase selection too."
             else -> null
         }

@@ -72,6 +72,8 @@ def build(bank,level,entry,roots):
                 targets[d].append(anim(go,clips))
             bank.existing(cur)['m_Children'].append(ref(rt.path_id));t['m_Father']=ref(cur)
         for d,values in targets.items():receive('1989 '+key+' '+d,values)
+    from touch_signals import install
+    install(bank,level,entry,level.typed(entry)['m_OnClick']['m_PersistentCalls']['m_Calls'])
     # Keep Pause open behind the touch shield. Resume remains the real game's action.
     e=bank.existing(entry.path_id);calls=e['m_OnClick']['m_PersistentCalls']['m_Calls'];c=copy.deepcopy(calls[-1]);c.update(m_Target=ref(0),m_TargetAssemblyTypeName='UnityEngine.Application, UnityEngine.CoreModule',m_MethodName='OpenURL',m_Mode=5,m_CallState=2);c['m_Arguments']['m_StringArgument']='roto1989-game://runtime/controls';e['m_OnClick']['m_PersistentCalls']['m_Calls']=[x for x in calls if x['m_MethodName']=='Play']+[c]
     # These are three separately activated root Canvases, NOT children of the

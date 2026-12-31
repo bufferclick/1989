@@ -15,6 +15,7 @@ TITLE, WAKE, EXPORT, ICON = 'overlay/menu/subtitle.txt','overlay/player/wake.jso
 CLOCK, GRAVITY, INTRO = 'overlay/game/clock.json', 'overlay/world/gravity.json', 'overlay/player/intro.json'
 WORLD = {CLOCK: ('scale',(0.5,1,2,4)), GRAVITY: ('multiplier',(0.5,1,1.5,2)), INTRO: ('scale',(20,))}
 TEXTURES = 'overlay/actors/granny-visual.json'
+TOUCH = {'overlay/controls/button-drag.json':'button-owns-drag','overlay/controls/dynamic-stick.json':'relative-stick'}
 BETTER = 'overlay/controls/editor.json'
 OPTIMIZED = 'overlay/graphics/render-budget.json'
 STATS = 'overlay/hud/performance.json'
@@ -26,7 +27,7 @@ ROOMS = ['basement','living-room','bedroom','middle-floor']
 LIBRARY_ICON = 'overlay/library/icon.png'  # presentation only; never a launcher or a winning game slot
 MUSIC = 'overlay/audio/music.json'
 UNLOCK = 'overlay/inventory/unlock.json'
-SLOTS = {MUSIC,UNLOCK,TEXTURES,BETTER,OPTIMIZED,ROOM_SELECTOR,LIBRARY_ICON,START_CREDITS,TITLE,WAKE,EXPORT,ICON,STATS,SATURATION,MENU,*WORLD}
+SLOTS = {*TOUCH,MUSIC,UNLOCK,TEXTURES,BETTER,OPTIMIZED,ROOM_SELECTOR,LIBRARY_ICON,START_CREDITS,TITLE,WAKE,EXPORT,ICON,STATS,SATURATION,MENU,*WORLD}
 
 def new():
     bundle=compiler.new_bundle()
@@ -90,6 +91,8 @@ def check_slots(parts):
             if json.loads(b.decode())!=expected:raise ValueError('Use the built-in music or local inventory profile.')
         elif key==TEXTURES:
             if json.loads(b.decode())!={'profile':'living-granny'}:raise ValueError('Use the living Granny visual profile.')
+        elif key in TOUCH:
+            if json.loads(b.decode())!={'mode':TOUCH[key]}:raise ValueError('Unsupported gameplay touch mode.')
         elif key==BETTER:
             if json.loads(b.decode())!={'editor':'better-controls'}:raise ValueError('Use the built-in Better Controls editor.')
         elif key==OPTIMIZED:

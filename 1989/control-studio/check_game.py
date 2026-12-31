@@ -18,7 +18,7 @@ def check(*,held=False):
         for name in src.namelist():
             b=src.read(name);dst.writestr(name,json.dumps(json.loads(b)|dict(version='0.9')).encode() if name=='manifest.json' else b)
     r.ui.push(old,old.name);r.add(old.name);r.click('Better Controls, By bufferclick, In use');r.click('Turn off')
-    r.ui.push(f,f.name);r.add(f.name);r.own('1 mod updated');r.home();r.own('1 mod updated');r.screen('mods-updated-files.png');r.click('Details');r.own('Better Controls: v0.9 → v1.0',how='prefix');r.click('OK');r.click('Dismiss');r.click('Better Controls, By bufferclick, Off');r.click('Turn on')
+    r.ui.push(f,f.name);r.add(f.name);r.own('Update this mod?');r.shell('input','keyevent','KEYCODE_BACK');r.own('Import cancelled.',how='prefix');r.own('Better Controls, By bufferclick, Off');r.add(f.name);r.own('Update this mod?');r.pos('Update');r.own('1 mod updated');r.home();r.own('1 mod updated');r.screen('mods-updated-files.png');r.click('Details');r.own('Better Controls: v0.9 → v1.0',how='prefix');r.click('OK');r.click('Dismiss');r.click('Better Controls, By bufferclick, Off');r.click('Turn on')
     print('::notice title=Files update receipt::An installed, disabled Better Controls 0.9 was replaced by 1.0. The receipt survived re-entry, showed old and new versions, and dismissal preserved the off state.',flush=True)
     pkg=r.COPY;intro=r.intro_tools()
     def sign(n,kind):r.ui.tap(r.tap_sign(n,kind));r.opened_game(pkg);title(pkg)

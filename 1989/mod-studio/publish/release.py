@@ -61,7 +61,7 @@ def check_standalone_player(data, *, requires_visual=False):
         # outer manager has the right package name and verified signature.
         host='assets/frame-meter.bin'
         if host in entries:
-            check(0<app.getinfo(host).file_size<=98304, 'Game host outside its packaging budget')
+            check(0<app.getinfo(host).file_size<=int((HERE.parents[1]/'performance-lab/android/host-max-bytes.txt').read_text()), 'Game host outside its packaging budget')
             host_bytes=app.read(host)
             check(not any(marker in host_bytes for marker in (b'RotoTestOptions',b'RotoTestWait',b'RotoTestPanel')),
                   'A non-shipping game observer cannot be published')

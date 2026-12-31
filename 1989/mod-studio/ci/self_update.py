@@ -97,7 +97,8 @@ def rehearse():
         for label in marked:ui.control(label)
         ui.control(want[-1]);screen('mod-update-badges.png')
         assert not any(ui.label(n)=='update available' and n.get('clickable')=='true' for n in ui.tree())
-        ui.tap(ui.control('2 mods can be updated',down=False));base.own('2 mods updated');assert order()==want
+        ui.tap(ui.control('2 mods can be updated',down=False));base.own('Update 2 mods?');ui.shell('input','keyevent','KEYCODE_BACK');ui.control(marked[0]);ui.control(marked[1]);
+        ui.tap(ui.control('2 mods can be updated',down=False));base.own('Update 2 mods?');ui.tap(ui.wait(lambda n:n.get('resource-id','').endswith('/button1') and ui.label(n).casefold()=='update'));base.own('2 mods updated');assert order()==want
         base.start(pkg,activity);base.own('2 mods updated');ui.tap(ui.control('Details'))
         ui.wait(lambda n:n.get('package')==pkg and all(v in ui.label(n) for v in ['Performance Stats: v1.1 → v','Fast Intro mod: v','Sign and install']))
         ui.tap(ui.control('OK'));screen('mods-updated.png');ui.tap(ui.control('Dismiss'));assert order()==want

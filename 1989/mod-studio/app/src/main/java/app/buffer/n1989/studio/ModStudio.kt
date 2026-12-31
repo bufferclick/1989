@@ -188,6 +188,11 @@ class ModStudio : Activity() {
     }
     private fun updateMods(){
         val offers=ModUpdates.match(live.catalogue,lib.items());if(offers.isEmpty())return
+        confirmModUpdates(this,offers.map { (row,r)-> "${row.manifest.getString("title")}: v${row.manifest.getString("version")} → v${r.version}" }) {
+            applyOffers(offers)
+        }
+    }
+    private fun applyOffers(offers:List<Pair<Library.Item,ModUpdates.Release>>){
         val c=applicationContext
         work("Updating mods…") { status ->
             val changed=mutableListOf<String>();val failed=mutableListOf<String>()
@@ -484,10 +489,38 @@ class ModStudio : Activity() {
             main.post { live.busy = false; live.say(result.getOrElse { "Could not finish: ${it.localizedMessage ?: it.javaClass.simpleName}" }) }
         }
     }
-    private fun install(c: Context, input: InputStream):Library.Imported {
-        val tmp = File.createTempFile("import-", ".roto", c.cacheDir)
-        return try { tmp.outputStream().use { PackageFormat.transfer(input, it, PackageFormat.MAX_ARCHIVE) }; Library(c).importSelected(tmp, Packs::validate) }
-        finally { tmp.delete() }
+    private fun reviewFiles(files:List<Uri>){
+        if(live.busy)return
+        live.busy=true;live.say("Checking mods…")
+        val c=applicationContext
+        live.worker.execute {
+            val ready=mutableListOf<Pair<File,Library.FileOffer>>();val failed=mutableListOf<String>()
+            for(u in files)runCatching {
+                require(u.scheme=="content");val f=File.createTempFile("picked-",".roto",c.cacheDir)
+                try {
+                    requireNotNull(c.contentResolver.openInputStream(u)).use{src->f.outputStream().use{out->PackageFormat.transfer(src,out,PackageFormat.MAX_ARCHIVE)}}
+                    ready+=f to lib.review(f,Packs::validate)
+                }catch(e:Exception){f.delete();throw e}
+            }.onFailure { failed+=it.localizedMessage ?: "Invalid pack" }
+            runOnUiThread {
+                live.busy=false
+                fun discard(){ready.forEach{it.first.delete()}}
+                if(isDestroyed || isFinishing){discard();live.say("Import cancelled.");return@runOnUiThread}
+                fun apply(){work("Importing mods…") {
+                    val added=mutableListOf<String>();val changed=mutableListOf<String>()
+                    try {for((file,offer) in ready)runCatching {
+                        val old=offer.current
+                        if(old==null){lib.install(file,Packs::validate);added+="${offer.title} v${offer.version}"}
+                        else{lib.update(file,old,requireNotNull(offer.bundle),offer.version,Packs::validate);changed+=revision(offer.title,old,offer.version)}
+                    }.onFailure{failed+=it.localizedMessage ?: "Invalid pack"};reportChanges(changed,added,failed)} finally{discard()}
+                }}
+                val replacing=ready.mapNotNull{(_,o)->o.current?.let {revision(o.title,it,o.version)}}
+                if(replacing.isEmpty())apply() else {
+                    live.say("Review the selected updates.")
+                    confirmModUpdates(this,replacing,onDecline={discard();live.say("Import cancelled. Your library hasn't changed.")},accepted=::apply)
+                }
+            }
+        }
     }
     private fun sign(s: Stack) {
         fun start() {
@@ -581,14 +614,7 @@ class ModStudio : Activity() {
             val clip = data.clipData; val count = clip?.itemCount ?: 1
             if (count !in 1..16) { live.say("Choose up to 16 mods at once."); return }
             val files = (clip?.let { a -> (0 until count).mapNotNull { a.getItemAt(it).uri } } ?: listOfNotNull(data.data)).distinct()
-            work("Checking mods…") {
-                val changed=mutableListOf<String>();val added=mutableListOf<String>();val failed=mutableListOf<String>()
-                for(u in files) runCatching {
-                    require(u.scheme=="content");requireNotNull(c.contentResolver.openInputStream(u)).use { install(c,it) }
-                }.onSuccess { row -> (if(row.from==null) added else changed).add(row.description) }
-                 .onFailure { failed += it.localizedMessage ?: "invalid pack" }
-                reportChanges(changed,added,failed)
-            }; return
+            reviewFiles(files); return
         }
         val uri = data.data?.takeIf { it.scheme == "content" } ?: return
         when (code) {

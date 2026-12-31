@@ -20,9 +20,11 @@ def source(raw,rows,banks,tex):
     assert len(pixels)==n
     return dict(w=w,h=h,format=fmt,blocks=blocks,sha256=hashlib.sha256(pixels).hexdigest()),bytes(pixels)
 
-def describe(apk,references=None):
+def describe(apk,references=None,geometry=None):
     with stock_zip(apk) as z:
         raw=z.read(ASSET);level=Level(z,raw);title=read(select(raw,re.compile(r'sharedassets0\.assets'))[0]['sharedassets0.assets'])
+    sys.path.insert(0,str(ROOT/'control-studio'));from play_geometry import surfaces
+    if geometry is not None:geometry.write_text(json.dumps(surfaces(level),separators=(",",":")))
     _,_,rows,banks=directory(raw);spec={};images={}
     for key,(idx,name) in SPRITES.items():
         sprite=level.shared.objects[idx].read_typetree();rd=sprite['m_RD'];assert sprite['m_Name']==name and rd['settingsRaw']==64
@@ -55,4 +57,4 @@ def describe(apk,references=None):
         for key,img in images.items():img.save(references/(key+'.png'))
     return spec
 
-if __name__=='__main__':Path(sys.argv[2]).write_text(json.dumps(describe(Path(sys.argv[1]),Path(sys.argv[3]) if len(sys.argv)>3 else None),separators=(',',':')))
+if __name__=='__main__':Path(sys.argv[2]).write_text(json.dumps(describe(Path(sys.argv[1]),Path(sys.argv[3]) if len(sys.argv)>3 else None,Path(sys.argv[2]).with_name("play-geometry.json")),separators=(',',':')))

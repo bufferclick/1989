@@ -44,13 +44,13 @@ internal class StudioPlan(c:Context,private val stack:Stack,private val global:B
     private val optimized=stack.optimized && modes.use("budget")
     private val sceneKey=(if(stack.title!=null) "t" else "-")+(if(stack.intro && modes.use("intro")) "i" else "-")
     private val roomKey=sceneKey+(if(stack.selectGrannyRoom) "r" else "-")
-    private val mixedKey=roomKey+(if(stack.better) "b" else "-")
+    private val mixedKey=roomKey+(if(stack.controlScene) "b" else "-")
     private val rooms=when {
         skin!=null && mixedKey!="----" -> read(c,"visual-$mixedKey.json").also { require(it.getString("stock")==STOCK_SHA && it.getString("key")==mixedKey) }
         skin!=null -> skin
-        else -> read(c,when { stack.better->"controls.json";stack.selectGrannyRoom->"room-layouts.json";else->"base-layouts.json" }).let { all->
+        else -> read(c,when { stack.controlScene->"controls.json";stack.selectGrannyRoom->"room-layouts.json";else->"base-layouts.json" }).let { all->
             require(all.getString("stock")==STOCK_SHA && all.getInt("schema")==1)
-            all.getJSONObject("variants").getJSONObject(if(stack.better) roomKey else sceneKey)
+            all.getJSONObject("variants").getJSONObject(if(stack.controlScene) roomKey else sceneKey)
         }
     }
     override val extraImages=if(stack.icon==null) emptySet() else spec.getJSONObject("icons").keys().asSequence().toSet()
@@ -58,7 +58,7 @@ internal class StudioPlan(c:Context,private val stack:Stack,private val global:B
     private val context=c
     private val catalogue=GameCatalogue(c,stack,cards)
     override fun presentation(stock:java.util.zip.ZipFile)=catalogue.art.toMutableMap().also { out->if(stack.better)for((key,bmp) in ControlFaces.read(context,stock)){val bytes=ByteArrayOutputStream();try{check(bmp.compress(Bitmap.CompressFormat.PNG,100,bytes))}finally{bmp.recycle()};out["pad-$key.png"]=bytes.toByteArray()} }
-    override val gameConfig=("format=runtime/2\nhudSeed=${controls?.encode().orEmpty()}\nedition=${c.packageManager.getPackageInfo(c.packageName,0).versionName}\nlibraryStamp=${GameChanges.library(stack)}\nvisual=${if(stack.textures)SkinProfile.current(c,scope).orEmpty() else ""}\ntracks=${encoded((music?.installed ?: JSONObject()).toString())}\nintroMode=${stack.intro && modes.use("intro")}\nmeter=${stack.stats}\ncatalogue=${encoded(catalogue.rows.toString())}\nmanager=$manager\nprofile=$scope\nbetter=${stack.better}\noptimized=$optimized\nsaturation=${stack.saturation}\nmenu=${stack.menu?.let { android.util.Base64.encodeToString(it.toString().toByteArray(Charsets.UTF_8),android.util.Base64.NO_WRAP) } ?: ""}\n"+
+    override val gameConfig=("format=runtime/2\ngeometry=${if(stack.controlScene)encoded(read(c,"play-geometry.json").toString()) else ""}\nhudSeed=${controls?.encode().orEmpty()}\nedition=${c.packageManager.getPackageInfo(c.packageName,0).versionName}\nlibraryStamp=${GameChanges.library(stack)}\nvisual=${if(stack.textures)SkinProfile.current(c,scope).orEmpty() else ""}\ntracks=${encoded((music?.installed ?: JSONObject()).toString())}\nintroMode=${stack.intro && modes.use("intro")}\nmeter=${stack.stats}\ncatalogue=${encoded(catalogue.rows.toString())}\nmanager=$manager\nprofile=$scope\nbetter=${stack.better}\nbuttonDrag=${BUTTON_DRAG in stack.winners}\ndynamicStick=${DYNAMIC_STICK in stack.winners}\noptimized=$optimized\nsaturation=${stack.saturation}\nmenu=${stack.menu?.let { android.util.Base64.encodeToString(it.toString().toByteArray(Charsets.UTF_8),android.util.Base64.NO_WRAP) } ?: ""}\n"+
             (if(global) "settingsTransfer=merge/1\nrendererReset=auto/1\nsettingsManager=${c.packageName}\nsettingsSigner=${hash(ApkIdentity.signers(c.packageManager.getPackageInfo(c.packageName,ApkIdentity.flags)).single().toByteArray())}\n" else "")).toByteArray(Charsets.US_ASCII)
     override val frameMeter= read(c,"frame-meter.json").let { spec ->
         val data=c.assets.open("frame-meter.bin").use { it.readBytes() };require(data.size==spec.getInt("bytes") && hash(data)==spec.getString("sha256"));spec.getString("member") to data

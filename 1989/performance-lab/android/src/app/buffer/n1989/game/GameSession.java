@@ -9,9 +9,9 @@ import java.util.Properties;
 /** Only in the locally signed 1.3.3 game. No external storage, other app, account,
  * purchase flag, achievement or user-selected preference name is accessed here. */
 final class GameSession {
-    final boolean meter,better;
+    final boolean meter,better,buttonDrag,dynamicStick;
     final org.json.JSONArray catalogue;
-    final String manager,profile,layout;
+    final String manager,profile,layout;final HudGeometry geometry;
     final float saturation;
     final org.json.JSONObject menu;
     final boolean needsImage;
@@ -40,10 +40,12 @@ final class GameSession {
         catch (IOException e) { throw new IllegalStateException("Missing signed game configuration", e); }
         manager=config.getProperty("manager", "");profile=config.getProperty("profile", "global");
         layout=config.getProperty("hudSeed","");better=Boolean.parseBoolean(config.getProperty("better","false"));
+        buttonDrag="true".equals(config.getProperty("buttonDrag"));dynamicStick="true".equals(config.getProperty("dynamicStick"));
         meter = "true".equals(config.getProperty("meter"));
         saturation = Float.parseFloat(config.getProperty("saturation"));
         String encoded=config.getProperty("menu", "");
         try {
+            geometry=better||buttonDrag||dynamicStick?new HudGeometry(new org.json.JSONObject(new String(android.util.Base64.decode(config.getProperty("geometry",""),0),java.nio.charset.StandardCharsets.UTF_8))):null;
             catalogue=new org.json.JSONArray(new String(android.util.Base64.decode(config.getProperty("catalogue","W10="),android.util.Base64.NO_WRAP),java.nio.charset.StandardCharsets.UTF_8));
             menu=encoded.isEmpty()?null:new org.json.JSONObject(new String(android.util.Base64.decode(encoded,android.util.Base64.NO_WRAP),java.nio.charset.StandardCharsets.UTF_8));
             boolean image=meter || saturation!=1f;

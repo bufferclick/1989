@@ -1,0 +1,13 @@
+{
+  "schema": 2,
+  "bundleUuid": "9b82ea7b-fa3b-46e0-80de-9ad77fe12ec2",
+  "modId": "buffer.no-annoying-controls",
+  "creator": "bufferclick",
+  "version": "1.0",
+  "apkName": "MyCoolMod.apk",
+  "appName": "",
+  "bundleId": "app.buffer.n1989.grannylegacy.modded",
+  "iconFile": "",
+  "modFolder": "mods-src/no-annoying-controls",
+  "modTitle": "No Annoying Controls"
+}

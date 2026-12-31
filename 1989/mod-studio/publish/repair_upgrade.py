@@ -236,7 +236,11 @@ def preflight():
                 print('::notice title=Save readback after an unmatched title::'+json.dumps(evidence),flush=True)
             raise
         return installed(action)
-    before=sign('Install');enter_hud(r.COPY,r.intro_tools(),'before-update');r.shell('input','keyevent','KEYCODE_HOME');time.sleep(1.5)
+    before=sign('Install')
+    # Initialize the issued predecessor from its launcher. No candidate or populated
+    # save exists yet; the installer-first Play check for the successor stays strict.
+    if prior=='26.22':r.base.start(r.COPY,r.STATS_ACTIVITY);title(r.COPY)
+    enter_hud(r.COPY,r.intro_tools(),'before-update');r.shell('input','keyevent','KEYCODE_HOME');time.sleep(1.5)
     populated=seed(r,prior)
     # 26.22 correctly offers Play instead of re-signing an identical game.
     # Change only its display name so the old public player can stage an update

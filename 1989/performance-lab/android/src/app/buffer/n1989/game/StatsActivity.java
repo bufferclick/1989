@@ -29,9 +29,9 @@ import java.util.Locale;
  */
 public final class StatsActivity extends UnityPlayerActivity implements TextureView.SurfaceTextureListener {
     private GameSession game;
-    private PlayerPanel panel;private LiveHud hud;
+    PlayerPanel panel;private LiveHud hud;private GameplayTouches touches;private String covered;
     int panelDp(int n){return panel.dp(n);}void toast(String s){panel.message(s);}String hudSeed(){return game.layout;}
-    void editHud(boolean pause){if(hud!=null){panel.close();readingMenu(true);hud.edit(pause);}}
+    void editHud(boolean pause){if(hud!=null){if(pause){covered="pause";}else panel.close();readingMenu(true);hud.edit(pause);}}
     void leaveHud(boolean returnToSettings){readingMenu(false);if(returnToSettings)panel.resumeControlsPage();}
     void unity(String object,String method,String value){try{Class.forName("com.unity3d.player.UnityPlayer").getMethod("UnitySendMessage",String.class,String.class,String.class).invoke(null,object,method,value);}catch(ReflectiveOperationException unavailable){Log.w("RotoControls","Unity message unavailable");}}
 
@@ -70,7 +70,7 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         if("roto1989-game://runtime/title-listening".equals(u)){
             // Never route a display, reply or send a challenge on this stack.
             // The usual focused surface poll can now make its FIRST JNI call.
-            mainQueue.post(()->{if(!isDestroyed() && nativeTitle.announce() && Log.isLoggable("RotoStartup",Log.DEBUG))Log.d("RotoStartup","Title listener running");});return true;
+            mainQueue.post(()->{if(touches!=null)touches.room(false);if(!isDestroyed() && nativeTitle.announce() && Log.isLoggable("RotoStartup",Log.DEBUG))Log.d("RotoStartup","Title listener running");});return true;
         }
         if("roto1989-game://runtime/native-title-located".equals(u)){
             mainQueue.post(()->nativeReply(NativeTitle.Query.LOCATE));return true;
@@ -81,16 +81,17 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         if("roto1989-game://runtime/title-output".equals(u)){
             mainQueue.post(()->{if(checkingOutput())titleOutput.replied();});return true;
         }
-        if(game.better && "roto1989-game://runtime/controls".equals(u)){runOnUiThread(()->editHud(true));return true;}
+        if(u!=null&&u.startsWith("roto1989-game://runtime/touch/")){String key=u.substring(u.lastIndexOf('/')+1);mainQueue.post(()->{if(touches!=null)touches.reply(key);});return true;}
+        if("roto1989-game://runtime/controls".equals(u)){mainQueue.post(()->{if(game.better)editHud(true);else pulse("1989 original positioning");});return true;}
         int pad="roto1989-game://runtime/hud-ready".equals(u)?-1:"roto1989-game://runtime/stick-ready".equals(u)?0:"roto1989-game://runtime/crouch-ready".equals(u)?2:-2;
-        if(game.better && pad!=-2){runOnUiThread(()->{if(hud!=null)hud.atCanvas(pad);});return true;}
+        if(pad!=-2){mainQueue.post(()->{if(touches!=null)touches.room(true);if(game.better && hud!=null)hud.atCanvas(pad);});return true;}
         boolean quiet="roto1989-game://runtime/audition-muted".equals(u);
         if(quiet || "roto1989-game://runtime/audition-restored".equals(u)){runOnUiThread(()->auditionGate.acknowledged(quiet));return true;}
         boolean mods="roto1989-game://settings/mods".equals(u);
         boolean page="roto1989-game://settings/visuals".equals(u);
         if(!page && !mods && !"roto1989-game://settings/render".equals(u))return false;
         if(graphics.observation==null)observeGameDrawContext();
-        runOnUiThread(()->{if(!isFinishing() && !isDestroyed()){graphics.rendered();if(page)rendererCaption();else if(mods){if(hud!=null)hud.atTitle();panel.mods();}else panel.renderer();}});return true;
+        runOnUiThread(()->{if(!isFinishing() && !isDestroyed()){graphics.rendered();if(page)rendererCaption();else if(mods){if(hud!=null)hud.atTitle();covered="title";panel.mods();}else {covered="more";panel.renderer();}}});return true;
     }
     @Override public void startActivity(android.content.Intent i){if(!gamePage(i))super.startActivity(i);}
     @Override public void startActivity(android.content.Intent i,Bundle options){if(!gamePage(i))super.startActivity(i,options);}
@@ -241,6 +242,7 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         }
         return null;
     }
+    boolean normalTouch(android.view.MotionEvent e){return super.dispatchTouchEvent(e);}
     // Ask Android to deliver this touchscreen gesture without waiting for its next
     // input batch. Do not consume/replay events or start a high-frequency polling loop.
     @Override public boolean dispatchTouchEvent(android.view.MotionEvent event) {
@@ -257,7 +259,7 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         }
         // Observe only the first system gesture in an opted-in device check.
         // Android handling a gesture is not proof that Unity opened Options.
-        boolean handled=super.dispatchTouchEvent(event);
+        boolean handled=touches!=null && !readingMenu && foreground ? touches.dispatch(event) : normalTouch(event);
         if(traceFirstEnd && (down || end)){
             String phase=down?"down":action==android.view.MotionEvent.ACTION_UP?"up":"cancel";
             Log.d("RotoStartup","First dispatch "+phase+" ready="+titleReady+" focused="+hasWindowFocus()+" playerFocus="+(player!=null && player.hasFocus())+" handled="+handled);
@@ -279,7 +281,7 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         // A held stick and a second finger on crouch must stay in the same Unity
         // MotionEvent stream. An optional Android view mustn't split off pointer 2.
         // No synthetic taps, sleeps or touch-to-mouse conversion.
-        if(game.better){content.setMotionEventSplittingEnabled(false);hud=new LiveHud(this,content);}
+        if(game.geometry!=null){content.setMotionEventSplittingEnabled(false);hud=new LiveHud(this,content,game.geometry,game.better);if(game.buttonDrag||game.dynamicStick)touches=new GameplayTouches(this,content,game,hud);}
         player=findPlayer(content);
         if(!game.needsImage){attachMenu(content);if(loading)attachLoading(content);return;}
         meter=new TextView(this);meter.setTextColor(Color.WHITE);meter.setBackgroundColor(0xff141414);meter.setAlpha(0.5f);
@@ -424,13 +426,14 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
     }
     void refreshMeter(){if(meter==null)return;FrameLayout.LayoutParams p=(FrameLayout.LayoutParams)meter.getLayoutParams();if(p!=null){int n=panel.prefs.getInt("corner",0);p.gravity=(n<2?Gravity.BOTTOM:Gravity.TOP)|((n&1)==0?Gravity.LEFT:Gravity.RIGHT);meter.setLayoutParams(p);}meter.setTextColor(panel.color());drawMeter();watchHeat();}
     private boolean readingMenu;
-    void readingMenu(boolean on){readingMenu=on;if(meter!=null){meter.setImportantForAccessibility(on?View.IMPORTANT_FOR_ACCESSIBILITY_NO:View.IMPORTANT_FOR_ACCESSIBILITY_YES);if(!on)drawMeter();}}
+    private void pulse(String object){unity(object,"SetTextWithoutNotify","_");unity(object,"set_text","a");}
+    void readingMenu(boolean on){if(on!=readingMenu && covered!=null)pulse("1989 "+covered+(on?" hide":" show"));if(on && touches!=null)touches.cancel();readingMenu=on;if(meter!=null){meter.setImportantForAccessibility(on?View.IMPORTANT_FOR_ACCESSIBILITY_NO:View.IMPORTANT_FOR_ACCESSIBILITY_YES);if(!on)drawMeter();}}
     private void drawMeter(){if(meter==null||readingMenu)return;if(displayUnavailable){meter.setText("Frame stats unavailable");return;}boolean fps=panel.prefs.getBoolean("fps",true),ms=panel.prefs.getBoolean("ms",true);meter.setText((fps?(displayedFps==0?"—":String.valueOf(displayedFps))+" FPS":"")+(fps&&ms?" · ":"")+(ms?(displayedFps==0?"—":String.format(Locale.ROOT,"%.1f",displayedMs))+" ms":""));meter.setAlpha(fps||ms?.5f:0f);}
     private void reset(){if(traceFrames)stamps.setLength(0);first=last=displayedFps=0;intervals=0;drawMeter();}
     private void watchHeat(){if(heat!=null){heat.configure(panel.prefs.getBoolean("battery",true),panel.prefs.getBoolean("thermal",true),panel.color(),panel.prefs.getInt("corner",0),panel.prefs.contains("corner")?panel.dp(5)+(meter.getAlpha()>0?meter.getLineHeight()+panel.dp(5):0):-1);heat.show(foreground && meter.getVisibility()==View.VISIBLE);}}
     @Override protected void onResume(){super.onResume();foreground=true;if(comparingSongs)auditionGate.start();reset();watchHeat();scheduleDisplay();}
     @Override public void onWindowFocusChanged(boolean focused){super.onWindowFocusChanged(focused);if(focused)scheduleDisplay();else lostFocus();}
-    @Override protected void onPause(){foreground=false;lostFocus();stopPreview();watchHeat();reset();super.onPause();}
+    @Override protected void onPause(){foreground=false;if(touches!=null)touches.cancel();lostFocus();stopPreview();watchHeat();reset();super.onPause();}
     @Override public void onSurfaceTextureAvailable(SurfaceTexture s,int w,int h){
         s.setDefaultBufferSize(w,h);output=new Surface(s);scheduleDisplay();
     }

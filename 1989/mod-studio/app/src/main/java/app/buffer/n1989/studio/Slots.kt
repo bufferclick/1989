@@ -21,17 +21,21 @@ internal const val OPTIMIZED="overlay/graphics/render-budget.json"
 internal const val TEXTURES="overlay/actors/granny-visual.json"
 internal const val INVENTORY="overlay/inventory/unlock.json"
 internal const val MUSIC="overlay/audio/music.json"
+internal const val BUTTON_DRAG="overlay/controls/button-drag.json"
+internal const val DYNAMIC_STICK="overlay/controls/dynamic-stick.json"
 internal const val BETTER="overlay/controls/editor.json"
 internal const val STATS="overlay/hud/performance.json"
 internal const val SATURATION="overlay/visuals/saturation.json"
 internal const val MENU="overlay/ui/menu.json"
 internal const val GRAVITY="overlay/world/gravity.json"
-internal val slots=linkedMapOf(INVENTORY to "Offline inventory and coin shop",MUSIC to "Custom Music",TEXTURES to "Choose Granny visual",BETTER to "Better Controls editor",OPTIMIZED to "Mobile render budget and touch delivery",GRANNY_ROOMS to "Four Granny spawn rooms",TITLE to "Menu subtitle",WAKE to "Wake-up ×10",EXPORT to "App name & filename",ICON to "Launcher icon",CLOCK to "Game clock",INTRO to "Intro clock ×20",GRAVITY to "World gravity", STATS to "FPS and frame time", SATURATION to "Game colour saturation", MENU to "Interactive mod menu")
+internal val slots=linkedMapOf(BUTTON_DRAG to "Buttons own their drags",DYNAMIC_STICK to "Dynamic joystick zone",INVENTORY to "Offline inventory and coin shop",MUSIC to "Custom Music",TEXTURES to "Choose Granny visual",BETTER to "Better Controls editor",OPTIMIZED to "Mobile render budget and touch delivery",GRANNY_ROOMS to "Four Granny spawn rooms",TITLE to "Menu subtitle",WAKE to "Wake-up ×10",EXPORT to "App name & filename",ICON to "Launcher icon",CLOCK to "Game clock",INTRO to "Intro clock ×20",GRAVITY to "World gravity", STATS to "FPS and frame time", SATURATION to "Game colour saturation", MENU to "Interactive mod menu")
 internal const val STUDIO_GAME="app.buffer.n1989.grannylegacy.modded"
 internal data class Branding(val name:String="Granny: Legacy",val apk:String="1989-Modded-Granny.apk",val id:String=STUDIO_GAME)
 internal data class Stack(val rows:List<Library.Item>,val winners:Map<String,String>,val title:String?,val wake:Boolean,val intro:Boolean,val stats:Boolean,val saturation:Float,val menu:JSONObject?,val branding:Branding,val icon:ByteArray?,val world:Map<String,Float>) {
     val textures get()=TEXTURES in winners
     val better get()=BETTER in winners
+    val routed get()=BUTTON_DRAG in winners || DYNAMIC_STICK in winners
+    val controlScene get()=better || routed
     val optimized get()=OPTIMIZED in winners
     val selectGrannyRoom get()=GRANNY_ROOMS in winners
     val count=winners.values.toSet().size
@@ -91,6 +95,7 @@ internal object Packs {
                 INVENTORY->require(objectOf(f.readBytes(),"inventory").get("inventory")=="local-coin-shop"){"Use the offline inventory profile."}
                 MUSIC->require(objectOf(f.readBytes(),"tracks").get("tracks")=="stock-music"){"Use the stock music routing profile."}
                 TEXTURES->require(objectOf(f.readBytes(),"profile").get("profile")=="living-granny"){"Use the living Granny visual profile."}
+                BUTTON_DRAG,DYNAMIC_STICK->require(objectOf(f.readBytes(),"mode").get("mode")==if(path==BUTTON_DRAG) "button-owns-drag" else "relative-stick"){"Unsupported gameplay touch mode."}
                 BETTER->require(objectOf(f.readBytes(),"editor").get("editor")=="better-controls"){"Use the Better Controls editor."}
                 OPTIMIZED->require(objectOf(f.readBytes(),"profile").get("profile")=="mobile"){"Use the mobile render profile."}
                 STATS->require(objectOf(f.readBytes(),"enabled").get("enabled")==true){"Performance Stats expects enabled: true."}

@@ -123,6 +123,20 @@ def author(level,data):
         # parent's mirror automatically reserves the left side on Back.
         text,tr=ui.rect(receiver or 'Caption',rt,-width*.065,0,width*.70,92);b.existing(tr)['m_LocalScale']=dict(x=-1. if reverse else 1.,y=2.,z=1.);ui.render(text)
         add(ui.component(template+'/BackT','TMPro.TextMeshProUGUI'),dict(m_GameObject=ref(text),m_text=label,m_RaycastTarget=False,m_enableAutoSizing=True,m_fontSizeMin=18.,m_enableWordWrapping=False,m_HorizontalAlignment=2,m_VerticalAlignment=512))
+    # These two branches contain the foreground lettering, not the scene. Alpha
+    # rather than SetActive keeps the title audio and its acknowledgement alive.
+    for label,parent in [('title',b.named('UI/FirstPart')),('more',None)]:
+        go=more if parent is None else parent.read().m_GameObject.m_PathID
+        proto=next(o for o in b.sf.objects.values() if o.type.name=='CanvasGroup')
+        existing=[b.sf.objects[c['component']['m_PathID']] for c in b.sf.objects[go].read_typetree()['m_Component']] if go in b.sf.objects else []
+        groups=[o for o in existing if o.type.name=='CanvasGroup']
+        if groups: group,=groups;idx=group.path_id
+        else:
+            g=copy.deepcopy(proto.read_typetree());g.update(m_GameObject=ref(go),m_Enabled=1,m_Alpha=1.,m_Interactable=True,m_BlocksRaycasts=True,m_IgnoreParentGroups=False)
+            idx=b.insert(proto,g);b.component(go,idx)
+        for visible in (False,True):
+            relay,_=ui.rect('1989 '+label+(' show' if visible else ' hide'),root,0,0,1,1)
+            receiver(relay,ui.call('set_alpha',idx,'UnityEngine.CanvasGroup, UnityEngine.UIModule',4,float(visible)))
     navigation('More settings',v.path_id,(1,1),(-250,-94),430,[ui.active(more,True),reparent(r),ui.active(vg,False),ui.url('roto1989-game://settings/visuals')])
     _,heading=ui.rect('Page title',r,0,-76,1250,100,anchor=(.5,1));ui.font=ui.component('UI/PartVisuals/VisualsT','TMPro.TextMeshProUGUI');ui.text('VISUALS  /  MORE SETTINGS',heading,54)
     navigation('Rendering API',r,(.5,.5),(-400,-36),750,[ui.url('roto1989-game://settings/render')],receiver='1989 Renderer caption')

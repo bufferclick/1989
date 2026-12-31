@@ -1,9 +1,9 @@
 {
-  "tag": "roto-mods-26.20",
-  "player": "26.20",
-  "previousCatalogue": "roto-mods-26.18",
+  "tag": "roto-mods-26.23",
+  "player": "26.23",
+  "previousCatalogue": "roto-mods-26.20",
   "packs": {
-    "Custom-Music.roto": "26.20",
-    "Unlock-All.roto": "26.20"
+    "Dynamic-Joystick.roto": "26.23",
+    "No-Annoying-Controls.roto": "26.23"
   }
 }

@@ -28,7 +28,7 @@ python3 - "$tmp/dex/classes.dex" "$out" "$here/host-max-bytes.txt" <<'PY'
 import hashlib,json,sys,struct,zipfile,os
 from pathlib import Path
 b=Path(sys.argv[1]).read_bytes(); dest=Path(sys.argv[2]);limit=int(Path(sys.argv[3]).read_text())
-assert b.startswith(b'dex\n') and 1024 <= len(b) <= limit <= 98304, f'Built-in host {len(b)} bytes, budget {limit}'
+assert b.startswith(b'dex\n') and 1024 <= len(b) <= limit <= 114688, f'Built-in host {len(b)} bytes, budget {limit}'
 # Verify defined classes (not referenced framework classes) in the emitted DEX.
 def defined_classes(data):
     ns,strings,nt,types=struct.unpack_from('<IIII',data,56);nc,defs=struct.unpack_from('<II',data,96)

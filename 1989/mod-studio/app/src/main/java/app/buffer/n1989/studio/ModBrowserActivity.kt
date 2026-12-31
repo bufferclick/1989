@@ -74,9 +74,15 @@ class ModBrowserActivity : Activity() {
     }
     private fun install(card:ModDirectory.Card,action:ModDirectory.Action){
         val release=card.release ?: return;if(busy || !action.enabled)return
+        val old=action.current
+        if(old!=null){confirmModUpdates(this,listOf(revision(card.title,old,release.version))){download(card,release,old)};return}
+        download(card,release,null)
+    }
+    private fun download(card:ModDirectory.Card,release:ModUpdates.Release,old:Library.Item?){
+        if(busy)return
         busy=true;pendingKey=card.key;notice="Installing ${card.title}…";showRows();if(selected==card.key)openDetails(card);val ctx=applicationContext
         io.execute {
-            val result=runCatching { ModUpdates.download(ctx,library,release,action.current) };runOnUiThread { if(!isDestroyed && !isFinishing){busy=false;pendingKey=null;rows=library.items();notice=result.fold({"${card.title}: $it."},{"Not changed: ${it.localizedMessage ?: "Download failed"}"});showRows();if(selected==card.key)openDetails(card)} }
+            val result=runCatching { ModUpdates.download(ctx,library,release,old) };runOnUiThread { if(!isDestroyed && !isFinishing){busy=false;pendingKey=null;rows=library.items();notice=result.fold({"${card.title}: $it."},{"Not changed: ${it.localizedMessage ?: "Download failed"}"});showRows();if(selected==card.key)openDetails(card)} }
         }
     }
     private fun showRows(){visible=ModDirectory.filter(cards,search.text.toString(),category);status.text=notice.ifBlank { "${visible.size} of ${cards.size} mods" };empty.text=if(busy)"" else if(cards.isEmpty())"No listings loaded" else "No matching mods";refresh.isEnabled=!busy;adapter.notifyDataSetChanged()}

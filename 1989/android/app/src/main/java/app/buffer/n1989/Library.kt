@@ -41,9 +41,24 @@ class Library(private val c:Context) {
     data class Imported(val title:String,val version:String,val from:String?) {
         val description get()=if(from==null) "$title v$version" else "$title: v$from → v$version"
     }
-    // The user chose this particular file in Files. Identical titles do not grant
-    // replacement rights, and a legacy row can only be adopted by a reviewed feed.
-    fun importSelected(file:File, validate:(File,JSONObject)->Unit):Imported = put(file,null,null,validate,true)
+    data class FileOffer(val current:Item?, val title:String, val version:String, val bundle:String?)
+    private fun bundleOf(file:File)=ZipFile(file).use { z -> z.comment?.takeIf(String::isNotEmpty)?.let { comment ->
+        require(comment.startsWith(PREFIX) && uuid.matches(comment.removePrefix(PREFIX))){"Invalid mod bundle ID."};comment.removePrefix(PREFIX)
+    } }
+    /** A document selection is not permission to replace an installed revision. Inspect
+     * exactly the private bytes to be offered; never change the stack during review. */
+    fun review(file:File, validate:(File,JSONObject)->Unit):FileOffer {
+        val dir=java.nio.file.Files.createTempDirectory(c.cacheDir.toPath(),"review-").toFile()
+        try {
+            val m=PackageFormat.unpack(file,dir);validate(dir,m);val id=m.getString("id");val family=bundleOf(file);val version=m.getString("version")
+            val row=items().firstOrNull{it.id==id || (family!=null && it.bundle==family)}
+            if(row!=null){
+                require(family!=null && row.bundle==family && row.id==id){"A different mod with that ID is installed."}
+                require(PackageFormat.versionCode(version)>PackageFormat.versionCode(row.manifest.getString("version"))){"$id is already installed at this or a newer version."}
+            }
+            return FileOffer(row,m.getString("title"),version,family)
+        }finally{dir.deleteRecursively()}
+    }
     fun install(file:File, validate:(File,JSONObject)->Unit={_,_->}):String = put(file,null,null,validate).title
     /** The caller has verified the archive against the reviewed catalogue. Recheck the
      * installed row under lock; a stale offer can never insert, reorder or enable a mod. */
@@ -53,11 +68,9 @@ class Library(private val c:Context) {
      * Never replace a row that appeared while a download was in flight. */
     fun installReviewed(file:File,id:String,bundle:String,version:String,validate:(File,JSONObject)->Unit):Imported =
         put(file,null,bundle to version,validate,expectedId=id)
-    private fun put(file:File, old:Item?, expected:Pair<String,String>?, validate:(File,JSONObject)->Unit, selected:Boolean=false, expectedId:String?=null):Imported = synchronized(lock) {
+    private fun put(file:File, old:Item?, expected:Pair<String,String>?, validate:(File,JSONObject)->Unit, expectedId:String?=null):Imported = synchronized(lock) {
         val rows=items()
-        val bundle=ZipFile(file).use { z -> z.comment?.takeIf(String::isNotEmpty)?.let { comment ->
-            require(comment.startsWith(PREFIX) && uuid.matches(comment.removePrefix(PREFIX))){"Invalid mod bundle ID."};comment.removePrefix(PREFIX)
-        } }
+        val bundle=bundleOf(file)
         // A durable preference points at one immutable revision directory. Until commit
         // readers see the old directory, including after process death during extraction.
         val stage=File(root,".rev-"+UUID.randomUUID()).also { check(it.mkdir()) };var committed=false
@@ -67,12 +80,10 @@ class Library(private val c:Context) {
             if(expected!=null)require(bundle==expected.first && version==expected.second && id==(old?.id ?: expectedId)){"Not the selected catalogue release."}
             val i=when {
                 old!=null -> rows.indexOfFirst { it.id==old.id && it.dir==old.dir }.also { require(it>=0){"The installed mod changed. Check again."} }
-                selected && bundle!=null -> rows.indexOfFirst { it.id==id && it.bundle==bundle }
                 else -> -1
             }
             val previous=rows.getOrNull(i)
             if(previous==null)require(rows.size<32){"Stack limit is 32 mods."}
-            else if(selected)require(PackageFormat.versionCode(version)>PackageFormat.versionCode(previous.manifest.getString("version"))){"$id is already installed at this or a newer version."}
             require(rows.withIndex().none { (n,r)-> n!=i && (r.id==id || (bundle!=null && r.bundle==bundle)) }){"This mod ID or bundle ID is already in your library."}
             if(i>=0){
                 if(old!=null)require(PackageFormat.versionCode(version)>PackageFormat.versionCode(old.manifest.getString("version")) && (old.bundle==null || old.bundle==bundle)){"Not the selected mod release."}

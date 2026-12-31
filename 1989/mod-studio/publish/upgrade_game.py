@@ -118,7 +118,16 @@ def sign(r,count,action,label,player,entry_images=None):
             r.base.start(r.COPY,r.STATS_ACTIVITY);r.base.get_frame(r.COPY,label+'-title.png',r.base.REFS/'before-play.png',r.base.TITLE)
         if first is not None:
             cold=r.shell('pidof',r.COPY);assert re.fullmatch(r'\d+',cold) and cold!=first, 'Cold check did not open a new game process'
-            result['installerHandoff'].update(coldPid=int(cold),coldOutput=read(r,cold))
+            # A native-surface title can already match while Stats is moving the
+            # display to its texture. Measure the completed handoff in this exact
+            # process, without relaunching, tapping, or accepting the early frame.
+            deadline=time.monotonic()+12
+            while True:
+                try:output=read(r,cold);break
+                except AssertionError:
+                    if time.monotonic()>=deadline or r.shell('pidof',r.COPY)!=cold:raise
+                    time.sleep(.18)
+            result['installerHandoff'].update(coldPid=int(cold),coldOutput=output)
     except RuntimeError:
         # A dim or frozen title is still a failure. Don't normalize it to
         # pass the matcher, dismiss the installer or reset any data.
@@ -188,6 +197,7 @@ def run(public, build_check=False):
     check_details(r,row,obs['statsFrom']);ui.control(fast(NEW,'Off'))
     if offered:
         r.screen('public-mod-offer.png');ui.tap(ui.control('1 mod can be updated',down=False))
+        if edition_code(NEW)>=26023:r.own('Update this mod?');r.pos('Update')
         r.own('1 mod updated' if edition_code(NEW)>=26018 else '1 updated in place. Sign and install the game again to use updated mods.');check_details(r,stats(NEW),target);ui.control(fast(NEW,'Off'))
         unchanged_game('gameAfterPackUpdate')
     # Include the actual released/candidate credits pack; it does not control the meter.

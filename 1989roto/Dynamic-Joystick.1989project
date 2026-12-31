@@ -1,0 +1,13 @@
+{
+  "schema": 2,
+  "bundleUuid": "2940ff72-0ee1-4a08-a46a-703f5d164ef6",
+  "modId": "buffer.dynamic-joystick",
+  "creator": "bufferclick",
+  "version": "1.0",
+  "apkName": "MyCoolMod.apk",
+  "appName": "",
+  "bundleId": "app.buffer.n1989.grannylegacy.modded",
+  "iconFile": "",
+  "modFolder": "mods-src/dynamic-joystick",
+  "modTitle": "Dynamic Joystick"
+}
