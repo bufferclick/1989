@@ -1,57 +1,68 @@
 package app.buffer.n1989.game;
 
-import android.content.Context;
-import android.graphics.*;
+import android.graphics.Bitmap;
+import android.graphics.Color;
 import android.os.Handler;
 import android.os.Looper;
-import android.view.*;
-import android.widget.*;
+import android.view.Gravity;
+import android.view.PixelCopy;
+import android.view.SurfaceView;
+import android.view.TextureView;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.TextView;
 
-/** The final edge requires the scene's active Play branch. When routing a Stats
- * texture, the owner also waits for its scene reply and a following game buffer. */
+/** Built-in local game's loading UI. Do NOT change the engine, licensing, system
+ * launch screen or timeScale. Sample only our own Unity output (never the display)
+ * while loading; remove both this view and the sampler before gameplay. */
 final class StartupScreen {
-    private final LoadingPanel layer;private final View rail;
+    private final FrameLayout root;
+    private final TextView page;
+    private final TextureView routed;
     private final Handler main=new Handler(Looper.getMainLooper());
-    private final Runnable timeout;
-    private static void debug(String s){if(android.util.Log.isLoggable("RotoStartup",android.util.Log.DEBUG))android.util.Log.d("RotoStartup",s);}
-    private final Runnable query;
-    // Drawing the loading UI must not read from Unity's buffer queue. In
-    // particular PixelCopy/getBitmap can synchronize with a producer that is
-    // still creating its display. No pixel or timer ever proves readiness.
-    // Work indicator, NOT a time estimate or a claimed fraction of Unity assets.
-    // On the SurfaceView path Android may hand us a valid *black* buffer for
-    // several seconds. Show continuing process work, not a frozen first frame
-    // or a wall-clock countdown. A sleeping process doesn't advance the strip.
-    private final long cpuStart=android.os.Process.getElapsedCpuTime();
-    private final Runnable work=new Runnable(){@Override public void run(){
-        if(done || fraction>=1f)return;long cpu=Math.max(0,android.os.Process.getElapsedCpuTime()-cpuStart);
-        progress(.12f+.74f*cpu/(cpu+2200f));if(query!=null)query.run();if(!done && fraction<1f)main.postDelayed(this,140);
-    }};
-    private boolean done;private float fraction;
-    StartupScreen(FrameLayout root,Runnable query,Runnable failed){
-        timeout=()->{if(!done){debug("Fail open without Play signal");finish();failed.run();}};
-        this.query=query;Context c=root.getContext();float d=c.getResources().getDisplayMetrics().density;
-        // Paint the same page, but NOT in the native surface's parent window.
-        // Its independent translucent layer leaves Unity's surface region intact.
-        FrameLayout page=new FrameLayout(c){@Override public boolean dispatchTouchEvent(MotionEvent e){return false;}};
-        page.setWillNotDraw(false);page.setBackgroundColor(0xfe000000);
-        page.setFocusable(false);page.setClickable(false);page.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
-        LinearLayout box=new LinearLayout(c);box.setOrientation(1);box.setGravity(Gravity.CENTER);page.addView(box,new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER));
-        TextView caption=new TextView(c);caption.setText("wait a sec :3");caption.setTextColor(0xffcccccc);caption.setTypeface(Typeface.MONOSPACE);caption.setTextSize(22);caption.setGravity(Gravity.CENTER);box.addView(caption);
-        // Draw both colours in one view. A transform-only update to a cached
-        // background child need not re-enter View.draw on every renderer.
-        rail=new View(c){private final Paint paint=new Paint();private boolean sent;
-            @Override protected void onDraw(Canvas canvas){
-                paint.setColor(0xff474747);canvas.drawRect(0,0,getWidth(),getHeight(),paint);paint.setColor(Color.WHITE);canvas.drawRect(0,0,getWidth()*fraction,getHeight(),paint);
-                if(fraction==1f && !done && !sent){sent=true;post(()->{if(!done){finish();debug("Play branch ready");}});}
-            }
-        };rail.setWillNotDraw(false);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(Math.round(172*d),Math.max(3,Math.round(3*d)));lp.topMargin=Math.round(4*d);box.addView(rail,lp);progress(.08f);
-        layer=new LoadingPanel(root,page);
-        debug("Loading strip attached");main.post(work);main.postDelayed(timeout,30000);
+    private final Bitmap sample=Bitmap.createBitmap(64,32,Bitmap.Config.ARGB_8888);
+    private final Runnable timeout=this::finish;
+    private final Runnable next=this::sample;
+    private boolean finished;
+    private final Runnable onScene;
+    StartupScreen(FrameLayout root, TextureView routed,Runnable onScene){
+        this.onScene=onScene;
+        this.root=root;this.routed=routed;page=new TextView(root.getContext());
+        // SurfaceView lives in a different compositor layer. An opaque window-
+        // filling child can occlude the producer we are waiting for. Leave one
+        // alpha step, keep input focus with Unity, and stay tap-dismissible.
+        page.setBackgroundColor(0xfe000000);page.setFocusable(false);page.setTextColor(0xffcccccc);page.setGravity(Gravity.CENTER);
+        page.setTypeface(android.graphics.Typeface.MONOSPACE);page.setTextSize(22);page.setText("wait a sec :3");page.setContentDescription("wait a sec :3. Tap to show game.");
+        // An unsupported driver or an unusual scene must never lock the user out.
+        page.setOnClickListener(v->finish());root.addView(page,new FrameLayout.LayoutParams(-1,-1));
+        main.postDelayed(timeout,30_000);main.post(next);
     }
-    private void progress(float value){if(!done && value>fraction){fraction=value;rail.invalidate();}}
-    boolean pending(){return !done && fraction<1f;}
-    void ready(){if(!pending())return;debug("Play branch signalled");progress(1f);}
-    void finish(){if(done)return;done=true;main.removeCallbacks(work);main.removeCallbacks(timeout);
-        layer.close();}
+    private static SurfaceView surface(View v){
+        if(v instanceof SurfaceView && ((SurfaceView)v).getHolder().getSurface().isValid())return (SurfaceView)v;
+        if(v instanceof ViewGroup){ViewGroup g=(ViewGroup)v;for(int i=0;i<g.getChildCount();i++){SurfaceView found=surface(g.getChildAt(i));if(found!=null)return found;}}
+        return null;
+    }
+    // The pinned menu shows coloured scenery across all quadrants. A dark frame or
+    // the small centred splash wordmark is not a loaded scene. No stored game art.
+    static boolean scene(Bitmap b){
+        int[] regions=new int[4];int w=b.getWidth(),h=b.getHeight();
+        for(int y=h/10;y<h*9/10;y+=2)for(int x=w/12;x<w*11/12;x+=2){
+            if(x>w/3 && x<w*2/3)continue;
+            int c=b.getPixel(x,y),r=Color.red(c),g=Color.green(c),bl=Color.blue(c);
+            int max=Math.max(r,Math.max(g,bl)),min=Math.min(r,Math.min(g,bl));
+            if(max>14 && max-min>=5)regions[(x<w/2?0:1)+(y<h/2?0:2)]++;
+        }
+        for(int n:regions)if(n<4)return false;return true;
+    }
+    private void checked(boolean valid){if(finished)return;if(valid && scene(sample)){onScene.run();finish();}else main.postDelayed(next,160);}
+    private void sample(){
+        if(finished)return;
+        try{
+            if(routed!=null && routed.isAvailable() && routed.isShown()){checked(routed.getBitmap(sample)!=null);return;}
+            SurfaceView v=surface(root);if(v!=null){PixelCopy.request(v,sample,result->checked(result==PixelCopy.SUCCESS),main);return;}
+        }catch(IllegalArgumentException|IllegalStateException unavailable){/* surface being replaced */}
+        checked(false);
+    }
+    void finish(){if(finished)return;finished=true;main.removeCallbacks(next);main.removeCallbacks(timeout);root.removeView(page);}
 }

@@ -25,6 +25,21 @@ class Edition22(unittest.TestCase):
             with self.subTest(kind=kind),self.assertRaises((ValueError,KeyError)):
                 observed(kind,public|dict(edition='26.22'))
 
+    def test_text_only_boot_requires_both_recordings_and_both_first_plays(self):
+        base=json.loads((ROOT/'new-features.json').read_bytes())['boot-check']['observation']
+        paths=('skipped','without-stats');starts=dict.fromkeys(('signed','signedWithoutStats'),{'captionRevealed':True})
+        plain=base|dict(edition='26.22',loadingPresentation='caption-only',captionOnlyFrames=dict.fromkeys(paths,3),
+                        firstPlayAtReady=dict.fromkeys(paths,True),coldObservations=starts)
+        observed('boot-check',plain)
+        for change in [dict(captionOnlyFrames={'skipped':3}),dict(captionOnlyFrames=dict.fromkeys(paths,0)),
+                       dict(coldObservations=starts|{'signed':{'activityPanel':True}}),dict(firstPlayAtReady=dict.fromkeys(paths,False)),
+                       dict(loadingStrip=dict.fromkeys(paths,[8,72]))]:
+            with self.subTest(change=change),self.assertRaises(ValueError):observed('boot-check',plain|change)
+        # Still able to read an observation from before the source-only revert.
+        old=base|dict(edition='26.22',coldObservations=dict.fromkeys(starts,{'activityPanel':True}),
+                      firstPlayAtReady=dict.fromkeys(paths,True),loadingStrip=dict.fromkeys(paths,[8,72]))
+        observed('boot-check',old)
+
     def test_apply_to_all_requires_both_readings_on_each_face(self):
         six={k:[155,65] for k in ('Move','Pause','Crouch','Interact','Drop','Use')}
         def check(values):all_six_appearance(dict(scale=155,opacity=65,appliedAppearance=values))

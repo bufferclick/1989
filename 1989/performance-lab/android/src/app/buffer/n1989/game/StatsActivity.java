@@ -189,6 +189,16 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
     private TextView meter;
     private DeviceHeat heat;
     private StartupScreen start;
+    // The caption owns its scene sampling, tap dismissal and 30 s fail-open.
+    // The optional display must still verify its surface if the user dismisses
+    // the caption early. Neither the sampler nor a tap confirms that handoff.
+    private boolean checkingTitle, captionAutoClosed;
+    private final Runnable titleDeadline=this::titleExpired;
+    private final Runnable pollTitle=new Runnable(){@Override public void run(){
+        if(!checkingTitle)return;
+        queryNativeTitle();
+        if(checkingTitle)mainQueue.postDelayed(this,140);
+    }};
     private final TitleOutput titleOutput=new TitleOutput();
     private final NativeTitle nativeTitle=new NativeTitle();
     private SurfaceView nativeView;private int surfaceGeneration;
@@ -256,10 +266,9 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         return handled;
     }
     @Override protected void onCreate(Bundle state) {
-        // Composite the draw-only loading UI the same way with or without Stats.
-        // HWUI is for this Android window, not a change to Unity's GLES choice.
+        // Only the optional TextureView needs a hardware-accelerated window.
         game=new GameSession(this);panel=new PlayerPanel(this,game);graphics=new RendererChoice(panel.prefs);quickTouch=panel.prefs.getBoolean("quickTouch",true);
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED);
+        if(game.needsImage)getWindow().addFlags(WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED);
         if(state!=null){trackKey=state.getString("1989.track");previousSong=state.getString("1989.previousSong","previous selection");}
         // Android can restore a Bundle into a newly created process. It is not
         // evidence that this Unity instance has ever rendered an interactive title.
@@ -296,7 +305,15 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         if(loading)attachLoading(content);
     }
     private void attachLoading(FrameLayout root){
-        start=new StartupScreen(root,this::queryNativeTitle,this::loadingFailed);
+        start=new StartupScreen(root,texture,()->mainQueue.post(this::sceneRevealed));
+        startupEvent("Loading caption attached");
+        checkingTitle=true;mainQueue.post(pollTitle);mainQueue.postDelayed(titleDeadline,30000);
+    }
+    private void sceneRevealed(){
+        // onScene was called just before the sampler removed the caption.
+        // A tap or timeout also removes it, but never confirms a scene.
+        if(isDestroyed())return;
+        captionAutoClosed=true;startupEvent("Loading caption revealed scene");reportReady();
     }
     private static SurfaceView findSurface(View v){
         if(v instanceof SurfaceView)return (SurfaceView)v;
@@ -309,7 +326,7 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         nativeView=null;nativeTitle.lost();
     }
     private int nativeSurface(){
-        if(titleReady || start==null || !start.pending() || !foreground || !hasWindowFocus() || isFinishing() || isDestroyed())return -1;
+        if(!checkingTitle || !foreground || !hasWindowFocus() || isFinishing() || isDestroyed())return -1;
         if(nativeView==null || !nativeView.isAttachedToWindow()){
             forgetNative();if(player==null)player=findPlayer(findViewById(android.R.id.content));nativeView=findSurface(player);
             if(nativeView!=null){surfaceGeneration++;nativeView.getHolder().addCallback(nativeChanges);}
@@ -329,10 +346,16 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         if(Log.isLoggable("RotoStartup",Log.DEBUG))Log.d("RotoStartup",reply==NativeTitle.Query.LOCATE?"Native title located":"Native title confirmed");
         if(reply!=NativeTitle.Query.CONFIRM)return;
         if(game.needsImage && !displayUnavailable)scheduleDisplay();
-        else{forgetNative();finishTitle();}
+        else finishTitle();
     }
-    private void loadingFailed(){
-        forgetNative();
+    private static void startupEvent(String event){
+        if(Log.isLoggable("RotoStartup",Log.DEBUG))Log.d("RotoStartup",event);
+    }
+    private void stopTitleCheck(){
+        checkingTitle=false;mainQueue.removeCallbacks(pollTitle);mainQueue.removeCallbacks(titleDeadline);forgetNative();
+    }
+    private void titleExpired(){
+        startupEvent("Fail open without Play signal");stopTitleCheck();
         // Never leave a stale last buffer covering the native game after a
         // failed initial handoff. This is NOT a successful Stats launch.
         if(game.needsImage && !titleReady)nativeOnly();
@@ -343,12 +366,16 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         connected=false;titleOutput.lost();
         if(texture!=null)texture.setVisibility(View.GONE);
         if(meter!=null)reset();
-        if(start!=null)start.finish();
         Log.w("RotoFrameStats","Optional display unavailable; using the native game display");
     }
     private void finishTitle(){
-        graphics.rendered();titleReady=true;
-        if(start!=null)start.ready();
+        stopTitleCheck();graphics.rendered();titleReady=true;
+        startupEvent("Play branch signalled");reportReady();
+    }
+    private void reportReady(){
+        // Diagnostic only: both a confirmed game surface and an automatically
+        // dismissed caption on THIS launch. Never controls the presentation.
+        if(titleReady && captionAutoClosed)startupEvent("Play branch ready");
     }
     private boolean checkingOutput(){
         return connected && !titleReady && foreground && hasWindowFocus() && !isFinishing() && !isDestroyed();
@@ -369,11 +396,11 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         if(output==null)return;
         connected=route(output);
         Log.i("RotoFrameStats","Output "+texture.getWidth()+"x"+texture.getHeight()+"; routed="+connected);
-        if(!connected){route(null);nativeOnly();return;}
+        if(!connected){route(null);stopTitleCheck();nativeOnly();return;}
         if(!titleReady && Log.isLoggable("RotoStartup",Log.DEBUG))Log.d("RotoStartup","Native Play branch active");
         forgetNative();titleOutput.begin(!titleReady);
     }
-    @Override protected void onDestroy(){mainQueue.removeCallbacks(attachOutput);mainQueue.removeCallbacks(askOutput);forgetNative();if(start!=null)start.finish();if(panel!=null)panel.close();super.onDestroy();}
+    @Override protected void onDestroy(){stopTitleCheck();mainQueue.removeCallbacks(attachOutput);mainQueue.removeCallbacks(askOutput);if(start!=null)start.finish();if(panel!=null)panel.close();super.onDestroy();}
     void setSaturation(float amount){
         if(texture==null)return;
         if (amount==1f) { texture.setLayerPaint(new android.graphics.Paint()); return; }

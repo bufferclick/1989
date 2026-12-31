@@ -23,7 +23,7 @@ def android_flag(file):
 def capture(pkg,activity,label,*,tap_on_ready=False):
     # Record the *same* cold launch on which the immediate first Play is tested.
     # In particular, don't kill the game a second time after the recording and
-    # attribute a later launch's tap to the strip we saw on the first one.
+    # attribute a later launch's tap to the caption we saw on the first one.
     r.shell('am','force-stop',pkg)
     if tap_on_ready:
         r.shell('setprop','log.tag.RotoStartup','DEBUG');r.adb('logcat','-c');r.shell('dumpsys','SurfaceFlinger','--timestats','-enable')
@@ -43,12 +43,12 @@ def capture(pkg,activity,label,*,tap_on_ready=False):
             timing['readyAndTap']=round(time.monotonic()-started,3)
             r.base.get_frame(pkg,label+'-first-play.png',r.base.REFS/'after-play-8s.png',((1170,628,1393,687),(626,25,827,67)))
             timing['matchedOptions']=round(time.monotonic()-started,3)
-            # Ask only AFTER the actual first tap opened Options. A mounted
-            # window alone cannot pass the recording or either playthrough.
+            # A tap-dismissed caption or the 30 s timeout is not a confirmed
+            # automatic reveal. Check this PID after the first Play opens Options.
             lines=r.adb('logcat','--pid',pid,'-d','-v','raw','-s','RotoStartup:D','*:S').splitlines()
-            mount='Loading panel attached to game';ready='Play branch ready'
-            assert lines.count(mount)==1 and ready in lines and lines.index(mount)<lines.index(ready) and 'Loading panel unavailable' not in lines, 'No activity-bound loading panel on this launch'
-            timing['activityPanel']=True
+            stages=('Loading caption attached','Loading caption revealed scene','Play branch ready')
+            assert all(lines.count(stage)==1 for stage in stages) and lines.index(stages[0])<lines.index(stages[1])<lines.index(stages[2]), 'No automatic caption handoff on this launch'
+            timing['captionRevealed']=True
             sys.path.insert(0,str(ROOT/'1989/mod-studio/publish'));from focused_title import read as handoff
             if label=='without-stats':
                 timing['nativeFirstPlay']=handoff(r,pid,native=True)
@@ -158,7 +158,7 @@ def run():
     r.home();flip('Performance Stats',True)
     from loading_caption import caption
     captions={k:caption(r.OUT/('boot-'+k+'.mp4'),r.OUT/('loading-'+k+'.png')) for k in ('skipped','without-stats')}
-    result={'firstPlayAtReady':play,'renderedCaption':{k:v[0] for k,v in captions.items()},'loadingStrip':{k:v[1] for k,v in captions.items()},'builtInWithZeroMods':True,'emulatedBatteryC':heat,'scope':'Isolated Android fixture; Unity wordmark compared with stock at 6 samples/s. Local loading presentation until the Play branch signals readiness; no claim of accelerated engine loading. Both reached title.', 'coldObservations':{'stock':stock_s,'signed':signed_s,'signedWithoutStats':solo_s},'withoutStats':solo,'stockPlaylist':a[2],'installedPlaylist':copy[2],'installedSplashFlags':copy[:2],'androidSplashEnable':True,'unity':unity,'scores':scores,'displayed':samples};result.update(edition=r.EDITION,source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']));(r.OUT/'boot-check.json').write_text(json.dumps(result,indent=2)+'\n');print('::notice title=Boot comparison::'+json.dumps(result))
+    result={'firstPlayAtReady':play,'renderedCaption':{k:v[0] for k,v in captions.items()},'loadingPresentation':'caption-only','captionOnlyFrames':{k:v[1] for k,v in captions.items()},'builtInWithZeroMods':True,'emulatedBatteryC':heat,'scope':'Isolated Android fixture; Unity wordmark compared with stock at 6 samples/s. Text-only loading caption dismisses on a scene sample, a tap, or timeout. Both first Plays followed automatic dismissal and a confirmed title; no claim of accelerated engine loading. Both reached title.', 'coldObservations':{'stock':stock_s,'signed':signed_s,'signedWithoutStats':solo_s},'withoutStats':solo,'stockPlaylist':a[2],'installedPlaylist':copy[2],'installedSplashFlags':copy[:2],'androidSplashEnable':True,'unity':unity,'scores':scores,'displayed':samples};result.update(edition=r.EDITION,source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']));(r.OUT/'boot-check.json').write_text(json.dumps(result,indent=2)+'\n');print('::notice title=Boot comparison::'+json.dumps(result))
 if __name__=='__main__':
     try:run()
     except Exception:

@@ -30,7 +30,7 @@ def stopped_title(r, label):
         print('::notice title=Title diagnostic unavailable::'+type(err).__name__,flush=True)
 
 def loading_events(lines):
-    allowed={'Loading strip attached','Loading panel attached to game','Loading panel unavailable',
+    allowed={'Loading caption attached','Loading caption revealed scene','Loading strip attached','Loading panel attached to game','Loading panel unavailable',
              'Title listener running','Native Play branch active','Native title located','Native title confirmed',
              'First native touch','Play branch signalled','Play branch ready','Fail open without Play signal'}
     return [s for s in lines if s in allowed or re.fullmatch(r'Focused title output(?: \d{1,20}){3}',s)][-12:]

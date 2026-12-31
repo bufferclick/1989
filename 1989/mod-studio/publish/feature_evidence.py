@@ -86,8 +86,15 @@ def observed(kind,row):
     elif kind=='boot-check':
         if edition_code(row.get('edition','26.18'))>=26022:
             starts=row.get('coldObservations',{})
-            require(all(starts.get(k,{}).get('activityPanel') is True for k in ('signed','signedWithoutStats')),'Missing activity-bound loading window on a recorded cold launch')
-            require(row.get('firstPlayAtReady')==dict.fromkeys(('skipped','without-stats'),True) and set(row['loadingStrip'])=={'skipped','without-stats'} and all(0<lo<hi and hi-lo>=12 for lo,hi in row['loadingStrip'].values()),'Missing observed loading strip advancement')
+            require(row.get('firstPlayAtReady')==dict.fromkeys(('skipped','without-stats'),True),'Missing first Play on a recorded cold launch')
+            if row.get('loadingPresentation')=='caption-only':
+                counts=row.get('captionOnlyFrames',{})
+                require(isinstance(counts,dict) and set(counts)=={'skipped','without-stats'} and all(type(n) is int and n>0 for n in counts.values()) and
+                        'loadingStrip' not in row and all(starts.get(k,{}).get('captionRevealed') is True and 'activityPanel' not in starts[k] for k in ('signed','signedWithoutStats')),
+                        'Missing observed text-only loading caption or automatic reveal')
+            else:  # The immutable public 26.22 APK had a strip. Its evidence stays distinct.
+                require(row['edition']=='26.22' and 'loadingPresentation' not in row and all(starts.get(k,{}).get('activityPanel') is True for k in ('signed','signedWithoutStats')),'Missing historical loading window')
+                require(set(row['loadingStrip'])=={'skipped','without-stats'} and all(0<lo<hi and hi-lo>=12 for lo,hi in row['loadingStrip'].values()),'Missing observed loading strip advancement')
         if edition_code(row.get('edition','26.18'))>=26021:
             require(row.get('renderedCaption')==dict.fromkeys(('skipped','without-stats'),'wait a sec :3'),'Missing rendered loading caption')
         def cold(r,visible):return r['sampleHz']==6 and r['stockMatches']>=2 and r['signedFrames']>=2 and (r['signedMatches']>=2 if visible else r['signedMatches']==0)

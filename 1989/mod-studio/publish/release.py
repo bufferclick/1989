@@ -403,6 +403,8 @@ def main():
 - With **Better Controls enabled in the updated game**, open **Pause → Controls Positioning**. Drag a face, resize it (50–200%) or change its opacity (0–100%). **Apply to all** copies both appearance settings to all six controls, not their positions. **Test in game** tries the draft; **Save** keeps it in this game without shaking the phone or signing again. Turning the mod off and updating the game restores the stock editor.
 - Mobile 1.3.3’s inspected title and house shaders have GLES targets only. Auto and OpenGL ES 3 remain available. **Vulkan is not included**; no Vulkan FPS comparison is claimed.
 """
+        if edition_code(version)>=26022 and features['boot-check']['observation'].get('loadingPresentation')=='caption-only':
+            startup_line='The centered **`wait a sec :3`** caption has no loading bar. Tap it to show the game.'
         minimum='Android 8.0+ (API 26)' if manager.get('minSdk')=='26' else 'Android 9+'
         notes=d/'notes.md'
         notes.write_text(f'''[**Download 1989.apk**]({url}) · {minimum}. **Player only: no game and no mods are included.** A new installation starts with an empty mod library. An in-place update keeps the library you already have.
