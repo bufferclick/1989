@@ -2,7 +2,7 @@ name: Read the authored gameplay HUD and skinned renderer bindings
 on:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['1989/control-studio/*.py','1989/spawn-build/player_recipe.py','.github/workflows/1989-controls-contract.yml']
+    paths: ['1989/game-settings/actor_inventory.py','1989/control-studio/*.py','1989/spawn-build/player_recipe.py','.github/workflows/1989-controls-contract.yml']
 permissions: {contents: read}
 jobs:
   read:
@@ -22,6 +22,8 @@ jobs:
           python 1989/control-studio/inspect_hud.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" 2> "$RUNNER_TEMP/read.err" || { echo "::error title=HUD inventory::$(tail -6 "$RUNNER_TEMP/read.err" | tr '\n' ' ')"; exit 1; }
       - name: Check the coordinate space of real gameplay controls and the Pause rail
         run: python 1989/control-studio/reference_space.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk"
+      - name: Read the actual living visual renderers and stock enemy destinations
+        run: python 1989/game-settings/actor_inventory.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk"
       - name: Read native camera, stick, and canvas scaling fields
         run: python 1989/control-studio/touch_surfaces.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk"
       - name: Verify composed HUD pointers on every supported scene layout
