@@ -20,20 +20,15 @@ def inspect(apk):
         return [o.path_id,level.path(g),[round(x,2) for x in bank.world(level.tr[g].path_id)]] if g in level.tr else v
     # Compare joint-to-joint lengths in the *authored game* to the mesh bind.
     # A bind-space arm span is not, in general, the span in the enemy's frame.
-    from selector import rotate,add
-    holder=bank.named('Entities/Granny-Stuff/GrannyParent').path_id
-    def actor_point(t,p=(0.,0.,0.)):
-        while t!=holder:
-            if not t:raise ValueError('Bone outside living actor')
-            r=sf.objects[t].read_typetree();s=r['m_LocalScale'];q=r['m_LocalRotation'];v=r['m_LocalPosition']
-            p=add(tuple(v[k] for k in 'xyz'),rotate(tuple(q[k] for k in 'xyzw'),tuple(s[k]*n for k,n in zip('xyz',p))));t=r['m_Father']['m_PathID']
-        return [round(x,6) for x in p]
+    sys.path.insert(0,str(ROOT/'skin-studio'));from actor_pose import actor_pose
     for o in sf.objects.values():
         if o.type.name in ('MeshRenderer','SkinnedMeshRenderer'):
             v=o.read_typetree();path=level.path(v['m_GameObject']['m_PathID']);
             if path.startswith('Entities/Granny-Stuff/GrannyParent/GrannyTest6/'):
                 if o.type.name=='SkinnedMeshRenderer' and path.endswith('/GrannyTest6/Granny'):
-                    bones=[ptr['m_PathID'] for ptr in v['m_Bones']];print('::notice title=Authored actor joints::'+json.dumps({level.names[level.trgo[t]]:actor_point(t) for t in bones},separators=(',',':')))
+                    matrices=list(actor_pose(bank,v).items())
+                    for i in range(0,len(matrices),10):
+                        print('::notice title=Living deform pose '+str(i//10)+'::'+json.dumps({k:[round(x,9) for x in a] for k,a in matrices[i:i+10]},separators=(',',':')))
                 log('Living visual component',[path,o.path_id,o.type.name,bool(v['m_Enabled']),v.get('m_Mesh'),v['m_Materials']]);
         if o.type.name!='MonoBehaviour':continue
         asm,name=level.script(o);go=o.parse_monobehaviour_head().m_GameObject.m_PathID;path=level.path(go)

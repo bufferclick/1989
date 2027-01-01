@@ -23,12 +23,13 @@ internal class StaticWeights(dst:Map<String,Int>,private val rest:List<V3>){
  * close-set source legs by distance to those already-splayed bones crossed knees
  * and assigned boots to calves. Retarget after weighting, just like a rigged GLB.
  * Coordinates are glTF: +Y up, +Z forward, anatomical left is +X. */
-internal class UprightFit(lo:V3,hi:V3,private val dst:Map<String,Int>,rest:List<V3>){
+internal class UprightFit(lo:V3,hi:V3,private val dst:Map<String,Int>,rest:List<V3>,pose:List<Basis>?,bind:List<Basis>){
     private val roles=mutableMapOf<String,V3>()
     private val h=hi.y-lo.y;private val w=(hi.x-lo.x)*.5
     private val center=V3((hi.x+lo.x)*.5,lo.y,(hi.z+lo.z)*.5)
     private fun joint(name:String,x:Double,y:Double){roles["Bip01 $name"]=center+V3(x*w,y*h,0.0)}
     private val weights:StaticWeights;private val mapping:Map<Int,Basis>
+    private val posed:Map<Int,Basis>?;private val skin=pose?.mapIndexed{i,m->m.times(bind[i])}
     init{
         joint("Spine",0.0,.52);joint("Spine2",0.0,.65);joint("Spine3",0.0,.75);joint("Neck",0.0,.858);joint("Head",0.0,.90)
         for((side,sign) in listOf("L " to 1.0,"R " to -1.0)){
@@ -37,10 +38,28 @@ internal class UprightFit(lo:V3,hi:V3,private val dst:Map<String,Int>,rest:List<
         }
         val source=rest.toMutableList();for((key,v) in roles)source[dst.getValue(key)]=v
         weights=StaticWeights(dst,source);val fit=RigFit(dst,rest,roles);mapping=roles.keys.associate{dst.getValue(it) to fit.bind(it)}
+        posed=pose?.let{val f=RigFit(dst,it.map(Basis::p),roles);roles.keys.associate{key->dst.getValue(key) to f.bind(key)}}
     }
     fun place(p:V3,n:V3?,out:MutableMap<Int,Double>):Pair<V3,V3>{
-        weights.weights(p,out);var point=ORIGIN;var normal=ORIGIN
-        for((bone,weight) in out){val t=mapping.getValue(bone);point+=t.point(p)*weight;if(n!=null)normal+=t.inverse().coords(n)*weight}
-        return point to normal
+        weights.weights(p,out)
+        fun placeIn(transforms:Map<Int,Basis>):Pair<V3,V3>{var point=ORIGIN;var normal=ORIGIN
+            for((bone,weight) in out){val t=transforms.getValue(bone);point+=t.point(p)*weight;if(n!=null)normal+=t.inverse().coords(n)*weight}
+            return point to normal
+        }
+        if(skin!=null && posed!=null){val (point,normal)=placeIn(posed);unpose(skin,out,point,normal)?.let{return it}}
+        return placeIn(mapping)
     }
+}
+
+/** Fit in the actor's authored pose, then solve for the vertex Unity actually
+ * stores. Averaging *inverted* transforms is not the inverse of skinning. A
+ * shoulder, elbow or coat seam often has several influences. Keep the stock
+ * bones, inverse binds, animator and renderer; only the private mesh changes. */
+internal fun unpose(skin:List<Basis>,weights:Map<Int,Double>,point:V3,normal:V3):Pair<V3,V3>? {
+    var x=ORIGIN;var y=ORIGIN;var z=ORIGIN;var at=ORIGIN
+    for((i,w) in weights){val m=skin[i];x+=m.x*w;y+=m.y*w;z+=m.z*w;at+=m.p*w}
+    val basis=Basis(x,y,z,at);val size=maxOf(x.length(),y.length(),z.length())
+    if(size==0.0 || kotlin.math.abs(x.dot(y.cross(z)))<1e-4*size*size*size)return null
+    val rest=basis.inverse().point(point)
+    return if(rest.length()<1000)rest to basis.coords(normal) else null
 }

@@ -179,7 +179,9 @@ def build(apk, world, dest, observe=False):
         for w,g in ((False,False),(True,False),(False,True),(True,True)):
             other=[dict(r,size=r['layout'][0]) for r in ((wake['blocks'] if w else [])+(world['blocks'] if g else []))];full=blocks+other
             require(len(full)==len({b['sourceAt'] for b in full}),'Cannot compose skin with world or wake');headers[('w' if w else '-')+('g' if g else '-')]=b64(header(raw,full,growth))
-        out=dict(schema=1,stock=STOCK,observer=observe,meshId=new,bones=[dict(name=b['name'],inverseBind=b['inverseBind']) for b in rig['bones']],blocks=blocks,headers=headers)
+        from actor_pose import actor_pose
+        poses=actor_pose(Bank(level.sf,level),o.read_typetree())
+        out=dict(schema=1,stock=STOCK,observer=observe,meshId=new,bones=[dict(name=b['name'],inverseBind=b['inverseBind'],actorPose=poses[b['name']]) for b in rig['bones']],blocks=blocks,headers=headers)
         pack_reservation(blocks)
         dest.write_text(json.dumps(out,separators=(',',':'),allow_nan=False)+'\n')
         print('::notice title=Stock skin slot::'+json.dumps(dict(mesh=new,vertices=VERTICES,indices=INDICES,changedBlocks=len(blocks),originalMeshUntouched=True,observer=observe,selectableReferences='living Granny, mesh and (for a custom atlas) material only',scope='Asset layout, not a device observation')))

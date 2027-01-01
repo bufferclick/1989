@@ -21,7 +21,14 @@ internal object SkinProfile {
         require(channel.size() in 32L..Int.MAX_VALUE.toLong()){"This GLB exceeds Android's single-buffer address range"}
         SkinMesh.decode(channel.map(FileChannel.MapMode.READ_ONLY,0,channel.size()),spec.getJSONArray("bones"),::glbPixels)
     }
-    private const val CACHE=0x534B4E32
+    private const val OLD_CACHE=0x534B4E32
+    private const val CACHE=0x534B4E33
+    // 26.23 kept optimized streams, not the source GLB. Do not silently drop
+    // a saved visual, or claim that its old fitted vertices have been upgraded.
+    fun needsSource(c:Context,scope:String):Boolean {
+        val id=current(c,scope)?:return false
+        return runCatching { DataInputStream(File(dir(c,scope),id).inputStream()).use { it.readInt()==OLD_CACHE } }.getOrDefault(false)
+    }
     private fun hash(file:File):String {
         val md=MessageDigest.getInstance("SHA-256");file.inputStream().use{src->val b=ByteArray(65536);while(true){val n=src.read(b);if(n<0)break;md.update(b,0,n)}};return hex(md.digest())
     }
@@ -49,7 +56,7 @@ internal object SkinProfile {
         check(hash(f)==digest){"Chosen visual changed; choose the file again"}
         // Old releases stored the original validated GLB. Never delete a user's
         // working selection during an app update. New picks need no second reduction.
-        DataInputStream(f.inputStream().buffered()).use { src->if(src.readInt()==CACHE){
+        DataInputStream(f.inputStream().buffered()).use { src->if(src.readInt() in setOf(CACHE,OLD_CACHE)){
             val n=src.readInt();val t=src.readInt();val ni=src.readInt();val ti=src.readInt()
             check(n in 1..SkinMesh.NV && t in 1..SkinMesh.NI/3 && ni>=n && ti>=t )
             val base=20L+SkinMesh.NV*72+SkinMesh.NI*2;val colour=SurfaceAtlas.SIZE*SurfaceAtlas.SIZE*4;check(f.length()==base || f.length()==base+colour)

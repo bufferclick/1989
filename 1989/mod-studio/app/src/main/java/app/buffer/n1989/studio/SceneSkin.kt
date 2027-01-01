@@ -33,7 +33,8 @@ internal object SceneSkin {
         }
         need(parts.isNotEmpty(),"The selected scene has no character meshes")
         val dest=(0 until rig.length()).associateBy{rig.getJSONObject(it).getString("name")};need(dest.size==39,"Different game rig")
-        val rest=(0 until rig.length()).map{i->Basis.matrix(rig.getJSONObject(i).getJSONArray("inverseBind")::getDouble).inverse().p}
+        val inverseBinds=(0 until rig.length()).map{i->Basis.matrix(rig.getJSONObject(i).getJSONArray("inverseBind")::getDouble)}
+        val rest=inverseBinds.map{it.inverse().p}
         val transforms=mutableMapOf<Int,Basis>();fun local(i:Int)=transforms.getOrPut(i){Basis.node(nodes.getJSONObject(i))}
         fun world(i:Int)=chain(i).asReversed().fold(Basis.identity){acc,n->acc.times(local(n))}
         val skinned=mutableMapOf<Int,Mapping>();val binds=mutableMapOf<Int,Basis>();val jointTables=mutableMapOf<Int,IntArray>()
@@ -88,7 +89,10 @@ internal object SceneSkin {
             val head=rest[dest.getValue("Bip01 Head")];val foot=(rest[dest.getValue("Bip01 L Foot")]+rest[dest.getValue("Bip01 R Foot")])*.5
             val frame=Basis.frame(rest[dest.getValue("Bip01 L UpperArm")]-rest[dest.getValue("Bip01 R UpperArm")],head-foot);val scale=(head-foot).length()/max(max(hi.y-lo.y,(hi.x-lo.x)*.35),(hi.z-lo.z)*.35).also{need(it>1e-9,"Empty static mesh bounds")}
             val height=hi.y-lo.y;val wide=(hi.x-lo.x)/height
-            if(height>1e-8 && wide in .70..1.23 && hi.z-lo.z<.46*height)upright=UprightFit(lo,hi,dest,rest)
+            if(height>1e-8 && wide in .70..1.23 && hi.z-lo.z<.46*height){
+                val poses=if(rig.getJSONObject(0).has("actorPose"))rest.indices.map{Basis.matrix(rig.getJSONObject(it).getJSONArray("actorPose")::getDouble)} else null
+                upright=UprightFit(lo,hi,dest,rest,poses, inverseBinds)
+            }
             val linear=Basis(frame.x*scale,frame.y*scale,frame.z*scale);staticFit=linear.copy(p=foot-linear.vector(V3((lo.x+hi.x)*.5,lo.y,(lo.z+hi.z)*.5)))
         }
         val atlas=SurfaceAtlas(g,parts.map{it.material}.distinct(),pixels)

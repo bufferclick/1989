@@ -19,6 +19,13 @@ class SkinMeshTest {
         val text=doc.toString().toByteArray();val padded=(text.size+3) and -4;val result=ByteBuffer.allocate(fixture.size-j+padded).order(ByteOrder.LITTLE_ENDIAN)
         result.put(fixture,0,8).putInt(result.capacity()).putInt(padded).putInt(0x4e4f534a).put(text);repeat(padded-text.size){result.put(32.toByte())};result.put(fixture,20+j,fixture.size-20-j);return result.array()
     }
+    @Test fun authoredPosePreservesAPaintedSeamUnderBlendedScaledBones(){
+        val skin=listOf(Basis(V3(0.0,.018,0.0),V3(-.023,0.0,0.0),V3(0.0,0.0,.025),V3(.4,2.0,.1)),
+                        Basis(V3(.016,0.0,0.0),V3(0.0,.025,0.0),V3(0.0,0.0,.02),V3(-.5,2.5,.2)))
+        val weights=mapOf(0 to .65,1 to .35);val face=V3(.12,3.1,.47);val rest=requireNotNull(unpose(skin,weights,face,V3(0.0,0.0,1.0))).first
+        val actual=skin[0].point(rest)*.65+skin[1].point(rest)*.35;assertTrue((face-actual).length()<1e-8)
+        val singular=Basis(ORIGIN,ORIGIN,ORIGIN);assertNull(unpose(listOf(singular),mapOf(0 to 1.0),face,ORIGIN))
+    }
     @Test fun streamsDescribeThePickedTriangleNotTheStockVisual(){
         val m=SkinMesh.decode(fixture,rig());val v=le(m.vertices);val ix=le(m.indices);assertEquals(3,m.count);assertEquals(1,m.triangles)
         assertEquals(4096*72,m.vertices.size);assertEquals(24576*2,m.indices.size);assertEquals(-.2f,v.getFloat(2*24+8),0f)
