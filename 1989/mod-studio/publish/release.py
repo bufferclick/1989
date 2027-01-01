@@ -62,7 +62,7 @@ def check_standalone_player(data, *, requires_visual=False, edition=None):
         host='assets/frame-meter.bin'
         if host in entries:
             limit=98304 if edition is None or edition_code(edition)<26023 else int((HERE.parents[1]/'performance-lab/android/host-max-bytes.txt').read_text())
-            check(0<app.getinfo(host).file_size<=limit<=108544, 'Game host outside its packaging budget')
+            check(0<app.getinfo(host).file_size<=limit<=122880, 'Game host outside its packaging budget')
             host_bytes=app.read(host)
             check(not any(marker in host_bytes for marker in (b'RotoTestOptions',b'RotoTestWait',b'RotoTestPanel')),
                   'A non-shipping game observer cannot be published')

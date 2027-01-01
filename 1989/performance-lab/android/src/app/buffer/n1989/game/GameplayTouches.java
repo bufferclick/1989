@@ -2,7 +2,6 @@ package app.buffer.n1989.game;
 
 import android.os.Handler;
 import android.os.Looper;
-import android.os.SystemClock;
 import android.view.InputDevice;
 import android.view.MotionEvent;
 import android.view.View;
@@ -66,7 +65,8 @@ final class GameplayTouches {
         f.route=new TouchRoute(true,f.x,f.y,b.cx(root.getWidth(),h,p),b.cy(h,p),b.w*b.k(h,p)*.48f);
         ++probe;ask("mount");main.postDelayed(mountTimeout,500);
     }
-    private final Runnable mountTimeout=()->{Finger f=mount;if(f==null)return;mount=walk=null;hud.restoreStick();f.role=IGNORE;if(f.lifted)release(f);};
+    private final Runnable mountTimeout=this::mountExpired;
+    private void mountExpired(){Finger f=mount;if(f==null)return;mount=walk=null;hud.restoreStick();f.role=IGNORE;if(f.lifted)release(f);}
     private void nextQuery(){if(query!=null||stale)return;for(Finger f:fingers)if(f.role==QUERY){query=f;active.clear();menu=play=false;++probe;ask("play");ask("pause");ask("editing");for(HudGeometry.Box b:game.geometry.hits)if(hit(f,b))ask(Integer.toString(b.go));ask("end");main.postDelayed(queryTimeout,400);return;}}
     private final Runnable queryTimeout=()->{if(query!=null){stale=true;resolve(false);}};
     private void resolve(boolean answered){main.removeCallbacks(queryTimeout);Finger f=query;query=null;boolean btn=false,stick=false;

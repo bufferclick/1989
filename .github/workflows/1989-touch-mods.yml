@@ -32,7 +32,7 @@ jobs:
         with: {gradle-version: '8.9'}
       - name: Assemble a non-shipping device fixture
         run: |
-          bash 1989/mod-studio/ci/build.sh --device-test-only
+          bash 1989/mod-studio/ci/build.sh --device-test-only > "$RUNNER_TEMP/build.log" 2>&1 || { echo "::error title=Touch fixture build::$(tail -12 "$RUNNER_TEMP/build.log" | tr '\n' ' ')"; exit 1; }
           bash 1989/mod-studio/ci/sign-player.sh --device-test-only
           bash 1989/control-studio/input-fixture/build.sh
       - uses: reactivecircus/android-emulator-runner@v2

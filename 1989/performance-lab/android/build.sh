@@ -3,6 +3,15 @@
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd); out=$1; mkdir -p "$out"; tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 android="$ANDROID_HOME/platforms/android-35/android.jar"; tools="$ANDROID_HOME/build-tools/35.0.0"; mkdir -p "$tmp"/{api,own,dex}
+# First-party, read-only native producer counter. Match the pinned stock ABIs;
+# never add an x86 lib that would change Android's ABI selection for Unity.
+ndk=${ANDROID_NDK_HOME:-${ANDROID_NDK_LATEST_HOME:-}}
+if [[ ! -d "$ndk/toolchains/llvm" ]]; then ndk=$(find "$ANDROID_HOME/ndk" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1); fi
+for entry in 'arm64-v8a:aarch64-linux-android' 'armeabi-v7a:armv7a-linux-androideabi'; do
+  abi=${entry%:*}; cc="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/${entry#*:}26-clang"
+  "$cc" -std=c11 -Os -Wall -Wextra -Werror -shared -fPIC -Wl,--build-id=none,-z,max-page-size=16384,-s -o "$out/frames-$abi.bin" "$here/ndk/game_frames.c" -lEGL
+  test "$(wc -c < "$out/frames-$abi.bin")" -le 32768
+done
 javac --release 8 -classpath "$android" -d "$tmp/api" "$here/compile-only/com/unity3d/player/UnityPlayerActivity.java"
 python3 "$here/../../local-game/portable_keys.py" "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" "$tmp/StockSettingsNames.java"
 javac --release 8 -classpath "$android:$tmp/api" -d "$tmp/own" "$here"/src/app/buffer/n1989/game/*.java "$here"/shared/app/buffer/n1989/game/*.java "$tmp/StockSettingsNames.java"
@@ -21,6 +30,7 @@ cat > "$tmp/host.pro" <<'EOF'
 # Minify only our private implementation. Short names live under our own
 # package, not in e.g. a.a where the original app may already define classes.
 -repackageclasses app.buffer.n1989.game.internal
+-keep class app.buffer.n1989.game.GameFrames { private static native long next(long,long); }
 -keep,allowoptimization class app.buffer.n1989.game.StatsActivity { public *; protected *; }
 -keep,allowoptimization class app.buffer.n1989.game.SettingsFileActivity { public *; protected *; }
 EOF
@@ -29,7 +39,7 @@ python3 - "$tmp/dex/classes.dex" "$out" "$here/host-max-bytes.txt" <<'PY'
 import hashlib,json,sys,struct,zipfile,os
 from pathlib import Path
 b=Path(sys.argv[1]).read_bytes(); dest=Path(sys.argv[2]);limit=int(Path(sys.argv[3]).read_text())
-assert b.startswith(b'dex\n') and 1024 <= len(b) <= limit <= 108544, f'Built-in host {len(b)} bytes, budget {limit}'
+assert b.startswith(b'dex\n') and 1024 <= len(b) <= limit <= 122880, f'Built-in host {len(b)} bytes, budget {limit}'
 # Verify defined classes (not referenced framework classes) in the emitted DEX.
 def defined_classes(data):
     ns,strings,nt,types=struct.unpack_from('<IIII',data,56);nc,defs=struct.unpack_from('<II',data,96)

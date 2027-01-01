@@ -24,7 +24,7 @@ android {
         // Also consumed by the host build, so an oversized built-in adapter fails there,
         // not minutes later while packaging a user’s signed game. Never a value from a pack.
         val hostLimit = rootProject.file("../performance-lab/android/host-max-bytes.txt").readText().trim().toInt()
-        require(hostLimit in 1024..108544)
+        require(hostLimit in 1024..122880)
         buildConfigField("int", "MAX_GAME_HOST_BYTES", hostLimit.toString())
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

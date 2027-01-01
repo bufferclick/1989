@@ -28,6 +28,7 @@ import java.util.Locale;
  * Window.FrameMetrics, the texture callback observes the game's own output, not the activity or the display refresh rate.
  */
 public final class StatsActivity extends UnityPlayerActivity implements TextureView.SurfaceTextureListener {
+    private final GameFrames gameFrames=new GameFrames();private NativeColour nativeColour;private android.graphics.Paint colourPaint;private boolean optionsReady,triedRecovery;private long nativeId=-1,nativeTime;private static final String OPTIONS="roto1989-game://runtime/options-ready";
     private GameSession game;
     PlayerPanel panel;private LiveHud hud;private GameplayTouches touches;private String covered;
     int panelDp(int n){return panel.dp(n);}void toast(String s){panel.message(s);}String hudSeed(){return game.layout;}
@@ -65,6 +66,8 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
     private boolean gamePage(android.content.Intent i){
         if(panel==null || i==null || !android.content.Intent.ACTION_VIEW.equals(i.getAction()))return false;
         String u=i.getDataString();
+        if(game.needsImage && u!=null && u.startsWith("roto1989-game://") && !connected)gameFrames.capture();
+        if(OPTIONS.equals(u)){mainQueue.post(()->{optionsReady=true;if(game.needsImage && !connected){displayUnavailable=false;triedRecovery=false;scheduleDisplay();}});return true;}
         // Always leave the Unity callback before touching its display or
         // changing the view hierarchy, even if delivered on Android's UI thread.
         if("roto1989-game://runtime/title-listening".equals(u)){
@@ -221,9 +224,10 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         }
     };
     private Surface output;
-    private boolean connected, foreground;
+    private volatile boolean connected;private boolean foreground;
     private long first, last;
     private int intervals;
+    private final Runnable missingTexture=()->{if(foreground && hasWindowFocus() && output==null && !connected && !isDestroyed())nativeOnly();};
     private boolean seenBuffer;
     // Explicit adb log-tag opt-in on a test device. No frame records on ordinary
     // installs, no network or file logging. Batch producer timestamps to avoid logging per frame.
@@ -293,8 +297,7 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         FrameLayout.LayoutParams pos=new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.LEFT);// Preserve the horizontal inset; lift by two physical pixels, independent of density.
         pos.setMargins(pad*2+2,pad*2,pad*2,pad*2+2);
         try {
-            if(player==null)throw new IllegalStateException();
-            displayChanged=player.getClass().getMethod("displayChanged",int.class,Surface.class);
+            nativeColour=new NativeColour(this,mainQueue);content.addView(nativeColour,new FrameLayout.LayoutParams(-1,-1));
             texture=new TextureView(this);texture.setClickable(false);texture.setFocusable(false);texture.setOpaque(true);
             // The stock SurfaceView owns display 0 during Unity's startup. Do not
             // replace it just because Android allocated our optional TextureView.
@@ -303,8 +306,8 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
             setSaturation(game.saturation!=1f?panel.prefs.getFloat("saturation",game.saturation):game.saturation);
             content.addView(texture,new FrameLayout.LayoutParams(-1,-1));
             texture.post(()->Log.i("RotoFrameStats", "Texture attached; HWUI="+texture.isHardwareAccelerated()));
-        } catch (ReflectiveOperationException|RuntimeException unavailable) { Log.w("RotoFrameStats", "Display adapter unavailable");displayUnavailable=true; }
-        meter.setVisibility(game.meter?View.VISIBLE:View.GONE);content.addView(meter,pos);
+        } catch (RuntimeException unavailable) { Log.w("RotoFrameStats", "Display adapter unavailable");displayUnavailable=true; }
+        meter.setVisibility(game.meter&&panel.prefs.getBoolean("stats.visible",true)?View.VISIBLE:View.GONE);content.addView(meter,pos);
         heat=new DeviceHeat(this, content, pad);refreshMeter();
         attachMenu(content);
         if(loading)attachLoading(content);
@@ -326,6 +329,20 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
             SurfaceView s=findSurface(group.getChildAt(i));if(s!=null)return s;
         }}return null;
     }
+    SurfaceView gameSurface(){if(player==null)player=findPlayer(findViewById(android.R.id.content));return findSurface(player);}
+    private final Runnable nativeSample=new Runnable(){public void run(){
+        if(!foreground||connected||isDestroyed()||meter==null||meter.getVisibility()!=View.VISIBLE)return;
+        long now=android.os.SystemClock.elapsedRealtimeNanos(),id=gameFrames.id();
+        if(id>=0 && nativeId>=0 && now>nativeTime && id>=nativeId){long n=id-nativeId;if(n>0 && n<2000){displayedMs=(now-nativeTime)/(1e6*n);displayedFps=Math.round(1000./displayedMs);drawMeter();}else if(n==0){displayedFps=0;drawMeter();}}
+        nativeId=id;nativeTime=now;mainQueue.postDelayed(this,800);
+    }};
+    private void fallback(){mainQueue.removeCallbacks(nativeSample);nativeId=-1;if(nativeColour!=null)nativeColour.use(foreground && displayUnavailable && !connected?colourPaint:null);
+        if(foreground && !connected && game.needsImage && meter!=null && meter.getVisibility()==View.VISIBLE)mainQueue.post(nativeSample);}
+    private final Runnable noOutput=new Runnable(){public void run(){if(!connected||!foreground||!hasWindowFocus()||isDestroyed())return;
+        if(android.os.SystemClock.uptimeMillis()-lastImage<1800){mainQueue.postDelayed(this,1800);return;}
+        nativeOnly();if(!triedRecovery){triedRecovery=true;displayUnavailable=false;mainQueue.postDelayed(attachOutput,220);}
+    }};
+    private long lastImage,lastProducer;private boolean arrivalClock;
     private void forgetNative(){
         if(nativeView!=null)nativeView.getHolder().removeCallback(nativeChanges);
         nativeView=null;nativeTitle.lost();
@@ -363,14 +380,14 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         startupEvent("Fail open without Play signal");stopTitleCheck();
         // Never leave a stale last buffer covering the native game after a
         // failed initial handoff. This is NOT a successful Stats launch.
-        if(game.needsImage && !titleReady)nativeOnly();
+        if(game.needsImage && !titleReady && !optionsReady)nativeOnly();
     }
     private void nativeOnly(){
         displayUnavailable=true;
         if(connected)route(null);
-        connected=false;titleOutput.lost();
+        connected=false;titleOutput.lost();mainQueue.removeCallbacks(noOutput);
         if(texture!=null)texture.setVisibility(View.GONE);
-        if(meter!=null)reset();
+        if(meter!=null)reset();fallback();
         Log.w("RotoFrameStats","Optional display unavailable; using the native game display");
     }
     private void finishTitle(){
@@ -396,62 +413,67 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         if(isFinishing() || isDestroyed() || connected || displayUnavailable || texture==null)return;
         // Recheck on the main queue, not inside an engine focus callback or
         // a TextureView draw. Confirm on a replaced native surface again.
-        if(!TitleOutput.mayAttach(titleReady || nativeTitle.confirmed(nativeSurface()),foreground,hasWindowFocus()))return;
+        if(!TitleOutput.mayAttach(optionsReady || titleReady || nativeTitle.confirmed(nativeSurface()),foreground,hasWindowFocus()))return;
         if(texture.getVisibility()!=View.VISIBLE)texture.setVisibility(View.VISIBLE);
-        if(output==null)return;
+        if(output==null){mainQueue.removeCallbacks(missingTexture);mainQueue.postDelayed(missingTexture,1800);return;}mainQueue.removeCallbacks(missingTexture);
         connected=route(output);
         Log.i("RotoFrameStats","Output "+texture.getWidth()+"x"+texture.getHeight()+"; routed="+connected);
         if(!connected){route(null);stopTitleCheck();nativeOnly();return;}
         if(!titleReady && Log.isLoggable("RotoStartup",Log.DEBUG))Log.d("RotoStartup","Native Play branch active");
-        forgetNative();titleOutput.begin(!titleReady);
+        forgetNative();titleOutput.begin(!titleReady && !optionsReady);lastImage=android.os.SystemClock.uptimeMillis();mainQueue.removeCallbacks(noOutput);mainQueue.postDelayed(noOutput,2000);fallback();
     }
-    @Override protected void onDestroy(){stopTitleCheck();mainQueue.removeCallbacks(attachOutput);mainQueue.removeCallbacks(askOutput);if(start!=null)start.finish();if(panel!=null)panel.close();super.onDestroy();}
+    @Override protected void onDestroy(){mainQueue.removeCallbacks(noOutput);mainQueue.removeCallbacks(missingTexture);mainQueue.removeCallbacks(nativeSample);gameFrames.lost();if(nativeColour!=null)nativeColour.use(null);stopTitleCheck();mainQueue.removeCallbacks(attachOutput);mainQueue.removeCallbacks(askOutput);if(start!=null)start.finish();if(panel!=null)panel.close();super.onDestroy();}
     void setSaturation(float amount){
-        if(texture==null)return;
-        if (amount==1f) { texture.setLayerPaint(new android.graphics.Paint()); return; }
         android.graphics.ColorMatrix matrix=new android.graphics.ColorMatrix();matrix.setSaturation(amount);
-        android.graphics.Paint paint=new android.graphics.Paint();paint.setColorFilter(new android.graphics.ColorMatrixColorFilter(matrix));texture.setLayerPaint(paint);
+        colourPaint=amount==1f?null:new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG);if(colourPaint!=null)colourPaint.setColorFilter(new android.graphics.ColorMatrixColorFilter(matrix));
+        if(texture!=null){texture.setLayerPaint(colourPaint==null?new android.graphics.Paint():colourPaint);texture.invalidate();}
+        if(nativeColour!=null)nativeColour.use(displayUnavailable && foreground?colourPaint:null);
     }
     private void attachMenu(FrameLayout content){
         if(game.menu==null)return;
         RewardMenu.attach(content,game,button->{
             switch(button.optString("action")){
-                case "setSaturation": if(texture!=null)setSaturation((float)button.optDouble("value"));break;
-                case "toggleStats": if(meter!=null){reset();meter.setVisibility(meter.getVisibility()==View.VISIBLE?View.GONE:View.VISIBLE);watchHeat();}break;
+                case "setSaturation": float amount=(float)button.optDouble("value");panel.prefs.edit().putFloat("saturation",amount).apply();setSaturation(amount);break;
+                case "toggleStats": if(meter!=null){reset();meter.setVisibility(meter.getVisibility()==View.VISIBLE?View.GONE:View.VISIBLE);panel.prefs.edit().putBoolean("stats.visible",meter.getVisibility()==View.VISIBLE).apply();watchHeat();fallback();}break;
                 case "addGold":int n=button.optInt("value");boolean saved=game.awardGold(n);
                     android.widget.Toast.makeText(this,saved?"Added "+n+" gold":"Gold was not changed",android.widget.Toast.LENGTH_SHORT).show();break;
             }
         },this::clickSound);
     }
     private boolean route(Surface to) {
-        try {return !Boolean.FALSE.equals(displayChanged.invoke(player,0,to));}
+        try {if(player==null)player=findPlayer(findViewById(android.R.id.content));if(player==null)return false;
+            if(displayChanged==null)displayChanged=player.getClass().getMethod("displayChanged",int.class,Surface.class);return !Boolean.FALSE.equals(displayChanged.invoke(player,0,to));}
         catch (ReflectiveOperationException|RuntimeException unavailable) {return false;}
     }
     void refreshMeter(){if(meter==null)return;FrameLayout.LayoutParams p=(FrameLayout.LayoutParams)meter.getLayoutParams();if(p!=null){int n=panel.prefs.getInt("corner",0);p.gravity=(n<2?Gravity.BOTTOM:Gravity.TOP)|((n&1)==0?Gravity.LEFT:Gravity.RIGHT);meter.setLayoutParams(p);}meter.setTextColor(panel.color());drawMeter();watchHeat();}
     private boolean readingMenu;
     private void pulse(String object){unity(object,"SetTextWithoutNotify","_");unity(object,"set_text","a");}
     void readingMenu(boolean on){if(!on && readingMenu && covered!=null){String show="1989 "+covered+" show";covered=null;mainQueue.post(()->{if(!isDestroyed())pulse(show);});}if(on && touches!=null)touches.cancel();readingMenu=on;if(meter!=null){meter.setImportantForAccessibility(on?View.IMPORTANT_FOR_ACCESSIBILITY_NO:View.IMPORTANT_FOR_ACCESSIBILITY_YES);if(!on)drawMeter();}}
-    private void drawMeter(){if(meter==null||readingMenu)return;if(displayUnavailable){meter.setText("Frame stats unavailable");return;}boolean fps=panel.prefs.getBoolean("fps",true),ms=panel.prefs.getBoolean("ms",true);meter.setText((fps?(displayedFps==0?"—":String.valueOf(displayedFps))+" FPS":"")+(fps&&ms?" · ":"")+(ms?(displayedFps==0?"—":String.format(Locale.ROOT,"%.1f",displayedMs))+" ms":""));meter.setAlpha(fps||ms?.5f:0f);}
+    private void drawMeter(){if(meter==null||readingMenu)return;if(displayUnavailable && displayedFps==0){meter.setText("Waiting for game frames");return;}boolean fps=panel.prefs.getBoolean("fps",true),ms=panel.prefs.getBoolean("ms",true);meter.setText((fps?(displayedFps==0?"—":String.valueOf(displayedFps))+" FPS":"")+(fps&&ms?" · ":"")+(ms?(displayedFps==0?"—":String.format(Locale.ROOT,"%.1f",displayedMs))+" ms":""));meter.setAlpha(fps||ms?.5f:0f);}
     private void reset(){if(traceFrames)stamps.setLength(0);first=last=displayedFps=0;intervals=0;drawMeter();}
     private void watchHeat(){if(heat!=null){heat.configure(panel.prefs.getBoolean("battery",true),panel.prefs.getBoolean("thermal",true),panel.color(),panel.prefs.getInt("corner",0),panel.prefs.contains("corner")?panel.dp(5)+(meter.getAlpha()>0?meter.getLineHeight()+panel.dp(5):0):-1);heat.show(foreground && meter.getVisibility()==View.VISIBLE);}}
-    @Override protected void onResume(){super.onResume();foreground=true;if(comparingSongs)auditionGate.start();reset();watchHeat();scheduleDisplay();}
-    @Override public void onWindowFocusChanged(boolean focused){super.onWindowFocusChanged(focused);if(focused)scheduleDisplay();else lostFocus();}
-    @Override protected void onPause(){foreground=false;if(touches!=null)touches.cancel();lostFocus();stopPreview();watchHeat();reset();super.onPause();}
+    @Override protected void onResume(){super.onResume();foreground=true;if(comparingSongs)auditionGate.start();reset();watchHeat();fallback();if(optionsReady||titleReady){displayUnavailable=false;triedRecovery=false;}scheduleDisplay();}
+    @Override public void onWindowFocusChanged(boolean focused){super.onWindowFocusChanged(focused);if(focused){if(connected){lastImage=android.os.SystemClock.uptimeMillis();mainQueue.removeCallbacks(noOutput);mainQueue.postDelayed(noOutput,2000);}scheduleDisplay();}else lostFocus();}
+    @Override protected void onPause(){foreground=false;mainQueue.removeCallbacks(noOutput);fallback();if(touches!=null)touches.cancel();lostFocus();stopPreview();watchHeat();reset();super.onPause();}
     @Override public void onSurfaceTextureAvailable(SurfaceTexture s,int w,int h){
-        s.setDefaultBufferSize(w,h);output=new Surface(s);scheduleDisplay();
+        s.setDefaultBufferSize(w,h);output=new Surface(s);arrivalClock=false;lastProducer=-1;texture.setLayerPaint(colourPaint==null?new android.graphics.Paint():colourPaint);scheduleDisplay();
     }
     @Override public void onSurfaceTextureSizeChanged(SurfaceTexture s,int w,int h){s.setDefaultBufferSize(w,h);reset();if(connected && !titleReady){mainQueue.removeCallbacks(askOutput);titleOutput.begin(true);}}
-    @Override public boolean onSurfaceTextureDestroyed(SurfaceTexture s){mainQueue.removeCallbacks(askOutput);if(connected)route(null);connected=false;titleOutput.lost();if(output!=null){output.release();output=null;}reset();return true;}
+    @Override public boolean onSurfaceTextureDestroyed(SurfaceTexture s){mainQueue.removeCallbacks(askOutput);if(connected)route(null);connected=false;titleOutput.lost();if(output!=null){output.release();output=null;}mainQueue.removeCallbacks(noOutput);reset();fallback();return true;}
     @Override public void onSurfaceTextureUpdated(SurfaceTexture s){
         if(!connected || !foreground || isFinishing() || isDestroyed())return;
-        long stamp=s.getTimestamp(); // producer's unscaled monotonic ns; redraws of our text never count
+        lastImage=android.os.SystemClock.uptimeMillis();long stamp=s.getTimestamp();
+        // Some producers leave timestamps unset or repeat one. In that case time
+        // actual TextureView acquisitions, never Choreographer/UI redraws.
+        if(!arrivalClock && (stamp<=0 || stamp==lastProducer)){arrivalClock=true;reset();}lastProducer=stamp;
+        if(arrivalClock)stamp=android.os.SystemClock.elapsedRealtimeNanos();
         if(!seenBuffer){Log.i("RotoFrameStats", "Received first game image; positive timestamp="+(stamp>0));seenBuffer=true;}
         if(!titleOutput.live() && hasWindowFocus()){
             switch(titleOutput.buffer(stamp)){
                 case CHECK_SCENE:
                     mainQueue.removeCallbacks(askOutput);mainQueue.post(askOutput);break;
                 case PRESENTED:
-                    if(!titleReady){
+                    if(!titleReady && !optionsReady){
                         if(Log.isLoggable("RotoStartup",Log.DEBUG))Log.d("RotoStartup","Focused title output "+titleOutput.first+" "+titleOutput.asked+" "+titleOutput.last);
                         finishTitle();
                     }

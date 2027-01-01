@@ -216,6 +216,6 @@ final class PlayerPanel {
         }
         LinearLayout info=column();info.setBackground(surface(0x32000000,true));info.setPadding(dp(8),dp(6),dp(8),dp(6));columns.addView(info,new LinearLayout.LayoutParams(0,-2,1));
         info.addView(text("Selected: "+gfx.selected(),20));rule(info);info.addView(text(gfx.observation==null?"Active renderer has not been reported by Unity.":"Active: "+gfx.observation,15));rule(body);
-        note("Selection applies on the next launch. Vulkan is not in this build of Granny: Legacy.");}
+        note("Selection applies on the next launch. This Unity build contains OpenGL ES shaders only. Vulkan needs a Vulkan-enabled game build; signing this APK again cannot add it.");}
     int color(){return new int[]{Color.WHITE,0xffffce73,0xffadf5bf,0xffb8e6ff}[prefs.getInt("colour",0)];}
 }

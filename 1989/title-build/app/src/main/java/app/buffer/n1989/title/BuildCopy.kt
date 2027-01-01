@@ -60,6 +60,7 @@ internal interface GameCopyPlan {
     fun lettering(stock:ZipFile):ByteArray?=null
     fun presentation(stock:ZipFile):Map<String,ByteArray> = emptyMap()
     val gameConfig:ByteArray? get()=null
+    val nativeCounter:Map<String,ByteArray> get()=emptyMap()
     val frameMeter:Pair<String,ByteArray>? get()=null
     fun resource(name:String,input:ByteArray):ByteArray
     fun bundle(input:InputStream,output:OutputStream)
@@ -149,6 +150,13 @@ internal object BuildCopy {
                     plan.gameConfig?.let { data ->
                         val name="assets/1989-game.properties";require(zip.getEntry(name)==null && data.size in 1..262144)
                         out.putNextEntry(ZipEntry(name));out.write(data);out.closeEntry()
+                    }
+                    for((abi,bytes) in plan.nativeCounter){
+                        require(abi in setOf("arm64-v8a","armeabi-v7a") && bytes.size in 1024..32768 && zip.getEntry("lib/$abi/libunity.so")!=null)
+                        val name="lib/$abi/libn1989frames.so";require(zip.getEntry(name)==null)
+                        val z=ZipEntry(name);z.time=1_577_836_800_000L;z.method=ZipEntry.STORED;z.size=bytes.size.toLong();z.compressedSize=z.size;z.crc=crc(bytes)
+                        val base=counter.n+30+name.length;val pad=ByteArray(6+((16384-(base+6)%16384)%16384).toInt());ByteBuffer.wrap(pad).order(ByteOrder.LITTLE_ENDIAN).putShort(0xd935.toShort()).putShort((pad.size-4).toShort()).putShort(16384);z.extra=pad
+                        out.putNextEntry(z);out.write(bytes);out.closeEntry()
                     }
                     plan.frameMeter?.let { (member, bytes) ->
                         require(member.matches(Regex("classes[2-9][.]dex")) && zip.getEntry(member)==null) { "The built-in game host conflicts with a stock entry." }
