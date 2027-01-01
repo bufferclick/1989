@@ -1,0 +1,5 @@
+# Paired GSS position check (disposable)
+
+The normal player does **not** run this tool. The fixture first rebuilds the unmodified GSS-only layout and checks it against the ordinary player's generated variant. In a separate rehearsal build only, it attaches a marker to each actual navigation agent and observes them on two independent pairs of orthographic cameras. Neither marker is parented to a requested destination. The three small perspective views look out from Grandpa for room-name review.
+
+On Android, the trial buys the stock five-coin Grandpa option in the local Shop, checks the newly visible toggle, and chooses five pairs in the real GSS page. First it changes only Grandpa, then only Granny. It uses one local installation and a fresh process per pair. The first settled locations are classified without passing the requested choice to the classifier. It then turns the mod off, signs again, and checks the ordinary scene banks and the absence of the GSS action in Options. A missing box, unobserved agent, wrong stop, or unsuccessful play is a failed trial. Choice text, a generated scene, and a relative's nearest prop are not location measurements.

@@ -8,10 +8,11 @@ import math
 from selector import ref,one,require,vec,quat,normal,empty
 
 
-def add_observer(b):
-    sf=b.sf;ids=sf.objects;layer=30
+def add_observer(b, *, actor='Granny',layer=30,panels=(.37,.50),bearings=True,hidden=()):
+    sf=b.sf;ids=sf.objects
+    host_path={'Granny':'Entities/Granny-Stuff/GrannyParent','Grandpa':'Entities/Grandpa-Stuff/GranpaParent'}[actor]
     require(not any(o.type.name=='GameObject' and o.read().m_Layer==layer for o in ids.values()),'Test rendering layer is in use')
-    agent=one((o for o in ids.values() if o.type.name=='NavMeshAgent' and b.path(b.tr[o.read().m_GameObject.m_PathID].path_id)=='Entities/Granny-Stuff/GrannyParent'),'Expected one actual Granny agent')
+    agent=one((o for o in ids.values() if o.type.name=='NavMeshAgent' and b.path(b.tr[o.read().m_GameObject.m_PathID].path_id)==host_path),'Expected one actual '+actor+' agent')
     host=b.tr[agent.read().m_GameObject.m_PathID].path_id;go,tr=b.trans('1989 observed actor',host,layer=layer)
     b.existing(tr)['m_LocalScale']=vec((2.0,2.0,2.0))
     # Reuse the ordinary built-in cube mesh from stock. Use a stock opaque house material.
@@ -28,13 +29,14 @@ def add_observer(b):
     cam=next(o for o in ids.values() if o.type.name=='Camera' and o.read_typetree()['m_TargetTexture']['m_PathID']==0)
     def camera(name,holder,pos,rotation,rect,ortho,depth):
         go,_=b.trans(name,holder,pos=pos,rotation=rotation);t=cam.read_typetree()
-        t.update(m_GameObject=ref(go),m_Enabled=True,m_ClearFlags=2,m_BackGroundColor={'r':0.,'g':1.,'b':0.,'a':1.},m_projectionMatrixMode=1,m_NormalizedViewPortRect=dict(zip(('x','y','width','height'),rect)),orthographic=ortho,m_Depth=depth,m_CullingMask={'m_Bits':1<<layer if ortho else (2**32-1)^(1<<layer)},m_TargetTexture=ref(0),m_TargetDisplay=0,m_HDR=False,m_AllowMSAA=False,m_OcclusionCulling=False)
+        t.update(m_GameObject=ref(go),m_Enabled=True,m_ClearFlags=2,m_BackGroundColor={'r':0.,'g':1.,'b':0.,'a':1.},m_projectionMatrixMode=1,m_NormalizedViewPortRect=dict(zip(('x','y','width','height'),rect)),orthographic=ortho,m_Depth=depth,m_CullingMask={'m_Bits':1<<layer if ortho else (2**32-1)^sum(1<<n for n in set(hidden)|{layer})},m_TargetTexture=ref(0),m_TargetDisplay=0,m_HDR=False,m_AllowMSAA=False,m_OcclusionCulling=False)
         t.update({'orthographic size':35.,'near clip plane':.1 if ortho else .6,'far clip plane':180.,'field of view':88.});b.component(go,b.insert(cam,t))
-    for name,world,rot,x in [('XZ',(-12,60,-10),quat((.5**.5,0,0,.5**.5)),.37),('XY',(-12,14,-60),quat((0,0,0,1)),.50)]:
+    for name,world,rot,x in [('XZ',(-12,60,-10),quat((.5**.5,0,0,.5**.5)),panels[0]),('XY',(-12,14,-60),quat((0,0,0,1)),panels[1])]:
         camera('1989 '+name,root,tuple(a-b for a,b in zip(world,p0)),rot,(x,.72,.125,.25),True,70.)
     # Looking at the agent from behind fills the picture with her dress. Look
     # *out* from eye height instead. Three bearings in the same frame avoid
     # calling a patch of wall a bedroom. Keep HUD and pause witnesses uncovered.
+    if not bearings:return
     for i,yaw in enumerate((0,120,240)):
         a=math.radians(yaw)/2
         camera('1989 room bearing '+str(yaw),host,(0,1.8,0),quat((0,math.sin(a),0,math.cos(a))),(.71,.65-i*.31,.27,.30),False,71.+i)
