@@ -35,8 +35,11 @@ def walk(folder):
     for name,im in frames.items():
         mask=posture_mask(im);values[name]=dict(stick=white_disk(im,full_screen=True)['center'],postureArea=mask.histogram()[-1],crouched=crouched(mask,standing))
     print('::notice title=Observed three-contact frames::'+json.dumps(values),flush=True)
-    print('::notice title=World after posture release::'+json.dumps(dict(postToHeld=room_scale(frames['postCrouch'],frames['stillWalking']),idle=room_scale(frames['rest'],frames['still']))),flush=True)
-    print('::notice title=Look during held movement::'+json.dumps(horizontal_look([frames[n] for n in names[5:-1]])),flush=True)
+    for title,read in [('World after posture release',lambda:dict(postToHeld=room_scale(frames['postCrouch'],frames['stillWalking']),idle=room_scale(frames['rest'],frames['still']))),
+                       ('Look during held movement',lambda:horizontal_look([frames[n] for n in names[5:-1]]))]:
+        try:result=read()
+        except ValueError as err:result={'notMeasured':str(err)}
+        print('::notice title='+title+'::'+json.dumps(result),flush=True)
     return folder/'touch-simultaneous-stillWalking.png'
 
 
@@ -47,7 +50,11 @@ def emit(f,tag):
         sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'skin-studio'))
         from viewports import pixel_box
         view=view.crop(pixel_box('overview',*view.size))
-    for width in (min(view.width,688),min(view.width,576),min(view.width,480),min(view.width,384),288):
+    if tag in ('grandpa-2','grandpa-4'):
+        # All three existing eye-level camera viewports occupy this strip. Do
+        # not recolour, rearrange or label them with a guessed room name.
+        view=view.crop((round(.71*view.width),round(.05*view.height),round(.98*view.width),round(.97*view.height)))
+    for width in dict.fromkeys(min(view.width,w) for w in (688,576,480,384,288,224,160)):
         b=io.BytesIO();view.resize((width,round(width*view.height/view.width)),Image.Resampling.LANCZOS).save(b,'JPEG',quality=73,optimize=True);data=b.getvalue();payload=base64.b64encode(data).decode('ascii')
         if len(payload)<=8*2950:break
     assert len(payload)<=8*2950
@@ -55,10 +62,20 @@ def emit(f,tag):
     for i in range(0,len(payload),2950):print('::notice title=Review '+tag+' pixels::'+str(i)+' '+payload[i:i+2950])
 
 if __name__=='__main__':
-    folder=Path(sys.argv[1]);tag=sys.argv[2];assert tag in ('dio','hierophant','options','controls','actor-dio','library','uncovered','walk')
+    folder=Path(sys.argv[1]);tag=sys.argv[2];assert tag in ('dio','hierophant','options','controls','actor-dio','library','uncovered','walk','grandpa-2','grandpa-4','hunt-cue')
     if tag=='walk':f=walk(folder)
     elif tag in ('dio','hierophant'):f=ordinary(folder,tag)
     elif tag in ('library','uncovered'):f=folder/('browser-before-close.png' if tag=='library' else 'browser-uncovered.png')
+    elif tag in ('grandpa-2','grandpa-4'):
+        trial={'grandpa-2':4,'grandpa-4':2}[tag];f=folder/f'paired-{trial}-Grandpa.png'
+        report=json.loads((folder/'paired-spawns.json').read_bytes())['trials'][trial-1]
+        assert report['measured']['Grandpa']['index']==int(tag[-1])-1 and report['grandpaSliderOn'] is True
+        print('::notice title=Measured marker::'+json.dumps(report['measured']['Grandpa']))
+    elif tag=='hunt-cue':
+        trial=json.loads((folder/'hunt-output.json').read_bytes())['trials']['customOpponent'];blocks=trial['blocks']
+        i=next(i for i,b in enumerate(blocks) if b['chase']>=5)
+        print('::notice title=First retained hunt cue::'+json.dumps(dict(block=i+1,observation=blocks[i],options=trial['options'])),flush=True)
+        f=folder/'hunt-customOpponent-cue.png'
     elif tag=='actor-dio':f=folder/'dio-overview-actor.png'
     elif tag=='options':f=folder/'paired-1-options-again.png'
     else:f=folder/'touch-stick-leftHeld.png'

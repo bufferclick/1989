@@ -12,7 +12,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {run: 53154165960, artifact: installed-touch-mods, view: walk}
+          - {run: 53154165931, artifact: paired-gss-observations, view: grandpa-2}
+          - {run: 53154165931, artifact: paired-gss-observations, view: grandpa-4}
+          - {run: 53153703297, artifact: signed-settings-check_hunt, view: hunt-cue}
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}

@@ -89,7 +89,8 @@ public final class HeldGesture extends Instrumentation {
         }
         return center;
     }
-    private void awaitFrame(String name,int expectedArea,int expectedY)throws IOException {
+    private void awaitFrame(String name,int expectedArea,int expectedY)throws IOException {awaitFrame(name,expectedArea,expectedY,false);}
+    private void awaitFrame(String name,int expectedArea,int expectedY,boolean alreadyWalking)throws IOException {
         long end=SystemClock.uptimeMillis()+8500;int area=-1,y=-1;
         do{
             requireGame();Bitmap frame=ui.takeScreenshot();if(frame==null)throw new IOException("No game frame");
@@ -97,6 +98,9 @@ public final class HeldGesture extends Instrumentation {
                 if(frame.getWidth()!=1440 || frame.getHeight()!=720)throw new IOException("Unexpected gameplay dimensions");
                 if(frame.getConfig()==Bitmap.Config.HARDWARE){Bitmap copy=frame.copy(Bitmap.Config.ARGB_8888,false);frame.recycle();frame=copy;}
                 area=postureArea(frame);y=stickCenter(frame);
+                // While waiting for the independent posture animation, never
+                // discard a frame showing a lost deflection and wait for recovery.
+                if(alreadyWalking && Math.abs(y-expectedY)>6)throw new IOException(name+": lost held stick ("+y+", expected "+expectedY+")");
                 if(Math.abs(area-expectedArea)<=expectedArea/12 && Math.abs(y-expectedY)<=6){
                     try(FileOutputStream f=new FileOutputStream(new File(getTargetContext().getFilesDir(),name+".png"))){
                         if(!frame.compress(Bitmap.CompressFormat.PNG,100,f))throw new IOException("Could not retain frame");
@@ -172,9 +176,16 @@ public final class HeldGesture extends Instrumentation {
             begin(976,300);xs[1]=850;ys[1]=290;event(MotionEvent.ACTION_POINTER_DOWN|(1<<8),2);shot("lookHeld");slide(1,-90,0);shot("otherMoved");look("ownerLook",0,68);
             event(MotionEvent.ACTION_POINTER_UP|(1<<8),2);shot("ownerAlone");look("afterLift",0,-68);event(MotionEvent.ACTION_UP,1);
         }else if(mode.equals("walkCrouch")){
-            begin(210,522);slide(0,0,-24);shot("advancing");xs[1]=1010;ys[1]=330;event(MotionEvent.ACTION_POINTER_DOWN|(1<<8),2);
-            xs[2]=164;ys[2]=166;event(MotionEvent.ACTION_POINTER_DOWN|(2<<8),3);shot("preCrouch");
-            event(MotionEvent.ACTION_POINTER_UP|(2<<8),3);shot("postCrouch");shot("stillWalking");look("walkingLook",1,65);
+            int stand=Integer.parseInt(controls.getString("standing")),crouch=Integer.parseInt(controls.getString("crouched"));
+            if(stand<180 || stand>93*164 || crouch<180 || crouch>=stand)throw new IOException("Missing settled single-finger references");
+            // The prior 440ms snapshots captured the previous buffer both at the
+            // start of movement and after the crouch UP. Establish the visible
+            // state before introducing another contact. Never inject a new MOVE
+            // to wake the stick up, or choose a frame based on camera parallax.
+            begin(210,522);slide(0,0,-24);awaitFrame("advancing",stand,498);xs[1]=1010;ys[1]=330;event(MotionEvent.ACTION_POINTER_DOWN|(1<<8),2);
+            xs[2]=164;ys[2]=166;event(MotionEvent.ACTION_POINTER_DOWN|(2<<8),3);awaitFrame("preCrouch",stand,498,true);
+            event(MotionEvent.ACTION_POINTER_UP|(2<<8),3);awaitFrame("postCrouch",crouch,498,true);
+            SystemClock.sleep(1000);awaitFrame("stillWalking",crouch,498,true);look("walkingLook",1,65);
             event(MotionEvent.ACTION_POINTER_UP|(1<<8),2);event(MotionEvent.ACTION_UP,1);released("walkEnded");
         }else if(mode.equals("left")||mode.equals("right")){
             if(mode.equals("left")){stick("left",492,570,true);stick("right",1010,536,false);}else{stick("right",1010,536,true);stick("left",492,570,false);}stick("normal",210,522,false);

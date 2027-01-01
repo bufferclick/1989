@@ -60,11 +60,20 @@ def run(*, reviewed=False):
         obs=dict(zone=zone,down=down,stationaryDownReadMs=read_ms[tag],ring=ring_readback(f,points,zone),beforeCancel=points['beforeCancel'],cancelled=points['cancelled'],**dy,releasedError=max(math.dist(points[k+'Up'],origin) for k in cases),heldScale=factor)
         print('::notice title=Configured movement '+tag+'::'+json.dumps(obs),flush=True);assert factor-1>max(.003,3*abs(1-idle)+.002);return obs
     def simultaneous(tag):
-        steps=['walkingLook'+str(i) for i in range(1,7)];f=take('walkCrouch',['rest','still','advancing','preCrouch','postCrouch','stillWalking','walkEnded',*steps],tag)
-        # Require the real knob to remain deflected through the independent
-        # posture click, AND continued forward wall expansion after the change.
-        center={k:white_disk(f[k],full_screen=True)['center'] for k in ('advancing','preCrouch','postCrouch','stillWalking','walkEnded')};assert all(math.dist(center[k],(210,498))<7 for k in center if k!='walkEnded') and math.dist(center['walkEnded'],(210,522))<6
-        assert crouched(posture_mask(f['stillWalking']),posture_mask(f['rest']));moved,_=room_scale(f['postCrouch'],f['stillWalking']);assert moved>1.003,moved
+        ref=live_references(r,p,intro);area=lambda name:str(posture_mask(ref[name]).histogram()[-1])
+        steps=['walkingLook'+str(i) for i in range(1,7)]
+        names=['rest','still','advancing','preCrouch','postCrouch','stillWalking',*steps,'walkEnded']
+        f=take('walkCrouch',names,tag,('-e','standing',area('soloStand'),'-e','crouched',area('soloCrouch')))
+        # Keep every complete disk. Timeouts, a lost stick, frames that still
+        # show standing, and camera movement from changing height cannot pass.
+        center={k:white_disk(f[k],full_screen=True)['center'] for k in names}
+        print('::notice title=Three-contact stick centres::'+json.dumps(center),flush=True)
+        for k,v in center.items():
+            neutral=k in ('rest','still','walkEnded');assert math.dist(v,(210,522) if neutral else (210,498))<(6 if neutral else 7),(k,v)
+        stand=posture_mask(f['rest']);assert all(crouched(posture_mask(f[k]),stand) for k in ('postCrouch','stillWalking',*steps))
+        moved,_=room_scale(f['postCrouch'],f['stillWalking']);idle,_=room_scale(f['rest'],f['still']);still,_=room_scale(ref['soloCrouch'],ref['soloCrouchStill'])
+        print('::notice title=World movement after crouch::'+json.dumps(dict(held=moved,idle=idle,stationaryCrouch=still)),flush=True)
+        assert moved-1>max(.003,3*max(abs(1-idle),abs(1-still))+.002),(moved,idle,still)
         return dict(heldCenters=center,postureChanged=True,afterPostureScale=moved,look=horizontal_look([f['stillWalking'],*(f[n] for n in steps)]))
     def change_zone():
         def node(name):return r.ui.wait(lambda n:n.get('package')==p and name in (n.get('text'),n.get('content-desc')))
