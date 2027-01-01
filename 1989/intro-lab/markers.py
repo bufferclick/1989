@@ -129,8 +129,8 @@ class Append:
         return sorted(ops)
 
 
-def make_markers(z, raw, restore=1., diagnostics=False, observer_only=False, paced=True, multiplier=20.):
-    require(1. <= multiplier <= 20., 'Intro speed outside 1–20×')
+def make_markers(z, raw, restore=1., diagnostics=False, observer_only=False, paced=True, multiplier=20., catchup=2):
+    require(0. < multiplier <= 20. and catchup in (2,3), 'Unexpected intro clock budget')
     require(restore in (.5,1.,2.,4.) and (not observer_only or diagnostics), 'Unknown clock/observer mode')
     # 20x with the stock fixed step can demand ~1,500 physics ticks per real second.
     # Keep roughly the stock real-time tick budget only during the bed intro.
@@ -173,7 +173,7 @@ def make_markers(z, raw, restore=1., diagnostics=False, observer_only=False, pac
                 # Bound catch-up on a slow frame instead of paying for 20x as many
                 # physics/particle updates. All three limits are scoped to the intro.
                 fixed=max(step,1./60)*multiplier
-                call(TIME,'set_maximumDeltaTime',4,'m_FloatArgument',maximum if phase=='control' else fixed*3)
+                call(TIME,'set_maximumDeltaTime',4,'m_FloatArgument',maximum if phase=='control' else fixed*catchup)
                 call(TIME,'set_fixedDeltaTime',4,'m_FloatArgument',step if phase=='control' else fixed)
                 call(TIME,'set_maximumParticleDeltaTime',4,'m_FloatArgument',particle if phase=='control' else particle*multiplier)
             call(TIME,'set_timeScale',4,'m_FloatArgument',speed)

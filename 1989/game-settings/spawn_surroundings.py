@@ -4,7 +4,12 @@ centre distance and local box dimensions so the evidence can be reviewed.
 """
 from functools import lru_cache
 from math import dist
-from selector import rotate
+import json,sys
+from pathlib import Path
+ROOT=Path(__file__).resolve().parents[1];sys.path[:0]=[str(ROOT/'spawn-lab'),str(ROOT/'intro-lab')]
+from selector import rotate,Bank
+from survey import Level
+from recipe import ASSET,stock_zip
 
 
 def surroundings(level,bank,points):
@@ -41,3 +46,11 @@ def surroundings(level,bank,points):
                 if loc is not None and all(abs(a-b)<=length/2+1e-4 for a,b,length in zip(loc,cen,size)):
                     overlaps[name].append(dict(path=path,collider=obj.path_id,trigger=bool(v['m_IsTrigger']),localSize=[round(a,2) for a in size]))
     return {k:dict(point=[round(x,3) for x in p],contains=overlaps[k][:20],nearbyOrigins=sorted(near[k])[:12]) for k,p in points.items()}
+
+
+if __name__=='__main__':
+    with stock_zip(Path(sys.argv[1])) as z:level=Level(z,z.read(ASSET))
+    bank=Bank(level.sf,level)
+    grandpa={f'GrandpaStartPos{i}':bank.world(bank.named(f'Entities/Grandpa-Stuff/Grandpa_SpawnPoints/GrandpaStartPos{i}').path_id) for i in range(1,5)}
+    for marker,summary in surroundings(level,bank,grandpa).items():
+        print('::notice title=Authored surroundings '+marker+'::'+json.dumps(summary,separators=(',',':')),flush=True)

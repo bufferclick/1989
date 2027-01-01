@@ -28,7 +28,7 @@ import java.util.Locale;
  * Window.FrameMetrics, the texture callback observes the game's own output, not the activity or the display refresh rate.
  */
 public final class StatsActivity extends UnityPlayerActivity implements TextureView.SurfaceTextureListener {
-    private final GameFrames gameFrames=new GameFrames();private NativeColour nativeColour;private android.graphics.Paint colourPaint;private boolean optionsReady,triedRecovery;private long nativeId=-1,nativeTime;private static final String OPTIONS="roto1989-game://runtime/options-ready";
+    private final GameFrames gameFrames=new GameFrames();private NativeColour nativeColour;private android.graphics.Paint colourPaint;private boolean optionsReady,triedRecovery;private final ProducerWindow nativeWindow=new ProducerWindow();private static final String OPTIONS="roto1989-game://runtime/options-ready";
     private GameSession game;
     PlayerPanel panel;private LiveHud hud;private GameplayTouches touches;private String covered;
     int panelDp(int n){return panel.dp(n);}void toast(String s){panel.message(s);}String hudSeed(){return game.layout;}
@@ -67,7 +67,7 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         if(panel==null || i==null || !android.content.Intent.ACTION_VIEW.equals(i.getAction()))return false;
         String u=i.getDataString();
         if(game.needsImage && u!=null && u.startsWith("roto1989-game://") && !connected)gameFrames.capture();
-        if(OPTIONS.equals(u)){mainQueue.post(()->{optionsReady=true;if(game.rooms)restoreSpawns();if(game.needsImage && !connected){displayUnavailable=false;triedRecovery=false;scheduleDisplay();}});return true;}
+        if(OPTIONS.equals(u)){mainQueue.post(()->{optionsReady=true;panel.titleAvailable();if(game.rooms)restoreSpawns();if(game.needsImage && !connected){displayUnavailable=false;triedRecovery=false;scheduleDisplay();}});return true;}
         // Always leave the Unity callback before touching its display or
         // changing the view hierarchy, even if delivered on Android's UI thread.
         if("roto1989-game://runtime/title-listening".equals(u)){
@@ -283,7 +283,7 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         // evidence that this Unity instance has ever rendered an interactive title.
         boolean loading=state==null || state.getLong("1989.engine.process",-1)!=android.os.Process.getStartElapsedRealtime() || !state.getBoolean("1989.title.seen");
         titleReady=!loading;
-        super.onCreate(state);panel.prepareArt();
+        super.onCreate(state);panel.prepareArt();if(titleReady)panel.titleAvailable();
         FrameLayout content=findViewById(android.R.id.content);
         // A held stick and a second finger on crouch must stay in the same Unity
         // MotionEvent stream. An optional Android view mustn't split off pointer 2.
@@ -330,10 +330,12 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
     private final Runnable nativeSample=new Runnable(){public void run(){
         if(!foreground||connected||isDestroyed()||meter==null||meter.getVisibility()!=View.VISIBLE)return;
         long now=android.os.SystemClock.elapsedRealtimeNanos(),id=gameFrames.id();
-        if(id>=0 && nativeId>=0 && now>nativeTime && id>=nativeId){long n=id-nativeId;if(n>0 && n<2000){displayedMs=(now-nativeTime)/(1e6*n);displayedFps=Math.round(1000./displayedMs);drawMeter();}else if(n==0){displayedFps=0;drawMeter();}}
-        nativeId=id;nativeTime=now;mainQueue.postDelayed(this,800);
+        double ms=nativeWindow.sample(id,now);
+        if(ms>0){displayedMs=ms;displayedFps=Math.round(1000./ms);drawMeter();}
+        else if(displayedMs>0 && nativeWindow.stale(now)){displayedFps=0;displayedMs=0;drawMeter();}
+        mainQueue.postDelayed(this,800);
     }};
-    private void fallback(){mainQueue.removeCallbacks(nativeSample);nativeId=-1;if(nativeColour!=null)nativeColour.use(foreground && displayUnavailable && !connected?colourPaint:null);
+    private void fallback(){mainQueue.removeCallbacks(nativeSample);nativeWindow.reset();if(nativeColour!=null)nativeColour.use(foreground && displayUnavailable && !connected?colourPaint:null);
         if(foreground && !connected && game.needsImage && meter!=null && meter.getVisibility()==View.VISIBLE)mainQueue.post(nativeSample);}
     private final Runnable noOutput=new Runnable(){public void run(){if(!connected||!foreground||!hasWindowFocus()||isDestroyed())return;
         if(android.os.SystemClock.uptimeMillis()-lastImage<1800){mainQueue.postDelayed(this,1800);return;}
@@ -388,7 +390,7 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         Log.w("RotoFrameStats","Optional display unavailable; using the native game display");
     }
     private void finishTitle(){
-        stopTitleCheck();graphics.rendered();titleReady=true;if(start!=null)start.hide("title");
+        stopTitleCheck();graphics.rendered();titleReady=true;panel.titleAvailable();if(start!=null)start.hide("title");
         startupEvent("Play branch signalled");reportReady();
     }
     private void reportReady(){
@@ -446,8 +448,12 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
     private boolean readingMenu;
     private void pulse(String object){unity(object,"SetTextWithoutNotify","_");unity(object,"set_text","a");}
     void readingMenu(boolean on){if(!on && readingMenu && covered!=null){String show="1989 "+covered+" show";covered=null;mainQueue.post(()->{if(!isDestroyed())pulse(show);});}if(on && touches!=null)touches.cancel();readingMenu=on;if(meter!=null){meter.setImportantForAccessibility(on?View.IMPORTANT_FOR_ACCESSIBILITY_NO:View.IMPORTANT_FOR_ACCESSIBILITY_YES);if(!on)drawMeter();}}
-    private void drawMeter(){if(meter==null||readingMenu)return;if(displayUnavailable && displayedFps==0){meter.setText("Waiting for game frames");return;}boolean fps=panel.prefs.getBoolean("fps",true),ms=panel.prefs.getBoolean("ms",true);meter.setText((fps?(displayedFps==0?"—":String.valueOf(displayedFps))+" FPS":"")+(fps&&ms?" · ":"")+(ms?(displayedFps==0?"—":String.format(Locale.ROOT,"%.1f",displayedMs))+" ms":""));meter.setAlpha(fps||ms?.5f:0f);}
-    private void reset(){if(traceFrames)stamps.setLength(0);first=last=displayedFps=0;intervals=0;drawMeter();}
+    private void drawMeter(){if(meter==null||readingMenu)return;boolean fps=panel.prefs.getBoolean("fps",true),ms=panel.prefs.getBoolean("ms",true);
+        if(displayedMs<=0)meter.setText(fps||ms?"Waiting for game frames":"");else{
+            String rate=displayedMs>1000?String.format(Locale.ROOT,"%.2f",1000./displayedMs):String.valueOf(displayedFps);
+            meter.setText((fps?rate+" FPS":"")+(fps&&ms?" · ":"")+(ms?String.format(Locale.ROOT,"%.1f",displayedMs)+" ms":""));
+        }meter.setAlpha(fps||ms?.5f:0f);}
+    private void reset(){if(traceFrames)stamps.setLength(0);first=last=displayedFps=0;displayedMs=0;intervals=0;drawMeter();}
     private void watchHeat(){if(heat!=null){heat.configure(panel.prefs.getBoolean("battery",true),panel.prefs.getBoolean("thermal",true),panel.color(),panel.prefs.getInt("corner",0),panel.prefs.contains("corner")?panel.dp(5)+(meter.getAlpha()>0?meter.getLineHeight()+panel.dp(5):0):-1);heat.show(foreground && meter.getVisibility()==View.VISIBLE);}}
     @Override protected void onResume(){super.onResume();foreground=true;if(start!=null)start.resumed();if(comparingSongs)auditionGate.start();reset();watchHeat();fallback();if(optionsReady||titleReady){displayUnavailable=false;triedRecovery=false;}scheduleDisplay();}
     @Override public void onWindowFocusChanged(boolean focused){super.onWindowFocusChanged(focused);if(focused){if(connected){lastImage=android.os.SystemClock.uptimeMillis();mainQueue.removeCallbacks(noOutput);mainQueue.postDelayed(noOutput,2000);}scheduleDisplay();}else lostFocus();}
@@ -480,7 +486,7 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         }
         if(meter.getVisibility()!=View.VISIBLE || stamp<=0 || stamp==last)return;
         trace(stamp);
-        if(last==0||stamp<last||stamp-last>3_000_000_000L){first=last=stamp;intervals=0;return;}
+        if(last==0||stamp<last){first=last=stamp;intervals=0;return;}
         last=stamp;intervals++;
         if(stamp-first<700_000_000L)return;
         double ms=(stamp-first)/(1_000_000.0*intervals);

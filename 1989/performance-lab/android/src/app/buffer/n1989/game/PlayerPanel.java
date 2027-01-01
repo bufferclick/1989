@@ -22,7 +22,7 @@ final class PlayerPanel {
     CharSequence face(String text){return lettering==null?text:lettering.face(text);}
     static final String STATS="overlay/hud/performance.json",SAT="overlay/visuals/saturation.json",SKIN="overlay/actors/granny-visual.json",HUD="overlay/controls/editor.json",ROOM="overlay/options/granny-spawn.json",MUSIC="overlay/audio/music.json";
     PlayerPanel(StatsActivity host,GameSession game){this.host=host;this.game=game;prefs=host.getSharedPreferences(STORE,0);try{lettering=new GameLettering(host);}catch(java.io.IOException unavailable){android.util.Log.w("RotoMenu","Menu typeface unavailable");}}
-    private android.graphics.Bitmap[] artwork;
+    private android.graphics.Bitmap[] artwork;private LinearLayout[] artTiles;
     private boolean warming,prepared;
     void prepareArt(){
         if(game.catalogue.length()==0 || artwork!=null)return;
@@ -33,13 +33,21 @@ final class PlayerPanel {
             JSONObject row=game.catalogue.optJSONObject(i);String file=row==null?"":row.optString("image");
             if(file.matches("mod-[0-9]{1,2}[.]png"))try(java.io.InputStream in=host.getAssets().open("1989-ui/"+file)){loaded[i]=android.graphics.BitmapFactory.decodeStream(in);}catch(java.io.IOException ignored){}
         }host.runOnUiThread(()->{if(host.isDestroyed())return;artwork=loaded;
-            FrameLayout root=host.findViewById(android.R.id.content);root.post(()->{
-                if(host.isDestroyed() || host.isFinishing() || overlay!=null || root.getWidth()<1 || root.getHeight()<1)return;
-                // Measure a hidden immutable library before it is requested. No
-                // visibility change, click, scene signal, input shield or audio
-                // action until the user opens it. The page is reused on that tap.
-                warming=true;try{mods();prepared=true;}finally{warming=false;}
-            });});},"1989 library art").start();
+            if(browsing && artTiles!=null)for(int i=0;i<loaded.length;i++){
+                LinearLayout tile=artTiles[i];if(tile!=null && loaded[i]!=null && tile.getChildAt(0) instanceof TextView){tile.removeViewAt(0);tile.addView(icon(loaded[i]),0,new LinearLayout.LayoutParams(dp(38),dp(38)));}
+            }
+            prepareLibrary();});},"1989 library art").start();
+    }
+    // Decode off-thread, but do not add even a hidden full-screen library to
+    // the window while Unity is still acquiring its original cold surface.
+    private boolean gameStarted;
+    void titleAvailable(){gameStarted=true;prepareLibrary();}
+    private void prepareLibrary(){
+        if(!gameStarted || artwork==null || overlay!=null)return;
+        FrameLayout root=host.findViewById(android.R.id.content);root.post(()->{
+            if(host.isDestroyed() || host.isFinishing() || overlay!=null || root.getWidth()<1 || root.getHeight()<1)return;
+            warming=true;try{mods();prepared=true;}finally{warming=false;}
+        });
     }
     int dp(float n){return Math.round(host.getResources().getDisplayMetrics().density*n);}
     GradientDrawable surface(int color,boolean edge){GradientDrawable d=new GradientDrawable();d.setColor(color);if(edge)d.setStroke(dp(1),0xffeeeeee);return d;}
@@ -77,6 +85,7 @@ final class PlayerPanel {
     private boolean has(JSONObject row,String key){JSONArray a=row.optJSONArray("slots");if(a!=null)for(int i=0;i<a.length();i++)if(key.equals(a.optString(i)))return true;return false;}
     private LinearLayout column(){LinearLayout col=new LinearLayout(host);col.setOrientation(1);return col;}
     private TextView label(String value,int sp){TextView v=text(value,sp);v.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);return v;}
+    private ImageView icon(android.graphics.Bitmap image){ImageView v=new ImageView(host);v.setImageBitmap(image);return v;}
     void mods(){
         if(prepared && !open){prepared=false;open=true;overlay.setVisibility(View.VISIBLE);host.readingMenu(true);return;}
         page("Mod Menu",false);browsing=true;scroll.setVisibility(View.GONE);
@@ -89,12 +98,13 @@ final class PlayerPanel {
         settings=button("Settings",()->{if(selected!=null)details(selected);});actions.addView(settings,new LinearLayout.LayoutParams(0,-2,.42f));
         actions.addView(button("Application status",this::status),new LinearLayout.LayoutParams(0,-2,.58f));
         if(selected==null)selected=game.catalogue.optJSONObject(0);
+        artTiles=new LinearLayout[game.catalogue.length()];
         for(int i=0;i<game.catalogue.length();i++){
             JSONObject row=game.catalogue.optJSONObject(i);if(row==null)continue;
             String name=row.optString("name");LinearLayout tile=new LinearLayout(host);tile.setGravity(Gravity.CENTER_VERTICAL);tile.setPadding(dp(5),dp(3),dp(3),dp(3));tile.setMinimumHeight(dp(54));
             tile.setTag(row);tile.setFocusable(true);tile.setContentDescription(name+"  ·  "+row.optString("version"));
             android.graphics.Bitmap art=artwork==null?null:artwork[i];
-            if(art!=null){ImageView v=new ImageView(host);v.setImageBitmap(art);tile.addView(v,dp(38),dp(38));}else {TextView initial=text(name.isEmpty()?"·":name.substring(0,name.offsetByCodePoints(0,1)),22);initial.setBackground(surface(0x6a222222,true));tile.addView(initial,dp(38),dp(38));}
+            artTiles[i]=tile;if(art!=null){tile.addView(icon(art),dp(38),dp(38));}else {TextView initial=text(name.isEmpty()?"·":name.substring(0,name.offsetByCodePoints(0,1)),22);initial.setBackground(surface(0x6a222222,true));tile.addView(initial,dp(38),dp(38));}
             LinearLayout copy=column();tile.addView(copy,new LinearLayout.LayoutParams(0,-2,1));TextView title=label(name,16);title.setTypeface(Typeface.SERIF,Typeface.BOLD);copy.addView(title);
             TextView shortText=label(row.optString("summary",row.optString("description")),13);shortText.setMaxLines(2);shortText.setEllipsize(android.text.TextUtils.TruncateAt.END);copy.addView(shortText);
             tile.setOnClickListener(v->{host.clickSound();selected=row;showSelected();info.scrollTo(0,0);});rows.addView(tile,-1,-2);rule(rows);
@@ -186,10 +196,10 @@ final class PlayerPanel {
         }else{
             boolean on=state.getBooleanExtra("on",true);
             if(intro){
-                float current=state.getFloatExtra("speed",on?20f:1f);String value=new java.text.DecimalFormat("0.######",java.text.DecimalFormatSymbols.getInstance(java.util.Locale.ROOT)).format(current);
+                float current=state.getFloatExtra("speed",on?20f:1f);String value=IntroMultiplier.label(current);
                 EditText speed=new EditText(host);speed.setSingleLine();speed.setTextColor(INK);speed.setSelectAllOnFocus(true);speed.setGravity(Gravity.CENTER);speed.setContentDescription("Intro multiplier");speed.setInputType(android.text.InputType.TYPE_CLASS_NUMBER|android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);speed.setText(value);body.addView(speed,dp(145),-2);
-                action("Save speed",()->{try{float v=Float.parseFloat(speed.getText().toString().trim().replace(',','.'));if(!(v>=1 && v<=20))throw new NumberFormatException();host.draft(section,"SET_DRAFT",Float.toString(v),true,null);}catch(NumberFormatException invalid){speed.setError("Enter 1 to 20");}});
-                note("1× is normal. Only the intro is accelerated; sign the same copy to apply.");
+                action("Save speed",()->{try{float v=IntroMultiplier.parse(speed.getText().toString());host.draft(section,"SET_DRAFT",Float.toString(v),true,null);}catch(NumberFormatException invalid){speed.setError("Enter a positive decimal up to 20");}});
+                note("1× is normal. Enter a decimal up to 20×. Only the intro changes; sign the same copy to apply.");
                 action(on?"Intro: "+value+"×":"Intro: normal",()->host.draft(section,"SET_DRAFT",null,!on,null));
             }else action(on?"Graphics: lower detail":"Graphics: original detail",()->host.draft(section,"SET_DRAFT",null,!on,null));
         }

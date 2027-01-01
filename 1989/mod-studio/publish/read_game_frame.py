@@ -33,7 +33,7 @@ def loading_events(lines):
     allowed={'Loading caption attached','Loading caption revealed scene','Loading strip attached','Loading panel attached to game','Loading panel unavailable',
              'Title listener running','Native Play branch active','Native title located','Native title confirmed',
              'First native touch','Play branch signalled','Play branch ready','Fail open without Play signal'}
-    return [s for s in lines if s in allowed or re.fullmatch(r'Focused title output(?: \d{1,20}){3}',s)][-12:]
+    return [s for s in lines if s in allowed or re.fullmatch(r'Loading caption cleared (?:scene|title|deadline|touch) \d{1,12}|Focused title output(?: \d{1,20}){3}',s)][-12:]
 
 
 def handoff_state(r, first, *, installer=True, boot=None):

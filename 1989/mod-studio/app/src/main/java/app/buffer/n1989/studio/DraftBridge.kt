@@ -15,7 +15,7 @@ internal class BuildOptions(c:Context,scope:String){
     init { require(BetterLayout.validScope(scope)) }
     private val store=c.getSharedPreferences("1989.build.options.$scope",0)
     fun speed():Float = if(store.getBoolean("intro",true)) store.getFloat("intro.speed",20f) else 1f
-    fun setSpeed(speed:Float){require(speed in 1f..20f){"Choose a speed from 1× to 20×"};val edit=store.edit().putBoolean("intro",speed!=1f);if(speed!=1f)edit.putFloat("intro.speed",speed);check(edit.commit())}
+    fun setSpeed(speed:Float){require(app.buffer.n1989.game.IntroMultiplier.valid(speed)){"Choose a positive speed up to 20×"};val edit=store.edit().putBoolean("intro",speed!=1f);if(speed!=1f)edit.putFloat("intro.speed",speed);check(edit.commit())}
     fun introPending(config:Properties)=speed()!=(config.getProperty("introSpeed")?.toFloatOrNull() ?: if(config.getProperty("introMode")=="true")20f else 1f)
     fun use(k:String):Boolean { require(k in keys);return store.getBoolean(k,true) }
     fun set(k:String,on:Boolean){ require(k in keys);check(store.edit().putBoolean(k,on).commit()) }

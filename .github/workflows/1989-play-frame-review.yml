@@ -12,10 +12,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {run: 53145210420, artifact: installed-skin-observations, view: actor-dio}
-          - {run: 53145210403, artifact: mixed-mod-gameplay, view: dio}
-          - {run: 53145940089, artifact: paired-gss-observations, view: options}
-          - {run: 53145210378, artifact: installed-touch-mods, view: controls}
+          - {run: 53154165948, artifact: signed-settings-check_menu, view: library}
+          - {run: 53154165948, artifact: signed-settings-check_menu, view: uncovered}
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}

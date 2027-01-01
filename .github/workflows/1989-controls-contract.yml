@@ -24,6 +24,8 @@ jobs:
         run: python 1989/control-studio/reference_space.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk"
       - name: Read the actual living visual renderers and stock enemy destinations
         run: python 1989/game-settings/actor_inventory.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk"
+      - name: Locate house geometry around all four authored Grandpa starts
+        run: python 1989/game-settings/spawn_surroundings.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk"
       - name: Read native camera, stick, and canvas scaling fields
         run: python 1989/control-studio/touch_surfaces.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk"
       - name: Verify composed HUD pointers on every supported scene layout

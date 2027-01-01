@@ -9,12 +9,12 @@ from PIL import Image
 
 
 def ordinary(folder,label):
-    picks=sorted(folder.glob('play-'+label+'-??.jpg'));assert len(picks)==15
+    sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'skin-studio'))
+    from ordinary_view import costume_score
+    picks=sorted(folder.glob('play-'+label+'-??.jpg'));assert len(picks) in (15,45) and all(f.name==f'play-{label}-{i:02d}.jpg' for i,f in enumerate(picks))
     def area(f):
         with Image.open(f) as im:
-            assert im.size==(1440,720);patch=im.convert('RGB').crop((270,10,1200,695));patch.thumbnail((220,160))
-            if label=='dio':return sum(r>42 and r>g*1.65 and b>g*1.20 and r>b*.94 for r,g,b in patch.getdata())
-            return sum(g>42 and g>r*1.25 and g>b*1.05 for r,g,b in patch.getdata())
+            assert im.size==(1440,720);return costume_score(im,label)
     # Do not silently discard misses: print all input frame names and scores.
     scored={f:area(f) for f in picks};print('::notice title=Ordinary camera samples::'+json.dumps({f.name:n for f,n in scored.items()}));return max(scored,key=scored.get)
 
@@ -34,8 +34,9 @@ def emit(f,tag):
     for i in range(0,len(payload),2950):print('::notice title=Review '+tag+' pixels::'+str(i)+' '+payload[i:i+2950])
 
 if __name__=='__main__':
-    folder=Path(sys.argv[1]);tag=sys.argv[2];assert tag in ('dio','hierophant','options','controls','actor-dio')
+    folder=Path(sys.argv[1]);tag=sys.argv[2];assert tag in ('dio','hierophant','options','controls','actor-dio','library','uncovered')
     if tag in ('dio','hierophant'):f=ordinary(folder,tag)
+    elif tag in ('library','uncovered'):f=folder/('browser-before-close.png' if tag=='library' else 'browser-uncovered.png')
     elif tag=='actor-dio':f=folder/'dio-overview-actor.png'
     elif tag=='options':f=folder/'paired-1-options-again.png'
     else:f=folder/'touch-stick-leftHeld.png'

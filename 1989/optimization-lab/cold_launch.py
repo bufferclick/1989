@@ -54,13 +54,12 @@ def start_take(r, intro, pkg, take, prior_pid, rebuilt):
 def record_stop(r,pkg,take,stage):
     try:
         from title_observation import observe,first_dispatch
-        from read_game_frame import stopped_title
+        from read_game_frame import stopped_title,loading_events
         obs=observe(r,pkg,take+'-'+stage,False)
         pid=obs['pid'];obs.update(loadingSignals=[],firstDispatch=first_dispatch(r,pid),titleMatchedBeforeTap=stage in ('cold-play','installer-play'))
         if re.fullmatch(r'\d+',pid):
             lines=r.adb('logcat','--pid',pid,'-d','-v','raw','RotoStartup:D','*:S').splitlines()
-            allowed={'Loading caption attached','Loading caption revealed scene','Loading strip attached','Title listener running','Native Play branch active','Native title located','Native title confirmed','Play branch signalled','Play branch ready','Fail open without Play signal'}
-            obs['loadingSignals']=[s for s in lines if s in allowed or re.fullmatch(r'Focused title output(?: \d{1,20}){3}',s)][-10:]
+            obs['loadingSignals']=loading_events(lines)
         (r.OUT/(take+'-'+stage+'-startup.json')).write_text(json.dumps(obs,indent=2)+'\n')
         print('::notice title=Benchmark launch stage::'+json.dumps(obs,separators=(',',':')),flush=True)
         if stage.endswith('title'):stopped_title(r,take+'-'+stage)

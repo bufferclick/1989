@@ -50,9 +50,9 @@ def meter(pkg, shot):
             tile=ImageOps.expand(tile.resize((tile.width*5,tile.height*5),Image.Resampling.LANCZOS),border=20,fill=255)
             buf=io.BytesIO();tile.save(buf,'PNG')
             out=subprocess.run(['tesseract','stdin','stdout','--psm','7'],input=buf.getvalue(),capture_output=True,timeout=8,check=True)
-            text=out.stdout.decode(errors='replace').strip();attempts.append(text[:60]);m=re.search(r'(?<![\d.])(\d+)\s*FPS\s*[^0-9]*?(\d+\.\d)\s*ms\b',text,re.I)
+            text=out.stdout.decode(errors='replace').strip();attempts.append(text[:60]);m=re.search(r'(?<![\d.])(\d+(?:\.\d{1,2})?)\s*FPS\s*[^0-9]*?(\d+\.\d)\s*ms\b',text,re.I)
             if not m:continue
-            f,t=map(float,m.groups());matched=f>0 and t>0 and abs(f*t-1000)<t*.51+f*.051+1
+            f,t=map(float,m.groups());precision=.0051 if '.' in m[1] else .51;matched=f>0 and t>0 and abs(f*t-1000)<t*precision+f*.051+1
             if matched:readings.append((f,t));(d.OUT/shot).write_bytes(b);break
         if not matched and not readings:(d.OUT/('unread-'+shot)).write_bytes(b)
         time.sleep(.8)

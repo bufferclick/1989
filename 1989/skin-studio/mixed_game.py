@@ -2,13 +2,13 @@
 No diagnostic cameras. Select files via the UI and inspect the APK installed by Android.
 """
 import io, json, os, re, sys, time, traceback, zipfile
-from PIL import Image, ImageStat, ImageChops
 from pathlib import Path
 
 HERE=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(HERE/'spawn-build'),str(HERE/'game-settings'),str(HERE/'world-settings')]
 from check_game import BUTTON, actor, caption, r, title
-from ordinary_view import record as ordinary_view
+from ordinary_view import record as ordinary_view, ensure_granny
+from game_artwork import fast_intro
 from import_test import choose, play
 from recipe import ASSET, read, select
 from read_wake import verify_clips
@@ -89,7 +89,7 @@ def run():
     file=sign(len(PACKS),'Install');on=r.identity(file);intro=r.intro_tools()
     caption(p,'mixed',True);intro.tap(p,*BUTTON);r.own('Custom Granny visual selected');r.click('Close');r.opened_game(p);title(p)
     mesh=state(file,mixed=True,fast=True,budget=True);wake=verify_clips(r.APK,file,True);verify_music(r.APK,file,baseline,chosen,False)
-    rooms=choose(intro,2,'mixed-room');played=play(intro,'mixed');normal_views={'dio':ordinary_view(r,p,intro,'dio')}
+    rooms=choose(intro,2,'mixed-room');ensure_granny(r,p,intro,'mixed');played=play(intro,'mixed');normal_views={'dio':ordinary_view(r,p,intro,'dio')}
     print('::notice title=Installed mixed game::Verified the chosen mesh, wake curves, world gravity, graphics budget and both selected PCM banks in the same APK. Selected room 3 and played through to Pause.',flush=True)
 
     # Alter just two build choices from the installed game. The corresponding mods
@@ -102,13 +102,7 @@ def run():
     from read_intro import inspect_scene
     # Read the actual title row, not just its image filename. The old launcher
     # art and the current in-game family thumbnail are deliberately different.
-    intro.tap(p,340,490);node=game_control(r,p,'Fast Intro mod  ·  3.2');l,t,rr,b=map(int,re.findall(r'-?\d+',node.get('bounds')))
-    raw=r.base.snap(p);assert raw;expected=Image.open(HERE/'mod-studio/app/src/main/res/drawable-nodpi/mod_fast_intro.png').convert('RGB').resize((48,48));old=Image.open(HERE.parent/'1989roto/mods-src/fast-intro/overlay/app/icon.png').convert('RGB').resize((48,48))
-    with Image.open(io.BytesIO(raw)) as img:
-        # 38dp image after 5dp row padding, fixed 288dpi observation device.
-        sz=round(38*1.8);x=l+round(5*1.8);y=(t+b-sz)//2;actual=img.convert('RGB').crop((x,y,x+sz,y+sz)).resize((48,48));actual.save(r.OUT/'fast-intro-game-icon.png')
-    def error(ref):return round(sum(ImageStat.Stat(ImageChops.difference(actual,ref).crop((5,5,43,43))).mean)/3,2)
-    icon=[error(expected),error(old)];assert icon[0]<20 and icon[0]+8<icon[1],('Wrong in-game icon',icon,node.get('bounds'));click('Close');title(p)
+    intro.tap(p,340,490);icon=fast_intro(r,p,HERE);click('Close');title(p)
     intro_editor();click('Intro multiplier');r.shell('input','keycombination','113','29');r.shell('input','text','7.5');r.shell('input','keyevent','KEYCODE_ENTER');click('Save speed');game_control(r,p,'Intro: 7.5×');game_control(r,p,'new sign is required, to make the change');exit_editor()
     intro.tap(p,340,490);click('GrannyOptimized  ·  1.0');click('Settings');click('Graphics budget');click('Graphics: lower detail');game_control(r,p,'Graphics: original detail');exit_editor()
     installed=r.shell('pm','path',p).removeprefix('package:');assert installed.startswith('/data/app/') and r.shell('sha256sum',installed).split()[0]==on['sha256']
@@ -136,7 +130,7 @@ def run():
     intro.tap(p,*BUTTON);r.own('Choose GLB in Files');r.click('Choose GLB in Files');r.ui.file_row(model.name)
     r.own('Selected ',how='prefix');unstage(model.name);r.click('Return to 1989');r.own(r.count(len(PACKS)))
     file=sign(len(PACKS),'Update');state(file,triangles=2569,mixed=True,fast=False,budget=False)
-    choose(intro,2,'hierophant-room',previous=rooms);play(intro,'hierophant-play');normal_views['hierophant']=ordinary_view(r,p,intro,'hierophant')
+    choose(intro,2,'hierophant-room',previous=rooms);ensure_granny(r,p,intro,'hierophant');play(intro,'hierophant-play');normal_views['hierophant']=ordinary_view(r,p,intro,'hierophant')
     r.home()
     for row in reversed(rows):r.click(row);r.click('Turn off')
     off=sign(0,'Update');caption(p,'mixed-off',False);state(off,mixed=False,fast=False,budget=False)

@@ -1,4 +1,4 @@
-"""Compare the very same 20x intro with and without the intro-only fixed-step budget.
+"""Compare the very same 20x intro with the previous three-tick and the new two-tick catch-up ceiling.
 Count *presented Unity surface buffers*, not vsync callbacks or frames of re-encoded video.
 """
 import json,re,sys,time,shlex,threading,statistics,traceback
@@ -26,7 +26,7 @@ def take(pkg,name,point,pid):
     try:r=game.run_take(pkg,name,point,pid)
     finally:stop.set();t.join(10)
     edges={s:t for t,s in r['signals'] if s in ('loaded','control')};points=sorted(v for v in stamps if edges['loaded']<=v+shift<=edges['control']);dur=r['secondsEntryToControl'];assert dur>0
-    dt=sorted(1000*(b-a) for a,b in zip(points,points[1:]));result=dict(seconds=dur,presents=len(points),intervals=len(dt),earnedFPS=round(len(points)/dur,2),medianMs=round(statistics.median(dt),2) if dt else None,p95Ms=round(dt[int(.95*(len(dt)-1))],2) if dt else None)
+    dt=sorted(1000*(b-a) for a,b in zip(points,points[1:]));result=dict(longestGapMs=round(max(dt),2) if dt else None,over100Ms=sum(t>100 for t in dt),seconds=dur,presents=len(points),intervals=len(dt),earnedFPS=round(len(points)/dur,2),medianMs=round(statistics.median(dt),2) if dt else None,p95Ms=round(dt[int(.95*(len(dt)-1))],2) if dt else None)
     game.notice(name+' present cadence',result);return result
 
 def main():
@@ -38,6 +38,7 @@ def main():
         for route in ('fresh','restart'):
             point=game.start_to_tips(pkg,label) if route=='fresh' else game.yes(pkg,label)
             report[label][route]=take(pkg,label+'-'+route,point,pid)
+    game.notice('Matched intro presentation comparison',report)
     (game.OUT/'frame-cadence.json').write_text(json.dumps(report,indent=2)+'\n');assert all(v['intervals']>=1 for group in report.values() for v in group.values()),'Too few game presents for a matched measurement'
 if __name__=='__main__':
     try:main()

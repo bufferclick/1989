@@ -38,7 +38,20 @@ internal class UprightFit(lo:V3,hi:V3,private val dst:Map<String,Int>,rest:List<
         }
         val source=rest.toMutableList();for((key,v) in roles)source[dst.getValue(key)]=v
         weights=StaticWeights(dst,source);val fit=RigFit(dst,rest,roles);mapping=roles.keys.associate{dst.getValue(it) to fit.bind(it)}
-        posed=pose?.let{val f=RigFit(dst,it.map(Basis::p),roles);roles.keys.associate{key->dst.getValue(key) to f.bind(key)}}
+        posed=pose?.let{actual->
+            val visual=actual.map(Basis::p).toMutableList()
+            // Keep the game shoulder and elbow pivots. Granny's wrist is nearly
+            // two upper arms away from her elbow, which stretches a regular
+            // humanoid's sleeves, hands and painted seams. Size the drawn lower
+            // arm from the source upper/lower ratio, along the real forearm.
+            for(side in listOf("L ","R ")){
+                val names=listOf("UpperArm","Forearm","Hand").map{"Bip01 $side$it"}
+                val (shoulder,elbow,wrist)=names.map(dst::getValue)
+                val (a,b,c)=names.map(roles::getValue)
+                visual[wrist]=visualWrist(visual[shoulder],visual[elbow],visual[wrist],(b-a).length(),(c-b).length())
+            }
+            val f=RigFit(dst,visual,roles);roles.keys.associate{key->dst.getValue(key) to f.bind(key)}
+        }
     }
     fun place(p:V3,n:V3?,out:MutableMap<Int,Double>):Pair<V3,V3>{
         weights.weights(p,out)
@@ -49,6 +62,13 @@ internal class UprightFit(lo:V3,hi:V3,private val dst:Map<String,Int>,rest:List<
         if(skin!=null && posed!=null){val (point,normal)=placeIn(posed);unpose(skin,out,point,normal)?.let{return it}}
         return placeIn(mapping)
     }
+}
+
+// This is a visual landmark, never a write to the player's bone hierarchy.
+internal fun visualWrist(shoulder:V3,elbow:V3,wrist:V3,upper:Double,lower:Double):V3 {
+    val axis=wrist-elbow;val target=(elbow-shoulder).length()
+    if(upper<=1e-9 || lower<=1e-9 || target<=1e-9 || axis.length()<=1e-9)return wrist
+    return elbow+axis.unit()*(target*lower/upper)
 }
 
 /** Fit in the actor's authored pose, then solve for the vertex Unity actually

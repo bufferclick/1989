@@ -112,6 +112,11 @@ def run(after_boot=False):
 
     values={k:v for g in GROUPS for k,v in doc[g].items()};assert all(k in values for k in ('JoystickX','JoystickY','CustomizedJoystick','sensitivity'))
     assert 'sensitivity' in doc['decimals'] or 'sensitivity' in doc['integers']
+    # Only this run's intentionally moved gamepad on the disposable emulator.
+    # Pair the exported numbers with the actual centre; don't assume the game
+    # stores normalized/top-left coordinates when routing standalone touches.
+    stick_coordinates={k:values[k] for k in ('JoystickX','JoystickY','CustomizedJoystick')}
+    print('::notice title=Stock stick coordinate witness::'+json.dumps(dict(exported=stick_coordinates,gameplay=layout['movedAt'],pixels=[1440,720])),flush=True)
     sensitivity_type=next(g for g in GROUPS if 'sensitivity' in doc[g]);initial_sensitivity=values['sensitivity']
     def cold_gameplay(label,stage,*,verify_handoff=False):
         # Both exports are followed by an ordinary cold launcher start. The
@@ -160,7 +165,7 @@ def run(after_boot=False):
     record={'scope':'Android Files and signed-out game UI on an isolated test fixture; only settings initialized on this device.',
             'exported':'global.settings','backupKeys':sorted(k for g in GROUPS for k in doc[g]),
             'balance':[995,937],'FOV':[85,65],'knobs':[initial['after'],restored['after']],
-            'layout':layout,'differentStick':other_stick,'restoredStick':stick,'sensitivity':{'group':sensitivity_type,'value':initial_sensitivity,'differentThumb':other,'importedThumb':thumb},
+            'layout':layout,'exportedStick':stick_coordinates,'differentStick':other_stick,'restoredStick':stick,'sensitivity':{'group':sensitivity_type,'value':initial_sensitivity,'differentThumb':other,'importedThumb':thumb},
             'purchaseRetained':True,'unknownKeyRejected':True,'fullDocumentMatchedAfterColdLaunch':True,**proofs}
     record.update(edition=r.EDITION,source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']))
     print('::notice title=Portable global settings::'+json.dumps(record))

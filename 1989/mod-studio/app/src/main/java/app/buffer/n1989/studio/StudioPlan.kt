@@ -150,8 +150,8 @@ private fun sceneBlock(r:JSONObject, data:ByteArray, restore:Float, intro:Float,
     }
     require(dest.size-to==data.size-from);data.copyInto(dest,to,from);require(hash(dest)==r.getString("after")){"Scene validation failed."}
     if(r.has("restoreAt")){val at=r.getInt("restoreAt");val b=le(dest);require(b.getFloat(at)==1f);b.putFloat(at,restore)}
-    r.optJSONArray("introArgs")?.let { args->val b=le(dest);require(intro in 1f..20f);for(i in 0 until args.length()){
-        val arg=args.getJSONArray(i);val offset=arg.getInt(0);val atMax=arg.getDouble(1).toFloat();require(b.getFloat(offset)==atMax);b.putFloat(offset,atMax*(intro/20f))
+    r.optJSONArray("introArgs")?.let { args->val b=le(dest);require(app.buffer.n1989.game.IntroMultiplier.valid(intro));for(i in 0 until args.length()){
+        val arg=args.getJSONArray(i);val offset=arg.getInt(0);val atMax=arg.getDouble(1).toFloat();require(b.getFloat(offset)==atMax);b.putFloat(offset,app.buffer.n1989.game.IntroMultiplier.argument(atMax,intro))
     } }
     if(r.has("titleLengthAt"))requireNotNull(label).writeBody(dest,r.getInt("titleLengthAt"),r.getInt("titleEnd"))
     if(r.has("titleSizeAt"))requireNotNull(label).writeSize(dest,r.getInt("titleSizeAt"))

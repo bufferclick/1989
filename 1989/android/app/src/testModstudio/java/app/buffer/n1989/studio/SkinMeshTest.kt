@@ -19,6 +19,13 @@ class SkinMeshTest {
         val text=doc.toString().toByteArray();val padded=(text.size+3) and -4;val result=ByteBuffer.allocate(fixture.size-j+padded).order(ByteOrder.LITTLE_ENDIAN)
         result.put(fixture,0,8).putInt(result.capacity()).putInt(padded).putInt(0x4e4f534a).put(text);repeat(padded-text.size){result.put(32.toByte())};result.put(fixture,20+j,fixture.size-20-j);return result.array()
     }
+    @Test fun visualForearmUsesSourceProportionsWithoutChangingItsElbowDirection(){
+        val shoulder=V3(.2,3.0,.1);val elbow=V3(.6,2.7,.1);val wrist=elbow+V3(0.0,-1.6,.8)
+        val out=visualWrist(shoulder,elbow,wrist,.4,.36)
+        assertEquals(.45,(out-elbow).length(),1e-8)
+        assertTrue((out-elbow).unit().dot((wrist-elbow).unit())>.9999)
+        assertEquals(wrist,visualWrist(shoulder,elbow,wrist,0.0,.36))
+    }
     @Test fun authoredPosePreservesAPaintedSeamUnderBlendedScaledBones(){
         val skin=listOf(Basis(V3(0.0,.018,0.0),V3(-.023,0.0,0.0),V3(0.0,0.0,.025),V3(.4,2.0,.1)),
                         Basis(V3(.016,0.0,0.0),V3(0.0,.025,0.0),V3(0.0,0.0,.02),V3(-.5,2.5,.2)))

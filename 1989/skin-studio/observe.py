@@ -30,7 +30,11 @@ def add_camera(level,visual):
     centre=((lo[0]+hi[0])*.5,(lo[1]+hi[1])*.5)
     proto=next(o for o in sf.objects.values() if o.type.name=='Camera' and o.read_typetree()['m_TargetTexture']==ref(0))
     def camera(view,xy,half_height,back,front):
-        pos=(*xy,back-near/scale[2]);g,_=b.trans(CAMERAS[view],holder,pos=pos)
+        # The navigation parent's forward is local +Z. View the uniform
+        # from the front, not the unlit back of the head. Leave the separate
+        # upper-body blank/shape comparison unchanged.
+        face=view=='overview';pos=(*xy,front+near/scale[2] if face else back-near/scale[2])
+        g,_=b.trans(CAMERAS[view],holder,pos=pos,rotation=dict(x=0.,y=float(face),z=0.,w=float(not face)))
         x,y,w,h=VIEWS[view];cam=proto.read_typetree()
         cam.update(m_GameObject=ref(g),m_Enabled=True,m_ClearFlags=2,m_BackGroundColor={'r':0.,'g':1.,'b':0.,'a':1.},m_projectionMatrixMode=1,m_NormalizedViewPortRect=dict(x=x,y=y,width=w,height=h),orthographic=True,m_Depth=77. if view=='overview' else 78.,m_CullingMask={'m_Bits':1<<layer},m_TargetTexture=ref(0),m_TargetDisplay=0,m_HDR=False,m_AllowMSAA=False,m_OcclusionCulling=False)
         cam.update({'orthographic size':half_height,'near clip plane':near,'far clip plane':near+(front-back)*scale[2]});b.component(g,b.insert(proto,cam))

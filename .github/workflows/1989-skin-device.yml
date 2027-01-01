@@ -55,6 +55,10 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -skin 720x1440
           script: python 1989/skin-studio/check_game.py
+      - name: Inspect the installed front-facing Dio frame independently of the silhouette score
+        if: ${{ !cancelled() }}
+        run: |
+          if test -f "$RUNNER_TEMP/studio/out/dio-overview-actor.png"; then python 1989/checks/inspect_play_frames.py "$RUNNER_TEMP/studio/out" actor-dio; fi
       - name: Verify and record the completed on-device swaps
         run: python 1989/mod-studio/publish/feature_evidence.py skin-device "$RUNNER_TEMP/studio/out/skin-game.json"
       - uses: actions/upload-artifact@v4
