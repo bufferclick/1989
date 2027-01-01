@@ -173,7 +173,14 @@ final class PlayerPanel {
                 LinearLayout ab=new LinearLayout(host);body.addView(ab);Button custom=button("Selected",()->host.preview(k,false));custom.setContentDescription("Preview selected "+k);custom.setEnabled(chosen);ab.addView(custom,new LinearLayout.LayoutParams(0,-2,1));Button orig=button("Original",()->host.preview(k,true));orig.setContentDescription("Preview original "+k);ab.addView(orig,new LinearLayout.LayoutParams(0,-2,1));ab.addView(button("Stop",host::stopPreview));}
             draftToggle("Use the chase selection for spider encounters","spider",state.getBooleanExtra("spider",false));note(state.getStringExtra("spider.state"));
         }else{
-            boolean on=state.getBooleanExtra("on",true);action(intro?(on?"Intro: 20×":"Intro: normal"):(on?"Graphics: lower detail":"Graphics: original detail"),()->host.draft(section,"SET_DRAFT",null,!on,null));
+            boolean on=state.getBooleanExtra("on",true);
+            if(intro){
+                float current=state.getFloatExtra("speed",on?20f:1f);String value=new java.text.DecimalFormat("0.######",java.text.DecimalFormatSymbols.getInstance(java.util.Locale.ROOT)).format(current);
+                EditText speed=new EditText(host);speed.setSingleLine();speed.setTextColor(INK);speed.setSelectAllOnFocus(true);speed.setGravity(Gravity.CENTER);speed.setContentDescription("Intro multiplier");speed.setInputType(android.text.InputType.TYPE_CLASS_NUMBER|android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);speed.setText(value);body.addView(speed,dp(145),-2);
+                action("Save speed",()->{try{float v=Float.parseFloat(speed.getText().toString().trim().replace(',','.'));if(!(v>=1 && v<=20))throw new NumberFormatException();host.draft(section,"SET_DRAFT",Float.toString(v),true,null);}catch(NumberFormatException invalid){speed.setError("Enter 1 to 20");}});
+                note("1× is normal. Only the intro is accelerated; sign the same copy to apply.");
+                action(on?"Intro: "+value+"×":"Intro: normal",()->host.draft(section,"SET_DRAFT",null,!on,null));
+            }else action(on?"Graphics: lower detail":"Graphics: original detail",()->host.draft(section,"SET_DRAFT",null,!on,null));
         }
         boolean pending=state.getBooleanExtra("pending",false);note(music && !state.getBooleanExtra("installedKnown",false)?"No installation receipt for these music settings. Preview is not an install.":pending?"Needs game update · Apply pending changes together.":"No game update needed for these settings.");
         if(pending)offerGameUpdate();

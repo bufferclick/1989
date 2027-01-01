@@ -51,7 +51,7 @@ internal class GameCatalogue(c:Context, stack:Stack, cards:List<ModDirectory.Car
                 }
             }
             val row=JSONObject().put("name",m.getString("title")).put("author",m.getString("creator")).put("description",description.take(900)).put("summary",description.substringBefore(". ").take(145)).put("version",m.getString("version")).put("on",r.on).put("slots",JSONArray(used.toList())).put("conflicts",conflicts)
-            val bytes=declared.firstOrNull{it==LIBRARY_ICON}?.let{lib.artwork(r,it)} ?: declared.firstOrNull{it==ICON}?.let{lib.artwork(r,it)}
+            val bytes=declared.firstOrNull{it==LIBRARY_ICON}?.let{lib.artwork(r,it)} ?: if(ModArtwork.known(r)==null)declared.firstOrNull{it==ICON}?.let{lib.artwork(r,it)} else null
             val thumb=bytes?.let { BitmapFactory.decodeByteArray(it,0,it.size) }?.let { image->
                 Bitmap.createScaledBitmap(image,72,72,true).also { if(it!==image)image.recycle() }
             } ?: Bitmap.createBitmap(72,72,Bitmap.Config.ARGB_8888).also { image->

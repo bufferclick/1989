@@ -129,15 +129,17 @@ class Append:
         return sorted(ops)
 
 
-def make_markers(z, raw, restore=1., diagnostics=False, observer_only=False, paced=True):
+def make_markers(z, raw, restore=1., diagnostics=False, observer_only=False, paced=True, multiplier=20.):
+    require(1. <= multiplier <= 20., 'Intro speed outside 1–20×')
     require(restore in (.5,1.,2.,4.) and (not observer_only or diagnostics), 'Unknown clock/observer mode')
     # 20x with the stock fixed step can demand ~1,500 physics ticks per real second.
     # Keep roughly the stock real-time tick budget only during the bed intro.
     from recipe import select
     import re
     settings,_=select(raw,re.compile('globalgamemanagers'));cfg=read(settings['globalgamemanagers'])
-    step=one((o.read_typetree()['Fixed Timestep'] for o in cfg.objects.values() if o.type.name=='TimeManager'),'fixed timestep')
-    require(abs(step-.01333)<1e-7,'Unexpected stock fixed step')
+    clock=one((o.read_typetree() for o in cfg.objects.values() if o.type.name=='TimeManager'),'stock clock')
+    step=clock['Fixed Timestep'];maximum=clock['Maximum Allowed Timestep'];particle=clock['Maximum Particle Timestep']
+    require(abs(step-.01333)<1e-7 and maximum>=step and particle>0,'Unexpected stock timing')
     level=Level(z,raw); sf=level.sf; shared=level.shared
     scene=Append(sf)
     proto={kind:next(o for o in sf.objects.values() if o.type.name==kind) for kind in ('GameObject','RectTransform','Animation')}
@@ -167,12 +169,18 @@ def make_markers(z, raw, restore=1., diagnostics=False, observer_only=False, pac
         def call(typ,method,mode,arg,val,target=0):
             c=empty(cn);c.update(m_Target=ref(target),m_TargetAssemblyTypeName=typ,m_MethodName=method,m_Mode=mode,m_CallState=2);c['m_Arguments'][arg]=val;calls.append(c)
         if speed is not None:
-            if paced:call(TIME,'set_fixedDeltaTime',4,'m_FloatArgument',step if phase=='control' else step*20)
+            if paced:
+                # Bound catch-up on a slow frame instead of paying for 20x as many
+                # physics/particle updates. All three limits are scoped to the intro.
+                fixed=max(step,1./60)*multiplier
+                call(TIME,'set_maximumDeltaTime',4,'m_FloatArgument',maximum if phase=='control' else fixed*3)
+                call(TIME,'set_fixedDeltaTime',4,'m_FloatArgument',step if phase=='control' else fixed)
+                call(TIME,'set_maximumParticleDeltaTime',4,'m_FloatArgument',particle if phase=='control' else particle*multiplier)
             call(TIME,'set_timeScale',4,'m_FloatArgument',speed)
         if log is not None:call(DEBUG,'Log',5,'m_StringArgument','1989 intro: '+log)
         if phase:call(GAME_OBJECT,'SetActive',6,'m_BoolArgument',phase!='control',restore_go)
         scene.put(relay,slider,encode(sn,s,sf))
-    for parent,label,value in [(ENTER,'loaded',20.),(DAY,'day',20.),(CONTROL,'control',restore)]:
+    for parent,label,value in [(ENTER,'loaded',multiplier),(DAY,'day',multiplier),(CONTROL,'control',restore)]:
         marker(parent,'1989 '+label,signal,None if observer_only else value,label,phase=label)
     if diagnostics:
         # These read elapsed scaled time without setting the clock (and are never shipped).

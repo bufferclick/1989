@@ -17,7 +17,7 @@ internal object GameChanges {
         val items=mutableListOf<String>();val modes=BuildOptions(c,scope)
         if(props.getProperty("format")!="runtime/2" || props.getProperty("edition")!=c.packageManager.getPackageInfo(c.packageName,0).versionName)items+="New player features"
         if(props.getProperty("libraryStamp")!=library(s))items+="Mod library, load order or appearance"
-        if(s.intro && modes.use("intro")!=props.getProperty("introMode").toBoolean())items+="Intro speed"
+        if(s.intro && modes.introPending(props))items+="Intro speed"
         if(s.optimized && modes.use("budget")!=props.getProperty("optimized").toBoolean())items+="Graphics budget"
         if(s.textures && SkinProfile.current(c,scope).orEmpty()!=props.getProperty("visual",""))items+="Granny visual"
         if(MUSIC in s.winners){

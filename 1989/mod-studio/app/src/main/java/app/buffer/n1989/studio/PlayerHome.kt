@@ -81,8 +81,9 @@ internal class PlayerHome(private val activity: Activity, private val artwork: M
         val updates = updatableIds.size
         if (updates > 0) {
             val label = activity.resources.getQuantityString(R.plurals.mods_can_be_updated, updates, updates)
-            ui.button(body, label, enabled = !busy, onClick = applyUpdates)
-                .accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+            val offers=ui.row();body.addView(offers)
+            offers.addView(ui.text(label,16,ui.ink).apply { accessibilityLiveRegion=View.ACCESSIBILITY_LIVE_REGION_POLITE },ui.stretch())
+            ui.button(offers,"Update all",compact=true,enabled=!busy,onClick=applyUpdates)
             ui.gap(body, 8)
         }
         if(differences.isNotEmpty())ui.body(body,"Website version differs for ${differences.size} installed ${if(differences.size==1) "mod" else "mods"}. No automatic replacement.").accessibilityLiveRegion=View.ACCESSIBILITY_LIVE_REGION_POLITE

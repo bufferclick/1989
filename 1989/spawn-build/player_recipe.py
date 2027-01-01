@@ -26,6 +26,8 @@ def build(apk,world,existing_intro,hud_out=None,skin_dir=None):
         require(all(r['stock']==STOCK for r in (world,wake,existing_intro)),'Mismatched built-in recipe')
         rows,banks=directory(raw)[2:];te,slot,_=title_edits(data['level0']);ie=make_markers(z,raw)['level1']
         ib=existing_intro['blocks'];restore=one((r for r in ib if 'restoreAt'in r),'Missing restore parameter');restore_offset=starts(rows,ib)[restore['sourceAt']]+restore['restoreAt']-banks['level1'][0]
+        ib_starts=starts(rows,ib);intro_args=[(ib_starts[r['sourceAt']]+off-banks['level1'][0],v) for r in ib for off,v in r.get('introArgs',[])]
+        require(len(intro_args)==8,'Incomplete configurable intro')
         variants={};controls={};plain={};menus={}
         if hud_out:
             level.title_common=read(data[COMMON]);level.title_ui=read(data['level0'])
@@ -53,7 +55,9 @@ def build(apk,world,existing_intro,hud_out=None,skin_dir=None):
                 r,at=param(blocks,pos,start+retained_interval(slot['lengthAt'],n,added['level0']),n);r.update(titleLengthAt=at,titleEnd=at+n)
                 r,at=param(blocks,pos,start+retained_interval(slot['sizeAt'],4,added['level0']),4);r['titleSizeAt']=at
             if i:
-                p=bank_start(banks,'level1',growth)+retained_interval(restore_offset,4,added['level1']);r,at=param(blocks,pos,p,4);r['restoreAt']=at
+                p=bank_start(banks,'level1',growth)+retained_interval(restore_offset,4,added['level1']);r,at=param(blocks,pos,p,4) ;r['restoreAt']=at
+                for off,v in intro_args:
+                    r,at=param(blocks,pos,bank_start(banks,'level1',growth)+retained_interval(off,4,added['level1']),4);r.setdefault('introArgs',[]).append([at,v])
             if hud:
                 fields=hud;start=bank_start(banks,'level1',growth)
                 for a,name,op,stock in fields:
@@ -65,6 +69,7 @@ def build(apk,world,existing_intro,hud_out=None,skin_dir=None):
                 for field,_,_,expected in skin:
                     if field in row:require(b[row[field]:row[field]+len(expected)]==expected,'Wrong composed '+field)
                 for off,_,_,stock in row.get('hud',[]):require(struct.unpack_from('<f',b,off)==(stock,),'Wrong HUD parameter')
+                for off,v in row.get('introArgs',[]):require(struct.unpack_from('<f',b,off)==(v,),'Wrong composed intro speed')
                 if 'restoreAt' in row:require(struct.unpack_from('<f',b,row['restoreAt'])==(1.,),'Not a base clock')
                 if 'titleLengthAt' in row:
                     p=row['titleLengthAt'];wanted=(slot['prefix']+'X'*slot['max']+slot['suffix']).encode();require(b[p:p+4]==struct.pack('<I',len(wanted)) and b[p+4:p+4+len(wanted)]==wanted,'Not the reserved subtitle')

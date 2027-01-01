@@ -161,7 +161,7 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         new Thread(()->{
             android.os.Bundle answer=null;String error=null;
             try(android.os.ParcelFileDescriptor fd=file==null?null:getContentResolver().openFileDescriptor(file,"r")){
-                Bundle request=new Bundle();request.putString("control",key);request.putBoolean("on",on);if(fd!=null){request.putParcelable("file",fd);try(android.database.Cursor cur=getContentResolver().query(file,new String[]{android.provider.OpenableColumns.DISPLAY_NAME},null,null,null)){if(cur!=null&&cur.moveToFirst())request.putString("name",cur.getString(0));}catch(RuntimeException unavailable){/* Display name is optional. */}}
+                Bundle request=new Bundle();request.putString("control",key);request.putBoolean("on",on);if("intro".equals(section)&&key!=null)request.putFloat("speed",Float.parseFloat(key));if(fd!=null){request.putParcelable("file",fd);try(android.database.Cursor cur=getContentResolver().query(file,new String[]{android.provider.OpenableColumns.DISPLAY_NAME},null,null,null)){if(cur!=null&&cur.moveToFirst())request.putString("name",cur.getString(0));}catch(RuntimeException unavailable){/* Display name is optional. */}}
                 answer=getContentResolver().call(android.net.Uri.parse("content://"+game.manager+".game-drafts"),operation,section,request);
                 if(answer==null||!section.equals(answer.getString("section")))throw new IllegalStateException("No response from the player");
             }catch(Exception e){error=e.getLocalizedMessage();Log.w("RotoGameSettings","Draft provider: "+operation+" / "+section+" ("+e.getClass().getSimpleName()+")");}

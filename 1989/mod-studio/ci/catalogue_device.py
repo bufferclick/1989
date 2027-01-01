@@ -196,8 +196,8 @@ def check():
         # A browser offer must not fetch/replace even after tapping the row.
         before_gets=site.gets[:];total=len(site.cards)+len(site.batch);browse(total);search('Performance',total)
         tap('Update: Performance Stats');node('Update this mod?');ui.shell('input','keyevent','KEYCODE_BACK');tap('Back');node('1 mod can be updated');assert site.gets==before_gets
-        tap('1 mod can be updated');node('Update this mod?');ui.shell('input','keyevent','KEYCODE_BACK');node('1 mod can be updated');assert site.gets==before_gets
-        tap('1 mod can be updated');node('Update this mod?');ui.tap(ui.wait(lambda n:n.get('resource-id','').endswith('/button1') and ui.label(n).casefold()=='update'))
+        tap('Update all');node('Update this mod?');ui.shell('input','keyevent','KEYCODE_BACK');node('1 mod can be updated');assert site.gets==before_gets
+        tap('Update all');node('Update this mod?');ui.tap(ui.wait(lambda n:n.get('resource-id','').endswith('/button1') and ui.label(n).casefold()=='update'))
         node('1 mod updated')
         check_order([OFF_ROW, LEGACY_ROW])
         tap('Dismiss')

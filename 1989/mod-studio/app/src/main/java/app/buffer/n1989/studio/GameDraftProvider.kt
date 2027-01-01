@@ -35,7 +35,15 @@ class GameDraftProvider : ContentProvider() {
             }
             songState(p,installedTracks(props),reply)
         }else{
-            val modes=BuildOptions(c,scope);when(method){"SET_DRAFT"->modes.set(section,requireNotNull(extras).getBoolean("on"));"READ_DRAFT"->Unit;else->error("Unknown setting")};reply.putBoolean("on",modes.use(section));reply.putBoolean("pending",modes.use(section)!=props.getProperty(if(section=="intro")"introMode" else "optimized")?.toBoolean())
+            val modes=BuildOptions(c,scope)
+            when(method){
+                "SET_DRAFT" -> if(section=="intro" && extras?.containsKey("speed")==true)modes.setSpeed(extras.getFloat("speed")) else modes.set(section,requireNotNull(extras).getBoolean("on"))
+                "READ_DRAFT" -> Unit
+                else->error("Unknown setting")
+            }
+            reply.putBoolean("on",modes.use(section))
+            if(section=="intro")reply.putFloat("speed",modes.speed())
+            reply.putBoolean("pending",if(section=="intro")modes.introPending(props) else modes.use(section)!=props.getProperty("optimized").toBoolean())
         };return reply
     }
     override fun query(uri:Uri,projection:Array<out String>?,selection:String?,selectionArgs:Array<out String>?,sortOrder:String?):Cursor?=null

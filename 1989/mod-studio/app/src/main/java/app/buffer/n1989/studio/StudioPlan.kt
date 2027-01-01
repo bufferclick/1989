@@ -42,7 +42,8 @@ internal class StudioPlan(c:Context,private val stack:Stack,private val global:B
     private val visual=skin?.let{SkinProfile.selected(c,scope,it)}
     private val modes=BuildOptions(c,scope)
     private val optimized=stack.optimized && modes.use("budget")
-    private val sceneKey=(if(stack.title!=null) "t" else "-")+(if(stack.intro && modes.use("intro")) "i" else "-")
+    private val introSpeed=if(stack.intro)modes.speed() else 1f
+    private val sceneKey=(if(stack.title!=null) "t" else "-")+(if(introSpeed!=1f) "i" else "-")
     private val roomKey=sceneKey+(if(stack.selectGrannyRoom) "r" else "-")
     private val mixedKey=roomKey+(if(stack.controlScene) "b" else "-")
     private val rooms=when {
@@ -58,7 +59,7 @@ internal class StudioPlan(c:Context,private val stack:Stack,private val global:B
     private val context=c
     private val catalogue=GameCatalogue(c,stack,cards)
     override fun presentation(stock:java.util.zip.ZipFile)=catalogue.art.toMutableMap().also { out->if(stack.better)for((key,bmp) in ControlFaces.read(context,stock)){val bytes=ByteArrayOutputStream();try{check(bmp.compress(Bitmap.CompressFormat.PNG,100,bytes))}finally{bmp.recycle()};out["pad-$key.png"]=bytes.toByteArray()} }
-    override val gameConfig=("format=runtime/2\ngeometry=${if(stack.controlScene)encoded(read(c,"play-geometry.json").toString()) else ""}\nhudSeed=${controls?.encode().orEmpty()}\nedition=${c.packageManager.getPackageInfo(c.packageName,0).versionName}\nlibraryStamp=${GameChanges.library(stack)}\nvisual=${if(stack.textures)SkinProfile.current(c,scope).orEmpty() else ""}\ntracks=${encoded((music?.installed ?: JSONObject()).toString())}\nintroMode=${stack.intro && modes.use("intro")}\nmeter=${stack.stats}\ncatalogue=${encoded(catalogue.rows.toString())}\nmanager=$manager\nprofile=$scope\nbetter=${stack.better}\nbuttonDrag=${BUTTON_DRAG in stack.winners}\ndynamicStick=${DYNAMIC_STICK in stack.winners}\noptimized=$optimized\nsaturation=${stack.saturation}\nmenu=${stack.menu?.let { android.util.Base64.encodeToString(it.toString().toByteArray(Charsets.UTF_8),android.util.Base64.NO_WRAP) } ?: ""}\n"+
+    override val gameConfig=("format=runtime/2\ngeometry=${if(stack.controlScene)encoded(read(c,"play-geometry.json").toString()) else ""}\nhudSeed=${controls?.encode().orEmpty()}\nedition=${c.packageManager.getPackageInfo(c.packageName,0).versionName}\nlibraryStamp=${GameChanges.library(stack)}\nvisual=${if(stack.textures)SkinProfile.current(c,scope).orEmpty() else ""}\ntracks=${encoded((music?.installed ?: JSONObject()).toString())}\nintroSpeed=$introSpeed\nintroMode=${introSpeed!=1f}\nmeter=${stack.stats}\ncatalogue=${encoded(catalogue.rows.toString())}\nmanager=$manager\nprofile=$scope\nbetter=${stack.better}\nbuttonDrag=${BUTTON_DRAG in stack.winners}\ndynamicStick=${DYNAMIC_STICK in stack.winners}\noptimized=$optimized\nsaturation=${stack.saturation}\nmenu=${stack.menu?.let { android.util.Base64.encodeToString(it.toString().toByteArray(Charsets.UTF_8),android.util.Base64.NO_WRAP) } ?: ""}\n"+
             (if(global) "settingsTransfer=merge/1\nrendererReset=auto/1\nsettingsManager=${c.packageName}\nsettingsSigner=${hash(ApkIdentity.signers(c.packageManager.getPackageInfo(c.packageName,ApkIdentity.flags)).single().toByteArray())}\n" else "")).toByteArray(Charsets.US_ASCII)
     override val frameMeter= read(c,"frame-meter.json").let { spec ->
         val data=c.assets.open("frame-meter.bin").use { it.readBytes() };require(data.size==spec.getInt("bytes") && hash(data)==spec.getString("sha256"));spec.getString("member") to data
@@ -124,14 +125,14 @@ internal class StudioPlan(c:Context,private val stack:Stack,private val global:B
             };data
         } }
         val label=stack.title?.let(title::label)
-        rooms.let { bank->blocks(bank){r,data->sceneBlock(r,data,stack.world["scale"] ?: 1f,label).also { controls?.apply(r,it);if(skin!=null)SkinProfile.apply(r,it,visual,bank.getLong("meshId"),manager,scope) }} }
+        rooms.let { bank->blocks(bank){r,data->sceneBlock(r,data,stack.world["scale"] ?: 1f,introSpeed,label).also { controls?.apply(r,it);if(skin!=null)SkinProfile.apply(r,it,visual,bank.getLong("meshId"),manager,scope) }} }
         for((start,write) in steps){transfer(src,output,start-pos);pos=start+write()}
         transfer(src,output,title.sourceBytes-pos);require(src.read()==-1)
     }
 }
 
 /** Only the app supplies byte edits. The mod chooses a supported feature, never offsets or callbacks. */
-private fun sceneBlock(r:JSONObject, data:ByteArray, restore:Float, label:ReservedSubtitle?):ByteArray {
+private fun sceneBlock(r:JSONObject, data:ByteArray, restore:Float, intro:Float, label:ReservedSubtitle?):ByteArray {
     val limit=5*1024*1024 // Includes at most one 1024-square RGBA atlas; emitted as ordinary stored blocks.
     val dest=ByteArray(r.getInt("size").also { require(it in 1..limit) });var from=0;var to=0
     val edits=r.getJSONArray("edits")
@@ -148,6 +149,9 @@ private fun sceneBlock(r:JSONObject, data:ByteArray, restore:Float, label:Reserv
     }
     require(dest.size-to==data.size-from);data.copyInto(dest,to,from);require(hash(dest)==r.getString("after")){"Scene validation failed."}
     if(r.has("restoreAt")){val at=r.getInt("restoreAt");val b=le(dest);require(b.getFloat(at)==1f);b.putFloat(at,restore)}
+    r.optJSONArray("introArgs")?.let { args->val b=le(dest);require(intro in 1f..20f);for(i in 0 until args.length()){
+        val arg=args.getJSONArray(i);val offset=arg.getInt(0);val atMax=arg.getDouble(1).toFloat();require(b.getFloat(offset)==atMax);b.putFloat(offset,atMax*(intro/20f))
+    } }
     if(r.has("titleLengthAt"))requireNotNull(label).writeBody(dest,r.getInt("titleLengthAt"),r.getInt("titleEnd"))
     if(r.has("titleSizeAt"))requireNotNull(label).writeSize(dest,r.getInt("titleSizeAt"))
     return dest
