@@ -47,9 +47,7 @@ def build(bank,level,entry,roots):
         calls=[]
         for target in targets:
             call=empty(cn);call.update(m_Target=ref(target),m_TargetAssemblyTypeName='UnityEngine.Animation, UnityEngine.AnimationModule',m_MethodName='CrossFade',m_Mode=0,m_CallState=2)
-            if name.startswith('1989 Joystick '):calls.append(dict(call,m_Mode=1,m_MethodName='Stop'))
             calls.append(call)
-            if name.startswith('1989 Joystick '):calls.append(dict(call,m_Mode=1,m_MethodName='Sample'))
         v[field]['m_PersistentCalls']['m_Calls']=calls;bank.component(go,bank.insert(inp,v))
     for key in KEYS:
         targets={d:[] for d in 'xysaz'}

@@ -45,11 +45,12 @@ def run(*, reviewed=False):
         obs=dict(nonOwnerPan=intrusion,drag=pan('pressed','dragged'),secondLook=traces['look']['pixels'],emptyLook=traces['emptyLook']['pixels'],lookTracks=traces,idle=pan('rest','still'),postureChanged=crouched(posture_mask(f['up']),posture_mask(f['rest'])))
         print('::notice title=Button and independent look '+tag+'::'+json.dumps(obs),flush=True);assert obs['idle']<2.5;return obs
     def stick_test(zone,tag):
-        cases=('normal','left','right');f=take(zone,['rest','still',*[n+s for n in cases for s in ('Down','','Held','Up')]],tag)
+        cases=('normal','left','right');f=take(zone,['rest','still','beforeCancel','cancelled',*[n+s for n in cases for s in ('Down','','Held','Up')]],tag)
         points={k:white_disk(v,full_screen=True)['center'] for k,v in f.items()};origin=points['still'];assert math.dist(origin,(210,522))<8
         expected={'left':(492,570),'right':(1010,536),'normal':origin};down={k:points[k+'Down'] for k in cases};assert all(math.dist(down[k],expected[k] if k==zone else origin)<8 for k in cases),down
+        assert math.dist(points['beforeCancel'],expected[zone])<8 and math.dist(points['cancelled'],origin)<6
         dy={k:points[k+'Held'][1]-down[k][1] for k in cases};factor,_=room_scale(f[zone],f[zone+'Held']);idle,_=room_scale(f['rest'],f['still'])
-        obs=dict(zone=zone,down=down,**dy,releasedError=max(math.dist(points[k+'Up'],origin) for k in cases),heldScale=factor)
+        obs=dict(zone=zone,down=down,beforeCancel=points['beforeCancel'],cancelled=points['cancelled'],**dy,releasedError=max(math.dist(points[k+'Up'],origin) for k in cases),heldScale=factor)
         print('::notice title=Configured movement '+tag+'::'+json.dumps(obs),flush=True);assert factor-1>max(.003,3*abs(1-idle)+.002);return obs
     def simultaneous(tag):
         steps=['walkingLook'+str(i) for i in range(1,7)];f=take('walkCrouch',['rest','still','advancing','preCrouch','postCrouch','stillWalking','walkEnded',*steps],tag)
@@ -57,7 +58,7 @@ def run(*, reviewed=False):
         # posture click, AND continued forward wall expansion after the change.
         center={k:white_disk(f[k],full_screen=True)['center'] for k in ('advancing','preCrouch','postCrouch','stillWalking','walkEnded')};assert all(math.dist(center[k],(210,498))<7 for k in center if k!='walkEnded') and math.dist(center['walkEnded'],(210,522))<6
         assert crouched(posture_mask(f['stillWalking']),posture_mask(f['rest']));moved,_=room_scale(f['postCrouch'],f['stillWalking']);assert moved>1.003,moved
-        return dict(heldCenters=center,afterPostureScale=moved,look=horizontal_look([f['stillWalking'],*(f[n] for n in steps)]))
+        return dict(heldCenters=center,postureChanged=True,afterPostureScale=moved,look=horizontal_look([f['stillWalking'],*(f[n] for n in steps)]))
     def change_zone():
         def node(name):return r.ui.wait(lambda n:n.get('package')==p and name in (n.get('text'),n.get('content-desc')))
         intro.tap(p,340,490);r.ui.tap(node('Dynamic Joystick  ·  1.0'));r.ui.tap(node('Settings'));node('✓  Bottom left');r.ui.tap(node('Bottom right'));node('✓  Bottom right');r.ui.tap(node('Back'));r.ui.tap(node('Close'));title(p)
@@ -68,7 +69,7 @@ def run(*, reviewed=False):
         r.home();toggle(buttons,True);game=sign(2,'Update');change_zone();start_room(r,p,intro);modes['both']=dict(game=game,stick=stick_test('right','switched'))
         leave_for_cold(r,p);r.base.start(p,r.STATS_ACTIVITY);title(p);start_room(r,p,intro);modes['both']['button']=button_test('both');leave_for_cold(r,p);r.base.start(p,r.STATS_ACTIVITY);title(p);start_room(r,p,intro);modes['both']['simultaneous']=simultaneous('simultaneous')
     finally:r.adb('uninstall',probe)
-    (r.OUT/'touch-mods.json').write_text(json.dumps(dict(modes=modes,playerSha256=r.sha256(r.MANAGER),edition=r.EDITION,source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID'])),indent=2)+'\n')
+    (r.OUT/'touch-mods.json').write_text(json.dumps(dict(touchProtocol=2,modes=modes,playerSha256=r.sha256(r.MANAGER),edition=r.EDITION,source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID'])),indent=2)+'\n')
 
 if __name__=='__main__':
     assert sys.argv[1:] in ([],['--reviewed-player'])
@@ -76,5 +77,5 @@ if __name__=='__main__':
     except Exception:
         pid=r.shell('pidof',r.COPY)
         if re.fullmatch(r'\d+',pid):
-            logs=r.adb('logcat','-d','--pid',pid,'-v','raw','-s','RotoControls:D').splitlines();print('::notice title=Touch reply timings::'+str([s for s in logs if re.fullmatch(r'Gameplay query answered=(true|false) play=(true|false) menu=(true|false) active=\d+ owner=(native|button|stick) elapsed=\d+',s)][-16:]),flush=True)
+            logs=r.adb('logcat','-d','--pid',pid,'-v','raw','-s','RotoControls:D').splitlines();print('::notice title=Touch route diagnostics::'+str([s for s in logs if s in ('Route: float begin','Route: walk end','Route: stick canvas')][-24:]),flush=True)
         r.screen('touch-stopped.png');print('::error title=Touch ownership trial::'+' | '.join(traceback.format_exc(limit=5).splitlines())[-1600:],flush=True);raise

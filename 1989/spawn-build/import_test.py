@@ -8,7 +8,7 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'mod-studio/ci'),str(ROOT/'spawn-lab')]
 import device_studio as r
 from title_observation import record as record_title
-from on_device import handle_and_end,track_center
+from on_device import handle_and_end
 from selector import COMMON,author,apply_edits
 from recipe import ASSET,select,stock_zip
 
@@ -93,7 +93,15 @@ def options(intro,label,selector):
     time.sleep(2);intro.tap(pkg,340,390)
     intro.frame(pkg,label+'-options',r.base.REFS/'after-play-8s.png',((1170,628,1393,687),(626,25,827,67)))
     raw,im=frame();preset,_=handle_and_end(im,434,1119);assert preset is not None
-    if not selector:return raw
+    if not selector:
+        # Same tap that opened GSS on the enabled sign must leave the *stock
+        # Options* visible, still interactive, and with the same Item Preset.
+        intro.tap(pkg,1208,514)
+        time.sleep(.6)
+        intro.frame(pkg,label+'-no-gss',r.base.REFS/'after-play-8s.png',((1170,628,1393,687),(626,25,827,67)))
+        assert not any(n.get('package')==pkg and n.get('text')=='GSS' for n in r.ui.tree()), 'Disabled GSS still opens'
+        raw,im=frame();assert handle_and_end(im,434,1119)[0]==preset
+        return raw
     (r.OUT/(label+'-options.png')).write_bytes(raw);intro.tap(pkg,1208,514)
     game_node('GSS');return preset
 

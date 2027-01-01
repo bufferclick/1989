@@ -2,7 +2,7 @@ name: Test button ownership and the configurable joystick on independent signed 
 on:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['1989/mod-studio/version.txt','1989/mod-studio/publish/retry.json','1989/mod-studio/ci/candidate-review.txt','1989/control-studio/contact_trials.py','1989/control-studio/touch_signals.py','1989/control-studio/play_geometry.py','1989/control-studio/input-fixture/**','1989/performance-lab/android/src/app/buffer/n1989/game/GameplayTouches.java','1989/performance-lab/android/src/app/buffer/n1989/game/TouchRoute.java','1989/mods/Dynamic-Joystick.roto','1989/mods/No-Annoying-Controls.roto','.github/workflows/1989-touch-mods.yml']
+    paths: ['1989/mod-studio/version.txt','1989/mod-studio/publish/retry.json','1989/mod-studio/ci/candidate-review.txt','1989/control-studio/contact_trials.py','1989/control-studio/touch_signals.py','1989/control-studio/floating_face.py','1989/control-studio/runtime_layout.py','1989/control-studio/play_geometry.py','1989/control-studio/input-fixture/**','1989/performance-lab/android/src/app/buffer/n1989/game/GameplayTouches.java','1989/performance-lab/android/src/app/buffer/n1989/game/TouchRoute.java','1989/mods/Dynamic-Joystick.roto','1989/mods/No-Annoying-Controls.roto','.github/workflows/1989-touch-mods.yml']
 permissions: {contents: read}
 jobs:
   touch:

@@ -67,7 +67,7 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         if(panel==null || i==null || !android.content.Intent.ACTION_VIEW.equals(i.getAction()))return false;
         String u=i.getDataString();
         if(game.needsImage && u!=null && u.startsWith("roto1989-game://") && !connected)gameFrames.capture();
-        if(OPTIONS.equals(u)){mainQueue.post(()->{optionsReady=true;if(game.needsImage && !connected){displayUnavailable=false;triedRecovery=false;scheduleDisplay();}});return true;}
+        if(OPTIONS.equals(u)){mainQueue.post(()->{optionsReady=true;if(game.rooms)restoreSpawns();if(game.needsImage && !connected){displayUnavailable=false;triedRecovery=false;scheduleDisplay();}});return true;}
         // Always leave the Unity callback before touching its display or
         // changing the view hierarchy, even if delivered on Android's UI thread.
         if("roto1989-game://runtime/title-listening".equals(u)){
@@ -87,10 +87,10 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         if(u!=null&&u.startsWith("roto1989-game://runtime/touch/")){String key=u.substring(u.lastIndexOf('/')+1);mainQueue.post(()->{if(touches!=null)touches.reply(key);});return true;}
         if("roto1989-game://runtime/controls".equals(u)){mainQueue.post(()->{if(game.better)editHud(true);else pulse("1989 original positioning");});return true;}
         int pad="roto1989-game://runtime/hud-ready".equals(u)?-1:"roto1989-game://runtime/stick-ready".equals(u)?0:"roto1989-game://runtime/crouch-ready".equals(u)?2:-2;
-        if(pad!=-2){mainQueue.post(()->{if(touches!=null)touches.canvas(pad);if(game.better && hud!=null)hud.atCanvas(pad);});return true;}
+        if(pad!=-2){mainQueue.post(()->{if(touches!=null)touches.canvas(pad);if(hud!=null)hud.atCanvas(pad);});return true;}
         boolean quiet="roto1989-game://runtime/audition-muted".equals(u);
         if(quiet || "roto1989-game://runtime/audition-restored".equals(u)){runOnUiThread(()->auditionGate.acknowledged(quiet));return true;}
-        if(game.rooms && "roto1989-game://runtime/gss-ready".equals(u)){mainQueue.post(()->{for(String actor:PlayerPanel.ENEMIES)spawn(actor,panel.room(actor));});return true;}
+        if(game.rooms && "roto1989-game://runtime/gss-ready".equals(u)){mainQueue.post(this::restoreSpawns);return true;}
         if(game.rooms && "roto1989-game://settings/gss".equals(u)){mainQueue.post(()->{covered="gss";panel.spawns();});return true;}
         boolean mods="roto1989-game://settings/mods".equals(u);
         boolean page="roto1989-game://settings/visuals".equals(u);
@@ -100,6 +100,7 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
     }
     @Override public void startActivity(android.content.Intent i){if(!gamePage(i))super.startActivity(i);}
     @Override public void startActivity(android.content.Intent i,Bundle options){if(!gamePage(i))super.startActivity(i,options);}
+    private void restoreSpawns(){for(String actor:PlayerPanel.ENEMIES)spawn(actor,panel.room(actor));}
     void spawn(String actor,int index){pulse("1989 "+actor+" room "+index);}
     void managerPage(String page){
         if(!page.equals("textures")&&!page.equals("controls"))return;
@@ -342,7 +343,7 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         if(android.os.SystemClock.uptimeMillis()-lastImage<1800){mainQueue.postDelayed(this,1800);return;}
         nativeOnly();if(!triedRecovery){triedRecovery=true;displayUnavailable=false;mainQueue.postDelayed(attachOutput,220);}
     }};
-    private long lastImage,lastProducer;private boolean arrivalClock;
+    private long lastImage,lastProducer;
     private void forgetNative(){
         if(nativeView!=null)nativeView.getHolder().removeCallback(nativeChanges);
         nativeView=null;nativeTitle.lost();
@@ -456,17 +457,17 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
     @Override public void onWindowFocusChanged(boolean focused){super.onWindowFocusChanged(focused);if(focused){if(connected){lastImage=android.os.SystemClock.uptimeMillis();mainQueue.removeCallbacks(noOutput);mainQueue.postDelayed(noOutput,2000);}scheduleDisplay();}else lostFocus();}
     @Override protected void onPause(){foreground=false;mainQueue.removeCallbacks(noOutput);fallback();if(touches!=null)touches.cancel();lostFocus();stopPreview();watchHeat();reset();super.onPause();}
     @Override public void onSurfaceTextureAvailable(SurfaceTexture s,int w,int h){
-        s.setDefaultBufferSize(w,h);output=new Surface(s);arrivalClock=false;lastProducer=-1;texture.setLayerPaint(colourPaint==null?new android.graphics.Paint():colourPaint);scheduleDisplay();
+        s.setDefaultBufferSize(w,h);output=new Surface(s);lastProducer=-1;texture.setLayerPaint(colourPaint==null?new android.graphics.Paint():colourPaint);scheduleDisplay();
     }
     @Override public void onSurfaceTextureSizeChanged(SurfaceTexture s,int w,int h){s.setDefaultBufferSize(w,h);reset();if(connected && !titleReady){mainQueue.removeCallbacks(askOutput);titleOutput.begin(true);}}
     @Override public boolean onSurfaceTextureDestroyed(SurfaceTexture s){mainQueue.removeCallbacks(askOutput);if(connected)route(null);connected=false;titleOutput.lost();if(output!=null){output.release();output=null;}mainQueue.removeCallbacks(noOutput);reset();fallback();return true;}
     @Override public void onSurfaceTextureUpdated(SurfaceTexture s){
         if(!connected || !foreground || isFinishing() || isDestroyed())return;
-        lastImage=android.os.SystemClock.uptimeMillis();long stamp=s.getTimestamp();
-        // Some producers leave timestamps unset or repeat one. In that case time
-        // actual TextureView acquisitions, never Choreographer/UI redraws.
-        if(!arrivalClock && (stamp<=0 || stamp==lastProducer)){arrivalClock=true;reset();}lastProducer=stamp;
-        if(arrivalClock)stamp=android.os.SystemClock.elapsedRealtimeNanos();
+        // TextureView can also update after a resize or layer-paint change. A
+        // redraw of its cached image is not another Unity frame. Without a
+        // producer clock, let the watchdog return to the native producer counter.
+        long stamp=s.getTimestamp();if(stamp<=0 || stamp==lastProducer)return;
+        if(stamp<lastProducer)reset();lastProducer=stamp;lastImage=android.os.SystemClock.uptimeMillis();
         if(!seenBuffer){Log.i("RotoFrameStats", "Received first game image; positive timestamp="+(stamp>0));seenBuffer=true;}
         if(!titleOutput.live() && hasWindowFocus()){
             switch(titleOutput.buffer(stamp)){

@@ -116,7 +116,7 @@ def run():
     for name in ('Auto','OpenGL ES 3','Close'):
         assert visible_action(np.asarray(Image.open(io.BytesIO(renderer_frame)).convert('RGB')),tuple(map(int,re.findall(r'\d+',node(name).get('bounds')))),light=True),name
     click('OpenGL ES 3')
-    node('Selected: OpenGL ES 3');node('Selection applies on the next launch. Vulkan is not in this build of Granny: Legacy.')
+    node('Selected: OpenGL ES 3');node('Selection applies on the next launch. This Unity build contains OpenGL ES shaders only. Vulkan needs a Vulkan-enabled game build; signing this APK again cannot add it.')
     click('Close');time.sleep(.5);assert read_more('more-gles','opengles3')==f'FPS Limit ({fps})'
     tap(135,64)
     def verify(raw):

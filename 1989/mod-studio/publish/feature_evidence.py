@@ -57,6 +57,21 @@ def audition_comparison(row):
             stop['tail']['windows']==20 and stop['tail']['audible']==0,'Missing actual quiet Stop tail')
 
 
+def contact_readback(modes):
+    origin=(210,522)
+    def near(p,q,r):return isinstance(p,(list,tuple)) and len(p)==2 and math.dist(p,q)<r
+    for k,zone in [('stick','left'),('both','right')]:
+        s=modes[k]['stick'];target={'left':(492,570),'right':(1010,536)}[zone]
+        require(all(near(s.get('down',{}).get(case),target if case==zone else origin,8) for case in ('normal','left','right')) and
+                near(s.get('beforeCancel'),target,8) and near(s.get('cancelled'),origin,6),'Missing floating centre at DOWN or restoration at CANCEL')
+    for k in ('buttons','both'):
+        b=modes[k]['button'];tracks=b.get('lookTracks',{});owner=tracks.get('ownerLook',{}).get('dx',0);after=tracks.get('afterLift',{}).get('dx',0)
+        require(0<=b.get('nonOwnerPan',99)<2.5 and min(abs(owner),abs(after))>6 and owner*after<0,'Later look contact stole the camera or released the first finger')
+    walk=modes['both'].get('simultaneous',{});centers=walk.get('heldCenters',{})
+    require(walk.get('postureChanged') is True and walk.get('afterPostureScale',0)>1.003 and walk.get('look',{}).get('pixels',0)>6 and
+            all(near(centers.get(k),(210,498),7) for k in ('advancing','preCrouch','postCrouch','stillWalking')) and near(centers.get('walkEnded'),origin,6),'No continuous walk through a separate posture click and look')
+
+
 def observed(kind,row):
     built_in=edition_code(row.get('edition','26.18'))>=26020
     if kind=='skin-device':
@@ -117,6 +132,7 @@ def observed(kind,row):
             b=modes[k]['button'];require(b['drag']<2.5 and b['secondLook']>6 and b['emptyLook']>6 and b['postureChanged'] is True,'Button drag captured camera, or look/button no longer works')
         for k,zone in [('stick','left'),('both','right')]:
             b=modes[k]['stick'];other='right' if zone=='left' else 'left';require(b['zone']==zone and b['normal']<-12 and b[zone]<-12 and abs(b[other])<5 and b['releasedError']<6 and b['heldScale']>1.003,'Missing normal stick, configured zone or independent movement')
+        if row.get('touchProtocol')==2 or edition_code(row['edition'])>26023:contact_readback(modes)
     elif kind=='settings-file':
         s=row['sensitivity'];layout=row['layout'];require(s['group'] in ('integers','decimals') and abs(s['differentThumb']-s['importedThumb'])>60 and abs(s['importedThumb']-layout['sensitivityChosen'])<=2 and math.dist(row['differentStick'],row['restoredStick'])>120 and math.dist(row['restoredStick'],layout['movedAt'])<=6 and row['fullDocumentMatchedAfterColdLaunch'] and row['unknownKeyRejected'],'Missing independently changed and restored game controls')
     elif kind=='better-controls' and edition_code(row.get('edition','26.18'))>=26022:

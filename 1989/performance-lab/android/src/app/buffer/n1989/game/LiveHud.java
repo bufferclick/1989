@@ -16,17 +16,29 @@ final class LiveHud {
     static final String[] KEYS={"Joystick","Settings","Crouch","Main","Drop","Use"};
     private static final String[] NAMES={"Move","Pause","Crouch","Interact","Drop","Use"};
     private final StatsActivity host;private final FrameLayout root;private final HudGeometry geometry;private final Bitmap[] images=new Bitmap[6];
-    private Pad[] draft,current;private boolean inRoom,fromPause,sync;private final boolean[] positioned=new boolean[6],scaled=new boolean[6],faded=new boolean[6];private int selected=-1;
+    private final boolean better;private Pad[] draft,current;private boolean inRoom,fromPause,sync;private final boolean[] positioned=new boolean[6],scaled=new boolean[6],faded=new boolean[6];private int selected=-1;
     private FrameLayout page,field,modal;private LinearLayout controls,inspector;private final HudFace[] tiles=new HudFace[6];private SeekBar size,alpha;private TextView label;
-    LiveHud(StatsActivity h,FrameLayout root,HudGeometry geometry,boolean better){host=h;this.root=root;this.geometry=geometry;current=better?saved():decode(null);}
+    LiveHud(StatsActivity h,FrameLayout root,HudGeometry geometry,boolean better){host=h;this.root=root;this.geometry=geometry;this.better=better;current=better?saved():decode(null);}
     String status(){return host.getSharedPreferences(PlayerPanel.STORE,0).contains(STORE_KEY)?"Controls: saved for gameplay":"Controls: installed layout";}
     boolean open(){return page!=null;}
-    private Pad floating;
+    private Pad floating;private int floatPulse;private final int[][] offset={new int[3],new int[3]};
     Pad pad(int i){return i==0 && floating!=null?floating:current[i];}
-    Pad floatStick(float x,float y){Pad p=new Pad();p.moved=true;p.x=clamp(x,0,1);p.y=clamp(y,0,1);p.size=current[0].size;p.alpha=current[0].alpha;floating=p;applyOne(0,p);return p;}
-    void restoreStick(){if(floating==null)return;floating=null;applyOne(0,current[0]);}
-    void atTitle(){inRoom=false;for(boolean[] changed:new boolean[][]{positioned,scaled,faded})java.util.Arrays.fill(changed,false);}
-    void atCanvas(int pad){inRoom=true;current=saved();if(pad>=0)applyOne(pad,pad(pad));else for(int i:new int[]{1,3,4,5})applyOne(i,current[i]);}
+    Pad baseStick(){return current[0];}
+    private void paintOffset(float dx,float dy){
+        Pad base=baseStick();HudGeometry.Box box=geometry.faces[0];float k=box.k(root.getHeight(),base);
+        for(int a=0;a<2;a++){
+            float distance=a==0?dx:-dy;int[] next=distance==0?new int[3]:TouchRoute.digits(distance,k*(a==0?box.w:box.h));
+            for(int d=0;d<3;d++)if(next[d]!=offset[a][d]){
+                host.unity("1989 float "+(a==0?"x":"y")+d+":"+next[d],"set_text",Integer.toString(++floatPulse));offset[a][d]=next[d];
+            }
+        }
+    }
+    void floatStick(float x,float y){int w=root.getWidth(),h=root.getHeight();Pad p=new Pad();p.moved=true;p.x=x/w;p.y=y/h;p.size=current[0].size;p.alpha=current[0].alpha;floating=p;
+        HudGeometry.Box box=geometry.faces[0];paintOffset(x-box.cx(w,h,baseStick()),y-box.cy(h,baseStick()));
+    }
+    void restoreStick(){if(floating!=null){floating=null;paintOffset(0,0);}}
+    void atTitle(){inRoom=false;floating=null;for(int[] axis:offset)java.util.Arrays.fill(axis,0);for(boolean[] changed:new boolean[][]{positioned,scaled,faded})java.util.Arrays.fill(changed,false);}
+    void atCanvas(int pad){inRoom=true;if(better){current=saved();if(pad>=0)applyOne(pad,current[pad]);else for(int i:new int[]{1,3,4,5})applyOne(i,current[i]);}}
     private Pad[] saved(){return decode(host.getSharedPreferences(PlayerPanel.STORE,0).getString(STORE_KEY,host.hudSeed()));}
     private static Pad[] decode(String text){
         Pad[] p=new Pad[6];JSONArray rows=null;try{if(text!=null&&!text.isEmpty())rows=new JSONArray(text);}catch(JSONException ignored){}
@@ -39,7 +51,7 @@ final class LiveHud {
     private void send(int i,String axis,String value){String target="1989 "+KEYS[i]+" "+axis;host.unity(target,"SetTextWithoutNotify","_");host.unity(target,"set_text",value);}
     private void applyOne(int i,Pad v){
         if(v.moved){send(i,"x","x"+Math.round(v.x*256));send(i,"y","y"+Math.round((1-v.y)*256));send(i,"z","align");}
-        else if(positioned[i]||host.panel.prefs.getBoolean("hud.reset",false)){send(i,"x","x128");send(i,"y","y128");send(i,"z","authored");}
+        else if(positioned[i]||better&&host.panel.prefs.getBoolean("hud.reset",false)){send(i,"x","x128");send(i,"y","y128");send(i,"z","authored");}
         // Don't start an animation on untouched stock appearance. In particular
         // an identity stick must remain the game's own visible, sized touch disk.
         if(v.size!=100||scaled[i])send(i,"s","s"+step(v.size));

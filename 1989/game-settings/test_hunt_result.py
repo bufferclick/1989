@@ -18,6 +18,11 @@ class HuntTrialTest(unittest.TestCase):
     def test_exclusive_signature_during_matched_gameplay(self):
         verify_trials(self.trials)
 
+    def test_gss_requires_observed_bedroom_not_a_historical_caption(self):
+        t=self.trials['customOpponent'];t['rooms']=['Granny: Bedroom','Grandpa: Garage'];verify_trials(self.trials)
+        t['rooms'][0]='Granny: Basement'
+        with self.assertRaises(AssertionError):verify_trials(self.trials)
+
     def test_requires_an_observed_playing_cue_not_installed_metadata_or_menu_output(self):
         for change in ({'chase': 4}, {'duringHUD': False}, {'beforeHUD': False}, {'afterHUD': False}):
             with self.subTest(change=change), self.assertRaises(AssertionError):

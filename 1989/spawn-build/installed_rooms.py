@@ -52,6 +52,9 @@ def verify(stock, original, installed, enabled):
         for name, edits in ops.items():
             base = level.sf.reader.bytes if name == 'level1' else data[name]
             changes[name] = bytes(apply_edits(base, edits))
+    installed_title=select(installed,re.compile('level0'))[0]['level0']
+    for marker in (b'roto1989-game://settings/gss',b'1989 GSS receivers',b'1989 Grandpa room 3'):
+        assert (marker in installed_title)==enabled, 'Wrong GSS control in installed title'
     title = changes.get('level0', data['level0'])
     changes['level0'] = bytes(apply_edits(title, menu_page(level, title)))
     changes['globalgamemanagers'] = quiet_bank(data['globalgamemanagers'])

@@ -91,7 +91,7 @@ def run():
         assert re.fullmatch(r'\d+', pid)
         label = 'hunt-' + name
         # The normal selector changes the starting room, not Granny's vision or
-        # state. Verify the actual Bedroom caption rather than assume a tap landed.
+        # state. Read the signed GSS Bedroom selection rather than assume a tap landed.
         rooms = choose(intro, 2, label);assert rooms[0]=='Granny: Bedroom'
         options = start_from_options(r, p, intro, label, granny=CASES[name])
         result = dict(install, pid=int(pid), rooms=rooms, options=options, blocks=[])
@@ -130,7 +130,7 @@ def run():
                 for suffix, image in (('-before-cue', before), ('-cue', during), ('-after-cue', after)):
                     (r.OUT / (label + suffix + '.png')).write_bytes(image)
             save()
-        print('::notice title=Hunt trial::' + json.dumps({'case': name, 'options': options, 'room': overlap,
+        print('::notice title=Hunt trial::' + json.dumps({'case': name, 'options': options, 'rooms': rooms,
               'longest': [b['chase'] for b in result['blocks']], 'audible': [b['audible'] for b in result['blocks']]}), flush=True)
 
     observe('stock', sign('Install', False))

@@ -9,7 +9,11 @@ def verify_trials(trials):
     assert len({t['signer'] for t in trials.values()}) == 1, 'The locally signed game changed identity'
     for name, opponent in CASES.items():
         t = trials[name]
-        assert t['options'] == {'music': True, 'granny': opponent} and t['captionIoU'] >= .78
+        assert t['options'] == {'music': True, 'granny': opponent}
+        if 'rooms' in t:
+            assert isinstance(t['rooms'],list) and len(t['rooms'])==2 and t['rooms'][0]=='Granny: Bedroom'
+        else:  # Historical four-stop control had a visible Bedroom caption.
+            assert t['captionIoU'] >= .78
         assert t['customChase'] == name.startswith('custom'), 'Wrong installed clip state'
         samples = t['blocks']
         assert len(samples) == BLOCKS and all(b['windows'] >= 15 for b in samples), name + ': incomplete capture'

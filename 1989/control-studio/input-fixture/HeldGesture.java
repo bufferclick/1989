@@ -154,6 +154,7 @@ public final class HeldGesture extends Instrumentation {
             event(MotionEvent.ACTION_POINTER_UP|(1<<8),2);event(MotionEvent.ACTION_UP,1);released("walkEnded");
         }else if(mode.equals("left")||mode.equals("right")){
             if(mode.equals("left")){stick("left",492,570);stick("right",1010,536);}else{stick("right",1010,536);stick("left",492,570);}stick("normal",210,522);
+            begin(mode.equals("left")?492:1010,mode.equals("left")?570:536);shot("beforeCancel");event(MotionEvent.ACTION_CANCEL,1);released("cancelled");
         }else throw new IOException("Unknown fixed contact trial");
     }
     @Override public void onStart(){

@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 import unittest
 from unittest.mock import patch
-from feature_evidence import CHECKS,checks_for,announce,check_selection,observed
+from feature_evidence import CHECKS,checks_for,announce,check_selection,observed,contact_readback
 
 class Features(unittest.TestCase):
     def test_skins_need_different_live_silhouettes(self):
@@ -46,6 +46,22 @@ class Features(unittest.TestCase):
         cold=dict(sampleHz=6,stockMatches=9,signedFrames=65,signedMatches=0);e=dict(unity=cold,withoutStats=cold,restored=cold|dict(signedMatches=8),emulatedBatteryC=[31.6,35.7],creditsUpdate=['1.0','1.1']);observed('boot-check',e)
         for key,k,value in [('unity','stockMatches',0),('withoutStats','signedMatches',1),('restored','signedMatches',0)]:
             with self.assertRaises(ValueError):observed('boot-check',e|{key:e[key]|{k:value}})
+    def test_floating_stick_needs_mount_cancel_and_uninterrupted_gameplay(self):
+        from copy import deepcopy
+        idle=(210,522);walk=(210,498);moving=dict.fromkeys(('advancing','preCrouch','postCrouch','stillWalking'),walk);moving['walkEnded']=idle
+        modes={};buttons=dict(nonOwnerPan=.75,lookTracks=dict(ownerLook=dict(dx=-12),afterLift=dict(dx=11)))
+        for k,zone,target in [('stick','left',(492,570)),('both','right',(1010,536))]:
+            down=dict.fromkeys(('left','normal','right'),idle);down[zone]=target
+            modes[k]=dict(stick=dict(down=down,beforeCancel=target,cancelled=idle))
+        modes['buttons']=dict(button=buttons);modes['both'].update(button=buttons,simultaneous=dict(postureChanged=True,heldCenters=moving,afterPostureScale=1.02,look=dict(pixels=13)))
+        contact_readback(modes)
+        for keys,bad in [(('stick','stick','down','left'),idle),(('both','stick','cancelled'),(1010,536)),(('buttons','button','nonOwnerPan'),12),
+                         (('both','simultaneous','heldCenters','postCrouch'),idle),(('both','simultaneous','afterPostureScale'),1.0)]:
+            broken=deepcopy(modes);item=broken
+            for key in keys[:-1]:item=item[key]
+            item[keys[-1]]=bad
+            with self.assertRaises(ValueError):contact_readback(broken)
+
     def test_visible_move_and_negative_controls(self):
         e=dict(oldLocationIgnored=True,enlargedPauseResponded=True,stockEditorRestored=True,portableLayoutRestored=True,original=[63,60],coldEditor=[1070,455],moved=[1070,455],scale='Scale: 156%',opacity='Opacity: 70%');observed('better-controls',e)
         for bad in [dict(oldLocationIgnored=False),dict(moved=e['original']),dict(portableLayoutRestored=False),dict(scale='Scale: 100%')]:

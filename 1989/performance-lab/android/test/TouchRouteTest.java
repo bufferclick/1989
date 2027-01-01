@@ -12,6 +12,10 @@ public final class TouchRouteTest {
                 check(n==(mode<4?1:mode<6?2:4));check(!TouchRoute.zone(mode,w,h-1,w,h)&&!TouchRoute.zone(mode,-1,0,w,h));
             }
         }
+        for(int q=-2048;q<=2048;q++){
+            int[] digits=TouchRoute.digits(q*4f,256f);int total=0;
+            for(int d:digits){check(d>=-8 && d<=8);total=16*total+d;}check(total==q);
+        }
         TouchRoute button=new TouchRoute(false,80,60,80,60,0),stick=new TouchRoute(true,330,460,120,480,50);
         check(button.coordinate(-220,720,true)==80 && button.coordinate(612,12,false)==60);
         check(stick.coordinate(330,460,true)==120 && stick.coordinate(330,460,false)==480);
