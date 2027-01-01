@@ -1,8 +1,9 @@
+import io
 import unittest
 from pathlib import Path
 from PIL import Image
 import numpy as np
-from browser_readback import visible_action
+from browser_readback import visible_action, scene_match
 
 
 class PaintedCaptionTest(unittest.TestCase):
@@ -12,6 +13,16 @@ class PaintedCaptionTest(unittest.TestCase):
         self.assertFalse(visible_action(page,box))
         for x in range(86,154,7):page[35:51,x:x+2]=35
         self.assertTrue(visible_action(page,box))
+
+    def test_detail_is_required_inside_the_sheet_not_just_at_its_edges(self):
+        def image(raw):
+            out=io.BytesIO();Image.fromarray(raw).save(out,'PNG');return out.getvalue()
+        rng=np.random.default_rng(128);room=rng.integers(25,200,size=(80,160),dtype=np.uint8)
+        sheet=room//2+20;sheet[16:21,28:125]=220
+        self.assertGreaterEqual(scene_match(image(sheet),image(room)),4)
+        # Same outside the sheet with bright rows of text on a featureless fill.
+        sheet[8:78,12:155]=48;sheet[16:21,28:125]=220
+        with self.assertRaises(AssertionError):scene_match(image(sheet),image(room))
 
     def test_observed_pre_fix_library_has_two_blank_targets(self):
         old=Path(__file__).resolve().parents[1]/'checks/results/working-player/post-26.21/before-button-label-fix.jpg'

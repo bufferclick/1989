@@ -17,7 +17,8 @@ def run():
     assert 'Success' in r.adb('install', r.MANAGER); r.home()
     # Independently imported rows with a real competing slot. No repeated IDs
     # or impersonation of the reviewed Performance Stats family. First enabled wins.
-    from browser_readback import shadows, check as check_browser
+    from browser_readback import shadows, scene_match, visible_action, check as check_browser
+    import numpy as np
     shadows(r)
     for name in ['Performance-Stats','Double-Saturation','Better-Controls']:
         f=r.OUT/(name+'.roto'); r.ui.push(f, f.name); r.add(f.name)
@@ -33,12 +34,27 @@ def run():
     def visuals(label):
         tap(340,390); intro.frame(p,label+'-options',r.base.REFS/'after-play-8s.png',((815,222,941,253),(626,25,827,67)))
         time.sleep(1); tap(870,240); return intro.frame(p,label+'-visuals',vis,vbox)
-    caption_errors = []
+    caption_errors = []; scenery_errors=[]
+    def close_over_scene(name):
+        # Use the actual last overlay frame and the first verified uncovered
+        # game frame. The title camera keeps moving while the long UI exercise
+        # runs; its pre-test pose isn't a reference for the room minutes later.
+        close=node('Close');bounds=tuple(map(int,re.findall(r'\d+',close.get('bounds'))))
+        raw=frame(name+'-before-close')
+        with Image.open(io.BytesIO(raw)) as im:assert visible_action(np.asarray(im.convert('RGB')),bounds,light=True),'No visible Close action'
+        assert r.base.foreground()==p;r.ui.tap(close);return raw
+    def compare(name,overlay,uncovered):
+        try:return scene_match(overlay,uncovered)
+        except AssertionError as err:
+            # Still collect independent renderer/cap measurements. This remains
+            # a failed scenery test; don't write a passing feature receipt.
+            scenery_errors.append(name);print('::error title=Game backdrop::'+name+': '+str(err),flush=True);return 0
+
     def read_more(file, expected_api):
         # Read the lettering, not the border/chevron. PSM 7 interprets the whole
         # button frame as part of the word. The box is for this 1440x720 AVD.
         # Verify the *whole* caption, including a transition away from Auto.
-        end=time.monotonic()+16; seen=set(); last_limit=None; limit_error='No game frame'
+        end=time.monotonic()+16; seen=set(); last_limit=None; first_seen=False; limit_error='No game frame'
         while time.monotonic()<end:
             raw=r.base.snap(p)
             if not raw:continue
@@ -46,6 +62,8 @@ def run():
                 try:last_limit=read_limit(im)[0]
                 except ValueError as e:
                     limit_error=str(e);continue
+                if not first_seen:
+                    (r.OUT/(file+'-first.png')).write_bytes(raw);first_seen=True
                 (r.OUT/(file+'.png')).write_bytes(raw)
                 g=im.crop((279,365,582,402)).convert('L')
             for threshold in (144,182):
@@ -83,7 +101,8 @@ def run():
     stamps=[int(s) for row in log.splitlines() if re.fullmatch(r'(?:\d{8,}\s*)+',row.strip()) for s in row.split()]
     assert r.base.foreground()==p and r.shell('pidof',p)==pid and len(stamps)>=8 and all(b>a for a,b in zip(stamps,stamps[1:])) and stamps[-1]-stamps[0]>1_500_000_000, 'Unity did not keep presenting frames behind the panel'
     node('Position: Lower right');print(f'::notice title=Frames with Mod Menu open::{len(stamps)} distinct producer timestamps spanning {(stamps[-1]-stamps[0])/1e9:.2f} s in game process {pid}.',flush=True)
-    click('Colour: Ivory'); click('Frame time'); frame('performance-settings'); click('Back');node('By bufferclick  ·  Version 1.2');browser=check_browser(r,p,node,click,title_frame);click('Application status');node('Needs game update · Nothing pending');click('Back');click('Close'); title(p)
+    click('Colour: Ivory'); click('Frame time'); frame('performance-settings'); click('Back');node('By bufferclick  ·  Version 1.2');browser=check_browser(r,p,node,click);click('Application status');node('Needs game update · Nothing pending');click('Back');node('Performance Stats  ·  1.2')
+    browser_overlay=close_over_scene('browser');uncovered,_=r.base.get_frame(p,'browser-uncovered.png',r.base.REFS/'before-play.png',r.base.TITLE);browser['sceneTiles']=compare('Mod Menu',browser_overlay,uncovered)
     print(f'::notice title=Mod Menu readback::Matched MOD MENU ink between Play/Quit ({ink}); the button opened the installed library. Stats position, colour and frame time responded.',flush=True)
 
     # A live setting did not invalidate the actual installation. Exercise Play,
@@ -109,15 +128,14 @@ def run():
     # Select a DIFFERENT limit. Inspect the stock caption and handle after leaving
     # our page, then on a cold launch. A stored value in our own UI isn't evidence.
     fps,x=(144,1126) if original=='FPS Limit (30)' else (30,962)
-    tap(x,384);time.sleep(.5);more_frame=frame('before-renderer');transitions['Rendering API']=press(r,p,445,384,'renderer');node('Rendering API');
-    from browser_readback import scene_match,visible_action
-    renderer_frame=frame('renderer-over-scene');browser['rendererSceneTiles']=scene_match(renderer_frame,more_frame)
-    import numpy as np
+    tap(x,384);time.sleep(.5);frame('before-renderer');transitions['Rendering API']=press(r,p,445,384,'renderer');node('Rendering API');
+    renderer_frame=frame('renderer-over-scene')
     for name in ('Auto','OpenGL ES 3','Close'):
         assert visible_action(np.asarray(Image.open(io.BytesIO(renderer_frame)).convert('RGB')),tuple(map(int,re.findall(r'\d+',node(name).get('bounds')))),light=True),name
     click('OpenGL ES 3')
     node('Selected: OpenGL ES 3');node('Selection applies on the next launch. This Unity build contains OpenGL ES shaders only. Vulkan needs a Vulkan-enabled game build; signing this APK again cannot add it.')
-    click('Close');time.sleep(.5);assert read_more('more-gles','opengles3')==f'FPS Limit ({fps})'
+    renderer_overlay=close_over_scene('renderer');assert read_more('more-gles','opengles3')==f'FPS Limit ({fps})'
+    browser['rendererSceneTiles']=compare('Rendering API',renderer_overlay,(r.OUT/'more-gles-first.png').read_bytes())
     tap(135,64)
     def verify(raw):
         with Image.open(io.BytesIO(raw)) as im: assert read_limit(im)[0]==f'FPS Limit ({fps})'
@@ -143,6 +161,7 @@ def run():
     print('::notice title=Restarted graphics device::'+device[:180],flush=True)
     (r.OUT/'menu-transitions.json').write_text(json.dumps(transitions,indent=2)+'\n')
     assert not caption_errors,('Unverified selected renderer caption',caption_errors)
+    assert not scenery_errors,('No matching room detail',scenery_errors)
     result=dict(browserDetailBack=True,browser=browser,unchangedPlay=unchanged,unchangedStatus=True,transitions=transitions,captions=['Auto','OpenGL ES 3'],coldGles3=True,inactiveFov=before_fov,fpsLimits=[original,f'FPS Limit ({fps})'],openFrames=len(stamps),edition=r.EDITION,source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']))
     (r.OUT/'tested-feature.json').write_text(json.dumps(result,indent=2)+'\n')
     assert not gaps,('Menu transition did not pass',gaps)

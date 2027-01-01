@@ -102,13 +102,13 @@ def run():
     from read_intro import inspect_scene
     # Read the actual title row, not just its image filename. The old launcher
     # art and the current in-game family thumbnail are deliberately different.
-    intro.tap(p,340,490);node=game_control(r,p,'Fast Intro mod  ·  3.2');l,t,rr,b=map(int,re.findall(r'-?\d+',node['bounds']))
+    intro.tap(p,340,490);node=game_control(r,p,'Fast Intro mod  ·  3.2');l,t,rr,b=map(int,re.findall(r'-?\d+',node.get('bounds')))
     raw=r.base.snap(p);assert raw;expected=Image.open(HERE/'mod-studio/app/src/main/res/drawable-nodpi/mod_fast_intro.png').convert('RGB').resize((48,48));old=Image.open(HERE.parent/'1989roto/mods-src/fast-intro/overlay/app/icon.png').convert('RGB').resize((48,48))
     with Image.open(io.BytesIO(raw)) as img:
         # 38dp image after 5dp row padding, fixed 288dpi observation device.
         sz=round(38*1.8);x=l+round(5*1.8);y=(t+b-sz)//2;actual=img.convert('RGB').crop((x,y,x+sz,y+sz)).resize((48,48));actual.save(r.OUT/'fast-intro-game-icon.png')
     def error(ref):return round(sum(ImageStat.Stat(ImageChops.difference(actual,ref).crop((5,5,43,43))).mean)/3,2)
-    icon=[error(expected),error(old)];assert icon[0]<20 and icon[0]+8<icon[1],('Wrong in-game icon',icon,node['bounds']);click('Close');title(p)
+    icon=[error(expected),error(old)];assert icon[0]<20 and icon[0]+8<icon[1],('Wrong in-game icon',icon,node.get('bounds'));click('Close');title(p)
     intro_editor();click('Intro multiplier');r.shell('input','keycombination','113','29');r.shell('input','text','7.5');r.shell('input','keyevent','KEYCODE_ENTER');click('Save speed');game_control(r,p,'Intro: 7.5×');game_control(r,p,'new sign is required, to make the change');exit_editor()
     intro.tap(p,340,490);click('GrannyOptimized  ·  1.0');click('Settings');click('Graphics budget');click('Graphics: lower detail');game_control(r,p,'Graphics: original detail');exit_editor()
     installed=r.shell('pm','path',p).removeprefix('package:');assert installed.startswith('/data/app/') and r.shell('sha256sum',installed).split()[0]==on['sha256']

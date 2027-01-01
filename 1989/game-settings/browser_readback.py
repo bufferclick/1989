@@ -21,11 +21,11 @@ def visible_action(image,rect,light=False):
     return bool(len(ys)>=35 and np.ptp(ys)>=7 and np.ptp(xs)>=15 and np.unique(ys).size>=7)
 
 
-def scene_match(raw, before):
+def scene_match(raw, uncovered):
     """A dark fill is not scenery. Match spatial detail in the interior of the
-    overlay to the Unity room BEFORE opening, independent of colour/dimming."""
+    overlay to the adjacent uncovered Unity room, independent of colour/dimming."""
     def gray(src):return np.asarray(Image.open(io.BytesIO(src)).convert('L').resize((160,80),Image.Resampling.BILINEAR),dtype=float)
-    a,b=gray(raw),gray(before);matches=[]
+    a,b=gray(raw),gray(uncovered);matches=[]
     for y in range(10,65,11):
         for x in range(16,136,15):
             t=a[y:y+10,x:x+14];u=b[y:y+10,x:x+14]
@@ -48,7 +48,7 @@ def shadows(r):
             r.ui.push(path,path.name);r.add(path.name)
 
 
-def check(r,p,node,click,before):
+def check(r,p,node,click):
     def bounds(n):return tuple(map(int,re.findall(r'-?\d+',n.get('bounds'))))
     def seek(label,pane,down):
         # Never swipe the whole overlay: detail can scroll independently of the list.
@@ -68,10 +68,9 @@ def check(r,p,node,click,before):
         time.sleep(.25)
     (r.OUT/'scene-backed-browser.png').write_bytes(raw)
     assert all(ink.values()),('Accessible but not painted over the room',ink,actions)
-    matches=scene_match(raw,before)
     bottom='Alternate meter 0  ·  1.0';winner='Performance Stats  ·  1.2'
     assert not any(n.get('content-desc')==bottom for n in r.ui.tree()),'Expected a library longer than its viewport'
     r.ui.tap(seek(bottom,0,True));seek('FPS and frame time: overridden by Performance Stats',1,True);row=node(bottom);b=row.get('bounds');assert row.get('selected')=='true'
     r.screen('overridden-mod.png');click('Settings');node('Another enabled mod supplies these settings.');click('Back');r.ui.wait(lambda n:n.get('package')==p and n.get('content-desc')==bottom and n.get('selected')=='true' and n.get('bounds')==b)
     r.ui.tap(seek(winner,0,False));seek('FPS and frame time: takes priority over Alternate meter 0',1,True);r.screen('priority-mod.png')
-    return dict(paintedActions=ink,sceneTiles=matches,scrollRestored=True,loserNamedWinner=True,winnerNamedLoser=True)
+    return dict(paintedActions=ink,scrollRestored=True,loserNamedWinner=True,winnerNamedLoser=True)

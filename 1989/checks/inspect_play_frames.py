@@ -1,0 +1,37 @@
+"""Bounded review images from disposable Android tests, never app data or packages.
+Only resize/compress the named captured frame (no recolouring, masks or syntheses).
+Ranking normal camera frames by costume colour only helps find candidates for a
+human to look at. It does not establish the presence or likeness of an actor.
+"""
+import base64,hashlib,io,json,sys
+from pathlib import Path
+from PIL import Image
+
+
+def ordinary(folder,label):
+    picks=sorted(folder.glob('play-'+label+'-??.jpg'));assert len(picks)==15
+    def area(f):
+        with Image.open(f) as im:
+            assert im.size==(1440,720);patch=im.convert('RGB').crop((270,10,1200,695));patch.thumbnail((220,160))
+            if label=='dio':return sum(r>42 and r>g*1.65 and b>g*1.20 and r>b*.94 for r,g,b in patch.getdata())
+            return sum(g>42 and g>r*1.25 and g>b*1.05 for r,g,b in patch.getdata())
+    # Do not silently discard misses: print all input frame names and scores.
+    scored={f:area(f) for f in picks};print('::notice title=Ordinary camera samples::'+json.dumps({f.name:n for f,n in scored.items()}));return max(scored,key=scored.get)
+
+
+def emit(f,tag):
+    with Image.open(f) as im:
+        assert im.size==(1440,720);view=im.convert('RGB')
+    for width in (688,576,480,384):
+        b=io.BytesIO();view.resize((width,width//2),Image.Resampling.LANCZOS).save(b,'JPEG',quality=73,optimize=True);data=b.getvalue();payload=base64.b64encode(data).decode('ascii')
+        if len(payload)<=8*2950:break
+    assert len(payload)<=8*2950
+    print('::notice title=Review '+tag+' file::'+json.dumps(dict(frame=f.name,jpeg=hashlib.sha256(data).hexdigest(),source=hashlib.sha256(f.read_bytes()).hexdigest())))
+    for i in range(0,len(payload),2950):print('::notice title=Review '+tag+' pixels::'+str(i)+' '+payload[i:i+2950])
+
+if __name__=='__main__':
+    folder=Path(sys.argv[1]);tag=sys.argv[2];assert tag in ('dio','hierophant','options','controls')
+    if tag in ('dio','hierophant'):f=ordinary(folder,tag)
+    elif tag=='options':f=folder/'paired-1-options-again.png'
+    else:f=folder/'touch-stick-leftHeld.png'
+    emit(f,tag)

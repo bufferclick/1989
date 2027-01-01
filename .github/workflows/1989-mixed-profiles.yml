@@ -46,6 +46,14 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -skin 720x1440
           script: python 1989/skin-studio/mixed_game.py
+      - name: Review the normal Dio camera after the first swap
+        if: ${{ !cancelled() }}
+        run: |
+          if test -f "$RUNNER_TEMP/studio/out/play-dio-14.jpg"; then python 1989/checks/inspect_play_frames.py "$RUNNER_TEMP/studio/out" dio; fi
+      - name: Review the normal Hierophant camera after the second swap
+        if: ${{ !cancelled() }}
+        run: |
+          if test -f "$RUNNER_TEMP/studio/out/play-hierophant-14.jpg"; then python 1989/checks/inspect_play_frames.py "$RUNNER_TEMP/studio/out" hierophant; fi
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
