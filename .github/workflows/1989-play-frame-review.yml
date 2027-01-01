@@ -12,8 +12,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {run: 53154165948, artifact: signed-settings-check_menu, view: library}
-          - {run: 53154165948, artifact: signed-settings-check_menu, view: uncovered}
+          - {run: 53154165960, artifact: installed-touch-mods, view: walk}
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
@@ -26,4 +25,6 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: '3.11'}
       - run: python -m pip install -q Pillow==11.3.0
+      - if: matrix.view == 'walk'
+        run: python -m pip install -q opencv-python-headless==4.12.0.88
       - run: python 1989/checks/inspect_play_frames.py "$RUNNER_TEMP/captured" "${{ matrix.view }}"

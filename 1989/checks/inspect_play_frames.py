@@ -19,6 +19,27 @@ def ordinary(folder,label):
     scored={f:area(f) for f in picks};print('::notice title=Ordinary camera samples::'+json.dumps({f.name:n for f,n in scored.items()}));return max(scored,key=scored.get)
 
 
+def walk(folder):
+    # Read *every* phase, even when the first measured centre fails the trial.
+    # No new input, tolerance changes, or modification of the retained PNGs.
+    root=Path(__file__).resolve().parents[1]
+    sys.path[:0]=[str(root/'stock-lab'),str(root/'control-studio')]
+    from layout_vision import white_disk
+    from held_gesture import posture_mask,crouched,room_scale,horizontal_look
+    names=['rest','still','advancing','preCrouch','postCrouch','stillWalking',*['walkingLook'+str(i) for i in range(1,7)],'walkEnded']
+    frames={}
+    for name in names:
+        with Image.open(folder/f'touch-simultaneous-{name}.png') as im:
+            assert im.size==(1440,720);frames[name]=im.convert('RGB')
+    standing=posture_mask(frames['rest']);values={}
+    for name,im in frames.items():
+        mask=posture_mask(im);values[name]=dict(stick=white_disk(im,full_screen=True)['center'],postureArea=mask.histogram()[-1],crouched=crouched(mask,standing))
+    print('::notice title=Observed three-contact frames::'+json.dumps(values),flush=True)
+    print('::notice title=World after posture release::'+json.dumps(dict(postToHeld=room_scale(frames['postCrouch'],frames['stillWalking']),idle=room_scale(frames['rest'],frames['still']))),flush=True)
+    print('::notice title=Look during held movement::'+json.dumps(horizontal_look([frames[n] for n in names[5:-1]])),flush=True)
+    return folder/'touch-simultaneous-stillWalking.png'
+
+
 def emit(f,tag):
     with Image.open(f) as im:
         assert im.size==(1440,720);view=im.convert('RGB')
@@ -34,8 +55,9 @@ def emit(f,tag):
     for i in range(0,len(payload),2950):print('::notice title=Review '+tag+' pixels::'+str(i)+' '+payload[i:i+2950])
 
 if __name__=='__main__':
-    folder=Path(sys.argv[1]);tag=sys.argv[2];assert tag in ('dio','hierophant','options','controls','actor-dio','library','uncovered')
-    if tag in ('dio','hierophant'):f=ordinary(folder,tag)
+    folder=Path(sys.argv[1]);tag=sys.argv[2];assert tag in ('dio','hierophant','options','controls','actor-dio','library','uncovered','walk')
+    if tag=='walk':f=walk(folder)
+    elif tag in ('dio','hierophant'):f=ordinary(folder,tag)
     elif tag in ('library','uncovered'):f=folder/('browser-before-close.png' if tag=='library' else 'browser-uncovered.png')
     elif tag=='actor-dio':f=folder/'dio-overview-actor.png'
     elif tag=='options':f=folder/'paired-1-options-again.png'
