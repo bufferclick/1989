@@ -5,10 +5,11 @@ import json,os,re,sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/d) for d in ('spawn-lab','spawn-build','game-settings','intro-lab')]
-from selector import ASSET,Bank,COMMON,Level,apply_edits,author_banks,read,select
+from selector import Bank,COMMON,apply_edits,author_banks
+from survey import Level
 from observer import add_observer
 from bundle import plan,pack_reservation,header
-from recipe import STOCK,b64,stock_zip
+from recipe import ASSET,STOCK,b64,read,select,stock_zip
 from splices import compose
 from menu_scene import author as menus
 
