@@ -24,6 +24,17 @@ class PaintedCaptionTest(unittest.TestCase):
         sheet[8:78,12:155]=48;sheet[16:21,28:125]=220
         with self.assertRaises(AssertionError):scene_match(image(sheet),image(room))
 
+    def test_lettering_does_not_hide_all_of_the_room_in_observed_adjacent_frames(self):
+        ref=Path(__file__).resolve().parents[1]/'checks/results/working-player/post-26.23'
+        self.assertGreaterEqual(scene_match((ref/'library.jpg').read_bytes(),(ref/'uncovered.jpg').read_bytes()),4)
+
+    def test_many_overlapping_matches_on_one_room_feature_do_not_count(self):
+        rng=np.random.default_rng(131);room=rng.integers(30,210,size=(80,160),dtype=np.uint8);sheet=room.copy();sheet[8:78,12:155]=40
+        sheet[27:37,46:60]=room[27:37,46:60]
+        def png(a):
+            f=io.BytesIO();Image.fromarray(a).save(f,'PNG');return f.getvalue()
+        with self.assertRaises(AssertionError):scene_match(png(sheet),png(room))
+
     def test_observed_pre_fix_library_has_two_blank_targets(self):
         old=Path(__file__).resolve().parents[1]/'checks/results/working-player/post-26.21/before-button-label-fix.jpg'
         with Image.open(old) as image:page=np.asarray(image.convert('RGB'))

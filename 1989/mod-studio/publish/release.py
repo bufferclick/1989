@@ -115,6 +115,9 @@ def check_room_proof(room, manager, source, run, pack):
     on,off=room['enabled'],room['disabled']
     gss=room.get('selector')=='GSS';handles=room.get('handleStopAndX',[])
     selected=[['Granny: Bedroom','Grandpa: Sewer area'],['Granny: Basement','Grandpa: Upper floor'],['Granny: Middle floor','Grandpa: Garage'],['Granny: Living room','Grandpa: Backyard · playhouse']]
+    if room.get('roomMap') is not None or edition_code(manager['versionName'])>26023:
+        check(gss and room.get('roomMap')=='mobile-1.3.3/landmarks','Unrecognized stock spawn table')
+        selected=[['Granny: Bedroom','Grandpa: Near old house door'],['Granny: Basement','Grandpa: Near upstairs bedrooms'],['Granny: Middle floor','Grandpa: Near garage car'],['Granny: Living room','Grandpa: Near backyard playhouse']]
     if edition_code(manager['versionName'])>=26020:
         summary='All logical banks match built-in menus and quiet boot'
         verified=(on['verified']==summary+' plus the observer-free selector' and off['verified']==summary+'; no selector' and

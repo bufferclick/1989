@@ -1,0 +1,5 @@
+# Adjacent Mod Menu / title frames (development, not a release)
+
+`library.jpg` and `uncovered.jpg` are plain resized JPEGs from `browser-before-close.png` and `browser-uncovered.png` in [the signed menu test](https://github.com/bufferclick/1989/actions/runs/53154165948/job/164599904265). The test tapped Close between the two captures. The door frame, figure, walls and floor can be seen behind the library; the original title lettering and buttons return only in the uncovered view. [Frame review and original hashes](https://github.com/bufferclick/1989/actions/runs/53155425597).
+
+The original test **failed** to recognize enough same-position tile matches in the library. A fixed wide stride crossed the lettering on the installed rows. The regression test searches inside the same interior, accepts only nonoverlapping matches of the same size and contrast, and still requires separate rows and columns. Neither visible rows, a shared border, a background colour, four matches on one feature nor new frame timestamps alone suffice. This comparison does not measure transition performance or claim that a later APK has passed.

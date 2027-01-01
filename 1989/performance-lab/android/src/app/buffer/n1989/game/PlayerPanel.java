@@ -157,7 +157,7 @@ final class PlayerPanel {
         if(!settings)note(!row.optBoolean("on")?"This mod is off in the installed game.":row.optJSONArray("conflicts")!=null && row.optJSONArray("conflicts").length()>0?"Another enabled mod supplies these settings.":"This mod has no adjustable game settings.");
     }
     static final String[] ENEMIES={"Granny","Grandpa"};
-    private static final String[][] ROOMS={{"Basement","Living room","Bedroom","Middle floor"},{"Garage","Upper floor","Backyard · playhouse","Sewer area"}};
+    private static final String[][] ROOMS={{"Basement","Living room","Bedroom","Middle floor"},{"Near garage car","Near upstairs bedrooms","Near backyard playhouse","Near old house door"}};
     int room(String actor){return Math.max(0,Math.min(3,prefs.getInt("spawn."+actor,0)));}
     void spawns(){
         page("GSS",false);LinearLayout both=new LinearLayout(host);body.addView(both,-1,-2);
@@ -165,7 +165,7 @@ final class PlayerPanel {
             for(int i=0;i<ROOMS[a].length;i++){final int n=i;String place=ROOMS[a][i];boolean selected=room(actor)==i;Button b=button((selected?"✓  ":"")+place,()->{
                 if(!prefs.edit().putInt("spawn."+actor,n).commit()){message("Room was not saved");return;}host.spawn(actor,n);spawns();});b.setSelected(selected);b.setContentDescription(actor+": "+place+(selected?", selected":""));col.addView(b);}
         }
-        note("Saved for the next run in this game. Enemy and difficulty settings still apply.");
+        note("Saved for the next run in this game. Grandpa’s choices are named for nearby landmarks. Enemy and difficulty settings still apply.");
     }
     private android.content.Intent trackState;
     private final java.util.Map<String,TextView> fileResults=new java.util.HashMap<>();

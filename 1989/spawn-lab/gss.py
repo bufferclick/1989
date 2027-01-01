@@ -3,6 +3,7 @@ EnemyController actually references. All selection receivers are in the title;
 only their renderless endpoints live in the shared asset bank used by both scenes.
 """
 import copy
+import math
 import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'game-settings'))
@@ -10,6 +11,14 @@ from menu_scene import Page
 from markers import empty,event_clip
 from selector import Bank,COMMON,POINTS,ROOMS,PRESET,quat,segment,xy,ext,ref,one,require,SLIDER,SLIDER_TYPE,read
 
+
+# Preserve the shipped index order. These are nearby named house objects in
+# Mobile 1.3.3, not guessed room volumes or the Pos1..4 field order (3,2,1,4).
+GRANDPA=(('GrandpaStartPos1','Near garage car','Granny_SomeOthers/Garage/Car/OldRustyCar/CarDoorInteract'),
+         ('GrandpaStartPos2','Near upstairs bedrooms','Granny_SomeOthers/BedroomFurniture1/Mesh_Bedroom1/PlayerBlockage_NavigationEnemy'),
+         ('GrandpaStartPos3','Near backyard playhouse','Granny_SomeOthers/BackyardHouse/PlayhouseBackyard/Playhouse'),
+         ('GrandpaStartPos4','Near old house door','DoorsAndClosets/OldHouseWoodenDoor'))
+ROOM_MAP='mobile-1.3.3/landmarks'
 
 def author(level,title_bytes,scene,common_bytes):
     ui=Page(level,title_bytes);title=ui.bank;run=Bank(scene,level);common=Bank(read(common_bytes),level,title.sf,scene=False)
@@ -33,9 +42,13 @@ def author(level,title_bytes,scene,common_bytes):
     clip=title.new();title.out.bodies[clip]=(title.out.native_type(proto),event_clip(title.sf,[(.02,'set_text',{'data':'a'})],'1989 room choices ready'))
     title.component(go,title.body('Animation',m_GameObject=ref(go),m_Enabled=1,m_Animation=ref(clip),m_Animations=[ref(clip)],m_PlayAutomatically=True,m_WrapMode=1,m_CullingType=0));receiver(go,[ui.url('roto1989-game://runtime/gss-ready')])
     slider=ui.component(PRESET,SLIDER);center=xy(0,.5);granny=None
-    for actor,names in [('Granny',POINTS),('Grandpa',[f'GrandpaStartPos{i}' for i in range(1,5)])]:
+    for actor,names in [('Granny',POINTS),('Grandpa',[n for n,_,_ in GRANDPA])]:
         markers=[run.named(f'Entities/{actor}-Stuff/{actor}_SpawnPoints/'+n).path_id for n in names];points=[run.world(i) for i in markers]
         if actor=='Granny':granny=dict(zip(ROOMS,points))
+        else:
+            for point,(_,label,landmark) in zip(points,GRANDPA,strict=True):
+                near=[run.world(t.path_id) for go,t in run.tr.items() if run.names[go]==landmark.rsplit('/',1)[-1] and run.path(t.path_id)=="Granny's House/"+landmark]
+                require(near and min(math.dist(point,q) for q in near)<4.,'Different stock landmark for '+label)
         fields=[f'Pos{i}{actor}' for i in range(1,5)]
         require(all(values[k]['m_FileID']==0 for k in fields) and {values[k]['m_PathID'] for k in fields}==set(markers),'Different '+actor+' spawn bindings')
         _,endpoint=common.trans('1989 '+actor+' spawn origin',pos=points[0]);relays=[]

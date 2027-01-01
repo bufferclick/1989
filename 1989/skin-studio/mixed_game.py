@@ -9,7 +9,7 @@ sys.path[:0]=[str(HERE/'spawn-build'),str(HERE/'game-settings'),str(HERE/'world-
 from check_game import BUTTON, actor, caption, r, title
 from ordinary_view import record as ordinary_view, ensure_granny
 from game_artwork import fast_intro
-from import_test import choose, play
+from import_test import choose, play, ROOM_MAP
 from recipe import ASSET, read, select
 from read_wake import verify_clips
 from music_readback import clips, tone, verify as verify_music
@@ -139,7 +139,7 @@ def run():
         pattern=re.compile(r'level1|sharedassets0\.assets');assert select(z.read(ASSET),pattern)[0]==select(stock.read(ASSET),pattern)[0]
     assert r.identity(off)['signerSha256']==on['signerSha256']
     result=dict(source=os.environ['GITHUB_SHA'],edition=r.EDITION,run=int(os.environ['GITHUB_RUN_ID']),enabled=PACKS,game=on['sha256'],
-                selectedMesh=mesh,roomStop=3,rooms=rooms,ordinaryViews=normal_views,customSpeed=7.5,installedClock=phases,observedPhaseTimes=stamps,gameIconErrors=icon,leftOfShop=True,restoredActorAndRun=True,sameSigner=True,
+                selectedMesh=mesh,roomStop=3,roomMap=ROOM_MAP,rooms=rooms,ordinaryViews=normal_views,customSpeed=7.5,installedClock=phases,observedPhaseTimes=stamps,gameIconErrors=icon,leftOfShop=True,restoredActorAndRun=True,sameSigner=True,
                 wakeClips=len(wake),selectedTracks=list(chosen),nextSignModesRestored=True,**played)
     (r.OUT/'mixed.json').write_text(json.dumps(result,indent=2)+'\n');print('::notice title=Mixed visual and controls game::'+json.dumps(result),flush=True)
 

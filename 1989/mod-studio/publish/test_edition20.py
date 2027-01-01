@@ -29,6 +29,14 @@ class Edition20(unittest.TestCase):
         for changes in (dict(enabled=old['enabled']),dict(leftOfShop=False),dict(restoredActorAndRun=False),dict(selectedTracks=['chase']),dict(nextSignModesRestored=False)):
             with self.assertRaises(ValueError):observed('mixed-profiles',d|changes)
 
+    def test_landmark_captions_do_not_relabel_historical_selector_proof(self):
+        d=json.loads((RESULTS.parent/'working-player/post-26.19/observations.json').read_bytes())['checks']['combinedInstallation']['readback']['Mixed visual and controls game']|dict(edition='26.24')
+        v=d|dict(roomMap='mobile-1.3.3/landmarks',rooms=['Granny: Bedroom','Grandpa: Near old house door']);observed('mixed-profiles',v)
+        for patch in (dict(rooms=['Granny: Bedroom','Grandpa: Sewer area']),dict(roomMap=None),dict(roomMap='other')):
+            with self.assertRaises(ValueError):observed('mixed-profiles',v|patch)
+        v.pop('rooms')
+        with self.assertRaises(ValueError):observed('mixed-profiles',v)
+
     def test_disabled_selector_preserves_builtins_not_the_entire_old_stock_bundle(self):
         old=json.loads((RESULTS/'v26.19/release-selector.json').read_bytes());m=json.loads((RESULTS/'v26.19/record.json').read_bytes())['manager'];pack=(ROOT/'1989/mods/Granny-Spawn-Selector.roto').read_bytes()
         check_room_proof(old,m,old['source'],old['run'],pack)

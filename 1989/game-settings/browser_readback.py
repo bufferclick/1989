@@ -25,15 +25,22 @@ def scene_match(raw, uncovered):
     """A dark fill is not scenery. Match spatial detail in the interior of the
     overlay to the adjacent uncovered Unity room, independent of colour/dimming."""
     def gray(src):return np.asarray(Image.open(io.BytesIO(src)).convert('L').resize((160,80),Image.Resampling.BILINEAR),dtype=float)
-    a,b=gray(raw),gray(uncovered);matches=[]
-    for y in range(10,65,11):
-        for x in range(16,136,15):
+    a,b=gray(raw),gray(uncovered);candidates=[]
+    # Stay inside the original interior [16:135,10:64]. A row of lettering
+    # across a fixed sampling grid hid the room between the lines. Search for
+    # the same size room patches at the SAME location in the two captures;
+    # a shifted copy, the outside border and overlapping windows don't count.
+    for y in range(10,55,2):
+        for x in range(16,122,2):
             t=a[y:y+10,x:x+14];u=b[y:y+10,x:x+14]
             if t.std()<3 or u.std()<5:continue
             score=np.mean((t-t.mean())*(u-u.mean()))/(t.std()*u.std())
-            if score>.78:matches.append((x,y))
-    assert len(matches)>=4 and len({y for x,y in matches})>=2,'No matching room detail behind the game page'
-    return len(matches)
+            if score>.78:candidates.append((score,x,y))
+    distinct=[]
+    for _,x,y in sorted(candidates,reverse=True):
+        if all(abs(i-x)>=14 or abs(j-y)>=10 for i,j in distinct):distinct.append((x,y))
+    assert len(distinct)>=4 and max(y for _,y in distinct)-min(y for _,y in distinct)>=10 and max(x for x,_ in distinct)-min(x for x,_ in distinct)>=14,'No matching room detail behind the game page'
+    return len(distinct)
 
 def shadows(r):
     with zipfile.ZipFile(r.OUT/'Performance-Stats.roto') as original:

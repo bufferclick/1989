@@ -9,6 +9,7 @@ sys.path[:0]=[str(ROOT/'mod-studio/ci'),str(ROOT/'spawn-lab')]
 import device_studio as r
 from title_observation import record as record_title
 from on_device import handle_and_end
+from gss import GRANDPA,ROOM_MAP
 from selector import COMMON,author,apply_edits
 from recipe import ASSET,select,stock_zip
 
@@ -107,7 +108,7 @@ def options(intro,label,selector):
 
 
 def game_node(label):return r.ui.wait(lambda n:n.get('package')==pkg and label in (n.get('text'),n.get('content-desc')))
-ROOMS=(('Basement','Living room','Bedroom','Middle floor'),('Garage','Upper floor','Backyard · playhouse','Sewer area'))
+ROOMS=(('Basement','Living room','Bedroom','Middle floor'),tuple(label for _,label,_ in GRANDPA))
 def pair(g,p):return ['Granny: '+ROOMS[0][g],'Grandpa: '+ROOMS[1][p]]
 
 def choose(intro,index,label,previous=None):
@@ -185,7 +186,7 @@ def run():
     raw=options(intro,'disabled',False);(r.OUT/'restored-options.png').write_bytes(raw)
     restored=play(intro,'restored')
     screens={n:sha((r.OUT/(n+'.png')).read_bytes()) for n in ['cold-saved-rooms',*(f'stop-{i}-selected' for i in range(1,5))]}
-    result=dict(selector="GSS",roomScreens=screens,coldRestored=moves[-1],stockControlTitle=True,stockControl=control,titleFocusReturns=title_returns,mod=slug,sha256=sha(pack.read_bytes()),bytes=pack.stat().st_size,source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']),host=r.M,emptyBeforeImport=True,roomSelections=moves,playedStops=played,openedPause=True,enabled=on,disabled=off,restoredPlay=restored,playerSha256=player['sha256'],playerVersion=player['versionName'],releaseCompatibility='Ordinary candidate player; separate mod imported through Files. Not a publication test.')
+    result=dict(selector="GSS",roomMap=ROOM_MAP,roomScreens=screens,coldRestored=moves[-1],stockControlTitle=True,stockControl=control,titleFocusReturns=title_returns,mod=slug,sha256=sha(pack.read_bytes()),bytes=pack.stat().st_size,source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']),host=r.M,emptyBeforeImport=True,roomSelections=moves,playedStops=played,openedPause=True,enabled=on,disabled=off,restoredPlay=restored,playerSha256=player['sha256'],playerVersion=player['versionName'],releaseCompatibility='Ordinary candidate player; separate mod imported through Files. Not a publication test.')
     (r.OUT/'standalone-mod.json').write_text(json.dumps(result,indent=2)+'\n');print('::notice title=Standalone room mod::'+json.dumps(result),flush=True)
 
 if __name__=='__main__':
