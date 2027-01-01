@@ -43,9 +43,20 @@ def walk(folder):
     return folder/'touch-simultaneous-stillWalking.png'
 
 
+def cold_last(folder):
+    # The failed launch was recorded from BEFORE the activity start. Read the
+    # last *encoded* frame, not a later relaunch, generated frame or memory dump.
+    import subprocess
+    from imageio_ffmpeg import get_ffmpeg_exe
+    video=folder/'boot-without-stats.mp4';assert 0<video.stat().st_size<=48<<20
+    target=folder/'stopped-plain-last.png'
+    subprocess.run([get_ffmpeg_exe(),'-nostdin','-y','-loglevel','error','-i',str(video),'-map','0:v:0','-an','-fps_mode','passthrough','-update','1',str(target)],check=True,timeout=80)
+    return target
+
+
 def emit(f,tag):
     with Image.open(f) as im:
-        assert im.size==(1440,720);view=im.convert('RGB')
+        assert im.size==((720,360) if tag=='stopped-plain' else (1440,720));view=im.convert('RGB')
     if tag=='actor-dio':
         sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'skin-studio'))
         from viewports import pixel_box
@@ -62,7 +73,7 @@ def emit(f,tag):
     for i in range(0,len(payload),2950):print('::notice title=Review '+tag+' pixels::'+str(i)+' '+payload[i:i+2950])
 
 if __name__=='__main__':
-    folder=Path(sys.argv[1]);tag=sys.argv[2];assert tag in ('dio','hierophant','options','controls','actor-dio','library','uncovered','walk','grandpa-2','grandpa-4','hunt-cue')
+    folder=Path(sys.argv[1]);tag=sys.argv[2];assert tag in ('dio','hierophant','options','controls','actor-dio','library','uncovered','walk','grandpa-2','grandpa-4','hunt-cue','fast-art','stopped-plain')
     if tag=='walk':f=walk(folder)
     elif tag in ('dio','hierophant'):f=ordinary(folder,tag)
     elif tag in ('library','uncovered'):f=folder/('browser-before-close.png' if tag=='library' else 'browser-uncovered.png')
@@ -71,6 +82,11 @@ if __name__=='__main__':
         report=json.loads((folder/'paired-spawns.json').read_bytes())['trials'][trial-1]
         assert report['measured']['Grandpa']['index']==int(tag[-1])-1 and report['grandpaSliderOn'] is True
         print('::notice title=Measured marker::'+json.dumps(report['measured']['Grandpa']))
+    elif tag=='fast-art':
+        tile=folder/'fast-intro-game-icon.png';assert Image.open(tile).size==(48,48) and tile.stat().st_size<8192
+        print('::notice title=Measured Fast Intro tile::'+base64.b64encode(tile.read_bytes()).decode('ascii'),flush=True)
+        f=folder/'fast-intro-game-row.png'
+    elif tag=='stopped-plain':f=cold_last(folder)
     elif tag=='hunt-cue':
         trial=json.loads((folder/'hunt-output.json').read_bytes())['trials']['customOpponent'];blocks=trial['blocks']
         i=next(i for i,b in enumerate(blocks) if b['chase']>=5)
