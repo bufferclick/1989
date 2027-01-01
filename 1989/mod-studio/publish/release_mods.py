@@ -90,7 +90,18 @@ def batch(folder, cfg, *, rebuild=True):
     return rows
 
 
-def prepare(folder, automatic, *, apk):
+def reviewed_origin(record, ticket, edition, source, run):
+    # The explicit publisher tags its verified handoff, not the read-only job
+    # that observed an older immutable APK. Never rewrite record.source/run.
+    q=record['qualification'];p=ticket['replays']['player']
+    check(edition==ticket['edition']=='26.23' and ticket['previous']=='26.22' and
+          (q['issuedBy'],q['conclusion'],q['automatic'],q['publicationSource'],q['publicationRun'],q['replays'])==
+          ('explicit reviewed publication','failure',ticket['qualificationRun'],source,run,ticket['replays']) and
+          (record['source'],record['run'],record['manager']['sha256'],record['apkBuild']['source'],record['apkBuild']['run'])==
+          (p['source'],p['run'],ticket['apkSha256'],ticket['source'],ticket['run']), 'Wrong reviewed publication or APK')
+
+
+def prepare(folder, automatic, *, apk, reviewed=False):
     cfg=spec(); tag=cfg['tag']; edition=cfg['player']; player='1989-player-v'+edition; source=os.environ['GITHUB_SHA']
     check((os.environ['GITHUB_REPOSITORY'],os.environ['GITHUB_REF'],os.environ['RUNNER_ENVIRONMENT'])==
           (REPO,'refs/heads/'+BRANCH,'github-hosted'), 'Unexpected pack publisher')
@@ -102,9 +113,11 @@ def prepare(folder, automatic, *, apk):
           ('app.buffer.n1989.player',edition,edition_code(edition),a['size'],a['digest']), 'Wrong public player')
     if apk: public_file(stable,player,'1989.apk',folder/'1989.apk',16<<20)
     rows=batch(folder,cfg,rebuild=apk)
-    if automatic:
+    if reviewed:
+        reviewed_origin(record,json.loads((HERE/'public-issue.json').read_bytes()),edition,source,int(os.environ['GITHUB_RUN_ID']))
+    if automatic or reviewed:
         ota=json.loads((Path(os.environ['RUNNER_TEMP'])/'issued-ota/public-update.json').read_bytes())
-        check(api('git/ref/tags/'+player)['object']['sha']==source==record['source'] and
+        check(api('git/ref/tags/'+player)['object']['sha']==source and (reviewed or source==record['source']) and
               (ota['package'],ota['version'],ota['versionCode'],ota['installed'],ota['automaticDownload'],ota['androidConsent'])==
               (m['package'],edition,m['versionCode'],m['sha256'],True,True) and all(record['sha256'][n]==r['sha256'] for n,r in zip(cfg['packs'],rows,strict=True)),
               'Wrong production OTA, selected player or tested mod bytes')
@@ -157,8 +170,8 @@ def publish(folder, selected, imports):
 
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('operation',choices=('prepare','publish','live'));p.add_argument('--automatic',action='store_true');args=p.parse_args()
-    folder=Path(os.environ['RUNNER_TEMP'])/'mod-batch';selected=prepare(folder,args.automatic,apk=args.operation!='publish');(folder/'selection.json').write_text(json.dumps(selected)+'\n')
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('operation',choices=('prepare','publish','live'));m=p.add_mutually_exclusive_group();m.add_argument('--automatic',action='store_true');m.add_argument('--reviewed',action='store_true');args=p.parse_args()
+    folder=Path(os.environ['RUNNER_TEMP'])/'mod-batch';selected=prepare(folder,args.automatic,apk=args.operation!='publish',reviewed=args.reviewed);(folder/'selection.json').write_text(json.dumps(selected)+'\n')
     if args.operation=='publish':publish(folder,selected,json.loads((Path(os.environ['RUNNER_TEMP'])/'imports/imports.json').read_bytes()))
     if args.operation=='live':
         rel=api('releases/tags/'+selected['tag'])

@@ -2,6 +2,7 @@ import io, json, unittest, zipfile
 from copy import deepcopy
 from unittest.mock import patch
 from reviewed_26_23 import member, upgraded, replay_record
+from release_mods import reviewed_origin
 
 
 class ReplayTest(unittest.TestCase):
@@ -27,5 +28,17 @@ class ReplayTest(unittest.TestCase):
 
     def test_no_record_from_fixture_or_another_run(self):
         m=dict(sha256='a'*64,package='app.buffer.n1989.player');record=dict(source='a'*40,run=4,api=34,manager=m|{'package':m['package']+'.rehearsal'})
-        with self.assertRaises(ValueError):replay_record(record,{}, {},m,'a'*40,4)
-        with self.assertRaises(ValueError):replay_record(record|{'manager':m},{}, {},m,'a'*40,5)
+        t=dict(replays=dict(player=dict(run=4,source='a'*40),touch=dict(run=5,source='c'*40)))
+        with self.assertRaises(ValueError):replay_record(record,{},t,m,'b'*40,9)
+        with self.assertRaises(ValueError):replay_record(record|{'manager':m,'run':5},{},t,m,'b'*40,9)
+
+    def test_review_job_is_not_the_release_commit(self):
+        t=dict(edition='26.23',previous='26.22',source='b'*40,run=5,qualificationRun=7,apkSha256='a'*64,
+               replays=dict(player=dict(source='c'*40,run=9),touch=dict(source='d'*40,run=11)))
+        r=dict(source='c'*40,run=9,manager=dict(sha256='a'*64),apkBuild=dict(source='b'*40,run=5),
+               qualification=dict(issuedBy='explicit reviewed publication',conclusion='failure',automatic=7,publicationSource='e'*40,publicationRun=13,replays=t['replays']))
+        reviewed_origin(r,t,'26.23','e'*40,13)
+        for change in [dict(source='e'*40),dict(manager=dict(sha256='0'*64)),dict(apkBuild=dict(source='c'*40,run=9))]:
+            with self.assertRaises(ValueError):reviewed_origin(r|change,t,'26.23','e'*40,13)
+        with self.assertRaises(ValueError):reviewed_origin(r,t,'26.23','c'*40,13)
+        with self.assertRaises(ValueError):reviewed_origin(r,t,'26.23','e'*40,12)

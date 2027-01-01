@@ -3,6 +3,7 @@ on:
   workflow_call:
     inputs:
       automatic: {type: boolean, default: false}
+      reviewed: {type: boolean, default: false}
   push:
     branches: [arena/8537d727-captest]
     paths: ['1989/mod-studio/publish/pack-only-request.json']
@@ -17,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with: {persist-credentials: false}
-      - if: inputs.automatic
+      - if: inputs.automatic || inputs.reviewed
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with: {name: public-auto-update, path: '${{ runner.temp }}/issued-ota'}
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
@@ -27,7 +28,7 @@ jobs:
         run: |
           python -m pip install --only-binary=:all: -q Pillow==11.3.0
           python 1989/mod-studio/publish/test_release_mods.py
-          python 1989/mod-studio/publish/release_mods.py prepare ${{ inputs.automatic && '--automatic' || '' }}
+          python 1989/mod-studio/publish/release_mods.py prepare ${{ inputs.reviewed && '--reviewed' || inputs.automatic && '--automatic' || '' }}
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm; sudo udevadm settle
       - name: Select the .roto files together, upgrade the existing mod and read every installed version in the library
@@ -50,14 +51,14 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with: {persist-credentials: false}
-      - if: inputs.automatic
+      - if: inputs.automatic || inputs.reviewed
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with: {name: public-auto-update, path: '${{ runner.temp }}/issued-ota'}
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with: {name: mod-batch-imports, path: '${{ runner.temp }}/imports'}
       - name: Publish only the verified .roto files and catalogue; compare anonymous downloads
         env: {GH_TOKEN: '${{ github.token }}'}
-        run: python3 1989/mod-studio/publish/release_mods.py publish ${{ inputs.automatic && '--automatic' || '' }}
+        run: python3 1989/mod-studio/publish/release_mods.py publish ${{ inputs.reviewed && '--reviewed' || inputs.automatic && '--automatic' || '' }}
   live:
     needs: publish
     runs-on: ubuntu-24.04
@@ -66,7 +67,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with: {persist-credentials: false}
-      - if: inputs.automatic
+      - if: inputs.automatic || inputs.reviewed
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with: {name: public-auto-update, path: '${{ runner.temp }}/issued-ota'}
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
@@ -75,7 +76,7 @@ jobs:
         env: {GH_TOKEN: '${{ github.token }}'}
         run: |
           python -m pip install --only-binary=:all: -q Pillow==11.3.0
-          python 1989/mod-studio/publish/release_mods.py live ${{ inputs.automatic && '--automatic' || '' }}
+          python 1989/mod-studio/publish/release_mods.py live ${{ inputs.reviewed && '--reviewed' || inputs.automatic && '--automatic' || '' }}
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm; sudo udevadm settle
       - name: Discover the issued downloads in the public player and read every installed version

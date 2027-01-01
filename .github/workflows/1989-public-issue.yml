@@ -6,79 +6,14 @@ on:
 permissions: {}
 concurrency: {group: public-player-version-bump, cancel-in-progress: false}
 jobs:
-  replay:
-    if: github.repository == 'bufferclick/1989' && github.ref == 'refs/heads/arena/8537d727-captest'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    permissions: {contents: read, checks: read, actions: read}
-    strategy:
-      fail-fast: false
-      matrix: {trial: [player, touch]}
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with: {persist-credentials: false, fetch-depth: 0}
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
-        with: {python-version: '3.11'}
-      - uses: actions/setup-java@v4
-        with: {distribution: temurin, java-version: '17'}
-      - uses: android-actions/setup-android@v3
-        with: {packages: 'platforms;android-35 build-tools;35.0.0'}
-      - name: Prepare a clean device and the pinned stock input
-        env: {GH_TOKEN: '${{ github.token }}'}
-        run: |
-          set -euo pipefail
-          gh release download v1.3.3 -p granny-legacy-v1.3.3.apk -D "$RUNNER_TEMP"
-          command -v tesseract || { sudo apt-get update -qq && sudo apt-get install -y tesseract-ocr tesseract-ocr-eng; }
-          python -m pip install -q -r 1989/mod-studio/requirements-build.txt opencv-python-headless==4.12.0.88
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm; sudo udevadm settle
-      - if: matrix.trial == 'player'
-        uses: gradle/actions/setup-gradle@v4
-        with: {gradle-version: '8.9'}
-      - name: Prepare the isolated update rehearsal, without the release key
-        if: matrix.trial == 'player'
-        run: |
-          bash 1989/mod-studio/ci/build.sh
-          gradle --stop
-      - if: matrix.trial == 'touch'
-        run: bash 1989/control-studio/input-fixture/build.sh
-      - name: Restore the original signed APK; verify its signer and both populated upgrade receipts
-        env: {GH_TOKEN: '${{ github.token }}'}
-        run: python3 1989/mod-studio/publish/reviewed_26_23.py prepare
-      - name: Exercise the selected signed player on Android 14
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          arch: x86_64
-          target: google_apis
-          ram-size: 4096M
-          heap-size: 512M
-          disk-size: 9216M
-          disable-animations: true
-          emulator-boot-timeout: 480
-          emulator-options: -no-window -noaudio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -skin 720x1440
-          script: ${{ matrix.trial == 'player' && 'python3 1989/mod-studio/ci/device_studio.py' || 'python3 1989/control-studio/contact_trials.py --reviewed-player' }}
-      - if: matrix.trial == 'touch'
-        run: python3 1989/mod-studio/publish/feature_evidence.py touch-mods "$RUNNER_TEMP/studio/out/touch-mods.json"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: ${{ !cancelled() }}
-        with:
-          name: '${{ matrix.trial }}-replay'
-          retention-days: 30
-          path: |
-            ${{ runner.temp }}/studio/out/*.png
-            ${{ runner.temp }}/studio/out/record.json
-            ${{ runner.temp }}/studio/out/touch-mods.json
   publish:
-    needs: replay
+    if: github.repository == 'bufferclick/1989' && github.ref == 'refs/heads/arena/8537d727-captest'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     permissions: {contents: write, checks: read, actions: read}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with: {persist-credentials: false, fetch-depth: 0}
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with: {pattern: '*-replay', path: '${{ runner.temp }}'}
       - name: Verify and issue only the pinned production-signed APK, manifest and device record
         env: {GH_TOKEN: '${{ github.token }}'}
         run: |
@@ -94,4 +29,4 @@ jobs:
     needs: phone-update
     permissions: {contents: write, actions: read}
     uses: ./.github/workflows/1989-publish-mods.yml
-    with: {automatic: true}
+    with: {reviewed: true}

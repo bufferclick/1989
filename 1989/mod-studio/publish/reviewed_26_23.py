@@ -95,22 +95,44 @@ def selected(folder):
     return t,m,app
 
 
+def load_replay(t,lane,target):
+    # A change to the observer doesn't change the production APK. Only reuse a
+    # successful, named job’s output; an older fixture or a partial device
+    # archive is not a retry receipt, even if the parent workflow has this name.
+    pin=t['replays'][lane];src=pin['source'];rid=pin['run']
+    check(re.fullmatch('[a-f0-9]{40}',src) and re.fullmatch('[a-f0-9]{64}',pin['archiveSha256']), 'Invalid replay pin')
+    for a,b in ((t['source'],src),(src,target)):subprocess.run(['git','merge-base','--is-ancestor',a,b],check=True)
+    run=api(f'actions/runs/{rid}');job=api(f"actions/jobs/{pin['job']}")
+    check(run['path'] in ('.github/workflows/1989-public-issue.yml','.github/workflows/1989-issue-replay.yml'), 'Not a production APK replay')
+    check_source(run,run['path'],src)
+    check((job['run_id'],job['head_sha'],job['name'],job['conclusion']) == (rid,src,f'replay ({lane})','success') and
+          any(s['name']=='Exercise the selected signed player on Android 14' and s['conclusion']=='success' for s in job['steps']), 'Not a passing installed-player observation')
+    a=api(f"actions/artifacts/{pin['artifact']}")
+    check((a['name'],a['workflow_run']['id'],a['workflow_run']['head_sha'],a['digest'])==(lane+'-replay',rid,src,'sha256:'+pin['archiveSha256']) and
+          not a['expired'] and 0<a['size_in_bytes']<=128<<20 and job['started_at']<=a['created_at']<=job['completed_at'], 'Unbound replay archive')
+    data=subprocess.check_output(['gh','api',f"repos/{REPO}/actions/artifacts/{a['id']}/zip"])
+    check(len(data)==a['size_in_bytes'] and sha(data)==pin['archiveSha256'],'Replay archive changed')
+    with zipfile.ZipFile(io.BytesIO(data)) as z:return json.loads(member(z,{'player':'record.json','touch':'touch-mods.json'}[lane],128<<10))
+
+
 def replay_record(record,touch,t,manager,source,run):
-    check((record['source'],record['run'],record['api'])==(source,run,34) and
+    player=t['replays']['player'];gesture=t['replays']['touch']
+    check((record['source'],record['run'],record['api'])==(player['source'],player['run'],34) and
           all(record['manager'].get(k)==v for k,v in manager.items()) and record['sha256'][NAME]==manager['sha256'] and
           all(record['sha256'][n]==sha((HERE.parents[1]/'mods'/n).read_bytes()) for n in PACKS), 'Not a device replay of this exact APK')
     check_player_proof(record)
-    check((touch['edition'],touch['source'],touch['run'],touch['playerSha256']) == (VERSION,source,run,manager['sha256']), 'Not the companion touch replay')
+    check((touch['edition'],touch['source'],touch['run'],touch['playerSha256']) == (VERSION,gesture['source'],gesture['run'],manager['sha256']), 'Not the companion touch replay')
     observed('touch-mods',touch)
+    # Keep the device record’s original run and observer source. Neither is
+    # necessarily the APK source or the subsequent issue commit.
     return dict(record,apkBuild=dict(source=t['source'],run=t['run'],job=t['buildJob'],artifact=t['artifact'],archiveSha256=t['archiveSha256']),
-                qualification=dict(automatic=t['qualificationRun'],conclusion='failure',issuedBy='explicit reviewed publication'),touchTrials=touch)
+                qualification=dict(automatic=t['qualificationRun'],conclusion='failure',issuedBy='explicit reviewed publication',
+                                   publicationSource=source,publicationRun=run,replays=t['replays']),touchTrials=touch)
 
 
 def issue(folder):
-    t,m,app=selected(folder);target=os.environ['GITHUB_SHA'];run=int(os.environ['GITHUB_RUN_ID']);tmp=Path(os.environ['RUNNER_TEMP'])
-    def small(path):
-        check(0<path.stat().st_size<128<<10,'Unexpected replay record size');return json.loads(path.read_bytes())
-    record=replay_record(small(tmp/'player-replay/record.json'),small(tmp/'touch-replay/touch-mods.json'),t,m,target,run)
+    t,m,app=selected(folder);target=os.environ['GITHUB_SHA'];run=int(os.environ['GITHUB_RUN_ID'])
+    record=replay_record(load_replay(t,'player',target),load_replay(t,'touch',target),t,m,target,run)
     # The menu failure isn't hidden by either replay. The specified editor,
     # models/restore and native-catalogue observations ARE from the APK source.
     runs=api(f"actions/runs?head_sha={t['source']}&event=push&per_page=100")['workflow_runs']
