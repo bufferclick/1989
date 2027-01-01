@@ -27,7 +27,7 @@ internal class GameCatalogue(c:Context, stack:Stack, cards:List<ModDirectory.Car
         INTRO to "Shorten the opening sequence. The chosen intro speed goes into the next game update; normal gameplay uses its own clock.",
         OPTIMIZED to "Changes the packaged mobile graphics budget. Touch delivery is a live setting; choosing a supported graphics API takes effect on the next launch.",
         TEXTURES to "Choose a compatible character model or restore the original. The choice is applied when the player updates the game.",
-        GRANNY_ROOMS to "Pick Granny’s starting room on the Options screen before entering the house."
+        GRANNY_ROOMS to "Open GSS on the Options screen to choose and remember the starting rooms for Granny and Grandpa."
     )
     init {
         val edition=c.packageManager.getPackageInfo(c.packageName,0).versionName.orEmpty()

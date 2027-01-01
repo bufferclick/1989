@@ -87,6 +87,8 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         if(pad!=-2){mainQueue.post(()->{if(touches!=null)touches.canvas(pad);if(game.better && hud!=null)hud.atCanvas(pad);});return true;}
         boolean quiet="roto1989-game://runtime/audition-muted".equals(u);
         if(quiet || "roto1989-game://runtime/audition-restored".equals(u)){runOnUiThread(()->auditionGate.acknowledged(quiet));return true;}
+        if(game.rooms && "roto1989-game://runtime/gss-ready".equals(u)){mainQueue.post(()->{for(String actor:PlayerPanel.ENEMIES)spawn(actor,panel.room(actor));});return true;}
+        if(game.rooms && "roto1989-game://settings/gss".equals(u)){mainQueue.post(()->{covered="gss";panel.spawns();});return true;}
         boolean mods="roto1989-game://settings/mods".equals(u);
         boolean page="roto1989-game://settings/visuals".equals(u);
         if(!page && !mods && !"roto1989-game://settings/render".equals(u))return false;
@@ -95,6 +97,7 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
     }
     @Override public void startActivity(android.content.Intent i){if(!gamePage(i))super.startActivity(i);}
     @Override public void startActivity(android.content.Intent i,Bundle options){if(!gamePage(i))super.startActivity(i,options);}
+    void spawn(String actor,int index){pulse("1989 "+actor+" room "+index);}
     void managerPage(String page){
         if(!page.equals("textures")&&!page.equals("controls"))return;
         android.net.Uri u=new android.net.Uri.Builder().scheme("roto1989").authority(game.manager).path("/"+page).appendQueryParameter("profile",game.profile).build();

@@ -203,6 +203,10 @@ def author(z,raw,witness=False):
     return author_banks(level,extra['level0'],level.sf,extra[COMMON],witness)
 
 def author_banks(level,title_bytes,run_scene,common_bytes,witness=False):
+    if not witness:
+        from gss import author as gss
+        return gss(level,title_bytes,run_scene,common_bytes)
+    # Historical isolated camera trial (raw Unity APK, no Android mod host).
     title=Bank(read(title_bytes),level);run=Bank(run_scene,level);common=Bank(read(common_bytes),level,title.sf,scene=False)
     markers=[run.named('Entities/Granny-Stuff/Granny_SpawnPoints/'+name).path_id for name in POINTS];points=[run.world(t) for t in markers]
     sid,visible,caption=clone_slider(title);proto,slider=title.rows[sid];listen=calls(title,proto,slider);listen(caption)

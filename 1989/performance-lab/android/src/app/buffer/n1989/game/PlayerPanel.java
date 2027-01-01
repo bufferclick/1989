@@ -134,7 +134,7 @@ final class PlayerPanel {
         if(has(row,"overlay/player/intro.json")){settings=true;action("Intro speed",()->host.draft("intro","READ_DRAFT",null,false,null));}
         if(has(row,"overlay/controls/button-drag.json")){settings=true;note("A touch that starts on a gameplay button belongs to it until you lift. Start a separate drag off the controls to look around.");}
         if(has(row,"overlay/controls/dynamic-stick.json")){settings=true;note("Extra movement zone · the ordinary stick stays in place.");String[] zones={"Bottom left","Bottom right","Top left","Top right","Left half","Right half","Whole screen"};for(int i=0;i<zones.length;i++){final int n=i;action((i==prefs.getInt("stick.zone",0)?"✓  ":"")+zones[i],()->{prefs.edit().putInt("stick.zone",n).apply();details(row);});}}
-        if(has(row,ROOM)){settings=true;note("Choose the starting room in Play → Options → Granny spawn before starting the run.");}
+        if(has(row,ROOM)){settings=true;note("Open Play → Options → GSS to choose Granny and Grandpa’s starting rooms. Both choices are saved in this game.");}
         if(has(row,LocalInventory.SLOT)){
             settings=true;note("Unlock missing items in this game copy. Coins, equipped colours and already owned items stay as they are.");
             CheckBox colours=option("Inventory colours",true),shop=option("Coin-shop purchases",true);
@@ -145,6 +145,17 @@ final class PlayerPanel {
         }
         if(has(row,MUSIC)){settings=true;action("Tracks and spider chase",()->host.draft("music","READ_DRAFT",null,false,null));}
         if(!settings)note(!row.optBoolean("on")?"This mod is off in the installed game.":row.optJSONArray("conflicts")!=null && row.optJSONArray("conflicts").length()>0?"Another enabled mod supplies these settings.":"This mod has no adjustable game settings.");
+    }
+    static final String[] ENEMIES={"Granny","Grandpa"};
+    private static final String[][] ROOMS={{"Basement","Living room","Bedroom","Middle floor"},{"Garage","Upper floor","Backyard · playhouse","Sewer area"}};
+    int room(String actor){return Math.max(0,Math.min(3,prefs.getInt("spawn."+actor,0)));}
+    void spawns(){
+        page("GSS",false);LinearLayout both=new LinearLayout(host);body.addView(both,-1,-2);
+        for(int a=0;a<ENEMIES.length;a++){String actor=ENEMIES[a];LinearLayout col=column();col.setGravity(Gravity.CENTER_HORIZONTAL);both.addView(col,new LinearLayout.LayoutParams(0,-2,1));col.addView(text(actor,22));rule(col);
+            for(int i=0;i<ROOMS[a].length;i++){final int n=i;String place=ROOMS[a][i];boolean selected=room(actor)==i;Button b=button((selected?"✓  ":"")+place,()->{
+                if(!prefs.edit().putInt("spawn."+actor,n).commit()){message("Room was not saved");return;}host.spawn(actor,n);spawns();});b.setSelected(selected);b.setContentDescription(actor+": "+place+(selected?", selected":""));col.addView(b);}
+        }
+        note("Saved for the next run in this game. Enemy and difficulty settings still apply.");
     }
     private android.content.Intent trackState;
     private final java.util.Map<String,TextView> fileResults=new java.util.HashMap<>();

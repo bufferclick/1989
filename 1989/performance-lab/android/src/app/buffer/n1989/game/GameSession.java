@@ -9,7 +9,7 @@ import java.util.Properties;
 /** Only in the locally signed 1.3.3 game. No external storage, other app, account,
  * purchase flag, achievement or user-selected preference name is accessed here. */
 final class GameSession {
-    final boolean meter,better,buttonDrag,dynamicStick;
+    final boolean meter,better,buttonDrag,dynamicStick,rooms;
     final org.json.JSONArray catalogue;
     final String manager,profile,layout;final HudGeometry geometry;
     final float saturation;
@@ -40,6 +40,7 @@ final class GameSession {
         catch (IOException e) { throw new IllegalStateException("Missing signed game configuration", e); }
         manager=config.getProperty("manager", "");profile=config.getProperty("profile", "global");
         layout=config.getProperty("hudSeed","");better=Boolean.parseBoolean(config.getProperty("better","false"));
+        rooms=Boolean.parseBoolean(config.getProperty("rooms","false"));
         buttonDrag="true".equals(config.getProperty("buttonDrag"));dynamicStick="true".equals(config.getProperty("dynamicStick"));
         meter = "true".equals(config.getProperty("meter"));
         saturation = Float.parseFloat(config.getProperty("saturation"));
