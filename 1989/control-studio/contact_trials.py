@@ -9,7 +9,7 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'mod-studio/ci'),str(ROOT/'local-game'),str(ROOT/'stock-lab')]
 import device_studio as r
 from local_game import title,leave_for_cold
-from held_gesture import start_room,install_probe,room_transform,room_scale,posture_mask,crouched,live_references
+from held_gesture import start_room,install_probe,room_transform,room_scale,horizontal_look,posture_mask,crouched,live_references
 from layout_vision import white_disk
 
 
@@ -36,10 +36,12 @@ def run(*, reviewed=False):
         return result
     def button_test(tag):
         ref=live_references(r,p,intro);area=str(posture_mask(ref['soloCrouch']).histogram()[-1])
-        f=take('button',['rest','still','pressed','dragged','second','look','up','emptyDown','emptyLook'],tag,('-e','crouched',area))
+        looks={k:[k+str(i) for i in range(1,7)] for k in ('look','emptyLook')}
+        f=take('button',['rest','still','pressed','dragged','up','second',*looks['look'],'emptyDown',*looks['emptyLook']],tag,('-e','crouched',area))
         def pan(a,b):
             transform,_=room_transform(f[a],f[b]);q=transform@[720,360,1];return round(math.dist(q,(720,360)),3)
-        obs=dict(drag=pan('pressed','dragged'),secondLook=pan('second','look'),emptyLook=pan('emptyDown','emptyLook'),idle=pan('rest','still'),postureChanged=crouched(posture_mask(f['up']),posture_mask(f['rest'])))
+        traces={k:horizontal_look([f[n] for n in [start,*looks[k]]]) for k,start in [('look','second'),('emptyLook','emptyDown')]}
+        obs=dict(drag=pan('pressed','dragged'),secondLook=traces['look']['pixels'],emptyLook=traces['emptyLook']['pixels'],lookTracks=traces,idle=pan('rest','still'),postureChanged=crouched(posture_mask(f['up']),posture_mask(f['rest'])))
         print('::notice title=Button and independent look '+tag+'::'+json.dumps(obs),flush=True);assert obs['idle']<2.5;return obs
     def stick_test(zone,tag):
         cases=('normal','left','right');f=take(zone,['rest','still',*[n+s for n in cases for s in ('','Held','Up')]],tag)

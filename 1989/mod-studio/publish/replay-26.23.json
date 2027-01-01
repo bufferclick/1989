@@ -1,0 +1,8 @@
+{
+  "edition": "26.23",
+  "apkSha256": "7acfb4be8172fc6df4531afd3a0456a2f43766eabcb755175b4ae7efc057b344",
+  "trials": [
+    "touch"
+  ],
+  "reason": "Track adjacent overlapping room views during a sustained look, not just the two endpoints of a large turn."
+}

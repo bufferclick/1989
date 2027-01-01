@@ -69,6 +69,28 @@ def room_transform(before,after):
     return affine,int(inliers.sum())
 
 
+def horizontal_look(frames):
+    """Track adjacent views from the real DOWN while a finger stays down. Stop
+    only after independently matched world features establish a directional
+    pan. Failing to track an initial view is NOT a successful look. This is
+    for the positive look control, not for deciding a button-owned drag passed.
+    """
+    import numpy as np
+    transforms=np.eye(3);center=np.array([720.,360.,1.]);dxs=[];inliers=[]
+    for i,(a,b) in enumerate(zip(frames,frames[1:]),1):
+        try:affine,n=room_transform(a,b)
+        except ValueError as e:raise ValueError(f'Lost world features before confirming look at segment {i}: {e}') from e
+        matrix=np.vstack([affine,[0.,0.,1.]])
+        dxs.append(float((matrix@center)[0]-center[0]));inliers.append(n);transforms=matrix@transforms
+        dx,dy=(transforms@center-center)[:2]
+        # Require two real increments in one direction, not a single twitch,
+        # a brightness change, a posture transition or uncorrelated patches.
+        same=sum((d>1 if dx>0 else d< -1) for d in dxs)
+        if same>=2 and abs(dx)>6 and abs(dy)<abs(dx):
+            return dict(pixels=round(abs(float(dx)),3),dx=round(float(dx),3),dy=round(float(dy),3),segments=i,minInliers=min(inliers))
+    raise ValueError('No sustained horizontal camera response: '+str(dxs))
+
+
 def room_scale(before,after):
     affine,n=room_transform(before,after);return round(math.hypot(*affine[:,0]),5),n
 

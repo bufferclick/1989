@@ -2,7 +2,7 @@
 import unittest
 from pathlib import Path
 from PIL import Image
-from held_gesture import agreement, crouched, posture_mask, room_scale
+from held_gesture import agreement, crouched, posture_mask, room_scale, horizontal_look
 
 HUD = Path(__file__).resolve().parents[1]/'checks/results/mobile-1.3.3/catalog-pages/after-tips-50.png'
 
@@ -30,6 +30,17 @@ class HeldFrameTest(unittest.TestCase):
             return room_scale(origin,Image.fromarray(cv2.warpAffine(room,affine,(1440,720))))
         for scale,dx in ((1.,0),(1.,6),(1.02,0)):
             factor,inliers=moved(scale,dx);self.assertAlmostEqual(factor,scale,delta=.0015);self.assertGreaterEqual(inliers,20)
+
+    def test_look_needs_multiple_horizontal_world_displacements(self):
+        from unittest.mock import patch
+        import numpy as np
+        def traces(values):return [(np.array([[1.,0.,dx],[0.,1.,dy]]),35) for dx,dy in values]
+        for steps in ([(0,0)]*6,[(9,0)]+[(0,0)]*5,[(2,7)]*6,[(2,0),(-2,0)]*3):
+            with patch('held_gesture.room_transform',side_effect=traces(steps)),self.assertRaises(ValueError):horizontal_look(range(7))
+        for dx in (-4,4):
+            with patch('held_gesture.room_transform',side_effect=traces([(dx,.1)]*6)):
+                r=horizontal_look(range(7));self.assertEqual((r['pixels'],r['segments'],r['minInliers']),(8,2,35))
+        with patch('held_gesture.room_transform',side_effect=ValueError('untrackable')),self.assertRaises(ValueError):horizontal_look(range(7))
 
 
 if __name__=='__main__':unittest.main()
