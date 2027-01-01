@@ -18,6 +18,7 @@ def selection(cfg, ticket):
     ref = api('git/ref/tags/'+tag)['object']; job = api(f"actions/jobs/{ticket['importsJob']}")
     run = api(f"actions/runs/{job['run_id']}")
     allowed = {'.github/workflows/1989-auto-player-release.yml':'mods / imports',
+               '.github/workflows/1989-public-issue.yml':'mods / imports',
                '.github/workflows/1989-publish-mods.yml':'imports'}
     check(ref['type']=='commit' and ref['sha']==job['head_sha']==run['head_sha'] and job['conclusion']=='success' and
           run['status']=='completed' and allowed.get(run['path'])==job['name'] and job['id']==ticket['importsJob'] and

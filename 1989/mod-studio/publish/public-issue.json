@@ -7,5 +7,6 @@
   "artifact": 18361486881,
   "archiveSha256": "c118e49d0704e7c4cb69df8e13e4bd7b959c706d40a8b95b8003d7c30317c905",
   "apkSha256": "7acfb4be8172fc6df4531afd3a0456a2f43766eabcb755175b4ae7efc057b344",
-  "qualificationRun": 53036713390
+  "qualificationRun": 53036713390,
+  "previousRecordSha256": "2a68cee2a9bb06c97bc864b21635ee8dc5204db3bd6b27a3526856088308b17e"
 }

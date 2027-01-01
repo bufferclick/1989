@@ -12,6 +12,7 @@ import subprocess
 import tempfile
 import zipfile
 
+from automatic import issued_record
 from feature_evidence import checks_for, observed
 from public_issue import BUILDER, QUALIFIER, PACKAGE, check_source, publish_verified, verify_android
 from release import BRANCH, HERE, NAME, REPO, api, check, check_player_proof, check_standalone_player, require_public_repository, sha
@@ -67,7 +68,9 @@ def selected(folder):
     check([k for k,v in steps.items() if v=='failure']==[REPLAY_STEP] and
           all(steps.get(k)=='success' for k in (*GAME_STEPS,'Sign the permanent player with its retained release identity (no fallback)')),
           'Missing production signing, save retention or first Play')
-    prior_raw=(HERE.parents[1]/f'checks/results/mod-studio/v{PREVIOUS}/record.json').read_bytes()
+    # Automatically issued predecessors may have no checked-in record. Resolve
+    # the original, bounded release asset, never a reconstructed manager record.
+    prior_raw=issued_record(PREVIOUS);check(sha(prior_raw)==t['previousRecordSha256'],'Different issued predecessor record')
     prior=json.loads(prior_raw)['manager'];signer,=prior['signerSha256']
     rel=api('releases/tags/1989-player-v'+PREVIOUS);files={f['name']:f['digest'] for f in rel['assets']}
     check(not rel['draft'] and not rel['prerelease'] and files.get('tested-player.json')=='sha256:'+sha(prior_raw) and
