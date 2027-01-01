@@ -52,4 +52,8 @@ def inspect(apk):
         if re.search('grandpa(startpos|spawn)|grandpa_spawnpoints/|grandpastart',path,re.I):
             p=bank.world(tr.path_id);near[path]=[[round(math.dist(p,q),2),n] for q,n in sorted(nodes,key=lambda v:math.dist(p,v[0]))[:4]]
     print('::notice title=Nearby location landmarks::'+json.dumps(near,separators=(',',':'))[:9000])
+    from spawn_surroundings import surroundings
+    grandpa={f'GrandpaStartPos{i}':bank.world(bank.named(f'Entities/Grandpa-Stuff/Grandpa_SpawnPoints/GrandpaStartPos{i}').path_id) for i in range(1,5)}
+    for marker,summary in surroundings(level,bank,grandpa).items():
+        print('::notice title=Authored surroundings '+marker+'::'+json.dumps(summary,separators=(',',':')),flush=True)
 if __name__=='__main__':inspect(Path(sys.argv[1]))

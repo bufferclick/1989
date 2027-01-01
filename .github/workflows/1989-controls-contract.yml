@@ -2,7 +2,7 @@ name: Read the authored gameplay HUD and skinned renderer bindings
 on:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['1989/game-settings/actor_inventory.py','1989/control-studio/*.py','1989/spawn-build/player_recipe.py','.github/workflows/1989-controls-contract.yml']
+    paths: ['1989/game-settings/actor_inventory.py','1989/game-settings/spawn_surroundings.py','1989/control-studio/*.py','1989/spawn-build/player_recipe.py','.github/workflows/1989-controls-contract.yml']
 permissions: {contents: read}
 jobs:
   read:
