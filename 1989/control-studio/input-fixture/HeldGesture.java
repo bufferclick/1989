@@ -74,10 +74,11 @@ public final class HeldGesture extends Instrumentation {
         for(int c:px){int r=c>>16&255,g=c>>8&255,b=c&255;if((299*r+587*g+114*b+500)/1000>219)area++;}
         return area;
     }
-    private int stickCenter(Bitmap frame){
+    private int stickCenter(Bitmap frame){return stickCenter(frame,210,522);}
+    private int stickCenter(Bitmap frame,int x,int expectedY){
         // One vertical chord of the bright default stick. Python measures the
         // complete connected disk on each of the frames that we keep.
-        final int top=365;int[] px=new int[316];frame.getPixels(px,0,1,210,top,1,px.length);
+        final int top=Math.max(0,expectedY-157);int[] px=new int[Math.min(316,frame.getHeight()-top)];frame.getPixels(px,0,1,x,top,1,px.length);
         int start=0,center=-1;
         for(int i=0;i<=px.length;i++){
             if(i<px.length){int c=px[i],r=c>>16&255,g=c>>8&255,b=c&255;
@@ -130,8 +131,31 @@ public final class HeldGesture extends Instrumentation {
             try{if(b.getConfig()==Bitmap.Config.HARDWARE){Bitmap copy=b.copy(Bitmap.Config.ARGB_8888,false);b.recycle();b=copy;}if(Math.abs(stickCenter(b)-522)<=5){try(FileOutputStream f=new FileOutputStream(new File(getTargetContext().getFilesDir(),label+".png"))){if(!b.compress(Bitmap.CompressFormat.PNG,100,f))throw new IOException("No released frame");}return;}}finally{b.recycle();}SystemClock.sleep(140);
         }while(SystemClock.uptimeMillis()<end);throw new IOException("Stock stick did not return to neutral: "+label);
     }
-    private void stick(String label,int x,int y)throws IOException {
-        begin(x,y);shot(label+"Down");slide(0,0,-28);shot(label);SystemClock.sleep(800);shot(label+"Held");event(MotionEvent.ACTION_UP,1);released(label+"Up");
+    /** No MOVE, re-DOWN or synthetic frame signal while we wait. At a few
+     * frames/s a screenshot 440ms after DOWN can still be the previous buffer.
+     * Check a chord to synchronize, then let Python independently read the whole
+     * frame (both disks, old and new positions, and the separately drawn ring).
+     * Bound the wait and retain the actual elapsed time; not a latency benchmark. */
+    private void neutralDown(String name,int cx,int cy)throws IOException {
+        long start=SystemClock.uptimeMillis();int y=-1;
+        do{requireGame();Bitmap b=ui.takeScreenshot();if(b==null)throw new IOException("No stationary DOWN frame");
+            try{
+                if(b.getWidth()!=1440||b.getHeight()!=720)throw new IOException("Different gameplay surface");
+                if(b.getConfig()==Bitmap.Config.HARDWARE){Bitmap copy=b.copy(Bitmap.Config.ARGB_8888,false);b.recycle();b=copy;}
+                y=stickCenter(b,cx,cy);long ms=SystemClock.uptimeMillis()-start;
+                if(ms<=2400 && Math.abs(y-cy)<=5){
+                    try(FileOutputStream f=new FileOutputStream(new File(getTargetContext().getFilesDir(),name+".png"))){
+                        if(!b.compress(Bitmap.CompressFormat.PNG,100,f))throw new IOException("No held DOWN frame");
+                    }
+                    result.putLong(name+"ReadMs",ms);return;
+                }
+            }finally{b.recycle();}
+            SystemClock.sleep(80);
+        }while(SystemClock.uptimeMillis()-start<2400);throw new IOException("Still-held DOWN never painted "+name+" at "+cx+","+cy+"; last chord "+y);
+    }
+    private void stick(String label,int x,int y,boolean floats)throws IOException {
+        begin(x,y);if(floats)neutralDown(label+"Down",x,y);else shot(label+"Down");
+        slide(0,0,-28);shot(label);SystemClock.sleep(800);shot(label+"Held");event(MotionEvent.ACTION_UP,1);released(label+"Up");
     }
     private void contacts(String mode)throws IOException {
         contacts=true;shot("rest");shot("still");
@@ -153,8 +177,8 @@ public final class HeldGesture extends Instrumentation {
             event(MotionEvent.ACTION_POINTER_UP|(2<<8),3);shot("postCrouch");shot("stillWalking");look("walkingLook",1,65);
             event(MotionEvent.ACTION_POINTER_UP|(1<<8),2);event(MotionEvent.ACTION_UP,1);released("walkEnded");
         }else if(mode.equals("left")||mode.equals("right")){
-            if(mode.equals("left")){stick("left",492,570);stick("right",1010,536);}else{stick("right",1010,536);stick("left",492,570);}stick("normal",210,522);
-            begin(mode.equals("left")?492:1010,mode.equals("left")?570:536);shot("beforeCancel");event(MotionEvent.ACTION_CANCEL,1);released("cancelled");
+            if(mode.equals("left")){stick("left",492,570,true);stick("right",1010,536,false);}else{stick("right",1010,536,true);stick("left",492,570,false);}stick("normal",210,522,false);
+            begin(mode.equals("left")?492:1010,mode.equals("left")?570:536);neutralDown("beforeCancel",(int)xs[0],(int)ys[0]);event(MotionEvent.ACTION_CANCEL,1);released("cancelled");
         }else throw new IOException("Unknown fixed contact trial");
     }
     @Override public void onStart(){

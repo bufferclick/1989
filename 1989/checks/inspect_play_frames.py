@@ -22,16 +22,21 @@ def ordinary(folder,label):
 def emit(f,tag):
     with Image.open(f) as im:
         assert im.size==(1440,720);view=im.convert('RGB')
-    for width in (688,576,480,384):
-        b=io.BytesIO();view.resize((width,width//2),Image.Resampling.LANCZOS).save(b,'JPEG',quality=73,optimize=True);data=b.getvalue();payload=base64.b64encode(data).decode('ascii')
+    if tag=='actor-dio':
+        sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'skin-studio'))
+        from viewports import pixel_box
+        view=view.crop(pixel_box('overview',*view.size))
+    for width in (min(view.width,688),min(view.width,576),min(view.width,480),min(view.width,384),288):
+        b=io.BytesIO();view.resize((width,round(width*view.height/view.width)),Image.Resampling.LANCZOS).save(b,'JPEG',quality=73,optimize=True);data=b.getvalue();payload=base64.b64encode(data).decode('ascii')
         if len(payload)<=8*2950:break
     assert len(payload)<=8*2950
     print('::notice title=Review '+tag+' file::'+json.dumps(dict(frame=f.name,jpeg=hashlib.sha256(data).hexdigest(),source=hashlib.sha256(f.read_bytes()).hexdigest())))
     for i in range(0,len(payload),2950):print('::notice title=Review '+tag+' pixels::'+str(i)+' '+payload[i:i+2950])
 
 if __name__=='__main__':
-    folder=Path(sys.argv[1]);tag=sys.argv[2];assert tag in ('dio','hierophant','options','controls')
+    folder=Path(sys.argv[1]);tag=sys.argv[2];assert tag in ('dio','hierophant','options','controls','actor-dio')
     if tag in ('dio','hierophant'):f=ordinary(folder,tag)
+    elif tag=='actor-dio':f=folder/'dio-overview-actor.png'
     elif tag=='options':f=folder/'paired-1-options-again.png'
     else:f=folder/'touch-stick-leftHeld.png'
     emit(f,tag)

@@ -55,6 +55,13 @@ class Features(unittest.TestCase):
             modes[k]=dict(stick=dict(down=down,beforeCancel=target,cancelled=idle))
         modes['buttons']=dict(button=buttons);modes['both'].update(button=buttons,simultaneous=dict(postureChanged=True,heldCenters=moving,afterPostureScale=1.02,look=dict(pixels=13)))
         contact_readback(modes)
+        with self.assertRaises(ValueError):contact_readback(modes,both_faces=True)
+        for k in ('stick','both'):
+            modes[k]['stick']['ring']=dict(rest=.93,mounted=.91,held=.54,beforeCancel=.92,restored=.90,duplicate=.02,leftBehind=.05)
+        contact_readback(modes,both_faces=True)
+        for key in ('mounted','held','duplicate','leftBehind','restored'):
+            broken=deepcopy(modes);broken['both']['stick']['ring'][key]=.90 if key in ('duplicate','leftBehind') else .02
+            with self.assertRaises(ValueError):contact_readback(broken,both_faces=True)
         for keys,bad in [(('stick','stick','down','left'),idle),(('both','stick','cancelled'),(1010,536)),(('buttons','button','nonOwnerPan'),12),
                          (('both','simultaneous','heldCenters','postCrouch'),idle),(('both','simultaneous','afterPostureScale'),1.0)]:
             broken=deepcopy(modes);item=broken

@@ -18,6 +18,18 @@ class HeldFrameTest(unittest.TestCase):
         sample=blank.copy();sample.paste(short,(x,v-short.height))
         self.assertTrue(crouched(sample,standing));self.assertEqual(agreement(standing,standing),1)
 
+    def test_grey_ring_is_not_the_white_thumb_or_a_patch_of_wall(self):
+        from ring_readback import ring_fraction
+        from PIL import ImageDraw
+        # Stock and moved frames from the original, observed mobile HUD. The
+        # ring and the thumb are separate graphics in both locations.
+        root=HUD.parents[1]/'hud-profiles'
+        for name,center,old in [('01-original.png',(210,522),(414,462)),('02-profile-a.png',(414,462),(210,522)),('03-profile-b.png',(553,549),(414,462))]:
+            with Image.open(root/name) as im:
+                self.assertGreater(ring_fraction(im,center),.8);self.assertLess(ring_fraction(im,old),.32)
+        blank=Image.new('RGB',(1440,720),(123,123,123));ImageDraw.Draw(blank).ellipse((132,444,288,600),fill='white')
+        self.assertEqual(ring_fraction(blank,(210,522)),0.)
+
     def test_camera_pan_is_not_forward_motion(self):
         import cv2, numpy as np
         # Many independently located details inside the fixed room crop.

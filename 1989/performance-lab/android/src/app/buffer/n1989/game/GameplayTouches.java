@@ -70,7 +70,8 @@ final class GameplayTouches {
         // rendering/late Unity messages cannot restart or consume the touch.
         HudGeometry.Pad p=hud.baseStick();HudGeometry.Box b=game.geometry.faces[0];
         f.route=new TouchRoute(true,f.x,f.y,b.cx(w,h,p),b.cy(h,p),b.w*b.k(h,p)*.48f);
-        begin(f);hud.floatStick(f.x,f.y);trace("float begin");
+        // Queue the face move at DOWN, before Unity receives its first pointer.
+        hud.floatStick(f.x,f.y);begin(f);trace("float begin");
     }
     private void trace(String s){if(android.util.Log.isLoggable("RotoControls",android.util.Log.DEBUG))android.util.Log.d("RotoControls","Route: "+s);}
     private void nextQuery(){if(query!=null||stale)return;for(Finger f:fingers)if(f.role==QUERY){query=f;active.clear();menu=play=false;++probe;ask("play");ask("pause");ask("editing");for(HudGeometry.Box b:game.geometry.hits)if(hit(f,b))ask(Integer.toString(b.go));ask("end");main.postDelayed(queryTimeout,400);return;}}

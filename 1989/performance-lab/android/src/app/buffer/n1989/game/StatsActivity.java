@@ -73,7 +73,7 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         if("roto1989-game://runtime/title-listening".equals(u)){
             // Never route a display, reply or send a challenge on this stack.
             // The usual focused surface poll can now make its FIRST JNI call.
-            mainQueue.post(()->{if(touches!=null)touches.room(false);if(!isDestroyed() && nativeTitle.announce() && Log.isLoggable("RotoStartup",Log.DEBUG))Log.d("RotoStartup","Title listener running");});return true;
+            mainQueue.post(()->{if(touches!=null)touches.room(false);if(start!=null)start.hide("scene");if(!isDestroyed() && nativeTitle.announce() && Log.isLoggable("RotoStartup",Log.DEBUG))Log.d("RotoStartup","Title listener running");});return true;
         }
         if("roto1989-game://runtime/native-title-located".equals(u)){
             mainQueue.post(()->nativeReply(NativeTitle.Query.LOCATE));return true;
@@ -197,9 +197,7 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
     private TextView meter;
     private DeviceHeat heat;
     private StartupScreen start;
-    // The caption owns its scene sampling, tap dismissal and 30 s fail-open.
-    // The optional display must still verify its surface if the user dismisses
-    // the caption early. Neither the sampler nor a tap confirms that handoff.
+    // Presentation and the real Unity input/output handshake are independent.
     private boolean checkingTitle, captionAutoClosed;
     private final Runnable titleDeadline=this::titleExpired;
     private final Runnable pollTitle=new Runnable(){@Override public void run(){
@@ -258,6 +256,7 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         boolean down=!firstTouch && action==android.view.MotionEvent.ACTION_DOWN && game!=null;
         boolean end=traceFirstEnd && (action==android.view.MotionEvent.ACTION_UP || action==android.view.MotionEvent.ACTION_CANCEL);
         if(down){
+            if(start!=null)start.hide("touch"); // The same DOWN still goes to the game.
             firstTouch=true;traceFirstEnd=Log.isLoggable("RotoStartup",Log.DEBUG);
             if(traceFirstEnd && !game.needsImage)Log.d("RotoStartup","First native touch");
         }
@@ -289,7 +288,7 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         // A held stick and a second finger on crouch must stay in the same Unity
         // MotionEvent stream. An optional Android view mustn't split off pointer 2.
         // No synthetic taps, sleeps or touch-to-mouse conversion.
-        if(game.geometry!=null){content.setMotionEventSplittingEnabled(false);hud=new LiveHud(this,content,game.geometry,game.better);if(game.buttonDrag||game.dynamicStick)touches=new GameplayTouches(this,content,game,hud);}
+        if(game.geometry!=null){content.setMotionEventSplittingEnabled(false);hud=new LiveHud(this,content,game.geometry,game.better);if(game.better||game.buttonDrag||game.dynamicStick)touches=new GameplayTouches(this,content,game,hud);}
         player=findPlayer(content);
         if(!game.needsImage){attachMenu(content);if(loading)attachLoading(content);return;}
         meter=new TextView(this);meter.setTextColor(Color.WHITE);meter.setBackgroundColor(0xff141414);meter.setAlpha(0.5f);
@@ -314,15 +313,12 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         if(loading)attachLoading(content);
     }
     private void attachLoading(FrameLayout root){
-        start=new StartupScreen(root,texture,()->titleReady,()->mainQueue.post(this::sceneRevealed));
+        start=new StartupScreen(root,mainQueue,(reason,ms)->{
+            captionAutoClosed=!"touch".equals(reason);
+            startupEvent("Loading caption cleared "+reason+" "+ms);
+        });
         startupEvent("Loading caption attached");
         checkingTitle=true;mainQueue.post(pollTitle);mainQueue.postDelayed(titleDeadline,30000);
-    }
-    private void sceneRevealed(){
-        // onScene was called just before the sampler removed the caption.
-        // A tap or timeout also removes it, but never confirms a scene.
-        if(isDestroyed())return;
-        captionAutoClosed=true;startupEvent("Loading caption revealed scene");reportReady();
     }
     private static SurfaceView findSurface(View v){
         if(v instanceof SurfaceView)return (SurfaceView)v;
@@ -392,7 +388,7 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         Log.w("RotoFrameStats","Optional display unavailable; using the native game display");
     }
     private void finishTitle(){
-        stopTitleCheck();graphics.rendered();titleReady=true;
+        stopTitleCheck();graphics.rendered();titleReady=true;if(start!=null)start.hide("title");
         startupEvent("Play branch signalled");reportReady();
     }
     private void reportReady(){
@@ -423,7 +419,7 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         if(!titleReady && Log.isLoggable("RotoStartup",Log.DEBUG))Log.d("RotoStartup","Native Play branch active");
         forgetNative();titleOutput.begin(!titleReady && !optionsReady);lastImage=android.os.SystemClock.uptimeMillis();mainQueue.removeCallbacks(noOutput);mainQueue.postDelayed(noOutput,2000);fallback();
     }
-    @Override protected void onDestroy(){mainQueue.removeCallbacks(noOutput);mainQueue.removeCallbacks(missingTexture);mainQueue.removeCallbacks(nativeSample);gameFrames.lost();if(nativeColour!=null)nativeColour.use(null);stopTitleCheck();mainQueue.removeCallbacks(attachOutput);mainQueue.removeCallbacks(askOutput);if(start!=null)start.finish();if(panel!=null)panel.close();super.onDestroy();}
+    @Override protected void onDestroy(){mainQueue.removeCallbacks(noOutput);mainQueue.removeCallbacks(missingTexture);mainQueue.removeCallbacks(nativeSample);gameFrames.lost();if(nativeColour!=null)nativeColour.use(null);stopTitleCheck();mainQueue.removeCallbacks(attachOutput);mainQueue.removeCallbacks(askOutput);if(start!=null)start.hide(null);if(panel!=null)panel.close();super.onDestroy();}
     void setSaturation(float amount){
         android.graphics.ColorMatrix matrix=new android.graphics.ColorMatrix();matrix.setSaturation(amount);
         colourPaint=amount==1f?null:new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG);if(colourPaint!=null)colourPaint.setColorFilter(new android.graphics.ColorMatrixColorFilter(matrix));
@@ -453,7 +449,7 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
     private void drawMeter(){if(meter==null||readingMenu)return;if(displayUnavailable && displayedFps==0){meter.setText("Waiting for game frames");return;}boolean fps=panel.prefs.getBoolean("fps",true),ms=panel.prefs.getBoolean("ms",true);meter.setText((fps?(displayedFps==0?"—":String.valueOf(displayedFps))+" FPS":"")+(fps&&ms?" · ":"")+(ms?(displayedFps==0?"—":String.format(Locale.ROOT,"%.1f",displayedMs))+" ms":""));meter.setAlpha(fps||ms?.5f:0f);}
     private void reset(){if(traceFrames)stamps.setLength(0);first=last=displayedFps=0;intervals=0;drawMeter();}
     private void watchHeat(){if(heat!=null){heat.configure(panel.prefs.getBoolean("battery",true),panel.prefs.getBoolean("thermal",true),panel.color(),panel.prefs.getInt("corner",0),panel.prefs.contains("corner")?panel.dp(5)+(meter.getAlpha()>0?meter.getLineHeight()+panel.dp(5):0):-1);heat.show(foreground && meter.getVisibility()==View.VISIBLE);}}
-    @Override protected void onResume(){super.onResume();foreground=true;if(comparingSongs)auditionGate.start();reset();watchHeat();fallback();if(optionsReady||titleReady){displayUnavailable=false;triedRecovery=false;}scheduleDisplay();}
+    @Override protected void onResume(){super.onResume();foreground=true;if(start!=null)start.resumed();if(comparingSongs)auditionGate.start();reset();watchHeat();fallback();if(optionsReady||titleReady){displayUnavailable=false;triedRecovery=false;}scheduleDisplay();}
     @Override public void onWindowFocusChanged(boolean focused){super.onWindowFocusChanged(focused);if(focused){if(connected){lastImage=android.os.SystemClock.uptimeMillis();mainQueue.removeCallbacks(noOutput);mainQueue.postDelayed(noOutput,2000);}scheduleDisplay();}else lostFocus();}
     @Override protected void onPause(){foreground=false;mainQueue.removeCallbacks(noOutput);fallback();if(touches!=null)touches.cancel();lostFocus();stopPreview();watchHeat();reset();super.onPause();}
     @Override public void onSurfaceTextureAvailable(SurfaceTexture s,int w,int h){

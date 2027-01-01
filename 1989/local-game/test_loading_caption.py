@@ -32,3 +32,14 @@ class CaptionTest(unittest.TestCase):
     def test_empty_frame_or_wrong_words_are_not_the_caption(self):
         with self.assertRaises(AssertionError):self.measure([np.zeros((90,360),np.uint8)])
         with self.assertRaises(AssertionError):self.measure([self.frame()],b'other text')
+
+class HandsFreeTest(unittest.TestCase):
+    def test_two_independent_events_before_input(self):
+        from loading_caption import hands_free
+        attached='Loading caption attached';ready='Play branch ready';tap='First dispatch down ready=true';clear='Loading caption cleared deadline 4501'
+        for reason in ('scene','title','deadline'):
+            self.assertEqual(hands_free([attached,clear.replace('deadline',reason),ready,tap])['reason'],reason)
+        for bad in ([attached,clear.replace('deadline','touch'),ready,tap], [attached,ready,tap,clear], [attached,clear,tap],
+                    [attached,clear,clear,ready,tap], [attached,clear.replace('4501','30000'),ready,tap],
+                    [attached,clear,'Fail open without Play signal',ready,tap]):
+            with self.assertRaises(AssertionError):hands_free(bad)

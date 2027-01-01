@@ -25,10 +25,15 @@ def run(*, reviewed=False):
         r.click(pack.replace('-',' ')+', By bufferclick, '+('Off' if on else 'In use'));r.click('Turn '+('on' if on else 'off'))
     def sign(n,action):
         r.ui.tap(r.tap_sign(n,action));r.opened_game(p);title(p);return r.identity(r.installed_copy(p))['sha256']
+    read_ms={}
     def take(mode,names,tag,args=()):
         assert r.base.foreground()==p;pid=r.shell('pidof',p);assert re.fullmatch(r'\d+',pid)
         out=r.adb('shell','am','instrument','-w','-e','contacts',mode,*args,probe+'/.HeldGesture',timeout=130);assert 'INSTRUMENTATION_CODE: -1' in out,out
         assert r.base.foreground()==p and r.shell('pidof',p)==pid
+        if mode in ('left','right'):
+            elapsed={k:int(ms) for k,ms in re.findall(r'INSTRUMENTATION_RESULT: (\w+ReadMs)=(\d+)',out)}
+            assert set(elapsed)=={mode+'DownReadMs','beforeCancelReadMs'} and all(0<=ms<=2400 for ms in elapsed.values()),out
+            read_ms[tag]=elapsed
         result={}
         for name in names:
             data=r.ui.adb('exec-out','run-as',probe,'cat','files/'+name+'.png');(r.OUT/f'touch-{tag}-{name}.png').write_bytes(data)
@@ -45,12 +50,14 @@ def run(*, reviewed=False):
         obs=dict(nonOwnerPan=intrusion,drag=pan('pressed','dragged'),secondLook=traces['look']['pixels'],emptyLook=traces['emptyLook']['pixels'],lookTracks=traces,idle=pan('rest','still'),postureChanged=crouched(posture_mask(f['up']),posture_mask(f['rest'])))
         print('::notice title=Button and independent look '+tag+'::'+json.dumps(obs),flush=True);assert obs['idle']<2.5;return obs
     def stick_test(zone,tag):
+        from ring_readback import observe as ring_readback
         cases=('normal','left','right');f=take(zone,['rest','still','beforeCancel','cancelled',*[n+s for n in cases for s in ('Down','','Held','Up')]],tag)
         points={k:white_disk(v,full_screen=True)['center'] for k,v in f.items()};origin=points['still'];assert math.dist(origin,(210,522))<8
         expected={'left':(492,570),'right':(1010,536),'normal':origin};down={k:points[k+'Down'] for k in cases};assert all(math.dist(down[k],expected[k] if k==zone else origin)<8 for k in cases),down
         assert math.dist(points['beforeCancel'],expected[zone])<8 and math.dist(points['cancelled'],origin)<6
         dy={k:points[k+'Held'][1]-down[k][1] for k in cases};factor,_=room_scale(f[zone],f[zone+'Held']);idle,_=room_scale(f['rest'],f['still'])
-        obs=dict(zone=zone,down=down,beforeCancel=points['beforeCancel'],cancelled=points['cancelled'],**dy,releasedError=max(math.dist(points[k+'Up'],origin) for k in cases),heldScale=factor)
+        other='right' if zone=='left' else 'left';assert math.dist(points[other+'Held'],origin)<6 and abs(points[zone+'Held'][0]-expected[zone][0])<8
+        obs=dict(zone=zone,down=down,stationaryDownReadMs=read_ms[tag],ring=ring_readback(f,points,zone),beforeCancel=points['beforeCancel'],cancelled=points['cancelled'],**dy,releasedError=max(math.dist(points[k+'Up'],origin) for k in cases),heldScale=factor)
         print('::notice title=Configured movement '+tag+'::'+json.dumps(obs),flush=True);assert factor-1>max(.003,3*abs(1-idle)+.002);return obs
     def simultaneous(tag):
         steps=['walkingLook'+str(i) for i in range(1,7)];f=take('walkCrouch',['rest','still','advancing','preCrouch','postCrouch','stillWalking','walkEnded',*steps],tag)
@@ -69,7 +76,7 @@ def run(*, reviewed=False):
         r.home();toggle(buttons,True);game=sign(2,'Update');change_zone();start_room(r,p,intro);modes['both']=dict(game=game,stick=stick_test('right','switched'))
         leave_for_cold(r,p);r.base.start(p,r.STATS_ACTIVITY);title(p);start_room(r,p,intro);modes['both']['button']=button_test('both');leave_for_cold(r,p);r.base.start(p,r.STATS_ACTIVITY);title(p);start_room(r,p,intro);modes['both']['simultaneous']=simultaneous('simultaneous')
     finally:r.adb('uninstall',probe)
-    (r.OUT/'touch-mods.json').write_text(json.dumps(dict(touchProtocol=2,modes=modes,playerSha256=r.sha256(r.MANAGER),edition=r.EDITION,source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID'])),indent=2)+'\n')
+    (r.OUT/'touch-mods.json').write_text(json.dumps(dict(touchProtocol=3,modes=modes,playerSha256=r.sha256(r.MANAGER),edition=r.EDITION,source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID'])),indent=2)+'\n')
 
 if __name__=='__main__':
     assert sys.argv[1:] in ([],['--reviewed-player'])

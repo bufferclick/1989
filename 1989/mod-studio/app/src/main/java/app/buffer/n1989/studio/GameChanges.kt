@@ -8,7 +8,7 @@ import java.util.Properties
 /** Only payload settings which change the packaged game belong in these stamps.
  * A renderer request, HUD live save, preview, or disabled song import is not a build. */
 internal object GameChanges {
-    const val RUNTIME_REVISION="play-settings/2"
+    const val RUNTIME_REVISION="play-settings/3"
     fun library(s:Stack)=hash(buildString {
         for(r in s.rows)append(r.id).append(':').append(r.on).append(':').append(r.bundle).append(':').append(Library.legacyKey(r.manifest)).append('\n')
         append(s.branding.name).append(':').append(s.icon?.let(::hash))

@@ -40,3 +40,17 @@ def caption(video,shot):
             count+=1
     assert count,('Text-only loading caption not read as wait a sec :3',sorted(set(readings.values()))[:15])
     return 'wait a sec :3',count
+
+
+def hands_free(lines):
+    """Same cold PID. Bounded automatic removal, real title, THEN first touch.
+    A fired timeout for the caption is legitimate; a timeout for the game is not.
+    """
+    attached='Loading caption attached';ready='Play branch ready'
+    hidden=[(i,re.fullmatch(r'Loading caption cleared (scene|title|deadline) (\d+)',s))
+            for i,s in enumerate(lines) if s.startswith('Loading caption cleared ')]
+    inputs=[i for i,s in enumerate(lines) if s.startswith('First dispatch down ')]
+    assert len(hidden)==len(inputs)==lines.count(attached)==lines.count(ready)==1
+    i,m=hidden[0];assert m and lines.index(attached)<i<lines.index(ready)<inputs[0] and 'Fail open without Play signal' not in lines
+    ms=int(m[2]);assert 0<=ms<=5500,('Caption remained visible beyond its deadline',ms)
+    return dict(reason=m[1],visibleMs=ms,beforeFirstTouch=True)
