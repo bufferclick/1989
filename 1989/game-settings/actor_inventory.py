@@ -9,7 +9,8 @@ from recipe import ASSET,stock_zip
 def inspect(apk):
     with stock_zip(apk) as z:level=Level(z,z.read(ASSET))
     bank=Bank(level.sf,level);sf=bank.sf
-    def log(name,row):print('::notice title='+name+'::'+json.dumps(row,separators=(',',':')),flush=True)
+    records={}
+    def log(name,row):records.setdefault(name,[]).append(row)
     def target(v):
         if isinstance(v,list):return [target(x) for x in v][:12]
         if not isinstance(v,dict) or 'm_PathID' not in v:return v
@@ -20,7 +21,7 @@ def inspect(apk):
     for o in sf.objects.values():
         if o.type.name in ('MeshRenderer','SkinnedMeshRenderer'):
             v=o.read_typetree();path=level.path(v['m_GameObject']['m_PathID']);
-            if path.startswith('Entities/Granny-Stuff/GrannyParent/'):
+            if path.startswith('Entities/Granny-Stuff/GrannyParent/GrannyTest6/'):
                 log('Living visual component',[path,o.path_id,o.type.name,bool(v['m_Enabled']),v.get('m_Mesh'),v['m_Materials']]);
         if o.type.name!='MonoBehaviour':continue
         asm,name=level.script(o);go=o.parse_monobehaviour_head().m_GameObject.m_PathID;path=level.path(go)
@@ -30,4 +31,18 @@ def inspect(apk):
     for g,name in level.names.items():
         path=level.path(g)
         if re.search(r'grandpa.*(spawn|startpos)|(spawn|startpos).*grandpa',path,re.I) and len(path.split('/'))<8:log('Grandpa marker',[path,[round(v,2) for v in bank.world(level.tr[g].path_id)]])
+    for name,rows in records.items():
+        if name=='Actor and input bindings':
+            for row in rows:
+                if row[0]=='EnemyController':logrow=json.dumps(row,separators=(',',':'));print('::notice title=Enemy destinations::'+logrow)
+            rows=[[r[0],r[1],list(r[2])] for r in rows if r[0]!='EnemyController']
+        print('::notice title='+name+'::'+json.dumps(rows,separators=(',',':'))[:11000])
+    nodes=[(bank.world(tr.path_id),level.path(go)) for go,tr in level.tr.items() if re.search('crossbow|garage|backyard|carbody|weaponsroom|weaponroom|saferoom|kitchen|sauna|playhouse|livingroom|sewer|basement|groundfloor',level.names[go],re.I)]
+    import math
+    near={}
+    for tr in level.tr.values():
+        path=bank.path(tr.path_id)
+        if re.search('grandpa(startpos|spawn)|grandpa_spawnpoints/|grandpastart',path,re.I):
+            p=bank.world(tr.path_id);near[path]=[[round(math.dist(p,q),2),n] for q,n in sorted(nodes,key=lambda v:math.dist(p,v[0]))[:4]]
+    print('::notice title=Nearby location landmarks::'+json.dumps(near,separators=(',',':'))[:9000])
 if __name__=='__main__':inspect(Path(sys.argv[1]))
