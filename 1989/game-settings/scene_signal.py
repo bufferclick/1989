@@ -5,7 +5,7 @@ from scene import ref
 from recipe import require
 
 def signal(bank,level,parent,label,route,slider):
-    require(route in ('hud-ready','stick-ready','crouch-ready','touch/paused'),'Unknown local scene event');sf=bank.sf
+    require(route in ('hud-ready','stick-ready','crouch-ready','touch/paused','touch/posture-8307','touch/posture-8726'),'Unknown local scene event');sf=bank.sf
     src=next(o for o in level.shared.objects.values() if o.type.name=='AnimationClip');idx=bank.new();typ=bank.out.native_type(src)
     bank.out.bodies[idx]=(typ,pulse_clip(sf,[(.001,0.),(.002,1.)],label))
     go,_=bank.trans(label,parent,rect=True);bank.component(go,bank.body('Animation',m_GameObject=ref(go),m_Enabled=1,m_Animation=ref(idx),m_Animations=[ref(idx)],m_PlayAutomatically=True,m_WrapMode=1,m_CullingType=0))

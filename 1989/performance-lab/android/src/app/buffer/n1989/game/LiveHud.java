@@ -21,9 +21,12 @@ final class LiveHud {
     LiveHud(StatsActivity h,FrameLayout root,HudGeometry geometry,boolean better){host=h;this.root=root;this.geometry=geometry;current=better?saved():decode(null);}
     String status(){return host.getSharedPreferences(PlayerPanel.STORE,0).contains(STORE_KEY)?"Controls: saved for gameplay":"Controls: installed layout";}
     boolean open(){return page!=null;}
-    Pad[] layout(){return current;}
+    private Pad floating;
+    Pad pad(int i){return i==0 && floating!=null?floating:current[i];}
+    Pad floatStick(float x,float y){Pad p=new Pad();p.moved=true;p.x=clamp(x,0,1);p.y=clamp(y,0,1);p.size=current[0].size;p.alpha=current[0].alpha;floating=p;applyOne(0,p);return p;}
+    void restoreStick(){if(floating==null)return;floating=null;applyOne(0,current[0]);}
     void atTitle(){inRoom=false;for(boolean[] changed:new boolean[][]{positioned,scaled,faded})java.util.Arrays.fill(changed,false);}
-    void atCanvas(int pad){inRoom=true;current=saved();if(pad>=0)applyOne(pad,current[pad]);else for(int i:new int[]{1,3,4,5})applyOne(i,current[i]);}
+    void atCanvas(int pad){inRoom=true;current=saved();if(pad>=0)applyOne(pad,pad(pad));else for(int i:new int[]{1,3,4,5})applyOne(i,current[i]);}
     private Pad[] saved(){return decode(host.getSharedPreferences(PlayerPanel.STORE,0).getString(STORE_KEY,host.hudSeed()));}
     private static Pad[] decode(String text){
         Pad[] p=new Pad[6];JSONArray rows=null;try{if(text!=null&&!text.isEmpty())rows=new JSONArray(text);}catch(JSONException ignored){}
