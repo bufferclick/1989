@@ -115,6 +115,11 @@ public final class HeldGesture extends Instrumentation {
     }
     private void begin(int x,int y){xs[0]=x;ys[0]=y;down=SystemClock.uptimeMillis();event(MotionEvent.ACTION_DOWN,1);}
     private void slide(int id,int dx,int dy){for(int i=0;i<8;i++){xs[id]+=dx/8f;ys[id]+=dy/8f;event(MotionEvent.ACTION_MOVE,fingers);SystemClock.sleep(32);}}
+    // The unowned look gesture must span multiple Unity input frames on a slow
+    // software renderer. Do not pick a frame based on measured camera motion.
+    private void look(int id,int dx) {
+        for(int i=0;i<12;i++){xs[id]+=dx/12f;event(MotionEvent.ACTION_MOVE,fingers);SystemClock.sleep(85);}
+    }
     private void released(String label)throws IOException {
         long end=SystemClock.uptimeMillis()+8500;do{requireGame();Bitmap b=ui.takeScreenshot();if(b==null)throw new IOException("No foreground frame");
             try{if(b.getConfig()==Bitmap.Config.HARDWARE){Bitmap copy=b.copy(Bitmap.Config.ARGB_8888,false);b.recycle();b=copy;}if(Math.abs(stickCenter(b)-522)<=5){try(FileOutputStream f=new FileOutputStream(new File(getTargetContext().getFilesDir(),label+".png"))){if(!b.compress(Bitmap.CompressFormat.PNG,100,f))throw new IOException("No released frame");}return;}}finally{b.recycle();}SystemClock.sleep(140);
@@ -128,11 +133,11 @@ public final class HeldGesture extends Instrumentation {
         if(mode.equals("button")){
             begin(164,166);shot("pressed");slide(0,104,0);shot("dragged");
             event(MotionEvent.ACTION_UP,1);awaitFrame("up",Integer.parseInt(controls.getString("crouched")),522);
-            begin(164,166);SystemClock.sleep(420);slide(0,104,0);event(MotionEvent.ACTION_POINTER_DOWN|(1<<MotionEvent.ACTION_POINTER_INDEX_SHIFT),2);shot("second");slide(1,36,0);shot("look");
+            begin(164,166);SystemClock.sleep(420);slide(0,104,0);event(MotionEvent.ACTION_POINTER_DOWN|(1<<MotionEvent.ACTION_POINTER_INDEX_SHIFT),2);shot("second");look(1,96);shot("look");
             event(MotionEvent.ACTION_POINTER_UP|(1<<MotionEvent.ACTION_POINTER_INDEX_SHIFT),2);event(MotionEvent.ACTION_UP,1);SystemClock.sleep(900);
             // The door-hand rect exists in the signed scene but is inactive in
             // this empty bedroom. Starting a right-side look there must still work.
-            begin(1287,242);shot("emptyDown");slide(0,36,0);shot("emptyLook");event(MotionEvent.ACTION_UP,1);
+            begin(1287,242);shot("emptyDown");look(0,-96);shot("emptyLook");event(MotionEvent.ACTION_UP,1);
         }else if(mode.equals("left")||mode.equals("right")){
             if(mode.equals("left")){stick("left",492,570);stick("right",1010,536);}else{stick("right",1010,536);stick("left",492,570);}stick("normal",210,522);
         }else throw new IOException("Unknown fixed contact trial");

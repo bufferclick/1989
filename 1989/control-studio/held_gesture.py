@@ -101,9 +101,15 @@ def posture_readback(frames):
     return masks
 
 
-def install_probe():
+def install_probe(*, reviewed=False):
     import device_studio as r
-    assert r.M.endswith('.rehearsal') and r.shell('getprop','ro.kernel.qemu')=='1'
+    assert r.shell('getprop','ro.kernel.qemu')=='1' and os.environ['RUNNER_ENVIRONMENT']=='github-hosted'
+    if reviewed:
+        import hashlib
+        ticket=json.loads((Path(__file__).resolve().parents[1]/'mod-studio/publish/public-issue.json').read_bytes())
+        assert r.M=='app.buffer.n1989.player' and r.EDITION==ticket['edition']=='26.23'
+        assert hashlib.sha256(r.MANAGER.read_bytes()).hexdigest()==ticket['apkSha256']
+    else:assert r.M.endswith('.rehearsal')
     assert 'Success' in r.adb('install','-t',Path(os.environ['RUNNER_TEMP'])/'input-check.apk')
 
 

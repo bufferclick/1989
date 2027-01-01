@@ -13,11 +13,11 @@ from held_gesture import start_room,install_probe,room_transform,room_scale,post
 from layout_vision import white_disk
 
 
-def run():
+def run(*, reviewed=False):
     p=r.COPY;intro=r.intro_tools();probe='app.buffer.n1989.inputcheck'
-    assert r.M.endswith('.rehearsal') and r.shell('getprop','ro.kernel.qemu')=='1'
+    assert (r.M=='app.buffer.n1989.player' if reviewed else r.M.endswith('.rehearsal')) and r.shell('getprop','ro.kernel.qemu')=='1'
     r.shell('setprop','log.tag.RotoControls','DEBUG')
-    r.install_stock(r.APK);assert 'Success' in r.adb('install',r.MANAGER);r.home();install_probe()
+    r.install_stock(r.APK);assert 'Success' in r.adb('install',r.MANAGER);r.home();install_probe(reviewed=reviewed)
     buttons='No-Annoying-Controls';stick='Dynamic-Joystick'
     def add(pack):
         f=r.OUT/(pack+'.roto');r.ui.push(f,f.name);r.add(f.name)
@@ -57,10 +57,11 @@ def run():
         r.home();toggle(buttons,True);game=sign(2,'Update');change_zone();start_room(r,p,intro);modes['both']=dict(game=game,stick=stick_test('right','switched'))
         leave_for_cold(r,p);r.base.start(p,r.STATS_ACTIVITY);title(p);start_room(r,p,intro);modes['both']['button']=button_test('both')
     finally:r.adb('uninstall',probe)
-    (r.OUT/'touch-mods.json').write_text(json.dumps(dict(modes=modes,edition=r.EDITION,source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID'])),indent=2)+'\n')
+    (r.OUT/'touch-mods.json').write_text(json.dumps(dict(modes=modes,playerSha256=r.sha256(r.MANAGER),edition=r.EDITION,source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID'])),indent=2)+'\n')
 
 if __name__=='__main__':
-    try:run()
+    assert sys.argv[1:] in ([],['--reviewed-player'])
+    try:run(reviewed=bool(sys.argv[1:]))
     except Exception:
         pid=r.shell('pidof',r.COPY)
         if re.fullmatch(r'\d+',pid):

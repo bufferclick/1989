@@ -122,7 +122,8 @@ def move_to(pred,down):
         shell('input','swipe',x,str(z if down else a),x,str(a if down else z),'280')
     raise AssertionError('Control not visible: '+str(desc(nodes)))
 
-def control(name,down=True):return move_to(lambda n:n.get('package')==PKG and label(n)==name and n.get('enabled')=='true',down)
+def control(name,down=True):
+    return move_to(lambda n:n.get('package')==PKG and name in (n.get('text'),n.get('content-desc')) and n.get('enabled')=='true',down)
 
 def enter_note(text,kind=None):
     assert re.fullmatch(r'[A-Za-z0-9 ]+',text)

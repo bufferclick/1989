@@ -34,10 +34,14 @@ def select_together(names):
     for n in names:ui.push(D/n,folder+'/'+n)
     open_files()
     in_files(lambda n:True)
-    if not any(ui.files(n) and n.get('text')==folder for n in ui.tree()):
+    # Do not mistake a breadcrumb for a directory row on the second selection.
+    def title(text):return lambda n:n.get('text')==text and n.get('resource-id','').endswith('/title')
+    inside=any(ui.files(n) and title(names[0])(n) for n in ui.tree()) and any(ui.files(n) and n.get('text')==folder and not title(folder)(n) for n in ui.tree())
+    if not inside and not any(ui.files(n) and title(folder)(n) for n in ui.tree()):
         ui.tap(in_files(lambda n:ui.label(n) in ('Show roots','Open navigation drawer','Show locations')))
         ui.tap(in_files(lambda n:n.get('text')=='Downloads' and n.get('resource-id','').endswith('/title')))
-    ui.tap(in_files(lambda n:n.get('text')==folder));in_files(lambda n:n.get('text')==names[0])
+    if not inside:ui.tap(in_files(title(folder)))
+    in_files(title(names[0]))
     grid=next((n for n in ui.tree() if ui.files(n) and ui.label(n)=='List view'),None)
     if grid is not None:ui.tap(grid)
     item=lambda name:in_files(lambda n:n.get('text')==name)

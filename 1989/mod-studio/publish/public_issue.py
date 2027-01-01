@@ -50,7 +50,7 @@ def verify_android(apk, tools, version, signer):
     check(identity and identity.groups() == (PACKAGE, str(edition_code(version)), version), 'Wrong Android package or edition')
     check('application-debuggable' not in info and "application-label:'1989'" in info and
           "launchable-activity: name='app.buffer.n1989.studio.ModStudio'" in info and "sdkVersion:'26'" in info,
-          'Not the production 26.22 Android player')
+          'Not the production Android player')
 
 
 def download(url, path, size):
@@ -128,17 +128,22 @@ def issue(folder):
     retention(api,job['id'],saves,src,run,prior,m)
     app = folder/NAME; app.write_bytes(apk)
     verify_android(app, Path(os.environ['ANDROID_HOME'])/'build-tools/35.0.0', version, signer)
+    publish_verified(folder, app, proof, signer, version, previous, src, target)
+
+
+def publish_verified(folder, app, proof, signer, version, previous, src, target):
+    apk = app.read_bytes(); tag = '1989-player-v'+version
     feed = dict(schema=1, channel='stable', package=PACKAGE, version=version, versionCode=edition_code(version),
                 bytes=len(apk), apk='downloads/'+NAME, sha256=sha(apk), signerSha256=signer)
     manifest = folder/'latest.json'; manifest.write_text(json.dumps(feed, indent=2)+'\n')
-    device = folder/'tested-player.json'; device.write_bytes(proof)  # original step 18 record, not an all-green claim
+    device = folder/'tested-player.json'; device.write_bytes(proof)  # actual installed-player record, not an all-green claim
     files = [app, manifest, device]
     if any(r['ref']=='refs/tags/'+tag for r in api('git/matching-refs/tags/'+tag)):
         check_public(tag,target,files,folder); return  # verify only; never overwrite
     check_stable_predecessor(version, signer, folder, previous)
     check(api('git/ref/heads/'+BRANCH)['object']['sha'] == target, 'Publication request was superseded')
     notes = folder/'notes.md'
-    notes.write_text((HERE/'public-26.22-notes.md').read_text()+f'\nAPK SHA-256: `{sha(apk)}` · [source](https://github.com/{REPO}/commit/{src})\n')
+    notes.write_text((HERE/f'public-{version}-notes.md').read_text()+f'\nAPK SHA-256: `{sha(apk)}` · [source](https://github.com/{REPO}/commit/{src})\n')
     gh('release','create',tag,*map(str,files),'--repo',REPO,'--target',target,'--latest=false',
        '--title',f'1989 {version} for Android','--notes-file',str(notes))
     check_public(tag,target,files,folder)

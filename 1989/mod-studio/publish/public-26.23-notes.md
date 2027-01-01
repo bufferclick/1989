@@ -1,0 +1,9 @@
+[Download 1989 26.23 for Android](https://github.com/bufferclick/1989/releases/download/1989-player-v26.23/1989.apk). This is the signed update to the existing player, **not** a game APK. Update in place. Do not uninstall or clear app data.
+
+- **No Annoying Controls** keeps a drag that starts on a gameplay button with that button. A separate finger can still look around.
+- **Dynamic Joystick** keeps the normal stick. Start and drag elsewhere in the selected zone for relative movement. The default is exactly the bottom-left quarter. Choose a different zone in the game’s Mod Menu.
+- **Better Controls 1.1** uses a full-viewport editor. Select a button for size and opacity. Reset asks for confirmation. A new mod revision is an offer, not an automatic replacement.
+
+The packs are separate downloads, not bundled in the APK. After the mod release, open **Add mod → Published mods** or import the individual `.roto` files. Review an offered revision before replacing it. To apply game changes, sign for the **same** game copy and confirm Android’s **Update**.
+
+**Test scope:** the [original automatic qualification](https://github.com/bufferclick/1989/actions/runs/53036713390) failed. This is an explicitly requested release of that same production-signed APK, not a claim that every suite passed. Both [populated in-place upgrades](https://github.com/bufferclick/1989/actions/runs/53036713316/job/164226035891) passed. The independent player and touch checks were replayed on the selected APK. The [scene-backed library test](https://github.com/bufferclick/1989/actions/runs/53036713243) recorded a 764 ms presentation gap and did not establish its before/after backdrop match. The stock boot comparison, render benchmark and pursuit trial also did not pass; do not infer a performance improvement or full cold-start coverage from this release.
