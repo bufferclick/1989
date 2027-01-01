@@ -48,7 +48,10 @@ def installed(src,geometry):
     # Byte-compare ALL original run objects (including scripts, layers, bones,
     # physics and animations). Exactly two old objects may differ: the checked
     # renderer pointer above and its nav parent's two extra test-camera children below.
-    assert all(hashlib.sha256(run.objects[i].get_raw_data()).digest()==digest for i,digest in src['unmodified'].items())
+    for i,digest in src['unmodified'].items():
+        if i in src['parts'] and geometry is not None:
+            actual=run.objects[i].read_typetree();assert actual['m_Mesh']=={'m_FileID':0,'m_PathID':0};actual['m_Mesh']=src['parts'][i]['m_Mesh'];assert actual==src['parts'][i], 'Non-visual component edit'
+        else:assert hashlib.sha256(run.objects[i].get_raw_data()).digest()==digest, ('Unexpected original object edit',i)
     parent=run.objects[src['holder']].read_typetree();extras=parent['m_Children'][-len(CAMERAS):];del parent['m_Children'][-len(CAMERAS):]
     assert parent==src['parent'];added=set()
     for ref,name in zip(extras,CAMERAS.values()):
@@ -155,6 +158,10 @@ def check():
     tr,=[o for o in scene.objects.values() if o.type.name=='Transform' and o.read().m_GameObject.m_PathID==agent.read().m_GameObject.m_PathID]
     behaviours=sum(o.type.name.endswith('Collider') or o.type.name in ('Animation','Animator','NavMeshAgent','Rigidbody','CharacterController') for o in scene.objects.values());assert behaviours>10
     src=dict(actor=a.path_id,ref=v['m_Mesh'],renderer=v,stockSurface={i:hashlib.sha256(common.objects[i].get_raw_data()).digest() for i in (67,187)},stockMesh=mesh.get_raw_data(),bind=mesh.read_typetree()['m_BindPose'],names=[b['name'] for b in bones],bundle=hashlib.sha256(stock).hexdigest(),holder=tr.path_id,parent=tr.read_typetree(),unmodified={o.path_id:hashlib.sha256(o.get_raw_data()).digest() for o in scene.objects.values() if o.path_id not in (a.path_id,tr.path_id)})
+    from skin_recipe import costume_parts
+    from survey import Level
+    with zipfile.ZipFile(r.APK) as z:parts=costume_parts(Level(z,stock))
+    src['parts']={i:scene.objects[i].read_typetree() for i,_,_ in parts}
     del stock,data,scene,mesh,common,a
     # First verify the disposable API-34 device, unlock its Android user and
     # finish stock installation. Downloads is not guaranteed to exist at boot.

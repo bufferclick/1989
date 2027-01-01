@@ -37,7 +37,7 @@ def inspect(apk):
                 if row[0]=='EnemyController':logrow=json.dumps(row,separators=(',',':'));print('::notice title=Enemy destinations::'+logrow)
             rows=[[r[0],r[1],list(r[2])] for r in rows if r[0]!='EnemyController']
         print('::notice title='+name+'::'+json.dumps(rows,separators=(',',':'))[:11000])
-    nodes=[(bank.world(tr.path_id),level.path(go)) for go,tr in level.tr.items() if re.search('crossbow|garage|backyard|carbody|weaponsroom|weaponroom|saferoom|kitchen|sauna|playhouse|livingroom|sewer|basement|groundfloor',level.names[go],re.I)]
+    nodes=[(bank.world(tr.path_id),level.path(go)) for go,tr in level.tr.items() if level.path(go).startswith("Granny's House/") and re.search('crossbow|garage|backyard|carbody|weaponsroom|weaponroom|saferoom|kitchen|sauna|playhouse|livingroom|sewer|basement|groundfloor',level.names[go],re.I)]
     import math
     near={}
     for tr in level.tr.values():

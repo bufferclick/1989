@@ -101,6 +101,30 @@ def mesh_reference(level,o,body):
     return at,old,ma,before
 
 
+def costume_parts(level):
+    """Suppress the old visible pieces, not their GameObjects. Some seasonal
+    scripts toggle renderers later, so clear just the paired MeshFilter's PPtr.
+    No collider, bone, particle system, weapon logic or ragdoll is edited."""
+    from selector import normal
+    root=LIVE.rsplit('/',1)[0]+'/SlendrinaMom/'
+    result=[];names=set()
+    for obj in level.sf.objects.values():
+        if obj.type.name!='MeshFilter':continue
+        row=obj.read_typetree();go=row['m_GameObject']['m_PathID'];path=level.path(go)
+        if not path.startswith(root) or not any(level.sf.objects[c['component']['m_PathID']].type.name=='MeshRenderer' for c in level.sf.objects[go].read_typetree()['m_Component']):continue
+        mesh=row['m_Mesh'];old=struct.pack('<iq',mesh['m_FileID'],mesh['m_PathID'])
+        if not mesh['m_PathID']:continue
+        row['m_Mesh']=ref(0);before=obj.get_raw_data();after=encode(normal(obj),row,level.sf)
+        at=one((m.start() for m in re.finditer(re.escape(old),before) if before[:m.start()]+bytes(12)+before[m.end():]==after),'Cosmetic mesh field')
+        result.append((obj.path_id,obj.byte_start+at,old));names.add(path.rsplit('/',1)[-1])
+    require({'Hair','Tand','Eyes','EyesLock','BatBloody','GrannyLleg2','GrannyRleg2'}<=names,'Different living costume');return result
+
+
+def skin_parameter(row,field,at,expected):
+    if field=='stockParts':row.setdefault(field,[]).append([at,*struct.unpack('<iq',expected)])
+    else:row[field]=at
+
+
 class ComposedSkin:
     """Append to the *result* of the other scene authors. Re-resolve each ID and
     relocate retained parameters; never merge independently serialized headers.
@@ -110,6 +134,7 @@ class ComposedSkin:
     def __init__(self,level,data):
         self.level,self.data,self.titles,self.meshes=level,data,{},{}
         obj=one((o for o in level.sf.objects.values() if o.type.name=='SkinnedMeshRenderer' and level.path(o.read().m_GameObject.m_PathID)==LIVE),'Living renderer')
+        self.costume=costume_parts(level)
         self.ref,self.old,self.material,self.matold=mesh_reference(level,obj,data['level1'])
 
     def append(self,previous):
@@ -122,9 +147,11 @@ class ComposedSkin:
         add_mesh,new,ix,verts,count,atlas=self.meshes[key]
         at=retained_interval(self.ref,len(self.old),previous['level1'])
         ma=retained_interval(self.material,8,previous['level1'])
-        extra={'level0':add_title,COMMON:add_mesh,'level1':sorted([(at,len(self.old),self.old),(ma,8,self.matold)])}
+        parts=[(retained_interval(off,len(v),previous['level1']),len(v),v) for _,off,v in self.costume]
+        extra={'level0':add_title,COMMON:add_mesh,'level1':sorted([(at,len(self.old),self.old),(ma,8,self.matold),*parts])}
         ops={n:compose(len(self.data[n]),previous[n],extra[n]) for n in previous}
         params=[('albedoAt',COMMON,atlas,bytes(ATLAS_BYTES)),('materialAt','level1',ma,self.matold),('skinUri','level0',link,URI.encode()),('meshAt','level1',at,self.old),('drawCountAt',COMMON,count,struct.pack('<I',INDICES)),('indicesAt',COMMON,ix,bytes(INDICES*2)),('verticesAt',COMMON,verts,bytes(VERTICES*72))]
+        params.extend(('stockParts','level1',off,v) for off,_,v in parts)
         return ops,extra,new,params
 
 
@@ -142,9 +169,12 @@ def build(apk, world, dest, observe=False):
             require(os.environ.get('SKIN_DEVICE')=='non-shipping-observer','Test-only camera is not available to a normal build')
             from observe import add_camera
             run=add_camera(level,o)
-        mapped=retained_interval(at,8,run);ma=retained_interval(ma,8,run);ops={'level0':title,COMMON:edits,'level1':compose(len(level1),run,sorted([(mapped,8,old),(ma,8,matold)]))};blocks,growth=plan(raw,ops,presentation=True);_,_,rows,banks=directory(raw);pos=starts(rows,blocks)
+        parts=[(retained_interval(off,len(v),run),len(v),v) for _,off,v in costume_parts(level)]
+        mapped=retained_interval(at,8,run);ma=retained_interval(ma,8,run);ops={'level0':title,COMMON:edits,'level1':compose(len(level1),run,sorted([(mapped,8,old),(ma,8,matold),*parts]))};blocks,growth=plan(raw,ops,presentation=True);_,_,rows,banks=directory(raw);pos=starts(rows,blocks)
         for name,bank,off,n in [('albedoAt',COMMON,atlas,ATLAS_BYTES),('materialAt','level1',ma,8),('skinUri','level0',link,len(URI)),('meshAt','level1',mapped,8),('drawCountAt',COMMON,count,4),('indicesAt',COMMON,i_at,2*INDICES),('verticesAt',COMMON,v_at,72*VERTICES)]:
             row,a=param(blocks,pos,bank_start(banks,bank,growth)+off,n);row[name]=a
+        for off,n,expected in parts:
+            row,a=param(blocks,pos,bank_start(banks,'level1',growth)+off,n);skin_parameter(row,'stockParts',a,expected)
         wake=json.loads((HERE/'mod-studio/app/src/main/recipes/wake.json').read_bytes());headers={}
         for w,g in ((False,False),(True,False),(False,True),(True,True)):
             other=[dict(r,size=r['layout'][0]) for r in ((wake['blocks'] if w else [])+(world['blocks'] if g else []))];full=blocks+other

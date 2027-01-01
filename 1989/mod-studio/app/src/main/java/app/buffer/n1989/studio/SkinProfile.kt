@@ -59,7 +59,10 @@ internal object SkinProfile {
     fun apply(block:JSONObject,data:ByteArray,mesh:SkinMesh?,id:Long,manager:String,profile:String){
         fun url(m:String,p:String)="roto1989://$m/textures?profile=$p&pad=".padEnd(190,'0').toByteArray(Charsets.US_ASCII)
         if(block.has("skinUri")){require(manager in setOf("app.buffer.n1989.player","app.buffer.n1989.player.rehearsal")&&BetterLayout.validScope(profile));val at=block.getInt("skinUri");val old=url("app.buffer.n1989.player","global");require(data.copyOfRange(at,at+old.size).contentEquals(old));val link=url(manager,profile);require(link.size==190);link.copyInto(data,at)}
-        if(mesh==null)return
+        if(mesh==null)return // restoring the original includes every one of its attached parts
+        block.optJSONArray("stockParts")?.let { parts->val b=ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN)
+            for(i in 0 until parts.length()){val row=parts.getJSONArray(i);val off=row.getInt(0);check(b.getInt(off)==row.getInt(1) && b.getLong(off+4)==row.getLong(2));b.putInt(off,0);b.putLong(off+4,0L)}
+        }
         mesh.albedo?.let{rgba->if(block.has("albedoAt"))rgba.copyInto(data,block.getInt("albedoAt"));if(block.has("materialAt")){val b=ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN);val at=block.getInt("materialAt");check(b.getLong(at)==67L);b.putLong(at,id+2)}}
         if(block.has("verticesAt"))mesh.vertices.copyInto(data,block.getInt("verticesAt"));if(block.has("indicesAt"))mesh.indices.copyInto(data,block.getInt("indicesAt"))
         if(block.has("drawCountAt")){val b=ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN);val a=block.getInt("drawCountAt");require(b.getInt(a)==SkinMesh.NI);b.putInt(a,mesh.triangles*3)}

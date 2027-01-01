@@ -35,7 +35,7 @@ def build(apk,world,existing_intro,hud_out=None,skin_dir=None):
             from bundle import pack_reservation
         if skin_dir:
             require(hud_out is not None,'Mixed visual layouts require the HUD author')
-            sys.path.insert(0,str(HERE/'skin-studio'));from skin_recipe import ComposedSkin
+            sys.path.insert(0,str(HERE/'skin-studio'));from skin_recipe import ComposedSkin,skin_parameter
             visual=ComposedSkin(level,data)
         written=set()
         def package(merged,added,t,i,hud=None,skin=()):
@@ -63,11 +63,13 @@ def build(apk,world,existing_intro,hud_out=None,skin_dir=None):
                 for a,name,op,stock in fields:
                     r,at=param(blocks,pos,start+a,4);r.setdefault('hud',[]).append([at,name,op,stock])
             for field,bank,offset,expected in skin:
-                r,at=param(blocks,pos,bank_start(banks,bank,growth)+offset,len(expected));r[field]=at
+                r,at=param(blocks,pos,bank_start(banks,bank,growth)+offset,len(expected));skin_parameter(r,field,at,expected)
             for row in blocks:
                 n,c,f=row['layout'];at=row['sourceAt'];b=apply_edits(expand(raw[at:at+c],f&63,n),[(p,k,base64.b64decode(v)) for p,k,v in row['edits']]);require(sha(b)==row['after'],'Output block changed')
                 for field,_,_,expected in skin:
+                    if field=='stockParts':continue
                     if field in row:require(b[row[field]:row[field]+len(expected)]==expected,'Wrong composed '+field)
+                for off,f,m in row.get('stockParts',[]):require(struct.unpack_from('<iq',b,off)==(f,m),'Wrong composed costume field')
                 for off,_,_,stock in row.get('hud',[]):require(struct.unpack_from('<f',b,off)==(stock,),'Wrong HUD parameter')
                 for off,v in row.get('introArgs',[]):require(struct.unpack_from('<f',b,off)==(v,),'Wrong composed intro speed')
                 if 'restoreAt' in row:require(struct.unpack_from('<f',b,row['restoreAt'])==(1.,),'Not a base clock')

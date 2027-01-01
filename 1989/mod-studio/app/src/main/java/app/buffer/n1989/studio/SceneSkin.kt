@@ -79,14 +79,16 @@ internal object SceneSkin {
             free.clear()
         }
         val smooth by lazy { StaticWeights(dest,rest) }
-        var staticFit:Basis?=null
+        var upright:UprightFit?=null;var staticFit:Basis?=null
         if(free.isNotEmpty()){
             // Fit an unrigged, glTF Y-up scene to the game body. Only its visual gets
             // blended segment weights; this is not importing physics or animation.
             var lo=V3(Double.POSITIVE_INFINITY,Double.POSITIVE_INFINITY,Double.POSITIVE_INFINITY);var hi=lo*(-1.0)
             for(p in parts){val m=free[p.node]?:continue;for(i in 0 until p.pos.count){val v=m.point(p.pos.vec(i));lo=V3(min(lo.x,v.x),min(lo.y,v.y),min(lo.z,v.z));hi=V3(max(hi.x,v.x),max(hi.y,v.y),max(hi.z,v.z))}}
             val head=rest[dest.getValue("Bip01 Head")];val foot=(rest[dest.getValue("Bip01 L Foot")]+rest[dest.getValue("Bip01 R Foot")])*.5
-            val frame=Basis.frame(rest[dest.getValue("Bip01 R UpperArm")]-rest[dest.getValue("Bip01 L UpperArm")],head-foot);val scale=(head-foot).length()/max(max(hi.y-lo.y,(hi.x-lo.x)*.35),(hi.z-lo.z)*.35).also{need(it>1e-9,"Empty static mesh bounds")}
+            val frame=Basis.frame(rest[dest.getValue("Bip01 L UpperArm")]-rest[dest.getValue("Bip01 R UpperArm")],head-foot);val scale=(head-foot).length()/max(max(hi.y-lo.y,(hi.x-lo.x)*.35),(hi.z-lo.z)*.35).also{need(it>1e-9,"Empty static mesh bounds")}
+            val height=hi.y-lo.y;val wide=(hi.x-lo.x)/height
+            if(height>1e-8 && wide in .70..1.23 && hi.z-lo.z<.46*height)upright=UprightFit(lo,hi,dest,rest)
             val linear=Basis(frame.x*scale,frame.y*scale,frame.z*scale);staticFit=linear.copy(p=foot-linear.vector(V3((lo.x+hi.x)*.5,lo.y,(lo.z+hi.z)*.5)))
         }
         val atlas=SurfaceAtlas(g,parts.map{it.material}.distinct(),pixels)
@@ -106,7 +108,8 @@ internal object SceneSkin {
             val positions=ArrayList<V3>();val normals=ArrayList<V3>();val generated=Array(reduced.vertices.size){ORIGIN}
             for((k,i) in reduced.vertices.withIndex()){
                 val v=p.pos.vec(i);val n=p.normal?.vec(i);var out=ORIGIN;var normal=ORIGIN;val bones=linkedMapOf<Int,Double>()
-                if(rigid!=null){out=rigid.affine.point(v);if(n!=null)normal=rigid.normal(n);if(p.node in attached)bones[rigid.bone]=1.0 else smooth.weights(out,bones)}
+                if(upright!=null && p.node in free){val m=free.getValue(p.node);val mapped=upright.place(m.point(v),n?.let{m.inverse().coords(it)},bones);out=mapped.first;normal=mapped.second}
+                else if(rigid!=null){out=rigid.affine.point(v);if(n!=null)normal=rigid.normal(n);if(p.node in attached)bones[rigid.bone]=1.0 else smooth.weights(out,bones)}
                 else{val ws=requireNotNull(p.weights);var sum=0.0;for(c in 0..3){val w=ws.f(i,c).toDouble();need(w>=0 && w.isFinite(),"Invalid bone weight");if(w==0.0)continue;val m=influence(i,c);sum+=w;out+=m.affine.point(v)*w;if(n!=null)normal+=m.normal(n)*w;bones[m.bone]=(bones[m.bone]?:0.0)+w};need(sum>.0001,"Vertex with no active bone");out*=1/sum;bones.replaceAll{_,v0->v0/sum}}
                 need(out.length()<1000,"Model lies outside the fitted character bounds");positions+=out;normals+=normal
                 val dst=base+k;for((c,entry) in bones.entries.sortedByDescending{it.value}.withIndex()){val at=SkinMesh.NV*40+dst*32+c*4;vb.putFloat(at,entry.value.toFloat());vb.putInt(at+16,entry.key)}
