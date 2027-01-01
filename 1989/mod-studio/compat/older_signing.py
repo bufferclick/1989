@@ -1,6 +1,7 @@
 """Real signing screen on an empty older AVD. Never suppress installer confirmation.
 An x86-only Oreo image can exercise signing via Files, but cannot run the ARM game.
 """
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -68,7 +69,9 @@ def installed(expected):
     with zipfile.ZipFile(file) as z:
         config=z.read('assets/1989-game.properties').decode('ascii').splitlines();assert all(s in config for s in expected)
         with zipfile.ZipFile(r.MANAGER) as manager:
-            host=json.loads(manager.read('assets/frame-meter.json'));assert z.read(host['member'])==manager.read('assets/frame-meter.bin')
+            host=json.loads(manager.read('assets/frame-meter.json'));code=z.read(host['member']);assert code==manager.read('assets/frame-meter.bin')
+            revision,=[line for line in config if line.startswith('runtimeRevision=')]
+            assert revision.rsplit('/',1)[-1]==hashlib.sha256(code).hexdigest()==host['sha256']
     pkg=r.shell('dumpsys','package',r.COPY);dates=re.findall(r'^\s*firstInstallTime=(.+)$',pkg,re.M);assert len(dates)==1
     return dict(package=meta['package'],apk=meta['sha256'],signer=meta['signerSha256'][0],firstInstallTime=dates[0].strip(),config=expected)
 

@@ -187,6 +187,11 @@ public final class HeldGesture extends Instrumentation {
             event(MotionEvent.ACTION_POINTER_UP|(2<<8),3);awaitFrame("postCrouch",crouch,498,true);
             SystemClock.sleep(1000);awaitFrame("stillWalking",crouch,498,true);look("walkingLook",1,65);
             event(MotionEvent.ACTION_POINTER_UP|(1<<8),2);event(MotionEvent.ACTION_UP,1);released("walkEnded");
+        }else if(mode.equals("savedStick")){
+            int cx=Integer.parseInt(controls.getString("cx")),cy=Integer.parseInt(controls.getString("cy"));
+            if(Math.hypot(cx-414,cy-462)>40)throw new IOException("Not the measured Left-Middle stock edit");
+            begin(1010,536);neutralDown("savedDown",1010,536);slide(0,0,-28);shot("savedDrag");SystemClock.sleep(800);shot("savedHeld");
+            event(MotionEvent.ACTION_CANCEL,1);neutralDown("savedRestore",cx,cy);
         }else if(mode.equals("left")||mode.equals("right")){
             if(mode.equals("left")){stick("left",492,570,true);stick("right",1010,536,false);}else{stick("right",1010,536,true);stick("left",492,570,false);}stick("normal",210,522,false);
             begin(mode.equals("left")?492:1010,mode.equals("left")?570:536);neutralDown("beforeCancel",(int)xs[0],(int)ys[0]);event(MotionEvent.ACTION_CANCEL,1);released("cancelled");

@@ -1,0 +1,55 @@
+{
+  "run": 53155425565,
+  "source": "789cedd376e0b484ac2b2de494159ec0cad74a94",
+  "artifact": 18407783412,
+  "archiveDigest": "sha256:8fe9ab4d591c0339ef3302050ce86f864dc13bc9b5d0e45667eb697daba83010",
+  "readback": 53156614048,
+  "readbackJob": 164607546169,
+  "scope": "Isolated 20x scene on API 34 software renderer. Previous three-step vs revised two-step catch-up, one fresh and one same-process Restart Run per condition. Not the mixed signed 7.5x case or a physical-device FPS guarantee.",
+  "windows": {
+    "previous": {
+      "fresh": {
+        "longestGapMs": 3630.67,
+        "over100Ms": 5,
+        "seconds": 9.135,
+        "presents": 6,
+        "intervals": 5,
+        "earnedFPS": 0.66,
+        "medianMs": 764.33,
+        "p95Ms": 3414.0
+      },
+      "restart": {
+        "longestGapMs": 718.4,
+        "over100Ms": 5,
+        "seconds": 2.586,
+        "presents": 6,
+        "intervals": 5,
+        "earnedFPS": 2.32,
+        "medianMs": 427.49,
+        "p95Ms": 515.21
+      }
+    },
+    "paced": {
+      "fresh": {
+        "longestGapMs": 3288.42,
+        "over100Ms": 5,
+        "seconds": 7.43,
+        "presents": 6,
+        "intervals": 5,
+        "earnedFPS": 0.81,
+        "medianMs": 449.43,
+        "p95Ms": 2765.81
+      },
+      "restart": {
+        "longestGapMs": 670.06,
+        "over100Ms": 5,
+        "seconds": 2.508,
+        "presents": 6,
+        "intervals": 5,
+        "earnedFPS": 2.39,
+        "medianMs": 372.2,
+        "p95Ms": 649.03
+      }
+    }
+  }
+}

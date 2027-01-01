@@ -8,7 +8,8 @@ from PIL import Image
 
 
 def costume_score(frame,label):
-    patch=frame.convert('RGB').crop((270,10,1200,695));patch.thumbnail((220,160))
+    w,h=frame.size;assert w==2*h
+    patch=frame.convert('RGB').crop((round(w*270/1440),round(h*10/720),round(w*1200/1440),round(h*695/720)));patch.thumbnail((220,160))
     if label=='dio':return sum(r>42 and r>g*1.65 and b>g*1.20 and r>b*.94 for r,g,b in patch.getdata())
     if label=='hierophant':return sum(g>42 and g>r*1.25 and g>b*1.05 for r,g,b in patch.getdata())
     raise ValueError(label)
@@ -31,6 +32,20 @@ def ensure_granny(r,p,intro,label):
 
 
 def record(r,p,intro,label):
+    from encounter_clip import film,excerpt
+    video=None
+    try:
+        # ADB swipes and still captures left gaps in the approach to the door.
+        # Film the unmodified game camera continuously as well as reading stills.
+        with film(r,p,label) as video:result=route(r,p,intro,label)
+        result['excerpt']=excerpt(video,r.OUT/('play-'+label+'-encounter.mp4'),lambda im:costume_score(im,label))
+        print('::notice title=Ordinary '+label+' encounter window::'+json.dumps(result),flush=True)
+        return result
+    finally:
+        if video is not None:video.unlink(missing_ok=True)
+
+
+def route(r,p,intro,label):
     assert label in ('dio','hierophant') and r.shell('getprop','ro.kernel.qemu')=='1'
     pid=r.shell('pidof',p);assert re.fullmatch(r'\d+',pid)
     intro.tap(p,945,493);intro.frame(p,label+'-resume',intro.HUD,intro.STICK)

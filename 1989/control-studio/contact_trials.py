@@ -1,6 +1,7 @@
 """Behavioural, foreground-only touch measurements in the locally signed game.
 No game log or host-computed 'handled' counter stands in for the actual camera,
-posture button, moving scene and stick. No changes to the player's saved layout.
+posture button, moving scene and stick. Only the last disposable rehearsal edits
+its own saved stick through stock Controls Positioning; it never writes PlayerPrefs.
 """
 import io,json,math,os,re,sys,traceback
 from pathlib import Path
@@ -75,6 +76,23 @@ def run(*, reviewed=False):
         print('::notice title=World movement after crouch::'+json.dumps(dict(held=moved,idle=idle,stationaryCrouch=still)),flush=True)
         assert moved-1>max(.003,3*max(abs(1-idle),abs(1-still))+.002),(moved,idle,still)
         return dict(heldCenters=center,postureChanged=True,afterPostureScale=moved,look=horizontal_look([f['stillWalking'],*(f[n] for n in steps)]))
+    def saved_stock_stick():
+        from local_game import move_stock_stick
+        from ring_readback import ring_fraction
+        # A real native Controls Positioning edit in this disposable game. No
+        # PlayerPrefs write, Better editor, or hard-coded test/host coordinate.
+        original,moved=move_stock_stick(p,intro,'Left-Middle.roto','touch-saved-layout')
+        leave_for_cold(r,p);r.base.start(p,r.STATS_ACTIVITY);title(p);start_room(r,p,intro)
+        names=['rest','still','savedDown','savedDrag','savedHeld','savedRestore']
+        f=take('savedStick',names,'custom-origin',('-e','cx',str(moved[0]),'-e','cy',str(moved[1])))
+        pts={k:white_disk(v,full_screen=True)['center'] for k,v in f.items()};down=pts['savedDown'];rest=pts['still']
+        ring=dict(mounted=ring_fraction(f['savedDown'],down),restored=ring_fraction(f['savedRestore'],pts['savedRestore']),duplicate=ring_fraction(f['savedDown'],rest))
+        growth,_=room_scale(f['savedDrag'],f['savedHeld']);row=dict(original=original,edited=moved,centres=pts,ring=ring,heldScale=growth)
+        print('::notice title=Floating from the actual saved native stick::'+json.dumps(row),flush=True)
+        assert math.dist(original,moved)>120 and all(math.dist(pts[k],moved)<6 for k in ('rest','still','savedRestore')) and math.dist(down,(1010,536))<8,row
+        assert abs(pts['savedHeld'][0]-down[0])<8 and pts['savedHeld'][1]<down[1]-12 and growth>1.003,row
+        assert min(ring['restored'],ring['mounted'])>=.62 and ring['duplicate']<.32,row
+        return row
     def change_zone():
         def node(name):return r.ui.wait(lambda n:n.get('package')==p and name in (n.get('text'),n.get('content-desc')))
         intro.tap(p,340,490);r.ui.tap(node('Dynamic Joystick  ·  1.0'));r.ui.tap(node('Settings'));node('✓  Bottom left');r.ui.tap(node('Bottom right'));node('✓  Bottom right');r.ui.tap(node('Back'));r.ui.tap(node('Close'));title(p)
@@ -84,6 +102,9 @@ def run(*, reviewed=False):
         r.home();toggle(buttons,False);add(stick);game=sign(1,'Update');start_room(r,p,intro);modes['stick']=dict(game=game,stick=stick_test('left','stick'))
         r.home();toggle(buttons,True);game=sign(2,'Update');change_zone();start_room(r,p,intro);modes['both']=dict(game=game,stick=stick_test('right','switched'))
         leave_for_cold(r,p);r.base.start(p,r.STATS_ACTIVITY);title(p);start_room(r,p,intro);modes['both']['button']=button_test('both');leave_for_cold(r,p);r.base.start(p,r.STATS_ACTIVITY);title(p);start_room(r,p,intro);modes['both']['simultaneous']=simultaneous('simultaneous')
+        if not reviewed:
+            leave_for_cold(r,p);r.base.start(p,r.STATS_ACTIVITY);title(p);start_room(r,p,intro)
+            modes['both']['savedStockStick']=saved_stock_stick()
     finally:r.adb('uninstall',probe)
     (r.OUT/'touch-mods.json').write_text(json.dumps(dict(touchProtocol=3,modes=modes,playerSha256=r.sha256(r.MANAGER),edition=r.EDITION,source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID'])),indent=2)+'\n')
 

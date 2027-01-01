@@ -64,7 +64,8 @@ def survey(apk):
         listener=host.named('UI/FirstPart/PlayB/1989 title listener').read().m_GameObject.m_PathID
         parts=[title.objects[p['component']['m_PathID']] for p in title.objects[listener].read_typetree()['m_Component']]
         a,=[p.read_typetree() for p in parts if p.type.name=='Animation'];assert a['m_PlayAutomatically'] and a['m_Enabled'] and a['m_Animations']==[a['m_Animation']]
-        clip=title.objects[a['m_Animation']['m_PathID']].read_typetree();evt,=clip['m_Events'];assert clip['m_Name']=='listen' and evt['time']>0 and evt['functionName']=='set_text' and evt['data']=='s'
+        clip=title.objects[a['m_Animation']['m_PathID']].read_typetree();ev=clip['m_Events'];assert clip['m_Name']=='listen' and clip['m_WrapMode']==1 and a['m_WrapMode']==1
+        assert [round(e['time'],2) for e in ev]==[.1,.6,1.5,3.,6.] and [e['data'] for e in ev]==list('ststs') and all(e['functionName']=='set_text' for e in ev)
         receiver,=[p for p in parts if p.type.name=='MonoBehaviour'];v=level.typed(receiver);assert level.script(receiver)[1]=='UnityEngine.UI.InputField' and v['m_Enabled'] and v['m_ReadOnly'] and not v['m_Interactable']
         call,=v.get('m_OnValueChanged',v.get('m_OnValueChange'))['m_PersistentCalls']['m_Calls'];assert call['m_MethodName']=='OpenURL' and call['m_Arguments']['m_StringArgument']=='roto1989-game://runtime/title-listening'
         replies={'1989 title output':'title-output','1989 native title locate':'native-title-located','1989 native title confirm':'native-title-confirmed'}
@@ -86,7 +87,10 @@ def survey(apk):
                     assert clip['m_Legacy'] and clip['m_Name']==pulse and evt['time']>0 and evt['functionName']=='set_text' and evt['data']==pulse
                 comp,=[title.objects[p['component']['m_PathID']] for p in title.objects[child].read_typetree()['m_Component'] if title.objects[p['component']['m_PathID']].type.name=='MonoBehaviour']
                 v=level.typed(comp);assert level.script(comp)[1]=='UnityEngine.UI.InputField' and v['m_ReadOnly'] and v['m_Enabled'] and not v['m_Interactable']
-                ack,=v.get('m_OnValueChanged',v.get('m_OnValueChange'))['m_PersistentCalls']['m_Calls']
+                calls=v.get('m_OnValueChanged',v.get('m_OnValueChange'))['m_PersistentCalls']['m_Calls']
+                if replies[name]=='native-title-located':
+                    stop,ack=calls;assert stop['m_MethodName']=='SetActive' and stop['m_Mode']==6 and not stop['m_Arguments']['m_BoolArgument'] and stop['m_Target']=={'m_FileID':0,'m_PathID':listener}
+                else:ack,=calls
                 assert ack['m_MethodName']=='OpenURL' and ack['m_Arguments']['m_StringArgument']=='roto1989-game://runtime/'+replies[name]
             if 'audition' in path:
                 v=level.typed(comp);on=path.endswith(' on');field=next(k for k in ('m_OnValueChanged','m_OnValueChange') if k in v)

@@ -2,7 +2,7 @@ name: Sign and play with a skin, controls, wake, world and custom tracks togethe
 on:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['1989/mod-studio/version.txt','1989/mod-studio/publish/retry.json','1989/mod-studio/ci/candidate-review.txt','1989/skin-studio/mixed_game.py','1989/skin-studio/ordinary_view.py','1989/skin-studio/game_artwork.py','1989/skin-studio/ci_models.sh','1989/apk-check/ci/device.py','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/MusicProfile.kt','1989/game-settings/music_readback.py','1989/game-settings/settings_controls.py','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/DraftBridge.kt','1989/skin-studio/skin_recipe.py','1989/control-studio/hud_recipe.py','1989/spawn-build/player_recipe.py','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/StudioPlan.kt','.github/workflows/1989-mixed-profiles.yml']
+    paths: ['1989/mod-studio/version.txt','1989/mod-studio/publish/retry.json','1989/mod-studio/ci/candidate-review.txt','1989/skin-studio/mixed_game.py','1989/skin-studio/ordinary_view.py','1989/skin-studio/encounter_clip.py','1989/skin-studio/test_encounter_clip.py','1989/skin-studio/game_artwork.py','1989/skin-studio/ci_models.sh','1989/apk-check/ci/device.py','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/MusicProfile.kt','1989/game-settings/music_readback.py','1989/game-settings/settings_controls.py','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/DraftBridge.kt','1989/skin-studio/skin_recipe.py','1989/control-studio/hud_recipe.py','1989/spawn-build/player_recipe.py','1989/mod-studio/app/src/main/java/app/buffer/n1989/studio/StudioPlan.kt','.github/workflows/1989-mixed-profiles.yml']
 permissions: {contents: read}
 jobs:
   mixed:
@@ -23,7 +23,8 @@ jobs:
         with: {python-version: '3.11'}
       - name: Prepare disposable device
         run: |
-          set -euo pipefail; python -m pip install -q UnityPy==1.25.4 lz4==4.4.5 Pillow==11.3.0 TypeTreeGeneratorAPI==0.0.10 imageio-ffmpeg==0.6.0
+          set -euo pipefail; python -m pip install -q UnityPy==1.25.4 lz4==4.4.5 Pillow==11.3.0 numpy==2.2.6 TypeTreeGeneratorAPI==0.0.10 imageio-ffmpeg==0.6.0
+          python -m unittest discover -s 1989/skin-studio -p 'test_encounter_clip.py'
           command -v tesseract || { sudo apt-get update -qq && sudo apt-get install -y tesseract-ocr tesseract-ocr-eng; }
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm; sudo udevadm settle
@@ -62,4 +63,5 @@ jobs:
             ${{ runner.temp }}/studio/out/*.png
             ${{ runner.temp }}/studio/out/play-*.jpg
             ${{ runner.temp }}/studio/out/play-*-route.json
+            ${{ runner.temp }}/studio/out/play-*-encounter.mp4
             ${{ runner.temp }}/studio/out/mixed.json

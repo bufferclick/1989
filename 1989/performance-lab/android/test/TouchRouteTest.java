@@ -12,6 +12,13 @@ public final class TouchRouteTest {
                 check(n==(mode<4?1:mode<6?2:4));check(!TouchRoute.zone(mode,w,h-1,w,h)&&!TouchRoute.zone(mode,-1,0,w,h));
             }
         }
+        // Export + full-disk centre in the SAME installed stock-positioning trial.
+        HudGeometry.Pad normal=new HudGeometry.Pad();HudGeometry.Pad moved=HudGeometry.Pad.nativeStick(-457.74243f,-155.72498f,1440,720,normal);
+        check(Math.abs(moved.anchor(210,1440,720,false)-414)<3 && Math.abs(moved.anchor(522,720,720,true)-462)<3);
+        check(Math.abs(moved.anchor(0,2160,1080,false)-(1080-457.74243f))<.001);
+        check(HudGeometry.Pad.nativeStick(Float.NaN,0,1440,720,normal)==null && HudGeometry.Pad.nativeStick(0,600,1440,720,normal)==null);
+        check(normal.anchor(210,1440,720,false)==210);normal.moved=true;normal.x=.423f;
+        check(normal.anchor(210,1440,720,false)==1440*Math.round(.423f*256)/256f);
         for(int q=-2048;q<=2048;q++){
             int[] digits=TouchRoute.digits(q*4f,256f);int total=0;
             for(int d:digits){check(d>=-8 && d<=8);total=16*total+d;}check(total==q);

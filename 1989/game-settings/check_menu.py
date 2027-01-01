@@ -44,7 +44,7 @@ def run():
         with Image.open(io.BytesIO(raw)) as im:assert visible_action(np.asarray(im.convert('RGB')),bounds,light=True),'No visible Close action'
         assert r.base.foreground()==p;r.ui.tap(close);return raw
     def compare(name,overlay,uncovered):
-        try:return scene_match(overlay,uncovered)
+        try:return scene_match(overlay,uncovered,title=name=='Mod Menu')
         except AssertionError as err:
             # Still collect independent renderer/cap measurements. This remains
             # a failed scenery test; don't write a passing feature receipt.

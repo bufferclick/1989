@@ -35,6 +35,15 @@ def press(r,p,x,y,name):
     assert r.base.foreground()==p and r.shell('pidof',p)==pid
     events=r.adb('logcat','-b','events','-d','-v','brief');assert not any(p+'/' in s and re.search(r'\b(?:wm|am)_(?:pause_activity|on_paused_called|stop_activity|create_activity)\b',s) for s in events.splitlines()),'Activity transition while opening game controls'
     raw=r.adb('logcat','-d','-v','raw','--pid',pid,'RotoBench:D','*:S');stamps=[int(v) for s in raw.splitlines() if re.fullmatch(r'(?:\d{8,}\s*)+',s.strip()) for v in s.split()];assert all(b>a for a,b in zip(stamps,stamps[1:]))
+    # Only report Java UI timing if that very tap produced the trace. A fast
+    # pre-draw is not a Unity present and never overrides a dropped game frame.
+    marks=re.findall(r'(?m)^Library prepared=(true|false) queue=(\d+) open=(\d+) toPreDraw=(\d+)\s*$',raw)
+    build={}
+    if name=='open-mod-menu' and len(marks)==1:
+        prepared,queue,opened,predraw=marks[0];build['libraryFromActionMs']=dict(prepared=prepared=='true',queue=int(queue),open=int(opened),toPreDraw=int(predraw))
     r.adb('pull',remote,local);r.shell('rm','-f',remote)
-    raw=subprocess.check_output([get_ffmpeg_exe(),'-loglevel','error','-i',local,'-vf','scale=240:120','-fps_mode','passthrough','-f','rawvideo','-pix_fmt','gray','pipe:1']);row=samples(np.frombuffer(raw,np.uint8).reshape(-1,120,240),stamps,lo,hi+800_000_000)
+    raw=subprocess.check_output([get_ffmpeg_exe(),'-loglevel','error','-i',local,'-vf','scale=240:120','-fps_mode','passthrough','-f','rawvideo','-pix_fmt','gray','pipe:1'])
+    try:row=samples(np.frombuffer(raw,np.uint8).reshape(-1,120,240),stamps,lo,hi+800_000_000)
+    except FrameGap as miss:miss.row.update(build);raise
+    row.update(build)
     print('::notice title=Menu tap transition::'+json.dumps(dict(action=name,**row)),flush=True);return row

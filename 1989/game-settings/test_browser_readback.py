@@ -26,7 +26,14 @@ class PaintedCaptionTest(unittest.TestCase):
 
     def test_lettering_does_not_hide_all_of_the_room_in_observed_adjacent_frames(self):
         ref=Path(__file__).resolve().parents[1]/'checks/results/working-player/post-26.23'
-        self.assertGreaterEqual(scene_match((ref/'library.jpg').read_bytes(),(ref/'uncovered.jpg').read_bytes()),4)
+        self.assertGreaterEqual(scene_match((ref/'library.jpg').read_bytes(),(ref/'uncovered.jpg').read_bytes(),title=True),4)
+
+    def test_shared_title_foreground_is_not_room_scenery(self):
+        rng=np.random.default_rng(175);a=np.full((80,160),40,dtype=np.uint8)
+        for x,y,r,b in ((98,8,135,30),(25,36,50,65)):
+            a[y:b,x:r]=rng.integers(20,250,size=(b-y,r-x),dtype=np.uint8)
+        buf=io.BytesIO();Image.fromarray(a).save(buf,'PNG');raw=buf.getvalue()
+        with self.assertRaises(AssertionError):scene_match(raw,raw,title=True)
 
     def test_many_overlapping_matches_on_one_room_feature_do_not_count(self):
         rng=np.random.default_rng(131);room=rng.integers(30,210,size=(80,160),dtype=np.uint8);sheet=room.copy();sheet[8:78,12:155]=40

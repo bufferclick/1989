@@ -21,9 +21,17 @@ final class LiveHud {
     LiveHud(StatsActivity h,FrameLayout root,HudGeometry geometry,boolean better){host=h;this.root=root;this.geometry=geometry;this.better=better;current=better?saved():decode(null);}
     String status(){return host.getSharedPreferences(PlayerPanel.STORE,0).contains(STORE_KEY)?"Controls: saved for gameplay":"Controls: installed layout";}
     boolean open(){return page!=null;}
-    private Pad floating;private int floatPulse;private final int[][] offset={new int[3],new int[3]};
-    Pad pad(int i){return i==0 && floating!=null?floating:current[i];}
-    Pad baseStick(){return current[0];}
+    private Pad floating,nativeStick;private int floatPulse;private final int[][] offset={new int[3],new int[3]};
+    Pad pad(int i){return i==0?(floating!=null?floating:baseStick()):current[i];}
+    Pad baseStick(){return nativeStick!=null?nativeStick:current[0];}
+    private void readStockStick(){
+        nativeStick=null;
+        if(current[0].moved || better && host.panel.prefs.getBoolean("hud.reset",false))return;
+        android.content.SharedPreferences p=GameSession.unityStore(host,false);
+        try{if(p!=null && p.getInt("CustomizedJoystick",0)==1)
+            nativeStick=Pad.nativeStick(p.getFloat("JoystickX",Float.NaN),p.getFloat("JoystickY",Float.NaN),root.getWidth(),root.getHeight(),current[0]);
+        }catch(ClassCastException different){/* Not the stock scalar layout. Don't write or guess. */}
+    }
     private void paintOffset(float dx,float dy){
         Pad base=baseStick();HudGeometry.Box box=geometry.faces[0];float k=box.k(root.getHeight(),base);
         for(int a=0;a<2;a++){
@@ -37,8 +45,8 @@ final class LiveHud {
         HudGeometry.Box box=geometry.faces[0];paintOffset(x-box.cx(w,h,baseStick()),y-box.cy(h,baseStick()));
     }
     void restoreStick(){if(floating!=null){floating=null;paintOffset(0,0);}}
-    void atTitle(){inRoom=false;floating=null;for(int[] axis:offset)java.util.Arrays.fill(axis,0);for(boolean[] changed:new boolean[][]{positioned,scaled,faded})java.util.Arrays.fill(changed,false);}
-    void atCanvas(int pad){inRoom=true;if(better){current=saved();if(pad>=0)applyOne(pad,current[pad]);else for(int i:new int[]{1,3,4,5})applyOne(i,current[i]);}}
+    void atTitle(){inRoom=false;floating=nativeStick=null;for(int[] axis:offset)java.util.Arrays.fill(axis,0);for(boolean[] changed:new boolean[][]{positioned,scaled,faded})java.util.Arrays.fill(changed,false);}
+    void atCanvas(int pad){inRoom=true;if(better){current=saved();if(pad>=0)applyOne(pad,current[pad]);else for(int i:new int[]{1,3,4,5})applyOne(i,current[i]);}if(pad<=0)readStockStick();}
     private Pad[] saved(){return decode(host.getSharedPreferences(PlayerPanel.STORE,0).getString(STORE_KEY,host.hudSeed()));}
     private static Pad[] decode(String text){
         Pad[] p=new Pad[6];JSONArray rows=null;try{if(text!=null&&!text.isEmpty())rows=new JSONArray(text);}catch(JSONException ignored){}
@@ -103,7 +111,7 @@ final class LiveHud {
         button(controls,"Reset controls",this::confirmReset);button(controls,"Save",()->save(false));place();
     }
     private void save(boolean reset){Pad[] next=reset?decode(null):draft;String value=encode(next);android.content.SharedPreferences.Editor e=host.panel.prefs.edit().putString(STORE_KEY,value);if(reset)e.putBoolean("hud.reset",true);
-        if(!e.commit()){host.toast("Layout was not saved.");return;}current=next;apply(current);dismiss();host.toast(reset?"Default controls restored.":"Saved in this game.");}
+        if(!e.commit()){host.toast("Layout was not saved.");return;}current=next;readStockStick();apply(current);dismiss();host.toast(reset?"Default controls restored.":"Saved in this game.");}
     private void confirmReset(){hideInspector();modal=new FrameLayout(host);modal.setClickable(true);modal.setBackgroundColor(0xc0000000);page.addView(modal,-1,-1);
         LinearLayout box=new LinearLayout(host);box.setOrientation(1);modal.addView(box,new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER));box.addView(host.panel.text("Reset controls? Are you sure?",22));box.addView(host.panel.text("Restore all six positions, sizes and opacities.",16));LinearLayout bar=new LinearLayout(host);bar.setGravity(Gravity.CENTER);box.addView(bar);button(bar,"Cancel",this::closeReset);button(bar,"Yes, I'm sure",()->save(true));}
     private void closeReset(){if(modal!=null){page.removeView(modal);modal=null;}}

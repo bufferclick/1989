@@ -76,6 +76,16 @@ def contact_readback(modes, *, both_faces=False):
             all(near(centers.get(k),(210,498),7) for k in ('advancing','preCrouch','postCrouch','stillWalking')) and near(centers.get('walkEnded'),origin,6),'No continuous walk through a separate posture click and look')
 
 
+def saved_origin_readback(row):
+    pts=row.get('centres',{});ring=row.get('ring',{});start=row.get('edited')
+    def point(x):return isinstance(x,(list,tuple)) and len(x)==2 and all(type(v) in (float,int) and 0<=v<lim for v,lim in zip(x,(1440,720)))
+    require(point(start) and point(row.get('original')) and math.dist(row['original'],start)>120 and
+            all(point(pts.get(k)) and math.dist(start,pts[k])<6 for k in ('rest','still','savedRestore')),'Missing native saved origin or restored release')
+    down=pts.get('savedDown');held=pts.get('savedHeld')
+    require(point(down) and math.dist(down,(1010,536))<8 and point(held) and abs(held[0]-down[0])<8 and held[1]<down[1]-12 and row.get('heldScale',0)>1.003 and
+            all(.62<=ring.get(k,-1)<=1 for k in ('mounted','restored')) and 0<=ring.get('duplicate',2)<.32,'Missing both faces and walk from native saved origin')
+
+
 def observed(kind,row):
     built_in=edition_code(row.get('edition','26.18'))>=26020
     if kind=='skin-device':
@@ -117,6 +127,12 @@ def observed(kind,row):
                 require(isinstance(counts,dict) and set(counts)=={'skipped','without-stats'} and all(type(n) is int and n>0 for n in counts.values()) and
                         'loadingStrip' not in row and all(starts.get(k,{}).get('captionRevealed') is True and 'activityPanel' not in starts[k] for k in ('signed','signedWithoutStats')),
                         'Missing observed text-only loading caption or automatic reveal')
+                paths=('signed','signedWithoutStats')
+                if edition_code(row['edition'])>26023 or any('handsFree' in starts[k] for k in paths):
+                    for k in paths:
+                        witness=starts[k].get('handsFree') or {};require(isinstance(witness,dict),'Invalid cold caption observation');ms=witness.get('visibleMs')
+                        require(witness.get('reason') in ('scene','title','deadline') and type(ms) is int and 0<=ms<=5500 and witness.get('beforeFirstTouch') is True,
+                                'Caption did not clear automatically on the recorded cold launch: '+k)
             else:  # The immutable public 26.22 APK had a strip. Its evidence stays distinct.
                 require(row['edition']=='26.22' and 'loadingPresentation' not in row and all(starts.get(k,{}).get('activityPanel') is True for k in ('signed','signedWithoutStats')),'Missing historical loading window')
                 require(set(row['loadingStrip'])=={'skipped','without-stats'} and all(0<lo<hi and hi-lo>=12 for lo,hi in row['loadingStrip'].values()),'Missing observed loading strip advancement')
@@ -139,6 +155,8 @@ def observed(kind,row):
         protocol=row.get('touchProtocol',1)
         require(type(protocol) is int and protocol in (1,2,3) and (edition_code(row['edition'])<=26023 or protocol==3),'Missing both-face touch observations')
         if protocol>=2:contact_readback(modes,both_faces=protocol==3)
+        if 'savedStockStick' in modes['both'] or edition_code(row['edition'])>26023:
+            saved_origin_readback(modes['both'].get('savedStockStick',{}))
     elif kind=='settings-file':
         s=row['sensitivity'];layout=row['layout'];require(s['group'] in ('integers','decimals') and abs(s['differentThumb']-s['importedThumb'])>60 and abs(s['importedThumb']-layout['sensitivityChosen'])<=2 and math.dist(row['differentStick'],row['restoredStick'])>120 and math.dist(row['restoredStick'],layout['movedAt'])<=6 and row['fullDocumentMatchedAfterColdLaunch'] and row['unknownKeyRejected'],'Missing independently changed and restored game controls')
     elif kind=='better-controls' and edition_code(row.get('edition','26.18'))>=26022:

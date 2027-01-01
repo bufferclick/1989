@@ -21,7 +21,7 @@ def visible_action(image,rect,light=False):
     return bool(len(ys)>=35 and np.ptp(ys)>=7 and np.ptp(xs)>=15 and np.unique(ys).size>=7)
 
 
-def scene_match(raw, uncovered):
+def scene_match(raw, uncovered, *, title=False):
     """A dark fill is not scenery. Match spatial detail in the interior of the
     overlay to the adjacent uncovered Unity room, independent of colour/dimming."""
     def gray(src):return np.asarray(Image.open(io.BytesIO(src)).convert('L').resize((160,80),Image.Resampling.BILINEAR),dtype=float)
@@ -32,6 +32,11 @@ def scene_match(raw, uncovered):
     # a shifted copy, the outside border and overlapping windows don't count.
     for y in range(10,55,2):
         for x in range(16,122,2):
+            # Exclude the uncovered title's Shop/achievements, Play/Mod
+            # Menu/Quit faces, GRANNY wordmark and sign-in text. Their ink or
+            # dark backing rectangles are not evidence of the room either.
+            if title and any(x<r and x+14>l and y<b0 and y+10>t0 for l,t0,r,b0 in
+                             ((16,0,84,12),(22,35,52,72),(95,2,143,35),(135,54,160,65))):continue
             t=a[y:y+10,x:x+14];u=b[y:y+10,x:x+14]
             if t.std()<3 or u.std()<5:continue
             score=np.mean((t-t.mean())*(u-u.mean()))/(t.std()*u.std())

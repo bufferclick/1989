@@ -8,7 +8,7 @@ HERE=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(HERE/'spawn-build'),str(HERE/'game-settings'),str(HERE/'world-settings')]
 from check_game import BUTTON, actor, caption, r, title
 from ordinary_view import record as ordinary_view, ensure_granny
-from game_artwork import fast_intro
+from game_artwork import fast_intro, ArtworkMismatch
 from import_test import choose, play, ROOM_MAP
 from recipe import ASSET, read, select
 from read_wake import verify_clips
@@ -102,7 +102,13 @@ def run():
     from read_intro import inspect_scene
     # Read the actual title row, not just its image filename. The old launcher
     # art and the current in-game family thumbnail are deliberately different.
-    intro.tap(p,340,490);icon=fast_intro(r,p,HERE);click('Close');title(p)
+    intro.tap(p,340,490);bad_art=None
+    try:icon=fast_intro(r,p,HERE)
+    except ArtworkMismatch as miss:
+        # Keep the failure. An unpainted row is not reason to skip the unrelated
+        # installed 7.5x handoff, second GLB, and off/restore observations.
+        bad_art=miss;icon=miss.errors;print('::error title=Fast Intro in-game artwork::'+str(miss),flush=True)
+    click('Close');title(p)
     intro_editor();click('Intro multiplier');r.shell('input','keycombination','113','29');r.shell('input','text','7.5');r.shell('input','keyevent','KEYCODE_ENTER');click('Save speed');game_control(r,p,'Intro: 7.5×');game_control(r,p,'new sign is required, to make the change');exit_editor()
     intro.tap(p,340,490);click('GrannyOptimized  ·  1.0');click('Settings');click('Graphics budget');click('Graphics: lower detail');game_control(r,p,'Graphics: original detail');exit_editor()
     installed=r.shell('pm','path',p).removeprefix('package:');assert installed.startswith('/data/app/') and r.shell('sha256sum',installed).split()[0]==on['sha256']
@@ -116,6 +122,7 @@ def run():
         time.sleep(.4)
     assert all(t is not None for t in stamps.values()) and stamps['loaded']<=stamps['day']<stamps['control'],('No observed phase handoff at the edited speed',stamps)
     intro.tap(p,63,60);intro.frame(p,'custom-speed-responsive',intro.PAUSE,intro.OPTIONS);assert r.shell('pidof',p)==pid
+    print('::notice title=Signed decimal intro::'+json.dumps(dict(speed=7.5,installedPhases=phases,signals=stamps,playablePause=True)),flush=True)
     # Persist through play, leaving the game and a process death. Reopening
     # the editor must show the signed non-default value without an APK change.
     from local_game import leave_for_cold
@@ -141,6 +148,7 @@ def run():
     result=dict(source=os.environ['GITHUB_SHA'],edition=r.EDITION,run=int(os.environ['GITHUB_RUN_ID']),enabled=PACKS,game=on['sha256'],
                 selectedMesh=mesh,roomStop=3,roomMap=ROOM_MAP,rooms=rooms,ordinaryViews=normal_views,customSpeed=7.5,installedClock=phases,observedPhaseTimes=stamps,gameIconErrors=icon,leftOfShop=True,restoredActorAndRun=True,sameSigner=True,
                 wakeClips=len(wake),selectedTracks=list(chosen),nextSignModesRestored=True,**played)
+    if bad_art is not None:raise bad_art  # no passing receipt for a partly failed trial
     (r.OUT/'mixed.json').write_text(json.dumps(result,indent=2)+'\n');print('::notice title=Mixed visual and controls game::'+json.dumps(result),flush=True)
 
 

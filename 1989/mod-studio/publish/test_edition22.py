@@ -35,6 +35,14 @@ class Edition22(unittest.TestCase):
                        dict(coldObservations=starts|{'signed':{'activityPanel':True}}),dict(firstPlayAtReady=dict.fromkeys(paths,False)),
                        dict(loadingStrip=dict.fromkeys(paths,[8,72]))]:
             with self.subTest(change=change),self.assertRaises(ValueError):observed('boot-check',plain|change)
+        # Historical receipts do not contain the independent caption deadline.
+        with self.assertRaises(ValueError):observed('boot-check',plain|dict(edition='26.24'))
+        hands={'reason':'deadline','visibleMs':4500,'beforeFirstTouch':True}
+        current={k:v|dict(handsFree=hands) for k,v in starts.items()}
+        observed('boot-check',plain|dict(edition='26.24',coldObservations=current))
+        for broken in ({},hands|dict(reason='touch'),hands|dict(beforeFirstTouch=False),hands|dict(visibleMs=23000)):
+            with self.subTest(broken=broken),self.assertRaises(ValueError):
+                observed('boot-check',plain|dict(coldObservations=current|{'signedWithoutStats':{'captionRevealed':True,'handsFree':broken}}))
         # Still able to read an observation from before the source-only revert.
         old=base|dict(edition='26.22',coldObservations=dict.fromkeys(starts,{'activityPanel':True}),
                       firstPlayAtReady=dict.fromkeys(paths,True),loadingStrip=dict.fromkeys(paths,[8,72]))

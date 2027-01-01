@@ -21,6 +21,8 @@ final class GameLettering {
             for(int y=0;y<512;y++)for(int x=0;x<512;x++){int sdf=source[(511-y)*512+x]&255;mask[y*512+x]=(byte)Math.max(0,Math.min(255,(sdf-99)*10));}atlas.copyPixelsFromBuffer(ByteBuffer.wrap(mask));
         }
     }
+    // Let HWUI prepare the immutable alpha texture away from the first menu tap.
+    void prepareTexture(){atlas.prepareToDraw();}
     CharSequence face(String text){SpannableString s=new SpannableString(text);int i=0;
         while(i<s.length()){while(i<s.length() && letters.get(s.charAt(i))==null)i++;int start=i;while(i<s.length() && letters.get(s.charAt(i))!=null)i++;if(i>start)s.setSpan(new Word(),start,i,Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);}
         return s;

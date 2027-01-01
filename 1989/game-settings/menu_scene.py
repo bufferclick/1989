@@ -59,16 +59,21 @@ def author(level,data):
     clips=[]
     for pulse in 'ab':
         idx=b.new();clips.append(ref(idx));b.out.bodies[idx]=(b.out.native_type(proto),event_clip(b.sf,[(1./60,'set_text',{'data':pulse})],pulse))
-    def receiver(go,call):
+    def receiver(go,*calls):
         v=empty(n);v.update(m_GameObject=ref(go),m_Enabled=1,m_Script=src['m_Script'],m_ReadOnly=True,m_CharacterLimit=1)
-        v[field]['m_PersistentCalls']['m_Calls']=[call];b.component(go,b.insert(inp,v))
+        v[field]['m_PersistentCalls']['m_Calls']=list(calls);b.component(go,b.insert(inp,v))
     # SurfaceView validity can precede the entire scene. Announce the listener
     # from its own branch when the legacy animation first runs; until then the
     # host sends NO UnitySendMessage, even from a focused non-black window.
     # This is not a title-ready callback. It cannot advance or remove the cover.
     parent=b.named('UI/FirstPart/PlayB').path_id
     go,_=ui.rect('1989 title listener',parent,0,0,1,1)
-    arm=b.new();b.out.bodies[arm]=(b.out.native_type(proto),event_clip(b.sf,[(.1,'set_text',{'data':'s'})],'listen'))
+    # One launch displayed Play and Quit but never delivered the single .1s
+    # event. Give the authored branch several chances to announce itself, even
+    # if its first frames were skipped. Distinct characters notify InputField.
+    # Stop only this announcer once Locate actually runs; never loop at idle.
+    listener=go;announce=[(at,'set_text',{'data':value}) for at,value in zip((.1,.6,1.5,3.,6.),'ststs',strict=True)]
+    arm=b.new();b.out.bodies[arm]=(b.out.native_type(proto),event_clip(b.sf,announce,'listen'))
     b.component(go,b.body('Animation',m_GameObject=ref(go),m_Enabled=1,m_Animation=ref(arm),m_Animations=[ref(arm)],m_PlayAutomatically=True,m_WrapMode=1,m_CullingType=0))
     receiver(go,ui.url('roto1989-game://runtime/title-listening'))
     for name,reply in [('1989 native title locate','native-title-located'),('1989 native title confirm','native-title-confirmed'),('1989 title output','title-output')]:
@@ -76,7 +81,8 @@ def author(level,data):
         ack,_=ui.rect(name+' reply',tr,0,0,1,1)
         animation=b.body('Animation',m_GameObject=ref(ack),m_Enabled=1,m_Animations=clips,m_PlayAutomatically=False,m_WrapMode=1,m_CullingType=0)
         b.component(ack,animation);receiver(go,ui.call('CrossFade',animation,'UnityEngine.Animation, UnityEngine.AnimationModule',0))
-        receiver(ack,ui.url('roto1989-game://runtime/'+reply))
+        calls=[ui.active(listener,False)] if reply=='native-title-located' else []
+        receiver(ack,*calls,ui.url('roto1989-game://runtime/'+reply))
     # Audition A/B without mixing the menu score into it. The host restores
     # the mix when the comparison page closes or goes into the background.
     for on in (False,True):

@@ -43,7 +43,15 @@ def observe(r, pkg, stage, matched):
             ('engineInit',r'Initialize engine version'),('graphicsDevice',r'GfxDevice:'),
             ('focusEvents',r'OnApplicationFocus|windowFocusChanged'),('pauseEvents',r'OnApplicationPause|onPause'))}
     before = frames(); image1 = r.base.snap(pkg); time.sleep(1); image2 = r.base.snap(pkg); after = frames()
-    return dict(stage=stage, package=pkg, visibleTitle=matched, pid=pid,
+    # A missed engine reply and a black frame are different defects. Preserve
+    # the original match result; this passive last-frame read is not a tap or
+    # an alternative way to pass a failed handoff.
+    title_pixels=None
+    if not matched and image2:
+        from PIL import Image
+        with Image.open(r.base.REFS/'before-play.png') as ref:
+            title_pixels=r.base.labels_match(image2,ref.convert('L'),r.base.TITLE) or []
+    return dict(stage=stage, package=pkg, visibleTitle=matched, lastFrameTitleIoU=title_pixels, pid=pid,
                 windowFocus=(None if not win else pkg+'/' in win[1]), foreground=r.base.foreground(),
                 lifecycle=lifecycle, unity=unity, surfaceFrames=([before[1],after[1]] if before[0] and before[0]==after[0] else [None,None]),
                 frameContentChanged=(None if not image1 or not image2 else image1!=image2),

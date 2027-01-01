@@ -95,8 +95,9 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         boolean mods="roto1989-game://settings/mods".equals(u);
         boolean page="roto1989-game://settings/visuals".equals(u);
         if(!page && !mods && !"roto1989-game://settings/render".equals(u))return false;
+        final long menuAction=mods && traceFrames?android.os.SystemClock.uptimeMillis():-1;
         if(graphics.observation==null)observeGameDrawContext();
-        mainQueue.post(()->{if(!isFinishing() && !isDestroyed()){graphics.rendered();if(page)rendererCaption();else if(mods){if(hud!=null)hud.atTitle();covered="title";panel.mods();}else {covered="more";panel.renderer();}}});return true;
+        mainQueue.post(()->{if(!isFinishing() && !isDestroyed()){graphics.rendered();if(page)rendererCaption();else if(mods){if(hud!=null)hud.atTitle();covered="title";panel.openLibrary(menuAction);}else {covered="more";panel.renderer();}}});return true;
     }
     @Override public void startActivity(android.content.Intent i){if(!gamePage(i))super.startActivity(i);}
     @Override public void startActivity(android.content.Intent i,Bundle options){if(!gamePage(i))super.startActivity(i,options);}
@@ -275,9 +276,11 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         return handled;
     }
     @Override protected void onCreate(Bundle state) {
-        // Only the optional TextureView needs a hardware-accelerated window.
+        // Even a zero-mod or native-display game has an Android Mod Menu.
+        // Compose its real views over the game in the same accelerated window;
+        // this does NOT select a Unity graphics API or route an external display.
         game=new GameSession(this);panel=new PlayerPanel(this,game);graphics=new RendererChoice(panel.prefs);quickTouch=panel.prefs.getBoolean("quickTouch",true);
-        if(game.needsImage)getWindow().addFlags(WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED);
         if(state!=null){trackKey=state.getString("1989.track");previousSong=state.getString("1989.previousSong","previous selection");}
         // Android can restore a Bundle into a newly created process. It is not
         // evidence that this Unity instance has ever rendered an interactive title.
@@ -290,6 +293,11 @@ public final class StatsActivity extends UnityPlayerActivity implements TextureV
         // No synthetic taps, sleeps or touch-to-mouse conversion.
         if(game.geometry!=null){content.setMotionEventSplittingEnabled(false);hud=new LiveHud(this,content,game.geometry,game.better);if(game.better||game.buttonDrag||game.dynamicStick)touches=new GameplayTouches(this,content,game,hud);}
         player=findPlayer(content);
+        // A SurfaceView placed ABOVE its window also covers Android views that
+        // are clickable and visible to accessibility. Choose its normal media
+        // sublayer before attachment; never replace a live surface on menu taps.
+        SurfaceView original=findSurface(player);
+        if(original!=null && !original.isAttachedToWindow())original.setZOrderOnTop(false);
         if(!game.needsImage){attachMenu(content);if(loading)attachLoading(content);return;}
         meter=new TextView(this);meter.setTextColor(Color.WHITE);meter.setBackgroundColor(0xff141414);meter.setAlpha(0.5f);
         meter.setTextSize(10);meter.setIncludeFontPadding(false);meter.setTypeface(android.graphics.Typeface.MONOSPACE);int pad=Math.round(3*getResources().getDisplayMetrics().density);

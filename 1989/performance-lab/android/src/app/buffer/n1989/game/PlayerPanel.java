@@ -17,7 +17,7 @@ import org.json.JSONObject;
 final class PlayerPanel {
     static final String STORE="1989.play.settings";
     final StatsActivity host; final GameSession game; final SharedPreferences prefs;
-    private FrameLayout overlay; private boolean open,subPage;private Button footer; private LinearLayout sheet,body;private TextView heading;private ScrollView scroll;private String draftSection; private LinearLayout panes,rows,detail;private Button settings;private ScrollView library;private JSONObject selected;private int listY;private boolean browsing,fromRenderer;
+    private FrameLayout overlay; private boolean open,subPage;private Button footer; private LinearLayout sheet,body;private TextView heading;private ScrollView scroll;private String draftSection; private LinearLayout panes,rows,detail;private Button settings;private ScrollView library;private JSONObject selected;private boolean browsing,fromRenderer;
     private static final int INK=Color.WHITE;private static final ColorStateList BUTTON_INK=new ColorStateList(new int[][]{new int[]{android.R.attr.state_pressed},new int[]{}},new int[]{0xffcec4b5,INK});private GameLettering lettering;
     CharSequence face(String text){return lettering==null?text:lettering.face(text);}
     static final String STATS="overlay/hud/performance.json",SAT="overlay/visuals/saturation.json",SKIN="overlay/actors/granny-visual.json",HUD="overlay/controls/editor.json",ROOM="overlay/options/granny-spawn.json",MUSIC="overlay/audio/music.json";
@@ -29,11 +29,11 @@ final class PlayerPanel {
         // Decode the bounded, game-local 72px thumbnails once, off the first
         // menu-tap/draw path. Never fetch a website image from the game.
         final android.graphics.Bitmap[] loaded=new android.graphics.Bitmap[game.catalogue.length()];
-        new Thread(()->{for(int i=0;i<loaded.length;i++){
+        new Thread(()->{if(lettering!=null)lettering.prepareTexture();for(int i=0;i<loaded.length;i++){
             JSONObject row=game.catalogue.optJSONObject(i);String file=row==null?"":row.optString("image");
-            if(file.matches("mod-[0-9]{1,2}[.]png"))try(java.io.InputStream in=host.getAssets().open("1989-ui/"+file)){loaded[i]=android.graphics.BitmapFactory.decodeStream(in);}catch(java.io.IOException ignored){}
+            if(file.matches("mod-[0-9]{1,2}[.]png"))try(java.io.InputStream in=host.getAssets().open("1989-ui/"+file)){loaded[i]=android.graphics.BitmapFactory.decodeStream(in);if(loaded[i]!=null)loaded[i].prepareToDraw();}catch(java.io.IOException ignored){}
         }host.runOnUiThread(()->{if(host.isDestroyed())return;artwork=loaded;
-            if(browsing && artTiles!=null)for(int i=0;i<loaded.length;i++){
+            if(artTiles!=null)for(int i=0;i<loaded.length;i++){
                 LinearLayout tile=artTiles[i];if(tile!=null && loaded[i]!=null && tile.getChildAt(0) instanceof TextView){tile.removeViewAt(0);tile.addView(icon(loaded[i]),0,new LinearLayout.LayoutParams(dp(38),dp(38)));}
             }
             prepareLibrary();});},"1989 library art").start();
@@ -55,11 +55,11 @@ final class PlayerPanel {
     // Stay inside the existing Unity window: Dialog.show/dismiss changes focus and
     // can suspend rendering. Keep the same touch shield while replacing pages.
     Object pageToken(){return open?body:null;}
-    void close(){host.compareSongs(false);if(open){open=false;overlay.setVisibility(View.GONE);host.readingMenu(false);}draftSection=null;}
+    void close(){host.compareSongs(false);if(open){open=false;prepared=browsing;overlay.setVisibility(prepared?View.INVISIBLE:View.GONE);host.readingMenu(false);}draftSection=null;}
     boolean back(){if(!open)return false;if((draftSection!=null || fromRenderer) && selected!=null){details(selected);return true;}if(subPage)mods();else close();return true;}
     private void page(String title,boolean sub){page(title,sub,false);}
     private void page(String title,boolean sub,boolean music){
-        if(!warming){prepared=false;host.compareSongs(music);}if(browsing && library!=null)listY=library.getScrollY();browsing=false;
+        if(!warming){prepared=false;host.compareSongs(music);}browsing=false;
         subPage=sub;draftSection=null;fromRenderer=false;
         if(overlay==null){
             FrameLayout root=host.findViewById(android.R.id.content);overlay=new FrameLayout(host);overlay.setClickable(true);
@@ -73,11 +73,15 @@ final class PlayerPanel {
         }
         // Keep the mask, header, divider, scroll viewport and navigation attached.
         // A new body is also the generation token for asynchronous draft replies.
-        if(panes!=null){sheet.removeView(panes);panes=null;}scroll.setVisibility(View.VISIBLE);
+        // The signed catalogue cannot change in this process. Keep the actual
+        // rows, selection, artwork and scroll positions rather than rebuilding
+        // both panes and all of their text layouts on every Back or reopen.
+        if(panes!=null)panes.setVisibility(View.GONE);scroll.setVisibility(View.VISIBLE);
         if(body!=null)scroll.removeView(body);body=new LinearLayout(host);body.setOrientation(1);body.setGravity(Gravity.CENTER_HORIZONTAL);scroll.addView(body);scroll.scrollTo(0,0);
         heading.setText(face(title));footer.setText(face(sub?"Back":"Close"));
-        if(!warming && !open){open=true;overlay.setVisibility(View.VISIBLE);host.readingMenu(true);}
+        if(!warming && !open)reveal();
     }
+    private void reveal(){open=true;overlay.bringToFront();overlay.setVisibility(View.VISIBLE);overlay.invalidate();host.readingMenu(true);}
     private void rule(LinearLayout parent){View line=new View(host);line.setBackgroundColor(0xddeeeeee);parent.addView(line,-1,dp(1));}
     Button button(String value,Runnable tap){Button v=new Button(host);v.setSoundEffectsEnabled(false);v.setAllCaps(false);v.setText(face(value));v.setTextColor(INK);v.setTypeface(Typeface.SERIF,Typeface.BOLD_ITALIC);v.setTextSize(17);v.setMinHeight(dp(40));v.setPadding(dp(10),dp(2),dp(10),dp(2));v.setStateListAnimator(null);android.graphics.drawable.StateListDrawable bg=new android.graphics.drawable.StateListDrawable();bg.addState(new int[]{android.R.attr.state_pressed},surface(0x885b554d,true));bg.addState(new int[]{},surface(0x44000000,true));v.setBackground(bg);v.setTextColor(BUTTON_INK);v.setOnClickListener(w->{host.clickSound();tap.run();});return v;}
     private void action(String value,Runnable f){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);lp.setMargins(dp(4),dp(3),dp(4),dp(3));body.addView(button(value,f),lp);}
@@ -86,9 +90,22 @@ final class PlayerPanel {
     private LinearLayout column(){LinearLayout col=new LinearLayout(host);col.setOrientation(1);return col;}
     private TextView label(String value,int sp){TextView v=text(value,sp);v.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);return v;}
     private ImageView icon(android.graphics.Bitmap image){ImageView v=new ImageView(host);v.setImageBitmap(image);return v;}
+    // Diagnostic timings begin at the actual Unity action, *not* the physical
+    // finger or a presented game frame. They don't qualify the frame-gap test.
+    void openLibrary(long action){
+        if(action<0){mods();return;}
+        long ui=android.os.SystemClock.uptimeMillis();boolean ready=prepared&&!open;
+        mods();long built=android.os.SystemClock.uptimeMillis();
+        final android.view.ViewTreeObserver tree=overlay.getViewTreeObserver();
+        tree.addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener(){public boolean onPreDraw(){
+            if(tree.isAlive())tree.removeOnPreDrawListener(this);
+            android.util.Log.d("RotoBench","Library prepared="+ready+" queue="+(ui-action)+" open="+(built-ui)+" toPreDraw="+(android.os.SystemClock.uptimeMillis()-built));return true;
+        }});
+    }
     void mods(){
-        if(prepared && !open){prepared=false;open=true;overlay.setVisibility(View.VISIBLE);host.readingMenu(true);return;}
+        if(prepared && !open){prepared=false;reveal();return;}
         page("Mod Menu",false);browsing=true;scroll.setVisibility(View.GONE);
+        if(panes!=null){panes.setVisibility(View.VISIBLE);return;}
         panes=new LinearLayout(host);sheet.addView(panes,sheet.indexOfChild(scroll),new LinearLayout.LayoutParams(-1,0,1));
         library=new ScrollView(host);library.setFillViewport(false);panes.addView(library,new LinearLayout.LayoutParams(0,-1,0.43f));rows=column();library.addView(rows);
         View line=new View(host);line.setBackgroundColor(0xddeeeeee);panes.addView(line,dp(1),-1);
@@ -109,7 +126,7 @@ final class PlayerPanel {
             TextView shortText=label(row.optString("summary",row.optString("description")),13);shortText.setMaxLines(2);shortText.setEllipsize(android.text.TextUtils.TruncateAt.END);copy.addView(shortText);
             tile.setOnClickListener(v->{host.clickSound();selected=row;showSelected();info.scrollTo(0,0);});rows.addView(tile,-1,-2);rule(rows);
         }
-        showSelected();final int at=listY;ScrollView list=library;list.post(()->list.scrollTo(0,at));
+        showSelected();
     }
     private void showSelected(){
         detail.removeAllViews();for(int i=0;i<rows.getChildCount();i++){View r=rows.getChildAt(i);if(r.getTag()!=null){boolean chosen=r.getTag()==selected;r.setSelected(chosen);r.setBackgroundColor(chosen?0x7356544e:Color.TRANSPARENT);}}

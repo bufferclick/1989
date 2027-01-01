@@ -69,6 +69,13 @@ class Features(unittest.TestCase):
             item[keys[-1]]=bad
             with self.assertRaises(ValueError):contact_readback(broken)
 
+    def test_native_saved_origin_requires_actual_relocation_and_restoration(self):
+        from feature_evidence import saved_origin_readback
+        idle=[414,462];pts=dict.fromkeys(('rest','still','savedRestore'),idle)|dict(savedDown=[1009,535],savedHeld=[1010,507]);ring=dict(restored=.95,mounted=.94,duplicate=.02)
+        good=dict(centres=pts,ring=ring,original=[210,522],edited=idle,heldScale=1.04);saved_origin_readback(good)
+        for bad in (dict(edited=good['original']),dict(centres=pts|dict(savedRestore=[210,522])),dict(ring=ring|dict(duplicate=.92)),dict(heldScale=1.),dict(centres=pts|dict(savedHeld=pts['savedDown']))):
+            with self.assertRaises(ValueError):saved_origin_readback(good|bad)
+
     def test_visible_move_and_negative_controls(self):
         e=dict(oldLocationIgnored=True,enlargedPauseResponded=True,stockEditorRestored=True,portableLayoutRestored=True,original=[63,60],coldEditor=[1070,455],moved=[1070,455],scale='Scale: 156%',opacity='Opacity: 70%');observed('better-controls',e)
         for bad in [dict(oldLocationIgnored=False),dict(moved=e['original']),dict(portableLayoutRestored=False),dict(scale='Scale: 100%')]:
