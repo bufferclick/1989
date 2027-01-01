@@ -1,6 +1,18 @@
 # 1989 mod downloads
 
-## Public: player 26.21
+## Public: player 26.23
+
+[Update 1989 for Android](https://github.com/bufferclick/1989/releases/download/1989-player-v26.23/1989.apk) · [Player guide](../mod-studio/26.23.md) · [Public Android verification](../checks/results/mod-studio/v26.23/README.md).
+
+| Individual download | What it changes |
+| --- | --- |
+| [No Annoying Controls 1.0](https://github.com/bufferclick/1989/releases/download/roto-mods-26.23/No-Annoying-Controls.roto) | A drag that starts on a gameplay button stays with that button. A separate look still works. |
+| [Dynamic Joystick 1.0](https://github.com/bufferclick/1989/releases/download/roto-mods-26.23/Dynamic-Joystick.roto) | Adds a configurable movement zone, initially the bottom-left quarter. Keeps the original joystick. |
+| [Better Controls 1.1](https://github.com/bufferclick/1989/releases/download/roto-mods-26.23/Better-Controls.roto) | The full-viewport editor shows appearance controls for the selected button. Reset asks for confirmation. |
+
+Use **Add mod → Published mods** for catalogue installation or **Choose .roto files** for downloaded files. Accept a mod replacement only if you want it. Sign for the same game copy and confirm Android’s game **Update** separately.
+
+## Earlier: player 26.21
 
 [**Update the 1989 player**](https://github.com/bufferclick/1989/releases/download/1989-player-v26.21/1989.apk) · [Installation and game settings](../mod-studio/26.21.md) · [Verified Android upgrade and downloads](../checks/results/mod-studio/v26.21/README.md). Keep both installed apps and their data.
 

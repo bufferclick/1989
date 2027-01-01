@@ -1,0 +1,9 @@
+# 26.23 · public Android player and mods
+
+[Download 1989.apk](https://github.com/bufferclick/1989/releases/download/1989-player-v26.23/1989.apk) · [Player release](https://github.com/bufferclick/1989/releases/tag/1989-player-v26.23) · [Separate mod downloads](https://github.com/bufferclick/1989/releases/tag/roto-mods-26.23)
+
+The [publisher](https://github.com/bufferclick/1989/actions/runs/53137686808/job/164548146637) verified all three public player files by anonymous download. The APK has Android version code **26023** and the same signer as 26.22. SHA-256: `7acfb4be8172fc6df4531afd3a0456a2f43766eabcb755175b4ae7efc057b344`. The [original automatic qualification](https://github.com/bufferclick/1989/actions/runs/53036713390) failed; see the release notes for the outstanding gameplay checks. The published APK came directly from the named production build, not a rebuilt fixture.
+
+- [Public 26.22 → 26.23 phone check](https://github.com/bufferclick/1989/actions/runs/53137686808/job/164548303146): the installed 26.22 player announced and downloaded the update on entry. Android asked for confirmation; the installed APK matched the issued digest. [Receipt](public-update.json).
+- [Files import](https://github.com/bufferclick/1989/actions/runs/53137686808/job/164549326416) and [public catalogue on Android](https://github.com/bufferclick/1989/actions/runs/53137686808/job/164550774237): **No Annoying Controls 1.0** and **Dynamic Joystick 1.0** installed separately. **Better Controls 1.1** offered a confirmed replacement for 1.0, retaining its off state. [Mod receipt](public-mods.json) · [All release URLs, sizes, hashes and jobs](delivery.json).
+- A player update does not change an already-installed game. To apply enabled mods, sign the same game copy and confirm **Update** in Android. No game APK, model or signing key is distributed with the player.

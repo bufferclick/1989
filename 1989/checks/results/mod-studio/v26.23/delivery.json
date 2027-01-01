@@ -1,0 +1,91 @@
+{
+  "edition": "26.23",
+  "previous": "26.22",
+  "source": "c4a99ddd843e3057e17628566c05601fabca2484",
+  "build": 53036713316,
+  "sourceJob": 164226035891,
+  "publicTarget": "8fc05bcc59e559c3046693d585879f802da79eb3",
+  "qualification": 53036713390,
+  "qualificationConclusion": "failure",
+  "replays": {
+    "player": {
+      "source": "5c6c9e3e5ad8d9e31514496d81f47ac819e49679",
+      "run": 53134837885,
+      "job": 164539264773,
+      "artifact": 18399654998,
+      "archiveSha256": "91fad6462700414649b1e851bcdc58d390439a3488c7c78aa6ffb33de7a7757a"
+    },
+    "touch": {
+      "source": "875d16138edea1f36730b6f0376919d710c95f9e",
+      "run": 53135751961,
+      "job": 164542140854,
+      "artifact": 18400476674,
+      "archiveSha256": "ba67aaf99deea82afc6eb513940cfdaf8fa84f897f1ed454ca6dd07466f26c26"
+    }
+  },
+  "publication": 53137686808,
+  "jobs": {
+    "publish": 164548146637,
+    "phone-update / public-update": 164548303146,
+    "mods / imports": 164549326416,
+    "mods / publish": 164550671367,
+    "mods / live": 164550774237
+  },
+  "releases": {
+    "1989-player-v26.23": {
+      "id": 506446829,
+      "url": "https://github.com/bufferclick/1989/releases/tag/1989-player-v26.23",
+      "assets": {
+        "1989.apk": {
+          "id": 983608431,
+          "size": 5019062,
+          "digest": "sha256:7acfb4be8172fc6df4531afd3a0456a2f43766eabcb755175b4ae7efc057b344",
+          "browser_download_url": "https://github.com/bufferclick/1989/releases/download/1989-player-v26.23/1989.apk"
+        },
+        "latest.json": {
+          "id": 983608438,
+          "size": 344,
+          "digest": "sha256:165ab86e56d3698cd4f1965f0cef2cc147e8fb2620ea5b1aa62fcc1885b80e93",
+          "browser_download_url": "https://github.com/bufferclick/1989/releases/download/1989-player-v26.23/latest.json"
+        },
+        "tested-player.json": {
+          "id": 983608435,
+          "size": 21431,
+          "digest": "sha256:e080745a0a25400d375f5a8aaa959fe4d45bdcc379202216d21327aea1a91f38",
+          "browser_download_url": "https://github.com/bufferclick/1989/releases/download/1989-player-v26.23/tested-player.json"
+        }
+      }
+    },
+    "roto-mods-26.23": {
+      "id": 506452820,
+      "url": "https://github.com/bufferclick/1989/releases/tag/roto-mods-26.23",
+      "assets": {
+        "Better-Controls.roto": {
+          "id": 983640580,
+          "size": 541,
+          "digest": "sha256:e5f052d1e1a524bd5e2f5103929593af722082b4cc075815b6a66680df77eff4",
+          "browser_download_url": "https://github.com/bufferclick/1989/releases/download/roto-mods-26.23/Better-Controls.roto"
+        },
+        "Dynamic-Joystick.roto": {
+          "id": 983640591,
+          "size": 559,
+          "digest": "sha256:fb1cde4926a0d112de285f02d3998f512cde1d1a4c32e1e2123608c18fec9461",
+          "browser_download_url": "https://github.com/bufferclick/1989/releases/download/roto-mods-26.23/Dynamic-Joystick.roto"
+        },
+        "No-Annoying-Controls.roto": {
+          "id": 983640578,
+          "size": 563,
+          "digest": "sha256:d7921ae445432898354eb12109b4214aa76892a9831578bda31b7fbad128da26",
+          "browser_download_url": "https://github.com/bufferclick/1989/releases/download/roto-mods-26.23/No-Annoying-Controls.roto"
+        },
+        "official-mods.json": {
+          "id": 983640581,
+          "size": 2864,
+          "digest": "sha256:c197dc5070b79bb10e6a00e3fdce87d2d0905590680e59e5fdd75effb37ec0c2",
+          "browser_download_url": "https://github.com/bufferclick/1989/releases/download/roto-mods-26.23/official-mods.json"
+        }
+      }
+    }
+  },
+  "signerSha256": "daae45e497b57f124ac5ab5cca1a355c18e8d0e757a5520a118d0516f362917d"
+}

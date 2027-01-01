@@ -1,0 +1,28 @@
+{
+  "tag": "roto-mods-26.23",
+  "publicCatalogueFamilies": 7,
+  "observed": [
+    [
+      "buffer.dynamic-joystick",
+      "2940ff72-0ee1-4a08-a46a-703f5d164ef6",
+      "1.0"
+    ],
+    [
+      "buffer.no-annoying-controls",
+      "9b82ea7b-fa3b-46e0-80de-9ad77fe12ec2",
+      "1.0"
+    ],
+    [
+      "buffer.better-controls",
+      "bb038577-0a46-4b75-baa8-6a6459fca4dd",
+      "1.1"
+    ]
+  ],
+  "source": "8fc05bcc59e559c3046693d585879f802da79eb3",
+  "apk": "7acfb4be8172fc6df4531afd3a0456a2f43766eabcb755175b4ae7efc057b344",
+  "filesJob": 164549326416,
+  "publishJob": 164550671367,
+  "onlineJob": 164550774237,
+  "onlineCancelBeforeUpdate": true,
+  "retainedOff": true
+}
