@@ -115,7 +115,7 @@ def run(*,playback=False):
     r.ui.tap(control('Choose title track'));r.ui.wait(r.ui.files);r.shell('input','keyevent','KEYCODE_BACK');node('Cancelled. Kept: '+disguised);control('Title menu',checked='true')
     r.ui.tap(control('Choose title track'));r.ui.file_row(bad.name,return_to=p);node('Could not use that file. Kept: '+disguised);control('Title menu',checked='true')
     spider='Use the chase selection for spider encounters';r.ui.tap(control(spider));control(spider,checked='true')
-    click('Back');click('Back');click('Application status');control('Needs game update · Music: title, Music: background, Music: chase, Music: spider. Apply together with one game Update.');click('Review update in 1989');r.own(r.count(2));sign('Update');verify(r.APK,r.installed_copy(p),base,chosen,True,lossy)
+    click('Back');click('Back');click('Application status');control('Needs game update · Music: title, Music: background, Music: chase, Music: spider. Apply together with one game Update.');click('sign in 1989');r.own(r.count(2));sign('Update');verify(r.APK,r.installed_copy(p),base,chosen,True,lossy)
     print('::notice title=Installed music readback::Title, ordinary gameplay, normal/alternate Granny hunt clips and opted-in spider hunt resolved to the selected PCM through FMOD. The MP3 with a generic extension survived picker cancellation and an undecodable replacement; FLAC and M4A were read through Files too. All unrelated clips and original sample data matched stock.',flush=True)
     listen('customTitle')
     if playback:

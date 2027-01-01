@@ -116,7 +116,7 @@ final class PlayerPanel {
     }
     private void status(){page("Application status",true);host.applicationStatus();}
     void showStatus(String state){note(state);}
-    void offerGameUpdate(){action("Review update in 1989",host::reviewUpdate);}
+    void offerGameUpdate(){note("new sign is required, to make the change");action("sign in 1989",host::reviewUpdate);}
     private void details(JSONObject row){page(row.optString("name"),true);boolean settings=false;
         if(has(row,STATS)){settings=true;for(String[] pair:new String[][]{{"fps","FPS"},{"ms","Frame time"},{"battery","Battery temperature"},{"thermal","Thermal status"}}){String key=pair[0];CheckBox c=new CheckBox(host);c.setSoundEffectsEnabled(false);c.setText(face(pair[1]));c.setTextColor(INK);c.setButtonTintList(ColorStateList.valueOf(INK));c.setChecked(prefs.getBoolean(key,true));c.setOnCheckedChangeListener((b,on)->{host.clickSound();prefs.edit().putBoolean(key,on).apply();host.refreshMeter();});body.addView(c);}
             String[] places={"Lower left","Lower right","Upper left","Upper right"};int corner=prefs.getInt("corner",0);action("Position: "+places[corner],()->{prefs.edit().putInt("corner",(corner+1)%4).apply();host.refreshMeter();details(row);});String[] names={"Ivory","Amber","Mint","Ice blue"};int color=prefs.getInt("colour",0);action("Colour: "+names[color],()->{prefs.edit().putInt("colour",(color+1)%4).apply();host.refreshMeter();details(row);});}

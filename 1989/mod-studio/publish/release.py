@@ -113,7 +113,8 @@ def check_room_proof(room, manager, source, run, pack):
           room['emptyBeforeImport'] is True and (room['bytes'],room['sha256']) == (len(pack),sha(pack)),
           'Selector did not use the selected player and separate pack')
     on,off=room['enabled'],room['disabled']
-    handles=room['handleStopAndX']
+    gss=room.get('selector')=='GSS';handles=room.get('handleStopAndX',[])
+    selected=[['Granny: Bedroom','Grandpa: Sewer area'],['Granny: Basement','Grandpa: Upper floor'],['Granny: Middle floor','Grandpa: Garage'],['Granny: Living room','Grandpa: Backyard · playhouse']]
     if edition_code(manager['versionName'])>=26020:
         summary='All logical banks match built-in menus and quiet boot'
         verified=(on['verified']==summary+' plus the observer-free selector' and off['verified']==summary+'; no selector' and
@@ -121,11 +122,11 @@ def check_room_proof(room, manager, source, run, pack):
     else:verified=(on['verified']=='Three installed banks byte-exact, no observer' and off['verified']=='Entire installed bundle identical to stock')
     check(on['package']==off['package']=='app.buffer.n1989.grannylegacy.modded' and len(on['signer'])==1 and on['signer']==off['signer'] and on['apk']!=off['apk'] and
           verified and on['bundleSha256']!=off['bundleSha256'] and
-          [n for n,_ in handles]==[3,1,4,2] and all(b[1]-a[1]>25 for a,b in zip(sorted(handles),sorted(handles)[1:])) and
+          (room.get('roomSelections')==selected and room.get('coldRestored')==selected[-1] if gss else [n for n,_ in handles]==[3,1,4,2] and all(b[1]-a[1]>25 for a,b in zip(sorted(handles),sorted(handles)[1:]))) and
           [r['stop'] for r in room['playedStops']]==[3,1,4,2] and
           all(re.fullmatch('[0-9a-f]{64}',r[k]) for r in room['playedStops']+[room['restoredPlay']] for k in ('hudSha256','pauseSha256')),
           'Selector playthroughs or disabled-game restore missing')
-    if tuple(map(int,manager['versionName'].split('.'))) >= (26,17):
+    if not gss and tuple(map(int,manager['versionName'].split('.'))) >= (26,17):
         captions=room.get('captionSha256') or [];check(len(set(captions))==len(captions)==4 and all(re.fullmatch('[0-9a-f]{64}',h) for h in captions),'Four distinct room captions required')
     if tuple(map(int,manager['versionName'].split('.'))) >= (26,18):
         stock=room.get('stockControl');check(isinstance(stock,dict),'No stock title control')
@@ -145,6 +146,9 @@ def check_room_proof(room, manager, source, run, pack):
 
 def check_caption_review(notes, room):
     """Bind the four scored, player-rendered title lines to the four signed plays."""
+    if room.get('selector')=='GSS':
+        screens=room.get('roomScreens',{});notes=[json.loads(n['message']) for n in notes if n['title']=='Observed GSS room pages']
+        check(notes==[screens] and set(screens)=={'cold-saved-rooms',*(f'stop-{i}-selected' for i in range(1,5))} and all(re.fullmatch('[0-9a-f]{64}',s) for s in screens.values()) and len(set(screens.values()))>=4,'Missing bound GSS pages');return screens
     rows=[json.loads(n['message']) for n in notes if n['title']=='Four reviewed caption matches']
     check(len(rows)==1 and isinstance(rows[0],list) and len(rows[0])==4 and
           all(type(v) in (float,int) and .78<=v<=1 for v in rows[0]), 'Missing reviewed room title lines')

@@ -11,8 +11,8 @@ internal object EditionMods {
     private const val BETTER_FAMILY="bb038577-0a46-4b75-baa8-6a6459fca4dd"
     private val known=mapOf(
         BETTER to Info(BETTER_FAMILY,"Better Controls","Gameplay","Place the six controls at gameplay size. Tap a face for size and opacity, or reset to the defaults."),
-        "buffer.dynamic-joystick" to Info("2940ff72-0ee1-4a08-a46a-703f5d164ef6", "Dynamic Joystick", "Gameplay", "Keep the normal stick, or start a movement drag anywhere in your joystick zone. The default is the bottom-left quarter of the game."),
-        "buffer.no-annoying-controls" to Info("9b82ea7b-fa3b-46e0-80de-9ad77fe12ec2", "No Annoying Controls", "Gameplay", "Hold and drag a gameplay button without steering the camera. A separate finger can still look around."),
+        "buffer.dynamic-joystick" to Info("2940ff72-0ee1-4a08-a46a-703f5d164ef6", "Dynamic Joystick", "Gameplay", "Touch the ordinary stick to walk, or place it under your finger by starting a movement drag in your zone. The default is the bottom-left quarter of the game."),
+        "buffer.no-annoying-controls" to Info("9b82ea7b-fa3b-46e0-80de-9ad77fe12ec2", "No Annoying Controls", "Gameplay", "Hold and drag a gameplay button without steering the camera. The first look finger keeps camera control; other fingers can walk and press buttons."),
         "buffer.custom-music" to Info("5ad68a54-02c9-4141-ad86-cec58771c4dd", "Custom Music", "Gameplay",
             "Choose separate song files for the title, ordinary gameplay and chase in Mod Menu. Optionally include spider encounters. Sign again to apply your tracks."),
         "buffer.unlock-all" to Info("8875e11d-5a4b-4656-aa0a-7b8d7c1f12e4", "Unlock All", "Gameplay",

@@ -146,7 +146,7 @@ def observed(kind,row):
             stock,moved,cold,reset=points
             require(math.dist(stock,moved)>120 and math.dist(cold,moved)<=6 and math.dist(reset,stock)<=8,'Position failed to move, persist or reset in the same installed game')
     elif kind=='mixed-profiles':
-        require(row['sameSigner'] is True and type(row['selectedMesh']) is int and row['selectedMesh']>0 and row['selectedMesh']!=588 and row['roomStop']==3 and 1220<row['x']<1245,'Missing installed mixed game or selector')
+        require(row['sameSigner'] is True and type(row['selectedMesh']) is int and row['selectedMesh']>0 and row['selectedMesh']!=588 and row['roomStop']==3 and (row['rooms']==['Granny: Bedroom','Grandpa: Sewer area'] if 'rooms' in row else 1220<row['x']<1245),'Missing installed mixed game or selector')
         if built_in:
             require(row['enabled']==['Custom-Music','Classic-Wake','Low-gravity','GrannyOptimized','Legacy-Granny','Fast-Intro','Granny-Spawn-Selector','Better-Controls','TEXTURES'] and
                     all(row.get(k) is True for k in ('leftOfShop','restoredActorAndRun','nextSignModesRestored')) and row['wakeClips']==3 and row['selectedTracks']==['title','chase'],'Missing nine-pack composition, retained sounds or next-sign restore')

@@ -80,7 +80,7 @@ def run():
     file=sign(len(PACKS),'Install');on=r.identity(file);intro=r.intro_tools()
     caption(p,'mixed',True);intro.tap(p,*BUTTON);r.own('Custom Granny visual selected');r.click('Close');r.opened_game(p);title(p)
     mesh=state(file,mixed=True,fast=True,budget=True);wake=verify_clips(r.APK,file,True);verify_music(r.APK,file,baseline,chosen,False)
-    x=choose(intro,2,'mixed-room');played=play(intro,'mixed')
+    rooms=choose(intro,2,'mixed-room');played=play(intro,'mixed')
     print('::notice title=Installed mixed game::Verified the chosen mesh, wake curves, world gravity, graphics budget and both selected PCM banks in the same APK. Selected room 3 and played through to Pause.',flush=True)
 
     # Alter just two build choices from the installed game. The corresponding mods
@@ -103,7 +103,7 @@ def run():
         pattern=re.compile(r'level1|sharedassets0\.assets');assert select(z.read(ASSET),pattern)[0]==select(stock.read(ASSET),pattern)[0]
     assert r.identity(off)['signerSha256']==on['signerSha256']
     result=dict(source=os.environ['GITHUB_SHA'],edition=r.EDITION,run=int(os.environ['GITHUB_RUN_ID']),enabled=PACKS,game=on['sha256'],
-                selectedMesh=mesh,roomStop=3,x=x,leftOfShop=True,restoredActorAndRun=True,sameSigner=True,
+                selectedMesh=mesh,roomStop=3,rooms=rooms,leftOfShop=True,restoredActorAndRun=True,sameSigner=True,
                 wakeClips=len(wake),selectedTracks=list(chosen),nextSignModesRestored=True,**played)
     (r.OUT/'mixed.json').write_text(json.dumps(result,indent=2)+'\n');print('::notice title=Mixed visual and controls game::'+json.dumps(result),flush=True)
 

@@ -18,7 +18,6 @@ from hunt_result import BLOCKS, CASES, verify_trials
 from import_test import choose
 from local_game import title
 from music_readback import clips, source_pitches, tone, verify
-from review_caption import match as match_room
 from settings_controls import game_control
 from tone_monitor import TONES, classify, measure_output
 
@@ -93,11 +92,9 @@ def run():
         label = 'hunt-' + name
         # The normal selector changes the starting room, not Granny's vision or
         # state. Verify the actual Bedroom caption rather than assume a tap landed.
-        knob = choose(intro, 2, label)
-        with Image.open(r.OUT / (label + '-caption.png')) as caption:
-            overlap = match_room(caption, 3)
+        rooms = choose(intro, 2, label);assert rooms[0]=='Granny: Bedroom'
         options = start_from_options(r, p, intro, label, granny=CASES[name])
-        result = dict(install, pid=int(pid), captionIoU=overlap, handleX=knob, options=options, blocks=[])
+        result = dict(install, pid=int(pid), rooms=rooms, options=options, blocks=[])
         # A HUD already appears during wake-up. Verify that the normal controls
         # respond before starting the mixer observation. Do not touch AI or clocks.
         intro.tap(p,63,60);intro.frame(p,label+'-ready-pause',intro.PAUSE,intro.OPTIONS)

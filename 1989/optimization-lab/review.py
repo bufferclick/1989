@@ -5,6 +5,12 @@ from PIL import Image
 actor=sys.argv[1]=='actor'
 rooms=actor or sys.argv[1]=='rooms'
 out=Path(os.environ['RUNNER_TEMP'])/('spawn-observations' if actor else 'studio/out')
+if sys.argv[1]=='rooms' and (out/'standalone-mod.json').exists():
+    record=json.loads((out/'standalone-mod.json').read_bytes())
+    if record.get('selector')=='GSS':
+        observed={k:hashlib.sha256((out/(k+'.png')).read_bytes()).hexdigest() for k in ['cold-saved-rooms',*(f'stop-{n}-selected' for n in range(1,5))]}
+        assert observed==record['roomScreens'] and len(set(observed.values()))>=4
+        print('::notice title=Observed GSS room pages::'+json.dumps(observed));sys.exit(0)
 for name in ([f'stop-{n}-caption' for n in (1,2,3,4)] if rooms else [name+'-limit-active' for name in ('A1','B1','B2','A2')]):
     p=out/(name+'.png')
     if not p.is_file():continue

@@ -92,40 +92,32 @@ def frame():
 def options(intro,label,selector):
     time.sleep(2);intro.tap(pkg,340,390)
     intro.frame(pkg,label+'-options',r.base.REFS/'after-play-8s.png',((1170,628,1393,687),(626,25,827,67)))
-    end=time.monotonic()+12
+    raw,im=frame();preset,_=handle_and_end(im,434,1119);assert preset is not None
+    if not selector:return raw
+    (r.OUT/(label+'-options.png')).write_bytes(raw);intro.tap(pkg,1208,514)
+    game_node('GSS');return preset
+
+
+def game_node(label):return r.ui.wait(lambda n:n.get('package')==pkg and label in (n.get('text'),n.get('content-desc')))
+ROOMS=(('Basement','Living room','Bedroom','Middle floor'),('Garage','Upper floor','Backyard · playhouse','Sewer area'))
+def pair(g,p):return ['Granny: '+ROOMS[0][g],'Grandpa: '+ROOMS[1][p]]
+
+def choose(intro,index,label,previous=None):
+    preset=options(intro,label,True)
+    if previous is not None:
+        for name in previous:game_node(name+', selected')
+    picks=pair(index,(index+1)%4)
+    for target in picks:
+        v=r.ui.wait(lambda n:n.get('package')==pkg and n.get('content-desc') in (target,target+', selected'))
+        if v.get('content-desc')==target:r.ui.tap(v)
+        game_node(target+', selected')
+    r.screen(label+'-selected.png');r.ui.tap(game_node('Close'))
+    end=time.monotonic()+10
     while time.monotonic()<end:
-        raw,im=frame();preset,_=handle_and_end(im,434,1119);track=track_center(im)
-        if preset is not None and ((track is not None)==selector):
-            if not selector:return raw,None,preset,None,None
-            start,right=handle_and_end(im,track,1119)
-            if start is not None and 145<=right-start<=215:return raw,track,preset,start,right
-        time.sleep(.3)
-    (r.OUT/(label+'-unmatched.png')).write_bytes(raw)
-    raise AssertionError('Expected the stock Item Preset and '+('a separate four-stop rail' if selector else 'no extra rail'))
-
-
-def choose(intro,index,label):
-    _,track,preset,start,right=options(intro,label,True)
-    x=round(start+(right-10-start)*index/3)
-    target=right+8 if index==3 else round(start)-10 if index==0 else x
-    for method in ('drag','tap'):
-        if method=='drag':r.shell('input','swipe',str(round(start)),str(track),str(target),str(track),'630')
-        else:intro.tap(pkg,x,track)
-        end=time.monotonic()+5
-        while time.monotonic()<end:
-            raw,im=frame();current,_=handle_and_end(im,track,x)
-            if current is not None and abs(current-x)<8:
-                assert handle_and_end(im,434,1119)[0]==preset,'The stock Item Preset changed'
-                # Isolate the live caption between the stock knob and the new rail, not
-                # the knob itself or a legend below it. Retain lossless text for review.
-                assert track-434>=65, 'Spawn control too close to Item Preset'
-                cap=im.crop((975,448,1420,track-13)).point(lambda p:255 if p>=199 else 0,mode='1')
-                assert cap.histogram()[-1]>=150, 'No visible selected-room caption'
-                cap.save(r.OUT/(label+'-caption.png'))
-                (r.OUT/(label+'-selected.png')).write_bytes(raw)
-                return current
-            time.sleep(.3)
-    raise AssertionError('The independent selector did not reach '+label)
+        _,im=frame()
+        if handle_and_end(im,434,1119)[0]==preset:return picks
+        time.sleep(.2)
+    raise AssertionError('GSS did not return to the original Item Preset')
 
 
 def play(intro,label):
@@ -173,16 +165,19 @@ def run():
         label=f'stop-{index+1}'
         if moves:
             # Leave the previous Pause screen normally before a fresh launcher start.
-            android_home();r.base.start(pkg,r.STATS_ACTIVITY);title(label)
-        x=choose(intro,index,label);moves.append([index+1,x]);played.append({'stop':index+1,**play(intro,label)})
+            android_home();old=r.shell('pidof',pkg);r.shell('am','force-stop',pkg);r.base.start(pkg,r.STATS_ACTIVITY);title(label);assert r.shell('pidof',pkg)!=old
+        picked=choose(intro,index,label,previous=moves[-1] if moves else pair(0,0));moves.append(picked);played.append({'stop':index+1,**play(intro,label)})
         print('::notice title=Imported selector stop::'+json.dumps(played[-1]),flush=True)
-    captions=[sha((r.OUT/f'stop-{i}-caption.png').read_bytes()) for i in (1,2,3,4)];assert len(set(captions))==4,'Caption did not change for each room'
+    assert len(set(tuple(p) for p in moves))==4;android_home();r.shell('am','force-stop',pkg);r.base.start(pkg,r.STATS_ACTIVITY);title('cold');options(intro,'cold',True)
+    for selected in moves[-1]:game_node(selected+', selected')
+    r.screen('cold-saved-rooms.png');r.ui.tap(game_node('Close'))
     r.home();r.click(row+', In use');r.click('Turn off');r.own(row+', Off')
     open_game(0,'Update','disabled');off=read_installed(False,builtins=True)
     assert on['signer']==off['signer'] and on['apk']!=off['apk']
-    raw,*_=options(intro,'disabled',False);(r.OUT/'restored-options.png').write_bytes(raw)
+    raw=options(intro,'disabled',False);(r.OUT/'restored-options.png').write_bytes(raw)
     restored=play(intro,'restored')
-    result=dict(captionSha256=captions,stockControlTitle=True,stockControl=control,titleFocusReturns=title_returns,mod=slug,sha256=sha(pack.read_bytes()),bytes=pack.stat().st_size,source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']),host=r.M,emptyBeforeImport=True,handleStopAndX=moves,playedStops=played,openedPause=True,enabled=on,disabled=off,restoredPlay=restored,playerSha256=player['sha256'],playerVersion=player['versionName'],releaseCompatibility='Ordinary candidate player; separate mod imported through Files. Not a publication test.')
+    screens={n:sha((r.OUT/(n+'.png')).read_bytes()) for n in ['cold-saved-rooms',*(f'stop-{i}-selected' for i in range(1,5))]}
+    result=dict(selector="GSS",roomScreens=screens,coldRestored=moves[-1],stockControlTitle=True,stockControl=control,titleFocusReturns=title_returns,mod=slug,sha256=sha(pack.read_bytes()),bytes=pack.stat().st_size,source=os.environ['GITHUB_SHA'],run=int(os.environ['GITHUB_RUN_ID']),host=r.M,emptyBeforeImport=True,roomSelections=moves,playedStops=played,openedPause=True,enabled=on,disabled=off,restoredPlay=restored,playerSha256=player['sha256'],playerVersion=player['versionName'],releaseCompatibility='Ordinary candidate player; separate mod imported through Files. Not a publication test.')
     (r.OUT/'standalone-mod.json').write_text(json.dumps(result,indent=2)+'\n');print('::notice title=Standalone room mod::'+json.dumps(result),flush=True)
 
 if __name__=='__main__':

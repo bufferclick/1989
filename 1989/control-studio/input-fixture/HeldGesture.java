@@ -27,7 +27,7 @@ public final class HeldGesture extends Instrumentation {
     private long down;
     private int fingers;
     private float stickY=522;
-    private boolean contacts;private final float[] xs={164,1010},ys={166,330};
+    private boolean contacts;private final float[] xs={164,1010,164},ys={166,330,166};
     private final Bundle result=new Bundle();
 
     private Bundle controls;
@@ -131,7 +131,7 @@ public final class HeldGesture extends Instrumentation {
         }while(SystemClock.uptimeMillis()<end);throw new IOException("Stock stick did not return to neutral: "+label);
     }
     private void stick(String label,int x,int y)throws IOException {
-        begin(x,y);SystemClock.sleep(420);slide(0,0,-28);shot(label);SystemClock.sleep(800);shot(label+"Held");event(MotionEvent.ACTION_UP,1);released(label+"Up");
+        begin(x,y);shot(label+"Down");slide(0,0,-28);shot(label);SystemClock.sleep(800);shot(label+"Held");event(MotionEvent.ACTION_UP,1);released(label+"Up");
     }
     private void contacts(String mode)throws IOException {
         contacts=true;shot("rest");shot("still");
@@ -143,6 +143,15 @@ public final class HeldGesture extends Instrumentation {
             // The door-hand rect exists in the signed scene but is inactive in
             // this empty bedroom. Starting a right-side look there must still work.
             begin(1287,242);shot("emptyDown");look("emptyLook",0,-72);event(MotionEvent.ACTION_UP,1);
+            // The second open-space finger is not allowed to steal an established
+            // look (even with movement). Its release must not release finger 0.
+            begin(976,300);xs[1]=850;ys[1]=290;event(MotionEvent.ACTION_POINTER_DOWN|(1<<8),2);shot("lookHeld");slide(1,-90,0);shot("otherMoved");look("ownerLook",0,68);
+            event(MotionEvent.ACTION_POINTER_UP|(1<<8),2);shot("ownerAlone");look("afterLift",0,-68);event(MotionEvent.ACTION_UP,1);
+        }else if(mode.equals("walkCrouch")){
+            begin(210,522);slide(0,0,-24);shot("advancing");xs[1]=1010;ys[1]=330;event(MotionEvent.ACTION_POINTER_DOWN|(1<<8),2);
+            xs[2]=164;ys[2]=166;event(MotionEvent.ACTION_POINTER_DOWN|(2<<8),3);shot("preCrouch");
+            event(MotionEvent.ACTION_POINTER_UP|(2<<8),3);shot("postCrouch");shot("stillWalking");look("walkingLook",1,65);
+            event(MotionEvent.ACTION_POINTER_UP|(1<<8),2);event(MotionEvent.ACTION_UP,1);released("walkEnded");
         }else if(mode.equals("left")||mode.equals("right")){
             if(mode.equals("left")){stick("left",492,570);stick("right",1010,536);}else{stick("right",1010,536);stick("left",492,570);}stick("normal",210,522);
         }else throw new IOException("Unknown fixed contact trial");

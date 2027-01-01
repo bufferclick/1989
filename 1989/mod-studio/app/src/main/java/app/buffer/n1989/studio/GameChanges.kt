@@ -8,6 +8,7 @@ import java.util.Properties
 /** Only payload settings which change the packaged game belong in these stamps.
  * A renderer request, HUD live save, preview, or disabled song import is not a build. */
 internal object GameChanges {
+    const val RUNTIME_REVISION="play-settings/2"
     fun library(s:Stack)=hash(buildString {
         for(r in s.rows)append(r.id).append(':').append(r.on).append(':').append(r.bundle).append(':').append(Library.legacyKey(r.manifest)).append('\n')
         append(s.branding.name).append(':').append(s.icon?.let(::hash))
@@ -15,7 +16,7 @@ internal object GameChanges {
     fun pending(c:Context,props:Properties,s:Stack=BrandChoices(c).apply(Packs.stack(Library(c)))):List<String>{
         require(props.getProperty("manager")==c.packageName);val scope=props.getProperty("profile");require(BetterLayout.validScope(scope))
         val items=mutableListOf<String>();val modes=BuildOptions(c,scope)
-        if(props.getProperty("format")!="runtime/2" || props.getProperty("edition")!=c.packageManager.getPackageInfo(c.packageName,0).versionName)items+="New player features"
+        if(props.getProperty("runtimeRevision")!=RUNTIME_REVISION || props.getProperty("format")!="runtime/2" || props.getProperty("edition")!=c.packageManager.getPackageInfo(c.packageName,0).versionName)items+="New player features"
         if(props.getProperty("libraryStamp")!=library(s))items+="Mod library, load order or appearance"
         if(s.intro && modes.introPending(props))items+="Intro speed"
         if(s.optimized && modes.use("budget")!=props.getProperty("optimized").toBoolean())items+="Graphics budget"
