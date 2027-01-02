@@ -1,0 +1,702 @@
+{
+  "scope": "Separate signed Android emulator trials of this source. No APK issue, phone performance or likeness guarantee.",
+  "source": "66c5aaefa18f5d6595dc29eddb548f5121c39cef",
+  "touch": {
+    "run": 53158632304,
+    "job": 164613868145,
+    "touchProtocol": 3,
+    "modes": {
+      "buttons": {
+        "game": "ed760c7816a5ea67bdbb25fa8e1bfa419954f1937c5f3faacf3bc48098bb0cb1",
+        "button": {
+          "nonOwnerPan": 0.0,
+          "drag": 1.514,
+          "secondLook": 36.36,
+          "emptyLook": 24.9,
+          "lookTracks": {
+            "look": {
+              "pixels": 36.36,
+              "dx": -36.36,
+              "dy": -4.026,
+              "segments": 3,
+              "minInliers": 95
+            },
+            "emptyLook": {
+              "pixels": 24.9,
+              "dx": 24.9,
+              "dy": 2.432,
+              "segments": 2,
+              "minInliers": 190
+            },
+            "ownerLook": {
+              "pixels": 27.76,
+              "dx": -27.76,
+              "dy": -0.505,
+              "segments": 3,
+              "minInliers": 163
+            },
+            "afterLift": {
+              "pixels": 23.191,
+              "dx": 23.191,
+              "dy": -1.71,
+              "segments": 2,
+              "minInliers": 156
+            }
+          },
+          "idle": 0.0,
+          "postureChanged": true
+        }
+      },
+      "stick": {
+        "game": "78db3c07736ef57ea2508d5f17e0490d1b8b24e52480a9c969e1936bdb097ec5",
+        "stick": {
+          "zone": "left",
+          "down": {
+            "normal": [
+              209,
+              522
+            ],
+            "left": [
+              491,
+              568
+            ],
+            "right": [
+              209,
+              522
+            ]
+          },
+          "stationaryDownReadMs": {
+            "beforeCancelReadMs": 744,
+            "leftDownReadMs": 956
+          },
+          "ring": {
+            "rest": 0.917,
+            "mounted": 0.925,
+            "held": 0.583,
+            "beforeCancel": 0.925,
+            "restored": 0.958,
+            "duplicate": 0.025,
+            "leftBehind": 0.008
+          },
+          "beforeCancel": [
+            491,
+            568
+          ],
+          "cancelled": [
+            209,
+            522
+          ],
+          "normal": -28,
+          "left": -28,
+          "right": 0,
+          "releasedError": 1.0,
+          "heldScale": 1.27691
+        }
+      },
+      "both": {
+        "game": "24dd86fc1c549e44c00fe5dea61575479002ff187d8b66d2a94a77780c07a43a",
+        "stick": {
+          "zone": "right",
+          "down": {
+            "normal": [
+              209,
+              521
+            ],
+            "left": [
+              209,
+              522
+            ],
+            "right": [
+              1008,
+              533
+            ]
+          },
+          "stationaryDownReadMs": {
+            "beforeCancelReadMs": 791,
+            "rightDownReadMs": 1291
+          },
+          "ring": {
+            "rest": 0.925,
+            "mounted": 0.95,
+            "held": 0.608,
+            "beforeCancel": 0.95,
+            "restored": 0.958,
+            "duplicate": 0.042,
+            "leftBehind": 0.0
+          },
+          "beforeCancel": [
+            1008,
+            533
+          ],
+          "cancelled": [
+            209,
+            522
+          ],
+          "normal": -28,
+          "left": 0,
+          "right": -28,
+          "releasedError": 1.0,
+          "heldScale": 1.28154
+        },
+        "button": {
+          "nonOwnerPan": 0.0,
+          "drag": 1.526,
+          "secondLook": 24.728,
+          "emptyLook": 36.798,
+          "lookTracks": {
+            "look": {
+              "pixels": 24.728,
+              "dx": -24.728,
+              "dy": -1.788,
+              "segments": 3,
+              "minInliers": 126
+            },
+            "emptyLook": {
+              "pixels": 36.798,
+              "dx": 36.798,
+              "dy": 0.127,
+              "segments": 3,
+              "minInliers": 114
+            },
+            "ownerLook": {
+              "pixels": 22.727,
+              "dx": -22.727,
+              "dy": -0.812,
+              "segments": 3,
+              "minInliers": 182
+            },
+            "afterLift": {
+              "pixels": 24.02,
+              "dx": 24.02,
+              "dy": -0.808,
+              "segments": 3,
+              "minInliers": 213
+            }
+          },
+          "idle": 0.0,
+          "postureChanged": true
+        },
+        "simultaneous": {
+          "heldCenters": {
+            "rest": [
+              210,
+              522
+            ],
+            "still": [
+              210,
+              522
+            ],
+            "advancing": [
+              209,
+              497
+            ],
+            "preCrouch": [
+              209,
+              497
+            ],
+            "postCrouch": [
+              209,
+              497
+            ],
+            "stillWalking": [
+              209,
+              497
+            ],
+            "walkingLook1": [
+              209,
+              497
+            ],
+            "walkingLook2": [
+              209,
+              497
+            ],
+            "walkingLook3": [
+              209,
+              497
+            ],
+            "walkingLook4": [
+              209,
+              497
+            ],
+            "walkingLook5": [
+              209,
+              497
+            ],
+            "walkingLook6": [
+              209,
+              497
+            ],
+            "walkEnded": [
+              209,
+              522
+            ]
+          },
+          "postureChanged": true,
+          "afterPostureScale": 1.10082,
+          "look": {
+            "pixels": 20.546,
+            "dx": -20.546,
+            "dy": -0.278,
+            "segments": 2,
+            "minInliers": 65
+          }
+        },
+        "savedStockStick": {
+          "original": [
+            210,
+            522
+          ],
+          "edited": [
+            414,
+            462
+          ],
+          "centres": {
+            "rest": [
+              414,
+              462
+            ],
+            "still": [
+              414,
+              462
+            ],
+            "savedDown": [
+              1008,
+              534
+            ],
+            "savedDrag": [
+              1008,
+              506
+            ],
+            "savedHeld": [
+              1009,
+              506
+            ],
+            "savedRestore": [
+              414,
+              462
+            ]
+          },
+          "ring": {
+            "mounted": 0.933,
+            "restored": 0.967,
+            "duplicate": 0.008
+          },
+          "heldScale": 1.27963
+        }
+      }
+    }
+  },
+  "cold": {
+    "run": 53158632226,
+    "job": 164613867579,
+    "renderedCaption": {
+      "skipped": "wait a sec :3",
+      "without-stats": "wait a sec :3"
+    },
+    "captionOnlyFrames": {
+      "skipped": 8,
+      "without-stats": 9
+    },
+    "firstPlayAtReady": {
+      "skipped": true,
+      "without-stats": true
+    },
+    "coldObservations": {
+      "stock": {
+        "matchedTitle": 18.629,
+        "recording": "boot-stock.mp4",
+        "launchAttempt": 1
+      },
+      "signed": {
+        "readyAndTap": 8.411,
+        "matchedOptions": 10.918,
+        "handsFree": {
+          "reason": "deadline",
+          "visibleMs": 4500,
+          "beforeFirstTouch": true
+        },
+        "captionRevealed": true,
+        "statsFirstPlay": {
+          "pid": 6645,
+          "output": {
+            "first": 120061109902,
+            "asked": 120219540808,
+            "afterReply": 120435425889
+          }
+        }
+      },
+      "signedWithoutStats": {
+        "readyAndTap": 7.208,
+        "matchedOptions": 9.762,
+        "handsFree": {
+          "reason": "deadline",
+          "visibleMs": 4500,
+          "beforeFirstTouch": true
+        },
+        "captionRevealed": true,
+        "nativeFirstPlay": {
+          "pid": 7588,
+          "events": [
+            "Native title located",
+            "Native title confirmed",
+            "Play branch signalled",
+            "Play branch ready",
+            "First native touch"
+          ]
+        }
+      }
+    },
+    "displayed": [
+      [
+        3.0,
+        353.5
+      ],
+      [
+        2.0,
+        539.4
+      ],
+      [
+        2.0,
+        528.9
+      ]
+    ]
+  },
+  "menu": {
+    "run": 53158632364,
+    "job": 164613868014,
+    "browser": {
+      "paintedActions": {
+        "Settings": true,
+        "Close": true
+      },
+      "scrollRestored": true,
+      "loserNamedWinner": true,
+      "winnerNamedLoser": true,
+      "sceneTiles": 4,
+      "rendererSceneTiles": 9
+    },
+    "transitions": {
+      "Mod Menu": {
+        "displayFrames": 42,
+        "baselineMedianMs": 113.3,
+        "baselineMaxMs": 185.3,
+        "maxTapGapMs": 622.1,
+        "minBrightPercentile": 168.0,
+        "libraryFromActionMs": {
+          "prepared": true,
+          "queue": 9,
+          "open": 1,
+          "toPreDraw": 15
+        }
+      },
+      "Stats": {
+        "displayFrames": 47,
+        "baselineMedianMs": 116.6,
+        "baselineMaxMs": 146.5,
+        "maxTapGapMs": 337.9,
+        "minBrightPercentile": 146.0
+      },
+      "More settings": {
+        "displayFrames": 17,
+        "baselineMedianMs": 312.5,
+        "baselineMaxMs": 413.5,
+        "maxTapGapMs": 344.1,
+        "minBrightPercentile": 135.0
+      },
+      "Rendering API": {
+        "displayFrames": 27,
+        "baselineMedianMs": 341.3,
+        "baselineMaxMs": 400.4,
+        "maxTapGapMs": 332.0,
+        "minBrightPercentile": 134.0
+      }
+    },
+    "captions": [
+      "Auto",
+      "OpenGL ES 3"
+    ]
+  },
+  "mixed": {
+    "run": 53158632167,
+    "job": 164613867182,
+    "game": "49e2ce129f402bf7a2530ea6e16272b3fb594b1933ce5d57153c3087cab839b1",
+    "ordinaryViews": {
+      "dio": {
+        "camera": "normal player",
+        "pid": 8243,
+        "frames": 45,
+        "liveFrames": 25,
+        "best": {
+          "frame": "play-dio-06.jpg",
+          "at": 17.47,
+          "hud": true,
+          "pixels": 11,
+          "next": "walk"
+        },
+        "likeness": "requires visual review",
+        "excerpt": {
+          "file": "play-dio-encounter.mp4",
+          "fromSeconds": 31.25,
+          "windowSeconds": 8.0,
+          "peakSeconds": 37.25,
+          "colourPixels": 1176,
+          "assessment": "human review required"
+        }
+      },
+      "hierophant": {
+        "camera": "normal player",
+        "pid": 13520,
+        "frames": 45,
+        "liveFrames": 45,
+        "best": {
+          "frame": "play-hierophant-00.jpg",
+          "at": 1.24,
+          "hud": true,
+          "pixels": 0,
+          "next": "turn"
+        },
+        "likeness": "requires visual review",
+        "excerpt": {
+          "file": "play-hierophant-encounter.mp4",
+          "fromSeconds": 0.0,
+          "windowSeconds": 8.0,
+          "peakSeconds": 0.0,
+          "colourPixels": 0,
+          "assessment": "human review required"
+        }
+      }
+    },
+    "gameIconErrors": [
+      1.53,
+      75.84
+    ],
+    "customSpeed": 7.5,
+    "installedClock": {
+      "GameManager/Days": 7.5,
+      "UI_Elements/DaysUITexts/Day1Text": 7.5,
+      "UI_Elements/MainUIElements": 1.0
+    },
+    "nextSignModesRestored": true
+  },
+  "colour": {
+    "run": 53158632140,
+    "job": 164613867237,
+    "saturation": {
+      "pixels": 2579,
+      "off": 0,
+      "vsDouble": 0.625,
+      "vsUnchanged": 39
+    },
+    "balance": [
+      0,
+      1000,
+      995,
+      995,
+      995
+    ]
+  },
+  "frames": {
+    "run": 53158632224,
+    "job": 164613867706,
+    "scope": "API 34 software-rendered AVD. Same Performance Stats pack and FPS setting; each take starts at Day 1 with the stock Granny checkbox off. Thermal and physical touch latency not measured.",
+    "conditions": {
+      "A1": {
+        "intervals": 89,
+        "seconds": 23.821,
+        "fps": 3.74,
+        "medianMs": 264.72,
+        "p95Ms": 306.15,
+        "longestMs": 320.02,
+        "over33ms": 89,
+        "displayed": [
+          [
+            4.0,
+            279.9
+          ],
+          [
+            3.0,
+            380.9
+          ],
+          [
+            1.0,
+            721.0
+          ]
+        ],
+        "grannyEnabled": false,
+        "limit": "finite 144",
+        "limitText": "FPS Limit (144)",
+        "captionIoU": 0.996,
+        "optionsIoU": {
+          "heading": 1.0,
+          "continueButton": 0.999
+        },
+        "firstPlayOutput": {
+          "first": 143374413802,
+          "asked": 143515572753,
+          "afterReply": 143698369004
+        },
+        "pauseObservedMs": [
+          2792.1,
+          2865.3,
+          2795.7
+        ]
+      },
+      "B1": {
+        "intervals": 93,
+        "seconds": 24.423,
+        "fps": 3.81,
+        "medianMs": 259.69,
+        "p95Ms": 298.68,
+        "longestMs": 336.3,
+        "over33ms": 93,
+        "displayed": [
+          [
+            4.0,
+            274.5
+          ],
+          [
+            2.0,
+            602.9
+          ],
+          [
+            3.0,
+            372.3
+          ]
+        ],
+        "grannyEnabled": false,
+        "limit": "finite 144",
+        "limitText": "FPS Limit (144)",
+        "captionIoU": 0.821,
+        "optionsIoU": {
+          "heading": 0.969,
+          "continueButton": 0.878
+        },
+        "firstPlayOutput": {
+          "first": 301090747596,
+          "asked": 301247213586,
+          "afterReply": 301453268291
+        },
+        "pauseObservedMs": [
+          3086.2,
+          3006.1,
+          3191.2
+        ]
+      },
+      "B2": {
+        "intervals": 89,
+        "seconds": 23.687,
+        "fps": 3.76,
+        "medianMs": 264.54,
+        "p95Ms": 298.72,
+        "longestMs": 359.34,
+        "over33ms": 89,
+        "displayed": [
+          [
+            4.0,
+            251.4
+          ],
+          [
+            3.0,
+            293.1
+          ],
+          [
+            1.0,
+            823.4
+          ]
+        ],
+        "grannyEnabled": false,
+        "limit": "finite 144",
+        "limitText": "FPS Limit (144)",
+        "captionIoU": 0.821,
+        "optionsIoU": {
+          "heading": 0.969,
+          "continueButton": 0.879
+        },
+        "firstPlayOutput": {
+          "first": 427029311919,
+          "asked": 427213685091,
+          "afterReply": 427468090730
+        },
+        "pauseObservedMs": [
+          2939.7,
+          2987.6,
+          2968.6
+        ]
+      },
+      "A2": {
+        "intervals": 81,
+        "seconds": 23.66,
+        "fps": 3.42,
+        "medianMs": 289.69,
+        "p95Ms": 322.7,
+        "longestMs": 343.03,
+        "over33ms": 81,
+        "displayed": [
+          [
+            3.0,
+            312.0
+          ],
+          [
+            2.0,
+            482.2
+          ],
+          [
+            1.0,
+            751.7
+          ]
+        ],
+        "grannyEnabled": false,
+        "limit": "finite 144",
+        "limitText": "FPS Limit (144)",
+        "captionIoU": 0.996,
+        "optionsIoU": {
+          "heading": 1.0,
+          "continueButton": 0.998
+        },
+        "firstPlayOutput": {
+          "first": 586164500404,
+          "asked": 586304772009,
+          "afterReply": 586464731091
+        },
+        "pauseObservedMs": [
+          2822.8,
+          2765.2,
+          2891.8
+        ]
+      }
+    },
+    "restored": true
+  },
+  "updates": {
+    "run": 53158632358,
+    "job": 164613867734,
+    "parentConclusion": "failure",
+    "counts": [
+      "1 mod can be updated",
+      "2 mods can be updated"
+    ],
+    "marked": [
+      "Performance Stats, By bufferclick, In use, update available",
+      "Fast Intro mod, By bufferclick, Off, update available"
+    ],
+    "clearedAfterUpdate": true
+  },
+  "regressions": {
+    "skin-device": {
+      "run": 53158632250,
+      "stage": "grandpa TEXTURES tap on a later cold title did not open Files editor"
+    },
+    "native-catalogue": {
+      "run": 53158632773,
+      "stage": "expected upgraded player UI, Android launcher observed"
+    },
+    "studio": {
+      "run": 53158632358,
+      "stage": "post-restart Stats stayed at Waiting for game frames; separately legacy Shop and post-reset Options taps missed"
+    },
+    "hunt": {
+      "run": 53158632274,
+      "stage": "no continuous measured chase signature while ordinary HUD remained visible"
+    }
+  }
+}

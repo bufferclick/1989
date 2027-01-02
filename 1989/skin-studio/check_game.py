@@ -75,7 +75,9 @@ def installed(src,geometry):
                 assert 0<=i<4096;values=struct.unpack_from('<4f4i',verts,40*4096+32*i);assert min(values[:4])>=0 and abs(sum(values[:4])-1)<.0001
                 active=[b for w,b in zip(values[:4],values[4:]) if w>0];assert all(0<=b<39 for b in active);names.update(src['names'][b] for b in active);blend+=len(active)>1
             assert len(used)>1800 and blend==len(used) and {'Bip01 Head','Bip01 R Thigh','Bip01 L Thigh'}<=names and len(names)>=15
-            ident['meshTrial']=dict(triangles=expected,weightedVertices=blend,bones=len(names),atlas=True,twoSidedOpaque=True);return ident
+            from paint_readback import check as check_paint
+            paint=check_paint(Path(os.environ['RUNNER_TEMP'])/(geometry+'.glb'),verts,ix,drawn,atlas['image data'])
+            ident['meshTrial']=dict(triangles=expected,weightedVertices=blend,bones=len(names),atlas=True,twoSidedOpaque=True,paint=paint);return ident
         if geometry=='grandpa':
             ident['parts']=fitted_parts(verts,ix,m['m_SubMeshes'][0]['indexCount'],src['names'])
             return ident
