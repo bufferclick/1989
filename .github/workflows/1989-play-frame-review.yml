@@ -1,4 +1,4 @@
-name: Inspect retained player-camera and Options frames from the Android trials
+name: Review the two continuous signed-game encounters
 on:
   push:
     branches: [arena/8537d727-captest]
@@ -25,7 +25,6 @@ jobs:
           path: ${{ runner.temp }}/captured
       - uses: actions/setup-python@v5
         with: {python-version: '3.11'}
-      - run: python -m pip install -q Pillow==11.3.0
       - run: |
           python -m pip install -q imageio-ffmpeg==0.6.0
           python 1989/checks/encounter_preview.py "$RUNNER_TEMP/captured" "${{ matrix.view }}"
