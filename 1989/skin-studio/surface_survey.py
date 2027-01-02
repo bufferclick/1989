@@ -3,7 +3,7 @@ Only names, numeric properties and references; no texture/shader or game bytes.
 """
 import json,re,sys
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'intro-lab'))
+ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'wake-lab'))
 from recipe import ASSET,stock_zip,read,select
 
 
