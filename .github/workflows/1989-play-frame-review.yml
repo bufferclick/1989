@@ -1,38 +1,40 @@
-name: Review the two continuous signed-game encounters
+name: Read back the original signed-game encounter movies
 on:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['.github/workflows/1989-play-frame-review.yml','1989/checks/inspect_play_frames.py','1989/checks/encounter_frames.py','1989/checks/encounter_preview.py']
-permissions: {actions: read, contents: read}
+    paths: ['.github/workflows/1989-play-frame-review.yml']
+permissions: {}
 jobs:
-  read:
+  films:
+    if: github.repository == 'bufferclick/1989' && github.ref == 'refs/heads/arena/8537d727-captest'
     runs-on: ubuntu-24.04
-    timeout-minutes: 6
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - {run: 53308308012, artifact: mixed-mod-gameplay, view: dio}
-          - {run: 53308308012, artifact: mixed-mod-gameplay, view: hierophant}
+    timeout-minutes: 4
+    permissions: {actions: read, contents: write}
     steps:
-      - uses: actions/checkout@v4
-        with: {persist-credentials: false}
-      - uses: actions/download-artifact@v4
-        with:
-          name: ${{ matrix.artifact }}
-          run-id: ${{ matrix.run }}
-          github-token: ${{ github.token }}
-          path: ${{ runner.temp }}/captured
-      - uses: actions/setup-python@v5
-        with: {python-version: '3.11'}
-      - run: |
-          python -m pip install -q imageio-ffmpeg==0.6.0
-          python 1989/checks/encounter_preview.py "$RUNNER_TEMP/captured" "${{ matrix.view }}"
-      - run: python 1989/checks/encounter_preview.py "$RUNNER_TEMP/captured" "${{ matrix.view }}" 0
-      - run: python 1989/checks/encounter_preview.py "$RUNNER_TEMP/captured" "${{ matrix.view }}" 1
-      - run: python 1989/checks/encounter_preview.py "$RUNNER_TEMP/captured" "${{ matrix.view }}" 2
-      - run: python 1989/checks/encounter_preview.py "$RUNNER_TEMP/captured" "${{ matrix.view }}" 3
-      - run: python 1989/checks/encounter_preview.py "$RUNNER_TEMP/captured" "${{ matrix.view }}" 4
-      - run: python 1989/checks/encounter_preview.py "$RUNNER_TEMP/captured" "${{ matrix.view }}" 5
-      - run: python 1989/checks/encounter_preview.py "$RUNNER_TEMP/captured" "${{ matrix.view }}" 6
-      - run: python 1989/checks/encounter_preview.py "$RUNNER_TEMP/captured" "${{ matrix.view }}" 7
+      # Same proof-blob index convention as mod-studio-output. No checkout,
+      # executing downloaded files, ref update, release, game APK, or keys.
+      # Only these two previously measured public emulator movies may be indexed.
+      - name: Check both original MP4s without transcoding or truncating their timestamps
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          python3 - <<'PYTHON'
+          import base64, hashlib, io, json, subprocess, zipfile
+          repo='repos/bufferclick/1989/'
+          def get(path):return subprocess.check_output(['gh','api',repo+path])
+          run=json.loads(get('actions/runs/53308308012'))
+          assert run['head_sha']=='3a5b7398378c06b9e64aac3cbe85fac9c2a2140c' and run['head_branch']=='arena/8537d727-captest' and run['path']=='.github/workflows/1989-mixed-profiles.yml' and run['conclusion']=='success'
+          a,=json.loads(get('actions/runs/53308308012/artifacts'))['artifacts']
+          archive='c9f9747c3eff41cdb2040384e94c9e9115c471442c26b20403787590137c1f3e'
+          assert (a['id'],a['name'],a['digest'],a['size_in_bytes'],a['expired'])==(18470033728,'mixed-mod-gameplay','sha256:'+archive,28768270,False)
+          data=get('actions/artifacts/18470033728/zip');assert len(data)==a['size_in_bytes'] and hashlib.sha256(data).hexdigest()==archive
+          movies={'dio':(283790,'411ae7b36261190a0c2b86befdf7c1dfd5f0ae9366372de12f05a0a1b1622eba'),
+                  'hierophant':(182426,'3540b68d27c82fc23118d1b51507f8ffcf324e94a63baec6e24cd94e1ecd30de')}
+          with zipfile.ZipFile(io.BytesIO(data)) as z:
+              for actor,(size,digest) in movies.items():
+                  name=f'play-{actor}-encounter.mp4';assert z.namelist().count(name)==1 and z.getinfo(name).file_size==size
+                  b=z.read(name);assert b[4:8]==b'ftyp' and hashlib.sha256(b).hexdigest()==digest
+                  payload=json.dumps(dict(content=base64.b64encode(b).decode('ascii'),encoding='base64')).encode()
+                  oid=subprocess.check_output(['gh','api',repo+'git/blobs','--input','-','--jq','.sha'],input=payload).decode().strip()
+                  assert oid==subprocess.check_output(['git','hash-object','--stdin'],input=b).decode().strip()
+                  print('::notice title=Original encounter movie::'+json.dumps(dict(name=name,bytes=size,sha256=digest,blob=oid)))
+          PYTHON
