@@ -2,7 +2,7 @@ name: Inspect retained player-camera and Options frames from the Android trials
 on:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['.github/workflows/1989-play-frame-review.yml','1989/checks/inspect_play_frames.py']
+    paths: ['.github/workflows/1989-play-frame-review.yml','1989/checks/inspect_play_frames.py','1989/checks/encounter_frames.py']
 permissions: {actions: read, contents: read}
 jobs:
   read:
@@ -12,8 +12,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {run: 53155425725, artifact: mixed-mod-gameplay, view: fast-art}
-          - {run: 53155425604, artifact: observed-startup, view: stopped-plain}
+          - {run: 53158632167, artifact: mixed-mod-gameplay, view: dio}
+          - {run: 53158632167, artifact: mixed-mod-gameplay, view: hierophant}
+          - {run: 53158632167, artifact: mixed-mod-gameplay, view: fast-art}
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
@@ -26,8 +27,25 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: '3.11'}
       - run: python -m pip install -q Pillow==11.3.0
-      - if: matrix.view == 'stopped-plain'
-        run: python -m pip install -q imageio-ffmpeg==0.6.0
-      - if: matrix.view == 'walk'
-        run: python -m pip install -q opencv-python-headless==4.12.0.88
-      - run: python 1989/checks/inspect_play_frames.py "$RUNNER_TEMP/captured" "${{ matrix.view }}"
+      - if: matrix.view != 'fast-art'
+        run: |
+          python -m pip install -q imageio-ffmpeg==0.6.0
+          python 1989/checks/encounter_frames.py "$RUNNER_TEMP/captured" "${{ matrix.view }}"
+      - if: matrix.view != 'fast-art'
+        run: python 1989/checks/encounter_frames.py "$RUNNER_TEMP/captured" "${{ matrix.view }}" 0
+      - if: matrix.view != 'fast-art'
+        run: python 1989/checks/encounter_frames.py "$RUNNER_TEMP/captured" "${{ matrix.view }}" 1
+      - if: matrix.view != 'fast-art'
+        run: python 1989/checks/encounter_frames.py "$RUNNER_TEMP/captured" "${{ matrix.view }}" 2
+      - if: matrix.view != 'fast-art'
+        run: python 1989/checks/encounter_frames.py "$RUNNER_TEMP/captured" "${{ matrix.view }}" 3
+      - if: matrix.view != 'fast-art'
+        run: python 1989/checks/encounter_frames.py "$RUNNER_TEMP/captured" "${{ matrix.view }}" 4
+      - if: matrix.view != 'fast-art'
+        run: python 1989/checks/encounter_frames.py "$RUNNER_TEMP/captured" "${{ matrix.view }}" 5
+      - if: matrix.view != 'fast-art'
+        run: python 1989/checks/encounter_frames.py "$RUNNER_TEMP/captured" "${{ matrix.view }}" 6
+      - if: matrix.view != 'fast-art'
+        run: python 1989/checks/encounter_frames.py "$RUNNER_TEMP/captured" "${{ matrix.view }}" 7
+      - if: matrix.view == 'fast-art'
+        run: python 1989/checks/inspect_play_frames.py "$RUNNER_TEMP/captured" fast-art
