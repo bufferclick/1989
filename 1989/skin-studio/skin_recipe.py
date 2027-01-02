@@ -61,7 +61,11 @@ def buffers(common, data, mesh_id):
     require(original.type.name=='Mesh' and len(m['m_BindPose'])==39 and m['m_VertexData']['m_VertexCount']==4036 and len(m['m_SubMeshes'])==1 and m['m_IndexFormat']==0 and m['m_MeshCompression']==0 and m['m_StreamData']['size']==0,'Unexpected stock visual format')
     chans=m['m_VertexData']['m_Channels'];require([(i,c['stream'],c['offset'],c['dimension'],c['format']) for i,c in enumerate(chans) if c['dimension']] == [(0,0,0,3,0),(1,0,12,3,0),(4,1,0,2,0),(5,1,8,2,0),(12,2,0,4,0),(13,2,16,4,10)], 'Unknown skin vertex streams')
     require(not any(m['m_Shapes'].values()) and not any(v.get('m_NumItems',0) for v in m['m_CompressedMesh'].values() if isinstance(v,dict)), 'Unexpected shape data')
-    vv=m['m_VertexData'];alloc=VERTICES*72;m.update(m_Name='1989 chosen visual',m_IndexBuffer=bytes(INDICES*2));vv.update(m_VertexCount=VERTICES,m_DataSize=bytes(alloc))
+    vv=m['m_VertexData'];alloc=VERTICES*72;m.update(m_Name='1989 chosen visual',m_IndexBuffer=bytes(INDICES*2));vv.update(m_VertexCount=VERTICES,m_DataSize=bytes(alloc)+b'\xff'*(VERTICES*4))
+    # Particles/Standard Unlit multiplies the sampled atlas by vertex colour.
+    # Don't depend on a driver's attribute fallback. Keep the three existing
+    # stream offsets; append a neutral UNorm8 RGBA stream to the private mesh.
+    chans[3].update(stream=3,offset=0,dimension=4,format=2)
     for k in ('m_BakedConvexCollisionMesh','m_BakedTriangleCollisionMesh'):
         if k in m:m[k]=b''
     if 'm_VariableBoneCountWeights' in m:require(not any(m['m_VariableBoneCountWeights'].values()),'Unexpected variable weights')
@@ -82,6 +86,16 @@ def buffers(common, data, mesh_id):
     tproto=common.sf.objects[187];tex=tproto.read_typetree();tex.update(m_Name='1989 chosen albedo',m_Width=1024,m_Height=1024,m_TextureFormat=4,m_MipCount=1,m_CompleteImageSize=ATLAS_BYTES,m_IsReadable=False);tex['m_StreamData'].update(path='',size=0,offset=0);tex['image data']=bytes(ATLAS_BYTES)
     if 'm_PlatformBlob' in tex:tex['m_PlatformBlob']=b''
     texid=common.insert(tproto,tex);mat['m_Name']='1989 chosen surface';main['m_Texture']=ref(texid);matid=common.insert(mproto,mat);require(matid==idx+2,'Noncontiguous private visual objects')
+    # The stock shotgun is an opaque, depth-writing mesh using a compiled
+    # colour-texture pass with configurable culling. Clone, never change it.
+    # This additional material is selected only for opaque double-sided paint.
+    surface=common.sf.objects[7];paint=surface.read_typetree();props=paint['m_SavedProperties']
+    require(paint['m_Name']=='Shotgun_0' and paint['m_Shader']==ref(621) and common.sf.objects[621].read_typetree()['m_ParsedForm']['m_Name']=='Particles/Standard Unlit' and not paint['m_ValidKeywords'],'Unexpected opaque atlas pass')
+    flags=dict(props['m_Floats']);require(all(flags[k]==v for k,v in {'_Mode':0,'_ZWrite':1,'_Cull':2,'_SrcBlend':1,'_DstBlend':0,'_LightingEnabled':0}.items()),'Not opaque depth-tested albedo')
+    props['m_Floats']=[(k,0. if k=='_Cull' else v) for k,v in props['m_Floats']]
+    one((v for k,v in props['m_Colors'] if k=='_Color'),'Atlas tint').update(r=1.,g=1.,b=1.,a=1.)
+    sampler=one((v for k,v in props['m_TexEnvs'] if k=='_MainTex'),'Painted atlas');sampler.update(m_Texture=ref(texid),m_Scale=dict(x=1.,y=1.),m_Offset=dict(x=0.,y=0.))
+    paint['m_Name']='1989 two-sided albedo';require(common.insert(surface,paint)==idx+3,'Missing private painted surface')
     ops=common.finish();out=read(bytes(apply_edits(data,ops)))
     require(out.objects[mesh_id].get_raw_data()==original.get_raw_data(),'Modified the shared original mesh');clone=out.objects[idx];require(clone.get_raw_data()==body and clone.peek_name()=='1989 chosen visual','Private mesh not appended')
     image=out.objects[texid];raw=image.get_raw_data();tex['image data']=b'\x5a'+bytes(ATLAS_BYTES-1);changed=encode(common.node(tproto),tex,common.sf);ta=next(i for i,(x,y) in enumerate(zip(raw,changed)) if x!=y);require(raw[:ta]+tex['image data']+raw[ta+ATLAS_BYTES:]==changed,'Albedo reservation not contiguous')

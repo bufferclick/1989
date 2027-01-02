@@ -34,7 +34,7 @@ class TexturesActivity : Activity(){
         panel.addView(TextView(this).apply{text="TEXTURES";textSize=24f;typeface=Typeface.SERIF;gravity=Gravity.CENTER},-1,-2)
         val scroll=ScrollView(this);val body=LinearLayout(this).apply {orientation=LinearLayout.VERTICAL}
         info=TextView(this).apply{textSize=16f;setPadding(0,dp(4),0,dp(6));accessibilityLiveRegion=android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE}
-        panel.addView(info,-1,-2);info.text=if(SkinProfile.current(this,profile)==null)"Original Granny visual" else if(SkinProfile.needsSource(this,profile))"Your previous visual is still selected. Choose the original GLB once more to use the updated fit." else "Custom Granny visual selected"
+        panel.addView(info,-1,-2);info.text=if(SkinProfile.current(this,profile)==null)"Original Granny visual" else if(SkinProfile.needsSource(this,profile))"Your previous visual is still selected. Choose the original GLB once more to apply the updated fit and painted surface." else "Custom Granny visual selected"
         scroll.addView(body);panel.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
         fun button(name:String,tap:()->Unit)=Button(this).also { b->
             b.text=name;b.isAllCaps=false;b.setOnClickListener{tap()};actions.add(b)

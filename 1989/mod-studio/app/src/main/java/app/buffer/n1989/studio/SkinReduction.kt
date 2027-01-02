@@ -7,6 +7,23 @@ import java.util.BitSet
  * Representatives are real vertices in the same bone group, not every nth face. */
 internal object SkinReduction {
     data class Mesh(val vertices:IntArray, val indices:IntArray)
+    private data class Corner(val x:Float,val y:Float,val z:Float,val u:Float,val v:Float)
+    /** On unlit static geometry, positions (which determine the generated bone
+     * weights) and UVs are the attributes that affect the painted result. An
+     * exporter may split these vertices further just for hard shading normals.
+     * If this fits, keep EVERY triangle and every UV seam, not a spatial LOD.
+     * Cap the temporary map; large inputs still use the streaming reducer. */
+    fun paintCorners(p:SkinMesh.Companion.Column,uv:SkinMesh.Companion.Column,ix:SkinMesh.Companion.Column,maxV:Int,maxI:Int):Mesh? {
+        if(p.count !in maxV+1..2*maxV || ix.count>maxI)return null
+        val ids=HashMap<Corner,Int>();val source=IntArray(maxV);val mapped=IntArray(p.count){-1}
+        val out=IntArray(ix.count)
+        for(i in out.indices){val at=ix.u(i,0);require(at in mapped.indices){"Missing painted vertex"}
+            if(mapped[at]<0){val key=Corner(p.f(at,0),p.f(at,1),p.f(at,2),uv.f(at,0),uv.f(at,1))
+                mapped[at]=ids[key] ?: run {val n=ids.size;if(n==maxV)return null;ids[key]=n;source[n]=at;n}}
+            out[i]=mapped[at]
+        }
+        return Mesh(source.copyOf(ids.size),out)
+    }
     fun fit(p:SkinMesh.Companion.Column, ix:SkinMesh.Companion.Column, bone:(Int)->Int, maxV:Int, maxI:Int):Mesh {
         val used=BitSet(p.count)
         fun index(i:Int)=ix.u(i,0).also { require(it<p.count){"Missing triangle vertex"} }

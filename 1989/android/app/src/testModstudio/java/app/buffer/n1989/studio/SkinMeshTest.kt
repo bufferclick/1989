@@ -40,6 +40,17 @@ class SkinMeshTest {
         assertEquals(3,v.getInt(4096*40+16));assertEquals(17,v.getInt(4096*40+64+16));assertEquals(1f,v.getFloat(4096*40+64),0f)
         assertEquals(listOf(0,2,1),(0..2).map{ix.getShort(it*2).toInt()});assertTrue(m.indices.drop(6).all{it==0.toByte()})
     }
+    @Test fun twoSidedPaintRespectsMaterialBoundaries(){
+        val doc=JSONObject("{materials:[{doubleSided:true},{doubleSided:true,alphaMode:'MASK'},{}]}")
+        assertTrue(SurfaceAtlas.twoSidedPaint(doc,listOf(0)));for(ids in listOf(listOf(-1),listOf(0,1),listOf(0,2),emptyList()))assertFalse(SurfaceAtlas.twoSidedPaint(doc,ids))
+    }
+    @Test fun staticPaintKeepsEveryTriangleAndBothSidesOfTheUvSeam(){
+        val xyz=le(ByteArray(6*12));val uv=le(ByteArray(6*8));val indices=le(ByteArray(6*2))
+        for(i in 0..5){xyz.putFloat(if(i%3==1)1f else 0f).putFloat(if(i%3==2)1f else 0f).putFloat(0f);uv.putFloat(if(i==3)1f else 0f).putFloat(0f);indices.putShort(i.toShort())}
+        val p=SkinMesh.Companion.Column(xyz,0,6,12,4);val t=SkinMesh.Companion.Column(uv,0,6,8,4);val ix=SkinMesh.Companion.Column(indices,0,6,2,2)
+        val fitted=requireNotNull(SkinReduction.paintCorners(p,t,ix,4,6));assertArrayEquals(intArrayOf(0,1,2,3),fitted.vertices);assertArrayEquals(intArrayOf(0,1,2,3,1,2),fitted.indices)
+        assertNull(SkinReduction.paintCorners(p,t,ix,3,6));assertNull(SkinReduction.paintCorners(p,t,ix,4,3))
+    }
     @Test fun dense32BitGridIsReducedNotRejectedOrTruncated(){
         val steps=1024;val side=steps+1;val n=side*side;val jsonSize=4096
         // >64 MiB of actual positions, weights and faces, not a padded tiny triangle.

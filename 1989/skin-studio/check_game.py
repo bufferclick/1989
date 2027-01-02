@@ -32,8 +32,12 @@ def installed(src,geometry):
     with zipfile.ZipFile(f) as z: raw=z.read(ASSET)
     data,_=select(raw,re.compile(r'level1|sharedassets0\.assets'));run=read(data['level1']);bank=read(data['sharedassets0.assets']);o=run.objects[src['actor']];visual=o.read_typetree();ptr=visual['m_Mesh'].copy();visual['m_Mesh']=src['ref']
     if isinstance(geometry,str) and geometry in ('grandpa','dio','hierophant'):
-        mp,=visual['m_Materials'];assert mp=={'m_FileID':3,'m_PathID':ptr['m_PathID']+2};material=bank.objects[mp['m_PathID']].read_typetree();assert material['m_Name']=='1989 chosen surface' and material['m_Shader']==bank.objects[67].read_typetree()['m_Shader']
-        tex,=[v['m_Texture'] for k,v in material['m_SavedProperties']['m_TexEnvs'] if k=='_MainTex'];assert tex=={'m_FileID':0,'m_PathID':mp['m_PathID']-1};atlas=bank.objects[tex['m_PathID']].read_typetree();assert atlas['m_Name']=='1989 chosen albedo' and len(atlas['image data'])==4*1024**2
+        painted=geometry in ('dio','hierophant');mp,=visual['m_Materials'];assert mp=={'m_FileID':3,'m_PathID':ptr['m_PathID']+(3 if painted else 2)};material=bank.objects[mp['m_PathID']].read_typetree()
+        if painted:
+            assert material['m_Name']=='1989 two-sided albedo' and material['m_Shader']=={'m_FileID':0,'m_PathID':621}
+            flags=dict(material['m_SavedProperties']['m_Floats']);assert flags['_Cull']==0 and flags['_ZWrite']==1 and flags['_SrcBlend']==1 and flags['_DstBlend']==0
+        else:assert material['m_Name']=='1989 chosen surface' and material['m_Shader']==bank.objects[67].read_typetree()['m_Shader']
+        tex,=[v['m_Texture'] for k,v in material['m_SavedProperties']['m_TexEnvs'] if k=='_MainTex'];assert tex=={'m_FileID':0,'m_PathID':ptr['m_PathID']+1};atlas=bank.objects[tex['m_PathID']].read_typetree();assert atlas['m_Name']=='1989 chosen albedo' and len(atlas['image data'])==4*1024**2
         from PIL import ImageStat
         albedo=Image.frombytes('RGBA',(1024,1024),bytes(atlas['image data'])).transpose(Image.Transpose.FLIP_TOP_BOTTOM)
         if geometry=='grandpa':
@@ -63,15 +67,15 @@ def installed(src,geometry):
     if geometry is None:assert ptr==src['ref']
     else:
         assert ptr['m_PathID']!=588;m=bank.objects[ptr['m_PathID']].read_typetree();assert m['m_Name']=='1989 chosen visual' and m['m_BindPose']==src['bind'] and m['m_VertexData']['m_VertexCount']==4096
-        verts=bytes(m['m_VertexData']['m_DataSize']);ix=bytes(m['m_IndexBuffer']);assert len(verts)==4096*72 and len(ix)==24576*2
+        verts=bytes(m['m_VertexData']['m_DataSize']);ix=bytes(m['m_IndexBuffer']);assert len(verts)==4096*76 and verts[4096*72:]==b'\xff'*(4096*4) and len(ix)==24576*2
         if isinstance(geometry,str) and geometry in ('dio','hierophant'):
-            expected={'dio':5184,'hierophant':2569}[geometry];drawn=m['m_SubMeshes'][0]['indexCount'];assert drawn==expected*3
+            expected={'dio':5186,'hierophant':2569}[geometry];drawn=m['m_SubMeshes'][0]['indexCount'];assert drawn==expected*3
             used=set(struct.unpack_from('<'+str(drawn)+'H',ix));names=set();blend=0
             for i in used:
                 assert 0<=i<4096;values=struct.unpack_from('<4f4i',verts,40*4096+32*i);assert min(values[:4])>=0 and abs(sum(values[:4])-1)<.0001
                 active=[b for w,b in zip(values[:4],values[4:]) if w>0];assert all(0<=b<39 for b in active);names.update(src['names'][b] for b in active);blend+=len(active)>1
             assert len(used)>1800 and blend==len(used) and {'Bip01 Head','Bip01 R Thigh','Bip01 L Thigh'}<=names and len(names)>=15
-            ident['meshTrial']=dict(triangles=expected,weightedVertices=blend,bones=len(names),atlas=True);return ident
+            ident['meshTrial']=dict(triangles=expected,weightedVertices=blend,bones=len(names),atlas=True,twoSidedOpaque=True);return ident
         if geometry=='grandpa':
             ident['parts']=fitted_parts(verts,ix,m['m_SubMeshes'][0]['indexCount'],src['names'])
             return ident
@@ -157,7 +161,7 @@ def check():
     agent,=[o for o in scene.objects.values() if o.type.name=='NavMeshAgent' and scene.objects[o.read().m_GameObject.m_PathID].peek_name()=='GrannyParent']
     tr,=[o for o in scene.objects.values() if o.type.name=='Transform' and o.read().m_GameObject.m_PathID==agent.read().m_GameObject.m_PathID]
     behaviours=sum(o.type.name.endswith('Collider') or o.type.name in ('Animation','Animator','NavMeshAgent','Rigidbody','CharacterController') for o in scene.objects.values());assert behaviours>10
-    src=dict(actor=a.path_id,ref=v['m_Mesh'],renderer=v,stockSurface={i:hashlib.sha256(common.objects[i].get_raw_data()).digest() for i in (67,187)},stockMesh=mesh.get_raw_data(),bind=mesh.read_typetree()['m_BindPose'],names=[b['name'] for b in bones],bundle=hashlib.sha256(stock).hexdigest(),holder=tr.path_id,parent=tr.read_typetree(),unmodified={o.path_id:hashlib.sha256(o.get_raw_data()).digest() for o in scene.objects.values() if o.path_id not in (a.path_id,tr.path_id)})
+    src=dict(actor=a.path_id,ref=v['m_Mesh'],renderer=v,stockSurface={i:hashlib.sha256(common.objects[i].get_raw_data()).digest() for i in (7,67,187,621)},stockMesh=mesh.get_raw_data(),bind=mesh.read_typetree()['m_BindPose'],names=[b['name'] for b in bones],bundle=hashlib.sha256(stock).hexdigest(),holder=tr.path_id,parent=tr.read_typetree(),unmodified={o.path_id:hashlib.sha256(o.get_raw_data()).digest() for o in scene.objects.values() if o.path_id not in (a.path_id,tr.path_id)})
     from skin_recipe import costume_parts
     from survey import Level
     with zipfile.ZipFile(r.APK) as z:parts=costume_parts(Level(z,stock))

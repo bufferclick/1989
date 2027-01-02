@@ -117,7 +117,11 @@ def observed(kind,row):
                 require(1700<sum(r['vertices'] for r in parts.values())<=4096 and 4000<sum(r['triangles'] for r in parts.values())<=8192,'Installed reported geometry outside its verified slot')
         if edition_code(row.get('edition','26.18'))>=26023:
             for k,h,t in [('dio','073fda345520596999b188d8d0d9694d5c3f6ebca329a00eb9a3c22ccdddfb34',5184),('hierophant','f53f804597529ae480d1e11a3c67114cf010efe0863ebeab0b6ba0f18df0078e',2569)]:
-                trial=row['jojo'][k];m=trial['mesh'];require(trial['input']==h and re.fullmatch('[0-9a-f]{64}',trial['installed']) and m['triangles']==t and 1800<m['weightedVertices']<=4096 and m['bones']>=15 and m['atlas'] is True and all(trial['views'][v]['frames']>=4 and trial['views'][v]['changedShapePixels']>60 for v in ('overview','upperBody')),'Missing installed, moving JoJo visual: '+k)
+                trial=row['jojo'][k];m=trial['mesh']
+                if edition_code(row['edition'])>26023 or 'twoSidedOpaque' in m:
+                    require(m.get('twoSidedOpaque') is True,'Missing double-sided painted character surface')
+                    if k=='dio':t=5186  # All authored triangles, with UV seams retained.
+                require(trial['input']==h and re.fullmatch('[0-9a-f]{64}',trial['installed']) and m['triangles']==t and 1800<m['weightedVertices']<=4096 and m['bones']>=15 and m['atlas'] is True and all(trial['views'][v]['frames']>=4 and trial['views'][v]['changedShapePixels']>60 for v in ('overview','upperBody')),'Missing installed, moving JoJo visual: '+k)
     elif kind=='boot-check':
         if edition_code(row.get('edition','26.18'))>=26022:
             starts=row.get('coldObservations',{})

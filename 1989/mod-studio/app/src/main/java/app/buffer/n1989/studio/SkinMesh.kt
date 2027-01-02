@@ -10,7 +10,7 @@ import kotlin.math.sqrt
 /** Sign-time reader for a rigged GLB in the live stock bind space.
  * Produces vertex streams, not Unity object bytes. Nothing in a file selects a game object,
  * asset path, material, component, callback, bind matrix for the game, or code to execute. */
-internal class SkinMesh(val vertices:ByteArray, val indices:ByteArray, val count:Int, val triangles:Int, val inputVertices:Int, val inputTriangles:Int,val albedo:ByteArray?=null) {
+internal class SkinMesh(val vertices:ByteArray, val indices:ByteArray, val count:Int, val triangles:Int, val inputVertices:Int, val inputTriangles:Int,val albedo:ByteArray?=null,val twoSidedPaint:Boolean=false) {
     companion object {
         const val NV=4096; const val NI=24576
         internal class Column(val bytes:ByteBuffer,val start:Int,val count:Int,val stride:Int,val unit:Int, val normalized:Boolean=false){

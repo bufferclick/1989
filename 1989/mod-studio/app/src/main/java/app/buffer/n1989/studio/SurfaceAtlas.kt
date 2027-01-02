@@ -11,7 +11,7 @@ internal class SurfaceAtlas(g:GltfData,materials:List<Int>,decode:((ByteBuffer,I
     private val cells=materials.withIndex().associate{it.value to ((it.index%grid)*side to (it.index/grid)*side)}
     val rgba=ByteArray(SIZE*SIZE*4)
     fun uv(material:Int,u:Float,v:Float):Pair<Float,Float>{val (x,y)=cells.getValue(material)
-        fun tile(t:Float)=if(t in 0f..1f)t else t-floor(t)
+        fun tile(t:Float)=if(t in -(.5f/side)..(1f+.5f/side))t.coerceIn(0f,1f) else t-floor(t)
         return (x+1.5f+tile(u)*(side-3))/SIZE to 1f-(y+1.5f+tile(v)*(side-3))/SIZE}
     init{val doc=g.doc;for((m,cell) in cells){val (map,factor)=diffuse(doc,m);val texture=map?.let{
             val tex=doc.getJSONArray("textures").getJSONObject(it.n("index"));val img=doc.getJSONArray("images").getJSONObject(tex.n("source"));need(!img.has("uri"),"Embed the base-colour image in the GLB");requireNotNull(decode){"Image decoder unavailable"}(g.image(img.n("bufferView")),side-2).also{v->need(v.size==(side-2)*(side-2),"Incomplete decoded image")}}
@@ -22,6 +22,13 @@ internal class SurfaceAtlas(g:GltfData,materials:List<Int>,decode:((ByteBuffer,I
         }}
     companion object{
         const val SIZE=1024
+        /** One material draw. Use opaque two-sided paint only if every selected
+         * surface called for it; don't silently change one-sided or cutout props. */
+        fun twoSidedPaint(doc:JSONObject,materials:List<Int>)=materials.isNotEmpty() && materials.all { id->
+            id>=0 && doc.getJSONArray("materials").getJSONObject(id).let { m->
+                m.optBoolean("doubleSided",false) && m.optString("alphaMode","OPAQUE")=="OPAQUE"
+            }
+        }
         fun diffuse(doc:JSONObject,id:Int):Pair<JSONObject?,JSONArray?> {
             if(id<0)return null to null;val m=doc.getJSONArray("materials").getJSONObject(id)
             m.optJSONObject("extensions")?.optJSONObject("KHR_materials_pbrSpecularGlossiness")?.let{return it.optJSONObject("diffuseTexture") to it.optJSONArray("diffuseFactor")}

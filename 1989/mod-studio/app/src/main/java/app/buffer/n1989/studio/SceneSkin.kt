@@ -95,7 +95,11 @@ internal object SceneSkin {
             }
             val linear=Basis(frame.x*scale,frame.y*scale,frame.z*scale);staticFit=linear.copy(p=foot-linear.vector(V3((lo.x+hi.x)*.5,lo.y,(lo.z+hi.z)*.5)))
         }
-        val atlas=SurfaceAtlas(g,parts.map{it.material}.distinct(),pixels)
+        val materials=parts.map{it.material}.distinct();val atlas=SurfaceAtlas(g,materials,pixels)
+        // This compact profile uses one draw. An opaque double-sided static
+        // export can have inside-out faces and inward normals by design. Keep
+        // its painted exterior without inheriting the old body’s baked lights.
+        val paint=skinned.isEmpty() && SurfaceAtlas.twoSidedPaint(doc,materials)
         val vb=ByteBuffer.allocate(SkinMesh.NV*72).order(ByteOrder.LITTLE_ENDIAN);val ib=ByteBuffer.allocate(SkinMesh.NI*2).order(ByteOrder.LITTLE_ENDIAN)
         val sourceV=parts.sumOf{it.pos.count.toLong()};val sourceT=parts.sumOf{it.indices.count/3L};need(sourceV<=Int.MAX_VALUE && sourceT<=Int.MAX_VALUE,"Scene exceeds addressable geometry")
         fun budget(weights:List<Int>,limit:Int,minEach:Int):IntArray {
@@ -108,7 +112,8 @@ internal object SceneSkin {
             val influences=if(p.joints==null)emptyList() else tables.getValue(nodes.getJSONObject(p.node).n("skin"))
             fun influence(i:Int,c:Int):Mapping{val j=requireNotNull(p.joints).u(i,c);return requireNotNull(influences.getOrNull(j)){"An active bone could not be retargeted"}}
             fun dominant(i:Int):Int{if(rigid!=null)return rigid.bone;val ws=requireNotNull(p.weights);var best=0;for(c in 1..3)if(ws.f(i,c)>ws.f(i,best))best=c;return influence(i,best).bone}
-            val reduced=SkinReduction.fit(p.pos,p.indices,::dominant,vertices[index],3*faces[index]);need(reduced.indices.isNotEmpty(),"One mesh part contains no usable triangles")
+            val corners=if(paint && p.uv!=null)SkinReduction.paintCorners(p.pos,p.uv,p.indices,vertices[index],3*faces[index]) else null
+            val reduced=corners ?: SkinReduction.fit(p.pos,p.indices,::dominant,vertices[index],3*faces[index]);need(reduced.indices.isNotEmpty(),"One mesh part contains no usable triangles")
             val positions=ArrayList<V3>();val normals=ArrayList<V3>();val generated=Array(reduced.vertices.size){ORIGIN}
             for((k,i) in reduced.vertices.withIndex()){
                 val v=p.pos.vec(i);val n=p.normal?.vec(i);var out=ORIGIN;var normal=ORIGIN;val bones=linkedMapOf<Int,Double>()
@@ -123,6 +128,6 @@ internal object SceneSkin {
             for(i in positions.indices){val v=positions[i];val norm=normals[i].takeIf{it.length()>1e-10}?:generated[i].takeIf{it.length()>1e-10}?:V3(0.0,1.0,0.0);val n=norm.unit();vb.position(24*(base+i));for(x in doubleArrayOf(v.x,v.y,-v.z,n.x,n.y,-n.z))vb.putFloat(x.toFloat())};base+=positions.size
         }
         for((off,stride) in listOf(0 to 24,SkinMesh.NV*24 to 16,SkinMesh.NV*40 to 32))for(i in base until SkinMesh.NV)System.arraycopy(vb.array(),off,vb.array(),off+i*stride,stride)
-        return SkinMesh(vb.array(),ib.array(),base,ib.position()/6,sourceV.toInt(),sourceT.toInt(),atlas.rgba)
+        return SkinMesh(vb.array(),ib.array(),base,ib.position()/6,sourceV.toInt(),sourceT.toInt(),atlas.rgba,paint)
     }
 }

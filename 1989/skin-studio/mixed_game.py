@@ -39,7 +39,9 @@ def package_state(apk, *, mixed, fast, budget, original_quality, stock_cameras, 
     mesh=actor(scene).read_typetree()['m_Mesh'];assert mesh['m_FileID']==3
     if mixed:
         assert mesh['m_PathID']!=588
-        obj=read(parts['sharedassets0.assets']).objects[mesh['m_PathID']]
+        bank=read(parts['sharedassets0.assets']);obj=bank.objects[mesh['m_PathID']]
+        mat,=actor(scene).read_typetree()['m_Materials'];assert mat=={'m_FileID':3,'m_PathID':mesh['m_PathID']+3}
+        surface=bank.objects[mat['m_PathID']].read_typetree();assert surface['m_Shader']=={'m_FileID':0,'m_PathID':621} and dict(surface['m_SavedProperties']['m_Floats'])['_Cull']==0
         m=obj.read_typetree();assert obj.peek_name()=='1989 chosen visual' and any(m['m_VertexData']['m_DataSize']) and m['m_SubMeshes'][0]['indexCount']==triangles*3
     else:assert mesh['m_PathID']==588
     return mesh['m_PathID']
@@ -85,7 +87,7 @@ def run():
     r.own('Selected ',how='prefix');unstage(model.name);r.click('Return to 1989')
     def sign(n,op):
         r.ui.tap(r.tap_sign(n,op));r.opened_game(p);title(p);return r.installed_copy(p)
-    def state(file,triangles=5184,**modes):return package_state(file,original_quality=quality,stock_cameras=stock_cameras,costume=costume,triangles=triangles,**modes)
+    def state(file,triangles=5186,**modes):return package_state(file,original_quality=quality,stock_cameras=stock_cameras,costume=costume,triangles=triangles,**modes)
     file=sign(len(PACKS),'Install');on=r.identity(file);intro=r.intro_tools()
     caption(p,'mixed',True);intro.tap(p,*BUTTON);r.own('Custom Granny visual selected');r.click('Close');r.opened_game(p);title(p)
     mesh=state(file,mixed=True,fast=True,budget=True);wake=verify_clips(r.APK,file,True);verify_music(r.APK,file,baseline,chosen,False)
