@@ -1,0 +1,99 @@
+{
+  "run": 53308308034,
+  "source": "3a5b7398378c06b9e64aac3cbe85fac9c2a2140c",
+  "artifact": 18470785658,
+  "archiveDigest": "sha256:c0edc1cd510962a56fc81395a5ebc045c58108d121ac30be1da244dae49c3bef",
+  "job": 165089494096,
+  "readbackJob": 165092451251,
+  "baseline": "Full wake camera",
+  "candidate": "21-unit far plane, no wake post-processing layer",
+  "renderer": "API 34 SwiftShader emulator",
+  "multiplier": 20,
+  "clockAndTickBudgetMatched": true,
+  "windows": {
+    "previous": {
+      "fresh": {
+        "longestGapMs": 3565.29,
+        "over100Ms": 5,
+        "seconds": 8.442,
+        "presents": 6,
+        "intervals": 5,
+        "earnedFPS": 0.71,
+        "medianMs": 540.28,
+        "p95Ms": 3100.57,
+        "intervalMs": [
+          540.28,
+          485.38,
+          405.15,
+          3100.57,
+          3565.29
+        ],
+        "under50ms": 0,
+        "entryToFirstPresentMs": 152.3,
+        "lastPresentToHUDMs": 193.0
+      },
+      "restart": {
+        "longestGapMs": 997.74,
+        "over100Ms": 5,
+        "seconds": 3.322,
+        "presents": 6,
+        "intervals": 5,
+        "earnedFPS": 1.81,
+        "medianMs": 506.21,
+        "p95Ms": 679.67,
+        "intervalMs": [
+          476.58,
+          506.21,
+          417.88,
+          679.67,
+          997.74
+        ],
+        "under50ms": 0,
+        "entryToFirstPresentMs": 145.4,
+        "lastPresentToHUDMs": 98.6
+      }
+    },
+    "paced": {
+      "fresh": {
+        "longestGapMs": 3700.43,
+        "over100Ms": 5,
+        "seconds": 7.4,
+        "presents": 6,
+        "intervals": 5,
+        "earnedFPS": 0.81,
+        "medianMs": 447.71,
+        "p95Ms": 2265.08,
+        "intervalMs": [
+          447.71,
+          423.14,
+          350.29,
+          2265.08,
+          3700.43
+        ],
+        "under50ms": 0,
+        "entryToFirstPresentMs": 110.2,
+        "lastPresentToHUDMs": 103.1
+      },
+      "restart": {
+        "longestGapMs": 786.46,
+        "over100Ms": 5,
+        "seconds": 2.634,
+        "presents": 6,
+        "intervals": 5,
+        "earnedFPS": 2.28,
+        "medianMs": 384.85,
+        "p95Ms": 584.88,
+        "intervalMs": [
+          331.7,
+          384.85,
+          380.84,
+          584.88,
+          786.46
+        ],
+        "under50ms": 0,
+        "entryToFirstPresentMs": 118.2,
+        "lastPresentToHUDMs": 47.1
+      }
+    }
+  }
+}

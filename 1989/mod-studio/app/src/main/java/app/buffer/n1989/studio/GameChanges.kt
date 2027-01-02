@@ -8,7 +8,7 @@ import java.util.Properties
 /** Only payload settings which change the packaged game belong in these stamps.
  * A renderer request, HUD live save, preview, or disabled song import is not a build. */
 internal object GameChanges {
-    private const val RECIPE_REVISION="play-settings/5"
+    private const val RECIPE_REVISION="play-settings/6"
     @Volatile private var revision:String?=null
     // A repair can keep the edition and every mod version but change the
     // game-side host. This is its *installed payload* identity, not the APK

@@ -216,8 +216,8 @@ final class PlayerPanel {
                 float current=state.getFloatExtra("speed",on?20f:1f);String value=IntroMultiplier.label(current);
                 EditText speed=new EditText(host);speed.setSingleLine();speed.setTextColor(INK);speed.setSelectAllOnFocus(true);speed.setGravity(Gravity.CENTER);speed.setContentDescription("Intro multiplier");speed.setInputType(android.text.InputType.TYPE_CLASS_NUMBER|android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);speed.setText(value);body.addView(speed,dp(145),-2);
                 action("Save speed",()->{try{float v=IntroMultiplier.parse(speed.getText().toString());host.draft(section,"SET_DRAFT",Float.toString(v),true,null);}catch(NumberFormatException invalid){speed.setError("Enter a positive decimal up to 20");}});
-                note("1× is normal. Enter a decimal up to 20×. Only the intro changes; sign the same copy to apply.");
-                action(on?"Intro: "+value+"×":"Intro: normal",()->host.draft(section,"SET_DRAFT",null,!on,null));
+                note("Enter a speed up to 20×. It sets the sequence and bed camera together; 1× keeps both at normal speed. Turn this setting off to use Classic Wake instead. Sign the same game to apply.");
+                action(on?"Intro: "+value+"×":"Intro: off",()->host.draft(section,"SET_DRAFT",null,!on,null));
             }else action(on?"Graphics: lower detail":"Graphics: original detail",()->host.draft(section,"SET_DRAFT",null,!on,null));
         }
         boolean pending=state.getBooleanExtra("pending",false);note(music && !state.getBooleanExtra("installedKnown",false)?"No installation receipt for these music settings. Preview is not an install.":pending?"Needs game update · Apply pending changes together.":"No game update needed for these settings.");

@@ -14,9 +14,18 @@ import java.util.Properties
 internal class BuildOptions(c:Context,scope:String){
     init { require(BetterLayout.validScope(scope)) }
     private val store=c.getSharedPreferences("1989.build.options.$scope",0)
-    fun speed():Float = if(store.getBoolean("intro",true)) store.getFloat("intro.speed",20f) else 1f
-    fun setSpeed(speed:Float){require(app.buffer.n1989.game.IntroMultiplier.valid(speed)){"Choose a positive speed up to 20×"};val edit=store.edit().putBoolean("intro",speed!=1f);if(speed!=1f)edit.putFloat("intro.speed",speed);check(edit.commit())}
-    fun introPending(config:Properties)=speed()!=(config.getProperty("introSpeed")?.toFloatOrNull() ?: if(config.getProperty("introMode")=="true")20f else 1f)
+    fun intro(pack:Boolean=true):IntroChoice {
+        val saved=store.all
+        val selected=pack && saved["intro"]!=false
+        return IntroChoice(selected,if(selected) saved["intro.speed"] as? Float ?: 20f else 1f)
+    }
+    fun speed()=intro().speed
+    fun setSpeed(speed:Float){
+        require(app.buffer.n1989.game.IntroMultiplier.valid(speed)){"Choose a positive speed up to 20×"}
+        // Explicit 1× owns the camera just like 7.5×. Only the switch releases it.
+        check(store.edit().putBoolean("intro",true).putFloat("intro.speed",speed).commit())
+    }
+    fun introPending(config:Properties)=intro().differs(config)
     fun use(k:String):Boolean { require(k in keys);return store.getBoolean(k,true) }
     fun set(k:String,on:Boolean){ require(k in keys);check(store.edit().putBoolean(k,on).commit()) }
     companion object { private val keys=setOf("intro","budget") }

@@ -90,7 +90,7 @@ def run():
     def state(file,triangles=5186,**modes):return package_state(file,original_quality=quality,stock_cameras=stock_cameras,costume=costume,triangles=triangles,**modes)
     file=sign(len(PACKS),'Install');on=r.identity(file);intro=r.intro_tools()
     caption(p,'mixed',True);intro.tap(p,*BUTTON);r.own('Custom Granny visual selected');r.click('Close');r.opened_game(p);title(p)
-    mesh=state(file,mixed=True,fast=True,budget=True);wake=verify_clips(r.APK,file,True);verify_music(r.APK,file,baseline,chosen,False)
+    mesh=state(file,mixed=True,fast=True,budget=True);wake=verify_clips(r.APK,file,False);verify_music(r.APK,file,baseline,chosen,False)
     rooms=choose(intro,2,'mixed-room');ensure_granny(r,p,intro,'mixed');played=play(intro,'mixed');normal_views={'dio':ordinary_view(r,p,intro,'dio')}
     print('::notice title=Installed mixed game::Verified the chosen mesh, wake curves, world gravity, graphics budget and both selected PCM banks in the same APK. Selected room 3 and played through to Pause.',flush=True)
 
@@ -115,7 +115,7 @@ def run():
     intro.tap(p,340,490);click('GrannyOptimized  ·  1.0');click('Settings');click('Graphics budget');click('Graphics: lower detail');game_control(r,p,'Graphics: original detail');exit_editor()
     installed=r.shell('pm','path',p).removeprefix('package:');assert installed.startswith('/data/app/') and r.shell('sha256sum',installed).split()[0]==on['sha256']
     r.home();file=sign(len(PACKS),'Update');assert state(file,mixed=True,fast=True,budget=False)==mesh
-    phases=inspect_scene(file,True,speed=7.5,mixed=True);pid=r.shell('pidof',p);assert re.fullmatch(r'\d+',pid)
+    decimal_wake=verify_clips(r.APK,file,False);phases=inspect_scene(file,True,speed=7.5,mixed=True);pid=r.shell('pidof',p);assert re.fullmatch(r'\d+',pid)
     intro.tap(p,*intro.start_to_tips(p,'custom-speed'));intro.frame(p,'custom-speed-hud',intro.HUD,intro.STICK)
     end=time.monotonic()+25
     while time.monotonic()<end:
@@ -128,10 +128,10 @@ def run():
     # Persist through play, leaving the game and a process death. Reopening
     # the editor must show the signed non-default value without an APK change.
     from local_game import leave_for_cold
-    leave_for_cold(r,p);r.base.start(p,r.STATS_ACTIVITY);title(p);intro_editor();click('Intro: 7.5×');game_control(r,p,'Intro: normal');click('sign in 1989');r.own(r.count(len(PACKS)))
+    leave_for_cold(r,p);r.base.start(p,r.STATS_ACTIVITY);title(p);intro_editor();click('Intro: 7.5×');game_control(r,p,'Intro: off');click('sign in 1989');r.own(r.count(len(PACKS)))
     file=sign(len(PACKS),'Update');assert state(file,mixed=True,fast=False,budget=False)==mesh;inspect_scene(file,False,mixed=True)
-    verify_clips(r.APK,file,True);verify_music(r.APK,file,baseline,chosen,False)
-    print('::notice title=Independent next-sign choices::Same installed APK while editing. Next sign restored normal intro and stock graphics without dropping the GLB, wake, gravity or custom music.',flush=True)
+    classic_wake=verify_clips(r.APK,file,True);verify_music(r.APK,file,baseline,chosen,False)
+    print('::notice title=Independent next-sign choices::Same installed APK while editing. Next sign restored the base clock and the separate Classic Wake camera timing, without dropping the GLB, gravity or custom music.',flush=True)
 
     # A different real file, on the SAME ordinary signed copy. No synthetic
     # pose or diagnostic camera replaces the player view in these samples.
@@ -149,7 +149,7 @@ def run():
     assert r.identity(off)['signerSha256']==on['signerSha256']
     result=dict(source=os.environ['GITHUB_SHA'],edition=r.EDITION,run=int(os.environ['GITHUB_RUN_ID']),enabled=PACKS,game=on['sha256'],
                 selectedMesh=mesh,roomStop=3,roomMap=ROOM_MAP,rooms=rooms,ordinaryViews=normal_views,customSpeed=7.5,installedClock=phases,observedPhaseTimes=stamps,gameIconErrors=icon,leftOfShop=True,restoredActorAndRun=True,sameSigner=True,
-                wakeClips=len(wake),selectedTracks=list(chosen),nextSignModesRestored=True,**played)
+                wakeClips=len(wake),bedClipSeconds={mode:[c['exported'] for c in clips] for mode,clips in [('20x',wake),('7.5x',decimal_wake),('classicOnly',classic_wake)]},selectedTracks=list(chosen),nextSignModesRestored=True,**played)
     if bad_art is not None:raise bad_art  # no passing receipt for a partly failed trial
     (r.OUT/'mixed.json').write_text(json.dumps(result,indent=2)+'\n');print('::notice title=Mixed visual and controls game::'+json.dumps(result),flush=True)
 

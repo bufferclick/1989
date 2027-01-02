@@ -42,8 +42,10 @@ internal class StudioPlan(c:Context,private val stack:Stack,private val global:B
     private val visual=skin?.let{SkinProfile.selected(c,scope,it)}
     private val modes=BuildOptions(c,scope)
     private val optimized=stack.optimized && modes.use("budget")
-    private val introSpeed=if(stack.intro)modes.speed() else 1f
-    private val sceneKey=(if(stack.title!=null) "t" else "-")+(if(introSpeed!=1f) "i" else "-")
+    private val intro=modes.intro(stack.intro)
+    private val baseClock=stack.world["scale"] ?: 1f
+    private val classicWake=intro.classicWake(stack.wake)
+    private val sceneKey=(if(stack.title!=null) "t" else "-")+(if(intro.needsClock(baseClock)) "i" else "-")
     private val roomKey=sceneKey+(if(stack.selectGrannyRoom) "r" else "-")
     private val mixedKey=roomKey+(if(stack.controlScene) "b" else "-")
     private val rooms=when {
@@ -57,9 +59,9 @@ internal class StudioPlan(c:Context,private val stack:Stack,private val global:B
     override val extraImages=if(stack.icon==null) emptySet() else spec.getJSONObject("icons").keys().asSequence().toSet()
     private fun encoded(value:String)=android.util.Base64.encodeToString(value.toByteArray(Charsets.UTF_8),android.util.Base64.NO_WRAP)
     private val context=c
-    private val catalogue=GameCatalogue(c,stack,cards)
+    private val catalogue=GameCatalogue(c,stack,cards,intro.selected)
     override fun presentation(stock:java.util.zip.ZipFile)=catalogue.art.toMutableMap().also { out->if(stack.better)for((key,bmp) in ControlFaces.read(context,stock)){val bytes=ByteArrayOutputStream();try{check(bmp.compress(Bitmap.CompressFormat.PNG,100,bytes))}finally{bmp.recycle()};out["pad-$key.png"]=bytes.toByteArray()} }
-    override val gameConfig=("format=runtime/2\nruntimeRevision=${GameChanges.runtimeRevision(c)}\ngeometry=${if(stack.controlScene)encoded(read(c,"play-geometry.json").toString()) else ""}\nrooms=${stack.selectGrannyRoom}\nhudSeed=${controls?.encode().orEmpty()}\nedition=${c.packageManager.getPackageInfo(c.packageName,0).versionName}\nlibraryStamp=${GameChanges.library(stack)}\nvisual=${if(stack.textures)SkinProfile.current(c,scope).orEmpty() else ""}\ntracks=${encoded((music?.installed ?: JSONObject()).toString())}\nintroSpeed=$introSpeed\nintroMode=${introSpeed!=1f}\nmeter=${stack.stats}\ncatalogue=${encoded(catalogue.rows.toString())}\nmanager=$manager\nprofile=$scope\nbetter=${stack.better}\nbuttonDrag=${BUTTON_DRAG in stack.winners}\ndynamicStick=${DYNAMIC_STICK in stack.winners}\noptimized=$optimized\nsaturation=${stack.saturation}\nmenu=${stack.menu?.let { android.util.Base64.encodeToString(it.toString().toByteArray(Charsets.UTF_8),android.util.Base64.NO_WRAP) } ?: ""}\n"+
+    override val gameConfig=("format=runtime/2\nruntimeRevision=${GameChanges.runtimeRevision(c)}\ngeometry=${if(stack.controlScene)encoded(read(c,"play-geometry.json").toString()) else ""}\nrooms=${stack.selectGrannyRoom}\nhudSeed=${controls?.encode().orEmpty()}\nedition=${c.packageManager.getPackageInfo(c.packageName,0).versionName}\nlibraryStamp=${GameChanges.library(stack)}\nvisual=${if(stack.textures)SkinProfile.current(c,scope).orEmpty() else ""}\ntracks=${encoded((music?.installed ?: JSONObject()).toString())}\nintroSpeed=${intro.speed}\nintroMode=${intro.selected}\nmeter=${stack.stats}\ncatalogue=${encoded(catalogue.rows.toString())}\nmanager=$manager\nprofile=$scope\nbetter=${stack.better}\nbuttonDrag=${BUTTON_DRAG in stack.winners}\ndynamicStick=${DYNAMIC_STICK in stack.winners}\noptimized=$optimized\nsaturation=${stack.saturation}\nmenu=${stack.menu?.let { android.util.Base64.encodeToString(it.toString().toByteArray(Charsets.UTF_8),android.util.Base64.NO_WRAP) } ?: ""}\n"+
             (if(global) "settingsTransfer=merge/1\nrendererReset=auto/1\nsettingsManager=${c.packageName}\nsettingsSigner=${hash(ApkIdentity.signers(c.packageManager.getPackageInfo(c.packageName,ApkIdentity.flags)).single().toByteArray())}\n" else "")).toByteArray(Charsets.US_ASCII)
     override val nativeCounter=if(stack.stats || stack.menu!=null)setOf("armeabi-v7a","arm64-v8a").associateWith { abi->c.assets.open("frames-$abi.bin").use { it.readBytes() } } else emptyMap()
     override val frameMeter= read(c,"frame-meter.json").let { spec ->
@@ -84,7 +86,7 @@ internal class StudioPlan(c:Context,private val stack:Stack,private val global:B
         return poolString(b,"1989: Subtitle",stack.branding.name,true)
     }
     override fun bundle(input:InputStream,output:OutputStream){
-        val header=rooms.getJSONObject("headers").getString(if(stack.wake) "wg" else "-g")
+        val header=rooms.getJSONObject("headers").getString(if(classicWake) "wg" else "-g")
         val src=DataInputStream(input.buffered());output.write(decode(header));src.readFully(ByteArray(title.skip));var pos=title.skip
         val steps=sortedMapOf<Int,()->Int>()
         val lz=LZ4Factory.safeInstance().safeDecompressor()
@@ -100,7 +102,7 @@ internal class StudioPlan(c:Context,private val stack:Stack,private val global:B
                 }
             }
         }
-        if(stack.wake)blocks(spec){r,data->
+        if(classicWake)blocks(spec){r,data->
             val b=le(data);for(op in listOf("time","slope")){val list=le(decode(r.getString(op)));while(list.hasRemaining()){val off=(list.short.toInt() and 65535)*4;val v=b.getFloat(off);b.putFloat(off,if(op=="time") v/10f else v*10f)}}
             require(hash(data)==r.getString("after")){"Wake curve validation failed."};data
         }
@@ -126,7 +128,7 @@ internal class StudioPlan(c:Context,private val stack:Stack,private val global:B
             };data
         } }
         val label=stack.title?.let(title::label)
-        rooms.let { bank->blocks(bank){r,data->sceneBlock(r,data,stack.world["scale"] ?: 1f,introSpeed,label).also { controls?.apply(r,it);if(skin!=null)SkinProfile.apply(r,it,visual,bank.getLong("meshId"),manager,scope) }} }
+        rooms.let { bank->blocks(bank){r,data->sceneBlock(r,data,baseClock,intro.speed,label).also { controls?.apply(r,it);if(skin!=null)SkinProfile.apply(r,it,visual,bank.getLong("meshId"),manager,scope) }} }
         for((start,write) in steps){transfer(src,output,start-pos);pos=start+write()}
         transfer(src,output,title.sourceBytes-pos);require(src.read()==-1)
     }

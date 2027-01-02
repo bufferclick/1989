@@ -13,7 +13,7 @@ import java.io.ByteArrayOutputStream
 /** The in-game browser is an offline snapshot of the library that was actually signed.
  * A website description is presentation only, and only joins by verified mod family.
  * Older Files manifests have no description: describe their real declared slots. */
-internal class GameCatalogue(c:Context, stack:Stack, cards:List<ModDirectory.Card>) {
+internal class GameCatalogue(c:Context, stack:Stack, cards:List<ModDirectory.Card>, introSelected:Boolean) {
     val rows=JSONArray()
     val art=mutableMapOf<String,ByteArray>()
     private val explanations=mapOf(
@@ -35,11 +35,17 @@ internal class GameCatalogue(c:Context, stack:Stack, cards:List<ModDirectory.Car
         for ((index,r) in stack.rows.withIndex()) {
             val m=r.manifest;val files=m.getJSONArray("files")
             val declared=(0 until files.length()).map { files.getJSONObject(it).getString("path") }
-            val used=stack.winners.filterValues { it==r.id }.keys
+            val wakeOwner=stack.winners[WAKE];val clockOwner=stack.winners[INTRO]
+            val clockOwnsWake=introSelected && wakeOwner!=null && clockOwner!=null
+            val used=stack.winners.filter { (k,owner)->owner==r.id && !(clockOwnsWake && k==WAKE) }.keys
             val card=cards.firstOrNull { it.family?.let { f->ModUpdates.sameFamily(f,r) }==true }
             val features=declared.mapNotNull { explanations[it] ?: slots[it]?.let { name->"Changes the signed game’s $name setting." } }
             val description=card?.takeIf { it.version==m.getString("version") }?.let { EditionMods.gameDirections(it,edition) ?: it.description } ?: if(features.isEmpty() || ReferencePacks.contains(m)) "Reference pack for the player library. It does not change this game's settings." else features.joinToString(" ")
             val conflicts=JSONArray()
+            if(clockOwnsWake && wakeOwner!=clockOwner){
+                if(r.id==wakeOwner)conflicts.put(JSONArray(listOf("Bed camera speed",indexById.getValue(requireNotNull(clockOwner)),false)))
+                if(r.id==clockOwner)conflicts.put(JSONArray(listOf("Bed camera speed",indexById.getValue(requireNotNull(wakeOwner)),true)))
+            }
             if(r.on && !ReferencePacks.contains(m))for(k in declared){
                 val winner=stack.winners[k] ?: continue
                 if(winner!=r.id)conflicts.put(JSONArray(listOf(slots.getValue(k),indexById.getValue(winner),false)))
