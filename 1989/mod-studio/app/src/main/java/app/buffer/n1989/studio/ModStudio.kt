@@ -235,7 +235,12 @@ class ModStudio : Activity() {
             append("\n$path,$id,").append(row.getString("sha256"))
         }
     }.toByteArray())
-    private fun ready(s: Stack) = prefs.getString("builtFor", null) == stamp(s) && GameFiles.apk(this).isFile
+    // Browsing/updating a library does not require a game source or signing
+    // payload. Never open a host asset just to discover there is no staged APK.
+    private fun ready(s:Stack):Boolean {
+        val built=prefs.getString("builtFor",null)?:return false
+        return GameFiles.apk(this).isFile && runCatching { built==stamp(s) }.getOrDefault(false)
+    }
     private fun draw() {
         if (isDestroyed || isFinishing) return
         val s = stack()

@@ -120,6 +120,7 @@ def test():
     # Cancellation leaves both the original and the verified private installation retry intact.
     ui.push(OUT/'Performance-Stats.roto','Performance-Stats.roto');add('Performance-Stats.roto');own(count(3))
     tap_sign(3,'Install','installer.png');ui.tap(ui.wait(lambda n:installer(n,'Cancel')));own('Install game');assert not shell('pm','list','packages',COPY)
+    shell('setprop','log.tag.RotoFrameStats','DEBUG')
     click('Install game');ui.tap(consent('Install'));opened_game(COPY)
     try:base.get_frame(COPY,'game-two.png',base.REFS/'before-play.png',base.TITLE,detect_home=True)
     except base.ReturnedHome:base.start(COPY,STATS_ACTIVITY);base.get_frame(COPY,'game-two.png',base.REFS/'before-play.png',base.TITLE)  # already asserted automatic foreground handoff; Unity itself exited on first boot

@@ -57,7 +57,7 @@ def meter(pkg, shot):
         if not matched and not readings:(d.OUT/('unread-'+shot)).write_bytes(b)
         time.sleep(.8)
     if len(set(readings))<2:
-        diag=d.adb('logcat','-d','-s','RotoFrameStats:I','*:S')
+        diag=d.adb('logcat','-d','-s','RotoFrameStats:D','*:S')
         raise AssertionError(('No changing displayed FPS/frame time',readings,attempts[-6:],diag[-1200:]))
     return readings
 

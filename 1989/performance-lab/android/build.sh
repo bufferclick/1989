@@ -17,7 +17,7 @@ python3 "$here/../../local-game/portable_keys.py" "$RUNNER_TEMP/granny-legacy-v1
 javac --release 8 -classpath "$android:$tmp/api" -d "$tmp/own" "$here"/src/app/buffer/n1989/game/*.java "$here"/shared/app/buffer/n1989/game/*.java "$tmp/StockSettingsNames.java"
 # Compile regressions separately: no test class goes in stats.jar or the game.
 mkdir "$tmp/tests"
-javac --release 8 -classpath "$android:$tmp/own" -d "$tmp/tests" "$here/test/RendererChoiceTest.java" "$here/test/AuditionMuteTest.java" "$here/test/TitleOutputTest.java" "$here/test/TouchRouteTest.java" "$here/test/NativeTitleTest.java" "$here/test/IntroMultiplierTest.java" "$here/test/ProducerWindowTest.java"
+javac --release 8 -classpath "$android:$tmp/own" -d "$tmp/tests" "$here/test/RendererChoiceTest.java" "$here/test/AuditionMuteTest.java" "$here/test/TitleOutputTest.java" "$here/test/TouchRouteTest.java" "$here/test/NativeTitleTest.java" "$here/test/IntroMultiplierTest.java" "$here/test/ProducerWindowTest.java" "$here/test/FrameRouteHealthTest.java"
 java -cp "$tmp/tests:$tmp/own:$android" app.buffer.n1989.game.RendererChoiceTest
 java -cp "$tmp/tests:$tmp/own" app.buffer.n1989.game.AuditionMuteTest
 java -cp "$tmp/tests:$tmp/own" app.buffer.n1989.game.TouchRouteTest
@@ -25,6 +25,7 @@ java -cp "$tmp/tests:$tmp/own" app.buffer.n1989.game.TitleOutputTest
 java -cp "$tmp/tests:$tmp/own" app.buffer.n1989.game.NativeTitleTest
 java -cp "$tmp/tests:$tmp/own" app.buffer.n1989.game.IntroMultiplierTest
 java -cp "$tmp/tests:$tmp/own" app.buffer.n1989.game.ProducerWindowTest
+java -cp "$tmp/tests:$tmp/own" app.buffer.n1989.game.FrameRouteHealthTest
 jar cf "$tmp/compile-only.jar" -C "$tmp/api" .; jar cf "$tmp/stats.jar" -C "$tmp/own" .
 # Keep both Android entry points and their Unity/Android callbacks by name. Shrink
 # only the app-owned adapter, never a class from the game or the compile-only jar.

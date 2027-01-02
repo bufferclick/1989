@@ -279,6 +279,8 @@ if __name__ == '__main__':
     try:
         check()
     except Exception:
+        crash=ui.adb('logcat','-b','crash','-d','-t','80').decode(errors='replace')
+        if PKG in crash:print('::notice title=Catalogue Android crash::'+' | '.join(crash.splitlines()[-34:])[:3000],flush=True)
         (D / 'failure.png').write_bytes(ui.adb('exec-out', 'screencap', '-p'))
         print('::error title=Catalogue device check::' + ' | '.join(traceback.format_exc(limit=6).splitlines())[-2400:], flush=True)
         raise
