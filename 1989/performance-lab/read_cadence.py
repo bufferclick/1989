@@ -29,7 +29,7 @@ def main():
             subprocess.run(['gh', 'api', f"repos/{REPO}/actions/artifacts/{a['id']}/zip"], stdout=out, check=True)
         assert p.stat().st_size == a['size_in_bytes'] and 'sha256:'+hashlib.sha256(p.read_bytes()).hexdigest() == a['digest']
         with zipfile.ZipFile(p) as z:
-            assert z.namelist().count('frame-cadence.json') == 1 and z.getinfo('frame-cadence.json').file_size < 4096
+            assert z.namelist().count('frame-cadence.json') == 1 and z.getinfo('frame-cadence.json').file_size < 32*1024
             report=json.loads(z.read('frame-cadence.json'))
     assert set(report) == {'previous', 'paced'}
     for routes in report.values():
@@ -37,6 +37,10 @@ def main():
         for d in routes.values():
             assert 2 <= d['presents'] == d['intervals']+1 and 0 < d['seconds'] < 120
             assert d['medianMs'] > 0 and abs(d['earnedFPS']-d['presents']/d['seconds']) <= .0051
+            if 'intervalMs' in d:
+                gaps=d['intervalMs'];assert len(gaps)==d['intervals'] and all(t>0 for t in gaps) and max(gaps)==d['longestGapMs']
+            if 'visibleRoomBeforeHUD' in d:
+                v=d['visibleRoomBeforeHUD'];assert v['sampleHz']==15 and v['distinctViews']>=0 and (v['firstRoom'] is None)==(v['distinctViews']==0)
     print('::notice title=Four matched presentation windows::' + json.dumps(report,separators=(',',':')))
 
 if __name__ == '__main__':
