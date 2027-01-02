@@ -1,0 +1,192 @@
+{
+  "run": 53310435516,
+  "source": "c8760f50591fe31eae72505ba1ff4e87c6d826b5",
+  "artifact": 18470668005,
+  "archiveDigest": "sha256:37d516f86903b9703ee13893d967b5bd2b2cfa517c8265ed1ad8ef0ccfacfb7c",
+  "job": 165096141423,
+  "readback": 53312061695,
+  "readbackJob": 165101241341,
+  "baseline": "Previously compounded: 20\u00d7 scene over Classic Wake 10\u00d7 camera curves",
+  "candidate": "20\u00d7 scene over original camera curves",
+  "scope": "API 34 SwiftShader. Same light bed camera and two-step budget. One fresh and one same-process Restart per condition. Presents use the loaded-to-control interval. Distinct room views are a separate lower bound sampled at 15 Hz after the last dark transition and before the matched HUD, not FPS.",
+  "bedClipSeconds": {
+    "previous": {
+      "PlayerInBed": 1.2483333349227905,
+      "PlayerInBed2": 1.2483333349227905,
+      "PlayerInBed3": 1.2483333349227905
+    },
+    "paced": {
+      "PlayerInBed": 12.483333587646484,
+      "PlayerInBed2": 12.483333587646484,
+      "PlayerInBed3": 12.483333587646484
+    }
+  },
+  "windows": {
+    "previous": {
+      "fresh": {
+        "longestGapMs": 3219.74,
+        "over100Ms": 5,
+        "seconds": 5.626,
+        "presents": 6,
+        "intervals": 5,
+        "earnedFPS": 1.07,
+        "medianMs": 311.63,
+        "p95Ms": 1395.95,
+        "intervalMs": [
+          252.12,
+          311.63,
+          285.56,
+          1395.95,
+          3219.74
+        ],
+        "under50ms": 0,
+        "entryToFirstPresentMs": 90.1,
+        "lastPresentToHUDMs": 70.9,
+        "visibleRoomBeforeHUD": {
+          "darkTransition": 32,
+          "distinctViews": 2,
+          "firstRoom": 242,
+          "lastChange": 263,
+          "largestChangeGapMs": 1400,
+          "sampleHz": 15
+        }
+      },
+      "restart": {
+        "longestGapMs": 677.62,
+        "over100Ms": 6,
+        "seconds": 2.113,
+        "presents": 7,
+        "intervals": 6,
+        "earnedFPS": 3.31,
+        "medianMs": 257.89,
+        "p95Ms": 353.85,
+        "intervalMs": [
+          216.61,
+          234.45,
+          201.69,
+          281.33,
+          353.85,
+          677.62
+        ],
+        "under50ms": 0,
+        "entryToFirstPresentMs": 89.9,
+        "lastPresentToHUDMs": 57.6,
+        "visibleRoomBeforeHUD": {
+          "darkTransition": 46,
+          "distinctViews": 2,
+          "firstRoom": 59,
+          "lastChange": 64,
+          "largestChangeGapMs": 333,
+          "sampleHz": 15
+        }
+      }
+    },
+    "paced": {
+      "fresh": {
+        "longestGapMs": 3103.76,
+        "over100Ms": 5,
+        "seconds": 5.215,
+        "presents": 6,
+        "intervals": 5,
+        "earnedFPS": 1.15,
+        "medianMs": 250.34,
+        "p95Ms": 1260.93,
+        "intervalMs": [
+          247.24,
+          250.34,
+          216.56,
+          1260.93,
+          3103.76
+        ],
+        "under50ms": 0,
+        "entryToFirstPresentMs": 92.2,
+        "lastPresentToHUDMs": 44.0,
+        "visibleRoomBeforeHUD": {
+          "darkTransition": 33,
+          "distinctViews": 3,
+          "firstRoom": 201,
+          "lastChange": 266,
+          "largestChangeGapMs": 3067,
+          "sampleHz": 15
+        }
+      },
+      "restart": {
+        "longestGapMs": 816.6,
+        "over100Ms": 6,
+        "seconds": 2.432,
+        "presents": 7,
+        "intervals": 6,
+        "earnedFPS": 2.88,
+        "medianMs": 261.68,
+        "p95Ms": 565.06,
+        "intervalMs": [
+          197.89,
+          219.21,
+          183.28,
+          304.15,
+          816.6,
+          565.06
+        ],
+        "under50ms": 0,
+        "entryToFirstPresentMs": 98.1,
+        "lastPresentToHUDMs": 47.7,
+        "visibleRoomBeforeHUD": {
+          "darkTransition": 42,
+          "distinctViews": 4,
+          "firstRoom": 54,
+          "lastChange": 79,
+          "largestChangeGapMs": 800,
+          "sampleHz": 15
+        }
+      }
+    }
+  },
+  "mixedSignedGame": {
+    "source": "c3a6d901e1b816d96ead4573d09ce15dfd14d1bb",
+    "run": 53310239222,
+    "game": "d016543b5a297512fc940f5023a6cb6700425f163f620be99bcadf82e1fa89bc",
+    "enabled": [
+      "Custom-Music",
+      "Classic-Wake",
+      "Low-gravity",
+      "GrannyOptimized",
+      "Legacy-Granny",
+      "Fast-Intro",
+      "Granny-Spawn-Selector",
+      "Better-Controls",
+      "TEXTURES"
+    ],
+    "bedClipSeconds": {
+      "20x": [
+        12.483333587646484,
+        12.483333587646484,
+        12.483333587646484
+      ],
+      "7.5x": [
+        12.483333587646484,
+        12.483333587646484,
+        12.483333587646484
+      ],
+      "classicOnly": [
+        1.2483333349227905,
+        1.2483333349227905,
+        1.2483333349227905
+      ]
+    },
+    "installedClock": {
+      "GameManager/Days": 7.5,
+      "UI_Elements/DaysUITexts/Day1Text": 7.5,
+      "UI_Elements/MainUIElements": 1.0
+    },
+    "observedPhaseTimes": {
+      "loaded": 1798900647.219,
+      "day": 1798900648.146,
+      "control": 1798900654.233
+    },
+    "sameSigner": true,
+    "nextSignModesRestored": true,
+    "restoredActorAndRun": true,
+    "job": 165095532396,
+    "playablePauseAt7_5x": true
+  }
+}

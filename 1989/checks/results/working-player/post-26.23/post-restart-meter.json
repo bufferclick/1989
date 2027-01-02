@@ -1,0 +1,40 @@
+{
+  "run": 53307873304,
+  "job": 165088128446,
+  "source": "eb907daab4181a773a0997ee5f2f0d17457ff7d0",
+  "overallJob": "failure",
+  "step": "Build, sign and export from the actual manager; install and compare both games",
+  "stepResult": "success",
+  "freshAndRestartPid": 11639,
+  "restartSecondsEntryToControl": 2.661,
+  "restartSignals": [
+    [
+      1798900299.343,
+      "loaded"
+    ],
+    [
+      1798900300.525,
+      "day"
+    ],
+    [
+      1798900302.004,
+      "control"
+    ]
+  ],
+  "gearResponded": true,
+  "indexJob": 165102520507,
+  "screen": "performance-stats.png",
+  "blob": "4cd9e1e469fb43ac65d190649e00aa82229449f2",
+  "sha256": "a2c42543498aa113d98f2efa1585e20f74c89f26582955aedd36d1e90e9cd86a",
+  "displayed": {
+    "fps": 2,
+    "ms": 529.4
+  },
+  "scope": "Single legible HUD reading after same-process Restart Run, Pause and return to gameplay on a software-rendered emulator. The separate gameplay meter check required at least two distinct numerical readings; this file preserves one of them. Not a handset benchmark or the value of an FPS cap.",
+  "preview": "post-restart-hud.jpg",
+  "previewSha256": "046c854f35fbb3a224185e8b01e72afab7bdb831fb696cdb8c562597eca0c7df",
+  "failedSeparateSteps": [
+    "Update the public populated Stats game and play from the installer",
+    "Retain a populated public save across both in-place updates"
+  ]
+}

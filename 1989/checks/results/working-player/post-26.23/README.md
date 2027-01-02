@@ -1,5 +1,7 @@
 # Signed game checks after 26.23 (development, not a release)
 
+**Latest observations:** [Dio and Hierophant in ordinary play](#both-painted-actors-in-the-normal-game-camera) · [20× wake timing with both mods](#one-clock-for-the-bed-camera) · [FPS after Restart Run](#stats-after-restart-run).
+
 ## Adjacent Mod Menu and title frames
 
 `library.jpg` and `uncovered.jpg` are plain resized JPEGs from `browser-before-close.png` and `browser-uncovered.png` in [the signed menu test](https://github.com/bufferclick/1989/actions/runs/53154165948/job/164599904265). The test tapped Close between the two captures. The door frame, figure, walls and floor can be seen behind the library; the original title lettering and buttons return only in the uncovered view. [Frame review and original hashes](https://github.com/bufferclick/1989/actions/runs/53155425597).
@@ -49,3 +51,24 @@ The GSS marker cameras exist only in the paired diagnostic build. These are bran
 - **[Play Hierophant Green’s encounter](hierophant-in-game.mp4)** · [doorway frame](hierophant-in-game.jpg). The player holds the camera still as the green-and-white figure takes steps across the doorway. The earlier clip showing an empty room was not evidence of this.
 
 Both files are the original uninterrupted excerpts from [the ordinary signed nine-mod Android run](https://github.com/bufferclick/1989/actions/runs/53308308012/job/165089494261). No diagnostic cameras, reconstructed animation or colour correction. [File identities, installed mesh and observations](painted-encounters.json). The separate [two-sided material and moving-silhouette check](https://github.com/bufferclick/1989/actions/runs/53308308055/job/165089494011) passed both swaps, the blank control and restoration. These are emulator encounters from `3a5b739`, not a new public APK or a handset frame-rate measurement.
+
+In the [independent Android paint check](https://github.com/bufferclick/1989/actions/runs/53309250540/job/165092451233), the installed UVs matched the original GLBs at **every triangle corner** (15,558 Dio / 7,707 Hierophant; worst errors 4×10⁻⁸ / 3×10⁻⁸). Mean RGB errors on the downsampled atlas were 0.707 / 1.000 on a 0–255 scale. Both blank control views were empty; restoring the stock visual brought it back. Those checks establish what was signed. Use the two movies above to judge how it looks in play.
+
+### One clock for the bed camera
+
+The [nine-mod sign and play test](https://github.com/bufferclick/1989/actions/runs/53310239222/job/165095532396) compared all keys and slopes of all three bed clips in the installed game. Selecting **20× or 7.5×** kept each clip at its original 12.483 s; only the scene clock accelerated it. At 7.5× the signed values were **7.5 at load, 7.5 at day, 1 at control**. The game signalled all three phases and responded to Pause. Turning Fast Intro **off**, leaving Classic Wake loaded, and signing the same copy restored Classic’s **1.248 s** clips without losing the model or music. Turning both off restored the original curves.
+
+[Paired 20× frame measurements](single-speed-wake.json) · [device job](https://github.com/bufferclick/1989/actions/runs/53310435516/job/165096141423) · [archive readback](https://github.com/bufferclick/1989/actions/runs/53312061695/job/165101241341). Both timing fixtures use the same lighter wake camera and two-step limit. Only the previous fixture also shortened the camera curves tenfold.
+
+| Entry | Loaded → control, stacked → fixed | Game presents | Longest gap between presents | Distinct room views before HUD |
+|---|---:|---:|---:|---:|
+| Fresh | 5.626 → 5.215 s | 6 → 6 | 3,220 → 3,104 ms | 2 → 3 |
+| Same-process Restart | 2.113 → 2.432 s | 7 → 7 | 678 → 817 ms | 2 → 4 |
+
+**More of the movement was visible; it was not smooth at 20× on SwiftShader.** The last column counts changes in two areas of the room, sampled at 15 Hz after the final dark transition and before the matched HUD. It is a lower bound, not a frame rate. The other columns use actual presented buffers between the game's load and control signals. One take per condition is not a handset benchmark; Restart was slower in the fixed take.
+
+### Stats after Restart Run
+
+[The gameplay screenshot](post-restart-hud.jpg) reads **2 FPS · 529.4 ms** in the bedroom, not at the title or in Options. The [signed player test](https://github.com/bufferclick/1989/actions/runs/53307873304/job/165088128446) reached the HUD, reopened Pause, chose **Restart Run → Yes**, reached a responsive Pause again and returned to gameplay, all in PID 11639. Its gameplay meter check required changing numeric readings. [Original frame identity and test scope](post-restart-meter.json). This is distinct from the older run that stayed at “Waiting for game frames”.
+
+The ordinary sign/install/play step passed; the **overall job failed**. In separate populated-save trials the updated Stats game lacked the required first-Play handoff events, and the 26.22 predecessor did not confirm readiness for seeding. Neither failure is proof of a lost save. The [cold-start comparison](https://github.com/bufferclick/1989/actions/runs/53307873219/job/165088127973) also reached Options on the first tap with and without Stats, but later failed to re-enter Options while checking the saved layout. These checks do not qualify a new release.

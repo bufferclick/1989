@@ -127,5 +127,59 @@
   "otherOriginalObjectsChecked": 27934,
   "physicsAndAnimationObjects": 2765,
   "restoredActorAndRun": true,
-  "sameSigner": true
+  "sameSigner": true,
+  "visualReview": {
+    "dio": "At about 4.2 s the wall leaves the frame. The blond face and red-and-purple costume are visible against the doorway in more than one pose. An arm reaches toward the player before knockdown. Not a full-body walking cycle.",
+    "hierophant": "A green-and-white figure steps from the left edge of the distant doorway toward the right. Arms and legs change pose against the stationary railing. It leaves the field of view; too distant to assess facial detail or foot contacts."
+  },
+  "installedPaintCheck": {
+    "run": 53309250540,
+    "job": 165092451233,
+    "source": "c719f3054b9827953bfb2c756eb4e735b331c2c7",
+    "models": {
+      "dio": {
+        "input": "073fda345520596999b188d8d0d9694d5c3f6ebca329a00eb9a3c22ccdddfb34",
+        "installed": "ad9ab2591796a47fca58c2ac5af7a3d4906ea72872a95914b47d02a93bd0396d",
+        "mesh": {
+          "triangles": 5186,
+          "weightedVertices": 3649,
+          "bones": 19,
+          "atlas": true,
+          "twoSidedOpaque": true,
+          "paint": {
+            "drawnCorners": 15558,
+            "distinctPaintedVertices": 3649,
+            "worstUvError": 4e-08,
+            "textureMeanError": 0.707
+          }
+        }
+      },
+      "hierophant": {
+        "input": "f53f804597529ae480d1e11a3c67114cf010efe0863ebeab0b6ba0f18df0078e",
+        "installed": "2f9305ef82dfa11e2c4c73248bac54611ed9f3e2ced4eae2af34d7d91efd1b29",
+        "mesh": {
+          "triangles": 2569,
+          "weightedVertices": 2312,
+          "bones": 19,
+          "atlas": true,
+          "twoSidedOpaque": true,
+          "paint": {
+            "drawnCorners": 7707,
+            "distinctPaintedVertices": 2312,
+            "worstUvError": 3e-08,
+            "textureMeanError": 1.0
+          }
+        }
+      }
+    },
+    "pickerHandoff": {
+      "playerTask": 8,
+      "gameTask": 9,
+      "originalPid": 6681,
+      "returnedTask": 8,
+      "updatedPid": 7914
+    },
+    "otherOriginalObjectsChecked": 27934,
+    "physicsAndAnimationObjects": 2765
+  }
 }
