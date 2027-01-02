@@ -11,6 +11,8 @@ def inspect_scene(apk,enabled,base_scale=1., speed=20., *, mixed=False):
     with zipfile.ZipFile(apk) as z:
         raw=z.read(ASSET);level=Level(z,raw);banks,_=select(raw,re.compile('globalgamemanagers'));cfg=read(banks['globalgamemanagers'])
         clock=one((o.read_typetree() for o in cfg.objects.values() if o.type.name=='TimeManager'),'Time manager')
+    from bed_view import readback
+    readback(level,enabled)
     sf=level.sf; by_name={}
     for i,name in level.names.items():
         if name.startswith('1989 ') and (not mixed or name in ('1989 loaded','1989 day','1989 control','1989 load tick','1989 control tick')):by_name.setdefault(name,[]).append(i)

@@ -1,4 +1,4 @@
-"""Compare the very same 20x intro with the previous three-tick and the new two-tick catch-up ceiling.
+"""Compare the very same 20x intro with the full bed-camera stack and the lighter wake-only camera.
 Count *presented Unity surface buffers*, not vsync callbacks or frames of re-encoded video.
 """
 import json,re,sys,time,shlex,threading,statistics,traceback
@@ -27,6 +27,10 @@ def take(pkg,name,point,pid):
     finally:stop.set();t.join(10)
     edges={s:t for t,s in r['signals'] if s in ('loaded','control')};points=sorted(v for v in stamps if edges['loaded']<=v+shift<=edges['control']);dur=r['secondsEntryToControl'];assert dur>0
     dt=sorted(1000*(b-a) for a,b in zip(points,points[1:]));result=dict(longestGapMs=round(max(dt),2) if dt else None,over100Ms=sum(t>100 for t in dt),seconds=dur,presents=len(points),intervals=len(dt),earnedFPS=round(len(points)/dur,2),medianMs=round(statistics.median(dt),2) if dt else None,p95Ms=round(dt[int(.95*(len(dt)-1))],2) if dt else None)
+    result['intervalMs']=[round(1000*(b-a),2) for a,b in zip(points,points[1:])]
+    result['under50ms']=sum(ms<=50 for ms in dt)
+    if points:
+        result.update(entryToFirstPresentMs=round(1000*(points[0]+shift-edges['loaded']),1),lastPresentToHUDMs=round(1000*(edges['control']-points[-1]-shift),1))
     game.notice(name+' present cadence',result);return result
 
 def main():

@@ -62,8 +62,8 @@ def header(original, blocks, growth, *, partial=False):
     packed=lz4.block.compress(bytes(table),store_size=False,mode='high_compression');h=bytearray(original[:size_at]+bytes(20));h+=bytes(-len(h)%16)+packed;h+=bytes(-len(h)%16);struct.pack_into('>QIII',h,size_at,len(h)+size,len(packed),len(table),0x243);return bytes(h)
 
 
-def trial_bundle(z,raw,_wake,observer_only=False,paced=True,catchup=2):
-    ops=make_markers(z,raw,diagnostics=True,observer_only=observer_only,paced=paced,catchup=catchup);blocks,growth=plan(raw,ops);by={b['sourceAt']:b for b in blocks};out=io.BytesIO();out.write(header(raw,blocks,growth))
+def trial_bundle(z,raw,_wake,observer_only=False,paced=True,catchup=2,light_bed=True):
+    ops=make_markers(z,raw,diagnostics=True,observer_only=observer_only,paced=paced,catchup=catchup,light_bed=light_bed);blocks,growth=plan(raw,ops);by={b['sourceAt']:b for b in blocks};out=io.BytesIO();out.write(header(raw,blocks,growth))
     for _,at,n,c,bits in directory(raw)[2]:
         data=raw[at:at+c];b=by.get(at)
         if b:
@@ -76,4 +76,4 @@ if __name__=='__main__':
     import sys
     from pathlib import Path
     from functools import partial
-    make(Path(sys.argv[1]),Path(sys.argv[2]),partial(trial_bundle,observer_only='--observe-stock' in sys.argv[3:],paced='--legacy-steps' not in sys.argv[3:],catchup=3 if '--previous-budget' in sys.argv[3:] else 2))
+    make(Path(sys.argv[1]),Path(sys.argv[2]),partial(trial_bundle,observer_only='--observe-stock' in sys.argv[3:],paced='--legacy-steps' not in sys.argv[3:],catchup=3 if '--previous-budget' in sys.argv[3:] else 2,light_bed='--full-bed-camera' not in sys.argv[3:]))

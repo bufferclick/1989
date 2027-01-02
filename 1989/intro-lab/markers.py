@@ -129,7 +129,7 @@ class Append:
         return sorted(ops)
 
 
-def make_markers(z, raw, restore=1., diagnostics=False, observer_only=False, paced=True, multiplier=20., catchup=2):
+def make_markers(z, raw, restore=1., diagnostics=False, observer_only=False, paced=True, multiplier=20., catchup=2, light_bed=True):
     require(0. < multiplier <= 20. and catchup in (2,3), 'Unexpected intro clock budget')
     require(restore in (.5,1.,2.,4.) and (not observer_only or diagnostics), 'Unknown clock/observer mode')
     # 20x with the stock fixed step can demand ~1,500 physics ticks per real second.
@@ -142,6 +142,9 @@ def make_markers(z, raw, restore=1., diagnostics=False, observer_only=False, pac
     require(abs(step-.01333)<1e-7 and maximum>=step and particle>0,'Unexpected stock timing')
     level=Level(z,raw); sf=level.sf; shared=level.shared
     scene=Append(sf)
+    if light_bed and not observer_only:
+        from bed_view import apply
+        apply(level,scene)
     proto={kind:next(o for o in sf.objects.values() if o.type.name==kind) for kind in ('GameObject','RectTransform','Animation')}
     slider=sf.objects[27883]; require(level.script(slider)==('UnityEngine.UI','UnityEngine.UI.Slider'), 'Missing public signal receiver')
     sn=level.node(slider); sn_ref=level.typed(slider)['m_Script']
