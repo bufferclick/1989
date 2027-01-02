@@ -1,8 +1,8 @@
-name: Compare full-stack and lightweight wake cameras at the same 20x clock
+name: Compare double-speed and single-speed camera curves at the same 20x clock
 on:
   push:
     branches: [arena/8537d727-captest]
-    paths: ['1989/intro-lab/bed_view.py','1989/performance-lab/pacing.py','.github/workflows/1989-frame-pacing.yml']
+    paths: ['1989/intro-lab/bed_view.py','1989/performance-lab/pacing.py','1989/performance-lab/compare_wake.py','1989/performance-lab/wake_views.py','1989/performance-lab/test_wake_views.py','.github/workflows/1989-frame-pacing.yml']
 permissions: {contents: read}
 jobs:
   compare:
@@ -22,9 +22,10 @@ jobs:
         with: {packages: 'platforms;android-35 build-tools;35.0.0'}
       - name: Create isolated scene-owned clocks with a test-only scaled-time witness
         run: |
+          python -m unittest discover -s 1989/performance-lab -p test_wake_views.py
           which tesseract || { sudo apt-get update -qq && sudo apt-get install -y tesseract-ocr; }
           python3 1989/intro-lab/bundle.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" "$RUNNER_TEMP/intro-test.apk" 2>"$RUNNER_TEMP/err" || { echo "::error::$(tail -7 "$RUNNER_TEMP/err" | tr '\n' ' ')"; exit 1; }
-          python3 1989/intro-lab/bundle.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" "$RUNNER_TEMP/previous.apk" --full-bed-camera 2>"$RUNNER_TEMP/err" || { echo "::error::$(tail -7 "$RUNNER_TEMP/err" | tr '\n' ' ')"; exit 1; }
+          python3 1989/performance-lab/compare_wake.py "$RUNNER_TEMP/granny-legacy-v1.3.3.apk" "$RUNNER_TEMP/previous.apk" 2>"$RUNNER_TEMP/err" || { echo "::error::$(tail -7 "$RUNNER_TEMP/err" | tr '\n' ' ')"; exit 1; }
       - name: Prepare a disposable test device
         run: |
           test "$RUNNER_ENVIRONMENT" = github-hosted

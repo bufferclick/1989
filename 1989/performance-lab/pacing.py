@@ -1,4 +1,4 @@
-"""Compare the very same 20x intro with the full bed-camera stack and the lighter wake-only camera.
+"""Compare the very same 20x intro with the old shortened Classic Wake clips and the original-length clips.
 Count *presented Unity surface buffers*, not vsync callbacks or frames of re-encoded video.
 """
 import json,re,sys,time,shlex,threading,statistics,traceback
@@ -31,11 +31,15 @@ def take(pkg,name,point,pid):
     result['under50ms']=sum(ms<=50 for ms in dt)
     if points:
         result.update(entryToFirstPresentMs=round(1000*(points[0]+shift-edges['loaded']),1),lastPresentToHUDMs=round(1000*(edges['control']-points[-1]-shift),1))
+    from wake_views import read
+    result['visibleRoomBeforeHUD']=read(game.OUT/r['recording'],r['hud'])
     game.notice(name+' present cadence',result);return result
 
 def main():
     game.OUT.mkdir();game.d.OUT=game.OUT;game.d.install_stock(game.TMP/'granny-legacy-v1.3.3.apk');report={};pkg=game.d.COPY
     for label,apk in [('previous','previous.apk'),('paced','intro-test.apk')]:
+        clips=game.verify_clips(game.TMP/'granny-legacy-v1.3.3.apk',game.TMP/apk,label=='previous')
+        game.notice(label+' actual bed clip seconds',{c['clip']:c['exported'] for c in clips})
         if label=='paced':assert 'Success' in game.d.adb('uninstall',pkg)
         assert 'Success' in game.d.adb('install',str(game.TMP/apk),timeout=180);game.d.title(pkg,label+'-title.png');pid=game.d.shell('pidof',pkg)
         report[label]={}
