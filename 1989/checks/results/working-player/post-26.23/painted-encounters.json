@@ -1,0 +1,131 @@
+{
+  "source": "3a5b7398378c06b9e64aac3cbe85fac9c2a2140c",
+  "ordinaryRun": 53308308012,
+  "ordinaryJob": 165089494261,
+  "ordinaryGame": "9e4a4bb91c8a019ae58cac6e874bf3c267907e3f3e7b8ddd432436c5313b2b3b",
+  "selectedMesh": 895,
+  "sourceArtifact": 18470033728,
+  "sourceArchiveSha256": "c9f9747c3eff41cdb2040384e94c9e9115c471442c26b20403787590137c1f3e",
+  "originalMovieReadback": {
+    "run": 53311423784,
+    "job": 165099231427
+  },
+  "movies": {
+    "hierophant": {
+      "name": "play-hierophant-encounter.mp4",
+      "bytes": 182426,
+      "sha256": "3540b68d27c82fc23118d1b51507f8ffcf324e94a63baec6e24cd94e1ecd30de",
+      "blob": "b4ade64b36d1afeed047ea8b31c467e7229465b0",
+      "decodedFrames": 26,
+      "firstPts": 0.0,
+      "lastPts": 7.666667,
+      "posterFrame": 19,
+      "posterSha256": "de5e4c13e4e79a3f2fe971eaf46328eb2b6d9b263fb9d736c29ad697a0821258",
+      "file": "play-hierophant-encounter.mp4",
+      "fromSeconds": 16.75,
+      "windowSeconds": 8.0,
+      "peakSeconds": 22.75,
+      "colourPixels": 213,
+      "assessment": "human review required"
+    },
+    "dio": {
+      "name": "play-dio-encounter.mp4",
+      "bytes": 283790,
+      "sha256": "411ae7b36261190a0c2b86befdf7c1dfd5f0ae9366372de12f05a0a1b1622eba",
+      "blob": "dd089587ad5bcfe5474ce3d2a89fdc8d6af1e95f",
+      "decodedFrames": 40,
+      "firstPts": 0.0,
+      "lastPts": 7.766869,
+      "posterFrame": 27,
+      "posterSha256": "922e91401e068a86e48268dfb008e1fbfe71247043d83de44316b250cbd15b5a",
+      "file": "play-dio-encounter.mp4",
+      "fromSeconds": 34.25,
+      "windowSeconds": 8.0,
+      "peakSeconds": 40.25,
+      "colourPixels": 1592,
+      "assessment": "human review required"
+    }
+  },
+  "diagnosticRun": 53308308055,
+  "diagnosticJob": 165089494011,
+  "diagnosticModels": {
+    "dio": {
+      "input": "073fda345520596999b188d8d0d9694d5c3f6ebca329a00eb9a3c22ccdddfb34",
+      "installed": "13e00d88b97eb5d4234fab9e8ea90acef4aa1f28920984e2a62b6cd1dd909993",
+      "mesh": {
+        "triangles": 5186,
+        "weightedVertices": 3649,
+        "bones": 19,
+        "atlas": true,
+        "twoSidedOpaque": true
+      },
+      "views": {
+        "overview": {
+          "foregroundAreas": [
+            1920,
+            1903,
+            1899,
+            1914,
+            1931,
+            1924
+          ],
+          "frames": 6,
+          "changedShapePixels": 1746
+        },
+        "upperBody": {
+          "foregroundAreas": [
+            13620,
+            13688,
+            13280,
+            13433,
+            13769,
+            13440
+          ],
+          "frames": 6,
+          "changedShapePixels": 641
+        }
+      }
+    },
+    "hierophant": {
+      "input": "f53f804597529ae480d1e11a3c67114cf010efe0863ebeab0b6ba0f18df0078e",
+      "installed": "39e3ac06d2dc6d73e56c303580bc035aa15690d8336c4bfdcb9ed71dfa7f874a",
+      "mesh": {
+        "triangles": 2569,
+        "weightedVertices": 2312,
+        "bones": 19,
+        "atlas": true,
+        "twoSidedOpaque": true
+      },
+      "views": {
+        "overview": {
+          "foregroundAreas": [
+            1422,
+            1440,
+            1429,
+            1431,
+            1415,
+            1410
+          ],
+          "frames": 6,
+          "changedShapePixels": 1679
+        },
+        "upperBody": {
+          "foregroundAreas": [
+            11730,
+            11896,
+            12041,
+            11800,
+            11999,
+            11751
+          ],
+          "frames": 6,
+          "changedShapePixels": 566
+        }
+      }
+    }
+  },
+  "otherOriginalObjectsChecked": 27934,
+  "physicsAndAnimationObjects": 2765,
+  "restoredActorAndRun": true,
+  "sameSigner": true
+}

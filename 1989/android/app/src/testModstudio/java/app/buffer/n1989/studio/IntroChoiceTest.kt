@@ -18,6 +18,7 @@ class IntroChoiceTest {
     }
     @Test fun explicitOneAndOffHaveDifferentInstallReceipts(){
         val config=Properties();val normal=IntroChoice(true,1f);val off=IntroChoice(false,1f)
+        assertNotEquals(off.stageKey,normal.stageKey);assertNotEquals(normal.stageKey,IntroChoice(true,7.5f).stageKey)
         assertTrue(normal.differs(config));assertFalse(off.differs(config))
         config.setProperty("introMode","true") // Older receipt: on meant 20×.
         assertFalse(IntroChoice(true,20f).differs(config));assertTrue(normal.differs(config))

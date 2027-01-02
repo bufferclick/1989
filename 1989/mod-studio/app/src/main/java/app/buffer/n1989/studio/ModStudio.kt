@@ -224,7 +224,7 @@ class ModStudio : Activity() {
         // Never hand off a staged game from before a player update, including a
         // same-version repair. This invalidates only our cache, not an installed game.
         append("runtime/2/${GameChanges.runtimeRevision(this@ModStudio)}/$version/${installedPlayer.lastUpdateTime}/global:$global\n");append(GameChanges.library(s));append(uriString ?: "installed"); append("\n"); append(target(s))
-        val options=BuildOptions(this@ModStudio,controlScope(s));if(s.intro)append("/intro:"+options.speed());if(s.optimized)append("/budget:"+options.use("budget"))
+        val options=BuildOptions(this@ModStudio,controlScope(s));if(s.intro)append("/intro:"+options.intro().stageKey);if(s.optimized)append("/budget:"+options.use("budget"))
         if(MUSIC in s.winners)append(MusicProfile(this@ModStudio,controlScope(s)).stamp())
         if(s.textures)append("\nvisual:").append(SkinProfile.current(this@ModStudio,controlScope(s))?:"original")
         // The six live rows belong to the installed game, not a pending APK edit.
